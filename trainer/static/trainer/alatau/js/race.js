@@ -82,7 +82,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
 function renderStartSum() {
   const el = $('#startSum'); if (!el) return;
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
-  const mine = typeof MP !== 'undefined' && mpMyGroup();
+  const mine = typeof MP !== 'undefined' && mpStartTarget(); // what Start rides: a linked ride, the member's own
   const mode = mine ? ((mine.kind || 'race') === 'ride' ? t('sum.groupRide') : t('sum.group')) : settings.mode === 'plan' ? planSummary() : settings.mode === 'free' ? t('where.free') : +settings.bots ? t('sum.raceBots', { n: settings.bots }) : t('sum.raceAlone');
   const sm = Sensors.mode(), dev = sm === 'demo' ? t('sum.demo') : sm === 'power' ? t('sum.power') : sm === 'speed' ? t('sum.speed') : t('sum.cadence');
   el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = r.name;

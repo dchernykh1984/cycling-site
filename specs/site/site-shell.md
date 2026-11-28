@@ -186,7 +186,10 @@ too, until none of its riders has ridden it for two hours, and never after the d
 after it -- the days its Discord room lasts, counted the same way (`live.is_over`): a page closed by a power cut stops
 sending, so nothing stays open for ever. Its card then says "Under way" and offers "Join" in place of "Go to the
 start": the latecomer starts from its start line, behind everyone, and their time runs from the race's start --
-they stood on the line, brakes on (`tests/test_virtual_ride_rooms.py`, `tests/e2e/test_virtual_ride_rooms.py`). Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
+they stood on the line, brakes on (`tests/test_virtual_ride_rooms.py`, `tests/e2e/test_virtual_ride_rooms.py`).
+"Start" on the settings page rides the ride or race the member's link names -- under way too, until they have
+ridden it -- or the one they are in, from an hour before its start to moments after it, as "Go to the start" does.
+Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
 settings and so with the account): the ride or race it gathers gets a voice channel on the club's server, named
 after its start and route, under the category the site names, with an invitation that never runs out; its card links
 it, and a refusal of Discord's keeps the race and is said in words -- a server or a category with no room for
@@ -218,9 +221,9 @@ the event holds once saved. The form takes its draft's extras only with the key 
 over never lands on an event made by hand (`calendar_app/draft.py`, `tests/test_event_draft.py`). The page fills
 the start's time with its UTC offset, its day, the link on the site's page in each language, the route's name,
 length and climb, the wind and the word on the button that joins it, and for a race how it starts and, on a loop,
-whose laps; the date -- the race's day where its venue is, not the member's browser's -- goes into the event's date. "Start" while waiting rides alone and
-leaves the race to the others: a host who leaves hands it to the
-rider who joined next, and only a host alone in it cancels it that way ("Cancel" cancels it for all). Each
+whose laps; the date -- the race's day where its venue is, not the member's browser's -- goes into the event's date. A member who leaves a race to come
+hands it on if they are its host, to the rider who joined next, and only a host alone in it cancels it that way
+("Cancel" cancels it for all). Each
 race card has "Share": the phone's share sheet, or the link copied, to `/<lang>/virtual-ride/?group=<id>`;
 that address opens the trainer with the race marked on its card in words and colour and scrolled
 into view, tells a guest to sign in and brings them back to it, and says when the race was cancelled,
