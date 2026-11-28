@@ -25,15 +25,16 @@ def _riding(page: Page, kind: str, route: str, event: bool = False):
 def test_a_ride_together_on_a_loop_laps_on_until_its_rider_ends_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page, "ride", "center")
-    # past its line, and past it again: nothing ends, nothing is saved, the laps go on
+    # past its line, and past it again: nothing ends, nothing is saved, the laps go on, each said
     after = page.evaluate(
-        """() => { const lap = world.FIN - world.S0;
+        """() => { const lap = world.FIN - world.S0, said = [], sayLap = rideHooks.lap;
+            rideHooks.lap = n => { said.push(n); sayLap(n); };
             me.s = world.FIN - .5; me.stats.dist = lap - .5; drawFrame(200);
             me.s = world.FIN + world.T.L - .5; me.stats.dist = 2 * lap - .5; drawFrame(200);
-            return [phase, me.finishT, !!me.cooling, me.lap, Records.data.history.length, $('#toast').textContent]; }"""
+            rideHooks.lap = sayLap;
+            return [phase, me.finishT, !!me.cooling, me.lap, Records.data.history.length, said]; }"""
     )
-    lap_said = page.evaluate("t('hud.lapToast', { n: 3 })")
-    assert after[:5] == ["race", None, False, 2, 0] and after[5] != lap_said, after
+    assert after == ["race", None, False, 2, 0, [2, 3]], after
     expect(page.locator("#resM")).to_be_hidden()
     # its rider ends it from the pause menu, and it is saved then, its whole distance in
     page.click("#btnPause")
