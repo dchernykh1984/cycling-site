@@ -24,6 +24,8 @@ OPEN_IDLE = timedelta(hours=2)
 DAYS_KEPT = 1
 ACTIVE_EVERY = timedelta(seconds=60)
 # In any zone the days kept end a day after the start at least and two days after it at most.
+# shortcut: a day of a clock change is an hour short or long, so is_over may say so an hour late; count the zone's
+# hours if a race's end ever has to be exact.
 KEPT_AT_LEAST = timedelta(days=DAYS_KEPT)
 KEPT_AT_MOST = timedelta(days=DAYS_KEPT + 1)
 MIN_START_DELAY_S = 20
