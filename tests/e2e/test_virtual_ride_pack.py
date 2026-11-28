@@ -48,7 +48,9 @@ def test_a_thousand_riders_on_one_line_stand_apart_on_their_half_of_the_road_in_
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_lone_rider_keeps_their_lane_and_one_who_comes_up_on_another_is_drawn_out_to_pass(page: Page, live_server):
+def test_a_lone_rider_keeps_their_lane_and_one_who_comes_up_on_another_is_drawn_passing_on_the_left(
+    page: Page, live_server
+):
     _trainer_in_its_menu(page, live_server)
     drawn = page.evaluate(
         """() => {
@@ -63,10 +65,8 @@ def test_a_lone_rider_keeps_their_lane_and_one_who_comes_up_on_another_is_drawn_
     own = drawn[6]
     # apart, each on their own lane and metres
     assert drawn[:3] == [own, own, 60], drawn
-    # one come up within a bike's length of another: alongside, a shoulder out, on their own metres
-    assert drawn[3] == own and abs(drawn[4] - own) == pytest.approx(page.evaluate("PACK.lat")) and drawn[5] == 99.2, (
-        drawn
-    )
+    # one come up within a bike's length of another: alongside, a shoulder towards the middle -- passing on the left
+    assert drawn[3] == own and own - drawn[4] == pytest.approx(page.evaluate("PACK.lat")) and drawn[5] == 99.2, drawn
 
 
 @pytest.mark.django_db(transaction=True)

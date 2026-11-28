@@ -15,31 +15,43 @@ const PACK = {
   side: 1.6,    // m/s the drawn rider moves sideways
   along: 8,     // m/s a drawn rider's place along the road catches up with a row it was put in or let out of
   drawn: 120,   // riders drawn at once, the nearest to the rider
-  reach: 220    // m ahead and behind they are drawn within
+  reach: 220,   // m ahead and behind they are drawn within
+  ahead: 3,     // m before another's wheel a faster rider is drawn moving out to pass
+  closing: .3   // m/s faster than the rider ahead that counts as coming up on them
 };
 // the lanes riders are drawn on across the road: the one they keep to, and others a shoulder apart on each side of it
-// within its right half -- a one-way road's whole width -- clear of the edge and of the middle
+// within its right half -- a one-way road's whole width -- clear of the edge and of the middle; those towards the middle
+// first, so that of two lanes as good a rider passes on the left, as a rider does
 function packLanes(T) {
   const h = T.route.width / 2, inner = T.route.oneway ? -h + PACK.edge : PACK.centre, outer = h - PACK.edge;
   const own = clamp(keepLane(T.route.width), Math.min(inner, outer), Math.max(inner, outer)), lanes = [own];
-  for (let x = own + PACK.lat; x <= outer + 1e-6; x += PACK.lat) lanes.push(x);
   for (let x = own - PACK.lat; x >= inner - 1e-6; x -= PACK.lat) lanes.push(x);
+  for (let x = own + PACK.lat; x <= outer + 1e-6; x += PACK.lat) lanes.push(x);
   return lanes;
 }
 // Where each rider is drawn: riders = [{ r, s, rank }] -- the rider, their metres (on a loop, round it) and the order
 // they came in (the start's grid). The front one first, each on the lane that lets them furthest forward, never closer
-// than a row behind the one drawn last on it; of lanes as good, the one they were drawn on, else the nearest to their
-// own. Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows behind).
+// than a row behind the one drawn last on it. Of lanes as good: not one where they would ride up on a slower rider within
+// PACK.ahead (a rider coming up moves out before, not into, the other's wheel), nor -- for one drawn out -- back in front
+// of a rider close behind on their own lane (they stay out until clear); then their own lane, then the one they are on,
+// then the one towards the middle. Answers { s, lane } per rider, s the metres they are drawn at (their own, or rows back).
 function packRiders(riders, lanes) {
-  const last = lanes.map(() => Infinity), out = new Map();
-  riders.slice().sort((a, b) => b.s - a.s || a.rank - b.rank).forEach(p => {
-    const want = p.r.vis ? p.r.vis.lane : p.r.lane;
-    let best = -1, bestS = -Infinity, bestD = Infinity;
+  const last = lanes.map(() => Infinity), lastV = lanes.map(() => 0), out = new Map(), half = PACK.lat / 2;
+  const order = riders.slice().sort((a, b) => b.s - a.s || a.rank - b.rank);
+  const drawnOn = q => (q.r.vis ? q.r.vis.lane : q.r.lane);
+  order.forEach((p, i) => {
+    const on = drawnOn(p), own = p.r.lane, v = p.r.v || 0;
+    // whether a rider close behind is on this lane as drawn now
+    const behind = lane => { for (let k = i + 1; k < order.length && order[k].s >= p.s - PACK.row - PACK.ahead; k++) if (Math.abs(drawnOn(order[k]) - lane) < half) return true; return false; };
+    let best = -1, bestS = -Infinity, bestCost = Infinity;
     lanes.forEach((lane, j) => {
-      const s = Math.min(p.s, last[j] - PACK.row), d = Math.abs(lane - want);
-      if (s > bestS + 1e-6 || (Math.abs(s - bestS) <= 1e-6 && d < bestD)) { best = j; bestS = s; bestD = d; }
+      const s = Math.min(p.s, last[j] - PACK.row);
+      let cost = Math.abs(lane - own) * .1 + (Math.abs(lane - on) < half ? 0 : .05) + j * 1e-4;
+      if (s >= p.s && p.s > last[j] - PACK.row - PACK.ahead && v > lastV[j] + PACK.closing) cost += 2; // riding up on them
+      if (Math.abs(lane - on) >= half && Math.abs(lane - own) < half && behind(lane)) cost += 1; // back in front of one
+      if (s > bestS + 1e-6 || (Math.abs(s - bestS) <= 1e-6 && cost < bestCost)) { best = j; bestS = s; bestCost = cost; }
     });
-    last[best] = bestS; out.set(p.r, { s: bestS, lane: lanes[best] });
+    last[best] = bestS; lastV[best] = v; out.set(p.r, { s: bestS, lane: lanes[best] });
   });
   return out;
 }
