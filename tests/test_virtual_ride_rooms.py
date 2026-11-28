@@ -112,3 +112,5 @@ class GatheringTests(MemberClientMixin, TestCase):
         )
         self.assertIs(ghosts.json()["show_ghosts"], True)
         self.assertIs(GroupRide.objects.get(pk=ghosts.json()["id"]).show_ghosts, True)
+        massed = self.post(self.member(_user("massed")), "/groups", {"route": "center", "show_ghosts": True})
+        self.assertIs(massed.json()["show_ghosts"], False)
