@@ -19,6 +19,8 @@ const PACK = {
   ahead: 3,     // m before another's wheel a faster rider is drawn moving out to pass
   closing: .3   // m/s faster than the rider ahead that counts as coming up on them
 };
+// the rank of a rider who joined after the list a page had: behind all who are in it
+const LATE_RANK = 1e6;
 // the lanes riders are drawn on across the road: the one they keep to, and others a shoulder apart on each side of it
 // within its right half -- a one-way road's whole width -- clear of the edge and of the middle; those towards the middle
 // first, so that of two lanes as good a rider passes on the left, as a rider does
@@ -66,7 +68,7 @@ function onTheRoad(T, s, lane) {
 const _shown = [];
 function drawRidersApart(dt, standing) {
   const T = world.T, lanes = packLanes(T), all = [me].concat(bots), at = s => (T.loop ? ((s % T.L) + T.L) % T.L : s);
-  const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : 1e9 })), lanes);
+  const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes);
   all.forEach(r => {
     const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres
     if (!r.vis || standing) { r.vis = { s: r.s + back, lane, back }; return; }

@@ -309,7 +309,7 @@ function mpSyncRemotes() {
       // a member in the UBT kit, their helmet their colour, a woman's figure when their profile says so
       const col = mpColor(uid), ch = Object.assign({}, kitted(PLAYER_CH), { helmet: col, stripe: col, female: !!r.female });
       b = newRider(r.name || (r.female ? t('mp.riderF') : t('mp.rider')), col, 75, r.distance_m, clamp(r.lane_m || 2, .5, world.route.width / 2 - .8));
-      Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : 1e6 });
+      Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : LATE_RANK });
       addRiderModel(b, ch); bots.push(b);
     }
     // their drag area, for the wake they leave; their category and bib in a race with protocols
