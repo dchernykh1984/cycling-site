@@ -14,7 +14,6 @@ the invitation out of the event's text. Discord keeps 500 channels on a server, 
 of races to come take them.
 """
 
-import datetime
 import logging
 import re
 import time
@@ -29,7 +28,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from calendar_app.models import Competition
 
-from .live import DAYS_KEPT, events_of, is_over, zone_of
+from .live import KEPT_AT_LEAST, events_of, is_over, zone_of
 from .models import GroupRide
 
 API = "https://discord.com/api/v10"
@@ -175,7 +174,7 @@ def close_due_rooms() -> int:
     if not settings.DISCORD_BOT_TOKEN:
         return 0
     # a superset: a start a day ago at least, whatever its zone, or a cancelled race -- narrowed by is_over
-    latest = timezone.now() - datetime.timedelta(days=DAYS_KEPT)
+    latest = timezone.now() - KEPT_AT_LEAST
     due = (
         GroupRide.objects.exclude(discord_channel_id="")
         .filter(Q(cancelled=True) | Q(start_at__lte=latest))
