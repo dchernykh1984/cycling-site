@@ -256,7 +256,15 @@ whole distance; on a route from one place to another it is over at the finish. A
 gathered, or a race with protocols at its category's laps -- is over at its line, its result kept and saved then, and
 its rider rides on to cool down: "Race over - cool-down" stays on the screen, the results step aside with "Cool down",
 and a race its event holds links its page there for the results of past races and the rest of it
-(`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before. Free rides can be finished from the pause menu, and lap a loop only: on a route from one place to another a free
+(`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before. A lap's
+number is read before a sight by the line, which waits for it. The riders are drawn apart, the physics left as it was
+-- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their
+own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike
+and a hand (1.9 m) behind one another, a start's riders stand on a grid in rows, the first to come (the order they
+joined) in front; one coming up on a slower rider is drawn moving out to pass on the left some 3 m before their wheel and
+back in once clear; a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
+nearest named; a thousand riders stand within a few hundred metres behind the line (`tests/e2e/test_virtual_ride_pack.py`).
+The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap a loop only: on a route from one place to another a free
 ride is over at its finish, saved as when its rider ends it (a workout rides its plan on from the start); a workout whose plan is done rides on as a free ride, the
 trainer let go of its power, and nothing is saved or sent until the rider ends it there, the time after the plan in
 it too. During a ride the HUD shows, in one row on top, the speed,
