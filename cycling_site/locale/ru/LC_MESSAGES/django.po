@@ -6090,3 +6090,11 @@ msgstr "Комнату Discord могут открыть только орган
 #: calendar_app/templates/calendar_app/detail.html
 msgid "Voice chat on Discord"
 msgstr "Голосовой чат в Discord"
+
+#: api/endpoints/virtual_ride.py:1143
+msgid ""
+"This ride takes no more riders: nobody has ridden it for two hours, or the "
+"day after its start is over"
+msgstr ""
+"В этот заезд уже не встать: в нём никто не едет уже два часа или закончился "
+"следующий день после старта"

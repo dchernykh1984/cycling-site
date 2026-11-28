@@ -63,7 +63,10 @@ and protocols with the event's upload token. The API has no language prefix.
    or an admin, changes its wind until the start (`PATCH /groups/{id}` with `wind_ms`, at most 30, and
    `wind_from_deg`: 403 for anyone else, 409 once started, 422 beyond), and a rider on its line before the start
    gets the race back from `/presence` -- its wind, their own start. A time trial without an event starts its riders
-   in the order they joined; one under way keeps it (409 on leaving). A ride or race an event's page opens stays its
+   in the order they joined; one under way keeps it (409 on leaving). `GET /groups` and `/presence` list a ride or
+   race, and `POST /groups/{id}/join` takes a rider into it, after its start too, until none of its riders has ridden
+   it for two hours and never after the day after its start, as its Discord room lasts (409 then); `/presence` gives
+   each rider only the riders they see (site shell). A ride or race an event's page opens stays its
    host's when they leave it. `/me` names the event form's draft address (`event_draft_url`), where the page's
    calendar box sends a ride's or race's event, and whether the member may tie a race to an event (`organizes`)
    and gather one with a Discord room (`discord_rooms`: the site has a bot and the member is an organizer or up), and

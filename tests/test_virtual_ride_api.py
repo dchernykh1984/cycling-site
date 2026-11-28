@@ -355,9 +355,11 @@ class GroupRaceTests(MemberClientMixin, TestCase):
     def test_the_start_cannot_be_too_soon(self):
         self.assertEqual(self.create(start_in_s=5).status_code, 422)
 
-    def test_nobody_joins_a_race_that_has_started(self):
+    def test_a_latecomer_joins_a_race_under_way_but_nobody_one_that_is_over(self):
         group = GroupRide.objects.create(route="center", host=self.host, start_at=timezone.now() - timedelta(seconds=5))
-        self.assertEqual(self.post(self.client_g, f"/groups/{group.pk}/join").status_code, 409)
+        self.assertTrue(self.post(self.client_g, f"/groups/{group.pk}/join").json()["is_member"])
+        over = GroupRide.objects.create(route="center", host=self.host, start_at=timezone.now() - timedelta(hours=3))
+        self.assertEqual(self.post(self.client_g, f"/groups/{over.pk}/join").status_code, 409)
 
     def test_a_host_who_leaves_hands_the_race_on_and_alone_cancels_it(self):
         group_id = self.create().json()["id"]

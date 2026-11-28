@@ -1129,8 +1129,12 @@ def get_group(request, group_id: int):
 @router.post("/groups/{group_id}/join", response=GroupOut, auth=member_auth, summary="Join a group race")
 def join_group(request, group_id: int):
     group = _open_group(group_id, request.auth)
-    if group.start_at <= timezone.now():
-        raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
+    # a latecomer joins until the ride is over (live.is_open): they start from its start, the time lost theirs
+    if not live.is_open(group):
+        raise HttpError(
+            HTTPStatus.CONFLICT,
+            _("This ride takes no more riders: nobody has ridden it for two hours, or the day after its start is over"),
+        )
     _enter(group, request.auth)
     return _answer(group, request.auth)
 
@@ -1230,6 +1234,8 @@ def presence(request, payload: PresenceIn):
     me_row, _created = LiveRider.objects.update_or_create(
         user=request.auth, defaults={**data, "group": group, "updated_at": now}
     )
+    if group is not None and data["status"] == LiveRider.Status.RIDE:
+        live.mark_ridden(group, now)
     if group is not None and group.competition_id and crossings:
         member = group.memberships.select_related("registration", "registration__category").get(user=request.auth)
         for c in crossings:
@@ -1263,7 +1269,7 @@ def presence(request, payload: PresenceIn):
     if not riding:
         listed = [g for g in live.open_groups(now) if _shown(g, request.auth)]
     elif me_row.group_id is not None:
-        listed = list(live.open_groups(now).filter(pk=me_row.group_id, start_at__gt=now))
+        listed = [g for g in live.open_groups(now, pk=me_row.group_id) if g.start_at > now]
     registered = race.registered_for(request.auth, {g.competition_id for g in listed if g.competition_id})
     groups = [_group_out(g, request.auth, registered) for g in listed]
     online_out = [OnlineOut(**_online_out(r)) for r in online_rows]
