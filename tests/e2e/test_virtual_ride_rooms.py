@@ -27,6 +27,12 @@ def test_start_rides_the_member_s_own_ride_rather_than_leaving_it(page: Page, li
     page.evaluate(_LISTED, [-120, True, "ride"])
     said = page.evaluate("t('sum.groupRide')")
     expect(page.locator("#startSum")).to_contain_text(said[1:])
+    # another route picked: the line names the ride's own, which Start rides
+    name = page.evaluate(
+        "() => { routeSel = ROUTES.find(r => r.id !== 'center').id; renderStartSum(); "
+        "return ROUTES.find(r => r.id === 'center').name; }"
+    )
+    expect(page.locator("#startSum b")).to_have_text(name)
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)
     assert page.evaluate("groupRide && groupRide.gid") == 31
