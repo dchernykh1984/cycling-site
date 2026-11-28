@@ -81,12 +81,12 @@ function startMenu() { // страница 1: настройки (3D-сцена 
 }
 function renderStartSum() {
   const el = $('#startSum'); if (!el) return;
-  const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
   const mine = typeof MP !== 'undefined' && mpStartTarget(); // what Start rides: a linked ride, the member's own
+  const r = ROUTES.find(x => x.id === (mine ? mine.route : routeSel)) || ROUTES[0]; // on its route, in its wind
   const mode = mine ? ((mine.kind || 'race') === 'ride' ? t('sum.groupRide') : t('sum.group')) : settings.mode === 'plan' ? planSummary() : settings.mode === 'free' ? t('where.free') : +settings.bots ? t('sum.raceBots', { n: settings.bots }) : t('sum.raceAlone');
   const sm = Sensors.mode(), dev = sm === 'demo' ? t('sum.demo') : sm === 'power' ? t('sum.power') : sm === 'speed' ? t('sum.speed') : t('sum.cadence');
   el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = r.name;
-  const w = (typeof MP !== 'undefined' && mpMyGroup()) ? null : ownWind();
+  const w = mine ? groupWind(mine) : ownWind();
   el.querySelector('span').textContent = mode[0].toUpperCase() + mode.slice(1) + ', ' + dev + (Sensors.live('hr').length ? ', ' + t('sum.hr') : '') + ', ' + lc(bikeType().name) + ' ' + fmt1(settings.bikeKg || bikeType().kg) + ' ' + t('u.kg') + (w ? ', ' + windWords(w) : '') + '.';
   if (heavyRoute(r) && matchMedia('(pointer: coarse)').matches) { const n = document.createElement('small'); n.className = 'heavy'; n.textContent = t('route.heavy'); el.appendChild(n); }
 }
