@@ -1029,7 +1029,8 @@ def create_group(request, payload: GroupIn):
             wind_from_deg=payload.wind_from_deg,
             competition=event,
             mode=payload.mode,
-            group_gap_s=payload.group_gap_s,
+            # categories riding apart ride as on routes of their own: no gap between their starts to keep them apart
+            group_gap_s=payload.group_gap_s if payload.draft_between_groups else 0,
             itt_interval_s=payload.itt_interval_s,
             draft_between_groups=payload.draft_between_groups,
             loop=payload.loop,
