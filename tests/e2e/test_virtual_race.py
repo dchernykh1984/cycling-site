@@ -118,25 +118,24 @@ def test_a_race_rider_wears_their_bib_and_rides_their_category_s_laps(page: Page
                     plate: !!playerAvatar.g.getObjectByName('bib') })"""
     )
     assert ridden == {"laps": pytest.approx(3), "bib": "51", "group": "Women", "plate": True}, ridden
-    # a rider of another category beside them: their bib on their back, their size kept, and no wake, as the
-    # race's maker chose
+    # its categories ride apart, as the race's maker chose: a rider of another one is not on the road at all, and
+    # one of the rider's own beside them wears their bib, keeps their size and gives a wake
     other = page.evaluate(
         """() => {
-            MP.riders = [{ user_id: 5, name: 'Boris', route: 'center', status: 'ride', mode: 'race', group_id: 9,
-                distance_m: me.s + 2.41, speed_ms: 0, cadence_rpm: 0, power_w: 0, lane_m: me.lane,
-                finished_s: null, age_s: 0, cda: .41, bib: '12', group: 'Elite' }];
-            mpSyncRemotes();
+            const boris = group => [{ user_id: 5, name: 'Boris', route: 'center', status: 'ride', mode: 'race',
+                group_id: 9, distance_m: me.s + 2.41, speed_ms: 0, cadence_rpm: 0, power_w: 0, lane_m: me.lane,
+                finished_s: null, age_s: 0, cda: .41, bib: '12', group }];
+            MP.riders = boris('Elite'); mpSyncRemotes();
+            me.finishT = 100; const apart = [bots.filter(x => x.remote).length, raceList().length];
+            MP.riders = boris('Women'); mpSyncRemotes();
             const b = bots.find(x => x.remote), plate = riderModels.get(b).g.getObjectByName('bib');
-            // the race's list on the page is the rider's own category's: a rider of another one rides other laps
-            me.finishT = 100; const apart = raceList().length;
-            const across = wakeOf(me, b); b.group = 'Women';
-            return { bib: b.bib, cda: b.CdA, plate: !!plate, across, within: wakeOf(me, b), apart,
+            return { bib: b.bib, cda: b.CdA, plate: !!plate, within: wakeOf(me, b), apart,
                      together: raceList().length };
         }"""
     )
+    assert other["apart"] == [0, 1], other
     assert other["bib"] == "12" and other["cda"] == pytest.approx(0.41) and other["plate"], other
-    assert other["across"] == 0 and other["within"] > 0.45, other
-    assert (other["apart"], other["together"]) == (1, 2), other
+    assert other["within"] > 0.45 and other["together"] == 2, other
 
 
 @pytest.mark.django_db(transaction=True)
