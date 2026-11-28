@@ -1,3 +1,4 @@
+import base64
 import datetime
 import os
 import re
@@ -139,6 +140,21 @@ def _cdn_files_from_memory(page):
         route.fulfill(status=status, headers=headers, body=body)
 
     page.route(_CDN, serve)
+
+
+# The map tiles the pages draw (OpenStreetMap, ArcGIS, CARTO: cycling_site/templates/_map_layers.html). A slow tile
+# server held a map page's load past its 60 s once (Firefox, the calendar's map tab); no test looks at a tile's
+# picture, only at the tiles' elements, so each is answered in the browser with a blank one -- nor do the tests then
+# load the tile servers, whose usage policies ask for no bulk traffic.
+_TILES = re.compile(r"^https://([a-z0-9-]+\.)*(tile\.openstreetmap\.org|arcgisonline\.com|basemaps\.cartocdn\.com)/")
+_BLANK_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+)
+
+
+@pytest.fixture(autouse=True)
+def _map_tiles_answered_in_the_browser(page):
+    page.route(_TILES, lambda route: route.fulfill(status=200, content_type="image/png", body=_BLANK_PNG))
 
 
 @pytest.fixture(autouse=True)
