@@ -154,6 +154,14 @@ async function mpJoinEnter(g) {
   if (!g.is_member && !mpRegistered(g)) { try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { mpFailed(e); return; } }
   mpEnter(g);
 }
+// what Start rides: the ride or race the page's link named -- within the hour, or under way and not ridden on this page
+// yet --, or the member's own (mpMyGroup); else nothing, and Start rides the mode alone
+function mpStartTarget() {
+  if (typeof MP === 'undefined' || MP.status !== 'on') return null;
+  const now = Date.now(), ridden = g => MP.started.has(g.id) && now >= mpStartOf(g);
+  const linked = LINKED && MP.groups.find(g => g.id === LINKED && mpStartLocal(g) - now < MP_HOUR && !ridden(g));
+  return linked || mpMyGroup() || null;
+}
 // the ride takes its member onto its line by itself from MP_ENTER_BEFORE_MS before their start to MP_ENTER_AFTER_MS after;
 // a race may drop out of the line's answer MP_GONE_MARGIN_MS before its start, the clocks apart
 const MP_ENTER_BEFORE_MS = 7000, MP_ENTER_AFTER_MS = 30000, MP_GONE_MARGIN_MS = 3000;
@@ -302,9 +310,6 @@ function sendEventDraft(r, g, at) {
   }
   document.body.appendChild(form); form.submit(); form.remove();
 }
-// "Start" while waiting: the rider rides alone and the race goes on without them (a host hands it on)
-async function mpLeaveMyGroup() { const g = mpMyGroup(); if (g) await mpAction('/groups/' + g.id + '/leave'); }
-
 // живые соперники: те же записи, что у ботов, но без своей физики
 function mpSyncRemotes() {
   if (!world || phase === 'menu') return;

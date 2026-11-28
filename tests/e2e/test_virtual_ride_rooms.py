@@ -1,4 +1,4 @@
-"""Riding together on the page: a latecomer joins a ride under way from its start."""
+"""Riding together on the page: Start rides the linked or the member's own ride, a latecomer joins from the start."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -20,12 +20,26 @@ _LISTED = """([ago, member, kind]) => {
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_member_s_ride_under_way_is_joined_from_its_card_and_gathering_is_theirs_again(page: Page, live_server):
+def test_start_rides_the_member_s_own_ride_rather_than_leaving_it(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.evaluate(_LISTED, [-120, True, "ride"])
+    said = page.evaluate("t('sum.groupRide')")
+    expect(page.locator("#startSum")).to_contain_text(said[1:])
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("groupRide && groupRide.gid") == 31
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_s_ride_under_way_is_joined_from_its_card_and_start_and_gathering_are_theirs_again(
+    page: Page, live_server
+):
     _trainer_in_its_menu(page, live_server)
     page.click("#modeSeg [data-mode='free']")
     page.evaluate(_LISTED, [600, True, "ride"])
-    # ridden and left, or never come to: not one that keeps them from gathering another
-    assert page.evaluate("mpMyGroup() || null") is None
+    # ridden and left, or never come to: not the ride Start rides, nor one that keeps them from gathering another
+    assert page.evaluate("[mpMyGroup() || null, mpStartTarget()]") == [None, None]
     expect(page.locator('.mp-group[data-gid="31"] .go')).to_have_text(page.evaluate("t('mp.joinLate')"))
     expect(page.locator("#mpCreate")).to_be_enabled()
 

@@ -7,7 +7,9 @@ $('#hrvOn').addEventListener('change', e => { settings.hrv = e.target.checked; s
 $('#btnStart').onclick = async () => {
   // a workout picked from intervals.icu that has not loaded: the line under the list says why, and nothing starts
   if (settings.mode === 'plan' && planWaits()) { $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
-  groupRide = null; if (mpMyGroup()) await mpLeaveMyGroup(); startRace();
+  // the ride or race the page's link named, or the member's own within the hour: ridden as its card's button rides it
+  const g = mpStartTarget(); if (g) { MP.started.delete(g.id); mpJoinEnter(g); return; }
+  groupRide = null; startRace();
 };
 $('#mpCreate').onclick = mpCreateGroup;
 // the calendar box as it was left last time, in this browser
