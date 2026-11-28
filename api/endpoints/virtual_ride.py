@@ -1039,7 +1039,7 @@ def create_group(request, payload: GroupIn):
             itt_interval_s=payload.itt_interval_s,
             draft_between_groups=payload.draft_between_groups,
             loop=payload.loop,
-            show_ghosts=payload.show_ghosts,
+            show_ghosts=payload.show_ghosts and payload.mode == GroupRide.Mode.ITT,  # a time trial's alone
         )
         # a race with protocols takes its host as a rider only when they are registered for the event
         _enter(group, request.auth, quiet=True)
