@@ -1,4 +1,5 @@
-"""Riding together on the page: Start rides the linked or the member's own ride, a latecomer joins from the start."""
+"""Riding together on the page: Start rides the linked or the member's own ride, a latecomer joins from the start,
+and a race's rules keep apart -- not drawn, not drafting -- whom they keep apart."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -62,3 +63,44 @@ def test_a_latecomer_joins_a_ride_under_way_from_its_start_their_time_running_fr
     # on the line, the time already run since the start: the latecomer stood there, brakes on
     late = page.evaluate("() => [phase, Math.round(raceT), me.s === world.S0 || me.s - world.S0 < 1]")
     assert late[0] == "race" and 595 <= late[1] <= 610 and late[2], late
+
+
+_RIDERS = """groups => {
+    MP.riders = groups.map((g, i) => ({ user_id: 50 + i, name: 'R' + i, route: world.route.id, distance_m: me.s + 5 + i,
+        lane_m: me.lane, speed_ms: 8, power_w: 200, cadence_rpm: 90, age_s: 0, group: g }));
+    mpSyncRemotes(); return bots.map(b => [b.name, !!b.ghost]);
+}"""
+
+
+def _racing(page: Page, rules: dict):
+    page.evaluate(
+        "rules => { const at = Date.now() + 60e3; groupRide = { gid: 9, startAt: at, raceAt: at, wind: null,"
+        " kind: 'race', race: rules, order: {} }; routeSel = 'center'; startRace(); }",
+        rules,
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_categories_riding_apart_and_a_time_trial_s_riders_see_none_of_the_others(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _racing(page, {"event": None, "mode": "itt", "draftBetween": True, "me": None, "ghosts": False})
+    assert page.evaluate(_RIDERS, ["", ""]) == []
+    page.evaluate("startMenu()")
+    # a race whose categories ride apart: the other category is not on the road at all
+    _racing(
+        page, {"event": {"id": 1}, "mode": "group", "draftBetween": False, "me": {"group": "Elite"}, "ghosts": False}
+    )
+    assert page.evaluate(_RIDERS, ["Elite", "Masters"]) == [["R0", False]]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_race_setup_says_whether_categories_ride_together_and_offers_their_gap_only_then(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    expect(page.locator("#mpRaceDraftL")).to_have_text(page.evaluate("t('mp.raceTogether')"))
+    expect(page.locator("#mpRaceGapL")).to_be_visible()
+    page.uncheck("#mpRaceDraft")
+    expect(page.locator("#mpRaceGapL")).to_be_hidden()
+    body = page.evaluate("() => { $('#mpRaceGap').value = '120'; return mpRace({ start_in_s: 60 }); }")
+    assert (body["draft_between_groups"], body["group_gap_s"]) == (False, 0), body

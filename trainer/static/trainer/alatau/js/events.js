@@ -19,6 +19,7 @@ $('#mpEvent').addEventListener('change', e => store.set('mpEvent', e.target.chec
 $('#mpDiscord').addEventListener('change', e => { settings.discordRoom = e.target.checked; saveSettings(); });
 $('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });
 $('#mpRaceMode').addEventListener('change', renderRaceOpts);
+$('#mpRaceDraft').addEventListener('change', renderRaceOpts); // categories riding apart need no gap between their starts
 renderWhen(); // a browser may bring a chosen date and time back with the page
 // когда шрифт загрузится, перерисовываем форму, чтобы надпись была нужным шрифтом
 try { document.fonts && document.fonts.ready.then(() => { if (!renderer) return; setPlayerChar(settings.char); setPreview(settings.char); }); } catch (e) {} // no 3D on this device: the page already said so

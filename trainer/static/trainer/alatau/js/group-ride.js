@@ -39,6 +39,13 @@ let groupRide = null;   // { gid, startAt, wind, race } во время груп
 // A race with protocols (specs/495-virtual-race) or a time trial: its event, mode and drafting rule, and what the member
 // rides in it -- bib, group, laps and own start
 const groupRules = g => g.event || g.mode === 'itt' ? { event: g.event || null, mode: g.mode, draftBetween: g.draft_between_groups !== false, me: g.me || null } : null;
+// whom a race's rules keep apart, as on a route of their own -- not drawn, not drafting: a time trial's others unless
+// shown as ghosts, another category riding apart
+function mpApart(r) {
+  const rules = groupRide && groupRide.race; if (!rules) return false;
+  if (rules.mode === 'itt') return !rules.ghosts;
+  return !rules.draftBetween && !!rules.me && (r.group || '') !== (rules.me.group || '');
+}
 // what block 3 gathers: the mode's -- a free ride's ride together, a race -- and nothing in a workout, ridden alone
 const mpKind = () => settings.mode === 'race' ? 'race' : settings.mode === 'free' ? 'ride' : null;
 // who may make a race an event with its registration: an organizer, as the event form lets them register riders
@@ -67,7 +74,8 @@ function renderRaceOpts() {
   $('#mpEventHint').textContent = ride ? t('mp.eventHintRide') : t('mp.eventHint');
   renderDiscordBox();
   $('#mpRaceOpts').classList.toggle('hidden', kind !== 'race');
-  $('#mpRaceGapL').classList.toggle('hidden', itt); $('#mpRaceDraftL').classList.toggle('hidden', itt);
+  // categories riding together start apart by the gap; riding apart, each rides a route of its own and needs none
+  $('#mpRaceGapL').classList.toggle('hidden', itt || !$('#mpRaceDraft').checked); $('#mpRaceDraftL').classList.toggle('hidden', itt);
   $('#mpRaceIntervalL').classList.toggle('hidden', !itt); renderWhen();
 }
 function mpSchedule(ms) { clearTimeout(MP.timer); MP.timer = setTimeout(mpPoll, ms); }
@@ -192,7 +200,8 @@ async function mpAction(path, body) {
 function mpRace(when) {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], w = ownWind(), kind = mpKind();
   // a race's mode, and the gaps and the drafting rule an event's registration gives categories to
-  const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600), itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: $('#mpRaceDraft').checked } : {};
+  const together = $('#mpRaceDraft').checked;
+  const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together } : {};
   return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // the Discord box: offered to an organizer on a site with a bot (MeOut.discord_rooms), ticked as they left it
@@ -313,7 +322,7 @@ function sendEventDraft(r, g, at) {
 // живые соперники: те же записи, что у ботов, но без своей физики
 function mpSyncRemotes() {
   if (!world || phase === 'menu') return;
-  const want = new Map(MP.riders.filter(r => r.route === world.route.id).map(r => [r.user_id, r]));
+  const want = new Map(MP.riders.filter(r => r.route === world.route.id && !mpApart(r)).map(r => [r.user_id, r]));
   // кто пропал из ответа, остаётся на трассе ещё 20 с: связь у соседа могла просто запнуться
   const nowMs = performance.now();
   for (let i = bots.length - 1; i >= 0; i--) { const b = bots[i]; if (b.remote && !want.has(b.uid) && nowMs - (b.seenAt || 0) > 20000) { removeRiderModel(b); bots.splice(i, 1); } }

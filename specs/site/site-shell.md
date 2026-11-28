@@ -228,8 +228,11 @@ race card has "Share": the phone's share sheet, or the link copied, to `/<lang>/
 that address opens the trainer with the race marked on its card in words and colour and scrolled
 into view, tells a guest to sign in and brings them back to it, and says when the race was cancelled,
 is over or does not exist. During a group race, or a free ride
-on the same route, each page reports its position about once a second and draws the others
-(`trainer/live.py`; rows older than 15 s count as gone). Group results are the members' saved rides,
+on the same route, each page reports its position about once a second and draws the others it sees
+(`trainer/live.py`; rows older than 15 s count as gone); whom it does not see it never drafts. A ride together and
+the free riders on its route see one another; a race's riders see their race alone, and nobody else sees them; in a
+race whose categories ride apart ("Categories ride together" unticked, its gap between them then 0 and not offered)
+each category sees its own alone; a time trial's riders draft nobody and see none of the others. Group results are the members' saved rides,
 fastest first (a ride together names no winner); deleting one moves the others up. A race with protocols
 (specs/495-virtual-race) is a race an event holds: made with its event from the trainer as above, or through the
 API (`POST /api/v1/virtual-ride/groups` with `competition_id`, which links an event that links no race yet to it, as

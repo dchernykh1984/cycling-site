@@ -95,3 +95,13 @@ class OpenTests(MemberClientMixin, TestCase):
                 GroupRide.objects.filter(pk=group.pk).update(last_active_at=now - timedelta(minutes=1))
                 self.assertIs(live.is_open(group, now), opened)
                 self.assertIs(group.pk in [g.pk for g in live.open_groups(now)], opened)
+
+
+class GatheringTests(MemberClientMixin, TestCase):
+    def test_categories_riding_apart_start_together(self):
+        apart = self.post(
+            self.member(_user("host")),
+            "/groups",
+            {"route": "center", "group_gap_s": 120, "draft_between_groups": False},
+        )
+        self.assertEqual((apart.json()["group_gap_s"], apart.json()["draft_between_groups"]), (0, False))
