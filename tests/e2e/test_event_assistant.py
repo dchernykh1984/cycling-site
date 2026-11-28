@@ -130,7 +130,8 @@ def test_the_chat_fills_the_form_and_saving_links_it(page: Page, live_server, pe
     # On a phone the open chat covers the form's button: it is hidden first, as a person would.
     page.click("#assistant-hide")
     page.locator("form button[type='submit']", has_text="Save").click()
-    page.wait_for_url(re.compile(r"/calendar/list/"))
+    # off the form, to the calendar's view the reader chose last (calendar_app.last_view)
+    page.wait_for_url(lambda url: "/calendar/" in url and "/submit/" not in url)
     event = Competition.objects.get(title_en="Coffee ride")
     assert event.submitted_by == author
     assert event.description_en == "<p>Start at 08:00</p>"
