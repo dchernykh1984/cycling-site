@@ -234,6 +234,8 @@
     <button id="gUp" type="button" data-t-label="gear.up">+</button>
   </div>
   <div class="hud panel" id="toast"></div>
+  <!-- a race over on a loop: its rider rides on, cooling down, and is told so as long as they do -->
+  <div class="hud panel hidden" id="coolBanner" role="status" data-t="hud.raceOver"></div>
 </div>
 <div class="hud hidden" id="count"></div>
 <div id="stamp" class="hidden"></div>
@@ -273,6 +275,8 @@
     <p class="hint hidden" id="resIntervals" role="status"></p>
     <div class="stats" id="resStats"></div>
     <ol class="res" id="resList"></ol>
+    <p class="hint hidden" id="resEvent"></p>
+    <button class="btn primary hidden" id="btnCool" type="button" data-t="res.cool"></button>
     <div class="row2"><button class="btn" id="btnAgain" type="button" data-t="res.again"></button><button class="btn" id="btnMenu" type="button" data-t="res.menu"></button></div>
   </div>
 </div>

@@ -318,7 +318,7 @@ function mpSyncRemotes() {
     b.lane = clamp(r.lane_m || b.lane, .5, world.route.width / 2 - .8); b.name = r.name || (r.female ? t('mp.riderF') : t('mp.rider'));
     const f = typeof r.finished_s === 'number' ? r.finished_s : null; if (f !== b.finishT) { b.finishT = f; changedFinish = true; }
   });
-  if (changedFinish && phase === 'done' && rideMode === 'race' && me.finishT != null && !MP.resultsFor) renderRaceList(raceList());
+  if (changedFinish && (phase === 'done' || me.cooling) && rideMode === 'race' && me.finishT != null && !MP.resultsFor) renderRaceList(raceList());
 }
 function mpStepRemote(b, dt) {
   const pred = b.sampleS + b.v * Math.min(2.5, (performance.now() - b.sampleT) / 1000);
@@ -326,7 +326,7 @@ function mpStepRemote(b, dt) {
 }
 // итоги групповой гонки с сервера: время тех, кто финишировал, и тех, кто ещё едет
 async function mpPollResults(gid, until) {
-  if (phase !== 'done' || !groupRide || groupRide.gid !== gid || Date.now() > until) { MP.resultsFor = null; return; }
+  if ((phase !== 'done' && !(me && me.cooling)) || !groupRide || groupRide.gid !== gid || Date.now() > until) { MP.resultsFor = null; return; }
   MP.resultsFor = gid;
   try {
     const res = await Site.get('/groups/' + gid + '/results'), myId = Records.me && Records.me.user_id;

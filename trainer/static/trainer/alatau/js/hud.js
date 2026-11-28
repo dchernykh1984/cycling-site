@@ -62,7 +62,8 @@ function drawMini() {
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
-  const once = rideMode === 'race' || (rideMode === 'free' && !world.T.loop); // a race, or a ride from place to place
+  const once = (rideMode === 'race' && !world.endless) || (rideMode === 'free' && !world.T.loop); // a race, or a ride from place to place
+  $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down
   // the ride in one row: speed, distance, climbing, time; the bar under it is the route (or the plan) done
   $('#vSpeed').textContent = Math.round(spd);
   $('#uSpeed').textContent = inp.direct ? t('u.kmh') + ', ' + gearLabel(gearF, gearR) : t('u.kmh');
