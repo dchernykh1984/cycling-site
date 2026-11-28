@@ -132,3 +132,17 @@ def test_a_big_field_on_a_route_from_one_place_to_another_stands_apart_behind_it
         }"""
     )
     assert tight == [0, True], tight
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lane_drawn_where_the_road_narrows_stays_on_it(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    kept = page.evaluate(
+        """() => {
+            const T = { route: { width: 14 }, loop: false, L: 100, N: 3, half: [7, 2, 7] };
+            return [onTheRoad(T, 0, 6), onTheRoad(T, 50, 6), onTheRoad(T, 50, .1), onTheRoad(T, 50, 1)];
+        }"""
+    )
+    edge, centre = page.evaluate("[PACK.edge, PACK.centre]")
+    # wide: as packed; narrow, 2 m a side: within its edge, right of its middle
+    assert kept == [6, 2 - edge, centre, 1], kept

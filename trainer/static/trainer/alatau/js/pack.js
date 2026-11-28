@@ -55,6 +55,12 @@ function packRiders(riders, lanes) {
   });
   return out;
 }
+// a drawn lane kept on the road where the rider is drawn: a route narrower there than its width at the start -- a
+// lane, a bridge -- holds its riders within its own edges, clear of its middle on a two-way road
+function onTheRoad(T, s, lane) {
+  const h = halfAt(T, s), inner = T.route.oneway ? -h + PACK.edge : Math.min(PACK.centre, h - PACK.edge);
+  return clamp(lane, inner, Math.max(inner, h - PACK.edge));
+}
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while
 // they stand -- and the nearest of them shown
 const _shown = [];
@@ -62,10 +68,10 @@ function drawRidersApart(dt, standing) {
   const T = world.T, lanes = packLanes(T), all = [me].concat(bots), at = s => (T.loop ? ((s % T.L) + T.L) % T.L : s);
   const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : 1e9 })), lanes);
   all.forEach(r => {
-    const p = placed.get(r), back = p.s - at(r.s); // how far behind their own metres the packing put them
-    if (!r.vis || standing) { r.vis = { s: r.s + back, lane: p.lane, back }; return; }
+    const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres
+    if (!r.vis || standing) { r.vis = { s: r.s + back, lane, back }; return; }
     r.vis.back += clamp(back - r.vis.back, -PACK.along * dt, PACK.along * dt);
-    r.vis.lane += clamp(p.lane - r.vis.lane, -PACK.side * dt, PACK.side * dt);
+    r.vis.lane += clamp(lane - r.vis.lane, -PACK.side * dt, PACK.side * dt);
     r.vis.s = r.s + r.vis.back;
   });
   // the nearest within reach are drawn; the rider always
