@@ -23,6 +23,7 @@ function updateTagText() {
   });
 }
 // позиция подписи: проекция точки над головой с учётом искажения линзы (обратная бочка)
+const TAGS_SHOWN = 8;
 function placeTags() {
   const box = $('#tags');
   if (phase === 'menu' || !world) { box.style.display = 'none'; return; }
@@ -43,8 +44,10 @@ function placeTags() {
     if (!t.w) { t.el.style.display = ''; t.w = t.el.offsetWidth || 90; t.h = t.el.offsetHeight || 64; }
     vis.push({ t, x, y, d, sc: clamp(1.15 - d / 110, .62, 1) });
   });
-  // ближние подписи на месте, дальние сдвигаем вверх, чтобы не перекрывались
+  // ближние подписи на месте, дальние сдвигаем вверх, чтобы не перекрывались; among a crowd -- a start's grid -- the
+  // nearest TAGS_SHOWN are named, the others would hide the road
   vis.sort((p, q) => p.d - q.d);
+  vis.splice(TAGS_SHOWN).forEach(v => { v.t.el.style.display = 'none'; });
   const placed = [];
   vis.forEach(v => {
     const w = v.t.w * v.sc + 4, h = v.t.h * v.sc + 3; let bottom = v.y, ok = false;
