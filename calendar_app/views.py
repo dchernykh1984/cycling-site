@@ -54,7 +54,7 @@ from protocols.access import shows_protocols
 from trainer import discord
 
 from . import draft as drafts
-from . import organizers, ride_picture
+from . import last_view, organizers, ride_picture
 from .forms import (
     AddCompetitionCommentForm,
     CompetitionFilterForm,
@@ -591,8 +591,18 @@ def day_groups(rows) -> list[dict]:
     return groups
 
 
-class CalendarView(ListingIndexMixin, DefaultFilterRedirectMixin, TemplateView):
+class RemembersCalendarViewMixin:
+    """Keeps the view a reader opened as the one to come back to (calendar_app.last_view)."""
+
+    calendar_view = last_view.VIEWS[0]
+
+    def render_to_response(self, context, **kwargs):
+        return last_view.remember(super().render_to_response(context, **kwargs), self.calendar_view)
+
+
+class CalendarView(RemembersCalendarViewMixin, ListingIndexMixin, DefaultFilterRedirectMixin, TemplateView):
     template_name = "calendar_app/calendar.html"
+    calendar_view = "calendar"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -691,8 +701,9 @@ class CalendarEventsAPIView(View):
         return JsonResponse(events, safe=False)
 
 
-class CompetitionListView(ListingIndexMixin, DefaultFilterRedirectMixin, TemplateView):
+class CompetitionListView(RemembersCalendarViewMixin, ListingIndexMixin, DefaultFilterRedirectMixin, TemplateView):
     template_name = "calendar_app/list.html"
+    calendar_view = "calendar_list"
     is_list = True
 
     def get_context_data(self, **kwargs):
@@ -788,8 +799,9 @@ class CompetitionListView(ListingIndexMixin, DefaultFilterRedirectMixin, Templat
         return context
 
 
-class CalendarMapView(ListingIndexMixin, DefaultFilterRedirectMixin, TemplateView):
+class CalendarMapView(RemembersCalendarViewMixin, ListingIndexMixin, DefaultFilterRedirectMixin, TemplateView):
     template_name = "calendar_app/map.html"
+    calendar_view = "calendar_map"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1645,7 +1657,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     request.session.pop(EVENT_DRAFT, None)
                 if not_held:
                     messages.warning(request, not_held)
-                return redirect("calendar_list")
+                return redirect(last_view.url(request))
         return render(request, self.template_name, self._error_context(request, form, reg_form, is_organizer))
 
 
@@ -1952,7 +1964,7 @@ class CompetitionDeleteView(LoginRequiredMixin, View):
         competition = _competition_or_403(request, pk)
         competition.is_deleted = True
         competition.save(update_fields=["is_deleted"])
-        return redirect("calendar_list")
+        return redirect(last_view.url(request))
 
 
 class ResubmitCompetitionView(LoginRequiredMixin, View):
