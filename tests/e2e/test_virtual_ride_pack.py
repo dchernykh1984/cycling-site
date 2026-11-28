@@ -1,0 +1,112 @@
+"""Riders drawn apart: a start's grid in the order they came in, a pass drawn out to the side, a thousand on the road
+on their own half of it -- and the physics left as it was."""
+
+import pytest
+from playwright.sync_api import Page
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+
+# a thousand riders on one metre, in the order they came in, packed for a road of `width` metres
+_PACKED = """([width, oneway, n]) => {
+    const T = { route: { width, oneway } }, lanes = packLanes(T);
+    const riders = Array.from({ length: n }, (_, i) => ({ r: { lane: keepLane(width), name: i }, s: 500, rank: i }));
+    const placed = packRiders(riders, lanes), at = riders.map(p => placed.get(p.r));
+    let clash = 0;
+    const near = (p, q) => Math.abs(p.s - q.s) < PACK.row - 1e-6 && Math.abs(p.lane - q.lane) < PACK.lat - 1e-6;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (near(at[i], at[j])) clash++;
+    const lane = at.map(p => p.lane), rows = at.map(p => Math.round((500 - p.s) / PACK.row));
+    return { lanes: lanes.length, clash, lo: Math.min(...lane), hi: Math.max(...lane), first: rows[0],
+        last: rows[n - 1], inOrder: rows.every((r, i) => i === 0 || r >= rows[i - 1]),
+        back: 500 - Math.min(...at.map(p => p.s)) };
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_thousand_riders_on_one_line_stand_apart_on_their_half_of_the_road_in_the_order_they_came(
+    page: Page, live_server
+):
+    _trainer_in_its_menu(page, live_server)
+    two_way = page.evaluate(_PACKED, [14, False, 1000])
+    # none drawn within a bike and a shoulder of another; all on the right half, clear of the middle and the edge
+    assert two_way["clash"] == 0, two_way
+    assert (
+        two_way["lo"] >= page.evaluate("PACK.centre") - 1e-6 and two_way["hi"] <= 7 - page.evaluate("PACK.edge") + 1e-6
+    )
+    # rows across the half, the first to come in front, a thousand within a few hundred metres
+    assert two_way["lanes"] >= 8 and two_way["first"] == 0 and two_way["inOrder"], two_way
+    assert two_way["back"] < 1000 / two_way["lanes"] * page.evaluate("PACK.row") + 2, two_way
+    # a one-way road -- a racetrack -- takes the whole of its width, still clear of the edges
+    one_way = page.evaluate(_PACKED, [10, True, 300])
+    assert one_way["clash"] == 0 and one_way["lo"] < 0 < one_way["hi"], one_way
+    assert (
+        one_way["lo"] >= -5 + page.evaluate("PACK.edge") - 1e-6
+        and one_way["hi"] <= 5 - page.evaluate("PACK.edge") + 1e-6
+    )
+    # a narrow lane holds them one behind another
+    narrow = page.evaluate(_PACKED, [3, False, 20])
+    assert narrow["clash"] == 0 and narrow["lanes"] == 1, narrow
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lone_rider_keeps_their_lane_and_one_who_comes_up_on_another_is_drawn_out_to_pass(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    drawn = page.evaluate(
+        """() => {
+            const T = { route: { width: 14 } }, lanes = packLanes(T), own = keepLane(14);
+            const a = { lane: own }, b = { lane: own };
+            const alone = packRiders([{ r: a, s: 100, rank: 0 }, { r: b, s: 60, rank: 1 }], lanes);
+            const close = packRiders([{ r: a, s: 100, rank: 0 }, { r: b, s: 99.2, rank: 1 }], lanes);
+            return [alone.get(a).lane, alone.get(b).lane, alone.get(b).s, close.get(a).lane, close.get(b).lane,
+                close.get(b).s, own];
+        }"""
+    )
+    own = drawn[6]
+    # apart, each on their own lane and metres
+    assert drawn[:3] == [own, own, 60], drawn
+    # one come up within a bike's length of another: alongside, a shoulder out, on their own metres
+    assert drawn[3] == own and abs(drawn[4] - own) == pytest.approx(page.evaluate("PACK.lat")) and drawn[5] == 99.2, (
+        drawn
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_start_s_riders_stand_on_a_grid_and_ride_with_the_physics_they_had(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => { const at = Date.now() + 60e3, order = {};
+            for (let i = 0; i < 40; i++) order[100 + i] = i + 1;
+            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, race: null, kind: 'ride', order };
+            Records.me = Object.assign({}, Records.me, { user_id: 7 });
+            routeSel = 'center'; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    seen = page.evaluate(
+        """() => {
+            MP.riders = Array.from({ length: 40 }, (_, i) => ({ user_id: 100 + i, name: 'R' + i, route: world.route.id,
+                distance_m: world.S0, lane_m: keepLane(world.route.width), speed_ms: 0, power_w: 0, cadence_rpm: 0,
+                age_s: 0 }));
+            mpSyncRemotes(); drawFrame(16);
+            const all = [me].concat(bots), spot = r => r.vis.s.toFixed(1) + '/' + r.vis.lane.toFixed(2);
+            const spots = new Set(all.map(spot));
+            return { riders: all.length, spots: spots.size, lanes: new Set(all.map(r => r.lane)).size,
+                metres: new Set(all.map(r => r.s)).size, front: me.vis.s === world.S0 };
+        }"""
+    )
+    # each drawn on a spot of their own; the physics' lanes and metres the same for all, as before
+    assert seen == {"riders": 41, "spots": 41, "lanes": 1, "metres": 1, "front": True}, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_among_a_crowd_only_the_nearest_are_drawn(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'center'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    shown = page.evaluate(
+        """() => {
+            for (let i = 0; i < 300; i++) { const b = newRider('B' + i, 0x888888, 75, me.s - (i % 50) * 3, me.lane);
+                b.ch = charById('aybar'); b.rank = i + 1; addRiderModel(b, b.ch); bots.push(b); }
+            drawFrame(16);
+            return bots.filter(b => riderModels.get(b).g.visible).length;
+        }"""
+    )
+    assert shown == page.evaluate("PACK.drawn"), shown

@@ -34,7 +34,7 @@ function spawnBots(n, levelKey, s0) {
   for (let i = 0; i < n; i++) {
     const ch = pool[i % pool.length];
     const b = newRider(ch.name, ch.a, ch.mass, s0 - 3 - (i % 4) * 2.2, clamp(1.2 + (i % 3) * 1.6 + Math.random() * .4, .8, W / 2 - 1));
-    b.ch = ch; b.wkg = lv[0] + (lv[1] - lv[0]) * (i + Math.random()) / Math.max(1, n); b.seed = Math.random() * 100;
+    b.ch = ch; b.wkg = lv[0] + (lv[1] - lv[0]) * (i + Math.random()) / Math.max(1, n); b.seed = Math.random() * 100; b.rank = i + 1;
     addRiderModel(b, ch); bots.push(b);
   }
 }
@@ -107,6 +107,8 @@ function startRace() {
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     world.lms.forEach(l => { l.done = false; });
     me = startRider(newRider(t('you'), kitted(charById(settings.char)).a, settings.mass, world.S0, keepLane(route.width)));
+    // the rider's place in the order the ride's riders came in: their row on its start's grid (js/pack.js)
+    me.rank = groupRide && groupRide.order ? (groupRide.order[Records.me && Records.me.user_id] ?? 0) : 0;
     const bt = bikeType(); me.CdA = riderAero(settings.height, settings.mass).CdA * bt.aero; me.bike = settings.bikeKg || bt.kg; me.Crr = bt.crr;
     // a race with protocols: the rider's bib and category, and their category's laps on a loop
     const rules = groupRide && groupRide.race, mine = rules && rules.me;

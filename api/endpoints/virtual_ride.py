@@ -526,7 +526,8 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
     """A race's card for the member; ``registered``: the events of a lobby's races they hold a registration for,
     found for all of them at once (race.registered_for), else asked for this race's own."""
     # the lobby's races come with their members, their registrations and categories (live.open_groups)
-    memberships = list(group.memberships.all())
+    # in the order they came in: the page lines them up on its start's grid so (js/pack.js)
+    memberships = sorted(group.memberships.all(), key=lambda m: (m.joined_at, m.pk))
     mine = next((m for m in memberships if m.user_id == user.pk), None)
     me = None
     # a rider of a race with protocols once given their bib, of a time trial without one as they joined
