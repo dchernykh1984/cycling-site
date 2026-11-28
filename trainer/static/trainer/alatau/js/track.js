@@ -118,7 +118,10 @@ function halfAt(T, s) {
   if (T.loop) s = ((s % T.L) + T.L) % T.L;
   return T.half[clamp(Math.round(s / (T.L / (T.N - 1))), 0, T.N - 1)];
 }
+// the route at s metres; before the start of a route that is not a loop, the way it starts drawn on back -- where a
+// big field's back rows stand behind its start line (js/pack.js): no rider's own metres are ever below its start
 function sampleAt(T, s, o) {
+  if (!T.loop && s < 0) { sampleAt(T, 0, o); o.x += o.tx * s; o.z += o.tz * s; return o; }
   if (T.loop) s = ((s % T.L) + T.L) % T.L; else s = clamp(s, 0, T.L);
   let lo = 0, hi = T.N - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }

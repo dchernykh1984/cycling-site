@@ -110,3 +110,25 @@ def test_among_a_crowd_only_the_nearest_are_drawn(page: Page, live_server):
         }"""
     )
     assert shown == page.evaluate("PACK.drawn"), shown
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_big_field_on_a_route_from_one_place_to_another_stands_apart_behind_its_start_too(page: Page, live_server):
+    """Al-Farabi starts 20 m in: three hundred riders' back rows stand on the way it starts, drawn on back, not on one
+    point at its first metre."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'farabi'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    tight = page.evaluate(
+        """() => {
+            for (let i = 0; i < 300; i++) { const b = newRider('B' + i, 0x888888, 75, me.s, me.lane);
+                b.ch = charById('aybar'); b.rank = i + 1; addRiderModel(b, b.ch); bots.push(b); }
+            drawFrame(16);
+            const at = [me].concat(bots).map(r => { const o = riderPos(r.vis, {}); return [o.px, o.pz]; });
+            let close = 0;
+            for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++)
+                if (Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) < PACK.lat * .9) close++;
+            return [close, Math.min(...bots.map(b => b.vis.s)) < 0];
+        }"""
+    )
+    assert tight == [0, True], tight
