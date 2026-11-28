@@ -140,7 +140,8 @@ async function mpEnter(g) {
   if (mpRegistered(g)) { // into the race as they come to its line, their bib given then; a refusal is said, once
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
-  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race' };
+  // order: each member's place in the order they came in, for the start's grid (js/pack.js)
+  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])) };
   routeSel = g.route; renderMenu(); startRace();
 }
 // the ride takes its member onto its line by itself from MP_ENTER_BEFORE_MS before their start to MP_ENTER_AFTER_MS after;
@@ -308,7 +309,7 @@ function mpSyncRemotes() {
       // a member in the UBT kit, their helmet their colour, a woman's figure when their profile says so
       const col = mpColor(uid), ch = Object.assign({}, kitted(PLAYER_CH), { helmet: col, stripe: col, female: !!r.female });
       b = newRider(r.name || (r.female ? t('mp.riderF') : t('mp.rider')), col, 75, r.distance_m, clamp(r.lane_m || 2, .5, world.route.width / 2 - .8));
-      Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female });
+      Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : 1e6 });
       addRiderModel(b, ch); bots.push(b);
     }
     // their drag area, for the wake they leave; their category and bib in a race with protocols

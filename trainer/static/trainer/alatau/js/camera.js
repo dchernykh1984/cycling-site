@@ -6,7 +6,7 @@ let viewMode = 'fpv';
 const _p2 = {}, _v3 = new THREE.Vector3();
 function setFov(f) { if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } }
 function updateCamera(dt, cad, speed) {
-  const T = world.T, o = riderPos(me, _p0), a = sampleAt(T, me.s + 9, _p1);
+  const T = world.T, vm = me.vis || me, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
   me.phase += (cad / 60) * Math.PI * 2 * dt;
   const sw = look.sway, ph = me.phase, rough = Math.min(1, speed / 12);
   if (photo && cam.mode === 'orbit') {
@@ -16,8 +16,8 @@ function updateCamera(dt, cad, speed) {
   } else if (!photo && viewMode === 'chase') {
     // вид от третьего лица: камера едет за гонщиком по той же полосе
     playerAvatar.g.visible = true; bars.visible = false; setFov(Math.min(look.fov, 78));
-    const b = sampleAt(T, me.s - 6.5, _p2), f = sampleAt(T, me.s + 7, _p1);
-    const bl = laneOf(me, b, me.s - 6.5), fl = laneOf(me, f, me.s + 7);
+    const b = sampleAt(T, vm.s - 6.5, _p2), f = sampleAt(T, vm.s + 7, _p1);
+    const bl = laneOf(vm, b, vm.s - 6.5), fl = laneOf(vm, f, vm.s + 7);
     _v3.set(b.x + b.rx * bl, Math.max(b.y, o.y) + 2.3 + (Math.random() - .5) * .01 * rough * sw, b.z + b.rz * bl);
     if (!cam.cinit) { camera.position.copy(_v3); cam.cinit = true; } else camera.position.lerp(_v3, 1 - Math.exp(-dt * 6));
     _v2.set(f.x + f.rx * fl, f.y + 1.05, f.z + f.rz * fl);
@@ -27,7 +27,7 @@ function updateCamera(dt, cad, speed) {
     const lat = Math.sin(ph) * .025 * sw * (cad > 0 ? 1 : 0);
     playerAvatar.g.visible = false; bars.visible = true; setFov(look.fov);
     camera.position.set(o.px + o.rx * lat, o.y + look.h + bob, o.pz + o.rz * lat);
-    const al = laneOf(me, a, me.s + 9);
+    const al = laneOf(vm, a, vm.s + 9);
     _v2.set(a.x + a.rx * al, a.y + look.h - .25, a.z + a.rz * al);
     _m4.lookAt(camera.position, _v2, camera.up); _qd.setFromRotationMatrix(_m4);
     if (!cam.init) { cam.q.copy(_qd); cam.init = true; } else cam.q.slerp(_qd, 1 - Math.exp(-dt * 5));
@@ -36,7 +36,7 @@ function updateCamera(dt, cad, speed) {
     _qd.setFromEuler(_e); camera.quaternion.multiply(_qd);
     bars.rotation.z = -Math.sin(ph) * .02 * sw;
   }
-  playerAvatar.g.position.set(o.px, o.y, o.pz); playerAvatar.g.rotation.y = riderHeading(me); playerAvatar.g.rotation.x = -Math.atan(gradeAt(T, me.s));
+  playerAvatar.g.position.set(o.px, o.y, o.pz); playerAvatar.g.rotation.y = riderHeading(vm); playerAvatar.g.rotation.x = -Math.atan(gradeAt(T, vm.s));
   poseRider(playerAvatar, me.phase);
   sky.position.copy(camera.position);
 }

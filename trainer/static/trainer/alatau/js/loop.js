@@ -35,10 +35,12 @@ function frame(now) {
   const riding = phase === 'race' && !frozen;
   Trainer.update(clockT, riding ? grade * 100 : 0, me, riding && rideMode === 'plan' && settings.erg !== false ? Work.target() : null);
   MP.lastInp = inp;
-  // боты: позиция и анимация
+  // the riders drawn apart on the road, the physics left as it is (js/pack.js); the bots' and the others' models
+  drawRidersApart(frozen ? 0 : dt, phase === 'countdown');
   bots.forEach(b => {
     if (!frozen) b.phase += (b.cad || 0) / 60 * Math.PI * 2 * dt;
-    const o = riderPos(b, _p0), m = riderModels.get(b); m.g.position.set(o.px, o.y, o.pz); m.g.rotation.y = riderHeading(b); m.g.rotation.x = -Math.atan(gradeAt(T, b.s)); poseRider(m, b.phase);
+    const m = riderModels.get(b); if (!m.g.visible) return;
+    const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.y, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(gradeAt(T, v.s)); poseRider(m, b.phase);
   });
   updateCamera(frozen ? 0 : dt, frozen ? 0 : inp.cad || 0, me.v);
   // пост-обработка
