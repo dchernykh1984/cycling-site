@@ -336,6 +336,19 @@ class TimingTests(RaceTestCase):
         mine = self.client_of(GroupRideMember.objects.get(bib="51").user).get(f"{API}/groups/{group}").json()["me"]
         self.assertEqual(mine["start_offset_s"], 60)
 
+    def test_a_latecomer_to_a_time_trial_starts_after_everyone_who_came_in_time_moving_nobody_s_start(self):
+        group = self.make(mode="itt", itt_interval_s=30).json()["id"]
+        for name, category in (("anna", self.elite), ("vera", self.women)):
+            self.join(self.rider(name, category), group)
+        started = timezone.now() - timedelta(minutes=5)
+        GroupRide.objects.filter(pk=group).update(start_at=started)
+        GroupRideMember.objects.filter(group_id=group).update(joined_at=started - timedelta(minutes=1))
+        self.join(self.rider("boris", self.elite), group)  # Elite, as Anna: by category he would start before Vera
+        lines = [line.split("#") for line in self.stream(StartListUpload)]
+        self.assertEqual(
+            [(line[0], line[9]) for line in lines], [("11", "0:00:00"), ("51", "0:00:30"), ("12", "0:01:00")]
+        )
+
     def test_the_lobby_lists_a_time_trial_until_moments_after_its_last_rider_s_start(self):
         group = self.make(mode="itt", itt_interval_s=60).json()["id"]
         riders = [self.rider(f"rider{k}", self.women) for k in range(7)]
