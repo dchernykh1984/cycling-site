@@ -1,5 +1,5 @@
 """Riding together on the page: Start rides the linked or the member's own ride, a latecomer joins from the start,
-and a race's rules keep apart -- not drawn, not drafting -- whom they keep apart."""
+and a race's rules keep apart -- not drawn, not drafting -- whom they keep apart, or show a time trial's as ghosts."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -104,3 +104,31 @@ def test_the_race_setup_says_whether_categories_ride_together_and_offers_their_g
     expect(page.locator("#mpRaceGapL")).to_be_hidden()
     body = page.evaluate("() => { $('#mpRaceGap').value = '120'; return mpRace({ start_in_s: 60 }); }")
     assert (body["draft_between_groups"], body["group_gap_s"]) == (False, 0), body
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_time_trial_s_others_may_ride_as_ghosts_that_leave_no_wake_said_so_on_the_screen(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _racing(page, {"event": None, "mode": "itt", "draftBetween": True, "me": None, "ghosts": False})
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#ghostBanner")).to_be_hidden()
+    page.evaluate("startMenu()")
+    _racing(page, {"event": None, "mode": "itt", "draftBetween": True, "me": None, "ghosts": True})
+    assert page.evaluate(_RIDERS, ["", ""]) == [["R0", True], ["R1", True]]
+    # see-through, and no wake behind them
+    opacity = page.evaluate("riderModels.get(bots[0]).g.children.find(o => o.isMesh).material.opacity")
+    assert opacity == pytest.approx(0.35)
+    assert page.evaluate("wakeOf(me, bots[0])") == 0
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#ghostBanner")).to_have_text(page.evaluate("t('hud.ittGhosts')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_time_trial_s_setup_offers_its_ghosts(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    expect(page.locator("#mpRaceGhostsL")).to_be_hidden()
+    page.select_option("#mpRaceMode", "itt")
+    expect(page.locator("#mpRaceGhostsL")).to_have_text(page.evaluate("t('mp.raceGhosts')"))
+    page.check("#mpRaceGhosts")
+    assert page.evaluate("mpRace({ start_in_s: 60 }).show_ghosts") is True
