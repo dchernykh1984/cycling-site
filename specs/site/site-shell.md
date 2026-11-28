@@ -184,8 +184,8 @@ in the menu before it, they may come again, and the ride takes them there by its
 apart in the order they joined, its card naming each rider's own start. A ride or race takes riders after its start
 too, until none of its riders has ridden it for two hours, and never after the day of its start and the whole day
 after it -- the days its Discord room lasts, counted the same way (`live.is_over`): a page closed by a power cut stops
-sending, so nothing stays open for ever. Its card then says "Under way" and offers "Join" in place of "Go to the
-start": the latecomer starts from its start line, behind everyone, and their time runs from the race's start --
+sending, so nothing stays open for ever. Its card then says "Under way" and offers its members, its registered riders and,
+where no event holds it, anyone "Join" in place of "Go to the start" -- anyone else still registers --: the latecomer starts from its start line, behind everyone, and their time runs from the race's start --
 they stood on the line, brakes on (`tests/test_virtual_ride_rooms.py`, `tests/e2e/test_virtual_ride_rooms.py`).
 "Start" on the settings page rides the ride or race the member's link names -- under way too, until they have
 ridden it -- or the one they are in, from an hour before its start to moments after it, as "Go to the start" does.
