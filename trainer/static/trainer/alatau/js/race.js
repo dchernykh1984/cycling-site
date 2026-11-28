@@ -113,7 +113,10 @@ function startRace() {
     // a loop turned back at its start finishes a race on its way back, before that turn (lineBack); a free ride or a
     // workout laps it whole
     const laps = world.T.loop && mine ? mine.laps : 1;
-    world.FIN = world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' ? world.finBack : 0) : world.FIN1;
+    // a ride together on a loop has no finish: its riders lap it as long as they like, as in a free ride, and end it
+    // from the pause menu; a race on a loop is over at its laps, and its riders ride on, cooling down (me.cooling)
+    world.endless = !!(groupRide && groupRide.kind === 'ride' && world.T.loop);
+    world.FIN = world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0) : world.FIN1;
     me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     stravaShow(null, null); intervalsShow(null, null);
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
@@ -124,12 +127,12 @@ function startRace() {
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = first.f; gearR = first.r; } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
     $('#planList').classList.toggle('hidden', !planMode); $('#target').classList.toggle('hidden', !planMode); planListIdx = -2;
-    $('#btnFinish').classList.toggle('hidden', !(planMode || freeMode));
+    $('#btnFinish').classList.toggle('hidden', !(planMode || freeMode || world.endless));
     $('#pauseHint').textContent = freeMode ? t('pause.free') : planMode ? t('pause.plan') : t('pause.race');
     if (freeMode) setTimeout(() => toast(t('toast.free'), 5), 4500);
     if (groupRide) {
       const ride = groupRide.kind === 'ride', itt = groupRide.race && groupRide.race.mode === 'itt';
-      $('#pauseHint').textContent = ride ? t('pause.groupRide') : t('pause.group');
+      $('#pauseHint').textContent = world.endless ? t('pause.groupRideLoop') : ride ? t('pause.groupRide') : t('pause.group');
       setTimeout(() => toast(me.bib ? t('toast.race', { bib: me.bib }) : ride ? t('toast.groupRide') : itt ? t('toast.groupItt') : t('toast.group'), 4), 300);
     }
     $('#btnPhoto').classList.toggle('hidden', !!groupRide);
@@ -142,8 +145,11 @@ function startRace() {
   }, 30);
 }
 function finishRace() {
-  phase = 'done';
-  const t = me.finishT, st = me.stats, distKm = (world.FIN - world.S0) / 1000;
+  // a race on a loop is over and its rider rides on to cool down, the result kept as it was at the line; anywhere else
+  // the ride is over
+  const cool = world.T.loop && !world.endless;
+  if (cool) me.cooling = true; else phase = 'done';
+  const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
   const list = raceList(), place = list.findIndex(x => x.me) + 1, humans = list.filter(x => x.human).length;
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
   const ride = { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(distKm * 100) / 100, avgSpeed: Math.round(distKm / (t / 3600) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place, of: list.length, char: settings.char, group: !!groupRide, wind: rideWind };
@@ -157,6 +163,16 @@ function finishRace() {
   if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
   $('#resStats').innerHTML = sx.map(s => '<div class="stat"><div class="v">' + s[0] + '</div><div class="u">' + s[1] + '</div></div>').join('');
   renderRaceList(list);
+  // a race its event holds: where its results and the rest of it are
+  const ev = groupRide && groupRide.race && groupRide.race.event, evBox = $('#resEvent');
+  evBox.textContent = ''; evBox.classList.toggle('hidden', !ev);
+  if (ev) {
+    const [before, after] = tr('res.event', { link: '\u0000' }).split('\u0000'), a = document.createElement('a');
+    a.href = langPath(ev.url); a.target = '_top'; a.textContent = tr('res.eventLink');
+    evBox.append(before, a, after || '');
+  }
+  $('#btnCool').classList.toggle('hidden', !cool);
+  if (cool) { $('#pauseHint').textContent = tr('pause.cool'); $('#btnFinish').classList.add('hidden'); }
   if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + 10 * 60000), 2500); }
   setTimeout(() => $('#resM').classList.remove('hidden'), 1500);
 }

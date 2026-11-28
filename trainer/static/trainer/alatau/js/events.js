@@ -55,7 +55,15 @@ $('#plTpl').onclick = () => { const d = defaultPlan(); settings.plan.steps = d.s
 $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettings(); Trainer.last = -10; updateModeUI(); toast(settings.erg ? t('erg.on') : t('erg.off'), 3); };
 $('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; $('#pauseM').classList.remove('hidden'); } };
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
-$('#btnFinish').onclick = () => { $('#pauseM').classList.add('hidden'); paused = false; if (rideMode === 'free') finishFree(); else if (rideMode === 'plan' && phase === 'race') finishWorkout(); };
+$('#btnFinish').onclick = () => {
+  $('#pauseM').classList.add('hidden'); paused = false;
+  if (rideMode === 'free') finishFree();
+  else if (rideMode === 'plan' && phase === 'race') finishWorkout();
+  // a ride together on a loop ends when its rider ends it, saved then
+  else if (world && world.endless && phase === 'race' && me.finishT == null) { me.finishT = raceT; finishRace(); }
+};
+// the race is over: its rider rides on, the results out of the way
+$('#btnCool').onclick = () => $('#resM').classList.add('hidden');
 $('#btnQuit').onclick = () => { $('#pauseM').classList.add('hidden'); $('#count').classList.add('hidden'); startMenu(); };
 $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide = null; startRace(); }; // a group race is ridden once: again is alone
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };
