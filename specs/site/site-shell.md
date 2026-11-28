@@ -251,7 +251,7 @@ have one word for both), and her figure -- in the menu's preview and on the road
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
 bust and a long ponytail; the women among the bots ride the same figure, and a race's results call a woman so
 (`js/riders.js`, `tests/test_virtual_ride_female.py`, `tests/e2e/test_virtual_ride_female.py`). A ride together on a loop has no finish: its riders lap it as long as they
-like, no lap said and nothing ending it, and each ends it from the pause menu ("End the ride"), saved then with its
+like, each lap said as in a free ride and nothing ending it, and each ends it from the pause menu ("End the ride"), saved then with its
 whole distance; on a route from one place to another it is over at the finish. A race on a loop -- alone with bots,
 gathered, or a race with protocols at its category's laps -- is over at its line, its result kept and saved then, and
 its rider rides on to cool down: "Race over - cool-down" stays on the screen, the results step aside with "Cool down",
