@@ -32,7 +32,7 @@ function mpFollowLink() {
 async function mpCheckLink() {
   if (!LINKED || MP.linkChecked || MP.groups.some(g => g.id === LINKED)) return;
   MP.linkChecked = true;
-  try { const g = await Site.get('/groups/' + LINKED); mpNote(g.cancelled ? t('mp.linkCancelled') : t('mp.linkStarted')); }
+  try { const g = await Site.get('/groups/' + LINKED); mpNote(g.cancelled ? t('mp.linkCancelled') : t('mp.linkOver')); }
   catch (e) { if (e.status === 404) mpNote(t('mp.linkMissing')); }
 }
 let groupRide = null;   // { gid, startAt, wind, race } во время групповой гонки; wind, { ms, from }, is its host's
@@ -108,9 +108,13 @@ async function mpPoll() {
 // a page waits for is its member's first to start within the hour; one further ahead waits on its own, and a
 // member joins any race that keeps the hour from theirs.
 const MP_HOUR = 3600e3;
+// a ride is said to be starting this long after its start, under way after it
+const MP_STARTING_MS = 30e3;
 // how long until a start, in days, hours, minutes and seconds: the larger ones only once there are any
 const fmtCountdown = sec => { const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), p2 = n => String(n).padStart(2, '0'); return (d ? t('cd.days', { d }) + ' ' : '') + (d || h ? t('cd.hours', { h }) + ' ' : '') + (d || h || m ? t('cd.minutes', { m: d || h ? p2(m) : m }) + ' ' : '') + t('cd.seconds', { s: d || h || m ? p2(sec % 60) : sec % 60 }); };
-function mpMyGroup() { return MP.groups.find(g => g.is_member && mpStartLocal(g) - Date.now() < MP_HOUR); }
+// the member's own ride or race to start: within the hour, and under way only for the moments the page takes them onto
+// its line by itself -- one ridden since is done with, and "Start" and gathering are theirs again (a card joins it late)
+function mpMyGroup() { const now = Date.now(); return MP.groups.find(g => g.is_member && mpStartLocal(g) - now < MP_HOUR && now < mpStartOf(g) + MP_ENTER_AFTER_MS); }
 // a race an event holds that the member is registered for and has not come to the line of yet: registering is
 // joining it, and its line takes them in (mpEnter)
 const mpRegistered = g => !g.is_member && !!(g.event && g.event.registered);
@@ -143,6 +147,12 @@ async function mpEnter(g) {
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
   groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])) };
   routeSel = g.route; renderMenu(); startRace();
+}
+// onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
+async function mpJoinEnter(g) {
+  MP.refused.delete(g.id);
+  if (!g.is_member && !mpRegistered(g)) { try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { mpFailed(e); return; } }
+  mpEnter(g);
 }
 // the ride takes its member onto its line by itself from MP_ENTER_BEFORE_MS before their start to MP_ENTER_AFTER_MS after;
 // a race may drop out of the line's answer MP_GONE_MARGIN_MS before its start, the clocks apart
@@ -381,7 +391,7 @@ function renderMP() {
     const count = card.querySelector('.mp-countdown'), counting = (g.is_member || mpRegistered(g)) && own > 0;
     count.classList.toggle('hidden', !counting); if (counting) count.textContent = t('mp.countdown', { t: fmtCountdown(own) });
     const small = card.querySelector('small');
-    small.textContent = (g.id === LINKED ? t('mp.byLink') : '') + (far ? t('mp.startsOn', { when }) : left ? t('mp.startsIn', { t: fmtTime(left) }) : t('mp.starting')) + (g.members.length ? t('mp.members', { list: g.members.map(m => ((Records.me && m.user_id === Records.me.user_id) ? t('youLower') : m.name) + (m.bib ? ' #' + m.bib : '')).join(', ') }) : '.') + (groupWind(g) ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg) }) : '');
+    small.textContent = (g.id === LINKED ? t('mp.byLink') : '') + (far ? t('mp.startsOn', { when }) : left ? t('mp.startsIn', { t: fmtTime(left) }) : Date.now() - mpStartLocal(g) < MP_STARTING_MS ? t('mp.starting') : t('mp.going')) + (g.members.length ? t('mp.members', { list: g.members.map(m => ((Records.me && m.user_id === Records.me.user_id) ? t('youLower') : m.name) + (m.bib ? ' #' + m.bib : '')).join(', ') }) : '.') + (groupWind(g) ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg) }) : '');
     if (g.event) { // a race with protocols: its event, linked; a time trial said so; the member's own bib, category, laps and start
       const [before, after] = t('mp.raceOf', { title: '\u0000' }).split('\u0000'), a = document.createElement('a');
       a.href = langPath(g.event.url); a.target = '_top'; a.textContent = L(g.event.title);
@@ -402,8 +412,10 @@ function renderMP() {
     }
     // the host of a race their event holds rides it only once registered: until then its first button registers them
     const go = card.querySelector('.go'), unregistered = g.is_host && !g.is_member && !!(g.event && !g.event.registered) && left > 0;
-    go.classList.toggle('hidden', !counting && !unregistered); go.textContent = unregistered ? t('mp.register') : t('mp.toStart');
-    go.onclick = unregistered ? () => window.open(langPath(g.event.register_url), '_top') : () => { if (!MP.started.has(g.id)) { MP.refused.delete(g.id); mpEnter(g); } };
+    // under way: a member, a registered rider, or anyone where no event holds it joins late, from the start
+    const late = own === 0 && (g.is_member || mpRegistered(g) || !g.event);
+    go.classList.toggle('hidden', !counting && !unregistered && !late); go.textContent = unregistered ? t('mp.register') : late ? t('mp.joinLate') : t('mp.toStart');
+    go.onclick = unregistered ? () => window.open(langPath(g.event.register_url), '_top') : late ? () => { MP.started.delete(g.id); mpJoinEnter(g); } : () => { if (!MP.started.has(g.id)) { MP.refused.delete(g.id); mpEnter(g); } };
     const share = card.querySelector('.share'); share.textContent = t('mp.share'); share.onclick = () => mpShare(g);
     // its Discord room, when its host opened one: a voice channel on the club's server
     const room = card.querySelector('.discord'); room.classList.toggle('hidden', !g.discord_invite_url);
@@ -413,9 +425,10 @@ function renderMP() {
     if (g.is_host) { btn.textContent = t('mp.cancel'); btn.onclick = () => mpAction('/groups/' + g.id + '/cancel'); }
     // a race an event holds is its registered riders': theirs see who else is, anyone else is sent to register
     else if (ev && ev.registered) { btn.textContent = t('mp.registered'); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
-    else if (ev) { btn.textContent = t('mp.register'); btn.disabled = left === 0; btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
+    else if (ev) { btn.textContent = t('mp.register'); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
     else if (g.is_member) { btn.textContent = t('mp.leave'); btn.onclick = () => mpAction('/groups/' + g.id + '/leave'); }
-    else { btn.textContent = t('mp.join'); btn.disabled = mpClash(g) || left === 0; btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
+    else { btn.textContent = t('mp.join'); btn.disabled = mpClash(g); btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
+    btn.classList.toggle('hidden', late && !g.is_member && !g.is_host && !ev); // under way, its first button joins
   });
   // one race to wait for at a time; one at a date and time keeps an hour from the others, as the site checks
   create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at');

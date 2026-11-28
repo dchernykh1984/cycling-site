@@ -181,8 +181,12 @@ is by category, then bib), and a race cancelled meanwhile sends them back to the
 the line in its last seven seconds is not put straight back on it, and a second press on a card before the
 first is answered asks the site nothing; back
 in the menu before it, they may come again, and the ride takes them there by itself seven seconds before it. A time trial without an event starts its riders an interval
-apart in the order they joined, its card naming each rider's own start, and the lobby lists it until moments after
-its last rider's. Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
+apart in the order they joined, its card naming each rider's own start. A ride or race takes riders after its start
+too, until none of its riders has ridden it for two hours, and never after the day of its start and the whole day
+after it -- the days its Discord room lasts, counted the same way (`live.is_over`): a page closed by a power cut stops
+sending, so nothing stays open for ever. Its card then says "Under way" and offers "Join" in place of "Go to the
+start": the latecomer starts from its start line, behind everyone, and their time runs from the race's start --
+they stood on the line, brakes on (`tests/test_virtual_ride_rooms.py`, `tests/e2e/test_virtual_ride_rooms.py`). Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
 settings and so with the account): the ride or race it gathers gets a voice channel on the club's server, named
 after its start and route, under the category the site names, with an invitation that never runs out; its card links
 it, and a refusal of Discord's keeps the race and is said in words -- a server or a category with no room for
@@ -220,7 +224,7 @@ rider who joined next, and only a host alone in it cancels it that way ("Cancel"
 race card has "Share": the phone's share sheet, or the link copied, to `/<lang>/virtual-ride/?group=<id>`;
 that address opens the trainer with the race marked on its card in words and colour and scrolled
 into view, tells a guest to sign in and brings them back to it, and says when the race was cancelled,
-has started or does not exist. During a group race, or a free ride
+is over or does not exist. During a group race, or a free ride
 on the same route, each page reports its position about once a second and draws the others
 (`trainer/live.py`; rows older than 15 s count as gone). Group results are the members' saved rides,
 fastest first (a ride together names no winner); deleting one moves the others up. A race with protocols
