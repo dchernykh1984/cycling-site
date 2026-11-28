@@ -199,4 +199,5 @@ function setBib(model, bib) {
   plate.lookAt(plate.position.clone().add(out)); plate.name = 'bib';
   model.g.add(plate); model.bibPlate = plate;
 }
-function removeRiderModel(b) { const m = riderModels.get(b); if (m) { scene.remove(m.g); riderModels.delete(b); } }
+// a ghost's materials are its own (group-ride.js: ghostModel), freed with it; the others' are shared
+function removeRiderModel(b) { const m = riderModels.get(b); if (m) { scene.remove(m.g); riderModels.delete(b); if (b.ghost) m.g.traverse(o => { if (o.isMesh) o.material.dispose(); }); } }
