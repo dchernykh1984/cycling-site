@@ -138,3 +138,19 @@ def test_a_time_trial_s_setup_offers_its_ghosts(page: Page, live_server):
     expect(page.locator("#mpRaceGhostsL")).to_have_text(page.evaluate("t('mp.raceGhosts')"))
     page.check("#mpRaceGhosts")
     assert page.evaluate("mpRace({ start_in_s: 60 }).show_ghosts") is True
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["kk", "ru", "en"])
+def test_the_ghosts_banner_fits_a_320_px_phone_in_every_language(page: Page, live_server, lang):
+    page.set_viewport_size({"width": 320, "height": 640})
+    _trainer_in_its_menu(page, live_server, lang)
+    _racing(page, {"event": None, "mode": "itt", "draftBetween": True, "me": None, "ghosts": True})
+    page.evaluate("drawFrame(200)")
+    banner = page.locator("#ghostBanner")
+    expect(banner).to_be_visible()
+    fit = page.evaluate(
+        "() => { const e = $('#ghostBanner'), r = e.getBoundingClientRect(); "
+        "return [e.scrollWidth <= e.clientWidth, r.left >= 0, r.right <= innerWidth, r.height < 80]; }"
+    )
+    assert fit == [True, True, True, True], fit
