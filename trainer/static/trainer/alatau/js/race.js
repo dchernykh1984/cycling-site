@@ -108,7 +108,8 @@ function startRace() {
     world.lms.forEach(l => { l.done = false; });
     me = startRider(newRider(t('you'), kitted(charById(settings.char)).a, settings.mass, world.S0, keepLane(route.width)));
     // the rider's place in the order the ride's riders came in: their row on its start's grid (js/pack.js)
-    me.rank = groupRide && groupRide.order ? (groupRide.order[Records.me && Records.me.user_id] ?? 0) : 0;
+    // one not in the list the page had -- come after it -- stands at the back, as the others' pages put them
+    me.rank = groupRide && groupRide.order ? (groupRide.order[Records.me && Records.me.user_id] ?? LATE_RANK) : 0;
     const bt = bikeType(); me.CdA = riderAero(settings.height, settings.mass).CdA * bt.aero; me.bike = settings.bikeKg || bt.kg; me.Crr = bt.crr;
     // a race with protocols: the rider's bib and category, and their category's laps on a loop
     const rules = groupRide && groupRide.race, mine = rules && rules.me;

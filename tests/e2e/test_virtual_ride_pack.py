@@ -73,7 +73,7 @@ def test_a_lone_rider_keeps_their_lane_and_one_who_comes_up_on_another_is_drawn_
 def test_the_start_s_riders_stand_on_a_grid_and_ride_with_the_physics_they_had(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
-        """() => { const at = Date.now() + 60e3, order = {};
+        """() => { const at = Date.now() + 60e3, order = { 7: 0 };
             for (let i = 0; i < 40; i++) order[100 + i] = i + 1;
             groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, race: null, kind: 'ride', order };
             Records.me = Object.assign({}, Records.me, { user_id: 7 });
@@ -94,6 +94,12 @@ def test_the_start_s_riders_stand_on_a_grid_and_ride_with_the_physics_they_had(p
     )
     # each drawn on a spot of their own; the physics' lanes and metres the same for all, as before
     assert seen == {"riders": 41, "spots": 41, "lanes": 1, "metres": 1, "front": True}, seen
+    # one who joined after the list the page had stands at the back, as the others' pages put them
+    late = page.evaluate(
+        """() => { me.rank = LATE_RANK; drawFrame(16);
+            return [me.vis.s < world.S0, bots.every(b => b.vis.s >= me.vis.s)]; }"""
+    )
+    assert late == [True, True], late
 
 
 @pytest.mark.django_db(transaction=True)
