@@ -22,7 +22,10 @@ preferences), [search visibility](search-visibility.md)
 
 Three views of the same published events -- a month grid, a list and a map -- share one set of
 filters, carried in the address so a filtered view can be bookmarked and shared. Subscriptions
-(iCalendar, RSS, Atom) give the same events to calendar apps and readers.
+(iCalendar, RSS, Atom) give the same events to calendar apps and readers. The view a reader opened last is kept in a
+cookie of their browser's own (`cal_view`, a year): the menu's and the footer's Calendar, the way back from an event
+and the page after an event is saved or deleted lead to it, the month's for a reader who never chose; a link straight
+to one view still opens that view (`calendar_app/last_view.py`, `tests/test_last_calendar_view.py`).
 
 ## User Scenarios
 

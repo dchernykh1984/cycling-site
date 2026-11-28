@@ -191,3 +191,10 @@ def search_verification(request):
         "GOOGLE_SITE_VERIFICATION": settings.GOOGLE_SITE_VERIFICATION,
         "YANDEX_VERIFICATION": settings.YANDEX_VERIFICATION,
     }
+
+
+def calendar_link(request):
+    """Where the links to the calendar lead: the view the reader chose last (calendar_app.last_view)."""
+    from calendar_app import last_view
+
+    return {"last_calendar_url": last_view.url(request)}

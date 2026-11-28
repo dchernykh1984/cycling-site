@@ -112,7 +112,7 @@
                         <a class="nav-link" href="{% url 'news_index' %}">{% include "_ubt_icon.html" with name="news" %}<span>{% trans "News" %}</span></a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'calendar' %}">{% include "_ubt_icon.html" with name="calendar" %}<span>{% trans "Calendar" %}</span></a>
+                        <a class="nav-link" href="{{ last_calendar_url }}">{% include "_ubt_icon.html" with name="calendar" %}<span>{% trans "Calendar" %}</span></a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{% url 'ratings:index' %}">{% include "_ubt_icon.html" with name="trophy" %}<span>{% trans "Ratings" %}</span></a>
@@ -231,7 +231,7 @@
                 </div>
                 <ul class="ubt-footer-links list-unstyled">
                     <li><a href="{% url 'news_index' %}">{% trans "News" %}</a></li>
-                    <li><a href="{% url 'calendar' %}">{% trans "Calendar" %}</a></li>
+                    <li><a href="{{ last_calendar_url }}">{% trans "Calendar" %}</a></li>
                     <li><a href="{% url 'ratings:index' %}">{% trans "Ratings" %}</a></li>
                     {% if locations_map_url %}<li><a href="{{ locations_map_url }}">{% trans "Map" %}</a></li>{% endif %}
                     {% if knowledge_url %}<li><a href="{{ knowledge_url }}">{% trans "Knowledge Base" %}</a></li>{% endif %}

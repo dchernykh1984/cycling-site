@@ -228,6 +228,7 @@ TEMPLATES = [
                 "cycling_site.context_processors.sign_in_link",
                 "cycling_site.context_processors.skins",
                 "cycling_site.context_processors.search_verification",
+                "cycling_site.context_processors.calendar_link",
             ],
         },
     },
