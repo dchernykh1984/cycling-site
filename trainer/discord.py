@@ -8,9 +8,10 @@ and an event made from the race carries it in its text, as it carries the race's
 says why. Every call goes through ``requests``, which the tests patch -- they never reach Discord.
 
 A room lasts the day of the start and the whole day after it, in the zone of the race's event where it has one, else
-the site's (``TIME_ZONE``); a cancelled race's goes at once. ``close_due_rooms``, which the nightly cron asks for
-(scripts/close_discord_rooms.py), deletes the channel and takes the invitation out of the event's text. Discord keeps
-500 channels on a server, 50 in a category, so only the rooms of races to come take them.
+the site's (``TIME_ZONE``); a cancelled race's goes at once -- the days the race takes riders (``live.is_over``).
+``close_due_rooms``, which the nightly cron asks for (scripts/close_discord_rooms.py), deletes the channel and takes
+the invitation out of the event's text. Discord keeps 500 channels on a server, 50 in a category, so only the rooms
+of races to come take them.
 """
 
 import datetime
@@ -28,6 +29,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from calendar_app.models import Competition
 
+from .live import DAYS_KEPT, events_of, is_over, zone_of
 from .models import GroupRide
 
 API = "https://discord.com/api/v10"
@@ -44,8 +46,6 @@ _TIMEOUT = 10
 _ROOM_LINE = '<p>[^<]*<a href="{url}"[^>]*>[^<]*</a></p>'
 
 logger = logging.getLogger(__name__)
-# the day after the start is the room's too: it closes once that day is over
-_DAYS_KEPT = 1
 # rooms closed in one call, the oldest first, and the seconds it starts closing one more in: each waits for Discord
 # up to _TIMEOUT on one of the site's request threads, which the server stops at 30 s, and the rest are closed the
 # next night
@@ -109,11 +109,6 @@ def _refusal(status: int, body: str = "") -> str:
     return f"Discord answered {status}"
 
 
-def _events(group: GroupRide):
-    """The events the race is ridden in: the one it holds the timing of, and those made from it on the page."""
-    return Competition.objects.filter(Q(virtual_races=group) | Q(virtual_ride=group.pk)).distinct()
-
-
 def room_of(event: Competition) -> str:
     """The invitation to the Discord room of the race the event's page opens, else of a race it holds; "" when none."""
     rooms = GroupRide.objects.filter(cancelled=False).exclude(discord_invite_url="")
@@ -123,12 +118,6 @@ def room_of(event: Competition) -> str:
         else None
     )
     return opened or rooms.filter(competition=event).values_list("discord_invite_url", flat=True).first() or ""
-
-
-def zone_of(group: GroupRide, default=None):
-    """The zone of the race's event's place; else ``default``, else the site's -- the zone its days are counted in."""
-    event = _events(group).select_related("location").first()
-    return event.timezone if event is not None else default or timezone.get_default_timezone()
 
 
 def _channel_name(group: GroupRide, zone) -> str:
@@ -166,19 +155,10 @@ def open_room(group: GroupRide) -> str:
     return ""
 
 
-def is_over(group: GroupRide) -> bool:
-    """The race is cancelled, or its start's day and the day after are over: its room is closed."""
-    if group.cancelled:
-        return True
-    zone = zone_of(group)
-    started = timezone.localtime(group.start_at, zone).date()
-    return timezone.localdate(timezone=zone) > started + datetime.timedelta(days=_DAYS_KEPT)
-
-
 def _take_out_of_texts(group: GroupRide) -> None:
     """The room's line out of the texts of the race's events."""
     line = re.compile(_ROOM_LINE.format(url=re.escape(group.discord_invite_url)))
-    for event in _events(group):
+    for event in events_of(group):
         texts = {
             f"description_{lang}": line.sub("", getattr(event, f"description_{lang}") or "").strip()
             for lang in ("ru", "kk", "en")
@@ -195,7 +175,7 @@ def close_due_rooms() -> int:
     if not settings.DISCORD_BOT_TOKEN:
         return 0
     # a superset: a start a day ago at least, whatever its zone, or a cancelled race -- narrowed by is_over
-    latest = timezone.now() - datetime.timedelta(days=_DAYS_KEPT)
+    latest = timezone.now() - datetime.timedelta(days=DAYS_KEPT)
     due = (
         GroupRide.objects.exclude(discord_channel_id="")
         .filter(Q(cancelled=True) | Q(start_at__lte=latest))

@@ -10,12 +10,22 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
+from calendar_app.models import Competition
+
 from .models import GroupRide, LiveRider, VirtualRide
 
 # A row not refreshed for this long belongs to someone who closed the page.
 ONLINE_SECONDS = 15
-# A group race stays listed this long after its start, so late polls still find it.
-GROUP_LISTED_AFTER_START = timedelta(minutes=5)
+# A ride or race takes riders -- latecomers too -- until none of its riders has ridden it for OPEN_IDLE, and never
+# after the day of its start and the DAYS_KEPT after it, the days its Discord room lasts (is_over): a page closed by a
+# power cut stops sending and its rider counts as gone, so no ride stays open for ever. A rider's riding marks it at
+# most every ACTIVE_EVERY.
+OPEN_IDLE = timedelta(hours=2)
+DAYS_KEPT = 1
+ACTIVE_EVERY = timedelta(seconds=60)
+# In any zone the days kept end a day after the start at least and two days after it at most.
+KEPT_AT_LEAST = timedelta(days=DAYS_KEPT)
+KEPT_AT_MOST = timedelta(days=DAYS_KEPT + 1)
 MIN_START_DELAY_S = 20
 MAX_START_DELAY_S = 3600
 # A race gathered for a date and time may start up to a year ahead: an event on the calendar announces it.
@@ -33,17 +43,64 @@ def online(now=None):
     return recent.select_related("user").order_by("user_id")
 
 
-def open_groups(now=None):
-    """Group races that have not started yet, or started only moments ago -- a race whose riders start one after
-    another (race.last_start), until moments after its last rider's own start."""
+def events_of(group: GroupRide):
+    """The events the race is ridden in: the one it holds the timing of, and those made from it on the page."""
+    return Competition.objects.filter(Q(virtual_races=group) | Q(virtual_ride=group.pk)).distinct()
+
+
+def zone_of(group: GroupRide, default=None):
+    """The zone of the race's event's place; else ``default``, else the site's -- the zone its days are counted in."""
+    event = events_of(group).select_related("location").first()
+    return event.timezone if event is not None else default or timezone.get_default_timezone()
+
+
+def is_over(group: GroupRide, now=None) -> bool:
+    """The race is cancelled, or its start's day and the DAYS_KEPT after it are over: it takes nobody, its room goes."""
+    if group.cancelled:
+        return True
     now = now or timezone.now()
-    since = now - GROUP_LISTED_AFTER_START
-    return (
-        GroupRide.objects.filter(Q(start_at__gte=since) | Q(last_start_at__gte=since), cancelled=False)
-        .select_related("host", "competition")
+    if group.start_at > now - KEPT_AT_LEAST:
+        return False
+    zone = zone_of(group)
+    started = timezone.localtime(group.start_at, zone).date()
+    return timezone.localtime(now, zone).date() > started + timedelta(days=DAYS_KEPT)
+
+
+def _open(now):
+    """Still taking riders, as far as SQL tells (is_over narrows it): not cancelled, its days kept not past for sure,
+    and started or ridden lately."""
+    idle = now - OPEN_IDLE
+    return Q(cancelled=False, start_at__gte=now - KEPT_AT_MOST) & (
+        Q(start_at__gte=idle) | Q(last_active_at__gte=idle) | Q(last_start_at__gte=idle)
+    )
+
+
+def is_open(group: GroupRide, now=None) -> bool:
+    now = now or timezone.now()
+    return GroupRide.objects.filter(_open(now), pk=group.pk).exists() and not is_over(group, now)
+
+
+def mark_ridden(group: GroupRide, now=None) -> None:
+    """One of its riders rides it now: it stays open (at most one write a minute, whoever rides)."""
+    now = now or timezone.now()
+    GroupRide.objects.filter(pk=group.pk).filter(
+        Q(last_active_at__isnull=True) | Q(last_active_at__lt=now - ACTIVE_EVERY)
+    ).update(last_active_at=now)
+
+
+def open_groups(now=None, pk=None) -> list[GroupRide]:
+    """Rides and races taking riders -- those to come, and those started and still ridden (see _open) -- or the one
+    ``pk`` names when it is one of them."""
+    now = now or timezone.now()
+    rows = GroupRide.objects.filter(_open(now))
+    if pk is not None:
+        rows = rows.filter(pk=pk)
+    rows = (
+        rows.select_related("host", "competition")
         .prefetch_related("memberships__user", "memberships__registration__category")
         .order_by("start_at")
     )
+    return [g for g in rows if not is_over(g, now)]
 
 
 def riders_beside(me: LiveRider, now=None):
