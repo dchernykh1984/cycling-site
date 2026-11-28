@@ -118,7 +118,8 @@ function stepRide(dt, inp, t) {
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
   if (phase === 'countdown') {
     cdT = groupRide ? (groupRide.startAt - Date.now()) / 1000 : cdT - dt; // a pause keeps no one from the start
-    if (cdT <= 0) { phase = 'race'; rideEvent('go'); }
+    // a ride or race entered after its start: its rider stood on the line, brakes on, since -- their time runs from it
+    if (cdT <= 0) { phase = 'race'; raceT = groupRide ? Math.max(0, -cdT) : 0; rideEvent('go'); }
   } else if (phase === 'race' || phase === 'done') {
     if (cdT > -0.8) cdT -= dt;
     if (phase === 'race') {
