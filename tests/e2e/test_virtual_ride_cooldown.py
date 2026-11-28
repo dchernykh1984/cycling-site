@@ -35,6 +35,11 @@ def test_a_ride_together_on_a_loop_laps_on_until_its_rider_ends_it(page: Page, l
             return [phase, me.finishT, !!me.cooling, me.lap, Records.data.history.length, said]; }"""
     )
     assert after == ["race", None, False, 2, 0, [2, 3]], after
+    # the lap's number stays on the screen though a sight by the line comes up as it is said
+    said = page.evaluate(
+        "() => { rideHooks.lap(4); rideHooks.sight({ name: 'Tower', side: 'right' }); return $('#toast').textContent; }"
+    )
+    assert said == page.evaluate("t('hud.lapToast', { n: 4 })"), said
     expect(page.locator("#resM")).to_be_hidden()
     # its rider ends it from the pause menu, and it is saved then, its whole distance in
     page.click("#btnPause")

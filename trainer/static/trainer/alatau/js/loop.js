@@ -4,11 +4,15 @@
 // the HUD are drawn from the ride's state. The drawing writes nothing the ride reads: only the turn of
 // the pedals (a rider's phase), which nothing but the drawing uses.
 let last = performance.now(), clockT = 0;
+// how long a lap's number is said, and when it last was
+const LAP_SAID_S = 2.5;
+let lapSaidAt = -Infinity;
 Object.assign(rideHooks, {
   go: () => updateModeUI(),
   backToStart: () => { cam.cinit = false; cam.init = false; },
-  lap: n => toast(t('hud.lapToast', { n }), 2.5),
-  sight: l => toast(l.said === 'mountains' ? t('sight.mountains', { name: l.name }) : l.side === 'right' ? t('sight.right', { name: l.name }) : t('sight.left', { name: l.name }), 4.5),
+  lap: n => { lapSaidAt = clockT; toast(t('hud.lapToast', { n }), LAP_SAID_S); },
+  // a sight by the line is said once the lap's number has been: said at once, it took its place before anyone read it
+  sight: l => { const said = () => toast(l.said === 'mountains' ? t('sight.mountains', { name: l.name }) : l.side === 'right' ? t('sight.right', { name: l.name }) : t('sight.left', { name: l.name }), 4.5), wait = LAP_SAID_S - (clockT - lapSaidAt); if (wait > 0) setTimeout(said, wait * 1000); else said(); },
   finish: () => finishRace(),
   routeEnd: () => finishFree(),
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
