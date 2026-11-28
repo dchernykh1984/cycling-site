@@ -177,7 +177,7 @@ and a card further ahead names its day and time; on the card of a ride or race t
 start counts down each second in days, hours, minutes and seconds, and "Go to the start" takes them onto its
 start line whenever they like, counting down there by the clock to its start -- the time left alone, the last ten seconds large; a time trial's
 card and line count to the rider's own start, the line taking it again from the site as others come (its order
-is by category, then bib), and a race cancelled meanwhile sends them back to the menu, saying so; one who leaves
+is by category, then bib, those who joined after its start last, in the order they came), and a race cancelled meanwhile sends them back to the menu, saying so; one who leaves
 the line in its last seven seconds is not put straight back on it, and a second press on a card before the
 first is answered asks the site nothing; back
 in the menu before it, they may come again, and the ride takes them there by itself seven seconds before it. A time trial without an event starts its riders an interval

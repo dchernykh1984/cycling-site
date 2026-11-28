@@ -149,16 +149,19 @@ def laps_of(member) -> int:
 
 
 def _order(race) -> list:
-    """The race's riders in start order: in a race with protocols those with bibs, by category, then bib; in one
-    without, in the order they joined."""
+    """The race's riders in start order: in a race with protocols those with bibs, by category, then bib, and after
+    them, in the order they came, those who joined after its start -- a latecomer never moves the start of a rider
+    who came in time; in one without, in the order they joined."""
     if race.competition_id is None:
         return list(race.memberships.select_related("user").order_by("joined_at", "pk"))
     index = {c.pk: i for i, c in enumerate(categories(race.competition))}
 
     def key(m):
+        if m.joined_at > race.start_at:
+            return (1, 0, 0, "", m.joined_at)
         category_id = m.registration.category_id if m.registration else None
         bib = m.bib
-        return (index.get(category_id, len(index)), int(bib) if bib.isdecimal() else 10**9, bib)
+        return (0, index.get(category_id, len(index)), int(bib) if bib.isdecimal() else 10**9, bib, m.joined_at)
 
     # a rider whose registration is gone or was rejected is no longer on the start list, their bib still theirs
     riders = (
