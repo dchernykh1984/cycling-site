@@ -67,7 +67,10 @@ function onTheRoad(T, s, lane) {
 // they stand -- and the nearest of them shown
 const _shown = [];
 function drawRidersApart(dt, standing) {
-  const T = world.T, lanes = packLanes(T), all = [me].concat(bots), at = s => (T.loop ? ((s % T.L) + T.L) % T.L : s);
+  const T = world.T, lanes = packLanes(T), at = s => (T.loop ? ((s % T.L) + T.L) % T.L : s);
+  // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
+  bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0 }; });
+  const all = [me].concat(bots.filter(b => !b.ghost));
   const placed = packRiders(all.map(r => ({ r, s: at(r.s), rank: r.rank != null ? r.rank : LATE_RANK })), lanes);
   all.forEach(r => {
     const p = placed.get(r), back = p.s - at(r.s), lane = onTheRoad(T, r.s + back, p.lane); // behind their own metres

@@ -105,3 +105,10 @@ class GatheringTests(MemberClientMixin, TestCase):
             {"route": "center", "group_gap_s": 120, "draft_between_groups": False},
         )
         self.assertEqual((apart.json()["group_gap_s"], apart.json()["draft_between_groups"]), (0, False))
+
+    def test_a_time_trial_may_show_its_others_as_ghosts(self):
+        ghosts = self.post(
+            self.member(_user("timer")), "/groups", {"route": "center", "mode": "itt", "show_ghosts": True}
+        )
+        self.assertIs(ghosts.json()["show_ghosts"], True)
+        self.assertIs(GroupRide.objects.get(pk=ghosts.json()["id"]).show_ghosts, True)

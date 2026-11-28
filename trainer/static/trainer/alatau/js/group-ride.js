@@ -38,13 +38,18 @@ async function mpCheckLink() {
 let groupRide = null;   // { gid, startAt, wind, race } во время групповой гонки; wind, { ms, from }, is its host's
 // A race with protocols (specs/495-virtual-race) or a time trial: its event, mode and drafting rule, and what the member
 // rides in it -- bib, group, laps and own start
-const groupRules = g => g.event || g.mode === 'itt' ? { event: g.event || null, mode: g.mode, draftBetween: g.draft_between_groups !== false, me: g.me || null } : null;
+const groupRules = g => g.event || g.mode === 'itt' ? { event: g.event || null, mode: g.mode, draftBetween: g.draft_between_groups !== false, me: g.me || null, ghosts: !!g.show_ghosts } : null;
 // whom a race's rules keep apart, as on a route of their own -- not drawn, not drafting: a time trial's others unless
 // shown as ghosts, another category riding apart
 function mpApart(r) {
   const rules = groupRide && groupRide.race; if (!rules) return false;
   if (rules.mode === 'itt') return !rules.ghosts;
   return !rules.draftBetween && !!rules.me && (r.group || '') !== (rules.me.group || '');
+}
+// a time trial's others as ghosts: see-through, never drafting (js/ride.js leaves a time trial's wakes out)
+const mpGhosts = () => !!(groupRide && groupRide.race && groupRide.race.mode === 'itt' && groupRide.race.ghosts);
+function ghostModel(m) {
+  m.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .35; o.material.depthWrite = false; } });
 }
 // what block 3 gathers: the mode's -- a free ride's ride together, a race -- and nothing in a workout, ridden alone
 const mpKind = () => settings.mode === 'race' ? 'race' : settings.mode === 'free' ? 'ride' : null;
@@ -76,6 +81,7 @@ function renderRaceOpts() {
   $('#mpRaceOpts').classList.toggle('hidden', kind !== 'race');
   // categories riding together start apart by the gap; riding apart, each rides a route of its own and needs none
   $('#mpRaceGapL').classList.toggle('hidden', itt || !$('#mpRaceDraft').checked); $('#mpRaceDraftL').classList.toggle('hidden', itt);
+  $('#mpRaceGhostsL').classList.toggle('hidden', !itt);
   $('#mpRaceIntervalL').classList.toggle('hidden', !itt); renderWhen();
 }
 function mpSchedule(ms) { clearTimeout(MP.timer); MP.timer = setTimeout(mpPoll, ms); }
@@ -201,7 +207,7 @@ function mpRace(when) {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], w = ownWind(), kind = mpKind();
   // a race's mode, and the gaps and the drafting rule an event's registration gives categories to
   const together = $('#mpRaceDraft').checked;
-  const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together } : {};
+  const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together, show_ghosts: $('#mpRaceGhosts').checked } : {};
   return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // the Discord box: offered to an organizer on a site with a bot (MeOut.discord_rooms), ticked as they left it
@@ -335,6 +341,7 @@ function mpSyncRemotes() {
       b = newRider(r.name || (r.female ? t('mp.riderF') : t('mp.rider')), col, 75, r.distance_m, clamp(r.lane_m || 2, .5, world.route.width / 2 - .8));
       Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : LATE_RANK });
       addRiderModel(b, ch); bots.push(b);
+      if (mpGhosts()) { b.ghost = true; ghostModel(riderModels.get(b)); }
     }
     // their drag area, for the wake they leave; their category and bib in a race with protocols
     b.CdA = r.cda || PHYS.CdA; b.group = r.group || '';

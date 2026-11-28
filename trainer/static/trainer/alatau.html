@@ -84,6 +84,7 @@
           <label class="mp-field" id="mpRaceGapL"><span data-t="mp.raceGap"></span><input type="number" id="mpRaceGap" min="0" max="3600" step="30" value="0" inputmode="numeric"></label>
           <label class="mp-field hidden" id="mpRaceIntervalL"><span data-t="mp.raceInterval"></span><input type="number" id="mpRaceInterval" min="5" max="600" step="5" value="30" inputmode="numeric"></label>
           <label class="mp-check" id="mpRaceDraftL"><input type="checkbox" id="mpRaceDraft" checked><span data-t="mp.raceTogether"></span></label>
+          <label class="mp-check hidden" id="mpRaceGhostsL"><input type="checkbox" id="mpRaceGhosts"><span data-t="mp.raceGhosts"></span></label>
           <p class="hint" data-t="mp.raceHint"></p>
         </div>
         <p class="hint" id="mpHint" data-t="mp.hint"></p>
@@ -236,6 +237,8 @@
   <div class="hud panel" id="toast"></div>
   <!-- a race over on a loop: its rider rides on, cooling down, and is told so as long as they do -->
   <div class="hud panel hidden" id="coolBanner" role="status" data-t="hud.raceOver"></div>
+  <!-- a time trial's others drawn as ghosts: said, as long as they are, that none of them gives a wake -->
+  <div class="hud panel hidden" id="ghostBanner" role="status" data-t="hud.ittGhosts"></div>
 </div>
 <div class="hud hidden" id="count"></div>
 <div id="stamp" class="hidden"></div>

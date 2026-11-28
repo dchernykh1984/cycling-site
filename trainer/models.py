@@ -109,6 +109,8 @@ class GroupRide(models.Model):
     # the last time one of its riders rode it (trainer.live): a ride or race takes riders after its start until none of
     # them has ridden it for a while
     last_active_at = models.DateTimeField(null=True, blank=True)
+    # a time trial whose riders see the others as ghosts -- see-through, never drafting -- rather than not at all
+    show_ghosts = models.BooleanField(default=False)
     # its Discord room, when its host asked for one (trainer.discord): the voice channel and its invitation
     discord_channel_id = models.CharField(max_length=30, blank=True, default="", editable=False)
     discord_invite_url = models.URLField(blank=True, default="", editable=False)
