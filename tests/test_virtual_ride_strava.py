@@ -339,9 +339,10 @@ class StravaGrantTests(TestCase):
         self.assertEqual(response.status_code, 302)
         return parse_qs(urlsplit(response["Location"]).query)
 
-    def test_connecting_asks_strava_to_allow_uploads_and_nothing_to_read_activities(self):
+    def test_connecting_asks_strava_for_uploads_and_the_live_segments_reading_at_once(self):
+        # everything the site does with Strava, so connecting again gives a permission added since (2026-11-29)
         query = self.start()
-        self.assertEqual(query["scope"], ["read,activity:write"])
+        self.assertEqual(query["scope"], ["read,activity:write,activity:read_all"])
         self.assertEqual(query["client_id"], ["65938"])
         self.assertTrue(query["redirect_uri"][0].endswith(reverse("virtual_ride_strava_callback")))
 

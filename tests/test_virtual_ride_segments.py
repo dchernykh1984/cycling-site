@@ -102,6 +102,17 @@ class SegmentsGrantTests(TestCase):
         self.assertEqual(self.start()["scope"], [READS_SEGMENTS])
 
     @mock.patch("trainer.strava.requests.post")
+    def test_a_member_connected_before_the_segments_gets_them_by_connecting_again(self, post):
+        """Connected for uploads alone, from the profile's button: connecting anew asks for the reading too."""
+        self.tokens(post)
+        self.back(self.start()["state"][0], strava.SCOPE)
+        self.assertFalse(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
+        page = self.back(self.start()["state"][0], READS_SEGMENTS)
+        self.assertTrue(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
+        said = gettext("Strava is connected: your rides go there, and your starred segments are on the virtual ride.")
+        self.assertEqual([str(m) for m in page.wsgi_request._messages][-1], said)  # the first one's warning before it
+
+    @mock.patch("trainer.strava.requests.post")
     def test_uploads_allowed_without_the_segments_connect_and_say_what_is_missing(self, post):
         self.tokens(post)
         page = self.back(self.start(segments="1")["state"][0], strava.SCOPE)
