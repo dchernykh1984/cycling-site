@@ -343,6 +343,7 @@ class StravaGrantTests(TestCase):
         # everything the site does with Strava, so connecting again gives a permission added since (2026-11-29)
         query = self.start()
         self.assertEqual(query["scope"], ["read,activity:write,activity:read_all"])
+        self.assertEqual(query["approval_prompt"], ["force"], "a member who allowed the site before sees the boxes")
         self.assertEqual(query["client_id"], ["65938"])
         self.assertTrue(query["redirect_uri"][0].endswith(reverse("virtual_ride_strava_callback")))
 

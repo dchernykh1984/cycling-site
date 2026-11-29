@@ -89,7 +89,9 @@ def authorize_url(redirect_uri: str, state: str) -> str:
         "client_id": _app()["client_id"],
         "redirect_uri": redirect_uri,
         "response_type": "code",
-        "approval_prompt": "auto",
+        # always the page with its boxes: connecting again is how a member gives a permission added since, which an
+        # "auto" prompt may skip for a member who allowed the application before
+        "approval_prompt": "force",
         "scope": f"{SCOPE},{SEGMENTS_SCOPE}",
         "state": state,
     }
