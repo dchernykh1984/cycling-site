@@ -78,6 +78,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .char small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap}
 .hint{color:var(--muted);font-size:13px;line-height:1.5;margin:8px 0 0}
 .hint.warn{color:var(--apple)}
+/* what a service has not allowed, where the member asks for it: a box on the warning colour, dark ink on it */
+.hint.alert{background:var(--amber);color:var(--amber-ink);font-weight:600;padding:8px 10px;border-radius:10px}
+.hint.alert a{color:inherit}
 .attr{color:var(--muted);font-size:12px;margin-top:20px;line-height:1.5}
 .attr a{color:inherit}
 @media (max-width:760px){

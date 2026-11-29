@@ -219,6 +219,14 @@ function segHUD() {
   const cv = $('#segProf'), prof = segField('profile'); cv.classList.toggle('hidden', !prof); if (prof) segProfile(cv, p);
 }
 
+// A ride started with the segments on that Strava does not let the site read: said in the ride too, once the start's
+// own words are over, so the rider knows why no segment comes
+const SEG_MISSING_SAY_MS = 10000;
+function segSayMissing() {
+  const who = Records.me;
+  if (segOn() && who && who.authenticated && who.strava_available && !who.strava_segments) setTimeout(() => toast(t('seg.missingRide'), 6), SEG_MISSING_SAY_MS);
+}
+
 /* ---- the setup: the box, its fields, and whether the member's Strava lets it work ---- */
 function renderSegments() {
   const s = settings.segments || {}; $('#segOn').checked = !!s.on;
@@ -234,12 +242,18 @@ function readSegments() {
 }
 // a line under the box: what the member needs first, or how many of their segments the chosen route takes
 function renderSegState() {
-  const el = $('#segState'); el.textContent = '';
+  const el = $('#segState'); el.textContent = ''; el.classList.remove('alert');
   if (!segOn()) return;
   const who = Records.me, link = (href, words) => { const a = document.createElement('a'); a.href = href; a.target = '_top'; a.textContent = words; return a; };
   if (!who || !who.authenticated) { el.append(t('seg.signIn') + ' ', link(Site.loginHref(), t('seg.signInLink'))); return; }
   if (!who.strava_available) { el.textContent = t('seg.unavailable'); return; }
-  if (!who.strava_segments) { el.append(t('seg.allow') + ' ', link(langPath(who.strava_segments_url) + '&next=' + encodeURIComponent(topPath()), t('seg.allowLink'))); return; }
+  if (!who.strava_segments) {
+    // the moment the member asks for the segments: what Strava has not allowed, in a box that stands out, and the
+    // way to allow it -- connecting again, which asks for every permission (the maintainer, 2026-11-29)
+    const connected = !!who.strava_connected; el.classList.add('alert');
+    el.append(t(connected ? 'seg.missing' : 'seg.allow') + ' ', link(langPath(who.strava_segments_url) + '&next=' + encodeURIComponent(topPath()), t(connected ? 'seg.reconnect' : 'seg.allowLink')));
+    return;
+  }
   // said once: the member's next step in the setup asks Strava again (never this answer itself: Strava down, a loop)
   if (Segs.failed) { el.textContent = t('seg.failed', { msg: Segs.failed }); Segs.failed = null; return; }
   if (!Segs.list) { el.textContent = t('seg.loading'); Segs.starred().then(() => { if (segOn()) renderSegState(); }); return; }

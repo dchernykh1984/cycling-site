@@ -6,7 +6,7 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _luminance, _trainer_in_its_menu
 
 SEG_STEP = 4  # js/segments.js's SEG_STEP_M: how finely the route is searched for a segment's ends
 MINUS = chr(0x2212)  # the gap's sign, as the window writes it
@@ -119,7 +119,8 @@ def test_the_live_segments_box_opens_its_fields_keeps_them_and_asks_for_strava_s
     expect(page.locator("#segFields input")).to_have_count(page.evaluate("SEG_FIELDS.length"))
     ticked = page.evaluate("[...document.querySelectorAll('#segFields input')].map(i => i.checked)")
     assert ticked == page.evaluate("SEG_FIELDS.map(f => f[2])"), ticked
-    # Strava's permission first, asked at Strava for the segments and back to the page
+    # Strava's permission first, asked at Strava for the segments and back to the page, in a box that stands out
+    expect(page.locator("#segState")).to_have_class(re.compile(r"\balert\b"))
     link = page.locator("#segState a")
     expect(link).to_have_text(page.evaluate("t('seg.allowLink')"))
     expect(link).to_have_attribute("href", re.compile(r"^/en/virtual-ride/strava/connect/\?segments=1&next="))
@@ -202,3 +203,47 @@ def test_a_workout_brought_back_to_its_route_s_start_races_the_segment_again(pag
     page.evaluate("() => { me.s = world.T.L - 15.2; me.v = 10; drawFrame(100); drawFrame(100); }")
     assert page.evaluate("me.s < Segs.on[0].s0"), "the workout was not brought back to its route's start"
     assert page.evaluate(_CROSS_ITS_START), "the segment was not raced again after the workout came back to the start"
+
+
+_CONNECTED_WITHOUT_THE_READING = (
+    "() => { Records.me = { authenticated: true, user_id: 1, strava_available: true, strava_connected: true,"
+    " strava_segments: false, strava_segments_url: '/ru/virtual-ride/strava/connect/?segments=1' }; }"
+)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["en", "kk"])
+def test_strava_connected_without_the_segments_reading_says_so_and_how_to_allow_it(page: Page, live_server, lang):
+    """Connected before the live segments were added, the member is told, where they ask for the segments, which
+    permission Strava has not given and to connect again (the maintainer, 2026-11-29)."""
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang=lang)  # Kazakh: the longest words
+    page.evaluate(_CONNECTED_WITHOUT_THE_READING)
+    page.locator("#segOn").check()
+    state = page.locator("#segState")
+    expect(state).to_have_class(re.compile(r"\balert\b"))
+    expect(state).to_contain_text(page.evaluate("t('seg.missing')"))
+    link = state.locator("a")
+    expect(link).to_have_text(page.evaluate("t('seg.reconnect')"))
+    expect(link).to_have_attribute("href", re.compile(rf"^/{lang}/virtual-ride/strava/connect/\?segments=1&next="))
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
+    # the box's words read on its warning colour: 4.5:1 at least (the interface skill, principle 11)
+    ink, ground = page.evaluate(
+        "() => { const c = getComputedStyle(document.querySelector('#segState'));"
+        " return [c.color, c.backgroundColor]; }"
+    )
+    light, dark = sorted((_luminance(ink), _luminance(ground)), reverse=True)
+    assert (light + 0.05) / (dark + 0.05) >= 4.5, (ink, ground)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_with_the_segments_on_and_not_allowed_says_why_none_comes(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CONNECTED_WITHOUT_THE_READING)
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("Segs.on.length") == 0
+    page.wait_for_function("$('#toast').textContent === t('seg.missingRide')", polling=200, timeout=20000)
+    expect(page.locator("#toast")).to_have_class(re.compile(r"\bshow\b"))
