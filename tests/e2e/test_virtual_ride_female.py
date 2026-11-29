@@ -55,3 +55,24 @@ def test_the_women_among_the_bots_and_the_members_ride_as_women(page: Page, live
         }"""
     )
     assert named == [page.evaluate("t('mp.riderF')"), True], named
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_beside_is_drawn_at_their_own_height_not_at_the_viewer_s(page: Page, live_server):
+    # (the maintainer, 2026-11-29) a child of 130 cm was drawn at their father's height on his page
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        "() => { settings.height = 190; setPlayerChar(settings.char);"
+        " settings.mode = 'free'; settings.bots = 0; startRace(); }"
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    sizes = page.evaluate(
+        """() => {
+            MP.riders = [130, undefined].map((height_cm, i) => ({ user_id: 7 + i, name: 'R' + i, route: world.route.id,
+                distance_m: me.s + 10, lane_m: 2, speed_ms: 8, power_w: 200, cadence_rpm: 90, age_s: 0, height_cm }));
+            mpSyncRemotes();
+            return [7, 8].map(uid => riderModels.get(bots.find(x => x.remote && x.uid === uid)).g.scale.x)
+                .concat(playerAvatar.g.scale.x);
+        }"""
+    )
+    assert sizes == pytest.approx([130 / 178, 1, 190 / 178]), sizes
