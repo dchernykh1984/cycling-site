@@ -21,17 +21,22 @@ const Records = {
       SettingsSync.pull();
       await this.pull(); renderMenu();
       if (!$('#recM').classList.contains('hidden')) renderRecords();
-    } catch (e) { this.me = null; this.known(null); }
+    } catch (e) { this.me = null; this.known(); }
   },
-  // Who rides on this page, once the site says (null: a guest, or a page with no site behind it). What this browser keeps
-  // of another member's is not theirs (the maintainer, 2026-11-29): the records it kept are let go, a guest gets the
-  // default settings, and the devices and the auto-connect box are this rider's own (js/bluetooth.js).
+  // Who rides on this page, once the site says: a member's id, null for a guest. What this browser keeps of another
+  // member's is not theirs (the maintainer, 2026-11-29): the records it kept are let go, a guest gets the default
+  // settings, and the devices and the auto-connect box are this rider's own (js/bluetooth.js). Left out, the site did not
+  // answer -- a page with no site behind it, a network down -- and nothing is let go: the devices are those of the member
+  // whose settings this browser keeps.
   known(who) {
-    if (this.rider !== undefined) return;
-    this.rider = who;
-    if ((this.data.owner ?? null) !== who) this.reset();
-    if (who == null && settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false });
-    Sensors.start(who);
+    if (this.started) return;
+    this.started = true;
+    if (who !== undefined) {
+      this.rider = who;
+      if ((this.data.owner ?? null) !== who) this.reset();
+      if (who == null && settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false });
+    }
+    Sensors.start(who !== undefined ? who : settings.owner ?? null);
   },
   // сводка и история из личного кабинета; план тренировки остаётся свой
   async pull() {

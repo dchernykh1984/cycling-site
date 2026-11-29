@@ -3134,6 +3134,28 @@ def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_serv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_site_that_does_not_answer_lets_nothing_go(page: Page, live_server):
+    # a network down is no guest: the member's settings, records and devices kept here stay theirs
+    kept = {"height": 185, "mass": 70, "owner": 987654, "synced": 5, "unsent": True}
+    records = {
+        "v": 1,
+        "owner": 987654,
+        "routes": {},
+        "peaks": {},
+        "maxSpeed": None,
+        "history": [],
+        "totals": {"rides": 3, "dist": 30000, "gain": 100, "time": 3600},
+    }
+    _devices_of(page, {"settings": kept, "records": records, "devices:987654": [{"id": "o", "name": "Their trainer"}]})
+    page.route("**/api/v1/virtual-ride/me", lambda route: route.abort())
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li")).to_have_count(1)
+    assert _listed(page) == ["Their trainer not connected Connect Forget"]
+    expect(page.locator("#height")).to_have_value("185")
+    assert page.evaluate("[Records.data.totals.rides, settings.unsent]") == [3, True]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_devices_kept_before_they_were_each_rider_s_go_with_the_member_whose_settings_the_browser_kept(
     page: Page, live_server
 ):
