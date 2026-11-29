@@ -72,7 +72,14 @@ never a device's: a browser's change, sent a moment and a half after it, replace
 only if that is the copy the browser had, and otherwise the later copy comes to the browser. Settings a
 browser never changed are never sent, so a fresh browser's defaults cannot replace what the member chose
 elsewhere, and settings an old browser kept before the account did go only to an account still empty
-(`tests/e2e/test_virtual_ride.py`). Bluetooth devices and the auto-connect box stay with the browser.
+(`tests/e2e/test_virtual_ride.py`). Nothing of one member's goes to the next in a browser they share (the
+maintainer, 2026-11-29): the account's copy takes the browser's place whole -- a setting it lacks is the default, never
+what another member left -- a member who has never ridden starts from the defaults and sends nothing until they change
+something, and a guest after a member signed out starts from the defaults too. A change not sent yet goes to the account
+as the page closes, a member signing out or going elsewhere. Bluetooth devices and the auto-connect box stay with
+the browser, each rider's apart -- a member's under their id, a guest's under none -- and come once the site says who
+rides; those kept before they were each rider's go with the member whose settings the browser kept. The records a
+browser kept for a member are let go for a guest or another member (`tests/e2e/test_virtual_ride.py`).
 Every device once connected is remembered in the browser, by the id the browser gives it for the site
 and its name, newest first, at most eight; one not connected now is listed with Connect and Forget.
 Connect opens it again without the chooser where the browser lists the site's devices
@@ -208,8 +215,8 @@ after it, counted at the place of the race's event, else in the site's time zone
 (`scripts/close_discord_rooms.py` before the deploy, `render.yaml`) has the site delete its channel and take its line
 out of the event's text, where its words are the link, and the event's page offers it as "Voice chat on Discord"
 beside "Go to the virtual ride" -- twenty a night at most, in fifteen seconds, the rest the next night (`trainer/discord.py`,
-`tests/test_discord_room.py`). At a date and time a box, "Add it to the calendar as an event" (as it was left last time, in the
-browser), sends the gather button on: it gathers the ride or the race then (or takes the member's own of that kind on
+`tests/test_discord_room.py`). At a date and time a box, "Add it to the calendar as an event" (as the member left it last time,
+kept with the settings and so with the account), sends the gather button on: it gathers the ride or the race then (or takes the member's own of that kind on
 that route at that minute) and sends the whole window to the event form filled from it -- with the line of its Discord room, when it has one --
 ([events](events.md), story 1.6): a ride's words or a race's in ru, kk and en round the route's own way and finish
 (each route of a map carries them, `event`), the type "Virtual Ride" and the discipline "Coffee Ride" for a ride,
