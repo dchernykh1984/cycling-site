@@ -258,8 +258,9 @@ const Sensors = {
       await d.connect(); this.remember(d);
       btHint(d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
     } catch (e) {
-      if (quiet) { d.onDisc(); return; }
-      this.devs = this.devs.filter(x => x !== d); this.changed(); console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
+      console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
+      if (quiet) { d.err = errWords(e); d.onDisc(); return; }
+      this.devs = this.devs.filter(x => x !== d); this.changed();
       btHint(t('bt.failed') + ' ' + t('bt.why', { msg: errWords(e) }), true);
     }
   },

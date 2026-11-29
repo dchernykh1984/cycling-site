@@ -2840,6 +2840,10 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     page.clock.install()
     page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False))
     _trainer_in_its_menu(page, live_server)
+    # the first try as the page opened says why too, before any try again
+    expect(page.locator("#devList li small")).to_have_text(
+        "reconnecting, the browser said: NetworkError: Bluetooth Device is no longer in range."
+    )
     page.clock.run_for(9000)
     expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.autoSearch')"))
     # each try's failure as the browser named it, for diagnosis
