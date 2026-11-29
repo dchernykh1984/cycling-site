@@ -366,7 +366,8 @@ def _pair(value) -> list[float] | None:
 
 
 def starred_segments(connection: StravaConnection) -> list[dict]:
-    """The member's starred segments to ride (Strava's "Ride" ones), with their best time where Strava gives it."""
+    """The member's starred segments to ride, with their best time where Strava gives it: Strava types a segment "Ride"
+    or "Run", a road's and a virtual world's alike, so every cycling one comes, real or virtual, and no run."""
     out = []
     for seg in _json(_read(connection, STARRED_URL, per_page=STARRED_PAGE)) or []:
         start, end = _pair(seg.get("start_latlng")), _pair(seg.get("end_latlng"))
