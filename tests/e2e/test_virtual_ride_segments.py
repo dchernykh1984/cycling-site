@@ -247,3 +247,15 @@ def test_a_ride_with_the_segments_on_and_not_allowed_says_why_none_comes(page: P
     assert page.evaluate("Segs.on.length") == 0
     page.wait_for_function("$('#toast').textContent === t('seg.missingRide')", polling=200, timeout=20000)
     expect(page.locator("#toast")).to_have_class(re.compile(r"\bshow\b"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_left_before_the_missing_permission_is_said_says_nothing_in_the_menu(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CONNECTED_WITHOUT_THE_READING)
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("startMenu()")
+    page.wait_for_timeout(11000)
+    assert page.evaluate("$('#toast').textContent") != page.evaluate("t('seg.missingRide')")
