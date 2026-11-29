@@ -328,9 +328,19 @@ beside it falls away it stands on a slope down to the land from its shoulder's e
 one's slope or its edge, never ending in the air --, grass as the slopes round it, earthier at the road's edge; a road ridden
 out and back keeps its shoulders. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
 3200 m.
+The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
+the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
+that route, each route's end kept with the settings (and so with the account) as the ride goes back to the menu. A
+line under it says where that is: a kilometre past a loop's length goes round it, one too far along a route from one
+place to another is held 500 m short of its finish and says so, and a route ridden to its finish last time starts
+from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start: a loop's
+one arch of both goes with it, a route from one place to another keeps its finish's, and one out and back started
+further on gets an arch of its own for its start and its finish. A ride or race together starts every rider at its
+host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
+sets no time on its route, as a ride with wind does.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
 road is drawn once, each way in its own lane, and a route that ends where it starts finishes on its start's line,
-under one arch for both; turned round on its road at its start as at its far end -- from edge to edge, its
+under one arch for both (moved with the start, below); turned round on its road at its start as at its far end -- from edge to edge, its
 curvature easing in and out, the road going on past each turn as OpenStreetMap has it and drawn as the route's
 own -- it is a loop ridden lap after lap, a race finishing on its way back past its line, before the turn at its
 start (Kyrbaltabay-Tuganbay; `scripts/virtual_ride/turn_on_road.py`). Where its road ends, it turns round a circle
