@@ -28,9 +28,10 @@ function resolveStart(r) {
   return startAt(r, 0);
 }
 // The ride over, on its way back to the menu: where it ended, for "where I finished last time" -- the beginning again
-// for a route from one place to another ridden to its finish
+// for a route from one place to another ridden to its finish. A ride left on its start line rode nothing: the last
+// one ridden stays where it ended.
 function rememberEnd() {
-  if (!world || !me) return;
+  if (!world || !me || !(me.stats.dist > 0)) return;
   const T = world.T, past = me.s - world.S00;
   const m = T.loop ? ((past % T.L) + T.L) % T.L : me.s >= world.FIN1 - 1 ? 0 : Math.max(0, past);
   settings.resume = Object.assign({}, settings.resume, { [world.route.id]: Math.round(m) });

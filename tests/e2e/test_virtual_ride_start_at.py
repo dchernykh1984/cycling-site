@@ -83,7 +83,12 @@ def test_the_next_ride_starts_where_the_last_one_on_the_route_ended(page: Page, 
     _trainer_in_its_menu(page, live_server)
     _choose(page, "center", "begin")
     _ride_from(page)
-    page.evaluate("() => { me.s = world.S00 + 3456.4; startMenu(); }")
+    page.evaluate("() => { me.s = world.S00 + 3456.4; me.stats.dist = 3436; startMenu(); }")
+    assert page.evaluate("settings.resume.center") == 3456
+    # a ride from the start left on its line before riding: the last one ridden stays where it ended
+    page.select_option("#startFrom", "begin")
+    _ride_from(page)
+    page.evaluate("startMenu()")
     assert page.evaluate("settings.resume.center") == 3456
     page.select_option("#startFrom", "last")
     expect(page.locator("#startHint")).to_have_text(page.evaluate("t('start.lastAt', { km: kmWords(3456) })"))
@@ -98,7 +103,7 @@ def test_a_route_from_one_place_to_another_ridden_to_its_finish_starts_from_its_
     _trainer_in_its_menu(page, live_server)
     _choose(page, "farabi", "last")
     _ride_from(page)
-    page.evaluate("() => { me.s = world.FIN1; startMenu(); }")
+    page.evaluate("() => { me.s = world.FIN1; me.stats.dist = world.FIN1 - world.S0; startMenu(); }")
     assert page.evaluate("settings.resume.farabi") == 0
     expect(page.locator("#startHint")).to_have_text(page.evaluate("t('start.lastNone')"))
     where = _ride_from(page)
