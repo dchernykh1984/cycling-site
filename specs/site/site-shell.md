@@ -330,7 +330,8 @@ out and back keeps its shoulders. A gorge's land is grass, stone from 2600 to 28
 3200 m.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
-that route, each route's end kept with the settings (and so with the account) as the ride goes back to the menu. A
+that route, each route's end kept with the settings (and so with the account) as the ride goes back to the menu -- a
+ride left on its start line before riding keeps the last ridden one's. A
 line under it says where that is: a kilometre past a loop's length goes round it, one too far along a route from one
 place to another is held 500 m short of its finish and says so, and a route ridden to its finish last time starts
 from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start: a loop's
