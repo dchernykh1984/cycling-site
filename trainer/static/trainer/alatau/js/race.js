@@ -18,6 +18,9 @@ let paused = false, photo = false, demoP = 150;
 let routeSel = store.get('route', null);
 if (!ROUTES.some(r => r.id === routeSel)) routeSel = ROUTES[0].id; // the first visit, or a route no map has any more
 const settings = Object.assign({ circ: 2105, trainer: 'fluid', ring: 50, mass: 75, bots: 6, level: 'mid', look: 'bodycam', difficulty: 50, hrmax: 185, view: 'chase', char: 'me', wind: { on: false, from: 0, ms: 5 }, segments: { on: false, fields: {} }, hrv: false }, store.get('settings', {}));
+// the route chosen, kept with the settings and so with the account (the maintainer, 2026-11-29): every device opens on
+// it, its start where the member chose -- "where you finished" takes the ride on from there (start-at.js)
+if (ROUTES.some(r => r.id === settings.route)) routeSel = settings.route;
 // the wind the settings ask for, { ms, from }, or none; the words for it: "5 m/s from the north"
 const ownWind = () => settings.wind && settings.wind.on && settings.wind.ms > 0 ? { ms: settings.wind.ms, from: settings.wind.from || 0 } : null;
 const windFrom = (from, lang = LANG) => [t('wind.n', null, lang), t('wind.ne', null, lang), t('wind.e', null, lang), t('wind.se', null, lang), t('wind.s', null, lang), t('wind.sw', null, lang), t('wind.w', null, lang), t('wind.nw', null, lang)][Math.round((from || 0) / 45) % 8];
@@ -155,6 +158,7 @@ function startRace() {
   }, 30);
 }
 function finishRace() {
+  rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   // a race on a loop is over and its rider rides on to cool down, the result kept as it was at the line; anywhere else
   // the ride is over
   const cool = world.T.loop && !world.endless;
