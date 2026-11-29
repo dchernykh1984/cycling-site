@@ -66,6 +66,8 @@ function renderKits() {
     });
     box.appendChild(grid);
   });
+  // the pictures kept, the context that drew them let go: a browser allows a page few, and the scene needs its own
+  if (kitThumbGL) { kitThumbGL.r.dispose(); kitThumbGL.r.forceContextLoss(); kitThumbGL = null; }
 }
 // a kit picked: worn at once, in the preview and on the road, and kept with the settings; the figure too where the
 // profile leaves it to the member
