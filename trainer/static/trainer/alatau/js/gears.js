@@ -24,10 +24,19 @@ function defaultPlan() {
     { f: 1, r: 1, cad: 80, min: 5 }, { f: 1, r: 2, cad: 80, min: 5 }, { f: 1, r: 3, cad: 85, min: 5 },
     { f: 1, r: 4, cad: 85, min: 5 }, { f: 2, r: 3, cad: 90, min: 3 }, { f: 1, r: 1, cad: 75, min: 5 }] };
 }
-if (!settings.plan || !Array.isArray(settings.plan.steps)) settings.plan = defaultPlan();
-if (!settings.mode) settings.mode = 'race';
-if (!CASSETTES[settings.plan.cass] && settings.plan.cass !== 'custom') settings.plan.cass = '10:11-28';
-if (!settings.plan.updated && settings.plan.cass === '11-32') settings.plan.cass = '10:11-28';
+// what every copy of the settings is made to hold: as the page opens, and when another copy takes this browser's place
+function fitSettings() {
+  if (!settings.plan || !Array.isArray(settings.plan.steps)) settings.plan = defaultPlan();
+  if (!settings.mode) settings.mode = 'race';
+  if (!CASSETTES[settings.plan.cass] && settings.plan.cass !== 'custom') settings.plan.cass = '10:11-28';
+  if (!settings.plan.updated && settings.plan.cass === '11-32') settings.plan.cass = '10:11-28';
+  if (!settings.viewDefault3) { settings.view = 'chase'; settings.viewDefault3 = true; } // стандартный вид — от третьего лица
+  // #471: a cadence sensor alone rides by the physics by default, once for everyone: the gear's speed was the default
+  // and is kept by whoever picks it again
+  if (!settings.cadPhysics) { settings.cadSpeed = 'physics'; settings.cadPhysics = true; }
+  settings.char = 'me'; // выбор героев убран: игрок всегда в форме UBT
+}
+fitSettings();
 let planSaveT = null;
 function savePlan() {
   settings.plan.updated = Date.now(); saveSettings();
