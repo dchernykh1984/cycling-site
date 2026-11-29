@@ -109,7 +109,7 @@ and protocols with the event's upload token. The API has no language prefix.
    (`tests/test_virtual_ride_api.py`). A ride sent to Strava or intervals.icu carries an invitation in the
    member's language: their profile's, else the one the call names in its `X-Page-Language` header, which
    the trainer page sends with every call (`tests/test_virtual_ride_strava.py`). A ride ridden in wind --
-   the member's own, turned on, or a ride together's, which its host sets for everyone in it -- names the
+   the member's own, turned on, or a group ride's or race's, which its host sets for everyone in it -- names the
    wind on the description's first line: whole m/s, km/h, and the one of eight points it blew from, as the
    trainer names them. Strava takes no weather with an activity: its API has no field for it, and the
    weather it shows it looks up itself for the ride's place and time; intervals.icu gets the same
