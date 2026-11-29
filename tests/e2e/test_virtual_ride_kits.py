@@ -40,6 +40,7 @@ def test_a_profile_naming_no_gender_picks_among_both_figures_and_the_figure_come
     )
     assert len(set(names)) == _KITS and names[0] == "UBT", names
     assert page.locator("#kitPick .kit img").evaluate_all("is => is.every(i => i.src.startsWith('data:image/png'))")
+    assert page.evaluate("kitThumbGL") is None, "the context that drew the pictures is let go"
     page.click("#kitPick .kit[data-kit='madina'][data-figure='female']")
     assert _pressed(page) == ["madina:female"]
     worn = page.evaluate(
