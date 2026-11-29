@@ -3003,7 +3003,17 @@ def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_
 ):
     from trainer.models import TrainerSettings
 
-    other = {"height": 185, "mass": 70, "owner": 987654, "synced": 5, "unsent": True}
+    other = {
+        "height": 185,
+        "mass": 70,
+        "hrmax": 200,
+        "bikeKg": 12,
+        "wind": {"on": True, "from": 90, "ms": 7},
+        "start": {"from": "km", "km": 3},
+        "owner": 987654,
+        "synced": 5,
+        "unsent": True,
+    }
     member = _member_on_the_trainer(page, live_server, stored=other)
     if own_copy:
         TrainerSettings.objects.create(user=member, data={"height": 191, "mass": 82}, saved_at=1000)
@@ -3012,11 +3022,32 @@ def test_a_browser_another_member_used_never_sends_their_settings_into_this_one_
     _trainer_in_its_menu(page, live_server)
     page.wait_for_timeout(2500)  # past the pause a change waits before it is sent
     assert sent == ["GET"], sent
+    # (the maintainer, 2026-11-29) nor shown: the account's copy takes the place of the other member's whole, and a
+    # member who never rode here starts from the defaults: the maximum pulse, bike, wind and start were left on
+    expect(page.locator("#height")).to_have_value("191" if own_copy else "178")
+    expect(page.locator("#mass")).to_have_value("82" if own_copy else "75")
+    expect(page.locator("#hrmax")).to_have_value("185")
+    expect(page.locator("#bikeKg")).not_to_have_value("12")
+    assert page.evaluate("[settings.wind.on, settings.start === undefined]") == [False, True]
     if own_copy:
-        expect(page.locator("#height")).to_have_value("191")
         assert _kept(member) == ({"height": 191, "mass": 82}, 1000)
     else:
         assert _kept(member) is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_who_never_rode_here_sends_the_defaults_and_their_own_change_only(page: Page, live_server):
+    other = {"height": 185, "mass": 70, "hrmax": 200, "bikeKg": 12, "owner": 987654, "synced": 5}
+    member = _member_on_the_trainer(page, live_server, stored=other)
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#height")).to_have_value("178")
+    with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT"):
+        page.fill("#mass", "27")
+        page.dispatch_event("#mass", "change")
+    kept = _kept(member)
+    assert kept is not None
+    assert (kept[0]["mass"], kept[0]["height"], kept[0]["hrmax"]) == (27, 178, 185), kept
+    assert kept[0]["bikeKg"] != 12, kept
 
 
 @pytest.mark.django_db(transaction=True)

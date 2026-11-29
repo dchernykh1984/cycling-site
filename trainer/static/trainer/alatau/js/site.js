@@ -25,7 +25,8 @@ const Site = {
 // the copy it last had (settings.synced) and whether it changed anything since (settings.unsent). Its changes replace
 // the account's copy only if that is still the one it had; otherwise another device saved later, and its copy comes
 // here. A browser that never changed anything sends nothing: its defaults must not take the place of what the member
-// chose elsewhere; nor does a browser another member used send that member's settings into this one's account.
+// chose elsewhere; nor does a browser another member used send that member's settings into this one's account, nor
+// show them: a member who has never ridden starts from the defaults (the maintainer, 2026-11-29).
 const SettingsSync = {
   timer: null, changes: 0, busy: false, again: false,
   me() { return Records.me && Records.me.user_id; },
@@ -35,6 +36,8 @@ const SettingsSync = {
       if ((kept.saved_at || 0) > 0) takeSettings(kept.settings, kept.saved_at);
       // kept here before the account kept anything: they go to an account still empty
       else if (settings.owner == null && store.get('settings', null) !== null) this.push();
+      // another member's: this one has never ridden, and nothing goes to their account until they change something
+      else if (settings.owner != null) replaceSettings({}, { owner: this.me(), synced: 0, unsent: false });
       return;
     }
     if (settings.unsent) this.push();

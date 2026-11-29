@@ -17,7 +17,9 @@ function renderBodyHint() {
 let paused = false, photo = false, demoP = 150;
 let routeSel = store.get('route', null);
 if (!ROUTES.some(r => r.id === routeSel)) routeSel = ROUTES[0].id; // the first visit, or a route no map has any more
-const settings = Object.assign({ circ: 2105, trainer: 'fluid', ring: 50, mass: 75, bots: 6, level: 'mid', look: 'bodycam', difficulty: 50, hrmax: 185, view: 'chase', char: 'me', wind: { on: false, from: 0, ms: 5 }, segments: { on: false, fields: {} }, hrv: false }, store.get('settings', {}));
+// what a member who has never ridden starts from, and a guest after a member signed out (the maintainer, 2026-11-29)
+const settingsDefaults = () => ({ circ: 2105, trainer: 'fluid', ring: 50, mass: 75, bots: 6, level: 'mid', look: 'bodycam', difficulty: 50, hrmax: 185, view: 'chase', char: 'me', wind: { on: false, from: 0, ms: 5 }, segments: { on: false, fields: {} }, hrv: false });
+const settings = Object.assign(settingsDefaults(), store.get('settings', {}));
 // the route chosen, kept with the settings and so with the account (the maintainer, 2026-11-29): every device opens on
 // it, its start where the member chose -- "where you finished" takes the ride on from there (start-at.js)
 if (ROUTES.some(r => r.id === settings.route)) routeSel = settings.route;
@@ -25,11 +27,6 @@ if (ROUTES.some(r => r.id === settings.route)) routeSel = settings.route;
 const ownWind = () => settings.wind && settings.wind.on && settings.wind.ms > 0 ? { ms: settings.wind.ms, from: settings.wind.from || 0 } : null;
 const windFrom = (from, lang = LANG) => [t('wind.n', null, lang), t('wind.ne', null, lang), t('wind.e', null, lang), t('wind.se', null, lang), t('wind.s', null, lang), t('wind.sw', null, lang), t('wind.w', null, lang), t('wind.nw', null, lang)][Math.round((from || 0) / 45) % 8];
 const windWords = w => t('wind.sum', { ms: Math.round(w.ms), from: windFrom(w.from) }); // whole m/s, as it is set
-if (!settings.viewDefault3) { settings.view = 'chase'; settings.viewDefault3 = true; } // стандартный вид — от третьего лица
-// #471: a cadence sensor alone rides by the physics by default, once for everyone: the gear's speed was the default
-// and is kept by whoever picks it again
-if (!settings.cadPhysics) { settings.cadSpeed = 'physics'; settings.cadPhysics = true; }
-settings.char = 'me'; // выбор героев убран: игрок всегда в форме UBT
 
 function spawnBots(n, levelKey, s0) {
   bots.forEach(removeRiderModel); bots = [];

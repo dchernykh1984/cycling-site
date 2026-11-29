@@ -36,13 +36,18 @@ function saveSettings() {
   settings.unsent = true; store.set('settings', settings);
   if (Records.synced) SettingsSync.later();
 }
-// the account's copy, saved later than this browser's: laid over it -- a key the copy lacks stays as it was here --
-// and the menu shows the result
+// Another copy takes this browser's place whole, never laid over it: what the copy lacks is the default, not what another
+// member left here (the maintainer, 2026-11-29). marks: whose copy it now is, and its stamp. The menu shows the result.
+function replaceSettings(kept, marks) {
+  Object.keys(settings).forEach(k => { delete settings[k]; });
+  Object.assign(settings, settingsDefaults(), kept, marks); fitSettings(); store.set('settings', settings);
+  routeSel = ROUTES.some(r => r.id === settings.route) ? settings.route : ROUTES[0].id; store.set('route', routeSel);
+  fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); renderStartSum();
+}
+// the account's copy, saved later than this browser's
 function takeSettings(kept, savedAt) {
   if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return;
-  Object.assign(settings, kept, { owner: SettingsSync.me(), synced: savedAt, unsent: false }); store.set('settings', settings);
-  if (ROUTES.some(r => r.id === settings.route)) routeSel = settings.route; // the route the account was left on
-  fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); renderStartSum();
+  replaceSettings(kept, { owner: SettingsSync.me(), synced: savedAt, unsent: false });
 }
 // a number held to its field's own min and max: the page says the range once (a child rides from 10 kg and 70 cm)
 const inRange = (id, v) => clamp(v, +$(id).min, +$(id).max);
