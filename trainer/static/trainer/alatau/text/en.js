@@ -405,7 +405,7 @@ const TEXT_EN = {
     "start.label": "Start",
     "start.begin": "From the start",
     "start.km": "From a kilometre…",
-    "start.last": "Where I finished",
+    "start.last": "Where you finished",
     "start.kmLabel": "Kilometre",
     "start.at": "Start at km {km} of {len}.",
     "start.wrapped": "The route is a {len} km loop: the start is at km {km}.",
