@@ -261,8 +261,8 @@ FinishProtocolGenerator's "Get data from site"; only while the event keeps its u
 rider's browser (`tests/test_virtual_race.py`, `tests/e2e/test_virtual_race.py`). On a phone (a coarse pointer)
 the start's summary says a route with many buildings and streets (Granfondo 2026, the Medeu climb, the centre's
 loop) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
-includes rider height/mass and bicycle type/mass; the rider wears the UBT kit, with third-person view as the
-default. A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
+includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and bicycle type/mass; the rider wears
+the UBT kit, with third-person view as the default. A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
 bust and a long ponytail; the women among the bots ride the same figure, and a race's results call a woman so
