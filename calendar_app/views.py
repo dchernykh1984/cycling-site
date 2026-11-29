@@ -41,9 +41,12 @@ from locations.models import (
     LocationConflictError,
     LocationPendingError,
     LocationProposal,
+    catch_all_pks,
     chain_is_approved,
     deepest_chosen,
     geography_above_is_approved,
+    listed_under_label,
+    listed_under_order,
     lock_competition_location,
     map_display_node,
     places_seen_by,
@@ -830,6 +833,10 @@ class CalendarMapAPIView(View):
     with coordinates (city -> region -> country), labelled with that ancestor's name, so
     the city appears rather than an "other location" pin (issue #113). Each marker
     carries its matching competitions so the popup can link to them.
+
+    A competition at a place drawn at an ancestor's marker names that place in ``place``, and the
+    marker lists them by place: its own first (``place`` null), then the catch-all's, then each other
+    place's by its id -- top events first within each.
     """
 
     def get(self, request):
@@ -848,7 +855,9 @@ class CalendarMapAPIView(View):
         qs = _apply_favorite_filter(qs, request)
 
         by_path = {loc.path: loc for loc in Location.objects.filter(is_deleted=False)}
+        catch_alls = catch_all_pks()
         groups: dict = {}
+        order: dict = {}
         # Top events first at each place, as everywhere else events are listed.
         for comp in qs.order_by(*LISTING_ORDER):
             base = by_path.get(comp.location.path, comp.location)
@@ -872,8 +881,13 @@ class CalendarMapAPIView(View):
                     "date_start": comp.date_start.isoformat(),
                     "date_end": comp.date_end.isoformat() if comp.date_end else None,
                     "when": date_range_words(comp.date_start, comp.date_end),
+                    "place": None if base.pk == display.pk else listed_under_label(base, display, by_path),
                 }
             )
+            order[comp.id] = (0,) if base.pk == display.pk else (1, *listed_under_order(base, catch_alls))
+        for group in groups.values():
+            # A stable sort: within one place the events keep the listing order.
+            group["competitions"].sort(key=lambda c: order[c["id"]])
         return JsonResponse(list(groups.values()), safe=False)
 
 

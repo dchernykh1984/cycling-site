@@ -167,8 +167,16 @@ document.addEventListener('DOMContentLoaded', function () {
         var pins = [];
         locations.forEach(function (loc) {
           var html = '<strong>' + esc(loc.name) + '</strong>';
+          // The pin's own events first, then those of each place drawn at it, under the place's name.
+          var place = null;
           loc.competitions.forEach(function (c) {
-            html += '<br><a href="' + esc(c.url) + '" target="_blank" rel="noopener">' +
+            if (c.place && c.place !== place) {
+              html += '<div class="mt-2 fw-semibold map-popup-place">' + esc(c.place) + '</div>';
+            } else {
+              html += '<br>';
+            }
+            place = c.place;
+            html += '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' +
                     esc(c.title) + '</a> &mdash; ' + esc(c.when);
           });
           pins.push(window._mapPin([loc.lat, loc.lng], loc.name).bindPopup(html));

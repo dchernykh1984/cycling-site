@@ -2427,6 +2427,38 @@ class CalendarMapResolutionTests(TestCase):
         self.assertEqual(len(groups), 1)
         self.assertEqual(len(groups[self.city.pk]["competitions"]), 2)
 
+    def test_events_at_places_without_a_point_are_split_by_place_catch_all_first(self):
+        # Made before the catch-all, so a lower id: the catch-all's events still come first.
+        crossing = self.city.add_child(name_ru="Crossing", name_en="Crossing")
+        catch_all = Location.get_or_create_other_location(self.city)
+        _make_competition("Crossing late", location=crossing, date_start=datetime.date(2026, 7, 14))
+        _make_competition("Crossing early", location=crossing, date_start=datetime.date(2026, 7, 10))
+        _make_competition("Start unknown", location=catch_all, date_start=datetime.date(2026, 7, 12))
+        (group,) = self._data()
+        self.assertEqual(group["location_id"], self.city.pk)
+        rows = [(c["place"], c["title"]) for c in group["competitions"]]
+        self.assertEqual(
+            rows,
+            [
+                (catch_all.name_ru, "Start unknown"),
+                ("Crossing", "Crossing early"),
+                ("Crossing", "Crossing late"),
+            ],
+        )
+
+    def test_a_venue_with_its_own_point_names_no_place_in_its_own_pin(self):
+        venue = self.city.add_child(name_ru="Velodrome", name_en="Velodrome", lat="43.300000", lng="77.000000")
+        _make_competition("VRace", location=venue, date_start=datetime.date(2026, 7, 10))
+        (group,) = self._data()
+        self.assertIsNone(group["competitions"][0]["place"])
+
+    def test_a_catch_all_drawn_at_its_region_says_which_city_it_belongs_to(self):
+        town = self.region.add_child(name_ru="Town", name_en="Town")
+        catch_all = Location.get_or_create_other_location(town)
+        _make_competition("Town race", location=catch_all, date_start=datetime.date(2026, 7, 10))
+        groups = {g["location_id"]: g for g in self._data()}
+        self.assertEqual(groups[self.region.pk]["competitions"][0]["place"], f"{catch_all.name_ru} (Town)")
+
     def test_unresolvable_venue_is_skipped(self):
         country = Location.add_root(name_ru="NoWhere", name_en="NoWhere")
         region = country.add_child(name_ru="NR", name_en="NR")
