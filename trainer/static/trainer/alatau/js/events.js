@@ -5,9 +5,9 @@ $('#btAuto').onchange = e => Sensors.setAuto(e.target.checked);
 // "Write HRV", kept with the settings and so with the account
 $('#hrvOn').addEventListener('change', e => { settings.hrv = e.target.checked; saveSettings(); });
 $('#startFrom').addEventListener('change', readStartAt);
-// a page closed in the middle of a ride: where it was, for the next one to start there (kept in this browser at once,
-// and with the account as the page next opens)
-addEventListener('pagehide', () => { if (phase === 'race' || phase === 'done') rememberEnd(); });
+// a page closed in the middle of a ride: where it was, for the next one to start there; and any change not sent yet
+// goes to the account as the page closes
+addEventListener('pagehide', () => { if (phase === 'race' || phase === 'done') rememberEnd(); SettingsSync.flush(); });
 $('#startKm').addEventListener('input', readStartAt);
 $('#btnStart').onclick = async () => {
   // a workout picked from intervals.icu that has not loaded: the line under the list says why, and nothing starts

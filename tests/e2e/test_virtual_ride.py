@@ -3051,6 +3051,23 @@ def test_a_member_who_never_rode_here_sends_the_defaults_and_their_own_change_on
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page, live_server):
+    # (the maintainer, 2026-11-29) a change sent a moment and a half later stayed in the browser when the page closed
+    member = _member_on_the_trainer(page, live_server)
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Records.synced", polling=100)
+    page.fill("#mass", "64")
+    page.dispatch_event("#mass", "change")
+    page.goto(f"{live_server.url}/en/")  # signing out, or going elsewhere, before the pause is over
+    for _ in range(25):
+        kept = _kept(member)
+        if kept:
+            break
+        page.wait_for_timeout(200)
+    assert kept is not None and kept[0]["mass"] == 64, kept
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_browser_without_bluetooth_for_sites_offers_no_auto_connect(page: Page, live_server):
     page.add_init_script("Object.defineProperty(navigator, 'bluetooth', { value: undefined, configurable: true })")
     _trainer_in_its_menu(page, live_server)
