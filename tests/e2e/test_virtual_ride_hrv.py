@@ -5,7 +5,7 @@ import json
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
 
 
 @pytest.mark.django_db(transaction=True)
@@ -59,3 +59,62 @@ def test_the_hrv_box_is_kept_and_the_strap_s_rr_intervals_go_with_the_ride(page:
         }"""
     )
     assert body["rr"] == [812, 805] and len(body["track"]) == 2, body
+
+
+# A strap connected and sending its pulse, 140 bpm, a measurement a second: with RR intervals in each, or with none
+# (flags 0, as the maintainer's HRM-Pro Plus sent them over Bluetooth, 2026-11-29)
+_STRAP = """withRR => {
+    const strap = new BLEDev({ name: 'strap' }); strap.roles.add('hr'); strap.status = 'online';
+    Sensors.devs.push(strap);
+    const bytes = withRR ? [0x10, 140, 0x6E, 0x01] : [0x00, 140];
+    window.beat = () => strap.onHR(new DataView(new Uint8Array(bytes).buffer));
+}"""
+# the strap sends `seconds` of pulse, a frame drawn a second
+_BEATS = "seconds => { for (let i = 0; i < seconds; i++) { beat(); drawFrame(1000); } }"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["en", "kk"])
+def test_a_strap_sending_no_rr_intervals_is_said_under_the_hrv_box(page: Page, live_server, lang):
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang=lang)  # Kazakh: the longest words
+    page.check("#hrvOn")
+    page.evaluate(_STRAP, False)
+    warn = page.locator("#hrvWarn")
+    page.evaluate(_BEATS, 10)
+    expect(warn).to_be_hidden()  # a few seconds of pulse say nothing yet
+    page.evaluate(_BEATS, 11)
+    expect(warn).to_be_visible()
+    expect(warn).to_have_text(page.evaluate("t('bt.noRR')"))
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
+    # "Write HRV" off: nothing to warn of
+    page.uncheck("#hrvOn")
+    page.evaluate("drawFrame(16)")
+    expect(warn).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_strap_sending_rr_intervals_gets_no_warning(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.check("#hrvOn")
+    page.evaluate(_STRAP, True)
+    page.evaluate(_BEATS, 30)
+    expect(page.locator("#hrvWarn")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_with_hrv_on_and_a_strap_sending_no_rr_intervals_says_so_once(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.check("#hrvOn")
+    page.evaluate(_STRAP, False)
+    # a race alone: no start's toast of its own on a real clock, which this test's quick frames would run ahead of
+    page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    # every toast the ride says, sights and all: the warning among them once
+    page.evaluate(
+        "() => { window.said = []; const real = toast; toast = (text, d) => { said.push(text); real(text, d); }; }"
+    )
+    page.evaluate(_BEATS, 40)
+    told = page.evaluate("said.filter(text => text === t('bt.noRRRide')).length")
+    assert told == 1, page.evaluate("said")
