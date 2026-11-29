@@ -8,7 +8,7 @@ function sparkline(cv, route) {
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--apple').trim() || '#C3323B'; g.globalAlpha = .85; g.fill();
   return T;
 }
-function pickRoute(id) { routeSel = id; store.set('route', id); renderMenu(); if (MP.status === 'on') mpSchedule(200); }
+function pickRoute(id) { routeSel = id; store.set('route', id); settings.route = id; saveSettings(); renderMenu(); if (MP.status === 'on') mpSchedule(200); }
 function renderMenu() {
   const city = (ROUTES.find(r => r.id === routeSel) || ROUTES[0]).city; // the map of the chosen route: its routes are listed
   $('#cities').innerHTML = '';
@@ -41,6 +41,7 @@ function saveSettings() {
 function takeSettings(kept, savedAt) {
   if (!kept || typeof kept !== 'object' || Array.isArray(kept)) return;
   Object.assign(settings, kept, { owner: SettingsSync.me(), synced: savedAt, unsent: false }); store.set('settings', settings);
+  if (ROUTES.some(r => r.id === settings.route)) routeSel = settings.route; // the route the account was left on
   fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); renderStartSum();
 }
 function readSettings() {

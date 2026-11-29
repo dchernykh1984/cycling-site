@@ -198,3 +198,43 @@ def test_every_start_choice_fits_its_menu_on_a_320_px_phone(page: Page, live_ser
         }"""
     )
     assert cut == [], cut
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_device_opening_on_the_account_s_settings_takes_the_ride_on_where_it_ended(page: Page, live_server):
+    """The route, the start's choice and each route's end go with the account (the maintainer, 2026-11-29): another
+    device, nothing changed on it, opens on the same route and starts where the member finished."""
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "farabi", "last")
+    assert page.evaluate("[settings.route, settings.start.from, settings.unsent]") == ["farabi", "last", True]
+    # the account's copy, as another device left it, arrives on a page still on the first route
+    page.evaluate(
+        """() => {
+            const kept = { ...settings, route: 'medeu', start: { from: 'last', km: 0 }, resume: { medeu: 4321 } };
+            routeSel = 'center'; takeSettings(kept, Date.now());
+        }"""
+    )
+    assert page.evaluate("routeSel") == "medeu"
+    expect(page.locator("#startHint")).to_have_text(page.evaluate("t('start.lastAt', { km: kmWords(4321) })"))
+    where = _ride_from(page)
+    assert where["S0"] - where["S00"] == 4321, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_ended_on_its_results_keeps_where_it_ended_without_going_back_to_the_menu(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "begin")
+    _ride_from(page)
+    page.evaluate("() => { phase = 'race'; raceT = 120; me.stats.dist = 2200; me.s = world.S00 + 2222; finishFree(); }")
+    assert page.evaluate("[phase, settings.resume.center]") == ["done", 2222]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_page_closed_in_the_middle_of_a_ride_keeps_where_it_was(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "begin")
+    _ride_from(page)
+    page.evaluate(
+        "() => { phase = 'race'; me.stats.dist = 1000; me.s = world.S00 + 1111; dispatchEvent(new Event('pagehide')); }"
+    )
+    assert page.evaluate("JSON.parse(localStorage.getItem('alatau:settings')).resume.center") == 1111

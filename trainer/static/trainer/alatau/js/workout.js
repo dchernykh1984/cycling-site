@@ -65,7 +65,7 @@ function finishFree() {
   if (phase !== 'race') return;
   const st = me.stats, t = raceT, km = st.dist / 1000;
   if (t < 60) { phase = 'done'; startMenu(); return; } // заезды короче минуты не сохраняем
-  phase = 'done';
+  phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
   const ride = { id: Date.now().toString(36), date: Date.now(), kind: 'free', route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00 };
   const rec = Records.addWorkout(ride, me.powerLog || []);
@@ -90,7 +90,7 @@ function planOver() {
   updateModeUI(); toast(t('plan.over'), 8);
 }
 function finishWorkout() {
-  phase = 'done';
+  phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   const st = me.stats, t = raceT, km = st.dist / 1000, zone = zonePct(Work.ss);
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
   const ride = { id: Date.now().toString(36), date: Date.now(), kind: 'plan', route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00, steps: Work.steps.length, zone };
