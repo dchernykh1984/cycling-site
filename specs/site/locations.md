@@ -67,10 +67,18 @@ places, and lets managers maintain the tree.
    buttons wrap rather than pushing the page sideways -- and an edit link in marker popups. The
    filter is the calendar's place filter: a venue is typed into its own field straight away, without
    its country, region and city picked first ([calendar](calendar.md), Story 2).
+4. **Given** a place drawn at an ancestor's marker -- a city's catch-all, a venue or a city without a
+   point of its own -- **Then** the marker's popup lists it under its own name, with the places
+   between the two when it lies deeper ("Other location (Town)"): the catch-all first, then the
+   rest by id, five shown and a button saying how many more. An admin gets an edit link for each,
+   which opens that place, never the marker's; a hidden place is listed only for an admin, marked
+   hidden -- the catch-all excepted, listed for everybody. A link to such a place (`?location=<id>`)
+   opens on its marker with the popup open, listing only that place.
 
 ### Edge Cases
 
-- A hidden node is never a marker; a hidden venue resolves to its city's point, or the region's.
+- A hidden node is never a marker; a hidden venue resolves to its city's point, or the region's,
+  and is listed in that marker's popup as Story 3 says.
 - New nodes sort after the real ones and before the catch-all; ties fall back to creation order.
 - Concurrent tree mutations are serialised so a node is never orphaned or nested too deep.
 - Map links (the services the deployment offers, with local brand names) appear only for a venue

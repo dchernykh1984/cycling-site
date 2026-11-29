@@ -46,6 +46,11 @@ to one view still opens that view (`calendar_app/last_view.py`, `tests/test_last
    each location with coordinates gets a marker listing its events with links; several events at
    one place share one marker. Markers that crowd gather into a numbered cluster, which opens into
    them with a tap; a marker and a cluster each answer a tap across 44 px (#387).
+   - An event at a place without a point of its own -- the city's catch-all ("Other location"),
+     or a venue nobody gave a point -- is pinned at its city (else its region or country), and the
+     marker lists such events under their place's name: the marker's own first, then the
+     catch-all's, then each other place's by its id; a place two levels below the marker names
+     the places between, "Other location (Town)".
 4. **Given** any of the three, **Then** a switcher moves between them keeping the filters; the map,
    which has no location filter of its own, carries the incoming location filter through its links,
    and a chosen date range is remembered for the browser session -- the map's too. Explicit dates
