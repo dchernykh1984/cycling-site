@@ -172,6 +172,8 @@ class LiveRider(models.Model):
     finished_s = models.FloatField(null=True, blank=True)
     # the rider's drag area, m2, as their page reckons it: the wake they leave others depends on it
     cda = models.FloatField(default=0.32)
+    # the rider's height, cm: the others' pages draw them at it (the maintainer, 2026-11-29)
+    height_cm = models.PositiveSmallIntegerField(default=178)
     updated_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     def __str__(self) -> str:

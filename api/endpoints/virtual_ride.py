@@ -452,6 +452,8 @@ class PresenceIn(Schema):
     lane_m: float = Field(2, ge=0, le=15)
     finished_s: float | None = Field(None, ge=0, le=24 * 3600)
     cda: float = Field(0.32, ge=0.1, le=1.2)  # the rider's drag area, m2: the wake they leave depends on it
+    # the rider's height, cm, within the page's own field (alatau.html #height): the others draw them at it
+    height_cm: int = Field(178, ge=70, le=220)
     crossings: list[CrossingIn] = Field(default_factory=list, max_length=50)
 
 
@@ -473,6 +475,7 @@ class RiderOut(OnlineOut):
     finished_s: float | None
     age_s: float
     cda: float = 0.32
+    height_cm: int = 178
     bib: str = ""
     group: str = ""
     female: bool = False  # the rider's profile says a woman: the others' pages draw a woman on the bike
@@ -1274,6 +1277,7 @@ def presence(request, payload: PresenceIn):
             finished_s=row.finished_s,
             age_s=max(0.0, (now - row.updated_at).total_seconds()),
             cda=row.cda,
+            height_cm=row.height_cm,
             bib=bibs.get(row.user_id, ("", ""))[0],
             group=bibs.get(row.user_id, ("", ""))[1],
             female=row.user.gender == User.Gender.FEMALE,

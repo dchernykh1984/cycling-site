@@ -601,6 +601,19 @@ class RidingTogetherTests(MemberClientMixin, TestCase):
         self.assertEqual(riders[0]["distance_m"], 250)
         self.assertEqual(riders[0]["power_w"], 210)
 
+    def test_the_others_on_the_route_learn_each_rider_s_height(self):
+        # (the maintainer, 2026-11-29) each was drawn at the height of the page drawing them: a child as a grown-up
+        self.ride(self.client_b, height_cm=130)
+        self.assertEqual([r["height_cm"] for r in self.ride(self.client_a)["riders"]], [130])
+        self.ride(self.client_b)  # a page that says nothing of it: the figure as it is modelled
+        self.assertEqual([r["height_cm"] for r in self.ride(self.client_a)["riders"]], [178])
+        for height in (69, 221):
+            with self.subTest(height=height):
+                body = {"status": "ride", "route": "center", "mode": "free", "height_cm": height}
+                self.assertEqual(
+                    self.client_b.post(f"{API}/presence", body, content_type="application/json").status_code, 422
+                )
+
     def test_a_different_route_or_a_solo_race_shows_nobody(self):
         self.ride(self.client_b, route="medeu")
         self.assertEqual(self.ride(self.client_a)["riders"], [])

@@ -2,7 +2,10 @@
 /* ---------------- Состояние заезда ---------------- */
 function bikeType() { return BIKE_TYPES[settings.bikeType] || BIKE_TYPES.road; }
 // the player's rider in the UBT kit, its size by their height; a woman's figure when their profile says so (MeOut.female)
-function kitted(ch) { return Object.assign({}, ch, KITS.ubt.over, { size: (settings.height || 178) / 178, tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale() } : {}); }
+// a rider's figure, bike and all, at their height: the model is a rider of FIGURE_CM
+const FIGURE_CM = 178;
+const figureSize = cm => (cm || FIGURE_CM) / FIGURE_CM;
+function kitted(ch) { return Object.assign({}, ch, KITS.ubt.over, { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale() } : {}); }
 const riderIsFemale = () => !!(Records.me && Records.me.female);
 // the words for the player's rider in the language's own gender: "Gonshchitsa" in Russian for a woman
 function renderRiderWords() {
