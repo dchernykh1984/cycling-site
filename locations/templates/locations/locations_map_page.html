@@ -11,8 +11,7 @@
 /* All the places shown: the list scrolls inside the popup rather than past the phone's screen. */
 .map-pin-places { max-height: 15rem; overflow-y: auto; }
 /* A popup with a list takes the room it may have: measured by Leaflet, the wrapping rows below would make it
-   as narrow as one button. 88 px: the page's 12 px gutters, the popup's 44 px of
-   margins and 2 px of border, Leaflet's 5 px of room on each side, and 8 px to spare. */
+   as narrow as one button. The same 88 px as in _map_markers.html. */
 .map-pin-with-places { width: min(300px, calc(100vw - 88px)); }
 /* A name keeps a few words' width beside its Edit button; where the popup has less, the button goes under it. */
 .map-pin-place { flex: 1 1 7rem; min-width: 0; }
@@ -220,7 +219,7 @@
                     marker.getPopup().update();
                 });
             }
-            marker.bindPopup(box);
+            marker.bindPopup(box, window._mapPopupOptions);
             pins.push(marker);
             bounds.push([loc.lat, loc.lng]);
         });

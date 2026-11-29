@@ -37,6 +37,12 @@ def _mapped_competition(organizer, title="Mapped Race", disciplines=None, event_
     return loc
 
 
+def _box(locator):
+    box = locator.bounding_box()
+    assert box is not None
+    return box
+
+
 @pytest.mark.django_db(transaction=True)
 def test_map_page_renders_with_three_view_buttons(page: Page, live_server):
     page.goto(f"{live_server.url}/ru/calendar/map/")
@@ -117,6 +123,32 @@ def test_a_city_pin_splits_its_events_by_place_the_catch_all_first(page: Page, l
     popup = page.locator(".leaflet-popup-content")
     expect(popup.locator(".map-popup-place")).to_have_text([catch_all.name_ru, "Crossing"])
     expect(popup.locator("a")).to_have_text(["Start unknown", "At the crossing"])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_popup_with_long_names_fits_the_map_on_the_narrowest_phone(page: Page, live_server, organizer):
+    # Leaflet lets a popup's content grow to 300 px, wider than the map on a 320 px screen: a long title
+    # or a long place's name was cut off at the map's edge.
+    city = Location.add_root(
+        name="Almaty", name_ru="Almaty", name_kk="Almaty", name_en="Almaty", lat="43.24", lng="76.89"
+    )
+    long_name = "Intersection of Abai Avenue and Baitursynov Street"
+    crossing = city.add_child(name=long_name, name_ru=long_name, name_kk=long_name, name_en=long_name)
+    Competition.objects.create(
+        title_ru="Night criterium around the old square, the second stage of the city cup",
+        date_start=UPCOMING,
+        submitted_by=organizer,
+        status=Competition.Status.APPROVED,
+        location=crossing,
+    )
+    page.set_viewport_size({"width": 320, "height": 760})
+    page.goto(f"{live_server.url}/ru/calendar/map/?{AROUND_UPCOMING}")
+    page.locator(".leaflet-marker-icon").press("Enter")
+    expect(page.locator(".leaflet-popup")).to_be_visible()
+    page.wait_for_timeout(1000)  # the pan that fits the popup in
+    area = _box(page.locator("#calendar-map"))
+    popup = _box(page.locator(".leaflet-popup-content-wrapper"))
+    assert area["x"] <= popup["x"] and popup["x"] + popup["width"] <= area["x"] + area["width"], (popup, area)
 
 
 @pytest.mark.django_db(transaction=True)

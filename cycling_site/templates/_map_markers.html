@@ -4,6 +4,12 @@ The pins of a map that shows many places, and the numbered clusters they gather 
 crowd (#387). Included after leaflet.js; the cluster plugin is the site's own copy, not a CDN's.
 {% endcomment %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet.markercluster/MarkerCluster.css' %}">
+<style>
+/* A popup fits the map on the narrowest phone: Leaflet's own limit, 300 px of content, is wider than a
+   320 px screen's map. 88 px: the page's 12 px gutters, the popup's 44 px of margins and 2 px of border,
+   Leaflet's 5 px of room on each side, and 8 px to spare. */
+.leaflet-popup-content { max-width: calc(100vw - 88px); }
+</style>
 <script src="{% static 'vendor/leaflet.markercluster/leaflet.markercluster.js' %}"></script>
 <script>
 (function () {
@@ -22,6 +28,9 @@ crowd (#387). Included after leaflet.js; the cluster plugin is the site's own co
   window._mapPin = function (latlng, name) {
     return L.marker(latlng, {icon: pin, title: name});
   };
+  // A pin's popup opens below the zoom buttons in the map's corner (10 px in, 64 px tall): panned to
+  // the top edge, a tall one put its title under them on a phone.
+  window._mapPopupOptions = {autoPanPaddingTopLeft: L.point(5, 85)};
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window._mapClusters = function () {
     return L.markerClusterGroup({
