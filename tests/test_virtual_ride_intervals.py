@@ -233,14 +233,14 @@ class SendingTests(MemberClientMixin, TestCase):
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
     @mock.patch("trainer.intervals.requests.request")
-    def test_the_wind_a_rider_turned_on_leads_the_description(self, call):
+    def test_the_wind_a_rider_turned_on_closes_the_description(self, call):
         _connected(self.user)
         User.objects.filter(pk=self.user.pk).update(preferred_language="en")
         call.side_effect = [_answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}), _answer(200)]
         self.save(wind_ms=4, wind_from_deg=270)
         wind = _wind("en", 4, 14, "from the west")
         post = _calls(call, "POST")[0]
-        self.assertEqual(post.kwargs["params"]["description"].split("\n")[0], wind)
+        self.assertEqual(post.kwargs["params"]["description"].split("\n")[-1], wind)
 
     @mock.patch("trainer.intervals.requests.request")
     def test_a_refused_virtual_mark_still_leaves_the_ride_there(self, call):

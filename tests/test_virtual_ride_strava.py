@@ -126,7 +126,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
     @mock.patch("trainer.strava.requests.request")
-    def test_the_wind_a_rider_turned_on_leads_the_description(self, call):
+    def test_the_wind_a_rider_turned_on_closes_the_description(self, call):
         # Strava takes no weather with an activity: its own weather block comes from a weather service
         _connect(self.user)
         User.objects.filter(pk=self.user.pk).update(preferred_language="en")
@@ -136,7 +136,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         with translation_override("en"):
             words = gettext("Ride with %(club)s!") % {"club": "UBT"}
         description = call.call_args.kwargs["data"]["description"]
-        self.assertEqual(description, f"{wind}\n{words}\nhttps://ride.test/en/virtual-ride/")
+        self.assertEqual(description, f"{words}\nhttps://ride.test/en/virtual-ride/\n{wind}")
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
     @mock.patch("trainer.strava.requests.request")
@@ -150,7 +150,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
             words = gettext("Ride with %(club)s!") % {"club": "UBT"}
         page = "https://ride.test/en/virtual-ride/"
         for kind in GroupRide.Kind:
-            for host_wind, page_wind, said in ((6, 0, f"{wind}\n{words}\n{page}"), (0, 5, f"{words}\n{page}")):
+            for host_wind, page_wind, said in ((6, 0, f"{words}\n{page}\n{wind}"), (0, 5, f"{words}\n{page}")):
                 group = GroupRide.objects.create(
                     route="center", kind=kind, host=host, start_at=timezone.now(), wind_ms=host_wind, wind_from_deg=90
                 )
