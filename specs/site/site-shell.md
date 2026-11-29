@@ -274,8 +274,13 @@ FinishProtocolGenerator's "Get data from site"; only while the event keeps its u
 rider's browser (`tests/test_virtual_race.py`, `tests/e2e/test_virtual_race.py`). On a phone (a coarse pointer)
 the start's summary says a route with many buildings and streets (Granfondo 2026, the Medeu climb, the centre's
 loop) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
-includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and bicycle type/mass; the rider wears
-the UBT kit, with third-person view as the default. A figure's pedals turn at its cadence; one riding with power and
+includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and bicycle type/mass, with third-person view as the
+default. The rider wears the UBT kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under the
+preview -- or a tap on the preview -- opens a picture of each, UBT's and each bot's twelve, named by their patterns, all
+different: a profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says
+neither -- a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A
+kit is a jersey, helmet, shoes and bike; the rider's own face and height stay; the choice goes with the settings, and
+the bot whose kit the rider wears stays off the start (`tests/e2e/test_virtual_ride_kits.py`). A figure's pedals turn at its cadence; one riding with power and
 no cadence -- a trainer or a power meter without it, a speed sensor alone, another member's who sends none -- turns
 them at an even 85 rpm, drawn only: no cadence is recorded, shown or sent for it (`tests/e2e/test_virtual_ride.py`).
 Each figure, bike and all, is drawn at its rider's height -- the model is a rider of 178 cm -- the member's own in the
@@ -563,7 +568,7 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
   a literal `("ru", "kk", "en")` (`api/endpoints/content.py`, `locations/models.py`,
   `cycling_site/skins.py`). A fourth language would need changes in each.
 - The virtual ride page carries its own maps (`trainer/static/trainer/alatau/maps/`, a folder per
-  city or region; Almaty and the Almaty Region have routes so far) and the UBT kit its rider wears
+  city or region; Almaty and the Almaty Region have routes so far) and the kits its rider may wear, UBT's the default
   (`data/`). A new map comes with a new revision of the page -- its folder and a line in it; the site
   stores only the route key and name the page sends. Three of the page's words still name Almaty: its title and its
   loading line ("title", "loading" in `text/<lang>.js`) and the site page's description (`trainer/views.py`);
