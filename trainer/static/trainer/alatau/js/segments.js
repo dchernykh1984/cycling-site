@@ -224,7 +224,9 @@ function segHUD() {
 const SEG_MISSING_SAY_MS = 10000;
 function segSayMissing() {
   const who = Records.me;
-  if (segOn() && who && who.authenticated && who.strava_available && !who.strava_segments) setTimeout(() => toast(t('seg.missingRide'), 6), SEG_MISSING_SAY_MS);
+  if (!(segOn() && who && who.authenticated && who.strava_available && !who.strava_segments)) return;
+  // left for the menu meanwhile: nothing to say
+  setTimeout(() => { if (phase === 'countdown' || phase === 'race') toast(t('seg.missingRide'), 6); }, SEG_MISSING_SAY_MS);
 }
 
 /* ---- the setup: the box, its fields, and whether the member's Strava lets it work ---- */
