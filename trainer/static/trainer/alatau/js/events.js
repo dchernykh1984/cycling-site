@@ -62,6 +62,8 @@ $('#btnFinish').onclick = () => {
   $('#pauseM').classList.add('hidden'); paused = false;
   if (rideMode === 'free') finishFree();
   else if (rideMode === 'plan' && phase === 'race') finishWorkout();
+  // a workout still waiting for the pedals has nothing ridden to keep: ending it leaves, as Quit does
+  else if (rideMode === 'plan' && phase === 'countdown') $('#btnQuit').click();
   // a ride together on a loop ends when its rider ends it, saved then
   else if (world && world.endless && phase === 'race' && me.finishT == null) { me.finishT = raceT; finishRace(); }
 };

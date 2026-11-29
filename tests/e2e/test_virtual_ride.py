@@ -2602,6 +2602,18 @@ def test_a_workout_waits_for_the_pedals_and_starts_with_their_first_turn(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_ending_a_workout_still_waiting_for_the_pedals_leaves_with_nothing_saved(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("drawFrame(200)")
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    assert page.evaluate("phase") == "menu"
+    assert page.evaluate("Records.data.history.length") == 0
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_free_ride_still_counts_its_seconds_down_without_waiting_for_the_pedals(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { setDemo(0); settings.mode = 'free'; startRace(); }")
