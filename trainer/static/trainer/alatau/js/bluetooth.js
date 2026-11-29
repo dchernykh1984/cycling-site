@@ -184,7 +184,7 @@ class BLEDev {
   tick(now) {
     if (now - this.at.w > 2500) this.wheelRpm = 0;
     if (now - this.at.c > 3000) this.crankRpm = 0;
-    if (now - this.at.h > 5000) this.hrV = 0;
+    if (now - this.at.h > 5000) { this.hrV = 0; this.hrFrom = null; } // its pulse begins anew when it comes back
     if (now - this.at.p > 3000) this.powerV = 0;
   }
   // a heart rate measurement: the pulse and the RR intervals it carries, and when the pulse began and the last RR came
