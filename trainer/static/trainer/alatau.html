@@ -103,6 +103,8 @@
         <div class="cols">
           <div>
     <canvas id="charPrev" data-t-label="a11y.riderPreview"></canvas>
+    <div class="kitRow"><button type="button" class="btn" id="kitBtn" aria-expanded="false" aria-controls="kitPick" data-t="kit.choose"></button><span class="hint" id="kitNow"></span></div>
+    <div id="kitPick" class="kitPick hidden"></div>
           </div>
           <div>
     <div class="field"><label for="height" data-t="body.height"></label><input id="height" type="number" min="70" max="220" step="1" value="178" inputmode="numeric"></div>
@@ -371,6 +373,7 @@
 <script src="alatau/objects/wheel.js"></script>
 <script src="alatau/data/riders.js"></script>
 <script src="alatau/js/race.js"></script>
+<script src="alatau/js/kits.js"></script>
 <script src="alatau/js/input.js"></script>
 <script src="alatau/js/camera.js"></script>
 <script src="alatau/js/hud.js"></script>

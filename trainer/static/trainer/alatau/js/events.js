@@ -17,6 +17,9 @@ $('#btnStart').onclick = async () => {
   groupRide = null; startRace();
 };
 $('#mpCreate').onclick = mpCreateGroup;
+// the rider's kit: its button opens and closes the list, a tap on the preview opens it
+$('#kitBtn').onclick = () => toggleKits();
+$('#charPrev').addEventListener('click', () => toggleKits(true));
 // the calendar box as the member left it last time, kept with the settings and so with the account
 $('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); });
 // the Discord box, kept with the settings and so with the account

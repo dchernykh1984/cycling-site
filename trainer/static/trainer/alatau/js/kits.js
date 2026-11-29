@@ -1,0 +1,80 @@
+'use strict';
+/* ---------------- The rider's kit: UBT or a bot's, on a woman's or a man's figure ----------------
+   (the maintainer, 2026-11-29) A member whose profile says a woman picks among the kits on a woman's figure, one whose
+   profile says a man among them on a man's; one whose profile says neither -- a guest too -- among both lists, and the
+   figure is theirs to choose with the kit. Each kit is named by its pattern, every one of them different, and its
+   picture is drawn once, the first time the list opens. */
+const KIT_THUMB_PX = 144;
+// the picture's view: three quarters from the front, close enough for the jersey's pattern to tell the kits apart
+const KIT_THUMB_VIEW = { turn: .4, fov: 19, from: [3.1, 1.7, 3.45], at: [0, 1.02, 0] };
+const kitWords = () => ({ ornament: 'UBT', peaks: t('kit.peaks'), split: t('kit.split'), sash: t('kit.sash'), hoops: t('kit.hoops'),
+  stripes: t('kit.stripes'), chevron: t('kit.chevron'), bands: t('kit.bands'), sun: t('kit.sun'), pin: t('kit.pin'),
+  diag: t('kit.diag'), dots: t('kit.dots'), wave: t('kit.wave') });
+const kitName = id => kitWords()[kitOver(id).pat];
+// the figures the list offers: the profile's, else both
+const kitFigures = () => { const g = profileGender(); return g === 'F' ? [FIGURE.FEMALE] : g === 'M' ? [FIGURE.MALE] : [FIGURE.FEMALE, FIGURE.MALE]; };
+const kitThumbs = new Map();
+let kitThumbGL = null;
+// a kit's picture on a figure: the menu's preview scene, drawn square apart from it; none where the browser draws no 3D
+function kitThumb(kit, female) {
+  const key = kit + ':' + female;
+  if (kitThumbs.has(key)) return kitThumbs.get(key);
+  let url = '';
+  if (prev && prev.model) {
+    try {
+      if (!kitThumbGL) {
+        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), v = KIT_THUMB_VIEW;
+        const c = new THREE.PerspectiveCamera(v.fov, 1, .1, 50); c.position.set(...v.from); c.lookAt(...v.at);
+        r.setPixelRatio(1); r.setSize(KIT_THUMB_PX, KIT_THUMB_PX, false);
+        kitThumbGL = { r, c };
+      }
+      const m = makeRider(Object.assign(kitted(PLAYER_CH, kit), { female, size: 1 }));
+      m.g.rotation.y = KIT_THUMB_VIEW.turn; poseRider(m, 0);
+      prev.model.g.visible = false; prev.sc.add(m.g);
+      kitThumbGL.r.render(prev.sc, kitThumbGL.c); url = kitThumbGL.r.domElement.toDataURL('image/png');
+      prev.sc.remove(m.g); prev.model.g.visible = true;
+      m.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
+    } catch (e) { url = ''; if (prev.model) prev.model.g.visible = true; }
+  }
+  kitThumbs.set(key, url);
+  return url;
+}
+// the kit worn, in words under the button, and the list when it is open
+function renderKits() {
+  const mine = ownKit(), she = riderIsFemale(), figs = kitFigures(), box = $('#kitPick');
+  $('#kitNow').textContent = t('kit.now', { name: kitName(mine) });
+  renderRiderWords();
+  if (box.classList.contains('hidden')) return;
+  box.innerHTML = '';
+  figs.forEach(fig => {
+    const female = fig === FIGURE.FEMALE, grid = document.createElement('div');
+    grid.className = 'kitGrid'; grid.setAttribute('role', 'group');
+    if (figs.length > 1) {
+      const head = document.createElement('h3'); head.className = 'kitHead'; head.id = 'kitHead-' + fig;
+      head.textContent = female ? t('kit.women') : t('kit.men'); box.appendChild(head);
+      grid.setAttribute('aria-labelledby', head.id);
+    } else grid.setAttribute('aria-labelledby', 'kitBtn');
+    RIDER_KITS.forEach(id => {
+      const b = document.createElement('button'), o = kitOver(id), url = kitThumb(id, female);
+      b.type = 'button'; b.className = 'kit'; b.dataset.kit = id; b.dataset.figure = fig;
+      b.setAttribute('aria-label', kitName(id)); b.setAttribute('aria-pressed', String(id === mine && female === she));
+      // the kit's two colours stand for its picture where the browser draws no 3D
+      if (url) { const img = new Image(); img.alt = ''; img.src = url; b.appendChild(img); }
+      else b.style.background = 'linear-gradient(135deg, ' + hexs(o.a) + ' 55%, ' + hexs(o.b) + ' 55%)';
+      b.onclick = () => pickKit(id, fig);
+      grid.appendChild(b);
+    });
+    box.appendChild(grid);
+  });
+}
+// a kit picked: worn at once, in the preview and on the road, and kept with the settings; the figure too where the
+// profile leaves it to the member
+function pickKit(id, fig) {
+  settings.kit = id;
+  if (kitFigures().length > 1) settings.figure = fig;
+  saveSettings(); setPreview(settings.char); setPlayerChar(settings.char); renderKits();
+}
+function toggleKits(open) {
+  const box = $('#kitPick'), on = open === undefined ? box.classList.contains('hidden') : open;
+  box.classList.toggle('hidden', !on); $('#kitBtn').setAttribute('aria-expanded', String(on)); renderKits();
+}

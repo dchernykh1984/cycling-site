@@ -29,6 +29,11 @@ const charById = id => CHARS.find(c => c.id === id) || PLAYER_CH;
 const KITS = {
   ubt: { name: 'UBT', over: { a: 0xEE6A1F, b: 0x17181a, trim: 0x17181a, pat: 'ornament', sleeve: 0xEE6A1F, sleeveTex: true, cuff: 0xFFD21F, orn: 0xFFD21F, bib: 0x17181a, backText: 'UBT' } }
 };
+// the kits a rider of the page's own may wear (the maintainer, 2026-11-29): UBT, the default, and each bot's -- its
+// jersey, helmet, shoes and bike -- on the rider's own figure, a woman's or a man's
+const KIT_UBT = 'ubt';
+const RIDER_KITS = [KIT_UBT, ...CHARS.map(c => c.id)];
+const FIGURE = { FEMALE: 'female', MALE: 'male' };
 // Популярные типы велосипедов: типичный вес, сопротивление качению (шины), посадка (аэродинамика), типичное колесо
 const BIKE_TYPES = {
   road: { name: L({ ru: "Шоссейный", kk: "Шоссейлік", en: "Road" }), kg: 8.5, crr: .0045, aero: 1.0, circ: 2105, tire: .021 },

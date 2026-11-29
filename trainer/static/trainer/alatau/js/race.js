@@ -5,13 +5,26 @@ function bikeType() { return BIKE_TYPES[settings.bikeType] || BIKE_TYPES.road; }
 // a rider's figure, bike and all, at their height: the model is a rider of FIGURE_CM
 const FIGURE_CM = 178;
 const figureSize = cm => (cm || FIGURE_CM) / FIGURE_CM;
-function kitted(ch) { return Object.assign({}, ch, KITS.ubt.over, { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale() } : {}); }
-const riderIsFemale = () => !!(Records.me && Records.me.female);
+// what a kit puts on a rider of the page's own: UBT's, or a bot's jersey, helmet, shoes and bike in place of it -- the
+// rider's own figure, face and height stay
+function kitOver(id) {
+  const c = CHARS.find(x => x.id === id);
+  if (!c) return KITS.ubt.over;
+  return { a: c.a, b: c.b, trim: c.b, pat: c.pat, helmet: c.helmet, stripe: c.b, bike: c.bike, rim: c.rim, deep: !!c.deep, shoe: c.shoe,
+    sleeve: undefined, sleeveTex: false, cuff: undefined, orn: undefined, bib: undefined, backText: '' };
+}
+const ownKit = () => (RIDER_KITS.includes(settings.kit) ? settings.kit : KIT_UBT);
+function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale() } : {}); }
+// the profile's gender, 'F' or 'M', or null where it names neither (a guest's page too)
+const profileGender = () => (Records.me && Records.me.female ? 'F' : Records.me && Records.me.male ? 'M' : null);
+// a woman's figure: as the profile says; one that says neither, as the member chose it with their kit (js/kits.js)
+const riderIsFemale = () => { const g = profileGender(); return g ? g === 'F' : settings.figure === FIGURE.FEMALE; };
 // the words for the player's rider in the language's own gender: "Gonshchitsa" in Russian for a woman
 function renderRiderWords() {
   const she = riderIsFemale(), title = $('#hRider [data-t^="sec.rider"]'), prevCv = $('#charPrev');
   if (title) { title.dataset.t = she ? 'sec.riderF' : 'sec.rider'; title.textContent = she ? t('sec.riderF') : t('sec.rider'); }
-  if (prevCv) { prevCv.dataset.tLabel = she ? 'a11y.riderPreviewF' : 'a11y.riderPreview'; prevCv.setAttribute('aria-label', she ? t('a11y.riderPreviewF') : t('a11y.riderPreview')); }
+  const kit = { kit: kitName(ownKit()) };
+  if (prevCv) { prevCv.dataset.tLabel = she ? 'a11y.riderPreviewF' : 'a11y.riderPreview'; prevCv.setAttribute('aria-label', she ? t('a11y.riderPreviewF', kit) : t('a11y.riderPreview', kit)); }
 }
 function renderBodyHint() {
   const el = $('#bodyHint'); if (!el) return; const h = settings.height || 178, m = settings.mass || 75, a = riderAero(h, m), bt = bikeType(), bk = settings.bikeKg || bt.kg, cda = a.CdA * bt.aero, bmi = m / Math.pow(h / 100, 2);
@@ -33,7 +46,7 @@ const windWords = w => t('wind.sum', { ms: Math.round(w.ms), from: windFrom(w.fr
 
 function spawnBots(n, levelKey, s0) {
   bots.forEach(removeRiderModel); bots = [];
-  const lv = LEVELS[levelKey] || LEVELS.mid, W = world.route.width, pool = CHARS.filter(c => c.id !== settings.char);
+  const lv = LEVELS[levelKey] || LEVELS.mid, W = world.route.width, pool = CHARS.filter(c => c.id !== ownKit()); // not the bot whose kit the rider wears
   for (let i = 0; i < n; i++) {
     const ch = pool[i % pool.length];
     const b = newRider(ch.name, ch.a, ch.mass, s0 - 3 - (i % 4) * 2.2, clamp(1.2 + (i % 3) * 1.6 + Math.random() * .4, .8, W / 2 - 1));
