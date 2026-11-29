@@ -2143,6 +2143,17 @@ def test_the_menu_s_music_starts_silent_plays_once_raised_and_waits_out_a_ride(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_child_rides_from_10_kg_and_70_cm(page: Page, live_server):
+    # (the maintainer, 2026-11-29) their son weighs 27 kg: the weight stopped at 35 kg and the height at 120 cm
+    _trainer_in_its_menu(page, live_server)
+    for field, typed, kept in (("mass", "27", 27), ("height", "70", 70), ("mass", "5", 10), ("height", "60", 70)):
+        page.fill(f"#{field}", typed)
+        page.dispatch_event(f"#{field}", "change")
+        expect(page.locator(f"#{field}")).to_have_value(str(kept))
+        assert page.evaluate(f"settings.{field}") == kept, (field, typed)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_music_s_volume_is_kept_with_the_member_s_settings(page: Page, live_server):
     # as their height is: it came back at 0 on every visit, the member raising it each time
     _trainer_in_its_menu(page, live_server)
