@@ -94,6 +94,32 @@ def test_map_marker_popup_links_to_competition(page: Page, live_server, organize
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_city_pin_splits_its_events_by_place_the_catch_all_first(page: Page, live_server, organizer):
+    country = Location.add_root(name="KZ", name_ru="KZ", name_kk="KZ", name_en="KZ")
+    region = country.add_child(name="Region", name_ru="Region", name_kk="Region", name_en="Region")
+    city = region.add_child(
+        name="Almaty", name_ru="Almaty", name_kk="Almaty", name_en="Almaty", lat="43.24", lng="76.89"
+    )
+    crossing = city.add_child(name="Crossing", name_ru="Crossing", name_kk="Crossing", name_en="Crossing")
+    catch_all = Location.get_or_create_other_location(city)
+    for title, place in (("At the crossing", crossing), ("Start unknown", catch_all)):
+        Competition.objects.create(
+            title_ru=title,
+            date_start=UPCOMING,
+            submitted_by=organizer,
+            status=Competition.Status.APPROVED,
+            location=place,
+        )
+    page.goto(f"{live_server.url}/ru/calendar/map/?{AROUND_UPCOMING}")
+    marker = page.locator(".leaflet-marker-icon")
+    expect(marker).to_have_count(1)
+    marker.press("Enter")
+    popup = page.locator(".leaflet-popup-content")
+    expect(popup.locator(".map-popup-place")).to_have_text([catch_all.name_ru, "Crossing"])
+    expect(popup.locator("a")).to_have_text(["Start unknown", "At the crossing"])
+
+
+@pytest.mark.django_db(transaction=True)
 def test_map_marker_hidden_when_date_range_excludes_competition(page: Page, live_server, organizer):
     _mapped_competition(organizer)
     # The default range is the next 30 days; the event sits 90 days out, so no marker is drawn.
