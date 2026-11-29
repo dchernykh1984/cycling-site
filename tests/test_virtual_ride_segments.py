@@ -174,6 +174,23 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
         self.assertEqual(call.call_args.kwargs["params"], {"per_page": strava.STARRED_PAGE})
 
     @mock.patch("trainer.strava.requests.request")
+    def test_real_and_virtual_ride_segments_both_come_and_a_run_does_not(self, call):
+        """Strava types a segment "Ride" or "Run", a road's and a virtual world's alike (2026-11-29): every one
+        ridden comes, the page keeping those on its route."""
+        zwift = {
+            "id": 104,
+            "name": "Watopia sprint",
+            "activity_type": "Ride",
+            "distance": 400.0,
+            "average_grade": 0.5,
+            "start_latlng": [-11.64, 166.95],
+            "end_latlng": [-11.64, 166.96],
+        }
+        call.return_value = _answer(200, [*_starred(), zwift])
+        listed = self.client_m.get(f"{API}/strava/segments").json()
+        self.assertEqual([seg["id"] for seg in listed], [101, 104])
+
+    @mock.patch("trainer.strava.requests.request")
     def test_a_segment_comes_with_its_line_the_member_s_times_and_their_best_effort_s_pace(self, call):
         call.side_effect = lambda method, url, **kw: _strava(url, kw.get("params"))
         seg = self.client_m.get(f"{API}/strava/segments/101").json()
