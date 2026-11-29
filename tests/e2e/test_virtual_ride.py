@@ -2176,6 +2176,32 @@ def test_power_without_cadence_still_turns_the_pedals(page: Page, live_server, p
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("view", ["fpv", "chase", "orbit"])
+def test_the_camera_is_at_the_rider_s_own_height(page: Page, live_server, view):
+    # (the maintainer, 2026-11-29) a child of 130 cm saw the road from a grown-up's eyes, from behind as a drone would
+    _trainer_in_its_menu(page, live_server)
+    away = []
+    for height in (178, 130):
+        page.evaluate(
+            f"() => {{ settings.height = {height}; setPlayerChar(settings.char); settings.mode = 'free';"
+            f" settings.bots = 0; settings.view = '{'fpv' if view == 'fpv' else 'chase'}'; startRace(); }}"
+        )
+        page.wait_for_function("phase === 'countdown'", polling=100)
+        if view == "orbit":
+            page.evaluate("() => { photo = true; setPhotoCam('orbit'); }")
+        page.evaluate("drawFrame(16)")
+        # how far the camera is from where the rider's wheels touch the road
+        away.append(
+            page.evaluate(
+                "(() => { const o = riderPos(me.vis || me, {});"
+                " return camera.position.distanceTo(new THREE.Vector3(o.px, o.y, o.pz)); })()"
+            )
+        )
+        page.evaluate("() => { photo = false; startMenu(); }")
+    assert away[1] / away[0] == pytest.approx(130 / 178, rel=0.03), away
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_music_s_volume_is_kept_with_the_member_s_settings(page: Page, live_server):
     # as their height is: it came back at 0 on every visit, the member raising it each time
     _trainer_in_its_menu(page, live_server)
