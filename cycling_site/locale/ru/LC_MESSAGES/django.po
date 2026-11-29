@@ -6107,3 +6107,40 @@ msgstr "Места без своей точки"
 #, python-format
 msgid "%(count)s more"
 msgstr "Ещё %(count)s"
+
+#: trainer/invitation.py
+msgid "from the north"
+msgstr "с севера"
+
+#: trainer/invitation.py
+msgid "from the north-east"
+msgstr "с северо-востока"
+
+#: trainer/invitation.py
+msgid "from the east"
+msgstr "с востока"
+
+#: trainer/invitation.py
+msgid "from the south-east"
+msgstr "с юго-востока"
+
+#: trainer/invitation.py
+msgid "from the south"
+msgstr "с юга"
+
+#: trainer/invitation.py
+msgid "from the south-west"
+msgstr "с юго-запада"
+
+#: trainer/invitation.py
+msgid "from the west"
+msgstr "с запада"
+
+#: trainer/invitation.py
+msgid "from the north-west"
+msgstr "с северо-запада"
+
+#: trainer/invitation.py
+#, python-format
+msgid "Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s"
+msgstr "Виртуальный ветер: %(ms)s м/с (%(kmh)s км/ч), %(from)s"
