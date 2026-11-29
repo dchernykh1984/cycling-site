@@ -3068,6 +3068,19 @@ def test_a_change_not_sent_yet_goes_to_the_account_as_the_page_closes(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_calendar_box_is_kept_with_the_member_s_settings(page: Page, live_server):
+    member = _member_on_the_trainer(page, live_server)
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Records.synced", polling=100)
+    with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT"):
+        page.evaluate(
+            "() => { const box = $('#mpEvent'); box.checked = true; box.dispatchEvent(new Event('change')); }"
+        )
+    kept = _kept(member)
+    assert kept is not None and kept[0]["mpEvent"] is True, kept
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_browser_without_bluetooth_for_sites_offers_no_auto_connect(page: Page, live_server):
     page.add_init_script("Object.defineProperty(navigator, 'bluetooth', { value: undefined, configurable: true })")
     _trainer_in_its_menu(page, live_server)

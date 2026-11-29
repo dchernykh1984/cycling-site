@@ -17,9 +17,8 @@ $('#btnStart').onclick = async () => {
   groupRide = null; startRace();
 };
 $('#mpCreate').onclick = mpCreateGroup;
-// the calendar box as it was left last time, in this browser
-$('#mpEvent').checked = store.get('mpEvent', false) === true;
-$('#mpEvent').addEventListener('change', e => store.set('mpEvent', e.target.checked));
+// the calendar box as the member left it last time, kept with the settings and so with the account
+$('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); });
 // the Discord box, kept with the settings and so with the account
 $('#mpDiscord').addEventListener('change', e => { settings.discordRoom = e.target.checked; saveSettings(); });
 $('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });
