@@ -6,8 +6,9 @@ of the page they rode on (api/endpoints/virtual_ride.py) -- and the address is t
 that language, so whoever follows it lands on a page in the rider's language. The club is named as the
 settings name it, never here.
 
-Neither service takes weather with an activity: Strava draws its own from a weather service at the start's
-place and time, and its API has no field for it. The wind of a ride goes into the description instead.
+Strava takes no weather with an activity: its API has no field for it, and the weather it shows it looks up
+itself for the ride's place and time -- a watch whose FIT file carries none still gets cloud, humidity and
+wind. The wind of a ride goes into the description instead, and intervals.icu gets the same description.
 """
 
 import math
