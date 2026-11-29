@@ -6098,3 +6098,12 @@ msgid ""
 msgstr ""
 "В этот заезд уже не встать: в нём никто не едет уже два часа или закончился "
 "следующий день после старта"
+
+#: locations/templates/locations/locations_map_page.html
+msgid "Places without a point of their own"
+msgstr "Места без своей точки"
+
+#: locations/templates/locations/locations_map_page.html
+#, python-format
+msgid "%(count)s more"
+msgstr "Ещё %(count)s"

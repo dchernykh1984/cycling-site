@@ -5,6 +5,18 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* A finger's 44 px on every button of a pin's popup (the interface skill, principle 9). */
+.map-pin-popup .btn { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; }
+/* All the places shown: the list scrolls inside the popup rather than past the phone's screen. */
+.map-pin-places { max-height: 15rem; overflow-y: auto; }
+/* A popup with a list takes the room it may have: measured by Leaflet, the wrapping rows below would make it
+   as narrow as one button. 88 px: the page's 12 px gutters, the popup's 44 px of
+   margins and 2 px of border, Leaflet's 5 px of room on each side, and 8 px to spare. */
+.map-pin-with-places { width: min(300px, calc(100vw - 88px)); }
+/* A name keeps a few words' width beside its Edit button; where the popup has less, the button goes under it. */
+.map-pin-place { flex: 1 1 7rem; min-width: 0; }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -148,6 +160,35 @@
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function editButton(id, extraClass) {
+        if (!editUrlTpl || !id) return '';
+        return '<a href="' + editUrlTpl.replace('/0/', '/' + id + '/') + '?next=' + encodeURIComponent(editReturnUrl) +
+            '" class="btn btn-sm btn-outline-secondary ' + extraClass + '">{% filter escapejs %}{% trans "Edit" %}{% endfilter %}</a>';
+    }
+
+    // The places drawn at this pin because they have no point of their own (the catch-all first):
+    // the first few, and a button that says how many more.
+    var SHOWN = 5;
+    function placesList(places) {
+        if (!places || !places.length) return '';
+        var html = '<div class="mt-2 fw-semibold">{% filter escapejs %}{% trans "Places without a point of their own" %}{% endfilter %}</div>' +
+            '<ul class="list-unstyled mb-0 map-pin-places" tabindex="-1">';
+        places.forEach(function (p, i) {
+            // The row's flex box sits inside the item: Bootstrap's d-flex would win over [hidden].
+            html += '<li' + (i >= SHOWN ? ' hidden' : '') + '><div class="d-flex flex-wrap align-items-center gap-2 mt-1">' +
+                '<span class="map-pin-place text-break">' + esc(p.name) +
+                (p.is_hidden ? ' <span class="badge bg-warning text-dark">{% filter escapejs %}{% trans "Hidden" %}{% endfilter %}</span>' : '') +
+                '</span>' + editButton(p.id, 'flex-shrink-0') + '</div></li>';
+        });
+        html += '</ul>';
+        if (places.length > SHOWN) {
+            var more = '{% filter escapejs %}{% blocktrans with count="__N__" %}{{ count }} more{% endblocktrans %}{% endfilter %}';
+            html += '<button type="button" class="btn btn-sm btn-outline-secondary mt-1 map-pin-more">' +
+                esc(more.replace('__N__', places.length - SHOWN)) + '</button>';
+        }
+        return html;
+    }
+
     if (locations.length === 0) {
         map.setView([48.0, 68.0], 5);
     } else {
@@ -159,18 +200,37 @@
             if (loc.url) {
                 popupContent += '<br><a href="' + esc(loc.url) + '">{% trans "Read article" %}</a>';
             }
-            if (editUrlTpl && loc.id) {
-                popupContent += '<br><a href="' + editUrlTpl.replace('/0/', '/' + loc.id + '/') +
-                    '?next=' + encodeURIComponent(editReturnUrl) +
-                    '" class="btn btn-sm btn-outline-secondary mt-1">{% trans "Edit" %}</a>';
+            var edit = editButton(loc.id, '');
+            if (edit) popupContent += '<div class="mt-1">' + edit + '</div>';
+            // An element, not a string: Leaflet rebuilds a string's popup on every update, which would
+            // fold the list again.
+            var box = document.createElement('div');
+            box.className = loc.places && loc.places.length ? 'map-pin-popup map-pin-with-places' : 'map-pin-popup';
+            box.innerHTML = popupContent + placesList(loc.places);
+            var more = box.querySelector('.map-pin-more');
+            if (more) {
+                more.addEventListener('click', function (event) {
+                    // Removed below, the button no longer sits in the popup when the click reaches the map:
+                    // the map would take it for a click on itself and close the popup.
+                    L.DomEvent.stopPropagation(event);
+                    var list = box.querySelector('.map-pin-places');
+                    list.querySelectorAll('li[hidden]').forEach(function (li) { li.hidden = false; });
+                    more.remove();
+                    list.focus();  // the button is gone: the reader stays on the list it opened
+                    marker.getPopup().update();
+                });
             }
-            marker.bindPopup(popupContent);
+            marker.bindPopup(box);
             pins.push(marker);
             bounds.push([loc.lat, loc.lng]);
         });
         // All at once: one by one, the clusters would be worked out again after every pin.
         window._mapClusters().addLayers(pins).addTo(map);
         map.fitBounds(bounds, {padding: [30, 30], maxZoom: 13});
+        {% if open_the_pin %}
+        // The one pin stands for a place without a point of its own: its popup names it.
+        pins[0].openPopup();
+        {% endif %}
     }
 })();
 </script>

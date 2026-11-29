@@ -19,6 +19,12 @@ def _map_url(live_server):
     return f"{live_server.url}/ru/map/"
 
 
+def _box(locator):
+    box = locator.bounding_box()
+    assert box is not None
+    return box
+
+
 @pytest.fixture
 def map_page(db, wagtail_home_page):
     from wagtail.models import Locale, Page
@@ -405,3 +411,94 @@ def test_the_manage_table_fits_a_phone(page: Page, live_server, map_page, admin_
     page.goto(_map_url(live_server))
     expect(page.locator("table")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth") <= 360
+
+
+@pytest.fixture
+def city_with_places(db):
+    """A city with a point: a crossing without one, the city's catch-all and six parks without one."""
+    from locations.models import Location
+
+    def named(name):
+        return {"name": name, "name_ru": name, "name_kk": name, "name_en": name}
+
+    country = Location.add_root(**named("KZ"))
+    region = country.add_child(**named("Region"))
+    city = region.add_child(**named("Almaty"), lat="43.238949", lng="76.889709")
+    crossing = city.add_child(**named("Crossing"))
+    catch_all = Location.get_or_create_other_location(city)
+    parks = [city.add_child(**named(f"Park {n}")) for n in range(1, 7)]
+    return {"city": city, "crossing": crossing, "catch_all": catch_all, "parks": parks}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_place_without_a_point_opens_in_its_city_pin_and_edits_itself(
+    page: Page, live_server, map_page, admin_user, city_with_places
+):
+    # Found by its name, the place is drawn at its city's point: the popup opens by itself, names it,
+    # and its Edit opens the place, not the city.
+    crossing = city_with_places["crossing"]
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{_map_url(live_server)}?location={crossing.pk}")
+    popup = page.locator(".leaflet-popup-content")
+    expect(popup.locator("strong")).to_have_text("Almaty")
+    expect(popup.locator(".map-pin-places li")).to_have_count(1)
+    expect(popup.locator(".map-pin-places li")).to_contain_text("Crossing")
+    edit = popup.locator(f".map-pin-places a[href^='/ru/locations/{crossing.pk}/edit/']")
+    expect(edit).to_be_visible()
+    assert _box(edit)["height"] >= 43.5  # a finger's 44 px
+    with page.expect_navigation():
+        edit.press("Enter")
+    expect(page.locator("#id_name_ru")).to_have_value("Crossing")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_guest_sees_the_places_of_a_pin_without_edit_buttons(page: Page, live_server, map_page, city_with_places):
+    page.goto(f"{_map_url(live_server)}?location={city_with_places['crossing'].pk}")
+    popup = page.locator(".leaflet-popup-content")
+    expect(popup.locator(".map-pin-places li")).to_have_text(["Crossing"])
+    expect(popup.locator("a")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pin_shows_five_places_the_catch_all_first_and_a_button_for_the_rest(
+    page: Page, live_server, map_page, city_with_places
+):
+    from django.utils.translation import gettext, override
+
+    with override("ru"):
+        three_more = gettext("%(count)s more") % {"count": 3}
+    # The city's own subtree: the geography the migrations bring stays off this map.
+    page.goto(f"{_map_url(live_server)}?location={city_with_places['city'].pk}")
+    marker = page.locator(".leaflet-marker-icon")
+    expect(marker).to_have_count(1)
+    expect(page.locator(".leaflet-popup")).to_have_count(0)  # the city was asked for: no popup by itself
+    marker.press("Enter")
+    shown = page.locator(".leaflet-popup-content .map-pin-places li:visible")
+    expect(shown).to_have_count(5)
+    expect(shown.first).to_have_text(city_with_places["catch_all"].name_ru)
+    more = page.locator(".leaflet-popup-content .map-pin-more")
+    expect(more).to_have_text(three_more)
+    assert _box(more)["height"] >= 43.5
+    more.press("Enter")
+    expect(shown).to_have_count(8)
+    expect(more).to_have_count(0)
+    expect(shown.last).to_have_text("Park 6")
+    # The map once took the press for a click on itself and closed the popup a moment later.
+    page.wait_for_timeout(1000)
+    expect(shown).to_have_count(8)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_popup_with_edit_buttons_fits_the_map_on_the_narrowest_phone(
+    page: Page, live_server, map_page, admin_user, city_with_places
+):
+    # Leaflet lets a popup's content grow to 300 px, wider than the map on a 320 px screen: it was cut off.
+    inject_session(page, live_server, admin_user)
+    page.set_viewport_size({"width": 320, "height": 760})
+    page.goto(f"{_map_url(live_server)}?location={city_with_places['city'].pk}")
+    page.locator(".leaflet-marker-icon").press("Enter")
+    expect(page.locator(".leaflet-popup")).to_be_visible()
+    page.wait_for_timeout(1000)  # the pan that fits the popup in
+    area = _box(page.locator("#locations-map"))
+    popup = _box(page.locator(".leaflet-popup-content-wrapper"))
+    assert area["x"] <= popup["x"] and popup["x"] + popup["width"] <= area["x"] + area["width"], (popup, area)

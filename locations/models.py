@@ -646,6 +646,30 @@ def map_display_node(loc, by_path):
     return nearest_visible_ancestor_with_coords(loc, by_path)
 
 
+def catch_all_pks() -> set[int]:
+    """The ids of every city's catch-all venue ("Other location"), in one query."""
+    return set(LocationFallback.objects.values_list("location_id", flat=True))
+
+
+def listed_under_label(loc, display, by_path) -> str:
+    """``loc``'s name in the list of the marker it is drawn at (``display``), with the places between
+    the two, nearest first: a catch-all drawn at its region reads "Other location (Besagash)"."""
+    step = Location.steplen
+    between = []
+    path = loc.path[:-step]
+    while len(path) > len(display.path):
+        node = by_path.get(path)
+        if node is not None:
+            between.append(node.name)
+        path = path[:-step]
+    return f"{loc.name} ({', '.join(between)})" if between else loc.name
+
+
+def listed_under_order(loc, catch_alls) -> tuple:
+    """Where ``loc`` stands in that list: the catch-all first, then the places by id, oldest first."""
+    return (loc.pk not in catch_alls, loc.pk)
+
+
 def _subtree_descendants(location, *, include_deleted):
     """Physical descendants of ``location`` (an MP descendant's path starts with the ancestor's
     path); ``include_deleted`` keeps soft-deleted nodes, which still occupy the tree physically."""
@@ -816,34 +840,46 @@ def move_location(location, new_parent) -> None:
         Location.objects.filter(pk=locked.pk).update(sort_order=next_sort_order(list(siblings)))
 
 
-def _build_map_locations(all_locs, candidates=None) -> list:
+def _build_map_locations(all_locs, candidates=None, *, show_hidden=False) -> list:
     """Map markers (issue #113): each location at its own coordinates, or at the nearest
     ancestor with coordinates when it is hidden or has none (see ``map_display_node``).
     Deduplicated so a place isn't drawn twice (its own marker + a resolved child).
+
+    A place drawn at an ancestor's marker is listed in that marker's ``places`` under its own name
+    and id, so the popup names it and edits it rather than the ancestor: the catch-all first, then
+    the rest by id. A hidden place is listed only with ``show_hidden`` (for whoever manages places),
+    except the catch-all, which stands for every event whose start is not known.
 
     ``candidates`` (defaults to ``all_locs``) are the nodes to draw; ancestor resolution still
     uses the full ``all_locs`` lookup, so filtering the drawn set to a subtree never hides a
     coordinate-less node's resolved ancestor (issue: filtering blanked such markers)."""
     by_path = {loc.path: loc for loc in all_locs}
-    data: list = []
-    seen: set = set()
+    catch_alls = catch_all_pks()
+    markers: dict = {}
+    listed: dict = {}
     for loc in all_locs if candidates is None else candidates:
         display = map_display_node(loc, by_path)
         if display is None:
             continue
         key = (str(display.lat), str(display.lng), display.name)
-        if key in seen:
-            continue
-        seen.add(key)
-        entry = {
-            "id": display.pk,
-            "name": display.name,
-            "lat": float(display.lat),
-            "lng": float(display.lng),
-            "is_hidden": display.is_hidden,
-        }
-        data.append(entry)
-    return data
+        if key not in markers:
+            markers[key] = {
+                "id": display.pk,
+                "name": display.name,
+                "lat": float(display.lat),
+                "lng": float(display.lng),
+                "is_hidden": display.is_hidden,
+            }
+            listed[key] = []
+        catch_all = loc.pk in catch_alls
+        if display.pk != loc.pk and (show_hidden or catch_all or not loc.is_hidden):
+            # The catch-all is hidden by design: no "Hidden" mark on it.
+            hidden = loc.is_hidden and not catch_all
+            place = {"id": loc.pk, "name": listed_under_label(loc, display, by_path), "is_hidden": hidden}
+            listed[key].append((listed_under_order(loc, catch_alls), place))
+    for key, entry in markers.items():
+        entry["places"] = [place for _, place in sorted(listed[key], key=lambda pair: pair[0])]
+    return list(markers.values())
 
 
 def selectable_parent_locations(user=None):
@@ -946,7 +982,16 @@ class LocationsMapPage(OwnLanguageUrlMixin, AsciiSlugMixin, Page):
         # by a coordinate-less city/venue still resolves to its ancestor's coordinates.
         filter_pks = filter_descendant_pks(request.GET.getlist("location"))
         candidates = [loc for loc in all_locs if loc.pk in filter_pks] if filter_pks is not None else None
-        context["locations_data"] = _build_map_locations(all_locs, candidates=candidates)
+        markers = _build_map_locations(all_locs, candidates=candidates, show_hidden=can_manage)
+        context["locations_data"] = markers
+        # A place without a point of its own, asked for by a link or the filter, is drawn at its city's
+        # pin: only the popup says which place that is, so the page opens with it.
+        context["open_the_pin"] = (
+            filter_pks is not None
+            and len(markers) == 1
+            and markers[0]["id"] not in filter_pks
+            and bool(markers[0]["places"])
+        )
         # Only confirmed users (participant+) may propose a location, so only they see the
         # "Add location" button - a guest would otherwise click through to a 403 (issue #118).
         context["can_add"] = roles.at_least(request.user, roles.PROPOSE_PLACES)

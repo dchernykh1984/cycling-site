@@ -201,6 +201,75 @@ class LocationsMapHiddenResolutionTests(TestCase):
         self.assertIn("KZ4", names)  # resolution skipped the hidden region up to the country
 
 
+class LocationsMapPlacesWithoutAPointTests(TestCase):
+    """A place drawn at an ancestor's pin is listed in that pin under its own name and id, so its
+    popup names it and edits it, not the city; the city's catch-all comes first."""
+
+    def setUp(self):
+        root = _get_site_root()
+        self.map_page = LocationsMapPage(title="Map Places Test", slug="map-places-test")
+        root.add_child(instance=self.map_page)
+        country = Location.add_root(name="KZ", name_ru="KZ", name_en="KZ")
+        self.region = country.add_child(name="Region", name_ru="Region", name_en="Region", lat="44.0", lng="77.0")
+        self.city = self.region.add_child(name="City", name_ru="City", name_en="City", lat="43.2", lng="76.9")
+        # Made before the catch-all, so a lower id: the catch-all still comes first.
+        self.crossing = self.city.add_child(name="Crossing", name_ru="Crossing", name_en="Crossing")
+        self.catch_all = Location.get_or_create_other_location(self.city)
+        self.park = self.city.add_child(name="Park", name_ru="Park", name_en="Park")
+        self.velodrome = self.city.add_child(
+            name="Velodrome", name_ru="Velodrome", name_en="Velodrome", lat="43.3", lng="77.0"
+        )
+
+    def _pin(self, name, query="", user=None):
+        if user is not None:
+            self.client.force_login(user)
+        response = self.client.get(self.map_page.url + query)
+        return next(d for d in response.context["locations_data"] if d["name"] == name), response
+
+    def test_the_city_pin_lists_its_places_without_a_point_catch_all_first_then_by_id(self):
+        pin, _ = self._pin("City")
+        self.assertEqual(pin["id"], self.city.pk)
+        self.assertEqual([p["id"] for p in pin["places"]], [self.catch_all.pk, self.crossing.pk, self.park.pk])
+        self.assertEqual([p["name"] for p in pin["places"]][1:], ["Crossing", "Park"])
+        self.assertFalse(any(p["is_hidden"] for p in pin["places"]))  # the catch-all is hidden by design
+
+    def test_a_place_with_its_own_point_is_its_own_pin_and_not_in_a_list(self):
+        pin, _ = self._pin("Velodrome")
+        self.assertEqual(pin["places"], [])
+        city, _ = self._pin("City")
+        self.assertNotIn(self.velodrome.pk, [p["id"] for p in city["places"]])
+
+    def test_a_hidden_place_is_listed_only_for_whoever_manages_places(self):
+        self.park.is_hidden = True
+        self.park.save(update_fields=["is_hidden"])
+        guest, _ = self._pin("City")
+        self.assertEqual([p["id"] for p in guest["places"]], [self.catch_all.pk, self.crossing.pk])
+        admin, _ = self._pin("City", user=_make_user("places_admin@x.com", User.Role.ADMIN))
+        park = next(p for p in admin["places"] if p["id"] == self.park.pk)
+        self.assertTrue(park["is_hidden"])
+
+    def test_a_place_drawn_at_its_region_says_which_city_it_is_in(self):
+        town = self.region.add_child(name="Town", name_ru="Town", name_en="Town")
+        town_catch_all = Location.get_or_create_other_location(town)
+        pin, _ = self._pin("Region")
+        names = {p["id"]: p["name"] for p in pin["places"]}
+        self.assertEqual(names[town.pk], "Town")
+        self.assertEqual(names[town_catch_all.pk], f"{town_catch_all.name} (Town)")
+        self.assertEqual(pin["places"][0]["id"], town_catch_all.pk)
+
+    def test_a_link_to_a_place_without_a_point_opens_the_city_pin_that_lists_only_it(self):
+        pin, response = self._pin("City", f"?location={self.crossing.pk}")
+        self.assertEqual([p["id"] for p in pin["places"]], [self.crossing.pk])
+        self.assertTrue(response.context["open_the_pin"])
+        self.assertContains(response, "pins[0].openPopup()")
+
+    def test_a_link_to_a_city_or_a_place_with_a_point_opens_no_pin(self):
+        for place in (self.city, self.velodrome):
+            response = self.client.get(self.map_page.url + f"?location={place.pk}")
+            self.assertFalse(response.context["open_the_pin"], place.name)
+            self.assertNotContains(response, "pins[0].openPopup()")
+
+
 class LocationSearchTests(TestCase):
     def test_location_can_be_found_via_search_backend(self):
         from wagtail.search.backends import get_search_backend
