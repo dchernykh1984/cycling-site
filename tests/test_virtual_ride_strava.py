@@ -143,7 +143,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
     @mock.patch("trainer.strava.requests.request")
-    def test_a_ride_together_takes_its_host_s_wind_whatever_the_member_s_page_sent(self, call):
+    def test_a_group_ride_or_race_takes_its_host_s_wind_whatever_the_member_s_page_sent(self, call):
         _connect(self.user)
         User.objects.filter(pk=self.user.pk).update(preferred_language="en")
         call.return_value = _answer(201, {"id_str": "991", "status": "Your activity is still being processed."})
@@ -156,13 +156,15 @@ class StravaUploadTests(MemberClientMixin, TestCase):
             }
             words = gettext("Ride with %(club)s!") % {"club": "UBT"}
         page = "https://ride.test/en/virtual-ride/"
-        for host_wind, page_wind, said in ((6, 0, f"{wind}\n{words}\n{page}"), (0, 5, f"{words}\n{page}")):
-            group = GroupRide.objects.create(
-                route="center", kind="ride", host=host, start_at=timezone.now(), wind_ms=host_wind, wind_from_deg=90
-            )
-            GroupRideMember.objects.create(group=group, user=self.user)
-            self.save(group_id=group.pk, wind_ms=page_wind, wind_from_deg=0)
-            self.assertEqual(call.call_args.kwargs["data"]["description"], said, (host_wind, page_wind))
+        for kind in GroupRide.Kind:
+            for host_wind, page_wind, said in ((6, 0, f"{wind}\n{words}\n{page}"), (0, 5, f"{words}\n{page}")):
+                group = GroupRide.objects.create(
+                    route="center", kind=kind, host=host, start_at=timezone.now(), wind_ms=host_wind, wind_from_deg=90
+                )
+                GroupRideMember.objects.create(group=group, user=self.user)
+                self.save(group_id=group.pk, wind_ms=page_wind, wind_from_deg=0)
+                description = call.call_args.kwargs["data"]["description"]
+                self.assertEqual(description, said, (kind, host_wind, page_wind))
 
     @mock.patch("trainer.strava.requests.request")
     def test_demo_rides_and_members_without_strava_send_nothing(self, call):
