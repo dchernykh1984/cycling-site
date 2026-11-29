@@ -2170,9 +2170,9 @@ def test_power_without_cadence_still_turns_the_pedals(page: Page, live_server, p
     page.evaluate("drawFrame(40)")
     turned = page.evaluate("me.phase") - before
     assert turned == pytest.approx(drawn / 60 * 2 * math.pi * 0.04, abs=1e-6), (power, cadence)
-    # only drawn: the HUD says no cadence for it
-    if cadence is None:
-        expect(page.locator("#vCad")).not_to_have_text(str(drawn))
+    # only drawn: the HUD, past its tenth of a second, says no cadence for it
+    page.evaluate("drawFrame(120)")
+    expect(page.locator("#vCad")).to_have_text(str(cadence or 0))
 
 
 @pytest.mark.django_db(transaction=True)
