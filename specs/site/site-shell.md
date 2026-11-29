@@ -83,6 +83,12 @@ browser does not allow it, the box says which flag turns it on; where devices it
 within a few seconds -- a browser that has not searched since it started cannot reach them, Chrome on a Mac
 among them -- the page says to press Connect a device and close the chooser once they connect: its search
 finds them (`tests/e2e/test_virtual_ride.py`).
+A device that would not connect, or connect again after its link dropped, says what the browser answered, as
+the browser names it ("NetworkError: Connection attempt failed."): after the "found but would not connect" hint;
+in its row, "reconnecting" followed by the last try's answer; once in a ride, after the first try that failed; and in
+the console. The browser gives no reason for a link that dropped, only for a try that failed. A device that connects
+with none of the services the page uses answers with the first service's refusal, the trainer's own
+(`tests/e2e/test_virtual_ride.py`, 2026-11-29: a trainer the chooser found never connected on Windows).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
 ride is saved with them beside its track; a ride that has them goes to Strava and intervals.icu as a FIT file,
@@ -262,7 +268,9 @@ rider's browser (`tests/test_virtual_race.py`, `tests/e2e/test_virtual_race.py`)
 the start's summary says a route with many buildings and streets (Granfondo 2026, the Medeu climb, the centre's
 loop) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
 includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and bicycle type/mass; the rider wears
-the UBT kit, with third-person view as the default. A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
+the UBT kit, with third-person view as the default. A figure's pedals turn at its cadence; one riding with power and
+no cadence -- a trainer or a power meter without it, a speed sensor alone, another member's who sends none -- turns
+them at an even 85 rpm, drawn only: no cadence is recorded, shown or sent for it (`tests/e2e/test_virtual_ride.py`). A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
 bust and a long ponytail; the women among the bots ride the same figure, and a race's results call a woman so
