@@ -229,12 +229,22 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 // elsewhere Connect opens the chooser with that device alone in it.
 const Sensors = {
   devs: [],
-  saved: [], auto: false,
-  // what the page remembered: read as the page starts, the browser's storage being the page's (js/helpers.js)
-  restore() {
-    const kept = store.get('devices', []);
+  saved: [], auto: false, rider: null,
+  // Each rider's devices and auto-connect box apart in this browser: a member's by their id, a guest's by none -- another
+  // member signing in here neither sees nor connects them (the maintainer, 2026-11-29)
+  key(k) { return this.rider == null ? k : k + ':' + this.rider; },
+  // what the page remembered for this rider, once the site says who it is (Records.known): then the devices connect
+  start(rider) {
+    this.rider = rider;
+    // devices kept before they were each rider's own go with the member whose settings this browser kept
+    if (rider != null && settings.owner === rider && store.get(this.key('devices'), null) === null && store.get('devices', null) !== null) {
+      store.set(this.key('devices'), store.get('devices', [])); store.set(this.key('btAuto'), store.get('btAuto', false));
+      store.set('devices', []); store.set('btAuto', false);
+    }
+    const kept = store.get(this.key('devices'), []);
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && typeof s.id === 'string').slice(0, 8);
-    this.auto = store.get('btAuto', false) === true;
+    this.auto = store.get(this.key('btAuto'), false) === true;
+    renderDevs(); this.autoConnect();
   },
   supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
   canReopen() { return !!(navigator.bluetooth && navigator.bluetooth.getDevices); },
@@ -268,7 +278,7 @@ const Sensors = {
   remember(d) {
     const name = d.dev.name || '';
     this.saved = [{ id: d.dev.id, name }, ...this.saved.filter(s => s.id !== d.dev.id && !(name && s.name === name))].slice(0, 8);
-    store.set('devices', this.saved); this.changed();
+    store.set(this.key('devices'), this.saved); this.changed();
   },
   async permitted(entry) {
     if (!this.canReopen()) return null;
@@ -281,11 +291,11 @@ const Sensors = {
     else await this.pick(entry.name ? { filters: [{ name: entry.name }], optionalServices: SERVICES } : ANY_SENSOR);
   },
   forget(entry) {
-    this.saved = this.saved.filter(s => s.id !== entry.id); store.set('devices', this.saved); this.changed();
+    this.saved = this.saved.filter(s => s.id !== entry.id); store.set(this.key('devices'), this.saved); this.changed();
     this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
   },
   setAuto(on) {
-    this.auto = on; store.set('btAuto', on);
+    this.auto = on; store.set(this.key('btAuto'), on);
     if (on && this.supported() && !this.canReopen()) btHint(t('bt.autoBlocked'), true); else if (on) this.autoConnect();
   },
   // with the page: every remembered device the browser still lets the site open, each one tried until it wakes

@@ -2808,6 +2808,8 @@ def test_a_connected_device_is_listed_again_when_the_page_opens_next_time(page: 
     assert json.loads(page.evaluate("localStorage.getItem('alatau:devices')")) == [{"id": "hr-1", "name": "HRM Pro"}]
     page.reload()
     page.evaluate("drawFrame(16)")
+    # the devices come once the site says whose they are
+    expect(page.locator("#devList li")).to_have_count(1)
     assert _listed(page) == ["HRM Pro not connected Connect Forget"]
     expect(page.locator("#btAuto")).not_to_be_checked()
 
@@ -3078,6 +3080,78 @@ def test_the_calendar_box_is_kept_with_the_member_s_settings(page: Page, live_se
         )
     kept = _kept(member)
     assert kept is not None and kept[0]["mpEvent"] is True, kept
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("whose", [987654, None])
+def test_a_guest_sees_neither_settings_nor_records_a_member_left_in_the_browser(page: Page, live_server, whose):
+    # a member signed out: a guest has never ridden; a guest's own, kept before, stay
+    kept = {"height": 185, "mass": 70, "owner": whose, "synced": 5 if whose else 0}
+    records = {
+        "v": 1,
+        "owner": whose,
+        "routes": {},
+        "peaks": {},
+        "maxSpeed": None,
+        "totals": {"rides": 3, "dist": 30000, "gain": 100, "time": 3600},
+        "history": [{"date": "2026-11-01", "route": "sokol", "dist": 10000, "time": 1200}],
+    }
+    page.add_init_script(
+        f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))});"
+        f" localStorage.setItem('alatau:records', {json.dumps(json.dumps(records))});"
+    )
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("Records.rider === null", polling=100)
+    expect(page.locator("#height")).to_have_value("178" if whose else "185")
+    assert page.evaluate("[Records.data.totals.rides, Records.data.history.length]") == ([0, 0] if whose else [3, 1])
+
+
+def _devices_of(page: Page, kept: dict) -> None:
+    page.add_init_script(
+        "".join(f"localStorage.setItem('alatau:{k}', {json.dumps(json.dumps(v))});" for k, v in kept.items())
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_server):
+    # (the maintainer, 2026-11-29) the devices went from one member to the next as the settings did
+    member = _member_on_the_trainer(page, live_server)
+    _devices_of(
+        page,
+        {
+            "devices": [{"id": "g", "name": "Guest strap"}],
+            "btAuto": True,
+            "devices:987654": [{"id": "o", "name": "Their trainer"}],
+            "btAuto:987654": True,
+            f"devices:{member.pk}": [{"id": "m", "name": "My trainer"}],
+        },
+    )
+    page.add_init_script(_bluetooth(reopens=True))
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li")).to_have_count(1)
+    assert _listed(page) == ["My trainer not connected Connect Forget"]
+    expect(page.locator("#btAuto")).not_to_be_checked()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_devices_kept_before_they_were_each_rider_s_go_with_the_member_whose_settings_the_browser_kept(
+    page: Page, live_server
+):
+    member = _member_on_the_trainer(page, live_server)
+    page.add_init_script(
+        "if (!sessionStorage.getItem('legacy')) { sessionStorage.setItem('legacy', '1');"
+        f" localStorage.setItem('alatau:settings', JSON.stringify({{ owner: {member.pk}, synced: 5 }}));"
+        """ localStorage.setItem('alatau:devices', '[{"id": "hr-1", "name": "HRM Pro"}]');"""
+        " localStorage.setItem('alatau:btAuto', 'true'); }"
+    )
+    page.add_init_script(_bluetooth(reopens=True))
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li small")).to_have_text("connected")
+    mine = page.evaluate("localStorage.getItem('alatau:devices:' + Records.rider)")
+    assert (json.loads(page.evaluate("localStorage.getItem('alatau:devices')")), json.loads(mine)) == (
+        [],
+        [{"id": "hr-1", "name": "HRM Pro"}],
+    )
 
 
 @pytest.mark.django_db(transaction=True)
