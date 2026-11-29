@@ -20,6 +20,10 @@ function parseRR(dv) {
 }
 // a strap's RR intervals waiting to be taken by the ride, a few minutes' worth at most: none is taken in the menu
 const RR_QUEUE = 1000;
+// A strap that has sent its pulse this long without a single RR interval sends none (the maintainer's HRM-Pro Plus
+// over Bluetooth, 2026-11-29): "Write HRV" would write nothing, and the page says so
+const NO_RR_MS = 20000;
+const NO_RR_SAY_S = 15; // in a ride, said once its start's own words are over
 // FTMS Indoor Bike Data (0x2AD2)
 function parseIBD(dv) {
   let o = 0; const f = dv.getUint16(o, true); o += 2; const r = {};
@@ -85,7 +89,7 @@ class BLEDev {
       try { const f = await csc.getCharacteristic(UUID.cscFeat); const b = (await f.readValue()).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
       try { await this.sub(csc, UUID.cscMeas, dv => this.onCSC(dv)); } catch (e) {}
     }
-    if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => { this.hrV = parseHR(dv); this.at.h = performance.now(); this.rrQ.push(...parseRR(dv)); if (this.rrQ.length > RR_QUEUE) this.rrQ.splice(0, this.rrQ.length - RR_QUEUE); }); this.roles.add('hr'); } catch (e) {} }
+    if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
     if (!ftms && !cp && !csc && !hr) throw new Error('no supported services');
     if (!this._d) { this._d = () => this.onDisc(); this.dev.addEventListener('gattserverdisconnected', this._d); }
     this.status = 'online'; this.retries = 0; Sensors.changed();
@@ -185,8 +189,16 @@ class BLEDev {
   }
   // Датчики засыпают и рвут связь, когда педали стоят. Переподключаемся без ограничения попыток,
   // пока пользователь сам не отключит устройство.
+  // a heart rate measurement: the pulse and the RR intervals it carries, and when the pulse began and the last RR came
+  onHR(dv) {
+    const now = performance.now(), rr = parseRR(dv);
+    this.hrV = parseHR(dv); this.at.h = now;
+    if (this.hrV > 0 && this.hrFrom == null) this.hrFrom = now;
+    if (!rr.length) return;
+    this.rrAt = now; this.rrQ.push(...rr); if (this.rrQ.length > RR_QUEUE) this.rrQ.splice(0, this.rrQ.length - RR_QUEUE);
+  }
   async onDisc() {
-    this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null;
+    this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
     this.reconnecting = true; this.status = 'reconnecting'; Sensors.changed();
     if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5);
@@ -297,6 +309,11 @@ const Sensors = {
   hr() { const d = this.live('hr').find(d => d.hrV > 0); return d ? d.hrV : null; },
   // the RR intervals the strap sent since the last call, ms: one strap's, the one the pulse is read from
   takeRR() { const d = this.live('hr').find(d => d.hrV > 0) || this.live('hr')[0]; if (!d) return []; const rr = d.rrQ; d.rrQ = []; return rr; },
+  // the strap the pulse is read from has sent it NO_RR_MS and more without an RR interval in the last NO_RR_MS
+  rrMissing() {
+    const d = this.live('hr').find(d => d.hrV > 0), now = performance.now();
+    return !!d && d.hrFrom != null && now - d.hrFrom >= NO_RR_MS && !(d.rrAt != null && now - d.rrAt < NO_RR_MS);
+  },
   mode() { if (this.power() != null) return 'power'; if (this.wheel() != null) return 'speed'; if (this.crank() != null) return 'cadence'; return 'demo'; },
   changed() {
     // the hint to search gives way to the usual one once the devices it was about are all in, unless another said more
@@ -333,6 +350,12 @@ const Trainer = {
   canErg() { const d = Sensors.trainer(); return !!(d && d.ctrl && d.ergRange); }
 };
 function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+// "Write HRV" on and the strap sends no RR intervals: said under the box while it lasts, and once in a ride
+function showNoRR() {
+  const el = $('#hrvWarn'), missing = !!settings.hrv && Sensors.rrMissing();
+  if (el.classList.contains('hidden') === missing) el.classList.toggle('hidden', !missing);
+  if (missing && phase === 'race' && me && !me.noRRSaid && raceT >= NO_RR_SAY_S) { me.noRRSaid = true; toast(t('bt.noRRRide'), 6); }
+}
 function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
