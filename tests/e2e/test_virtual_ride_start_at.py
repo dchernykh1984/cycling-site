@@ -175,3 +175,21 @@ def test_a_route_out_and_back_started_further_on_gets_a_start_and_a_finish_of_it
         }"""
     )
     assert arches == [[False, True, True], [True, False, False]], arches
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_every_start_choice_fits_its_menu_on_a_320_px_phone(page: Page, live_server, lang):
+    """A select cuts the words it shows at its edge: each choice, measured in the select's own font, fits inside it."""
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang=lang)
+    cut = page.evaluate(
+        """() => {
+            const sel = document.querySelector('#startFrom'), c = getComputedStyle(sel);
+            const room = sel.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - 16;  // the arrow's
+            const g = document.createElement('canvas').getContext('2d');
+            g.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily;
+            return [...sel.options].filter(o => g.measureText(o.textContent).width > room).map(o => o.textContent);
+        }"""
+    )
+    assert cut == [], cut
