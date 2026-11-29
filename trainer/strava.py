@@ -83,13 +83,14 @@ def reads_segments(connection: StravaConnection | None) -> bool:
     return connection is not None and SEGMENTS_SCOPE in connection.scope.split(",")
 
 
-def authorize_url(redirect_uri: str, state: str, segments: bool = False) -> str:
+def authorize_url(redirect_uri: str, state: str) -> str:
+    """Strava's page asking the member for everything the site does with Strava: uploads and the live segments."""
     query = {
         "client_id": _app()["client_id"],
         "redirect_uri": redirect_uri,
         "response_type": "code",
         "approval_prompt": "auto",
-        "scope": f"{SCOPE},{SEGMENTS_SCOPE}" if segments else SCOPE,
+        "scope": f"{SCOPE},{SEGMENTS_SCOPE}",
         "state": state,
     }
     return f"{AUTHORIZE_URL}?{urlencode(query)}"

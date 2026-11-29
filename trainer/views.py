@@ -54,24 +54,20 @@ def _profile_card() -> str:
 
 @login_required
 def strava_connect(request):
-    """Send the member to Strava to allow uploading their virtual rides (``activity:write``).
-
-    ``?segments=1`` -- the trainer page's live segments -- asks to read their starred segments and their own efforts
-    on them as well; a member who allowed that before is asked for it again, so connecting anew keeps it.
+    """Send the member to Strava to allow everything the site does with it: uploading their virtual rides
+    (``activity:write``) and reading their starred segments and their own efforts on them for the live segments
+    (``activity:read_all``). Connecting anew -- the profile's button, or the trainer page's link, which still says
+    ``?segments=1`` -- asks for all of it, so a member who connected before a permission was added gets it by
+    connecting again (the maintainer, 2026-11-29). Strava lets the member turn the reading off.
     """
     if needs_email_confirmation(request.user) or not strava.available():
         raise Http404
     back = request.GET.get("next", "")
     if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         back = _profile_card()
-    segments = request.GET.get("segments") == "1" or strava.reads_segments(
-        StravaConnection.objects.filter(user=request.user).first()
-    )
     state = secrets.token_urlsafe(24)
-    request.session[_PENDING] = {"state": state, "next": back, "segments": segments}
-    return redirect(
-        strava.authorize_url(request.build_absolute_uri(reverse("virtual_ride_strava_callback")), state, segments)
-    )
+    request.session[_PENDING] = {"state": state, "next": back}
+    return redirect(strava.authorize_url(request.build_absolute_uri(reverse("virtual_ride_strava_callback")), state))
 
 
 @login_required
@@ -87,25 +83,21 @@ def strava_callback(request):
         return redirect(back)
     granted = request.GET.get("scope", "")
     if "activity:write" not in granted.split(","):
-        if pending.get("segments"):
-            # the live segments ride on the connection for rides: without its upload permission there is neither
-            refused = _(
+        # the live segments ride on the connection for rides: without its upload permission there is neither
+        messages.warning(
+            request,
+            _(
                 "Strava did not allow uploading activities: the live segments come with the Strava connection "
                 "for your rides, which needs it. Connect again and keep both permissions on."
-            )
-        else:
-            refused = _(
-                "Strava did not allow uploading activities, so rides are not sent there. "
-                "Connect again and keep that permission on."
-            )
-        messages.warning(request, refused)
+            ),
+        )
         return redirect(back)
     try:
         connection = strava.connect(request.user, request.GET.get("code", ""), granted)
     except strava.StravaError:
         messages.error(request, _("Strava could not be reached. Try connecting again later."))
         return redirect(back)
-    if pending.get("segments") and not strava.reads_segments(connection):
+    if not strava.reads_segments(connection):
         messages.warning(
             request,
             _(
@@ -113,12 +105,10 @@ def strava_callback(request):
                 "virtual ride has no live segments. Connect again and keep that permission on."
             ),
         )
-    elif pending.get("segments"):
+    else:
         messages.success(
             request, _("Strava is connected: your rides go there, and your starred segments are on the virtual ride.")
         )
-    else:
-        messages.success(request, _("Strava is connected: every ride you finish goes there as a virtual ride."))
     return redirect(back)
 
 
