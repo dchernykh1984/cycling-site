@@ -253,7 +253,8 @@ function renderSegState() {
     // the moment the member asks for the segments: what Strava has not allowed, in a box that stands out, and the
     // way to allow it -- connecting again, which asks for every permission (the maintainer, 2026-11-29)
     const connected = !!who.strava_connected; el.classList.add('alert');
-    el.append(t(connected ? 'seg.missing' : 'seg.allow') + ' ', link(langPath(who.strava_segments_url) + '&next=' + encodeURIComponent(topPath()), t(connected ? 'seg.reconnect' : 'seg.allowLink')));
+    const words = connected ? t('seg.missing') : t('seg.allow'), action = connected ? t('seg.reconnect') : t('seg.allowLink');
+    el.append(words + ' ', link(langPath(who.strava_segments_url) + '&next=' + encodeURIComponent(topPath()), action));
     return;
   }
   // said once: the member's next step in the setup asks Strava again (never this answer itself: Strava down, a loop)
