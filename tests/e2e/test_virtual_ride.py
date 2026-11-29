@@ -2579,11 +2579,13 @@ def test_a_workout_waits_for_the_pedals_and_starts_with_their_first_turn(page: P
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
         """sensor => {
+            // only the chosen sensor ever reports a turn: the others stay at 0, so it alone starts the workout
             window.turning = 0; setDemo(0);
             if (sensor !== 'demo') {
+                const turns = (name, value) => () => (name === sensor ? turning * value : 0);
                 Sensors.mode = () => sensor;
-                Sensors.power = () => turning * 180; Sensors.crank = () => turning * 85;
-                Sensors.wheel = () => turning * 250;
+                Sensors.power = turns('power', 180); Sensors.crank = turns('cadence', 85);
+                Sensors.wheel = turns('speed', 250);
             }
             settings.mode = 'plan'; startRace();
         }""",
