@@ -434,6 +434,8 @@ def city_with_places(db):
 def test_a_place_without_a_point_opens_in_its_city_pin_and_edits_itself(
     page: Page, live_server, map_page, admin_user, city_with_places
 ):
+    from django.utils.translation import gettext, override
+
     # Found by its name, the place is drawn at its city's point: the popup opens by itself, names it,
     # and its Edit opens the place, not the city.
     crossing = city_with_places["crossing"]
@@ -445,6 +447,9 @@ def test_a_place_without_a_point_opens_in_its_city_pin_and_edits_itself(
     expect(popup.locator(".map-pin-places li")).to_contain_text("Crossing")
     edit = popup.locator(f".map-pin-places a[href^='/ru/locations/{crossing.pk}/edit/']")
     expect(edit).to_be_visible()
+    # One of several Edit buttons in the popup: a screen reader hears which place it opens.
+    with override("ru"):
+        expect(edit).to_have_accessible_name(f"{gettext('Edit')}: Crossing")
     assert _box(edit)["height"] >= 43.5  # a finger's 44 px
     with page.expect_navigation():
         edit.press("Enter")

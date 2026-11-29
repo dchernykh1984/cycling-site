@@ -159,10 +159,14 @@
         return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function editButton(id, extraClass) {
+    // Several Edit buttons share a popup: a screen reader hears which place each one opens, after the
+    // word on the button (the interface skill, principle 8).
+    var EDIT = '{% filter escapejs %}{% trans "Edit" %}{% endfilter %}';
+    function editButton(id, name, extraClass) {
         if (!editUrlTpl || !id) return '';
         return '<a href="' + editUrlTpl.replace('/0/', '/' + id + '/') + '?next=' + encodeURIComponent(editReturnUrl) +
-            '" class="btn btn-sm btn-outline-secondary ' + extraClass + '">{% filter escapejs %}{% trans "Edit" %}{% endfilter %}</a>';
+            '" class="btn btn-sm btn-outline-secondary ' + extraClass + '" aria-label="' + esc(EDIT + ': ' + name) + '">' +
+            EDIT + '</a>';
     }
 
     // The places drawn at this pin because they have no point of their own (the catch-all first):
@@ -177,7 +181,7 @@
             html += '<li' + (i >= SHOWN ? ' hidden' : '') + '><div class="d-flex flex-wrap align-items-center gap-2 mt-1">' +
                 '<span class="map-pin-place text-break">' + esc(p.name) +
                 (p.is_hidden ? ' <span class="badge bg-warning text-dark">{% filter escapejs %}{% trans "Hidden" %}{% endfilter %}</span>' : '') +
-                '</span>' + editButton(p.id, 'flex-shrink-0') + '</div></li>';
+                '</span>' + editButton(p.id, p.name, 'flex-shrink-0') + '</div></li>';
         });
         html += '</ul>';
         if (places.length > SHOWN) {
@@ -199,7 +203,7 @@
             if (loc.url) {
                 popupContent += '<br><a href="' + esc(loc.url) + '">{% trans "Read article" %}</a>';
             }
-            var edit = editButton(loc.id, '');
+            var edit = editButton(loc.id, loc.name, '');
             if (edit) popupContent += '<div class="mt-1">' + edit + '</div>';
             // An element, not a string: Leaflet rebuilds a string's popup on every update, which would
             // fold the list again.
