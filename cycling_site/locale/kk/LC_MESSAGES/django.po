@@ -6089,3 +6089,12 @@ msgid ""
 msgstr ""
 "Бұл заездке енді қосылу мүмкін емес: онда екі сағат бойы ешкім жүрмеді "
 "немесе старттан кейінгі күн аяқталды"
+
+#: locations/templates/locations/locations_map_page.html
+msgid "Places without a point of their own"
+msgstr "Өз нүктесі жоқ орындар"
+
+#: locations/templates/locations/locations_map_page.html
+#, python-format
+msgid "%(count)s more"
+msgstr "Тағы %(count)s"
