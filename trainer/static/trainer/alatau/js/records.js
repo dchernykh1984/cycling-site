@@ -40,7 +40,8 @@ const Records = {
       peak_5s_w: num(peaks.p5, 0, 3000), peak_1m_w: num(peaks.p60, 0, 3000), peak_5m_w: num(peaks.p300, 0, 3000), peak_20m_w: num(peaks.p1200, 0, 3000),
       track: !ride.demo && me && me.track && me.track.length > 1 ? me.track : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
-      wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0
+      wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
+      start_m: Math.round(ride.startM || 0)
     };
     Site.post('/rides', body)
       .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
@@ -55,7 +56,8 @@ const Records = {
     const rr = prev ? Object.assign({}, prev) : { attempts: 0 };
     rr.attempts = (rr.attempts || 0) + 1;
     // a wind behind the rider is no record of theirs: a ride with wind sets no route record, nor a top speed
-    if (!ride.wind && (!prev || !prev.time || ride.time < prev.time)) {
+    // a ride from further on rode less of the route: no time on it, nor its speed over it (start-at.js)
+    if (!ride.wind && !ride.startM && (!prev || !prev.time || ride.time < prev.time)) {
       news.push(prev && prev.time ? t('rec.bestFaster', { t: fmtTime(ride.time), d: fmtTime(prev.time - ride.time) }) : t('rec.first', { t: fmtTime(ride.time) }));
       Object.assign(rr, { time: ride.time, date: now, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
     }
@@ -68,7 +70,7 @@ const Records = {
         if (best > 0 && (!old || best > old.w)) { D.peaks[k] = { w: best, date: now, route: ride.route, est: !ride.real }; news.push(t('rec.peak', { d: label, w: best }) + (ride.real ? '' : t('rec.est'))); }
       });
     }
-    if (!ride.wind && ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
+    if (!ride.wind && !ride.startM && ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
     D.routes[ride.route] = rr;
     if (!ride.demo && !ride.wind && (!D.maxSpeed || ride.maxSpeed > D.maxSpeed.v)) { D.maxSpeed = { v: ride.maxSpeed, date: now, route: ride.route }; if (D.totals.rides) news.push(t('rec.maxSpeed', { v: fmt1(ride.maxSpeed) })); }
     D.totals.rides++; D.totals.dist += ride.dist; D.totals.gain += ride.gain; D.totals.time += ride.time;

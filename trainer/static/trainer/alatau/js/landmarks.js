@@ -57,4 +57,17 @@ function addArch(grp, T, s, text, W) {
   const ban = new THREE.Mesh(new THREE.BoxGeometry(W + 3, 1.6, .5), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
   ban.position.y = 6.2; g.add(ban);
   g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); grp.add(g);
+  return g;
+}
+// The arches where this ride starts and finishes (the maintainer, 2026-11-29): the start's moved to its line, never left
+// standing at the route's own start as well. A loop's one arch of both goes with it; a route from one place to another
+// keeps its finish's; one out and back started further on gets an arch of its own for each, its finish where it ends.
+function placeArches(w) {
+  const a = w.arches, T = w.T, at = w.S0 + 8, moved = w.S0 !== w.S00;
+  const put = (g, s) => { const o = sampleAt(T, s, {}); g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); g.visible = true; };
+  if (T.loop || !w.back) { put(a.both || a.start, at); return; }
+  a.both.visible = !moved;
+  if (!moved) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
+  if (!a.start) { a.start = addArch(scenery, T, at, t('arch.start'), w.route.width); a.finish = addArch(scenery, T, w.FIN1, t('arch.finish'), w.route.width); }
+  put(a.start, at); put(a.finish, w.FIN1);
 }
