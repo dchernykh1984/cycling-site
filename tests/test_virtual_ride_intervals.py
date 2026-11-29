@@ -230,6 +230,22 @@ class SendingTests(MemberClientMixin, TestCase):
         post = _calls(call, "POST")[0]
         self.assertEqual(post.kwargs["params"]["description"], f"{words}\nhttps://ride.test/en/virtual-ride/")
 
+    @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
+    @mock.patch("trainer.intervals.requests.request")
+    def test_the_wind_a_rider_turned_on_leads_the_description(self, call):
+        _connected(self.user)
+        User.objects.filter(pk=self.user.pk).update(preferred_language="en")
+        call.side_effect = [_answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}), _answer(200)]
+        self.save(wind_ms=4, wind_from_deg=270)
+        with translation.override("en"):
+            wind = gettext("Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s") % {
+                "ms": 4,
+                "kmh": 14,
+                "from": gettext("from the west"),
+            }
+        post = _calls(call, "POST")[0]
+        self.assertEqual(post.kwargs["params"]["description"].split("\n")[0], wind)
+
     @mock.patch("trainer.intervals.requests.request")
     def test_a_refused_virtual_mark_still_leaves_the_ride_there(self, call):
         _connected(self.user)

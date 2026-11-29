@@ -6098,3 +6098,40 @@ msgstr "Өз нүктесі жоқ орындар"
 #, python-format
 msgid "%(count)s more"
 msgstr "Тағы %(count)s"
+
+#: trainer/invitation.py
+msgid "from the north"
+msgstr "солтүстіктен"
+
+#: trainer/invitation.py
+msgid "from the north-east"
+msgstr "солтүстік-шығыстан"
+
+#: trainer/invitation.py
+msgid "from the east"
+msgstr "шығыстан"
+
+#: trainer/invitation.py
+msgid "from the south-east"
+msgstr "оңтүстік-шығыстан"
+
+#: trainer/invitation.py
+msgid "from the south"
+msgstr "оңтүстіктен"
+
+#: trainer/invitation.py
+msgid "from the south-west"
+msgstr "оңтүстік-батыстан"
+
+#: trainer/invitation.py
+msgid "from the west"
+msgstr "батыстан"
+
+#: trainer/invitation.py
+msgid "from the north-west"
+msgstr "солтүстік-батыстан"
+
+#: trainer/invitation.py
+#, python-format
+msgid "Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s"
+msgstr "Виртуалды жел: %(ms)s м/с (%(kmh)s км/сағ), %(from)s"
