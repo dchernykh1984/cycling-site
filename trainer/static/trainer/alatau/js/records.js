@@ -12,6 +12,7 @@ const Records = {
   async connect() {
     try {
       const me = await Site.get('/me'); this.me = me; this.loginUrl = langPath(me.login_url || '');
+      this.known(me.authenticated ? me.user_id : null);
       if (!me.authenticated) return;
       this.synced = true; this.accountUrl = langPath(me.profile_url || ''); renderStravaNote(); renderIntervalsNote(); renderSegState(); loadIcuWorkouts();
       renderRaceOpts(); // an organizer's calendar box, now that the site says who the member is
@@ -20,12 +21,22 @@ const Records = {
       SettingsSync.pull();
       await this.pull(); renderMenu();
       if (!$('#recM').classList.contains('hidden')) renderRecords();
-    } catch (e) { this.me = null; }
+    } catch (e) { this.me = null; this.known(null); }
+  },
+  // Who rides on this page, once the site says (null: a guest, or a page with no site behind it). What this browser keeps
+  // of another member's is not theirs (the maintainer, 2026-11-29): the records it kept are let go, a guest gets the
+  // default settings, and the devices and the auto-connect box are this rider's own (js/bluetooth.js).
+  known(who) {
+    if (this.rider !== undefined) return;
+    this.rider = who;
+    if ((this.data.owner ?? null) !== who) this.reset();
+    if (who == null && settings.owner != null) replaceSettings({}, { owner: null, synced: 0, unsent: false });
+    Sensors.start(who);
   },
   // сводка и история из личного кабинета; план тренировки остаётся свой
   async pull() {
     const [sum, rides] = await Promise.all([Site.get('/records'), Site.get('/rides?limit=30')]);
-    this.data = recordsFromServer(sum, rides, this.data && this.data.plan); store.set('records', this.data);
+    this.data = Object.assign(recordsFromServer(sum, rides, this.data && this.data.plan), { owner: this.me.user_id }); store.set('records', this.data);
   },
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
   push(ride, powerLog) {
