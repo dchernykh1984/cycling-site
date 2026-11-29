@@ -43,11 +43,11 @@ function frame(now) {
   // the riders drawn apart on the road, the physics left as it is (js/pack.js); the bots' and the others' models
   drawRidersApart(frozen ? 0 : dt, phase === 'countdown');
   bots.forEach(b => {
-    if (!frozen) b.phase += (b.cad || 0) / 60 * Math.PI * 2 * dt;
+    if (!frozen) b.phase += drawnCad(b.cad, b.P) / 60 * Math.PI * 2 * dt;
     const m = riderModels.get(b); if (!m.g.visible) return;
     const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.y, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(gradeAt(T, v.s)); poseRider(m, b.phase);
   });
-  updateCamera(frozen ? 0 : dt, frozen ? 0 : inp.cad || 0, me.v);
+  updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);

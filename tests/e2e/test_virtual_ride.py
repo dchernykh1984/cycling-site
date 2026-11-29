@@ -2154,6 +2154,28 @@ def test_a_child_rides_from_10_kg_and_70_cm(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("power", "cadence", "drawn"), [(200, None, 85), (200, 60, 60), (0, None, 0)])
+def test_power_without_cadence_still_turns_the_pedals(page: Page, live_server, power, cadence, drawn):
+    # (the maintainer, 2026-11-29) a trainer sending power and no cadence: the rider stood still on the pedals
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(
+        f"readInput = () => ({{ P: {power}, cad: {json.dumps(cadence)}, mode: 'power', wheelKmh: 0, direct: false,"
+        " hr: null, rr: [] })"
+    )
+    page.evaluate("drawFrame(16)")
+    before = page.evaluate("me.phase")
+    page.evaluate("drawFrame(40)")
+    turned = page.evaluate("me.phase") - before
+    assert turned == pytest.approx(drawn / 60 * 2 * math.pi * 0.04, abs=1e-6), (power, cadence)
+    # only drawn: the HUD says no cadence for it
+    if cadence is None:
+        expect(page.locator("#vCad")).not_to_have_text(str(drawn))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_music_s_volume_is_kept_with_the_member_s_settings(page: Page, live_server):
     # as their height is: it came back at 0 on every visit, the member raising it each time
     _trainer_in_its_menu(page, live_server)
