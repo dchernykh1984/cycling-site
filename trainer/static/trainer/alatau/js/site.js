@@ -4,12 +4,13 @@
 const API_BASE = '/api/v1/virtual-ride';
 const Site = {
   csrf() { const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; },
-  async req(method, path, body) {
+  // keepalive: sent as the page closes, which a request outlives only so (js/site.js, SettingsSync.flush)
+  async req(method, path, body, keepalive) {
     // the page's language, for what the site writes out in words for this rider (a ride's line on Strava)
     const headers = { 'Accept': 'application/json', 'X-Page-Language': LANG };
     if (body) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') headers['X-CSRFToken'] = this.csrf();
-    const r = await fetch(API_BASE + path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(API_BASE + path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive });
     if (r.status === 204) return null;
     const data = await r.json().catch(() => null);
     if (!r.ok) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
@@ -44,12 +45,16 @@ const SettingsSync = {
     else if ((kept.saved_at || 0) > (settings.synced || 0)) takeSettings(kept.settings, kept.saved_at);
   },
   later() { this.changes++; clearTimeout(this.timer); this.timer = setTimeout(() => this.push(), 1500); },
-  // one at a time: a second copy sent before the first is answered would be behind it, and refused
-  push() {
-    if (this.busy) { this.again = true; return; }
+  // The page closing -- the member signing out, going elsewhere -- sends a change not sent yet at once: it would stay in
+  // this browser alone, and be lost to the next member who signs in here
+  flush() { if (!Records.synced || !settings.unsent) return; clearTimeout(this.timer); this.push(true); },
+  // one at a time: a second copy sent before the first is answered would be behind it, and refused -- but not as the
+  // page closes, when there is no later
+  push(closing) {
+    if (this.busy && !closing) { this.again = true; return; }
     this.busy = true; this.again = false;
     const { synced, unsent, owner, ...own } = settings, sent = this.changes, me = this.me();
-    Site.req('PUT', '/settings', { settings: own, base: owner === me ? synced || 0 : 0 }).then(kept => {
+    Site.req('PUT', '/settings', { settings: own, base: owner === me ? synced || 0 : 0 }, closing).then(kept => {
       if (!kept.accepted) { takeSettings(kept.settings, kept.saved_at); return; }
       Object.assign(settings, { owner: me, synced: kept.saved_at }); if (this.changes === sent) settings.unsent = false;
       store.set('settings', settings);
