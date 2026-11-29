@@ -31,6 +31,14 @@
         <h2 id="hRoute"><span class="num">1</span><span data-t="sec.route"></span></h2>
         <div class="cities" id="cities"></div>
         <div class="routes" id="routes"></div>
+        <!-- where the ride starts along the route (js/start-at.js) -->
+        <div class="cols start-at">
+          <div class="field"><label for="startFrom" data-t="start.label"></label>
+            <select id="startFrom" aria-describedby="startHint"><option value="begin" data-t="start.begin"></option><option value="km" data-t="start.km"></option><option value="last" data-t="start.last"></option></select></div>
+          <div class="field hidden" id="startKmField"><label for="startKm" data-t="start.kmLabel"></label>
+            <input id="startKm" type="number" min="0" step="0.1" inputmode="decimal" aria-describedby="startHint"></div>
+        </div>
+        <p class="hint" id="startHint" role="status"></p>
       </section>
       <section class="box" aria-labelledby="hMode">
         <h2 id="hMode"><span class="num">2</span><span data-t="sec.mode"></span></h2>
@@ -379,6 +387,7 @@
 <script src="alatau/js/site-records.js"></script>
 <script src="alatau/js/group-ride.js"></script>
 <script src="alatau/js/photo.js"></script>
+<script src="alatau/js/start-at.js"></script>
 <script src="alatau/js/menu.js"></script>
 <script src="alatau/js/events.js"></script>
 <script src="alatau/js/start.js"></script>

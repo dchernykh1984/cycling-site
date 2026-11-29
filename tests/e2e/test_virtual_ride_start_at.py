@@ -1,0 +1,177 @@
+"""Where a ride starts along its route (the maintainer, 2026-11-29): from its start, from a kilometre, or where the
+member finished last time -- and a ride or race together from its host's start -- with the start's arch moved there."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
+
+# the ride started on the chosen route, its countdown on
+_START = "() => { startRace(); }"
+_STARTED = "phase === 'countdown'"
+# where the rider stands, the ride's start line and the route's own, and where each arch stands and whether it shows
+_WHERE = """() => {
+    const at = s => sampleAt(world.T, s, {});
+    const near = (g, s) => { const o = at(s); return Math.hypot(g.position.x - o.x, g.position.z - o.z) < 1; };
+    const a = world.arches;
+    return { s: me.s, S0: world.S0, S00: world.S00, L: world.T.L, loop: world.T.loop,
+             both: a.both ? { shown: a.both.visible, atStart: near(a.both, world.S0 + 8) } : null,
+             start: a.start ? { shown: a.start.visible, atStart: near(a.start, world.S0 + 8) } : null,
+             finish: a.finish ? { shown: a.finish.visible, atFinish: near(a.finish, world.FIN1) } : null };
+}"""
+
+
+def _choose(page: Page, route: str, start_from: str, km: str = "") -> None:
+    page.evaluate(f"pickRoute('{route}')")
+    page.select_option("#startFrom", start_from)
+    if km:
+        page.fill("#startKm", km)
+
+
+def _ride_from(page: Page) -> dict:
+    page.evaluate("() => { settings.mode = 'free'; }")
+    page.evaluate(_START)
+    page.wait_for_function(_STARTED, polling=100)
+    return page.evaluate(_WHERE)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_starts_at_the_kilometre_chosen_under_the_start_s_arch_moved_there(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "km", "2")
+    expect(page.locator("#startKmField")).to_be_visible()
+    expect(page.locator("#startHint")).to_contain_text(page.evaluate("kmWords(2000)"))
+    where = _ride_from(page)
+    assert where["S0"] == pytest.approx(where["S00"] + 2000) and where["s"] == pytest.approx(where["S0"]), where
+    # a loop's one arch of both, moved: none left at the route's own start
+    assert where["both"] == {"shown": True, "atStart": True}, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kilometre_past_a_loop_s_length_goes_round_it(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    length = page.evaluate("startSpan(ROUTES.find(r => r.id === 'center')).L")
+    _choose(page, "center", "km", str(round(length / 1000 + 1.5, 1)))
+    asked = round(length / 1000 + 1.5, 1) * 1000
+    expect(page.locator("#startHint")).to_have_text(
+        page.evaluate(f"t('start.wrapped', {{ len: kmWords({length}), km: kmWords({asked} % {length}) }})")
+    )
+    where = _ride_from(page)
+    assert where["S0"] - where["S00"] == pytest.approx(asked % length, abs=0.5), where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kilometre_past_a_route_s_finish_is_held_short_of_it_and_the_finish_keeps_its_arch(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    span = page.evaluate("startSpan(ROUTES.find(r => r.id === 'farabi'))")
+    assert not span["loop"]
+    _choose(page, "farabi", "km", "50")
+    expect(page.locator("#startHint")).to_have_text(
+        page.evaluate(
+            f"t('start.clamped', {{ len: kmWords({span['L']}), km: kmWords({span['max']}),"
+            " left: kmWords(START_LEFT_M) })"
+        )
+    )
+    where = _ride_from(page)
+    assert where["S0"] - where["S00"] == pytest.approx(span["max"]), where
+    assert where["start"] == {"shown": True, "atStart": True}, where
+    assert where["finish"] == {"shown": True, "atFinish": True}, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_next_ride_starts_where_the_last_one_on_the_route_ended(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "begin")
+    _ride_from(page)
+    page.evaluate("() => { me.s = world.S00 + 3456.4; startMenu(); }")
+    assert page.evaluate("settings.resume.center") == 3456
+    page.select_option("#startFrom", "last")
+    expect(page.locator("#startHint")).to_have_text(page.evaluate("t('start.lastAt', { km: kmWords(3456) })"))
+    where = _ride_from(page)
+    assert where["S0"] - where["S00"] == 3456, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_from_one_place_to_another_ridden_to_its_finish_starts_from_its_beginning_next_time(
+    page: Page, live_server
+):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "farabi", "last")
+    _ride_from(page)
+    page.evaluate("() => { me.s = world.FIN1; startMenu(); }")
+    assert page.evaluate("settings.resume.farabi") == 0
+    expect(page.locator("#startHint")).to_have_text(page.evaluate("t('start.lastNone')"))
+    where = _ride_from(page)
+    assert where["S0"] == where["S00"], where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_starts_everyone_at_its_host_s_start_under_its_arch(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "km", "4")  # the member's own choice gives way to the room's
+    page.evaluate(
+        """() => { groupRide = { gid: 7, startAt: Date.now() + 60000, raceAt: Date.now() + 60000, wind: null,
+                                 race: null, kind: 'ride', startM: 1500, order: {} }; }"""
+    )
+    page.evaluate(_START)
+    page.wait_for_function(_STARTED, polling=100)
+    where = page.evaluate(_WHERE)
+    assert where["S0"] - where["S00"] == 1500 and where["both"] == {"shown": True, "atStart": True}, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_room_s_start_is_said_on_its_card_and_sent_when_it_is_gathered(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "km", "2.5")
+    body = page.evaluate("mpRace({ start_in_s: 60 })")
+    assert body["start_m"] == 2500, body
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_from_further_on_sets_no_time_on_its_route(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    kept = page.evaluate(
+        """() => {
+            Records.data.routes = {};
+            Records.add({ route: 'center', time: 600, dist: 3, avgSpeed: 30, maxSpeed: 40, startM: 3000 }, []);
+            const partial = Records.data.routes.center ? Records.data.routes.center.time || null : null;
+            Records.add({ route: 'center', time: 900, dist: 6.9, avgSpeed: 27, maxSpeed: 40, startM: 0 }, []);
+            return [partial, Records.data.routes.center.time];
+        }"""
+    )
+    assert kept == [None, 900], kept
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["kk"])
+def test_the_start_s_choice_fits_a_320_px_phone(page: Page, live_server, lang):
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang=lang)  # the longest words
+    _choose(page, "farabi", "km", "50")
+    expect(page.locator("#startHint")).to_be_visible()
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_out_and_back_started_further_on_gets_a_start_and_a_finish_of_its_own(page: Page, live_server):
+    """No route is out and back today (each loops or goes from one place to another): Al-Farabi's line stands in."""
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "farabi", "begin")
+    _ride_from(page)
+    arches = page.evaluate(
+        """() => {
+            const T = world.T;
+            const near = (g, s) => {
+                const o = sampleAt(T, s, {}); return Math.hypot(g.position.x - o.x, g.position.z - o.z) < 1;
+            };
+            const w = { arches: { both: addArch(scenery, T, world.S00 + 8, 'both', world.route.width) }, T, back: true,
+                        S00: world.S00, S0: world.S00 + 1000, FIN1: world.FIN1, route: world.route };
+            placeArches(w);
+            const moved = [w.arches.both.visible, w.arches.start.visible && near(w.arches.start, w.S0 + 8),
+                           w.arches.finish.visible && near(w.arches.finish, w.FIN1)];
+            w.S0 = w.S00; placeArches(w);  // from its start again: the one arch of both, the others gone
+            return [moved, [w.arches.both.visible, w.arches.start.visible, w.arches.finish.visible]];
+        }"""
+    )
+    assert arches == [[False, True, True], [True, False, False]], arches

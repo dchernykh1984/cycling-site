@@ -108,7 +108,7 @@ async function mpPoll() {
       // on a race's line until its start: its host may change its wind, and a time trial's riders' starts move as
       // others come to the line (its order is by category, then bib); gone from the answer before it, it was cancelled
       const g = (res.groups || []).find(x => x.id === groupRide.gid);
-      if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.race = groupRules(g); }
+      if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; }
       else if (Date.now() < groupRide.raceAt - MP_GONE_MARGIN_MS) { startMenu(); mpNote(t('mp.linkCancelled')); }
     }
     if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); } else mpSyncRemotes();
@@ -159,7 +159,7 @@ async function mpEnter(g) {
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
-  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])) };
+  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])) };
   routeSel = g.route; renderMenu(); startRace();
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
@@ -208,7 +208,8 @@ function mpRace(when) {
   // a race's mode, and the gaps and the drafting rule an event's registration gives categories to
   const together = $('#mpRaceDraft').checked;
   const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together, show_ghosts: $('#mpRaceGhosts').checked } : {};
-  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
+  // everyone starts where the host chose to (start-at.js)
+  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(resolveStart(r).m), discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // the Discord box: offered to an organizer on a site with a bot (MeOut.discord_rooms), ticked as they left it
 const mpDiscordAsked = () => !!(Records.me && Records.me.discord_rooms) && $('#mpDiscord').checked;
@@ -412,7 +413,7 @@ function renderMP() {
     const count = card.querySelector('.mp-countdown'), counting = (g.is_member || mpRegistered(g)) && own > 0;
     count.classList.toggle('hidden', !counting); if (counting) count.textContent = t('mp.countdown', { t: fmtCountdown(own) });
     const small = card.querySelector('small');
-    small.textContent = (g.id === LINKED ? t('mp.byLink') : '') + (far ? t('mp.startsOn', { when }) : left ? t('mp.startsIn', { t: fmtTime(left) }) : Date.now() - mpStartLocal(g) < MP_STARTING_MS ? t('mp.starting') : t('mp.going')) + (g.members.length ? t('mp.members', { list: g.members.map(m => ((Records.me && m.user_id === Records.me.user_id) ? t('youLower') : m.name) + (m.bib ? ' #' + m.bib : '')).join(', ') }) : '.') + (groupWind(g) ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg) }) : '');
+    small.textContent = (g.id === LINKED ? t('mp.byLink') : '') + (far ? t('mp.startsOn', { when }) : left ? t('mp.startsIn', { t: fmtTime(left) }) : Date.now() - mpStartLocal(g) < MP_STARTING_MS ? t('mp.starting') : t('mp.going')) + (g.members.length ? t('mp.members', { list: g.members.map(m => ((Records.me && m.user_id === Records.me.user_id) ? t('youLower') : m.name) + (m.bib ? ' #' + m.bib : '')).join(', ') }) : '.') + (groupWind(g) ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg) }) : '') + (g.start_m ? t('mp.startKm', { km: kmWords(g.start_m) }) : '');
     if (g.event) { // a race with protocols: its event, linked; a time trial said so; the member's own bib, category, laps and start
       const [before, after] = t('mp.raceOf', { title: '\u0000' }).split('\u0000'), a = document.createElement('a');
       a.href = langPath(g.event.url); a.target = '_top'; a.textContent = L(g.event.title);

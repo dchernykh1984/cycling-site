@@ -267,17 +267,25 @@ function sightCue(T, l) {
 const LINE_BACK_M = 300;
 function lineBack(T, S0) {
   if (!T.loop) return 0;
-  const line = sampleAt(T, S0, {}), o = {};
+  // the lap's last LINE_BACK_M before its line, the line where this ride starts (start-at.js)
+  const line = sampleAt(T, S0, {}), o = {}, top = T.L + S0 - COURSE_S0;
   let best = 1, at = null;
-  for (let s = T.L; s > T.L - LINE_BACK_M; s -= .5) {
+  for (let s = top; s > top - LINE_BACK_M; s -= .5) {
     sampleAt(T, s, o);
     const d = Math.hypot(o.x - line.x, o.z - line.z);
     if (d < best && o.tx * line.tx + o.tz * line.tz < -.9) { best = d; at = s; }
   }
   return at == null ? 0 : T.L + S0 - at;
 }
+// A route's own start line, 20 m past its first point, and its finish: a loop's a lap on, a route out and back at its
+// start's line, one from one place to another 8 m short of its end. S00 is that line; S0 the one a ride starts from,
+// moved further on by the start the member chose (start-at.js).
+const COURSE_S0 = 20;
+function courseEnds(T, route) {
+  const back = !T.loop && Math.hypot(T.X[T.N - 1] - T.X[0], T.Z[T.N - 1] - T.Z[0]) < route.width;
+  return { back, FIN: T.loop ? COURSE_S0 + T.L : back ? T.L - COURSE_S0 : T.L - 8 };
+}
 function buildCourse(route) {
-  const T = buildTrack(route), S0 = 20, back = !T.loop && Math.hypot(T.X[T.N - 1] - T.X[0], T.Z[T.N - 1] - T.Z[0]) < route.width;
-  const FIN = T.loop ? S0 + T.L : back ? T.L - S0 : T.L - 8;
-  return { T, S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), back, route, lms: nearLandmarks(T) };
+  const T = buildTrack(route), S0 = COURSE_S0, { back, FIN } = courseEnds(T, route);
+  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), back, route, lms: nearLandmarks(T) };
 }
