@@ -105,6 +105,7 @@ function startRace() {
     $('#gl').classList.remove('hidden'); onResize();
     if (!world || world.route.id !== route.id) buildWorld(route);
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
+    segSayMissing();
     world.lms.forEach(l => { l.done = false; });
     me = startRider(newRider(t('you'), kitted(charById(settings.char)).a, settings.mass, world.S0, keepLane(route.width)));
     // the rider's place in the order the ride's riders came in: their row on its start's grid (js/pack.js)
