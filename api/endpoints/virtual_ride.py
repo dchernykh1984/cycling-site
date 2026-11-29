@@ -92,6 +92,9 @@ class MeOut(Schema):
     # whether the profile says the member is a woman: the page then says "gonshchitsa" in Russian and draws a woman
     # on the bike
     female: bool = False
+    # whether it says a man: the page offers the kits on a man's figure alone, a woman's on a woman's; a profile that
+    # says neither is offered both, and the member's choice of figure is theirs (the maintainer, 2026-11-29)
+    male: bool = False
     # whether the member may gather a race with a Discord room: the site has a bot, and they are an organizer or up
     discord_rooms: bool = False
     # Sending rides to Strava: whether the site can, whether this member turned it on, where to turn it on
@@ -454,6 +457,10 @@ class PresenceIn(Schema):
     cda: float = Field(0.32, ge=0.1, le=1.2)  # the rider's drag area, m2: the wake they leave depends on it
     # the rider's height, cm, within the page's own field (alatau.html #height): the others draw them at it
     height_cm: int = Field(178, ge=70, le=220)
+    # the kit the rider wears (the page's own ids: "ubt" or a bot's), and the figure a member whose profile names no
+    # gender chose: the others draw them so
+    kit: str = Field("", pattern=r"^[a-z]{0,16}$")
+    figure_female: bool = False
     crossings: list[CrossingIn] = Field(default_factory=list, max_length=50)
 
 
@@ -476,6 +483,7 @@ class RiderOut(OnlineOut):
     age_s: float
     cda: float = 0.32
     height_cm: int = 178
+    kit: str = ""
     bib: str = ""
     group: str = ""
     female: bool = False  # the rider's profile says a woman: the others' pages draw a woman on the bike
@@ -627,6 +635,13 @@ def _in_page_language(request):
         return contextlib.nullcontext()
 
 
+def _drawn_female(row: LiveRider) -> bool:
+    """Whether the others draw a woman: as the profile says, else as the member chose their figure."""
+    if row.user.gender in (User.Gender.FEMALE, User.Gender.MALE):
+        return row.user.gender == User.Gender.FEMALE
+    return row.figure_female
+
+
 # -- Who is asking ---------------------------------------------------------
 
 
@@ -646,6 +661,7 @@ def me(request):
         event_draft_url=reverse("calendar_submit_draft"),
         organizes=roles.at_least(user, roles.PUBLISH_EVENTS),
         female=user.gender == User.Gender.FEMALE,
+        male=user.gender == User.Gender.MALE,
         discord_rooms=discord.configured() and roles.at_least(user, roles.OPEN_DISCORD_ROOMS),
         strava_available=strava.available(),
         strava_connected=connection is not None,
@@ -1278,9 +1294,10 @@ def presence(request, payload: PresenceIn):
             age_s=max(0.0, (now - row.updated_at).total_seconds()),
             cda=row.cda,
             height_cm=row.height_cm,
+            kit=row.kit,
             bib=bibs.get(row.user_id, ("", ""))[0],
             group=bibs.get(row.user_id, ("", ""))[1],
-            female=row.user.gender == User.Gender.FEMALE,
+            female=_drawn_female(row),
         )
         for row in live.riders_beside(me_row, now).select_related("user")
     ]

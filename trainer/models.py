@@ -174,6 +174,9 @@ class LiveRider(models.Model):
     cda = models.FloatField(default=0.32)
     # the rider's height, cm: the others' pages draw them at it (the maintainer, 2026-11-29)
     height_cm = models.PositiveSmallIntegerField(default=178)
+    # the kit they wear, by the page's id, and the figure chosen by a member whose profile names no gender
+    kit = models.CharField(max_length=16, blank=True, default="")
+    figure_female = models.BooleanField(default=False)
     updated_at = models.DateTimeField(default=timezone.now, db_index=True)
 
     def __str__(self) -> str:
