@@ -187,8 +187,6 @@ class BLEDev {
     if (now - this.at.h > 5000) this.hrV = 0;
     if (now - this.at.p > 3000) this.powerV = 0;
   }
-  // Датчики засыпают и рвут связь, когда педали стоят. Переподключаемся без ограничения попыток,
-  // пока пользователь сам не отключит устройство.
   // a heart rate measurement: the pulse and the RR intervals it carries, and when the pulse began and the last RR came
   onHR(dv) {
     const now = performance.now(), rr = parseRR(dv);
@@ -197,6 +195,8 @@ class BLEDev {
     if (!rr.length) return;
     this.rrAt = now; this.rrQ.push(...rr); if (this.rrQ.length > RR_QUEUE) this.rrQ.splice(0, this.rrQ.length - RR_QUEUE);
   }
+  // Датчики засыпают и рвут связь, когда педали стоят. Переподключаемся без ограничения попыток,
+  // пока пользователь сам не отключит устройство.
   async onDisc() {
     this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
