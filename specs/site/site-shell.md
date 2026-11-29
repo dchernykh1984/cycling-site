@@ -279,10 +279,12 @@ nearest named; a thousand riders stand within a few hundred metres behind the li
 The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap a loop only: on a route from one place to another a free
 ride is over at its finish, saved as when its rider ends it (a workout rides its plan on from the start); a workout whose plan is done rides on as a free ride, the
 trainer let go of its power, and nothing is saved or sent until the rider ends it there, the time after the plan in
-it too. During a ride the HUD shows, in one row on top, the speed,
+it too. A workout counts no seconds down: it waits on the line, saying "start pedalling and the workout begins", and
+starts with the first power, cadence or turn of the wheel its sensors report; a race, a free ride and a ride together
+keep their countdown (`tests/e2e/test_virtual_ride.py`). During a ride the HUD shows, in one row on top, the speed,
 the distance, the metres climbed and the time over a bar of the route (or the plan, or the lap) done; under it the
 power, large, with the heart rate (the zone's colour on its heart, the figure white) and the cadence, and the ride's
-average power; in a cadence plan, from the countdown on, the step's target beside the power, the cadence coloured by
+average power; in a cadence plan, from the wait on the line on, the step's target beside the power, the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left; on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
