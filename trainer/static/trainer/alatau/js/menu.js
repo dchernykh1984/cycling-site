@@ -44,9 +44,11 @@ function takeSettings(kept, savedAt) {
   if (ROUTES.some(r => r.id === settings.route)) routeSel = settings.route; // the route the account was left on
   fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); renderStartSum();
 }
+// a number held to its field's own min and max: the page says the range once (a child rides from 10 kg and 70 cm)
+const inRange = (id, v) => clamp(v, +$(id).min, +$(id).max);
 function readSettings() {
   settings.circ = +$('#circ').value; settings.trainer = $('#trainer').value;
-  settings.mass = clamp(+$('#mass').value || 75, 35, 160); settings.height = clamp(Math.round(+$('#height').value || 178), 120, 220); settings.bikeType = BIKE_TYPES[$('#bikeType').value] ? $('#bikeType').value : 'road'; settings.bikeKg = Math.round(clamp(+$('#bikeKg').value || bikeType().kg, 5, 30) * 10) / 10; settings.bots = +$('#bots').value; settings.level = $('#level').value; settings.difficulty = +$('#difficulty').value; settings.hrmax = clamp(+$('#hrmax').value || 185, 120, 230); settings.view = $('#view').value; settings.cadSpeed = $('#cadSpeed').value;
+  settings.mass = inRange('#mass', +$('#mass').value || 75); settings.height = inRange('#height', Math.round(+$('#height').value || 178)); settings.bikeType = BIKE_TYPES[$('#bikeType').value] ? $('#bikeType').value : 'road'; settings.bikeKg = Math.round(clamp(+$('#bikeKg').value || bikeType().kg, 5, 30) * 10) / 10; settings.bots = +$('#bots').value; settings.level = $('#level').value; settings.difficulty = +$('#difficulty').value; settings.hrmax = clamp(+$('#hrmax').value || 185, 120, 230); settings.view = $('#view').value; settings.cadSpeed = $('#cadSpeed').value;
   settings.wind = { on: $('#windOn').checked, from: +$('#windFrom').value || 0, ms: Math.round(clamp(+$('#windMs').value || 5, 1, +$('#windMs').max)) };
   readSegments();
   saveSettings();
