@@ -88,7 +88,8 @@ its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at m
 ride is saved with them beside its track; a ride that has them goes to Strava and intervals.icu as a FIT file,
 which has a place for them (its `hrv` messages, `trainer/fit.py`), and one without them as the TCX it always did.
 A strap may send its pulse with no RR intervals at all -- the maintainer's HRM-Pro Plus over Bluetooth did, 2026-11-29:
-with the box on, a strap that has sent its pulse 20 s without one is said to send none, in a box on the warning colour
+with the box on, a strap that has sent its pulse 20 s without one is said to send none (its 20 s counted anew after
+5 s of silence, when its pulse is let go), in a box on the warning colour
 under "Write HRV" while it lasts and once in a ride, 15 s in (`tests/test_virtual_ride_hrv.py`,
 `tests/e2e/test_virtual_ride_hrv.py`).
 A smart trainer is sent one command at a time, each once it has answered the one
