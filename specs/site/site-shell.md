@@ -280,7 +280,10 @@ no cadence -- a trainer or a power meter without it, a speed sensor alone, anoth
 them at an even 85 rpm, drawn only: no cadence is recorded, shown or sent for it (`tests/e2e/test_virtual_ride.py`).
 Each figure, bike and all, is drawn at its rider's height -- the model is a rider of 178 cm -- the member's own in the
 menu's preview and on the road, as the settings they type or their account brings say, and another member beside them at that member's own height, which their page sends
-with where they are, never at the height of the page drawing them (`tests/e2e/test_virtual_ride_female.py`). A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
+with where they are, never at the height of the page drawing them (`tests/e2e/test_virtual_ride_female.py`).
+The camera is at the rider's own height too: the figure's eyes in first person, looking as far down the road; from
+behind, and round the rider in a photo, at distances scaled as the figure is, so a child is framed as a grown-up is
+(`tests/e2e/test_virtual_ride.py`). A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
 bust and a long ponytail; the women among the bots ride the same figure, and a race's results call a woman so
