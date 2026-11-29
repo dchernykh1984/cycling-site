@@ -113,11 +113,16 @@ const RIDE_STEP = .05, MAX_FRAME = .5;
 function advanceRide(dt, inp, t) { const n = Math.max(1, Math.ceil(dt / RIDE_STEP)); for (let i = 0; i < n; i++) stepRide(dt / n, inp, t); }
 // one step of the ride, dt seconds at time t: the countdown, the rider, the bots and what the rider passes
 const _ry = {};
+// A workout counts no seconds down: it starts when its rider starts pedalling -- power, cadence or a turning wheel,
+// whichever the sensors give (the maintainer, 2026-11-29)
+const waitsForPedals = () => rideMode === 'plan';
+const pedalling = inp => inp.P > 0 || inp.cad > 0 || inp.wheelKmh > 0;
 function stepRide(dt, inp, t) {
   const T = world.T, grade = gradeAt(T, me.s), y0 = sampleAt(T, me.s, _ry).y;
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
   if (phase === 'countdown') {
-    cdT = groupRide ? (groupRide.startAt - Date.now()) / 1000 : cdT - dt; // a pause keeps no one from the start
+    if (waitsForPedals()) { if (pedalling(inp)) cdT = 0; }
+    else cdT = groupRide ? (groupRide.startAt - Date.now()) / 1000 : cdT - dt; // a pause keeps no one from the start
     // a ride or race entered after its start: its rider stood on the line, brakes on, since -- their time runs from it
     if (cdT <= 0) { phase = 'race'; raceT = groupRide ? Math.max(0, -cdT) : 0; rideEvent('go'); }
   } else if (phase === 'race' || phase === 'done') {

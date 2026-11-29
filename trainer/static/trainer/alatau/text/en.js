@@ -193,6 +193,7 @@ const TEXT_EN = {
     "arch.start": "START",
     "arch.finish": "FINISH",
     "count.go": "Go!",
+    "count.pedal": "Start pedalling and the workout begins",
     "plan.total": "Steps: {n}, total time {t}. The workout ends when the last step does; a short route repeats in laps.",
     "plan.chartPower": "Power by step: {v} {u}, {t} in all",
     "plan.chartCad": "Cadence by step: {v} {u}, {t} in all",

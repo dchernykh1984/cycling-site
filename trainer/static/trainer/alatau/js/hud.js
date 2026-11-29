@@ -6,6 +6,8 @@ function toast(t, dur) { const el = $('#toast'); el.textContent = t; el.classLis
 const COUNT_DIGITS_S = 10;
 function showCount() {
   const el = $('#count'); if (cdT < -0.8) { el.classList.add('hidden'); return; }
+  // a workout waits for its rider's first turn of the pedals, and says so in place of the seconds
+  if (phase === 'countdown' && waitsForPedals()) { el.classList.add('long'); el.textContent = t('count.pedal'); return; }
   // a wait of minutes or days on a ride's start line: the time left alone, smaller -- on the line it can only be the
   // start's; the last ten seconds large
   const n = Math.ceil(cdT), long = n > COUNT_DIGITS_S; el.classList.toggle('long', long);

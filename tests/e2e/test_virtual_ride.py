@@ -2532,11 +2532,12 @@ def test_the_heart_rate_reads_on_one_line_like_the_cadence(page: Page, live_serv
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_cadence_plan_shows_its_first_step_during_the_countdown(page: Page, live_server):
+def test_a_cadence_plan_shows_its_first_step_while_it_waits_for_the_pedals(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
+    page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")  # the demo's rider not pedalling
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
+    assert page.evaluate("phase") == "countdown"
     first = page.evaluate("settings.plan.steps[0].cad")
     expect(page.locator("#tVal")).to_have_text(str(first))
     expect(page.locator("#plItems li.cur")).to_have_count(1)
@@ -2551,7 +2552,7 @@ def test_a_finished_plan_rides_on_freely_until_the_rider_ends_it(page: Page, liv
         "() => { settings.mode = 'plan'; settings.plan.steps = [{ f: 2, r: 6, cad: 90, min: 0.05 }]; startRace(); }"
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
-    # four seconds of countdown, the plan's three, then three more
+    # the demo's rider pedals from the first frame, so the plan starts at once: its three seconds, then more
     page.evaluate("() => { for (let i = 0; i < 40; i++) drawFrame(250); }")
     riding = page.evaluate(
         """() => ({ phase, plan: Work.active, power: Work.target(), saved: Records.data.history.length,
@@ -2568,6 +2569,62 @@ def test_a_finished_plan_rides_on_freely_until_the_rider_ends_it(page: Page, liv
         "() => { const h = Records.data.history; return { saved: h.length, kind: h[0].kind, t: h[0].time }; }"
     )
     assert kept["saved"] == 1 and kept["kind"] == "plan" and kept["t"] > 5, kept
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("sensor", ["demo", "power", "cadence", "speed"])
+def test_a_workout_waits_for_the_pedals_and_starts_with_their_first_turn(page: Page, live_server, sensor):
+    """No seconds counted down: a workout starts when its rider starts pedalling, whatever the sensor says it with
+    (the maintainer, 2026-11-29)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """sensor => {
+            window.turning = 0; setDemo(0);
+            if (sensor !== 'demo') {
+                Sensors.mode = () => sensor;
+                Sensors.power = () => turning * 180; Sensors.crank = () => turning * 85;
+                Sensors.wheel = () => turning * 250;
+            }
+            settings.mode = 'plan'; startRace();
+        }""",
+        sensor,
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { for (let i = 0; i < 40; i++) drawFrame(250); }")  # ten seconds standing still
+    assert page.evaluate("phase") == "countdown"
+    expect(page.locator("#count")).to_have_text(page.evaluate("t('count.pedal')"))
+    page.evaluate(
+        "sensor => { if (sensor === 'demo') setDemo(demoPos(150)); else window.turning = 1; drawFrame(200); }", sensor
+    )
+    assert page.evaluate("phase") == "race"
+    expect(page.locator("#count")).to_have_text(page.evaluate("t('count.go')"))
+    assert page.evaluate("Work.t") < 1, "the workout's clock starts with the pedals, not with the page"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_free_ride_still_counts_its_seconds_down_without_waiting_for_the_pedals(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { setDemo(0); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#count")).to_have_text("4")
+    page.evaluate("() => { for (let i = 0; i < 20; i++) drawFrame(250); }")
+    assert page.evaluate("phase") == "race"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_words_asking_for_the_pedals_fit_a_320_px_phone(page: Page, live_server):
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang="kk")  # the longest words
+    page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#count")).to_have_text(page.evaluate("t('count.pedal')"))
+    fits = page.evaluate(
+        """() => { const el = document.querySelector('#count'), r = el.getBoundingClientRect();
+            return el.scrollWidth <= el.clientWidth && r.left >= 0 && r.right <= innerWidth; }"""
+    )
+    assert fits
 
 
 # The HUD's blocks: none may cover another.
