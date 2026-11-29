@@ -159,3 +159,46 @@ def test_a_group_race_shows_each_rider_their_own_segments_whoever_gathered_it(pa
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.wait_for_timeout(500)
     assert page.evaluate("Segs.on.length") == 0
+
+
+def _workout_with_a_segment(page: Page, live_server, a: float, b: float) -> None:
+    """A workout on the Al-Farabi route (from one place to another) with a starred segment from `a` to `b` metres,
+    started: the demo's rider pedals from the first frame."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "farabi", "a": a, "b": b})
+    page.evaluate("pickRoute('farabi')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    page.evaluate("drawFrame(100)")
+    assert page.evaluate("[rideMode, phase]") == ["plan", "race"]
+
+
+# the workout's own ride crosses the segment's start: a try begins
+_CROSS_ITS_START = (
+    "() => { me.s = Segs.on[0].s0 - .3; me.v = 10; drawFrame(100); drawFrame(100); return !!Segs.on[0].run; }"
+)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_races_the_starred_segments_on_its_route(page: Page, live_server):
+    _workout_with_a_segment(page, live_server, 800, 1800)
+    assert page.evaluate(_CROSS_ITS_START), "the workout crossed the segment's start without starting a try"
+    page.evaluate(f"({_RIDE_ON})(Infinity)")
+    result = page.evaluate("() => [Math.round(Segs.result.t), Segs.result.place, Segs.result.of]")
+    assert result == [100, 1, 4], result
+    said = page.evaluate("t('seg.doneFaster', { name: 'Test climb', t: '1:40', d: '0:20' })")
+    expect(page.locator("#toast")).to_have_text(said)
+    expect(page.locator("#segBox")).to_contain_text(page.evaluate("t('seg.finished')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_brought_back_to_its_route_s_start_races_the_segment_again(page: Page, live_server):
+    """A workout rides its plan on: at the end of a route from one place to another its rider is brought back to the
+    start (js/ride.js), and the segment on the way is raced again."""
+    _workout_with_a_segment(page, live_server, 800, 1800)
+    assert page.evaluate(_CROSS_ITS_START)
+    page.evaluate(f"({_RIDE_ON})(Infinity)")
+    page.evaluate("() => { me.s = world.T.L - 15.2; me.v = 10; drawFrame(100); drawFrame(100); }")
+    assert page.evaluate("me.s < Segs.on[0].s0"), "the workout was not brought back to its route's start"
+    assert page.evaluate(_CROSS_ITS_START), "the segment was not raced again after the workout came back to the start"
