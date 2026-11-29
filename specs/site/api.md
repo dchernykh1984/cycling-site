@@ -86,9 +86,9 @@ and protocols with the event's upload token. The API has no language prefix.
    category, laps and own start; made through the API, it becomes the race its event's page opens when it opens
    none yet (`virtual_ride_url` on the event; the event's detail names the race's Discord room, `discord_room_url`). Joining one needs a registration for the event that is not rejected
    (403 with the event's link) and a free bib in the category's range (409); a race whose event the member may not
-   open is no business of theirs -- not listed, 404 by its id and on joining. `/presence` takes the rider's drag area (`cda`) and up to 50 `crossings` (a point, its moment
+   open is no business of theirs -- not listed, 404 by its id and on joining. `/presence` takes the rider's drag area (`cda`), their height (`height_cm`, 70 to 220, 178 unsaid) and up to 50 `crossings` (a point, its moment
    `at_ms`, `last` for the finish), each written once into the event's timing streams while the event has its
-   upload token, and gives each rider beside them with their bib, category and drag area; a race's results name
+   upload token, and gives each rider beside them with their bib, category, drag area and height; a race's results name
    each finisher's category, places counted within it (`tests/test_virtual_race.py`).
    A ride and a group race carry the wind they were ridden in (`wind_ms`, `wind_from_deg`; 0: none; a ride of a
    group race takes the race's, whatever the page sends): a ride with wind counts for power but sets no route
