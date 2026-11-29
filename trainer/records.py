@@ -25,6 +25,11 @@ def still_air(user):
     return counted(user).filter(wind_ms=0)
 
 
+def whole_route(user):
+    """The rides in still air that may set a time on their route: those from its start, the whole of it ridden."""
+    return still_air(user).filter(start_m=0)
+
+
 @dataclass
 class RouteBest:
     route: str
@@ -36,8 +41,8 @@ class RouteBest:
 
 
 def route_bests(user) -> list[RouteBest]:
-    """The fastest race on each route the member has raced, with how many times they raced it."""
-    races = still_air(user).filter(kind=VirtualRide.Kind.RACE)
+    """The fastest race on each route the member has raced, with how many times they raced it: whole ones alone."""
+    races = whole_route(user).filter(kind=VirtualRide.Kind.RACE)
     stats = {
         row["route"]: row for row in races.values("route").annotate(attempts=Count("id"), best_power=Max("avg_power_w"))
     }
@@ -87,10 +92,10 @@ def new_records(user, ride: VirtualRide) -> list[str]:
         return []
     before = counted(user).exclude(pk=ride.pk).filter(finished_at__lte=ride.finished_at)
     found = []
-    if ride.kind == VirtualRide.Kind.RACE and not ride.wind_ms:
-        best = before.filter(kind=VirtualRide.Kind.RACE, route=ride.route, wind_ms=0).aggregate(best=Min("duration_s"))[
-            "best"
-        ]
+    if ride.kind == VirtualRide.Kind.RACE and not ride.wind_ms and not ride.start_m:
+        best = before.filter(kind=VirtualRide.Kind.RACE, route=ride.route, wind_ms=0, start_m=0).aggregate(
+            best=Min("duration_s")
+        )["best"]
         if best is None:
             found.append("route_first")
         elif ride.duration_s < best:
