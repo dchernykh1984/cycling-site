@@ -117,6 +117,10 @@ const _ry = {};
 // whichever the sensors give (the maintainer, 2026-11-29)
 const waitsForPedals = () => rideMode === 'plan';
 const pedalling = inp => inp.P > 0 || inp.cad > 0 || inp.wheelKmh > 0;
+// (the maintainer, 2026-11-29) Power and no cadence -- a trainer or a power meter without it, a speed sensor alone: the
+// figure still turns its pedals, at an even DRAWN_CAD. Only drawn: no cadence is recorded, shown or sent for it.
+const DRAWN_CAD = 85;
+const drawnCad = (cad, P) => (cad > 0 ? cad : P > 0 ? DRAWN_CAD : 0);
 function stepRide(dt, inp, t) {
   const T = world.T, grade = gradeAt(T, me.s), y0 = sampleAt(T, me.s, _ry).y;
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
