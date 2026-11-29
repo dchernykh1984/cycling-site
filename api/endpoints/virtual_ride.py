@@ -50,6 +50,8 @@ _ROUTE = r"^[a-z0-9][a-z0-9_-]{0,39}$"
 # The strongest wind a ride or a group race is ridden in, m/s: the most a smart trainer can be told against its
 # rider (FTMS's wind speed, at most 32.767 m/s)
 _MAX_WIND_MS = 30
+# The furthest a ride or a group race may start along its route, metres: the longest ride the site takes (distance_m)
+_MAX_START_M = 1_000_000
 _MAX_HISTORY = 100
 # The trainer page's settings, as JSON: a long own plan is a few kilobytes
 _MAX_SETTINGS = 64 * 1024
@@ -152,6 +154,8 @@ class RideIn(Schema):
     rr: list[int] | None = Field(None, max_length=_MAX_RR)
     wind_ms: float = Field(0, ge=0, le=_MAX_WIND_MS)
     wind_from_deg: int = Field(0, ge=0, le=359)
+    # where along its route the ride started, metres past the route's own start line
+    start_m: int = Field(0, ge=0, le=_MAX_START_M)
 
     @field_validator("track")
     @classmethod
@@ -199,6 +203,7 @@ class RideOut(Schema):
     peak_20m_w: int | None
     wind_ms: float
     wind_from_deg: int
+    start_m: int
 
 
 class StravaOut(Schema):
@@ -357,6 +362,8 @@ class GroupOut(Schema):
     cancelled: bool = False
     wind_ms: float = 0
     wind_from_deg: int = 0
+    # where its riders start, metres past the route's own start line, under the arch moved there
+    start_m: int = 0
     kind: GroupRide.Kind = GroupRide.Kind.RACE
     # a race with protocols (specs/495-virtual-race): its event, how it starts and who drafts whom
     event: RaceEventOut | None = None
@@ -388,6 +395,8 @@ class GroupIn(Schema):
     start_at: datetime | None = None
     wind_ms: float = Field(0, ge=0, le=_MAX_WIND_MS)
     wind_from_deg: int = Field(0, ge=0, le=359)
+    # where everyone starts, metres past the route's own start line: the host's choice, as their page placed it
+    start_m: int = Field(0, ge=0, le=_MAX_START_M)
     # a ride together starts everyone at once and has no event; a race may be a time trial, its riders starting in
     # the order they joined, or an event's
     kind: GroupRide.Kind = GroupRide.Kind.RACE
@@ -554,6 +563,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         cancelled=group.cancelled,
         wind_ms=group.wind_ms,
         wind_from_deg=group.wind_from_deg,
+        start_m=group.start_m,
         kind=GroupRide.Kind(group.kind),
         # its event named to whoever may open it (_shown: the lobby lists it to them, its host and its riders)
         event=_event_out(
@@ -662,8 +672,8 @@ def save_ride(request, payload: RideIn):
         group = get_object_or_404(GroupRide, pk=group_id)
         if not group.memberships.filter(user=request.auth).exists():
             raise HttpError(HTTPStatus.FORBIDDEN, "You did not ride in this group race")
-        # a group race is ridden in its host's wind, whatever a page says it felt
-        data.update(wind_ms=group.wind_ms, wind_from_deg=group.wind_from_deg)
+        # a group race is ridden in its host's wind and from its start, whatever a page says
+        data.update(wind_ms=group.wind_ms, wind_from_deg=group.wind_from_deg, start_m=group.start_m)
     with transaction.atomic():
         if group is not None:
             # Members finishing together take turns, so each ranking sees the rides saved before it.
@@ -1032,6 +1042,7 @@ def create_group(request, payload: GroupIn):
             start_at=start,
             wind_ms=payload.wind_ms,
             wind_from_deg=payload.wind_from_deg,
+            start_m=payload.start_m,
             competition=event,
             mode=payload.mode,
             # categories riding apart ride as on routes of their own: no gap between their starts to keep them apart

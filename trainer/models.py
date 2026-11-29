@@ -52,6 +52,9 @@ class VirtualRide(models.Model):
     # of theirs, so a ride with wind sets no route record or top speed (trainer/records.py).
     wind_ms = models.FloatField(default=0)
     wind_from_deg = models.PositiveSmallIntegerField(default=0)
+    # Where along its route the ride started, metres past the route's own start line (0: there): a ride from further on
+    # rode less of the route, and sets no time on it (trainer/records.py)
+    start_m = models.PositiveIntegerField(default=0)
 
     class Meta:
         ordering = ("-finished_at",)
@@ -88,6 +91,8 @@ class GroupRide(models.Model):
     # The host's wind (0: none) and the bearing it blows from: every member rides the race in it.
     wind_ms = models.FloatField(default=0)
     wind_from_deg = models.PositiveSmallIntegerField(default=0)
+    # The host's start, metres past the route's own start line (0: there): every member starts there, under its arch.
+    start_m = models.PositiveIntegerField(default=0)
     members: models.ManyToManyField = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="GroupRideMember", related_name="group_rides"
     )

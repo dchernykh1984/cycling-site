@@ -199,6 +199,24 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertEqual(summary["peaks"]["peak_5s_w"], 700)
         self.assertEqual(self.client_a.get(f"{API}/rides").json()[0]["wind_ms"], 8)
 
+    def test_a_ride_from_further_along_its_route_counts_for_power_but_sets_no_time_on_it(self):
+        """Started at a kilometre on (the maintainer, 2026-11-29), it rode less of the route: no time on it."""
+        self.post(self.client_a, "/rides", _ride())
+        shorter = self.post(self.client_a, "/rides", _ride(duration_s=600, peak_5s_w=700, start_m=4200)).json()
+        self.assertEqual(shorter["records"], ["peak_5s_w"])
+        self.assertEqual(shorter["ride"]["start_m"], 4200)
+        summary = self.client_a.get(f"{API}/records").json()
+        self.assertEqual(summary["routes"][0]["duration_s"], 1500)
+        self.assertEqual(self.client_a.get(f"{API}/rides").json()[0]["start_m"], 4200)
+        # nor a first one: the route's first result is the first ridden whole
+        vera = self.member(_user("vera"))
+        self.assertNotIn("route_first", self.post(vera, "/rides", _ride(start_m=100)).json()["records"])
+        self.assertEqual(self.post(vera, "/rides", _ride()).json()["records"], ["route_first"])
+
+    def test_a_start_is_metres_along_a_route(self):
+        self.assertEqual(self.post(self.client_a, "/rides", _ride(start_m=-1)).status_code, 422)
+        self.assertEqual(self.post(self.client_a, "/rides", _ride(start_m=1_000_001)).status_code, 422)
+
     def test_the_first_race_without_wind_on_a_route_is_its_first_result(self):
         self.post(self.client_a, "/rides", _ride(wind_ms=5))
         self.assertEqual(self.post(self.client_a, "/rides", _ride(duration_s=1700)).json()["records"], ["route_first"])
@@ -307,6 +325,22 @@ class GroupRaceTests(MemberClientMixin, TestCase):
         self.assertEqual((saved["ride"]["wind_ms"], saved["ride"]["wind_from_deg"]), (7, 90))
         # a wind behind the riders is no record of theirs
         self.assertNotIn("route_first", saved["records"])
+
+    def test_a_race_starts_every_member_at_its_host_s_start(self):
+        group_id = self.create(start_in_s=60, start_m=2500).json()["id"]
+        self.assertEqual(self.post(self.client_g, f"/groups/{group_id}/join").json()["start_m"], 2500)
+        self.assertEqual(self.client_g.get(f"{API}/groups").json()[0]["start_m"], 2500)
+        GroupRide.objects.filter(pk=group_id).update(cancelled=True)
+        self.assertEqual(self.create(start_in_s=60).json()["start_m"], 0)  # without one, from the route's start
+
+    def test_a_ride_of_a_race_keeps_the_race_s_start_whatever_the_page_sends(self):
+        group = GroupRide.objects.create(
+            route="center", host=self.host, start_at=timezone.now() - timedelta(minutes=30), start_m=1800
+        )
+        GroupRideMember.objects.create(group=group, user=self.guest)
+        saved = self.post(self.client_g, "/rides", _ride(group_id=group.pk, start_m=0)).json()
+        self.assertEqual(saved["ride"]["start_m"], 1800)
+        self.assertNotIn("route_first", saved["records"])  # less of the route ridden: no time on it
 
     def test_a_host_s_races_start_an_hour_apart_at_least(self):
         self.create()
