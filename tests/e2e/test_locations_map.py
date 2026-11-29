@@ -489,6 +489,21 @@ def test_a_pin_shows_five_places_the_catch_all_first_and_a_button_for_the_rest(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_tall_popup_opens_below_the_zoom_buttons(page: Page, live_server, map_page, admin_user, city_with_places):
+    # Panned to fit, a popup with five places and their Edit buttons went up to the map's top edge on a
+    # phone, its title under the zoom buttons.
+    inject_session(page, live_server, admin_user)
+    page.set_viewport_size({"width": 360, "height": 760})
+    page.goto(f"{_map_url(live_server)}?location={city_with_places['city'].pk}")
+    page.locator(".leaflet-marker-icon").press("Enter")
+    expect(page.locator(".leaflet-popup")).to_be_visible()
+    page.wait_for_timeout(1000)  # the pan that fits the popup in
+    zoom = _box(page.locator(".leaflet-control-zoom"))
+    popup = _box(page.locator(".leaflet-popup-content-wrapper"))
+    assert popup["y"] >= zoom["y"] + zoom["height"], (popup, zoom)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_popup_with_edit_buttons_fits_the_map_on_the_narrowest_phone(
     page: Page, live_server, map_page, admin_user, city_with_places
 ):

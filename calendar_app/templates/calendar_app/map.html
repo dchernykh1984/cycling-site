@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', function () {
             html += '<a href="' + esc(c.url) + '" target="_blank" rel="noopener">' +
                     esc(c.title) + '</a> &mdash; ' + esc(c.when);
           });
-          pins.push(window._mapPin([loc.lat, loc.lng], loc.name).bindPopup(html));
+          pins.push(window._mapPin([loc.lat, loc.lng], loc.name).bindPopup(html, window._mapPopupOptions));
           bounds.push([loc.lat, loc.lng]);
         });
         // All at once: one by one, the clusters would be worked out again after every pin.
