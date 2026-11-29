@@ -2730,11 +2730,12 @@ def test_the_cadence_against_the_target_reads_over_a_light_sky(page: Page, live_
     assert (lighter + 0.05) / (darker + 0.05) >= 3, colour
 
 
-def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True) -> str:
+def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, refuses: str = "") -> str:
     """A browser's Bluetooth with one heart rate monitor in reach; `reopens` gives it getDevices(), as Chrome
     has behind its permissions flag. What the chooser was asked is in `chooserAsked`. Not `found`, the browser has
     not searched since it started, as Chrome on a Mac: the monitor is out of its reach until the chooser searches,
-    and the rider closes the chooser."""
+    and the rider closes the chooser. `refuses` "link": the monitor never takes a connection; "services": it takes
+    one and shows none of its services."""
     preset = "".join(
         f"localStorage.setItem('alatau:{k}', {json.dumps(json.dumps(v))});" for k, v in (stored or {}).items()
     )
@@ -2742,11 +2743,14 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True) ->
         """(() => {
         const characteristic = { addEventListener() {}, startNotifications: async () => {} };
         const server = { getPrimaryService: async uuid => {
-            if (uuid !== 0x180D) throw new Error('not here'); return { getCharacteristic: async () => characteristic };
+            if (REFUSES === 'services' || uuid !== 0x180D)
+                throw new DOMException('No Services matching UUID ' + uuid + ' found in Device.', 'NotFoundError');
+            return { getCharacteristic: async () => characteristic };
         } };
         const hrm = { id: 'hr-1', name: 'HRM Pro', watched: false, forgotten: false, addEventListener() {},
             gatt: { connect: async () => {
                 if (!window.found) throw new DOMException('Bluetooth Device is no longer in range.', 'NetworkError');
+                if (REFUSES === 'link') throw new DOMException('Connection attempt failed.', 'NetworkError');
                 return server;
             }, disconnect() {} } };
         hrm.watchAdvertisements = async () => { hrm.watched = true; };
@@ -2763,6 +2767,7 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True) ->
     })()""".replace("REOPENS", str(reopens).lower())
         .replace("PRESET", preset)
         .replace("FOUND", str(found).lower())
+        .replace("REFUSES", json.dumps(refuses))
     )
 
 
@@ -2815,12 +2820,55 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     _trainer_in_its_menu(page, live_server)
     page.clock.run_for(9000)
     expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.autoSearch')"))
-    expect(page.locator("#devList li small")).to_have_text("reconnecting")
+    # each try's failure as the browser named it, for diagnosis
+    expect(page.locator("#devList li small")).to_have_text(
+        "reconnecting, the browser said: NetworkError: Bluetooth Device is no longer in range."
+    )
     # the chooser searches, the rider closes it, and the page connects the monitor by itself; the hint has done its job
     page.click("#btnConnect")
     page.clock.run_for(6000)
     expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.default')"))
     expect(page.locator("#devList li small")).to_have_text("connected")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("refuses", ["link", "services"])
+def test_a_device_that_would_not_connect_says_what_the_browser_answered(page: Page, live_server, refuses):
+    # (the maintainer, 2026-11-29) a trainer seen but never connected on Windows: the page said only "try again"
+    page.add_init_script(_bluetooth(reopens=False, refuses=refuses))
+    _trainer_in_its_menu(page, live_server)
+    page.click("#btnConnect")
+    # a device with none of the services: the first refusal, the trainer's own service's
+    said = (
+        "NetworkError: Connection attempt failed."
+        if refuses == "link"
+        else page.evaluate("'NotFoundError: No Services matching UUID ' + UUID.ftms + ' found in Device.'")
+    )
+    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.failed')") + " The browser said: " + said)
+    expect(page.locator("#devList li")).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_device_lost_in_a_ride_says_once_why_it_did_not_connect_again(page: Page, live_server):
+    page.add_init_script(_bluetooth(reopens=False))
+    _trainer_in_its_menu(page, live_server)
+    page.click("#btnConnect")
+    expect(page.locator("#devList li small")).to_have_text("connected")
+    page.evaluate(
+        """() => {
+            window.said = []; const shown = toast; toast = (m, d) => { said.push(m); shown(m, d); };
+            phase = 'race'; window.found = false; Sensors.devs[0].onDisc();
+        }"""
+    )
+    why = "NetworkError: Bluetooth Device is no longer in range."
+    expect(page.locator("#devList li small")).to_have_text("reconnecting, the browser said: " + why)
+    page.wait_for_function(
+        "Sensors.devs[0].retries >= 2", polling=100, timeout=10000
+    )  # a second try failed too, and said nothing
+    assert page.evaluate("said") == [
+        "Lost the connection to \u201cHRM Pro\u201d, reconnecting",
+        "Could not reconnect \u201cHRM Pro\u201d, still trying. The browser said: " + why,
+    ]
 
 
 @pytest.mark.django_db(transaction=True)

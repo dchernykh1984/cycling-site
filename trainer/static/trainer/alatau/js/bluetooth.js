@@ -62,7 +62,8 @@ class BLEDev {
     this.refused = false;
   }
   role(r) { if (!this.roles.has(r)) { this.roles.add(r); Sensors.changed(); } }
-  async svc(server, u) { try { return await server.getPrimaryService(u); } catch (e) { return null; } }
+  // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
+  async svc(server, u) { try { return await server.getPrimaryService(u); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   async sub(svc, uuid, fn) {
     const ch = await svc.getCharacteristic(uuid);
     if (!this.ls.has(ch)) { this.ls.add(ch); ch.addEventListener('characteristicvaluechanged', e => { try { fn(e.target.value); } catch (err) {} }); }
@@ -71,7 +72,7 @@ class BLEDev {
   async connect() {
     this.link = (this.link || 0) + 1; // each connection is told apart, so an answer from the last one is not taken for this one's
     this.refused = false; // nor a refusal: a trainer connected again has refused nothing yet
-    const server = await this.dev.gatt.connect();
+    this.svcErr = null; const server = await this.dev.gatt.connect();
     const ftms = await this.svc(server, UUID.ftms), cp = await this.svc(server, UUID.cp), csc = await this.svc(server, UUID.csc), hr = await this.svc(server, UUID.hr);
     if (ftms) {
       this.hasFtms = true;
@@ -90,9 +91,9 @@ class BLEDev {
       try { await this.sub(csc, UUID.cscMeas, dv => this.onCSC(dv)); } catch (e) {}
     }
     if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
-    if (!ftms && !cp && !csc && !hr) throw new Error('no supported services');
+    if (!ftms && !cp && !csc && !hr) throw this.svcErr || new Error('no supported services');
     if (!this._d) { this._d = () => this.onDisc(); this.dev.addEventListener('gattserverdisconnected', this._d); }
-    this.status = 'online'; this.retries = 0; Sensors.changed();
+    this.status = 'online'; this.retries = 0; this.err = ''; Sensors.changed();
   }
   // Whether the trainer holds a power itself (ERG): the second field of its Fitness Machine Feature (0x2ACC)
   // has bit 3, Power Target Setting, and then it reports the watts it can hold (Supported Power Range, 0x2AD8)
@@ -206,13 +207,19 @@ class BLEDev {
       await new Promise(r => setTimeout(r, Math.min(1000 + this.retries * 1000, 5000)));
       if (this.manual) break;
       this.retries++;
-      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; toast(t('dev.back', { name: this.name })); break; } catch (e) {}
+      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; toast(t('dev.back', { name: this.name })); break; } catch (e) {
+        // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
+        this.err = errWords(e); Sensors.changed(); console.warn('[trainer] ' + this.name + ' did not connect again: ' + this.err);
+        if (this.retries === 1 && phase === 'race') toast(t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
+      }
     }
     this.reconnecting = false;
   }
   disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} }
 }
 const SERVICES = [UUID.ftms, UUID.cp, UUID.csc, UUID.hr];
+// an error as the browser named it -- "NetworkError: Connection attempt failed." -- to show and to search for
+const errWords = e => !e ? '' : (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || String(e));
 // how long remembered devices have to come in by themselves before the page says how the browser finds them
 const AUTO_SEARCH_HINT_MS = 8000;
 const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalServices: SERVICES };
@@ -252,7 +259,8 @@ const Sensors = {
       btHint(d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
     } catch (e) {
       if (quiet) { d.onDisc(); return; }
-      this.devs = this.devs.filter(x => x !== d); this.changed(); btHint(t('bt.failed'), true);
+      this.devs = this.devs.filter(x => x !== d); this.changed(); console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
+      btHint(t('bt.failed') + ' ' + t('bt.why', { msg: errWords(e) }), true);
     }
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
@@ -363,7 +371,7 @@ function renderDevs() {
     const li = document.createElement('li'); li.className = 'dev';
     const tags = ROLE_NAMES.filter(r => d.roles.has(r[0])).map(r => '<span class="tag on">' + r[1] + '</span>').join('') + (d.ergRange ? '<span class="tag on">ERG</span>' : '') + (d.roles.has('trainer') && !d.ctrl && d.status === 'online' ? '<span class="tag">' + t('dev.noCtrlTag') + '</span>' : '') || '<span class="tag">' + t('dev.detecting') + '</span>';
     li.innerHTML = '<div><b></b><br><small></small><div class="tags">' + tags + '</div></div>';
-    li.querySelector('b').textContent = d.name; li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? t('dev.reconnecting') : t('dev.connecting');
+    li.querySelector('b').textContent = d.name; li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
     const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = t('dev.disconnect'); btn.onclick = () => Sensors.remove(d);
     btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.name); // which device, for a screen reader: the words first
     li.appendChild(btn); ul.appendChild(li);
