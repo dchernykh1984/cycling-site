@@ -19,6 +19,7 @@ from django.utils.translation import gettext
 from django.views.debug import ExceptionReporter
 
 from accounts.models import User
+from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
 from trainer import intervals, secret_box, views
@@ -237,12 +238,7 @@ class SendingTests(MemberClientMixin, TestCase):
         User.objects.filter(pk=self.user.pk).update(preferred_language="en")
         call.side_effect = [_answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}), _answer(200)]
         self.save(wind_ms=4, wind_from_deg=270)
-        with translation.override("en"):
-            wind = gettext("Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s") % {
-                "ms": 4,
-                "kmh": 14,
-                "from": gettext("from the west"),
-            }
+        wind = _wind("en", 4, 14, "from the west")
         post = _calls(call, "POST")[0]
         self.assertEqual(post.kwargs["params"]["description"].split("\n")[0], wind)
 

@@ -23,6 +23,7 @@ from django.views.debug import ExceptionReporter
 
 from accounts.models import User
 from tests.language_urls import in_language
+from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from trainer import secret_box, strava
 from trainer.models import GroupRide, GroupRideMember, RideTrack, StravaConnection, StravaUpload, VirtualRide
@@ -131,12 +132,8 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         User.objects.filter(pk=self.user.pk).update(preferred_language="en")
         call.return_value = _answer(201, {"id_str": "991", "status": "Your activity is still being processed."})
         self.save(wind_ms=4, wind_from_deg=270)
+        wind = _wind("en", 4, 14, "from the west")
         with translation_override("en"):
-            wind = gettext("Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s") % {
-                "ms": 4,
-                "kmh": 14,
-                "from": gettext("from the west"),
-            }
             words = gettext("Ride with %(club)s!") % {"club": "UBT"}
         description = call.call_args.kwargs["data"]["description"]
         self.assertEqual(description, f"{wind}\n{words}\nhttps://ride.test/en/virtual-ride/")
@@ -148,12 +145,8 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         User.objects.filter(pk=self.user.pk).update(preferred_language="en")
         call.return_value = _answer(201, {"id_str": "991", "status": "Your activity is still being processed."})
         host = _user("host")
+        wind = _wind("en", 6, 22, "from the east")
         with translation_override("en"):
-            wind = gettext("Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s") % {
-                "ms": 6,
-                "kmh": 22,
-                "from": gettext("from the east"),
-            }
             words = gettext("Ride with %(club)s!") % {"club": "UBT"}
         page = "https://ride.test/en/virtual-ride/"
         for kind in GroupRide.Kind:
