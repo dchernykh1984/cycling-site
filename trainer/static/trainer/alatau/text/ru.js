@@ -405,7 +405,7 @@ const TEXT_RU = {
     "start.label": "Старт",
     "start.begin": "С начала трассы",
     "start.km": "С километра…",
-    "start.last": "Где закончил в прошлый раз",
+    "start.last": "Где закончил",
     "start.kmLabel": "Километр",
     "start.at": "Старт на {km} км, трасса {len} км.",
     "start.wrapped": "Трасса — круг {len} км: старт на {km} км.",
