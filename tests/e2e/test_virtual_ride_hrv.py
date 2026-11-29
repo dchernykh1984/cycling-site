@@ -118,3 +118,23 @@ def test_a_ride_with_hrv_on_and_a_strap_sending_no_rr_intervals_says_so_once(pag
     page.evaluate(_BEATS, 40)
     told = page.evaluate("said.filter(text => text === t('bt.noRRRide')).length")
     assert told == 1, page.evaluate("said")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_strap_back_from_silence_is_given_its_20_s_again(page: Page, live_server):
+    """Silent half a minute -- off the chest, asleep -- the strap's first measurements back carry no RR yet: that is
+    no strap sending none."""
+    _trainer_in_its_menu(page, live_server)
+    page.check("#hrvOn")
+    page.evaluate(_STRAP, True)
+    page.evaluate(_BEATS, 25)
+    page.evaluate("() => { for (let i = 0; i < 30; i++) drawFrame(1000); }")  # silent
+    page.evaluate(
+        "() => { const strap = Sensors.devs.at(-1), dv = new DataView(new Uint8Array([0x00, 140]).buffer);"
+        " window.beat = () => strap.onHR(dv); }"
+    )
+    warn = page.locator("#hrvWarn")
+    page.evaluate(_BEATS, 5)
+    expect(warn).to_be_hidden()
+    page.evaluate(_BEATS, 17)
+    expect(warn).to_be_visible()
