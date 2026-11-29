@@ -108,7 +108,6 @@ def test_a_ride_with_hrv_on_and_a_strap_sending_no_rr_intervals_says_so_once(pag
     _trainer_in_its_menu(page, live_server)
     page.check("#hrvOn")
     page.evaluate(_STRAP, False)
-    # a race alone: no start's toast of its own on a real clock, which this test's quick frames would run ahead of
     page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     # every toast the ride says, sights and all: the warning among them once
