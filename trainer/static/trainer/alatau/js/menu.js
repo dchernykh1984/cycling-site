@@ -42,7 +42,8 @@ function replaceSettings(kept, marks) {
   Object.keys(settings).forEach(k => { delete settings[k]; });
   Object.assign(settings, settingsDefaults(), kept, marks); fitSettings(); store.set('settings', settings);
   routeSel = ROUTES.some(r => r.id === settings.route) ? settings.route : ROUTES[0].id; store.set('route', routeSel);
-  fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); renderStartSum();
+  // the rider on the road as well as in the preview: at the height, and on the bike, the copy brings
+  fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); setPlayerChar(settings.char); renderStartSum();
 }
 // the account's copy, saved later than this browser's
 function takeSettings(kept, savedAt) {

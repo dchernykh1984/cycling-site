@@ -2963,6 +2963,18 @@ def test_a_member_s_settings_come_from_their_account_and_go_back_to_it(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_rider_on_the_road_is_drawn_at_the_height_the_account_brings(page: Page, live_server):
+    # (the maintainer, 2026-11-29) the preview took the account's height, the rider on the road kept the browser's
+    from trainer.models import TrainerSettings
+
+    member = _member_on_the_trainer(page, live_server, stored={"height": 182})
+    TrainerSettings.objects.create(user=member, data={"height": 130, "mass": 27}, saved_at=1000)
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#height")).to_have_value("130")
+    assert page.evaluate("[playerAvatar.g.scale.x, prev.model.g.scale.x]") == pytest.approx([130 / 178] * 2)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_fresh_browser_never_sends_its_defaults_over_the_account(page: Page, live_server):
     member = _member_on_the_trainer(page, live_server)
     sent = []
