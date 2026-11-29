@@ -56,7 +56,7 @@ class InvitationTests(TestCase):
 
 @override_settings(**NAMED)
 class WindInTheDescriptionTests(TestCase):
-    """Strava and intervals.icu take no weather with an activity: the wind of a ride goes into its description."""
+    """Strava takes no weather with an activity: the wind of a ride goes into its description, as to intervals.icu."""
 
     def _ride(self, language="", **wind):
         return VirtualRide(user=User(username="anna", preferred_language=language), route="center", **wind)
