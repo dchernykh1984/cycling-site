@@ -65,12 +65,12 @@ class WindInTheDescriptionTests(TestCase):
         ride = self._ride("ru")
         self.assertEqual(ride_description(ride), invitation(ride.user))
 
-    def test_a_ride_with_wind_names_it_first_in_the_rider_s_language(self):
+    def test_a_ride_with_wind_names_it_after_the_invitation_in_the_rider_s_language(self):
         for language in ("ru", "kk", "en"):
             ride = self._ride(language, wind_ms=5, wind_from_deg=180)
             with translation.override("en" if language != "en" else "ru"):  # whatever the request came in
                 text = ride_description(ride)
-            self.assertEqual(text, f"{_wind(language, 5, 18, 'from the south')}\n{invitation(ride.user)}")
+            self.assertEqual(text, f"{invitation(ride.user)}\n{_wind(language, 5, 18, 'from the south')}")
 
     def test_the_point_is_the_nearest_of_the_trainer_s_eight(self):
         # race.js names it Math.round(from / 45) % 8

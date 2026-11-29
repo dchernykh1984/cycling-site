@@ -1,5 +1,5 @@
-"""What a ride takes to Strava and intervals.icu: the wind it was ridden in, an invitation to ride on this site,
-and its address.
+"""What a ride takes to Strava and intervals.icu: an invitation to ride on this site, its address, and the wind
+the ride was ridden in.
 
 The words are in the language of the member who rode -- their choice in the profile, else the language
 of the page they rode on (api/endpoints/virtual_ride.py) -- and the address is the virtual ride's page in
@@ -77,8 +77,8 @@ def wind_words(ride) -> str:
 
 
 def ride_description(ride) -> str:
-    """The description of the member's ride: the wind it was ridden in, if any, then the invitation."""
+    """The description of the member's ride: the invitation and its address, then the wind it was ridden in, if any."""
     with translation.override(_language(ride.user)):
         wind = wind_words(ride)
     invite = invitation(ride.user)
-    return f"{wind}\n{invite}" if wind else invite
+    return f"{invite}\n{wind}" if wind else invite
