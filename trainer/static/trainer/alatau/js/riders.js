@@ -1,5 +1,6 @@
 'use strict';
-/* ---------------- Персонажи: оригинальные гонщики, без логотипов, надписей и узнаваемых образов ---------------- */
+/* ---------------- Riders: the bots are original, with no logo, word or likeness of anyone; a team's kit carries its
+   name and colours as its riders' photos show them, no sponsor's logo (data/riders.js, KITS) ---------------- */
 const hexs = c => '#' + c.toString(16).padStart(6, '0');
 // a team's word on its kit, in the colour set before, centred at (x, y) and turned by `turn`
 const KIT_FONT = 'Unbounded, "Arial Black", sans-serif';
