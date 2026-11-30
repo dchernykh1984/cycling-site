@@ -365,3 +365,15 @@ def test_a_loop_s_finish_at_its_start_s_place_is_a_whole_lap_under_one_arch(page
     ridden = where["fin"] - where["start"]
     assert abs(ridden - where["L"]) < page.evaluate("SAME_PLACE_M"), where
     assert where["both"] and not where["startArch"], where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_history_marks_a_ride_to_a_finish_of_its_own(page: Page, live_server):
+    """It set no time on its route: its line says where it finished, as one from further on says where it started."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    line = page.evaluate(
+        """() => { Records.data.history = [{ id: 'a', date: Date.now(), route: 'center', time: 600, avgSpeed: 24,
+                avgPower: 200, place: 1, of: 1, finishM: 2500 }];
+            renderRecords(); return document.querySelector('#recHist li').textContent; }"""
+    )
+    assert page.evaluate("t('sum.finishKm', { km: kmWords(2500) })") in line, line
