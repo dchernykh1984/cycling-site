@@ -70,10 +70,11 @@ function finishPoints(r, startM) {
 }
 // Where a ride on route r started at startM finishes, metres past the route's start line: null for the route's own
 // finish -- its end, a loop's line -- also where the finish asked is past the end (beyond) or, on a route from one
-// place to another, not after the start (early). A point chosen that the start has passed gives way to the first after it.
+// place to another, not after the start (early). A point chosen that the start has passed gives way to the first after it;
+// a route's point kept as FINISH_AT.END is its end, the start having passed them all (keepFinishPastStart).
 function resolveFinish(r, startM = resolveStart(r).m) {
   const c = finishChoice(r), span = startSpan(r), offered = finishPoints(r, startM);
-  const point = c.at === FINISH_AT.POINT ? offered.find(p => p.key === c.point) || offered[0] || null : null;
+  const point = c.at === FINISH_AT.POINT && c.point !== FINISH_AT.END ? offered.find(p => p.key === c.point) || offered[0] || null : null;
   let m = c.at === FINISH_AT.KM && c.km > 0 ? c.km * 1000 : point ? point.m : null;
   if (m == null) return { m: null };
   // a loop's kilometre past its lap is its line, as a start there would be
@@ -94,9 +95,10 @@ function rideLength(r, startM, m) {
 // one ridden stays where it ended.
 function rememberEnd() {
   if (!world || !me || !(me.stats.dist > 0)) return;
-  const T = world.T, past = me.s - world.S00;
+  const T = world.T, past = me.s - world.S00, r = world.route, shown = resolveFinish(r), was = resolveStart(r).m;
   const m = T.loop ? ((past % T.L) + T.L) % T.L : me.s >= world.FIN1 - 1 ? 0 : Math.max(0, past);
-  settings.resume = Object.assign({}, settings.resume, { [world.route.id]: Math.round(m) });
+  settings.resume = Object.assign({}, settings.resume, { [r.id]: Math.round(m) });
+  keepFinishPastStart(r, shown, was); // a start where the last ride finished has moved with it
   saveSettings();
 }
 const kmWords = m => fmt1(m / 1000);
@@ -143,12 +145,14 @@ function renderFinishAt(r, room) {
   // the points it may finish at: from one place to another those after the start alone
   const c = finishChoice(r), offered = finishPoints(r, room ? room.start_m || 0 : resolveStart(r).m), points = offered.length > 0;
   const plan = !room && settings.mode === 'plan';
+  // shown at the route's end where no point is left past the start, or none was once the start passed them all
+  const at = c.at === FINISH_AT.POINT && (!points || c.point === FINISH_AT.END) ? FINISH_AT.END : c.at;
   $('#finishAt').querySelector('option[value="point"]').hidden = !points;
-  $('#finishAt').value = c.at === FINISH_AT.POINT && !points ? FINISH_AT.END : c.at;
+  $('#finishAt').value = at;
   if (document.activeElement !== $('#finishKm')) $('#finishKm').value = c.km || '';
   $('#finishKm').max = kmWords(startSpan(r).loop ? startSpan(r).L : startSpan(r).max + START_LEFT_M).replace(',', '.');
   $('#finishKmField').classList.toggle('hidden', c.at !== FINISH_AT.KM || plan);
-  $('#finishPointField').classList.toggle('hidden', c.at !== FINISH_AT.POINT || !points || plan);
+  $('#finishPointField').classList.toggle('hidden', at !== FINISH_AT.POINT || plan);
   $('#finishAtField').classList.toggle('hidden', plan);
   fillPoints($('#finishPoint'), offered, c.point);
   $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room;
@@ -169,10 +173,27 @@ function readStartAt() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], typed = parseFloat(String($('#startKm').value).replace(',', '.'));
   let km = isFinite(typed) && typed > 0 ? Math.round(typed * 10) / 10 : 0;
   if (km > startLimitKm(r)) { km = startLimitKm(r); $('#startKm').value = km; }
+  const shown = resolveFinish(r), was = resolveStart(r).m;
   settings.start = { from: $('#startFrom').value };
   settings.startKm = Object.assign({}, settings.startKm, { [r.id]: km });
   if ($('#startPoint').value) settings.startPoint = Object.assign({}, settings.startPoint, { [r.id]: $('#startPoint').value });
+  keepFinishPastStart(r, shown, was);
   saveSettings(); renderStartSum();
+}
+// The finish once the start has moved from wasM on a route from one place to another, on every map (the maintainer,
+// 2026-11-30): the one shown before stays while it is still past the start; one the start has reached moves to the first
+// allowed past it -- a point to the next point, a kilometre to the next whole one -- or, with none, to the route's end,
+// kept for this route alone. A finish chosen never moves the start; a loop's may be anywhere on its lap.
+function keepFinishPastStart(r, shown, wasM) {
+  const c = finishChoice(r), span = startSpan(r), startM = resolveStart(r).m;
+  if (span.loop || startM === wasM) return;
+  if (c.at === FINISH_AT.POINT) {
+    const p = shown.point && (shown.point.m > startM + SAME_PLACE_M ? shown.point : finishPoints(r, startM)[0]);
+    settings.finishPoint = Object.assign({}, settings.finishPoint, { [r.id]: p ? p.key : FINISH_AT.END });
+  } else if (c.at === FINISH_AT.KM && c.km > 0 && c.km * 1000 <= startM + SAME_PLACE_M) {
+    const km = Math.floor((startM + SAME_PLACE_M) / 1000) + 1;
+    settings.finishKm = Object.assign({}, settings.finishKm, { [r.id]: km * 1000 < span.max + START_LEFT_M ? km : 0 });
+  }
 }
 // The checkpoints a ride is timed at (the maintainer, 2026-11-30): the route's points it rides through, each route's
 // ticked kept with the settings -- a ride or race together's its host's. On a route from one place to another those
