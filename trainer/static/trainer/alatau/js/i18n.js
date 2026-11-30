@@ -18,6 +18,5 @@ document.documentElement.lang = LANG; document.title = t('title');
 document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
 document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tLabel)));
 document.querySelectorAll('[data-t-alt]').forEach(el => el.setAttribute('alt', t(el.dataset.tAlt)));
-document.querySelectorAll('[data-tyre]').forEach(o => { o.textContent = o.dataset.tyre + ' — ' + o.value + ' ' + t('u.mm'); });
 document.querySelectorAll('#mpDelay option:not([data-t])').forEach(o => { o.textContent = t('mp.startIn', { t: durLabel(+o.value) }); });
 const fmt1 = v => numF(v, 1);
