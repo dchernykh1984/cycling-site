@@ -27,7 +27,7 @@ def test_a_woman_s_profile_makes_her_rider_a_woman_in_the_menu_and_on_the_road(p
     expect(title).to_have_text(page.evaluate("t('sec.riderF')"))
     assert page.evaluate("t('sec.riderF')") != page.evaluate("t('sec.rider')")
     expect(page.locator("#charPrev")).to_have_attribute(
-        "aria-label", page.evaluate("t('a11y.riderPreviewF', { kit: 'UBT' })")
+        "aria-label", page.evaluate("t('a11y.riderPreviewF', { kit: KITS.ubt.name })")
     )
     # the preview in the menu and the rider on the road are hers
     assert page.evaluate("[prev.model.ch.female, playerAvatar.ch.female]") == [True, True]
