@@ -297,3 +297,33 @@ def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subsc
     )
     assert shown[page.evaluate("t('seg.f.best')")] == best, shown
     assert {k: shown.get(k) for k in expected} == expected, shown
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "size",
+    [{"width": 1280, "height": 800}, {"width": 1024, "height": 768}, {"width": 390, "height": 844},
+     {"width": 844, "height": 390}],
+    ids=["desktop", "small-desktop", "phone", "phone-sideways"],
+)  # fmt: skip
+def test_a_segment_s_result_is_shown_in_its_window_and_said_clear_of_it(page: Page, live_server, size):
+    # (the maintainer, 2026-11-30) the window stays a table at the side: the line saying its result covers none of it
+    page.set_viewport_size(size)
+    _trainer_in_its_menu(page, live_server, lang="kk")  # Kazakh: the longest words
+    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('farabi')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    page.evaluate("() => { phase = 'race'; me.s = Segs.on[0].s0 - .3; me.v = 10; drawFrame(100); drawFrame(100); }")
+    page.evaluate(f"({_RIDE_ON})(Segs.on[0].run.at + Segs.on[0].len + 5)")
+    expect(page.locator("#segBox")).to_contain_text(page.evaluate("t('seg.finished')"))
+    where = page.evaluate(
+        """() => { const r = e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+            return { box: r($('#segBox')), toast: r($('#toast')), said: $('#toast').classList.contains('show'),
+                     screen: [innerWidth, innerHeight] }; }"""
+    )
+    (bl, bt, br, bb), (tl, tt, tr, tb), (w, h) = where["box"], where["toast"], where["screen"]
+    assert where["said"], where
+    assert tr <= bl or tl >= br or tb <= bt or tt >= bb, where  # apart, side by side or one above the other
+    assert 0 <= tl and tr <= w and 0 <= tt and tb <= h, where

@@ -231,6 +231,8 @@ function segHUD() {
   $('#segName').textContent = p.m.seg.name;
   $('#segRows').innerHTML = segRows(p).map(r => '<div class="' + r[2] + '"><dt>' + escapeHTML(r[0]) + '</dt><dd>' + escapeHTML(r[1]) + '</dd></div>').join('');
   const cv = $('#segProf'), prof = segField('profile'); cv.classList.toggle('hidden', !prof); if (prof) segProfile(cv, p);
+  // how tall it stands: a line said meanwhile on a phone held upright goes above it
+  $('#hud').style.setProperty('--seg-h', box.offsetHeight + 'px');
 }
 
 // A ride started with the segments on that Strava does not let the site read: said in the ride too, once the start's

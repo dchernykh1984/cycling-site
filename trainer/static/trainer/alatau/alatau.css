@@ -407,6 +407,13 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #hud.seg-on #planList{max-height:max(120px,calc(100% - 420px))} /* on a short screen a few steps still show */
 @media (max-height:520px){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 76px);width:180px;padding:5px 8px} #segRows .big dd{font-size:18px} #segProf{height:30px} }
 @media (max-width:640px) and (orientation:portrait){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 262px);width:180px} }
+/* a line said while the segment's window is up -- its result above all -- stands clear of it: centred over the road
+   right of the window, and on a phone held upright, whose window is half its width, above it (--seg-h, js/segments.js) */
+#hud.seg-on #toast{left:calc(50% + 113px);max-width:min(760px,calc(100% - 262px))}
+@media (max-height:520px){ #hud.seg-on #toast{left:calc(50% + 96px);max-width:calc(100% - 228px)} }
+@media (max-width:640px) and (orientation:portrait){
+  #hud.seg-on #toast{left:50%;max-width:92%;bottom:calc(env(safe-area-inset-bottom,0px) + 274px + var(--seg-h,200px))}
+}
 
 /* ---------- a phone held upright: one column on top, the map and the controls at the bottom ---------- */
 @media (max-width:640px) and (orientation:portrait){
