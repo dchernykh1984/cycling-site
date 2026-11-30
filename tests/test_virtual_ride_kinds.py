@@ -67,3 +67,13 @@ class RideKindNameTests(MemberClientMixin, TestCase):
             [(r["kind"], r["group_kind"], r["group_mode"], r["event_id"]) for r in rides],
             [("race", None, None, None), ("race", "race", "itt", event.pk), ("race", "ride", "group", None)],
         )
+
+    def test_who_rides_where_names_the_kind_of_their_group(self):
+        boris = _user("boris")
+        group = GroupRide.objects.create(route="center", host=boris, start_at=timezone.now(), mode=GroupRide.Mode.ITT)
+        GroupRideMember.objects.create(group=group, user=boris)
+        self.post(self.member(boris), "/presence", {"status": "ride", "route": "center", "group_id": group.pk})
+        online = self.post(self.anna, "/presence").json()["online"]
+        self.assertEqual(
+            [(o["group_id"], o["group_kind"], o["group_mode"]) for o in online], [(group.pk, "race", "itt")]
+        )

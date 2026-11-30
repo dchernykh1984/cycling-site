@@ -184,7 +184,9 @@ named on its card; its host changes it on the card until the start, an admin thr
 an individual time trial, the gap between the categories' starts or the interval between the riders', whether
 categories draft each other -- and a workout nothing: each rides their own plan, and block 3 says so and where to
 go instead; a link to a ride or a race opened in a workout turns the page once to the mode that rides it. The
-settings page lists who else is on it and the open rides and races, each card saying which; a member gathers one
+settings page lists who else is on it, each with what they ride and where -- a workout, a free ride, a race alone,
+or their group's kind: a ride together, a group race, a time trial (`tests/e2e/test_virtual_ride_kinds.py`) -- and
+the open rides and races, each card saying which; a member gathers one
 on the chosen route with a start 20 s to 1 h away (the
 page offers 30 s to 1 h) or at a date and time on their own clock, up to a year ahead; one host's races start an
 hour apart at least, ten waiting at most (every lobby lists them all), and a member joins any race an hour from the
