@@ -136,18 +136,14 @@
           <div>
     <div class="field"><label for="bikeType" data-t="bike.type"></label><select id="bikeType"></select></div>
     <div class="field"><label for="bikeKg" data-t="bike.kg"></label><input id="bikeKg" type="number" min="5" max="30" step="0.1" value="8.5" inputmode="decimal"></div>
-    <div class="field"><label for="circ" data-t="bike.wheel"></label>
-      <select id="circ">
-        <option value="2096" data-tyre="700×23C"></option>
-        <option value="2105" selected data-tyre="700×25C"></option>
-        <option value="2136" data-tyre="700×28C"></option>
-        <option value="2146" data-tyre="700×30C"></option>
-        <option value="2155" data-tyre="700×32C"></option>
-        <option value="2200" data-tyre="700×40C"></option>
-        <option value="2288" data-tyre="29×2.1"></option>
-        <option value="2148" data-tyre="27.5×2.1"></option>
-        <option value="2068" data-tyre="26×2.1"></option>
-      </select></div>
+    <div class="field"><label for="circ" data-t="bike.wheel"></label><select id="circ"></select></div>
+    <div class="field hidden" id="wheelRoadF"><label for="wheelRoad" data-t="wheel.roadWidth"></label><input id="wheelRoad" type="number" min="18" max="60" step="1" inputmode="numeric"></div>
+    <div class="hidden" id="wheelInchF">
+      <div class="field"><label for="wheelRim" data-t="wheel.rim"></label><select id="wheelRim"></select></div>
+      <div class="field"><label for="wheelInch" data-t="wheel.inchWidth"></label><input id="wheelInch" type="number" min="1" max="5" step="0.05" inputmode="decimal"></div>
+    </div>
+    <div class="field hidden" id="wheelMmF"><label for="wheelMm" data-t="wheel.mm"></label><input id="wheelMm" type="number" min="900" max="2600" step="1" inputmode="numeric"></div>
+    <p class="hint hidden" id="wheelHint"></p>
     <div class="field"><label for="trainer" data-t="trainer.label"></label>
       <select id="trainer" aria-describedby="trainerHint">
         <option value="fluid" selected data-t="trainer.fluid"></option>
@@ -374,6 +370,7 @@
 <script src="alatau/data/riders.js"></script>
 <script src="alatau/js/race.js"></script>
 <script src="alatau/js/kits.js"></script>
+<script src="alatau/js/wheels.js"></script>
 <script src="alatau/js/input.js"></script>
 <script src="alatau/js/camera.js"></script>
 <script src="alatau/js/hud.js"></script>
