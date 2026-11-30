@@ -46,9 +46,10 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
 ### Story 3 -- No duplicates (P2)
 
 1. **Given** a candidate matching an existing or soft-deleted event, **Then** it is not proposed
-   again. A match is any of: enough shared title words, a shared rare word, or words equal after
-   transliteration (Cyrillic to Latin) and merging -- and always a start within a few days and, when
-   both are known, the same city.
+   again. A match is any of: enough shared title words (most of the shorter title and a fair share
+   of the longer: a two-word title inside a nine-word one is not enough), a shared rare word, or
+   words equal after transliteration (Cyrillic to Latin) and merging -- and always a start within a
+   few days and, when both are known, the same city.
 2. **Given** a venue already on the tree under another spelling, **Then** it is reused rather than
    added again.
 
