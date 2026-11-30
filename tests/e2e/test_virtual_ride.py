@@ -2976,7 +2976,7 @@ def test_a_member_s_settings_come_from_their_account_and_go_back_to_it(page: Pag
     TrainerSettings.objects.create(user=member, data={"height": 191, "mass": 82, "circ": 2146}, saved_at=1000)
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#height")).to_have_value("191")
-    expect(page.locator("#circ")).to_have_value("2146")
+    expect(page.locator("#circ")).to_have_value("700\u00d730C")  # the tyre of the list its circumference names
     with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT"):
         page.fill("#mass", "77")
         page.dispatch_event("#mass", "change")
