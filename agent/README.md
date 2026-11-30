@@ -31,7 +31,9 @@ The agent is **stateless**: the site itself is its memory (it re-derives "alread
 ## Sources (`events_sources.yaml`)
 The source list lives in `events_sources.yaml` at the repo root, grouped by type. Each entry is a
 bare string (URL or `@handle`) or a mapping with `url` plus optional `hint` (a free-text nudge for
-the model) and `enabled: false` (to pause a source). Types:
+the model), `enabled: false` (to pause a source) and `read` (for a site drawn in the browser, its
+page empty without it: the address its events come from, such as its calendar API -- JSON there is
+read as a page, each object's address a link named after its title). Types:
 - **aggregators** - calendars/platforms listing many organizers' races; the model is told to link
   each race's own page as `source_url` (never the aggregator), and more of the page's links are
   surfaced so it can find them.
