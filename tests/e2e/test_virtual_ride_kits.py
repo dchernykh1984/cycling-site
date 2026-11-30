@@ -204,7 +204,7 @@ def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(pa
     middle of the back a race's number would hide it."""
     _trainer_in_its_menu(page, live_server)
     # the kits' face loaded first: Linux WebKit drew no word at all in a face still loading, where the others draw
-    # it in the next face of the list (2026-11-30, four pipelines in a row)
+    # it in the next face of the list (2026-11-30: #529, #531 and #532)
     page.evaluate("() => document.fonts.load('800 46px Unbounded').then(() => document.fonts.ready)")
     page.evaluate("pickKit('ubtwhite', 'male')")
     orange = page.evaluate(
