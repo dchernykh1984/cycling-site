@@ -4117,8 +4117,8 @@ msgid "Race"
 msgstr "Жарыс"
 
 #: trainer/models.py:18
-msgid "Cadence plan"
-msgstr "Каденс жоспары"
+msgid "Workout"
+msgstr "Жаттығу"
 
 #: trainer/models.py:19
 msgid "Free ride"

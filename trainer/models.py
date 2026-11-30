@@ -17,7 +17,7 @@ class VirtualRide(models.Model):
 
     class Kind(models.TextChoices):
         RACE = "race", _("Race")
-        PLAN = "plan", _("Cadence plan")
+        PLAN = "plan", _("Workout")
         FREE = "free", _("Free ride")
 
     class PowerSource(models.TextChoices):
