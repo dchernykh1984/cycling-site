@@ -91,3 +91,36 @@ def test_a_race_from_one_place_to_another_is_over_at_its_finish_as_before(page: 
     expect(page.locator("#coolBanner")).to_be_hidden()
     expect(page.locator("#btnCool")).to_be_hidden()
     expect(page.locator("#resEvent")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end(page: Page, live_server):
+    """(the maintainer, 2026-11-30) A race with bots up to Medeu, finished at the mosaic, stopped there: the road goes
+    on to the top, so its rider rides on to cool down as on a loop, and the ride is over at the route's end."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => { pickRoute('medeu'); settings.finish = { at: 'point' };
+            settings.finishPoint = Object.assign({}, settings.finishPoint, { medeu: 'mosaic-art-panel' });
+            settings.mode = 'race'; settings.bots = 2; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    over = page.evaluate(
+        """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10; me.s = world.FIN - .5; drawFrame(200);
+            return [phase, me.finishT != null, !!me.cooling, Records.data.history.length, world.FIN < world.FIN1]; }"""
+    )
+    assert over == ["race", True, True, 1, True], over
+    expect(page.locator("#coolBanner")).to_be_visible()
+    page.click("#btnCool")
+    expect(page.locator("#resM")).to_be_hidden()
+    # on towards the top, saved once; at the route's end the ride is over and the results are back
+    riding = page.evaluate(
+        """() => { const s = me.s; for (let i = 0; i < 5; i++) drawFrame(200);
+            return [me.s > s, phase, Records.data.history.length]; }"""
+    )
+    assert riding == [True, "race", 1], riding
+    ended = page.evaluate("() => { me.s = world.FIN1 - .5; drawFrame(200); return [phase, !!me.cooling]; }")
+    assert ended == ["done", False], ended
+    expect(page.locator("#coolBanner")).to_be_hidden()
+    expect(page.locator("#resM")).to_be_visible()
+    expect(page.locator("#btnCool")).to_be_hidden()
+    assert page.evaluate("Records.data.history.length") == 1

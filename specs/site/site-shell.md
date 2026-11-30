@@ -321,7 +321,9 @@ whole distance; on a route from one place to another it is over at the finish. A
 gathered, or a race with protocols at its category's laps -- is over at its line, its result kept and saved then, and
 its rider rides on to cool down: "Race over - cool-down" stays on the screen, the results step aside with "Cool down",
 and a race its event holds links its page there for the results of past races and the rest of it
-(`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before. A lap's
+(`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before -- unless
+its finish of its own comes before the route's end: it then cools down the same way as far as that end, where the ride
+is over and its results come back (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu). A lap's
 number is read before a sight by the line, which waits for it. The riders are drawn apart, the physics left as it was
 -- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their
 own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike

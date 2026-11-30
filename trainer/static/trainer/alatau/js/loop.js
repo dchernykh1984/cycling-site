@@ -14,6 +14,7 @@ Object.assign(rideHooks, {
   // a sight by the line is said once the lap's number has been: said at once, it took its place before anyone read it
   sight: l => { const said = () => toast(l.said === 'mountains' ? t('sight.mountains', { name: l.name }) : l.side === 'right' ? t('sight.right', { name: l.name }) : t('sight.left', { name: l.name }), 4.5), wait = LAP_SAID_S - (clockT - lapSaidAt); if (wait > 0) setTimeout(said, wait * 1000); else said(); },
   finish: () => finishRace(),
+  coolEnd: () => endCoolDown(),
   routeEnd: () => finishFree(),
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
   control: (i, s, ago) => controlPassed(i, s, ago),
