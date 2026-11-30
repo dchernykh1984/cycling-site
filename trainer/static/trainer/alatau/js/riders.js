@@ -1,6 +1,12 @@
 'use strict';
 /* ---------------- Персонажи: оригинальные гонщики, без логотипов, надписей и узнаваемых образов ---------------- */
 const hexs = c => '#' + c.toString(16).padStart(6, '0');
+// a team's word on its kit, in the colour set before, centred at (x, y) and turned by `turn`
+const KIT_FONT = 'Unbounded, "Arial Black", sans-serif';
+function paintWord(g, word, x, y, px, turn = 0) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.font = '800 ' + px + 'px ' + KIT_FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(word || '', 0, 0); g.restore();
+}
 function jerseyTex(ch) {
   const t = canvasTex(512, 256, (g, w, h) => {
     const cx = w / 2; // центр холста = грудь (смещение текстуры ниже)
@@ -51,6 +57,54 @@ function jerseyTex(ch) {
         }
         break;
       }
+      // the teams' kits (data/riders.js, KITS); the canvas wraps the torso: its middle the chest, its edges the spine, its
+      // top the collar, the rider's left to the right of the middle
+      case 'word': // a word across the chest and the ram's horns on the left of it, in the second colour (UBT's white kit)
+        paintWord(g, ch.chestText, cx, h * .5, 60); ramHorn(g, cx + 96, h * .25, .6, hexs(ch.b)); break;
+      case 'panels': { // a front of fine stripes; the sides and the back in the second colour from below the shoulders,
+        // two stripes of the accent across the back and the team's name on either side; a sun on the right of the chest
+        g.fillStyle = 'rgba(30,50,70,.09)'; for (let x = cx - 132; x <= cx + 132; x += 9) g.fillRect(x, 0, 2, h);
+        g.fillStyle = hexs(ch.b);
+        for (const s of [-1, 1]) {
+          const back = s < 0 ? 0 : w, edge = cx + s * 132;
+          g.beginPath(); g.moveTo(back, h * .2); g.lineTo(edge, h * .2); g.quadraticCurveTo(edge + s * 4, h * .75, cx + s * 90, h); g.lineTo(back, h); g.closePath(); g.fill();
+        }
+        g.fillStyle = hexs(ch.accent);
+        for (const x0 of [0, w]) { g.save(); g.translate(x0, h * .68); g.rotate(-.3); g.fillRect(-170, -20, 340, 13); g.fillRect(-170, 2, 340, 7); g.restore(); }
+        g.fillStyle = hexs(ch.ink);
+        for (const x of [cx - 190, cx + 190]) { paintWord(g, ch.sideText[0], x, h * .4, 28); paintWord(g, ch.sideText[1], x, h * .4 + 24, 12); }
+        g.fillStyle = hexs(ch.accent2); g.beginPath(); g.arc(cx - 100, h * .52, 15, Math.PI, 0); g.fill();
+        break;
+      }
+      case 'gradient': { // the colours of `stops` from the collar down, front and back, the sides in the first colour,
+        // a fine grid of dots over it all; the team's name high on the back
+        const grad = g.createLinearGradient(0, 0, 0, h); ch.stops.forEach(([at, c]) => grad.addColorStop(at, hexs(c)));
+        g.fillStyle = grad; g.fillRect(0, 0, w, h);
+        g.fillStyle = hexs(ch.a); g.fillRect(cx - 172, h * .1, 88, h); g.fillRect(cx + 84, h * .1, 88, h);
+        g.fillStyle = 'rgba(255,255,255,.16)'; for (let y = 4; y < h; y += 8) for (let x = (y / 8 % 2) * 4; x < w; x += 8) g.fillRect(x, y, 3, 3);
+        g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .28, 30);
+        break;
+      }
+      case 'band': { // the first colour, its sides in the second from under the arms, and round it all a band of the
+        // accent with the team's name: low across the chest, high across the back and rising to its right; a second
+        // word down each side
+        g.fillRect(cx - 188, h * .14, 120, h); g.fillRect(cx + 68, h * .14, 120, h);
+        const yc = x => { const th = 2 * Math.PI * (x - cx) / w; return h * .42 + 14 * Math.cos(th) + 16 * Math.sin(th); };
+        g.fillStyle = hexs(ch.accent); g.beginPath();
+        for (let x = 0; x <= w; x += 8) g.lineTo(x, yc(x) - 17);
+        for (let x = w; x >= 0; x -= 8) g.lineTo(x, yc(x) + 17);
+        g.closePath(); g.fill();
+        g.fillStyle = hexs(ch.ink);
+        for (const x of [cx, 0, w]) paintWord(g, ch.bandText, x, yc(x), 24, Math.atan((yc(x + 1) - yc(x - 1)) / 2));
+        for (const s of [-1, 1]) paintWord(g, ch.sideText[0], cx + s * 128, h * .76, 13, s * 1.2);
+        break;
+      }
+      case 'fade': // the second colour over the shoulders fading into the first in ever finer stripes; the team's
+        // name high on the back
+        g.fillRect(0, 0, w, h * .16);
+        for (let y = h * .16; y < h * .62; y += 7) g.fillRect(0, y, w, 7 * (1 - (y - h * .16) / (h * .46)));
+        g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .36, 34);
+        break;
       case 'stripes': for (let i = 0; i < 4; i++) g.fillRect(0, 32 + i * 56, w, 18); break;
       case 'hoops': g.fillRect(0, h * .4, w, h * .22); break;
       case 'split': g.fillRect(0, 0, w / 2, h); break;
@@ -84,8 +138,24 @@ function sleeveTex(ch) {
   return canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = hexs(ch.a); g.fillRect(0, 0, w, h);
     g.fillStyle = hexs(ch.cuff); g.fillRect(0, 0, w, h * .26);
-    ramHorn(g, w * .25, h * .62, .55, hexs(ch.orn)); ramHorn(g, w * .75, h * .62, .55, hexs(ch.orn));
+    if (ch.orn) { ramHorn(g, w * .25, h * .62, .55, hexs(ch.orn)); ramHorn(g, w * .75, h * .62, .55, hexs(ch.orn)); }
   });
+}
+// the shorts' legs, the knee at the top: a band at the hem, two stripes across, a word down the outside of either leg
+function legTex(ch) {
+  return canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = hexs(ch.bib); g.fillRect(0, 0, w, h);
+    if (ch.legStripe) { g.fillStyle = hexs(ch.legStripe); g.save(); g.translate(w / 2, h * .42); g.rotate(-.5); g.fillRect(-w, -9, 2 * w, 7); g.fillRect(-w, 4, 2 * w, 4); g.restore(); }
+    if (ch.legBand) { g.fillStyle = hexs(ch.legBand); g.fillRect(0, 0, w, h * .2); }
+    if (ch.legText) for (const x of [w * .25, w * .75]) {
+      g.fillStyle = hexs(ch.ink); paintWord(g, ch.legText, x, h * .52, 12, -Math.PI / 2);
+      g.strokeStyle = hexs(ch.ink); g.lineWidth = 2; g.strokeRect(x - 10, h * .1, 20, h * .84);
+    }
+  });
+}
+// a shin with its sock up from the shoe (the foot at the top)
+function shinTex(ch) {
+  return canvasTex(8, 64, (g, w, h) => { g.fillStyle = hexs(ch.skin); g.fillRect(0, 0, w, h); g.fillStyle = hexs(ch.sock); g.fillRect(0, 0, w, h * .42); });
 }
 const UPV = new THREE.Vector3(0, 1, 0), _sv = new THREE.Vector3();
 function placeSeg(m, a, b) { _sv.subVectors(b, a); const L = _sv.length() || 1e-4; m.position.copy(a).addScaledVector(_sv, .5); m.quaternion.setFromUnitVectors(UPV, _sv.multiplyScalar(1 / L)); m.scale.y = L; }
@@ -96,7 +166,10 @@ const FEMALE_FIGURE = { hips: 1.3, shoulders: 1.22, torso: 1.12, chest: .118, li
 function makeRider(ch) {
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const L = c => new THREE.MeshLambertMaterial({ color: c });
-  const mFrame = L(ch.bike), mDark = L(0x1c1f23), mTire = L(0x151618), mRim = L(ch.rim || 0xb9bec4), mSkin = L(ch.skin), mBib = L(ch.bib || 0x16191d), mHelm = L(ch.helmet), mShoe = L(ch.shoe), mSleeve = ch.sleeveTex ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch) }) : L(ch.sleeve || ch.a), mSleeveBall = L(ch.sleeve || ch.a);
+  const mFrame = L(ch.bike), mDark = L(0x1c1f23), mTire = L(0x151618), mRim = L(ch.rim || 0xb9bec4), mSkin = L(ch.skin), mBib = L(ch.bib || 0x16191d), mHelm = L(ch.helmet), mShoe = L(ch.shoe), mSleeve = ch.sleeveTex ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch) }) : L(ch.sleeve || ch.a), mBody = L(ch.a);
+  // a long sleeve down to the glove, the shorts' legs and the socks where the kit has them
+  const mForearm = ch.longSleeve ? L(ch.sleeve || ch.a) : mSkin, mShin = ch.sock ? new THREE.MeshLambertMaterial({ map: shinTex(ch) }) : mSkin;
+  const mThigh = ch.legBand || ch.legStripe || ch.legText ? new THREE.MeshLambertMaterial({ map: legTex(ch) }) : mBib;
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
   const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -122,10 +195,10 @@ function makeRider(ch) {
   const bw = ch.build || 1, hip = V(0, 1.0, -.17), sh = V(0, 1.36, .23);
   ball(hip, .14, mBib).scale.set(fig.hips * bw, .9, 1.1);
   const torso = tube(hip, sh, .155, mJersey, fig.chest); torso.scale.x = fig.torso * bw; torso.scale.z = .85 * bw;
-  ball(sh, .135, mSleeveBall).scale.set(fig.shoulders * bw, .8, .9);
+  ball(sh, .135, mBody).scale.set(fig.shoulders * bw, .8, .9);
   if (she) { // the bust, on the front of the torso as it leans over the bars, in the jersey's main colour
     const up = V(0, sh.y - hip.y, sh.z - hip.z).normalize(), front = V(0, -up.z, up.y), at = hip.clone().lerp(sh, .8);
-    [-1, 1].forEach(s => { const b = ball(at.clone().addScaledVector(front, .085).add(V(s * .055, 0, 0)), .05, mSleeveBall); b.scale.set(1, .85, .9); });
+    [-1, 1].forEach(s => { const b = ball(at.clone().addScaledVector(front, .085).add(V(s * .055, 0, 0)), .05, mBody); b.scale.set(1, .85, .9); });
   }
   tube(sh, V(0, 1.47, .34), .05, mSkin);
   const hc = V(0, 1.53, .39), hr = .128; ball(hc, hr, mSkin).scale.set(1, 1.04, 1);
@@ -154,10 +227,10 @@ function makeRider(ch) {
   }
   [-1, 1].forEach(s => {
     const so = V(s * .2 * bw, 1.33, .23), el = V(s * .21, 1.12, .34), ha = V(s * .21, .97, .5);
-    tube(so, el, .055 * fig.limbs * bw, mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mSkin); tube(el, ha, .042 * fig.limbs * bw, mSkin, .036 * fig.limbs); ball(ha, .045, mDark);
+    tube(so, el, .055 * fig.limbs * bw, mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .042 * fig.limbs * bw, mForearm, .036 * fig.limbs); ball(ha, .045, mDark);
   });
   const legs = [-1, 1].map(s => {
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.08 * fig.limbs * bw, .062 * fig.limbs, 1, 10), mBib), shin = new THREE.Mesh(new THREE.CylinderGeometry(.056 * fig.limbs * bw, .04 * fig.limbs, 1, 10), mSkin);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.08 * fig.limbs * bw, .062 * fig.limbs, 1, 10), mThigh), shin = new THREE.Mesh(new THREE.CylinderGeometry(.056 * fig.limbs * bw, .04 * fig.limbs, 1, 10), mShin);
     const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, 10, 8), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), mDark);
     [thigh, shin, knee, shoe, crank].forEach(m => g.add(m));
     return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };

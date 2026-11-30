@@ -5,9 +5,11 @@ function bikeType() { return BIKE_TYPES[settings.bikeType] || BIKE_TYPES.road; }
 // a rider's figure, bike and all, at their height: the model is a rider of FIGURE_CM
 const FIGURE_CM = 178;
 const figureSize = cm => (cm || FIGURE_CM) / FIGURE_CM;
-// what a kit puts on a rider of the page's own: UBT's, or a bot's jersey, helmet, shoes and bike in place of it -- the
-// rider's own figure, face and height stay
+// what a kit puts on a rider of the page's own: a team's, or a bot's jersey, helmet, shoes and bike -- the rider's own
+// figure, face and height stay
+const teamKit = id => (Object.keys(KITS).includes(id) ? KITS[id] : null);
 function kitOver(id) {
+  if (teamKit(id)) return teamKit(id).over;
   const c = CHARS.find(x => x.id === id);
   if (!c) return KITS.ubt.over;
   return { a: c.a, b: c.b, trim: c.b, pat: c.pat, helmet: c.helmet, stripe: c.b, bike: c.bike, rim: c.rim, deep: !!c.deep, shoe: c.shoe,

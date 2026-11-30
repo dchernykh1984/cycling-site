@@ -281,12 +281,15 @@ rider's browser (`tests/test_virtual_race.py`, `tests/e2e/test_virtual_race.py`)
 the start's summary says a route with many buildings and streets (Granfondo 2026, the Medeu climb, the centre's
 loop) may run slowly. The settings page is separate from the ride and offers racing, a workout and free riding. It
 includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and bicycle type/mass, with third-person view as the
-default. The rider wears the UBT kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under the
-preview -- or a tap on the preview -- opens a picture of each, UBT's and each bot's twelve, named by their patterns, all
-different: a profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says
-neither -- a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A
-kit is a jersey, helmet, shoes and bike; the rider's own face and height stay; the choice goes with the settings, and
-the bot whose kit the rider wears stays off the start (`tests/e2e/test_virtual_ride_kits.py`). The wheel is a tyre from
+default. The rider wears UBT's orange kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under
+the preview -- or a tap on the preview -- opens a picture of each: the teams' first, in the maintainer's order
+(2026-11-30) -- UBT's white and orange, Alatau Racing Team, RideBikes, Sundaybike, Dakam -- each as its riders' photos
+show it, with the team's name and no sponsor's logo, then each bot's twelve, named by their patterns, all different: a
+profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says neither --
+a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A kit is a
+jersey, helmet, shoes and bike, and where a team's has them long sleeves, socks and words on the shorts; the rider's own
+face and height stay; the choice goes with the settings, and the bot whose kit the rider wears stays off the start
+(`tests/e2e/test_virtual_ride_kits.py`). The wheel is a tyre from
 the list -- 700C from 23 to 40 mm, and 2.1 and 2.25 inches on 29, 27.5, 26, 24 and 20 inch rims -- or the rider's own: a
 700C tyre's width, a tyre in inches (its rim and width), or the circumference itself (the maintainer, 2026-11-29). The
 circumference, said under the menu, is Garmin's chart where it has the tyre (the Edge 830 manual's "Wheel Size and
