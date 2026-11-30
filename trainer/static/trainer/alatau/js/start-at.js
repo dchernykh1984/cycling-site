@@ -214,10 +214,10 @@ function ownControls(r, startM, finishM) {
 // its host's
 const racesControls = () => settings.mode === 'race';
 function renderControls(r, room) {
-  const box = $('#routeControls'), list = $('#routeControlList'), plan = !room && !racesControls();
+  const box = $('#routeControls'), list = $('#routeControlList'), noRace = !room && !racesControls();
   const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r, start).m;
   const offered = controlChoices(r, start, finish), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish));
-  box.classList.toggle('hidden', !offered.length || plan);
+  box.classList.toggle('hidden', !offered.length || noRace);
   // built again only for other points: a box just ticked keeps the keyboard's focus
   const key = r.id + ':' + offered.map(p => p.m).join(',');
   if (list.dataset.key !== key) {
