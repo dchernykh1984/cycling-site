@@ -72,8 +72,10 @@ const Records = {
     const rr = prev ? Object.assign({}, prev) : { attempts: 0 };
     rr.attempts = (rr.attempts || 0) + 1;
     // a wind behind the rider is no record of theirs: a ride with wind sets no route record, nor a top speed
-    // a ride from further on rode less of the route: no time on it, nor its speed over it (start-at.js)
-    if (!ride.wind && !ride.startM && (!prev || !prev.time || ride.time < prev.time)) {
+    // a ride from further on rode less of the route: no time on it, nor its speed over it (start-at.js); a ride together
+    // on a loop, ended anywhere, and a race of more laps than one rode other than the route once (whole false)
+    const timed = !ride.wind && !ride.startM && ride.whole !== false;
+    if (timed && (!prev || !prev.time || ride.time < prev.time)) {
       news.push(prev && prev.time ? t('rec.bestFaster', { t: fmtTime(ride.time), d: fmtTime(prev.time - ride.time) }) : t('rec.first', { t: fmtTime(ride.time) }));
       Object.assign(rr, { time: ride.time, date: now, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
     }
@@ -86,7 +88,7 @@ const Records = {
         if (best > 0 && (!old || best > old.w)) { D.peaks[k] = { w: best, date: now, route: ride.route, est: !ride.real }; news.push(t('rec.peak', { d: label, w: best }) + (ride.real ? '' : t('rec.est'))); }
       });
     }
-    if (!ride.wind && !ride.startM && ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
+    if (timed && ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
     D.routes[ride.route] = rr;
     if (!ride.demo && !ride.wind && (!D.maxSpeed || ride.maxSpeed > D.maxSpeed.v)) { D.maxSpeed = { v: ride.maxSpeed, date: now, route: ride.route }; if (D.totals.rides) news.push(t('rec.maxSpeed', { v: fmt1(ride.maxSpeed) })); }
     D.totals.rides++; D.totals.dist += ride.dist; D.totals.gain += ride.gain; D.totals.time += ride.time;
