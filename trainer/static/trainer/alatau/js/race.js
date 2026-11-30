@@ -198,8 +198,9 @@ function finishRace() {
   rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   // a race over with road left past its finish lets its rider ride on to cool down, the result kept as it was at the line:
   // a loop's, and one from one place to another whose finish of its own comes before the route's end -- as far as that
-  // end (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu); at the route's end the ride is over
-  const cool = !world.endless && (world.T.loop || world.FIN < world.FIN1);
+  // end (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu); at the route's end the ride is over. A
+  // ride together is no race: on a loop it has no finish, from one place to another it is over at its own
+  const cool = !world.endless && !rideTogether() && (world.T.loop || world.FIN < world.FIN1);
   if (cool) me.cooling = true; else phase = 'done';
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
   const list = raceList(), place = list.findIndex(x => x.me) + 1, humans = list.filter(x => x.human).length;
