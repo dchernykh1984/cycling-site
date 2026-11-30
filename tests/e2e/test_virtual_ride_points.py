@@ -280,3 +280,17 @@ def test_a_finish_kilometre_past_a_loop_s_lap_is_its_line(page: Page, live_serve
     _choose(page, "center", at="km", km=str(round(length / 1000 + 3, 1)))
     expect(page.locator("#finishHint")).to_have_text(page.evaluate(f"t('finish.beyond', {{ len: kmWords({length}) }})"))
     assert _ride(page, "race")["finishM"] is None
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("start_km", ["4.3", "4.31"])
+def test_a_loop_s_finish_at_its_start_s_place_is_a_whole_lap_under_one_arch(page: Page, live_server, start_km):
+    """A finish a few metres either side of the start: a race of those metres was no race, and two arches stood in one
+    another."""
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", start="km", start_km=start_km, at="point", point="almaty-museum-of-arts")
+    where = _ride(page, "race")
+    # the museum a metre past the start (4.3) or nine before it (4.31): round the lap to it, near enough to the line
+    ridden = where["fin"] - where["start"]
+    assert abs(ridden - where["L"]) < page.evaluate("SAME_PLACE_M"), where
+    assert where["both"] and not where["startArch"], where
