@@ -396,6 +396,72 @@ def test_from_one_place_to_another_a_finish_is_chosen_strictly_after_the_start_a
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_finish_given_way_to_the_next_point_stays_there_when_the_start_moves_back(page: Page, live_server):
+    """(the maintainer, 2026-11-30) The finish at the Royal Tulip gave way to the cable car once the start moved to the
+    hotel; the start moved back to the route's beginning brought the Royal Tulip back as the finish, unasked."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    lift = _point(page, "medeu", "medeu-shymbulak-cable-car")
+    _choose(page, "medeu", at="point", point="royal-tulip-hotel")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "royal-tulip-hotel")
+    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    page.select_option("#startFrom", "begin")
+    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    where = _ride(page, "race")
+    assert (where["start"], where["fin"]) == (pytest.approx(0, abs=0.5), pytest.approx(lift, abs=0.5)), where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finish_point_the_start_reaches_gives_way_to_the_next_or_the_end_which_stays(page: Page, live_server):
+    """(the maintainer, 2026-11-30) A finish still past the start stays; one the start reaches moves to the next point,
+    or with none to the route's end, which the start moved back leaves where it is."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "royal-tulip-hotel")
+    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")  # past the hotel still: kept
+    page.select_option("#startPoint", "medeu-shymbulak-cable-car")
+    expect(page.locator("#finishAt")).to_have_value("end")  # no point past the cable car
+    page.select_option("#startFrom", "begin")
+    expect(page.locator("#finishAt")).to_have_value("end")
+    expect(page.locator("#finishPointField")).to_be_hidden()
+    assert _ride(page, "race")["finishM"] is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_start_where_the_last_ride_ended_moves_a_finish_it_has_reached_as_a_start_chosen_does(
+    page: Page, live_server
+):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", start="last", at="point", point="royal-tulip-hotel")
+    _ride(page, "race")
+    page.evaluate("() => { me.s = world.S00 + 5000; me.stats.dist = 5000; startMenu(); }")  # past the hotel
+    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    page.select_option("#startFrom", "begin")
+    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finish_kilometre_the_start_reaches_moves_to_the_next_whole_one_or_the_end(page: Page, live_server):
+    """(the maintainer, 2026-11-30) A finish kilometre the start reaches moves to the next whole kilometre past it, or
+    past the route's end to its end; a finish typed never moves the start."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", start="km", start_km="2", at="km", km="3")
+    page.fill("#startKm", "3.2")
+    expect(page.locator("#finishKm")).to_have_value("4")
+    page.fill("#startKm", "1")
+    expect(page.locator("#finishKm")).to_have_value("4")  # past the start either way: kept
+    page.fill("#finishKm", "0.5")
+    expect(page.locator("#startKm")).to_have_value("1")
+    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
+    page.fill("#startKm", "12.1")  # the next whole kilometre, 13, is past the route's 12.7
+    expect(page.locator("#finishKm")).to_have_value("")
+    page.fill("#startKm", "1")
+    expect(page.locator("#finishKm")).to_have_value("")
+    assert _ride(page, "race")["finishM"] is None
+
+
+@pytest.mark.django_db(transaction=True)
 def test_from_one_place_to_another_a_finish_kilometre_at_the_start_is_not_after_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", start="km", start_km="3.2", at="km", km="3.2")
