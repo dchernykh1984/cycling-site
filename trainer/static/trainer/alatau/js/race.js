@@ -139,7 +139,10 @@ function startRace() {
     // and where it finishes: a ride or race together at its host's finish, any other where the member chose -- a
     // workout nowhere; null: the route's own, its end or a loop's line. Its checkpoints, a ride or race together's.
     world.finishM = groupRide ? groupRide.finishM ?? null : rideMode === 'plan' ? null : resolveFinish(route, startM).m;
-    world.controls = groupRide ? groupRide.controls || [] : [];
+    // on a route from one place to another, those between its start and its finish alone: one behind the start or past
+    // the finish would stand there never ridden through
+    const end = world.finishM ?? world.FIN1 - world.S00;
+    world.controls = (groupRide ? groupRide.controls || [] : []).filter(m => world.T.loop || (m > startM && m < end));
     world.finBack = world.finishM == null ? lineBack(world.T, world.S0) : 0; placeArches(world);
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     segSayMissing();
