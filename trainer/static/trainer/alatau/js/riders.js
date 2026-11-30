@@ -59,24 +59,25 @@ function jerseyTex(ch) {
         break;
       }
       // the teams' kits (data/riders.js, KITS); the canvas wraps the torso: its middle the chest, its edges the spine, its
-      // top the collar, the rider's left to the right of the middle
+      // top the collar, the rider's left to the right of the middle. A word on the back stays above its upper third,
+      // where a race's number hangs (setBib)
       case 'word': // a word across the chest and the ram's horns on the left of it, and the word on the back where the
         // camera behind sees it, in the second colour (UBT's white kit)
         paintWord(g, ch.chestText, cx, h * .5, 60); ramHorn(g, cx + 96, h * .25, .6, hexs(ch.b));
-        for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .5, 54);
+        for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .2, 46);
         break;
-      case 'panels': { // a front of fine stripes; the sides and the back in the second colour from below the shoulders,
+      case 'panels': { // a front of fine stripes; the sides and the back in the second colour from below the collar,
         // two stripes of the accent across the back and the team's name on either side; a sun on the right of the chest
         g.fillStyle = 'rgba(30,50,70,.09)'; for (let x = cx - 132; x <= cx + 132; x += 9) g.fillRect(x, 0, 2, h);
         g.fillStyle = hexs(ch.b);
         for (const s of [-1, 1]) {
           const back = s < 0 ? 0 : w, edge = cx + s * 132;
-          g.beginPath(); g.moveTo(back, h * .2); g.lineTo(edge, h * .2); g.quadraticCurveTo(edge + s * 4, h * .75, cx + s * 90, h); g.lineTo(back, h); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(back, h * .12); g.lineTo(edge, h * .12); g.quadraticCurveTo(edge + s * 4, h * .75, cx + s * 90, h); g.lineTo(back, h); g.closePath(); g.fill();
         }
         g.fillStyle = hexs(ch.accent);
         for (const x0 of [0, w]) { g.save(); g.translate(x0, h * .68); g.rotate(-.3); g.fillRect(-170, -20, 340, 13); g.fillRect(-170, 2, 340, 7); g.restore(); }
         g.fillStyle = hexs(ch.ink);
-        for (const x of [cx - 190, cx + 190]) { paintWord(g, ch.sideText[0], x, h * .4, 28); paintWord(g, ch.sideText[1], x, h * .4 + 24, 12); }
+        for (const x of [cx - 190, cx + 190]) { paintWord(g, ch.sideText[0], x, h * .21, 26); paintWord(g, ch.sideText[1], x, h * .21 + 20, 11); }
         g.fillStyle = hexs(ch.accent2); g.beginPath(); g.arc(cx - 100, h * .52, 15, Math.PI, 0); g.fill();
         break;
       }
@@ -86,14 +87,14 @@ function jerseyTex(ch) {
         g.fillStyle = grad; g.fillRect(0, 0, w, h);
         g.fillStyle = hexs(ch.a); g.fillRect(cx - 172, h * .1, 88, h); g.fillRect(cx + 84, h * .1, 88, h);
         g.fillStyle = 'rgba(255,255,255,.16)'; for (let y = 4; y < h; y += 8) for (let x = (y / 8 % 2) * 4; x < w; x += 8) g.fillRect(x, y, 3, 3);
-        g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .28, 30);
+        g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .24, 30);
         break;
       }
       case 'band': { // the first colour, its sides in the second from under the arms, and round it all a band of the
         // accent with the team's name: low across the chest, high across the back and rising to its right; a second
         // word down each side
         g.fillRect(cx - 188, h * .14, 120, h); g.fillRect(cx + 68, h * .14, 120, h);
-        const yc = x => { const th = 2 * Math.PI * (x - cx) / w; return h * .42 + 14 * Math.cos(th) + 16 * Math.sin(th); };
+        const yc = x => { const th = 2 * Math.PI * (x - cx) / w; return h * .36 + 34 * Math.cos(th) + 16 * Math.sin(th); };
         g.fillStyle = hexs(ch.accent); g.beginPath();
         for (let x = 0; x <= w; x += 8) g.lineTo(x, yc(x) - 17);
         for (let x = w; x >= 0; x -= 8) g.lineTo(x, yc(x) + 17);
@@ -107,7 +108,7 @@ function jerseyTex(ch) {
         // name high on the back
         g.fillRect(0, 0, w, h * .16);
         for (let y = h * .16; y < h * .62; y += 7) g.fillRect(0, y, w, 7 * (1 - (y - h * .16) / (h * .46)));
-        g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .36, 34);
+        g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .22, 34);
         break;
       case 'stripes': for (let i = 0; i < 4; i++) g.fillRect(0, 32 + i * 56, w, 18); break;
       case 'hoops': g.fillRect(0, h * .4, w, h * .22); break;

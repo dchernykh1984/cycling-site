@@ -199,16 +199,41 @@ def test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is(page: P
 
 @pytest.mark.django_db(transaction=True)
 def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(page: Page, live_server):
-    """(the maintainer, 2026-11-30) The name on the chest alone was never seen from the saddle's camera."""
+    """(the maintainer, 2026-11-30) The name on the chest alone was never seen from the saddle's camera; in the
+    middle of the back a race's number would hide it."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickKit('ubtwhite', 'male')")
     orange = page.evaluate(
         """() => { const jersey = prev.model.g.children.find(o => o.material && o.material.map
                 && o.material.map.image.width === 512).material.map.image, g = jersey.getContext('2d');
             const o = KITS.ubtwhite.over.b, near = (d, i) => Math.abs(d - (o >> (16 - 8 * i) & 255)) < 40;
-            // the back: a quarter of the way round either side of the spine, the canvas's edges
-            return [g.getImageData(0, 64, 64, 128).data, g.getImageData(448, 64, 64, 128).data].reduce((n, px) => {
+            // the back beside the spine, the canvas's edges, above where a race's number hangs (its middle third)
+            return [g.getImageData(0, 12, 64, 72).data, g.getImageData(448, 12, 64, 72).data].reduce((n, px) => {
                 for (let k = 0; k < px.length; k += 4) if ([0, 1, 2].every(i => near(px[k + i], i))) n++;
                 return n; }, 0); }"""
     )
     assert orange > 500, orange
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: Page, live_server):
+    """A race's number hangs on the middle third of the back, 0.24 m wide (setBib): the teams' names stay above it."""
+    _trainer_in_its_menu(page, live_server)
+    hidden = page.evaluate(
+        """() => { const hits = [], paint = paintWord;
+            // the number on the jersey's canvas: 60 px either side of the spine (its edges), 85 to 171 px down
+            paintWord = (g, word, x, y, px, turn = 0) => {
+                g.save(); g.font = '800 ' + px + 'px ' + KIT_FONT; const half = g.measureText(word || '').width / 2;
+                g.restore();
+                // the stretch of the word's line over the number's width, and how low and high its letters reach there
+                const spine = x < 256 ? 0 : 512, tall = px * .4;
+                const across = Math.abs(Math.cos(turn)) * half + Math.abs(Math.sin(turn)) * tall;
+                const from = Math.max(x - across, spine - 60), to = Math.min(x + across, spine + 60);
+                const dips = [from, to].map(at => Math.tan(turn) * (at - x));
+                if (from < to && y + Math.max(...dips) + tall > 85 && y + Math.min(...dips) - tall < 171)
+                    hits.push(word);
+                paint(g, word, x, y, px, turn); };
+            try { Object.keys(KITS).forEach(id => jerseyTex(kitted(PLAYER_CH, id))); } finally { paintWord = paint; }
+            return hits; }"""
+    )
+    assert hidden == [], hidden
