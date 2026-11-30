@@ -117,11 +117,16 @@ def _date_start(item: dict) -> str:
 def opening(guidance: str, taxonomy: Taxonomy) -> str:
     """How every agent's prompt starts: the maintainers' guidance and the ids to classify with."""
     event_types = ", ".join(f"{item['id']}={item['name']}" for item in taxonomy.event_types)
-    disciplines = ", ".join(f"{item['id']}={item['name']}" for item in taxonomy.disciplines)
+    # each discipline named with its direction: several directions have their "Relay", "Sprint" or "Other", and a
+    # bare name leaves the model to guess which sport's one it is
+    disciplines = ", ".join(
+        f"{item['id']}={item['category']}: {item['name']}" if item.get("category") else f"{item['id']}={item['name']}"
+        for item in taxonomy.disciplines
+    )
     return (
         f"Guidance from the maintainers:\n{guidance.strip() or '(none)'}\n\n"
         f"Event types (id=name): {event_types or '(none)'}\n"
-        f"Disciplines (id=name): {disciplines or '(none)'}\n\n"
+        f"Disciplines (id=direction: name): {disciplines or '(none)'}\n\n"
     )
 
 
