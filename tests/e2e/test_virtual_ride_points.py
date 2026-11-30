@@ -302,6 +302,27 @@ def test_a_ride_to_a_finish_of_its_own_sets_no_time_on_its_route(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_checkpoint_ticked_that_the_start_has_passed_is_kept_ticked_but_neither_drawn_nor_timed(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-11-30) The tick stays for the start moved back; the ride from past it has no arch there and
+    times nobody at it."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    hotel = _point(page, "medeu", "royal-tulip-hotel")
+    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    page.locator("#routeControlList input").first.check()
+    page.select_option("#startFrom", "km")
+    page.fill("#startKm", "5")
+    expect(page.locator("#routeControls")).to_be_hidden()
+    _ride(page, "race")
+    assert page.evaluate("[world.controls, world.arches.controls.length]") == [[], 0]
+    page.evaluate("startMenu()")
+    page.select_option("#startFrom", "begin")
+    expect(page.locator("#routeControlList input").first).to_be_checked()
+    assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == [hotel]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_checkpoint_off_the_stretch_ridden_from_one_place_to_another_is_left_out(page: Page, live_server):
     """Behind the start or past the finish, it would stand there never ridden through."""
     _trainer_in_its_menu(page, live_server)
