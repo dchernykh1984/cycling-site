@@ -178,9 +178,10 @@ function segRows(p) {
     add('maxGrade', m.seg.maximum_grade != null ? fmtPct(m.seg.maximum_grade) : null);
     add('category', SEG_CATEGORY[m.seg.climb_category] || null);
     add('best', best ? fmtTime(best) : efforts === null ? t('seg.noSub') : t('seg.noBest'));
-    // the best's day at noon, the reader's clock: a date alone read at midnight UTC is the day before west of it
+    // the best's day in figures, short enough for a phone's window; read at noon on the reader's clock, a date alone read
+    // at midnight UTC being the day before west of it
     const day = m.d.best ? m.d.best.date : m.seg.pr_date;
-    add('bestDate', best && day ? fmtDate(Date.parse(day + 'T12:00:00')) : null);
+    add('bestDate', best && day ? new Date(day + 'T12:00:00').toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit', year: '2-digit' }) : null);
     add('efforts', m.seg.effort_count || (efforts && efforts.length) || null);
     return rows;
   }
