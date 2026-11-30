@@ -136,10 +136,8 @@ def test_a_free_ride_rides_on_past_its_finish_s_arch(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_a_finish_not_past_the_start_from_one_place_to_another_is_the_route_s_end(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", start="km", start_km="4", at="point", point="royal-tulip-hotel")
-    expect(page.locator("#finishHint")).to_have_text(
-        page.evaluate("t('finish.early', { left: kmWords(FINISH_AFTER_M) })")
-    )
+    _choose(page, "medeu", start="km", start_km="4", at="km", km="3")
+    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
     where = _ride(page, "race")
     assert where["finishM"] is None and where["finishArch"] is None, where
     assert where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
@@ -335,9 +333,7 @@ def test_a_start_at_a_sight_with_a_finish_kilometre_before_it_from_one_place_to_
     """(the maintainer, 2026-11-30) However each is chosen, the start comes before the finish on such a route."""
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "medeu", start="point", start_point="medeu-shymbulak-cable-car", at="km", km="5")
-    expect(page.locator("#finishHint")).to_have_text(
-        page.evaluate("t('finish.early', { left: kmWords(FINISH_AFTER_M) })")
-    )
+    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
     where = _ride(page, "race")
     assert where["finishM"] is None and where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
 
@@ -377,3 +373,32 @@ def test_the_history_marks_a_ride_to_a_finish_of_its_own(page: Page, live_server
             renderRecords(); return document.querySelector('#recHist li').textContent; }"""
     )
     assert page.evaluate("t('sum.finishKm', { km: kmWords(2500) })") in line, line
+
+
+@pytest.mark.django_db(transaction=True)
+def test_from_one_place_to_another_a_finish_is_chosen_strictly_after_the_start_and_checkpoints_between(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-11-30) On the Medeu climb from the Royal Tulip, the Royal Tulip was offered as the finish
+    too, and the cable car as a checkpoint past the finish the ride did not have."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    tulip, lift = _point(page, "medeu", "royal-tulip-hotel"), _point(page, "medeu", "medeu-shymbulak-cable-car")
+    # the finish chosen at the hotel first, the start moved to it after
+    _choose(page, "medeu", at="point", point="royal-tulip-hotel")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "royal-tulip-hotel")
+    finishes = page.locator("#finishPoint option").evaluate_all("os => os.map(o => o.value)")
+    assert finishes == ["medeu-shymbulak-cable-car"], finishes  # the points after the start alone
+    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    expect(page.locator("#routeControls")).to_be_hidden()  # nothing between the hotel and the cable car
+    where = _ride(page, "race")
+    assert (where["start"], where["fin"]) == (pytest.approx(tulip, abs=0.5), pytest.approx(lift, abs=0.5)), where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_from_one_place_to_another_a_finish_kilometre_at_the_start_is_not_after_it(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", start="km", start_km="3.2", at="km", km="3.2")
+    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
+    _choose(page, "medeu", start="km", start_km="3.2", at="km", km="3.3")
+    expect(page.locator("#finishHint")).not_to_have_text(page.evaluate("t('finish.early')"))

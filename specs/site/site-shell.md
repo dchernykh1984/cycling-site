@@ -402,7 +402,9 @@ route has none of offers no point, and a select's line names the point in full. 
 its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
 both -- under the finish's arch moved there, the start keeping an arch of its own; a free ride
 rides on past its finish's arch, which only its rider sees; a workout has none. On a route from one place to another
-a finish not 500 m past the start, or past the route's end, is the route's end, and the line under it says so. Under the
+the finish is strictly after the start (the maintainer, 2026-11-30): its list offers the points more than 30 m past it
+alone, a point chosen that the start has since passed giving way to the first after it, and a kilometre not past the
+start, or past the route's end, is the route's end, the line under it saying so. Under the
 finish the route block ticks up to ten of the route's points as checkpoints, kept for each route: those the ride
 passes alone -- from one place to another between its start and its finish, on a loop all but at the start's and the
 finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
