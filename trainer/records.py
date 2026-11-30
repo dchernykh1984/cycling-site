@@ -190,6 +190,7 @@ def profile_context(user, recent: int = 5) -> dict:
     for ride in data["recent"]:
         ride.time_label = duration_label(ride.duration_s)  # type: ignore[attr-defined]
         ride.distance_km = round(ride.distance_m / 1000, 1)  # type: ignore[attr-defined]
+        ride.start_km = round(ride.start_m / 1000, 1)  # type: ignore[attr-defined]
     # Sending rides to Strava: offered when the site has a Strava application, on once the member allows it
     data["strava_available"] = strava.available()
     data["strava"] = StravaConnection.objects.filter(user=user).first()

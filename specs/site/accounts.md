@@ -155,8 +155,10 @@ once; confirming the address unlocks everything that writes.
 4. **Given** a member picks a skin, **Then** it is kept in their profile (see [skins](skins.md)).
 5. **Given** a member has finished rides on the virtual ride page, **Then** the profile shows their
    totals, best time per route with attempts, peak power over 5 s, 1, 5 and 20 min, top speed and the
-   latest rides; demo rides are listed but never count, and a ride with wind is marked "wind" and sets no
-   best time or top speed ([site shell](site-shell.md)).
+   latest rides, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
+   together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
+   but never count, a ride with wind is marked "wind" and sets no best time or top speed, and a ride from further
+   on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`).
 6. **Given** the "Virtual rides" card (issue #471), **Then** its "Where your rides go" block lists
    Strava and intervals.icu, each as the site offers it: connected or not.
    - A connected one carries the box "Send my rides to ..."; off keeps it connected and sends

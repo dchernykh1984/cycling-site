@@ -79,6 +79,12 @@ class RideKindNameTests(MemberClientMixin, TestCase):
             [(o["group_id"], o["group_kind"], o["group_mode"]) for o in online], [(group.pk, "race", "itt")]
         )
 
+    def test_a_ride_from_further_on_says_where_it_started(self):
+        self.post(self.anna, "/rides", _ride(start_m=1800))
+        with translation_override("ru"):
+            words = gettext("start at km %(km)s") % {"km": "1,8"}
+        self.assertIn(f", {words}</span>", self.recent())
+
 
 class RouteTimeTests(MemberClientMixin, TestCase):
     """A route's time is a race over the whole of it, once: a ride together on a loop is ended wherever its riders
