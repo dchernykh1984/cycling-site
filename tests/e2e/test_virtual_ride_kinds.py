@@ -104,3 +104,19 @@ def test_a_ride_together_ends_with_no_place_and_is_kept_as_one(page: Page, live_
     assert (shown["sub"], shown["title"]) == (shown["route"] + ".", shown["finish"]), shown
     assert shown["places"] == ["", ""], shown
     assert shown["kept"] == {"place": 1, "of": 1, "held": "ride", "whole": False}, shown
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_history_says_where_a_ride_from_further_on_started(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    shown = page.evaluate(
+        """ride => {
+            const SUMMARY = { rides: 1, distance_km: 8, elevation_m: 0, time_s: 900, routes: [], peaks: {} };
+            Records.data = Object.assign(recordsFromServer(SUMMARY, [ride], null), { owner: null });
+            renderRecords();
+            return [$('#recHist li > span:nth-child(2)').textContent,
+                    routeName('center') + ', ' + t('sum.startKm', { km: kmWords(2000) })];
+        }""",
+        {**_row(1), "start_m": 2000},
+    )
+    assert shown[0] == shown[1], shown

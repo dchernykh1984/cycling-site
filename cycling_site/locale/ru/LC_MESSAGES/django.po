@@ -6152,3 +6152,8 @@ msgstr "Виртуальный ветер: %(ms)s м/с (%(kmh)s км/ч), %(fro
 msgctxt "a virtual race's event, in quotes"
 msgid "\"%(title)s\""
 msgstr "«%(title)s»"
+
+#: accounts/templates/accounts/profile.html:302
+#, python-format
+msgid "start at km %(km)s"
+msgstr "старт на %(km)s км"
