@@ -36,10 +36,10 @@ async function mpCheckLink() {
   catch (e) { if (e.status === 404) mpNote(t('mp.linkMissing')); }
 }
 let groupRide = null;   // { gid, startAt, wind, race } во время групповой гонки; wind, { ms, from }, is its host's
-// A race with protocols (specs/495-virtual-race) or a time trial: its event, mode and drafting rule, and what the member
-// rides in it -- bib, group, laps and own start
 // a ride together names no winner: its riders finish, nobody is placed
 const rideTogether = () => !!groupRide && groupRide.kind === 'ride';
+// A race with protocols (specs/495-virtual-race) or a time trial: its event, mode and drafting rule, and what the member
+// rides in it -- bib, group, laps and own start
 const groupRules = g => g.event || g.mode === 'itt' ? { event: g.event || null, mode: g.mode, draftBetween: g.draft_between_groups !== false, me: g.me || null, ghosts: !!g.show_ghosts } : null;
 // whom a race's rules keep apart, as on a route of their own -- not drawn, not drafting: a time trial's others unless
 // shown as ghosts, another category riding apart
