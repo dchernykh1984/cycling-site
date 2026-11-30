@@ -96,6 +96,11 @@ const Records = {
   },
   reset() { this.data = this.empty(); ROUTES.forEach(r => store.set('pb:' + r.id, null)); return this.save(); }
 };
+// what a group ride was, as its card named it: a ride together, a time trial or a group race (a page saves each as a race)
+const heldOf = (kind, mode) => !kind ? undefined : kind === 'ride' ? 'ride' : mode === 'itt' ? 'itt' : 'group';
+// what a ride was, before its route in the history: a workout, a free ride, its group's kind; a race alone says nothing
+const histKind = h => h.kind === 'plan' ? t('hist.plan') : h.kind === 'free' ? t('hist.free') : h.held === 'ride' ? t('hist.ride')
+  : h.held === 'itt' ? t('hist.itt') : h.held === 'group' ? t('hist.group') : '';
 const routeName = id => (ROUTES.find(r => r.id === id) || { name: id }).name;
 // a group race in the language of the page when the page knows its route, else as its host named it
 const routeTitle = g => ROUTES.some(r => r.id === g.route) ? routeName(g.route) : (g.route_name || g.route);
@@ -111,6 +116,6 @@ function renderRecords() {
     const x = D.routes[r.id];
     return '<div class="rrow"><div><b>' + r.name + '</b><small>' + (x && x.time ? fmtDate(x.date) + (x.demo ? t('rec.demo') : '') + t('rec.attempts', { n: x.attempts }) : t('rec.notYet')) + '</small></div><div class="rv">' + (x && x.time ? fmtTime(x.time) : '—') + (x && x.avgPower ? '<small>' + t('rec.avgW', { w: x.avgPower }) + '</small>' : '') + '</div></div>';
   }).join('');
-  $('#recHist').innerHTML = D.history.length ? D.history.slice(0, 12).map(h => '<li><span>' + fmtDate(h.date) + '</span><span>' + (h.kind === 'plan' ? t('hist.plan') : h.kind === 'free' ? t('hist.free') : '') + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>').join('') : '<li class="empty">' + t('hist.empty') + '</li>';
+  $('#recHist').innerHTML = D.history.length ? D.history.slice(0, 12).map(h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>').join('') : '<li class="empty">' + t('hist.empty') + '</li>';
   const rb = $('#btnRecReset'); rb.textContent = t('records.reset'); rb.dataset.armed = ''; rb.classList.toggle('hidden', !!Records.synced);
 }
