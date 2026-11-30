@@ -66,7 +66,8 @@ function resolveFinish(r, startM = resolveStart(r).m) {
   const c = finishChoice(r), span = startSpan(r), point = c.at === FINISH_AT.POINT ? pointOf(r, c.point) : null;
   let m = c.at === FINISH_AT.KM && c.km > 0 ? c.km * 1000 : point ? point.m : null;
   if (m == null) return { m: null };
-  if (span.loop) { m = ((m % span.L) + span.L) % span.L; return m < 1 ? { m: null } : { m, point }; }
+  // a loop's kilometre past its lap is its line, as a start there would be
+  if (span.loop) return m >= span.L ? { m: null, beyond: true } : m < 1 ? { m: null } : { m, point };
   if (m >= span.max + START_LEFT_M) return { m: null, beyond: true };
   if (m < startM + FINISH_AFTER_M) return { m: null, early: true };
   return { m, point };
