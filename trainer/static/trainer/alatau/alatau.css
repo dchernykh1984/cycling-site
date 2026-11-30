@@ -119,6 +119,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* the rider's kit: a row of pictures, one a kit, the one worn framed as a chosen route is */
 .kitRow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:10px}
 .kitRow .hint{margin:0}
+/* the hint to fill in the team: a link standing alone, a finger's height (44 px) on a phone */
+#kitTeamLink{display:inline-flex;align-items:center;min-height:44px}
 .kitHead{font-size:14px;font-weight:600;margin:12px 0 6px;color:var(--muted)}
 .kitGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:8px}
 .kit{aspect-ratio:1;min-width:44px;min-height:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--soft);overflow:hidden}
