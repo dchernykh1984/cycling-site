@@ -15,6 +15,8 @@ const START_FROM = { BEGIN: 'begin', KM: 'km', LAST: 'last', POINT: 'point' };
 const FINISH_AT = { END: 'end', KM: 'km', POINT: 'point' };
 // a finish of its own on a route from one place to another: this far past the start at least
 const FINISH_AFTER_M = 500;
+// a loop's finish this near its start, either way, is the start's own line: a whole lap, under one arch for both
+const SAME_PLACE_M = 30;
 // the route's points (the maps' "points"): the sights it passes, where a ride may start, finish or be timed, each named
 // as its sight and, on a road ridden there and back, by the way it is passed
 function routePoints(r) {
@@ -72,10 +74,11 @@ function resolveFinish(r, startM = resolveStart(r).m) {
   if (m < startM + FINISH_AFTER_M) return { m: null, early: true };
   return { m, point };
 }
-// a ride's length from its start at startM to its finish at m on route r, one pass of it
+// a ride's length from its start at startM to its finish at m on route r, one pass of it: on a loop past its line
+// where the finish comes before the start, a whole lap where it is the start's own place
 function rideLength(r, startM, m) {
   const span = startSpan(r);
-  if (span.loop) return ((m - startM) % span.L + span.L) % span.L || span.L;
+  if (span.loop) { const d = ((m - startM) % span.L + span.L) % span.L; return d < SAME_PLACE_M ? d + span.L : d; }
   return (m == null ? span.max + START_LEFT_M : m) - startM;
 }
 // The ride over, on its way back to the menu: where it ended, for "where I finished last time" -- the beginning again

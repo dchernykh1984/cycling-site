@@ -66,7 +66,10 @@ function addArch(grp, T, s, text, W, size = ARCH) {
 // keeps its finish's; one out and back started further on gets an arch of its own for each, its finish where it ends.
 // A finish of the ride's own (the maintainer, 2026-11-30; w.finishM, start-at.js) has its arch there, the start its own.
 function placeArches(w) {
-  const a = w.arches, T = w.T, at = w.S0 + 8, fin = w.finishM == null ? null : w.S00 + w.finishM;
+  const a = w.arches, T = w.T, at = w.S0 + 8, own = w.finishM == null ? null : w.S00 + w.finishM;
+  // a loop's finish at its start's own place (SAME_PLACE_M, either way) shares its arch: two would stand in one another
+  const apart = s => Math.min(((s - w.S0) % T.L + T.L) % T.L, ((w.S0 - s) % T.L + T.L) % T.L);
+  const fin = own != null && T.loop && apart(own) < SAME_PLACE_M ? null : own;
   const put = (g, s) => { const o = sampleAt(T, s, {}); g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); g.visible = true; };
   placeControls(w);
   if (!T.loop && !w.back) { put(a.start, at); put(a.finish, fin ?? w.FIN1); return; }
