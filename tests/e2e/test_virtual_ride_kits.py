@@ -280,6 +280,8 @@ def test_a_profile_naming_no_team_is_told_to_fill_it_in_on_a_bot_s_kit_alone(pag
     expect(hint).to_have_text(page.evaluate("t('kit.teamHint')"))
     expect(hint).to_have_attribute("href", "/ru/accounts/profile/edit/")
     expect(hint).to_have_attribute("target", "_blank")  # the page and its trainer stay as they are
+    box = hint.bounding_box()
+    assert box and box["height"] >= 44, box  # a link standing alone takes a finger
     page.evaluate("pickKit('alatau', 'male')")
     expect(page.locator("#kitTeamHint")).to_be_hidden()
 
