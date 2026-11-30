@@ -255,3 +255,19 @@ def test_a_ride_to_a_finish_of_its_own_sets_no_time_on_its_route(page: Page, liv
             return [after, Records.best('center')]; }"""
     )
     assert timed == [None, 600], timed
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_checkpoint_off_the_stretch_ridden_from_one_place_to_another_is_left_out(page: Page, live_server):
+    """Behind the start or past the finish, it would stand there never ridden through."""
+    _trainer_in_its_menu(page, live_server)
+    tulip, lift = _point(page, "medeu", "royal-tulip-hotel"), _point(page, "medeu", "medeu-shymbulak-cable-car")
+    page.evaluate(
+        """([tulip, lift]) => { const at = Date.now() + 500;
+            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'race', race: { mode: 'group' },
+                startM: tulip + 600, finishM: null, controls: [tulip, lift] };
+            routeSel = 'medeu'; startRace(); }""",
+        [tulip, lift],
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("[world.controls, world.arches.controls.length]") == [[lift], 1]
