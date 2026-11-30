@@ -107,3 +107,12 @@ def test_a_source_drawn_in_the_browser_is_read_from_the_address_it_names():
     by_ref = {s.ref: s.fetch_url for s in result}
     assert by_ref["https://orient.example/"] == "https://orient.example/api/index.php?action=calendar"
     assert by_ref["https://club.example/"] == "https://club.example/"  # nothing to read there: the page
+
+
+def test_the_real_sources_file_reads_orient_almaty_from_its_api():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "events_sources.yaml").read_text(encoding="utf-8")
+    by_ref = {s.ref: s.fetch_url for s in parse_sources(text)}
+    assert by_ref["https://orient-almaty.kz/"] == "https://orient-almaty.kz/api/index.php?action=calendar"
+    assert by_ref["https://in-terra.kz/ru/#calendar"] == "https://in-terra.kz/ru/#calendar"
