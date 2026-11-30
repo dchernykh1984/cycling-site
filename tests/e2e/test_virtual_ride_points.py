@@ -191,11 +191,10 @@ def test_only_the_points_of_the_stretch_ridden_are_offered_as_checkpoints(page: 
     _trainer_in_its_menu(page, live_server)
     _choose(page, "medeu", start="point", start_point="medeu-shymbulak-cable-car")
     expect(page.locator("#routeControls")).to_be_hidden()
-    # from the beginning to the cable car: the hotel on the way, not the cable car, the finish
+    # from the beginning to the cable car: the points on the way, not the cable car, the finish
     _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
-    assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == [
-        _point(page, "medeu", "royal-tulip-hotel")
-    ]
+    on_the_way = [_point(page, "medeu", key) for key in ("royal-tulip-hotel", "turn-to-butakovka", "mosaic-art-panel")]
+    assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == on_the_way
 
 
 @pytest.mark.django_db(transaction=True)
@@ -313,13 +312,14 @@ def test_a_checkpoint_ticked_that_the_start_has_passed_is_kept_ticked_but_neithe
     page.locator("#routeControlList input").first.check()
     page.select_option("#startFrom", "km")
     page.fill("#startKm", "5")
-    expect(page.locator("#routeControls")).to_be_hidden()
+    offered = page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)")
+    assert hotel not in offered, offered
     _ride(page, "race")
     assert page.evaluate("[world.controls, world.arches.controls.length]") == [[], 0]
     page.evaluate("startMenu()")
     page.select_option("#startFrom", "begin")
     expect(page.locator("#routeControlList input").first).to_be_checked()
-    assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == [hotel]
+    assert page.locator("#routeControlList input").first.get_attribute("value") == str(hotel)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -427,33 +427,35 @@ def test_from_one_place_to_another_a_finish_is_chosen_strictly_after_the_start_a
     """(the maintainer, 2026-11-30) On the Medeu climb from the Royal Tulip, the Royal Tulip was offered as the finish
     too, and the cable car as a checkpoint past the finish the ride did not have."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    tulip, lift = _point(page, "medeu", "royal-tulip-hotel"), _point(page, "medeu", "medeu-shymbulak-cable-car")
+    tulip, turn = _point(page, "medeu", "royal-tulip-hotel"), _point(page, "medeu", "turn-to-butakovka")
     # the finish chosen at the hotel first, the start moved to it after
     _choose(page, "medeu", at="point", point="royal-tulip-hotel")
     page.select_option("#startFrom", "point")
     page.select_option("#startPoint", "royal-tulip-hotel")
     finishes = page.locator("#finishPoint option").evaluate_all("os => os.map(o => o.value)")
-    assert finishes == ["medeu-shymbulak-cable-car"], finishes  # the points after the start alone
-    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
-    expect(page.locator("#routeControls")).to_be_hidden()  # nothing between the hotel and the cable car
+    # the points after the start alone
+    assert finishes == ["turn-to-butakovka", "mosaic-art-panel", "medeu-shymbulak-cable-car"], finishes
+    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
+    expect(page.locator("#routeControls")).to_be_hidden()  # nothing between the hotel and the turn
     where = _ride(page, "race")
-    assert (where["start"], where["fin"]) == (pytest.approx(tulip, abs=0.5), pytest.approx(lift, abs=0.5)), where
+    assert (where["start"], where["fin"]) == (pytest.approx(tulip, abs=0.5), pytest.approx(turn, abs=0.5)), where
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_finish_given_way_to_the_next_point_stays_there_when_the_start_moves_back(page: Page, live_server):
-    """(the maintainer, 2026-11-30) The finish at the Royal Tulip gave way to the cable car once the start moved to the
-    hotel; the start moved back to the route's beginning brought the Royal Tulip back as the finish, unasked."""
+    """(the maintainer, 2026-11-30) The finish at the Royal Tulip gave way to the next point (the cable car then) once
+    the start moved to the hotel; the start moved back to the route's beginning brought the Royal Tulip back as the
+    finish, unasked."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    lift = _point(page, "medeu", "medeu-shymbulak-cable-car")
+    turn = _point(page, "medeu", "turn-to-butakovka")
     _choose(page, "medeu", at="point", point="royal-tulip-hotel")
     page.select_option("#startFrom", "point")
     page.select_option("#startPoint", "royal-tulip-hotel")
-    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
     page.select_option("#startFrom", "begin")
-    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
     where = _ride(page, "race")
-    assert (where["start"], where["fin"]) == (pytest.approx(0, abs=0.5), pytest.approx(lift, abs=0.5)), where
+    assert (where["start"], where["fin"]) == (pytest.approx(0, abs=0.5), pytest.approx(turn, abs=0.5)), where
 
 
 @pytest.mark.django_db(transaction=True)
@@ -481,9 +483,9 @@ def test_a_start_where_the_last_ride_ended_moves_a_finish_it_has_reached_as_a_st
     _choose(page, "medeu", start="last", at="point", point="royal-tulip-hotel")
     _ride(page, "race")
     page.evaluate("() => { me.s = world.S00 + 5000; me.stats.dist = 5000; startMenu(); }")  # past the hotel
-    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")  # the first point past 5 km
     page.select_option("#startFrom", "begin")
-    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")
+    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
 
 
 @pytest.mark.django_db(transaction=True)
