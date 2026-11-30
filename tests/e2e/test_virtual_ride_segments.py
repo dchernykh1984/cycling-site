@@ -292,7 +292,8 @@ def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subsc
     best, day = ("2:00", "2026-06-01") if subscriber else ("2:05", "2026-05-05")
     expected = page.evaluate(
         """([day]) => ({ [t('seg.f.maxGrade')]: fmtPct(8.5), [t('seg.f.category')]: 'HC',
-            [t('seg.f.bestDate')]: fmtDate(Date.parse(day + 'T12:00:00')), [t('seg.f.efforts')]: '7' })""",
+            [t('seg.f.bestDate')]: new Date(day + 'T12:00:00').toLocaleDateString(LOCALE,
+                { day: '2-digit', month: '2-digit', year: '2-digit' }), [t('seg.f.efforts')]: '7' })""",
         [day],
     )
     assert shown[page.evaluate("t('seg.f.best')")] == best, shown
