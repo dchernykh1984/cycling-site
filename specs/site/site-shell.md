@@ -376,7 +376,9 @@ is, and a route ridden to its finish last time starts from its beginning. The st
 one arch of both goes with it, a route from one place to another keeps its finish's, and one out and back started
 further on gets an arch of its own for its start and its finish. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
-sets no time on its route, as a ride with wind does.
+sets no time on its route, as a ride with wind does, nor do a ride together on a loop, ended wherever its riders
+like, and a race of an event's laps, more than one: a route's time is a race over the whole of it, once
+(`tests/test_virtual_ride_kinds.py`).
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
 road is drawn once, each way in its own lane, and a route that ends where it starts finishes on its start's line,
 under one arch for both (moved with the start, below); turned round on its road at its start as at its far end -- from edge to edge, its

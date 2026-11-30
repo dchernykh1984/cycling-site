@@ -7,6 +7,7 @@ from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
 from calendar_app.models import Competition
+from registrations.tests import make_category, make_open_competition, make_registration
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from trainer.models import GroupRide, GroupRideMember
 
@@ -77,3 +78,47 @@ class RideKindNameTests(MemberClientMixin, TestCase):
         self.assertEqual(
             [(o["group_id"], o["group_kind"], o["group_mode"]) for o in online], [(group.pk, "race", "itt")]
         )
+
+
+class RouteTimeTests(MemberClientMixin, TestCase):
+    """A route's time is a race over the whole of it, once: a ride together on a loop is ended wherever its riders
+    like, and an event's race of three laps is three times the route."""
+
+    def setUp(self):
+        self.user = _user("anna")
+        self.anna = self.member(self.user)
+
+    def saved(self, group=None, registration=None, **ride) -> list[str]:
+        """The records the ride sets."""
+        if group is not None:
+            GroupRideMember.objects.create(group=group, user=self.user, registration=registration)
+            ride["group_id"] = group.pk
+        response = self.post(self.anna, "/rides", _ride(**ride))
+        self.assertEqual(response.status_code, 201)
+        return response.json()["records"]
+
+    def group(self, **group) -> GroupRide:
+        return GroupRide.objects.create(route="center", host=self.user, start_at=timezone.now(), **group)
+
+    def bests(self) -> dict:
+        return {r["route"]: (r["duration_s"], r["attempts"]) for r in self.anna.get(f"{API}/records").json()["routes"]}
+
+    def test_a_ride_together_on_a_loop_sets_no_time_on_its_route(self):
+        self.assertNotIn("route_first", self.saved(self.group(kind=GroupRide.Kind.RIDE), duration_s=300))
+        self.assertEqual(self.bests(), {})
+        # a race alone after it is the route's first
+        self.assertIn("route_first", self.saved(duration_s=1500))
+        self.assertEqual(self.bests(), {"center": (1500, 1)})
+
+    def test_a_ride_together_from_one_place_to_another_rides_the_whole_route(self):
+        self.assertIn("route_first", self.saved(self.group(kind=GroupRide.Kind.RIDE, loop=False), duration_s=1400))
+        self.assertEqual(self.bests(), {"center": (1400, 1)})
+
+    def test_a_race_of_an_event_s_laps_sets_a_time_on_its_route_only_for_one_lap(self):
+        event = make_open_competition()
+        for laps, duration in ((3, 4500), (1, 1500)):
+            category = make_category(event, f"Laps {laps}", laps=laps)
+            entry = make_registration(event, category=category, user=self.user)
+            records = self.saved(self.group(competition=event), entry, duration_s=duration)
+            self.assertEqual("route_first" in records, laps == 1, laps)
+        self.assertEqual(self.bests(), {"center": (1500, 1)})
