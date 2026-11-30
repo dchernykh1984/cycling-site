@@ -29,7 +29,8 @@ const startLimitKm = r => Math.floor(startSpan(r).max / 100) / 10;
 // where a ride of the member's own on route r starts
 function resolveStart(r) {
   const c = startChoice(r);
-  if (c.from === START_FROM.KM) return startAt(r, c.km * 1000);
+  // held at the limit the field shows: a kilometre kept from before, or a route grown shorter, starts where it says
+  if (c.from === START_FROM.KM) return startAt(r, Math.min(c.km, startLimitKm(r)) * 1000);
   if (c.from === START_FROM.LAST) return Object.assign(startAt(r, (settings.resume || {})[r.id] || 0), { last: true });
   return startAt(r, 0);
 }
