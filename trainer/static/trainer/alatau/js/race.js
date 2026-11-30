@@ -113,7 +113,9 @@ function renderStartSum() {
   const sm = Sensors.mode(), dev = sm === 'demo' ? t('sum.demo') : sm === 'power' ? t('sum.power') : sm === 'speed' ? t('sum.speed') : t('sum.cadence');
   el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = r.name;
   const w = mine ? groupWind(mine) : ownWind(), from = mine ? mine.start_m || 0 : resolveStart(r).m; // and from its start
-  el.querySelector('span').textContent = mode[0].toUpperCase() + mode.slice(1) + ', ' + dev + (Sensors.live('hr').length ? ', ' + t('sum.hr') : '') + ', ' + lc(bikeType().name) + ' ' + fmt1(settings.bikeKg || bikeType().kg) + ' ' + t('u.kg') + (w ? ', ' + windWords(w) : '') + (from ? ', ' + t('sum.startKm', { km: kmWords(from) }) : '') + '.';
+  // to its finish: a linked ride's, else the member's own where a ride of theirs finishes (a workout has none)
+  const to = mine ? mine.finish_m ?? null : settings.mode === 'plan' ? null : resolveFinish(r, from).m;
+  el.querySelector('span').textContent = mode[0].toUpperCase() + mode.slice(1) + ', ' + dev + (Sensors.live('hr').length ? ', ' + t('sum.hr') : '') + ', ' + lc(bikeType().name) + ' ' + fmt1(settings.bikeKg || bikeType().kg) + ' ' + t('u.kg') + (w ? ', ' + windWords(w) : '') + (from ? ', ' + t('sum.startKm', { km: kmWords(from) }) : '') + (to != null ? ', ' + t('sum.finishKm', { km: kmWords(to) }) : '') + '.';
   if (heavyRoute(r) && matchMedia('(pointer: coarse)').matches) { const n = document.createElement('small'); n.className = 'heavy'; n.textContent = t('route.heavy'); el.appendChild(n); }
 }
 // A route this full of buildings and streets may draw slowly on a phone, which is told so (specs/495-virtual-race):
@@ -132,8 +134,13 @@ function startRace() {
     if (!world || world.route.id !== route.id) buildWorld(route);
     // where this ride starts: a ride or race together at its host's start, any other where the member chose; the
     // arches go there (start-at.js)
-    world.S0 = world.S00 + (groupRide ? groupRide.startM || 0 : resolveStart(route).m);
-    world.finBack = lineBack(world.T, world.S0); placeArches(world);
+    const startM = groupRide ? groupRide.startM || 0 : resolveStart(route).m;
+    world.S0 = world.S00 + startM;
+    // and where it finishes: a ride or race together at its host's finish, any other where the member chose -- a
+    // workout nowhere; null: the route's own, its end or a loop's line. Its checkpoints, a ride or race together's.
+    world.finishM = groupRide ? groupRide.finishM ?? null : rideMode === 'plan' ? null : resolveFinish(route, startM).m;
+    world.controls = groupRide ? groupRide.controls || [] : [];
+    world.finBack = world.finishM == null ? lineBack(world.T, world.S0) : 0; placeArches(world);
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     segSayMissing();
     world.lms.forEach(l => { l.done = false; });
@@ -150,7 +157,10 @@ function startRace() {
     // a ride together on a loop has no finish: its riders lap it as long as they like, as in a free ride, and end it
     // from the pause menu; a race on a loop is over at its laps, and its riders ride on, cooling down (me.cooling)
     world.endless = !!(groupRide && groupRide.kind === 'ride' && world.T.loop);
-    world.FIN = world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0) : world.FIN1;
+    // a finish of its own ends a race there -- a loop's at its laps' last pass of it; a free ride rides on past its arch
+    world.ownFinish = world.finishM != null && rideMode === 'race' && !world.endless;
+    world.FIN = world.ownFinish ? (world.T.loop ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L : world.S00 + world.finishM)
+      : world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0) : world.FIN1;
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     stravaShow(null, null); intervalsShow(null, null);
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
@@ -187,7 +197,7 @@ function finishRace() {
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
   const list = raceList(), place = list.findIndex(x => x.me) + 1, humans = list.filter(x => x.human).length;
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
-  const ride = { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(distKm * 100) / 100, avgSpeed: Math.round(distKm / (t / 3600) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: rideTogether() ? 1 : place, of: rideTogether() ? 1 : list.length, char: settings.char, whole: !world.endless && !(me.laps > 1), group: !!groupRide, held: groupRide ? heldOf(groupRide.kind, groupRide.race && groupRide.race.mode) : undefined, wind: rideWind, startM: world.S0 - world.S00 };
+  const ride = { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(distKm * 100) / 100, avgSpeed: Math.round(distKm / (t / 3600) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: rideTogether() ? 1 : place, of: rideTogether() ? 1 : list.length, char: settings.char, whole: !world.endless && !(me.laps > 1), group: !!groupRide, held: groupRide ? heldOf(groupRide.kind, groupRide.race && groupRide.race.mode) : undefined, wind: rideWind, startM: world.S0 - world.S00, finishM: world.ownFinish ? world.finishM : null };
   const rec = Records.add(ride, me.powerLog || []), pb = rec.prev && rec.prev.time;
   // a ride together has no winner: its riders finish, with no place
   $('#resTitle').textContent = place === 1 && bots.length && !rideTogether() ? (groupRide ? tr('res.winGroup') : tr('res.win')) : tr('res.finish');

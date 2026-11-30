@@ -33,6 +33,10 @@
 // A map without routes yet is shown as coming soon.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
+// A route's points ({ id, m, way }) are the sights it passes, where a ride may start, finish or be timed (the
+// maintainer, 2026-11-30): the sight's id, metres past the route's start line where the road comes closest to it, and
+// on a road ridden there and back "there" or "back". scripts/virtual_ride/route_points.py writes them, and an id onto
+// each sight they name.
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
@@ -41,6 +45,7 @@ function addMap(map) {
   CITIES.push({ id: map.id, name: L(map.name) + (routes.length ? '' : ', ' + t('city.soon')), ready: routes.length > 0, origin: map.origin, mountains: map.mountains || null, relief: map.relief || null });
   // its name in the page's language, and in every language for what is written for all of them (an event)
   routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
-  (map.landmarks || []).forEach(l => LANDMARKS.push(Object.assign({}, l, { city: map.id, name: L(l.name) })));
+  // a sight's name in the page's language, and in every language for an event's words (a ride's finish at it)
+  (map.landmarks || []).forEach(l => LANDMARKS.push(Object.assign({}, l, { city: map.id, name: L(l.name), names: l.name })));
 }
 const mapOf = route => CITIES.find(c => c.id === route.city);

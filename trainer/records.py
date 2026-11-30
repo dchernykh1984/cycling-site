@@ -26,16 +26,16 @@ def still_air(user):
 
 
 def whole_route(user):
-    """The rides in still air that may set a time on their route: those from its start, the whole of it ridden once --
-    not a ride together on a loop, which its riders end wherever they like, nor a race of an event's laps, more than
-    one.
+    """The rides in still air that may set a time on their route: those from its start to its own finish, the whole of
+    it ridden once -- not a ride together on a loop, which its riders end wherever they like, nor a race of an event's
+    laps, more than one.
     """
     laps = GroupRideMember.objects.filter(
         group=OuterRef("group"), user=OuterRef("user"), group__loop=True, registration__category__laps__gt=1
     )
     return (
         still_air(user)
-        .filter(start_m=0)
+        .filter(start_m=0, finish_m__isnull=True)
         .exclude(group__kind=GroupRide.Kind.RIDE, group__loop=True)
         .exclude(Exists(laps))
     )

@@ -1,0 +1,257 @@
+"""Starting, finishing and being timed at a route's points, the sights it passes (the maintainer, 2026-11-30): a start
+at a sight, a finish at the route's end, a kilometre or a sight -- a race there, a free ride under its arch alone -- and
+a ride or race together's checkpoints, a small arch over each, telling the rider their time and place there."""
+
+import importlib.util
+from pathlib import Path
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+
+_SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "virtual_ride" / "route_points.py"
+
+
+def _points_script():
+    spec = importlib.util.spec_from_file_location("route_points", _SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# the ride's start and finish past the route's start line, and its arches: the one of both, the start's at the start,
+# the finish's at the ride's own finish, the checkpoints' shown
+_WHERE = """() => { const a = world.arches, at = s => sampleAt(world.T, s, {});
+    const near = (g, s) => !!g && g.visible && Math.hypot(g.position.x - at(s).x, g.position.z - at(s).z) < 1;
+    return { start: world.S0 - world.S00, fin: world.FIN - world.S00, finishM: world.finishM, L: world.T.L,
+             both: !!(a.both && a.both.visible), startArch: near(a.start, world.S0 + 8),
+             finishArch: world.finishM == null ? null : near(a.finish, world.S00 + world.finishM),
+             controls: (a.controls || []).map(g => g.visible) }; }"""
+
+
+def _choose(page: Page, route: str, *, start: str = "begin", start_point: str = "", start_km: str = "", **finish):
+    page.evaluate(f"pickRoute('{route}')")
+    page.select_option("#startFrom", start)
+    if start_point:
+        page.select_option("#startPoint", start_point)
+    if start_km:
+        page.fill("#startKm", start_km)
+    page.select_option("#finishAt", finish.get("at", "end"))
+    if "point" in finish:
+        page.select_option("#finishPoint", finish["point"])
+    if "km" in finish:
+        page.fill("#finishKm", finish["km"])
+
+
+def _ride(page: Page, mode: str) -> dict:
+    page.evaluate(f"() => {{ settings.mode = '{mode}'; settings.bots = 0; startRace(); }}")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    return page.evaluate(_WHERE)
+
+
+def _point(page: Page, route: str, key: str) -> int:
+    return page.evaluate(f"routePoints(ROUTES.find(r => r.id === '{route}')).find(p => p.key === '{key}').m")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_points_kept_are_where_the_page_finds_its_sights_on_today_s_routes(page: Page, live_server):
+    """The maps carry the points the script found: a route or a sight moved since, and it is to be run again."""
+    script = _points_script()
+    _trainer_in_its_menu(page, live_server, lang="en")  # the script names each sight in English, its id made of that
+    found = {
+        r["id"]: [(script.slug(p["name"]), p["m"], p["way"]) for p in r["points"]] for r in page.evaluate(script.FIND)
+    }
+    kept = page.evaluate(
+        "() => Object.fromEntries(ROUTES.map(r => [r.id, (r.points || []).map(p => [p.id, p.m, p.way || ''])]))"
+    )
+    assert {k: [tuple(p) for p in v] for k, v in kept.items()} == found
+    # the Cosmostation's top by its sign; a road ridden there and back passes the others both ways
+    kosmos = dict(((p[0], p[2]), p[1]) for p in kept["kosmostantsiya"])
+    assert ("cosmostation-sign", "") in kosmos and ("alma-arasan-eco-post", "there") in kosmos, kosmos
+    assert kosmos[("alma-arasan-eco-post", "there")] < kosmos[("cosmostation-sign", "")]
+    assert kosmos[("cosmostation-sign", "")] < kosmos[("alma-arasan-eco-post", "back")]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    museum = _point(page, "center", "almaty-museum-of-arts")
+    _choose(page, "center", start="point", start_point="almaty-museum-of-arts")
+    expect(page.locator("#startPointField")).to_be_visible()
+    expect(page.locator("#startHint")).to_contain_text(page.evaluate(f"kmWords({museum})"))
+    assert _ride(page, "free")["start"] == pytest.approx(museum, abs=0.5)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_without_points_offers_no_sight_to_start_or_finish_at(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('farabi')")
+    assert page.evaluate(
+        "['#startFrom', '#finishAt'].map(s => document.querySelector(s + ' option[value=\"point\"]').hidden)"
+    ) == [True, True]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_from_one_place_to_another_finishes_at_the_sight_chosen_under_its_own_arch(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    lift = _point(page, "medeu", "medeu-shymbulak-cable-car")
+    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    expect(page.locator("#finishHint")).to_have_text(
+        page.evaluate(
+            "t('finish.atPoint', { place: pointWords(routePoints(ROUTES.find(r => r.id === 'medeu'))"
+            f".find(p => p.key === 'medeu-shymbulak-cable-car')), ride: kmWords({lift}) }})"
+        )
+    )
+
+    expect(page.locator("#startSum")).to_contain_text(page.evaluate(f"t('sum.finishKm', {{ km: kmWords({lift}) }})"))
+    where = _ride(page, "race")
+    assert where["fin"] == pytest.approx(lift, abs=0.5), where
+    assert where["startArch"] and where["finishArch"], where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_on_a_loop_finishes_at_the_point_past_its_line_where_it_starts_after_it(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    _choose(page, "center", start="km", start_km="3", at="point", point="hotel-kazakhstan")
+    where = _ride(page, "race")
+    # from km 3 round past the line to the hotel: one pass of it, the line crossed on the way
+    assert where["fin"] == pytest.approx(3000 + where["L"] - (3000 - hotel), abs=0.5), where
+    assert not where["both"] and where["startArch"] and where["finishArch"], where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_free_ride_rides_on_past_its_finish_s_arch(page: Page, live_server):
+    """(the maintainer, 2026-11-30) Riding for its own sake, the finish is an arch the rider alone sees."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.evaluate("() => { settings.mode = 'free'; }")
+    _choose(page, "center", at="km", km="2.5")
+    expect(page.locator("#finishHint")).to_contain_text(page.evaluate("t('finish.free')"))
+    where = _ride(page, "free")
+    assert where["finishM"] == pytest.approx(2500) and where["finishArch"], where
+    assert where["fin"] == pytest.approx(where["L"], abs=0.5), where  # the lap goes on as before
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finish_not_past_the_start_from_one_place_to_another_is_the_route_s_end(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", start="km", start_km="4", at="point", point="royal-tulip-hotel")
+    expect(page.locator("#finishHint")).to_have_text(
+        page.evaluate("t('finish.early', { left: kmWords(FINISH_AFTER_M) })")
+    )
+    where = _ride(page, "race")
+    assert where["finishM"] is None and where["finishArch"] is None, where
+    assert where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_has_no_finish(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "center", at="km", km="2.5")
+    page.evaluate("() => { settings.mode = 'plan'; renderStartSum(); }")
+    expect(page.locator("#finishAtField")).to_be_hidden()
+    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.plan')"))
+
+
+# a ride or race together gathered on the page, its start a moment away, its host's finish and checkpoints
+_GATHERED = """([kind, route, finishM, controls]) => {
+    const at = Date.now() + 500;
+    groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind, race: kind === 'race' ? { mode: 'group' } : null,
+        startM: 0, finishM, controls };
+    routeSel = route; startRace();
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_host_s_finish_and_checkpoints_go_with_the_ride_they_gather(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "center", at="point", point="almaty-museum-of-arts")
+    page.evaluate("() => { settings.mode = 'race'; renderRaceOpts(); renderStartSum(); }")
+    expect(page.locator("#mpControls")).to_be_visible()
+    boxes = page.locator("#mpControlList input")
+    assert boxes.count() == 4
+    boxes.nth(2).check()
+    boxes.nth(0).check()
+    sent = page.evaluate("mpRace({ start_in_s: 60 })")
+    museum, hotel, lift = (
+        _point(page, "center", k) for k in ("almaty-museum-of-arts", "hotel-kazakhstan", "kok-tobe-cable-car")
+    )
+    assert (sent["finish_m"], sent["controls"]) == (museum, sorted([hotel, lift])), sent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_checkpoint_has_a_small_arch_and_tells_the_rider_their_time_and_place_there(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    hotel, museum = _point(page, "center", "hotel-kazakhstan"), _point(page, "center", "almaty-museum-of-arts")
+    page.evaluate(_GATHERED, ["race", "center", None, [hotel, museum]])
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate(_WHERE)["controls"] == [True, True]
+    told = page.evaluate(
+        """(hotel) => { phase = 'race'; cdT = -1; raceT = 125; const said = [], toastWas = toast;
+            toast = (text) => said.push(text);
+            // one rider beside already past the hotel, one not yet there
+            bots.push({ remote: true, s: world.S00 + hotel + 40 }, { remote: true, s: world.S00 + hotel - 300 });
+            try { controlPasses(world.S00 + hotel - 5, world.S00 + hotel + 5, 1); }
+            finally { toast = toastWas; bots.length = 0; }
+            return said; }""",
+        hotel,
+    )
+    name = page.evaluate(
+        f"(p => p.name.charAt(0).toUpperCase() + p.name.slice(1))(routePoints(world.route).find(p => p.m === {hotel}))"
+    )
+    assert told == [page.evaluate(f"t('toast.controlPlace', {{ name: '{name}', time: fmtTime(124.5), place: 2 }})")], (
+        told
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_times_its_riders_at_a_checkpoint_without_a_place(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    page.evaluate(_GATHERED, ["ride", "center", None, [hotel]])
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    told = page.evaluate(
+        """(hotel) => { phase = 'race'; cdT = -1; raceT = 60; const said = [], toastWas = toast;
+            toast = (text) => said.push(text);
+            // a ride together goes round as long as its riders like: the checkpoint times each lap
+            try { const L = world.T.L; controlPasses(world.S00 + hotel - 5, world.S00 + hotel + 5, 1);
+                  controlPasses(world.S00 + hotel + L - 5, world.S00 + hotel + L + 5, 1); }
+            finally { toast = toastWas; }
+            return said.length; }""",
+        hotel,
+    )
+    assert told == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_event_s_words_name_the_host_s_finish_and_checkpoints_in_each_language(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    hotel, museum = _point(page, "center", "hotel-kazakhstan"), _point(page, "center", "almaty-museum-of-arts")
+    finish = page.evaluate(
+        """([hotel, museum]) => { Records.me = { page_url: '/ru/virtual-ride/' };
+            const r = ROUTES.find(x => x.id === 'center');
+            const g = { id: 4, kind: 'race', finish_m: museum, controls: [hotel] };
+            return ['ru', 'en'].map(lang => eventWords(lang, r, g, new Date()).finish); }""",
+        [hotel, museum],
+    )
+    names = page.evaluate(
+        """(ids) => ids.map(id => LANDMARKS.find(l => l.id === id).names)""",
+        ["almaty-museum-of-arts", "hotel-kazakhstan"],
+    )
+    for lang, text in zip(("ru", "en"), finish, strict=True):
+        assert names[0][lang] in text and names[1][lang] in text, (lang, text)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_to_a_finish_of_its_own_sets_no_time_on_its_route(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    timed = page.evaluate(
+        """() => { delete Records.data.routes.center;
+            const ride = { route: 'center', time: 600, dist: 4, avgSpeed: 24, date: Date.now(), whole: true };
+            Records.add(Object.assign({}, ride, { finishM: 2500 }), []);
+            const after = Records.best('center');
+            Records.add(ride, []);
+            return [after, Records.best('center')]; }"""
+    )
+    assert timed == [None, 600], timed

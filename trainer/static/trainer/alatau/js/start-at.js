@@ -1,14 +1,35 @@
 'use strict';
-/* ---------------- Where a ride starts along its route ----------------
+/* ---------------- Where a ride starts and finishes along its route ----------------
    (the maintainer, 2026-11-29) From the route's own start, from a kilometre the member names, or where they finished
    last time on that route -- metres past the route's own start line (S00, track.js). Each route keeps its own kilometre
    (the maintainer, 2026-11-29), and the field takes none past the route's limit: a loop's start short of its line again,
    one from one place to another keeping START_LEFT_M to ride; one ridden to its finish last time starts from the
-   beginning again. A ride or race together starts everyone at its host's start (group-ride.js). */
+   beginning again. A ride or race together starts everyone at its host's start (group-ride.js).
+   (the maintainer, 2026-11-30) A ride starts, too, at one of the route's points -- the sights it passes, the maps'
+   "points" -- and finishes at the route's end, at a kilometre or at a point: a race there, a free ride under its arch
+   alone, riding on; a loop's at its laps' last pass of it. A ride or race together finishes at its host's finish. */
 const START_LEFT_M = 500;
 // a loop's furthest start: this short of its own line, which would be its start again
 const START_LOOP_SHORT_M = 100;
-const START_FROM = { BEGIN: 'begin', KM: 'km', LAST: 'last' };
+const START_FROM = { BEGIN: 'begin', KM: 'km', LAST: 'last', POINT: 'point' };
+const FINISH_AT = { END: 'end', KM: 'km', POINT: 'point' };
+// a finish of its own on a route from one place to another: this far past the start at least
+const FINISH_AFTER_M = 500;
+// the route's points (the maps' "points"): the sights it passes, where a ride may start, finish or be timed, each named
+// as its sight and, on a road ridden there and back, by the way it is passed
+function routePoints(r) {
+  return (r.points || []).map(p => {
+    const lm = LANDMARKS.find(l => l.city === r.city && l.id === p.id);
+    return lm && { key: p.id + (p.way ? '@' + p.way : ''), m: p.m, way: p.way || '', name: lm.name, names: lm.names };
+  }).filter(Boolean);
+}
+const pointOf = (r, key) => routePoints(r).find(p => p.key === key) || routePoints(r)[0] || null;
+// a point in a list or a line: its sight, the way it is passed, its kilometre -- never inside a sentence, where a
+// sight's name would want another case
+function pointWords(p) {
+  const name = p.name.charAt(0).toUpperCase() + p.name.slice(1), km = kmWords(p.m);
+  return p.way === 'there' ? t('point.there', { name, km }) : p.way === 'back' ? t('point.back', { name, km }) : t('point.at', { name, km });
+}
 const startTracks = new Map();
 // what a start may be on route r: its length, whether it loops, and the furthest one
 function startSpan(r) {
@@ -23,7 +44,7 @@ function startAt(r, m) {
   return { m: Math.min(asked, span.max), clamped: asked > span.max, span };
 }
 // how a ride on route r starts: from where, and the route's own kilometre
-function startChoice(r) { return { from: (settings.start && settings.start.from) || START_FROM.BEGIN, km: (settings.startKm || {})[r.id] || 0 }; }
+function startChoice(r) { return { from: (settings.start && settings.start.from) || START_FROM.BEGIN, km: (settings.startKm || {})[r.id] || 0, point: (settings.startPoint || {})[r.id] || '' }; }
 // the furthest kilometre the field takes on route r, a tenth down
 const startLimitKm = r => Math.floor(startSpan(r).max / 100) / 10;
 // where a ride of the member's own on route r starts
@@ -32,7 +53,29 @@ function resolveStart(r) {
   // held at the limit the field shows: a kilometre kept from before, or a route grown shorter, starts where it says
   if (c.from === START_FROM.KM) return startAt(r, Math.min(c.km, startLimitKm(r)) * 1000);
   if (c.from === START_FROM.LAST) return Object.assign(startAt(r, (settings.resume || {})[r.id] || 0), { last: true });
+  // at a point: the route's first where the one chosen is gone, its beginning where it has none
+  const p = c.from === START_FROM.POINT && pointOf(r, c.point);
+  if (p) return Object.assign(startAt(r, p.m), { point: p });
   return startAt(r, 0);
+}
+function finishChoice(r) { return { at: (settings.finish && settings.finish.at) || FINISH_AT.END, km: (settings.finishKm || {})[r.id] || 0, point: (settings.finishPoint || {})[r.id] || '' }; }
+// Where a ride on route r started at startM finishes, metres past the route's start line: null for the route's own
+// finish -- its end, a loop's line -- also where the finish asked is past the end (beyond) or, on a route from one
+// place to another, not FINISH_AFTER_M past the start (early)
+function resolveFinish(r, startM = resolveStart(r).m) {
+  const c = finishChoice(r), span = startSpan(r), point = c.at === FINISH_AT.POINT ? pointOf(r, c.point) : null;
+  let m = c.at === FINISH_AT.KM && c.km > 0 ? c.km * 1000 : point ? point.m : null;
+  if (m == null) return { m: null };
+  if (span.loop) { m = ((m % span.L) + span.L) % span.L; return m < 1 ? { m: null } : { m, point }; }
+  if (m >= span.max + START_LEFT_M) return { m: null, beyond: true };
+  if (m < startM + FINISH_AFTER_M) return { m: null, early: true };
+  return { m, point };
+}
+// a ride's length from its start at startM to its finish at m on route r, one pass of it
+function rideLength(r, startM, m) {
+  const span = startSpan(r);
+  if (span.loop) return ((m - startM) % span.L + span.L) % span.L || span.L;
+  return (m == null ? span.max + START_LEFT_M : m) - startM;
 }
 // The ride over, on its way back to the menu: where it ended, for "where I finished last time" -- the beginning again
 // for a route from one place to another ridden to its finish. A ride left on its start line rode nothing: the last
@@ -46,13 +89,29 @@ function rememberEnd() {
 }
 const kmWords = m => fmt1(m / 1000);
 /* ---- the route block's start: a choice, a kilometre, and a line saying where that is on the chosen route ---- */
+// a list of the route's points to choose from, the one chosen selected
+function fillPoints(sel, r, key) {
+  const pts = routePoints(r), chosen = pointOf(r, key);
+  if (sel.dataset.route !== r.id || sel.options.length !== pts.length) {
+    sel.innerHTML = ''; sel.dataset.route = r.id;
+    pts.forEach(p => { const o = document.createElement('option'); o.value = p.key; o.textContent = pointWords(p); sel.appendChild(o); });
+  }
+  if (chosen) sel.value = chosen.key;
+}
 function renderStartAt() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], c = startChoice(r), room = typeof MP !== 'undefined' && mpStartTarget();
+  const points = routePoints(r).length > 0;
+  // a route with no points yet offers no start at one: where one was chosen, it starts at its beginning
+  $('#startFrom').querySelector('option[value="point"]').hidden = !points;
   // the kilometre the member is typing is theirs: "2." stays as typed until it is a number
-  $('#startFrom').value = c.from; $('#startKm').max = startLimitKm(r);
+  $('#startFrom').value = c.from === START_FROM.POINT && !points ? START_FROM.BEGIN : c.from; $('#startKm').max = startLimitKm(r);
   if (document.activeElement !== $('#startKm')) $('#startKm').value = Math.min(c.km, startLimitKm(r)) || '';
   $('#startKmField').classList.toggle('hidden', c.from !== START_FROM.KM);
-  $('#startFrom').disabled = $('#startKm').disabled = !!room;
+  $('#startPointField').classList.toggle('hidden', c.from !== START_FROM.POINT || !points);
+  fillPoints($('#startPoint'), r, c.point);
+  $('#startFrom').disabled = $('#startKm').disabled = $('#startPoint').disabled = !!room;
+  renderFinishAt(r, room);
+  if (typeof renderControlPick === 'function') renderControlPick(r);
   const hint = $('#startHint');
   // a linked ride or race starts everyone at its host's start
   if (room) { hint.textContent = room.start_m ? t('start.room', { km: kmWords(room.start_m) }) : t('start.roomBegin'); return; }
@@ -60,7 +119,34 @@ function renderStartAt() {
   // at the route's limit, the reason there is no further
   if (c.from === START_FROM.KM && c.km > 0 && c.km >= startLimitKm(r)) hint.textContent = s.span.loop ? t('start.loopMax', { len, km: kmWords(s.m) }) : t('start.clamped', { len, km: kmWords(s.m), left: kmWords(START_LEFT_M) });
   else if (s.last) hint.textContent = s.m ? t('start.lastAt', { km: kmWords(s.m) }) : t('start.lastNone');
+  else if (s.point && s.clamped) hint.textContent = t('start.clamped', { len, km: kmWords(s.m), left: kmWords(START_LEFT_M) });
+  // a point named in full: a phone's select cuts a long one
+  else if (s.point) hint.textContent = t('start.atPoint', { place: pointWords(s.point), len });
   else hint.textContent = t('start.at', { km: kmWords(s.m), len });
+}
+// the route block's finish: a choice, a kilometre or a point, and a line saying what it makes of the ride; a linked
+// ride's is its host's, a workout has none
+function renderFinishAt(r, room) {
+  const c = finishChoice(r), points = routePoints(r).length > 0, plan = !room && settings.mode === 'plan';
+  $('#finishAt').querySelector('option[value="point"]').hidden = !points;
+  $('#finishAt').value = c.at === FINISH_AT.POINT && !points ? FINISH_AT.END : c.at;
+  if (document.activeElement !== $('#finishKm')) $('#finishKm').value = c.km || '';
+  $('#finishKm').max = kmWords(startSpan(r).loop ? startSpan(r).L : startSpan(r).max + START_LEFT_M).replace(',', '.');
+  $('#finishKmField').classList.toggle('hidden', c.at !== FINISH_AT.KM || plan);
+  $('#finishPointField').classList.toggle('hidden', c.at !== FINISH_AT.POINT || !points || plan);
+  $('#finishAtField').classList.toggle('hidden', plan);
+  fillPoints($('#finishPoint'), r, c.point);
+  $('#finishAt').disabled = $('#finishKm').disabled = $('#finishPoint').disabled = !!room;
+  const hint = $('#finishHint'), span = startSpan(r);
+  if (room) { hint.textContent = room.finish_m == null ? t('finish.roomEnd') : t('finish.room', { km: kmWords(room.finish_m) }); return; }
+  if (plan) { hint.textContent = t('finish.plan'); return; }
+  const start = resolveStart(r).m, f = resolveFinish(r, start), len = kmWords(span.loop ? span.L : span.max + START_LEFT_M);
+  const free = settings.mode === 'free' ? ' ' + t('finish.free') : '';
+  if (f.early) hint.textContent = t('finish.early', { left: kmWords(FINISH_AFTER_M) });
+  else if (f.beyond) hint.textContent = t('finish.beyond', { len });
+  else if (f.m == null) hint.textContent = (span.loop ? t('finish.line') : t('finish.endAt', { len })) + free;
+  else if (f.point) hint.textContent = t('finish.atPoint', { place: pointWords(f.point), ride: kmWords(rideLength(r, start, f.m)) }) + free;
+  else hint.textContent = t('finish.at', { km: kmWords(f.m), ride: kmWords(rideLength(r, start, f.m)) }) + free;
 }
 // the choice and the chosen route's kilometre; one past the route's limit becomes the limit, in the field too
 function readStartAt() {
@@ -69,5 +155,14 @@ function readStartAt() {
   if (km > startLimitKm(r)) { km = startLimitKm(r); $('#startKm').value = km; }
   settings.start = { from: $('#startFrom').value };
   settings.startKm = Object.assign({}, settings.startKm, { [r.id]: km });
+  if ($('#startPoint').value) settings.startPoint = Object.assign({}, settings.startPoint, { [r.id]: $('#startPoint').value });
+  saveSettings(); renderStartSum();
+}
+// the finish chosen on the chosen route: its kilometre kept as typed, a tenth down
+function readFinishAt() {
+  const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0], typed = parseFloat(String($('#finishKm').value).replace(',', '.'));
+  settings.finish = { at: $('#finishAt').value };
+  settings.finishKm = Object.assign({}, settings.finishKm, { [r.id]: isFinite(typed) && typed > 0 ? Math.round(typed * 10) / 10 : 0 });
+  if ($('#finishPoint').value) settings.finishPoint = Object.assign({}, settings.finishPoint, { [r.id]: $('#finishPoint').value });
   saveSettings(); renderStartSum();
 }

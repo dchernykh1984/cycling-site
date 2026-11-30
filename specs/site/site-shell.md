@@ -393,6 +393,19 @@ host's start, the route block saying so while it is linked, its card naming the 
 sets no time on its route, as a ride with wind does, nor do a ride together on a loop, ended wherever its riders
 like, and a race of an event's laps, more than one: a route's time is a race over the whole of it, once
 (`tests/test_virtual_ride_kinds.py`).
+A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
+`scripts/virtual_ride/route_points.py` where the road comes closest to each sight within 250 m, on a road ridden there
+and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep
+them). A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
+route has none of offers no point, and a select's line names the point in full. A race finishes there, a loop's at
+its laps' last pass of it, under the finish's arch moved there, the start keeping an arch of its own; a free ride
+rides on past its finish's arch, which only its rider sees; a workout has none. On a route from one place to another
+a finish not 500 m past the start, or past the route's end, is the route's end, and the line under it says so. A ride
+or race together finishes every rider at its host's finish, and its host may tick up to ten of the route's points as
+checkpoints: a small arch over each, "CHECKPOINT", where the rider is told their time from their start -- in a race
+started together their place there too, one more than the riders beside already past it -- and in an event's race the
+crossing goes to its timing as a point after the route's turns. A ride to a finish of its own sets no time on its
+route, and an event's words name the host's finish and checkpoints in each language.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
 road is drawn once, each way in its own lane, and a route that ends where it starts finishes on its start's line,
 under one arch for both (moved with the start, below); turned round on its road at its start as at its far end -- from edge to edge, its

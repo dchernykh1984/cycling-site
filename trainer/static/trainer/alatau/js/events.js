@@ -9,6 +9,10 @@ $('#startFrom').addEventListener('change', readStartAt);
 // goes to the account as the page closes
 addEventListener('pagehide', () => { if (phase === 'race' || phase === 'done') rememberEnd(); SettingsSync.flush(); });
 $('#startKm').addEventListener('input', readStartAt);
+$('#startPoint').addEventListener('change', readStartAt);
+$('#finishAt').addEventListener('change', readFinishAt);
+$('#finishKm').addEventListener('input', readFinishAt);
+$('#finishPoint').addEventListener('change', readFinishAt);
 $('#btnStart').onclick = async () => {
   // a workout picked from intervals.icu that has not loaded: the line under the list says why, and nothing starts
   if (settings.mode === 'plan' && planWaits()) { $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
