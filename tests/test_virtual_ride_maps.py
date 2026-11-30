@@ -379,8 +379,8 @@ class ObjectsTests(SimpleTestCase):
         self.assertTrue(marked)
 
     def test_a_sight_of_some_routes_alone_names_routes_of_its_map(self):
-        """A U-turn's sign stood on the Central loop's lists too, where Al-Farabi has none (2026-11-30): it is the
-        Granfondo's, "routes": ["granfondo"]."""
+        """Granfondo's U-turn sign on Al-Farabi Avenue would be a point of the Central loop as well, which passes it and
+        turns nowhere there: it is the Granfondo's alone, "routes": ["granfondo"]."""
         own = 0
         for folder, data in trainer_page.maps().items():
             routes = {route["id"] for route in data.get("routes", [])}
