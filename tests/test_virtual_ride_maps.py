@@ -364,6 +364,20 @@ class ObjectsTests(SimpleTestCase):
             added = re.findall(r"^addObject\('([\w-]+)', ", path.read_text(encoding="utf-8"), re.MULTILINE)
             self.assertEqual(added, [path.stem])
 
+    def test_a_route_s_points_name_its_map_s_sights_and_never_one_marked_no_point(self):
+        """The mobile phone mast by Kyrbaltabay's line stood among its starts, finishes and checkpoints (the maintainer,
+        2026-11-30): drawn still, a sight marked "point": false carries no id for a point to name."""
+        marked = 0
+        for folder, data in trainer_page.maps().items():
+            sights = data.get("landmarks", [])
+            named = {point["id"] for route in data.get("routes", []) for point in route.get("points", [])}
+            self.assertLessEqual(named, {sight["id"] for sight in sights if "id" in sight}, folder)
+            for sight in sights:
+                if sight.get("point") is False:
+                    marked += 1
+                    self.assertNotIn("id", sight, folder)
+        self.assertTrue(marked)
+
     def test_every_sight_is_built_from_an_object_the_page_loads(self):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)

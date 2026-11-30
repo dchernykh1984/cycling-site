@@ -36,7 +36,7 @@
 // A route's points ({ id, m, way }) are the sights it passes, where a ride may start, finish or be timed (the
 // maintainer, 2026-11-30): the sight's id, metres past the route's start line where the road comes closest to it, and
 // on a road ridden there and back "there" or "back". scripts/virtual_ride/route_points.py writes them, and an id onto
-// each sight they name.
+// each sight they name; a sight marked "point": false is drawn and told of, never a point (a mast by a lap's line).
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
