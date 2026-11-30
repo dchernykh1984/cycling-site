@@ -4,7 +4,7 @@ Edit this file to steer what the Telegram agent proposes. It is re-read on every
 the model as instructions, so you can nudge it without changing code. You may write in Russian.
 
 This agent is **not cycling-only**, deliberately. Its channels are local outdoor communities of
-every kind -- cycling clubs, mountain-hiking groups, runners, skiers -- and the calendar carries
+every kind -- cycling clubs, mountain-hiking groups, runners, skiers, orienteers -- and the calendar carries
 categories for all of them. Unlike the events agent's guidance,
 small community outings are welcome here: the Saturday ride, the Sunday hike, the "tomorrow at 7
 from the usual place" message that never reaches any calendar.
@@ -16,6 +16,10 @@ from the usual place" message that never reaches any calendar.
   multi-day trek, a summit walk. The mountain groups announce these constantly, and they are as
   much an event as any race.
 - **Runs and ski outings** -- group runs, trail runs, ski races and ski trips.
+- **Orienteering, adventure and obstacle races** -- orienteering starts on foot, by bike and on
+  skis, rogaines and bike rogaines, adventure races, obstacle runs (Race Nation, Spartan,
+  «Гонка героев»). An orienteering **training start** (тренировочный старт: a map, a place and a
+  start time) is an event too, with the type «Контрольная тренировка».
 - **Kids' starts and family events** -- balance-bike races, children's gran fondos, open days.
 - **Amateur races and mass starts** a club or a shop organizes.
 - **Federation events open to amateurs** -- an open mass start anyone can enter.
@@ -58,8 +62,9 @@ the day the message was published; if that is not possible, skip it rather than 
 - **Names in Russian**: Korean surnames -- Ким, Пак, Ли, Цой, Тен, Огай, Югай, Хан, Шин and the like --
   and the surname Черных are not declined: «спасибо Олегу Ким», «с Денисом Черных», never
   «Олегу Киму» or «Черныхом». The first name declines as usual.
-- **Type and discipline**: the lists cover more than cycling -- running, ski racing and hiking
-  included. A hike or a walk goes to the hiking disciplines with the "Тренировка / Прогулка"
+- **Type and discipline**: the lists cover more than cycling -- running, ski racing, hiking,
+  orienteering, adventure racing and obstacle course racing included; each discipline is listed with
+  its direction. A hike or a walk goes to the hiking disciplines with the "Тренировка / Прогулка"
   type; a race goes to its discipline with the race type. A coffee ride (кофе-райд: a social
   road ride with a stop at a cafe) goes to the road discipline "Кофе-райд" with the
   "Тренировка / Прогулка" type.
