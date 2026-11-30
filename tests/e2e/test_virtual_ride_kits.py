@@ -1,5 +1,5 @@
-"""The rider's kit (the maintainer, 2026-11-29): UBT by default, or any bot's, on a woman's or a man's figure as the
-profile says -- both lists where it says neither, the figure then the member's choice."""
+"""The rider's kit (the maintainer, 2026-11-29): UBT's orange by default, a team's or any bot's, on a woman's or a man's
+figure as the profile says -- both lists where it says neither, the figure then the member's choice."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -14,7 +14,16 @@ _SIGNED_IN = """async gender => {
     Records.pull = async () => {};
     await Records.connect();
 }"""
-_KITS = 13  # UBT and the twelve bots'
+_KITS = 18  # the six teams' and the twelve bots'
+# the teams' kits first, in the maintainer's order (2026-11-30), each named by its team
+_TEAMS = [
+    ["ubtwhite", "UBT, white"],
+    ["ubt", "UBT, orange"],
+    ["alatau", "Alatau Racing Team"],
+    ["ridebikes", "RideBikes"],
+    ["sundaybike", "Sundaybike"],
+    ["dakam", "Dakam"],
+]
 
 
 def _pressed(page: Page) -> list[str]:
@@ -26,7 +35,7 @@ def _pressed(page: Page) -> list[str]:
 @pytest.mark.django_db(transaction=True)
 def test_a_profile_naming_no_gender_picks_among_both_figures_and_the_figure_comes_with_the_kit(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    expect(page.locator("#kitNow")).to_have_text(page.evaluate("t('kit.now', { name: 'UBT' })"))
+    expect(page.locator("#kitNow")).to_have_text(page.evaluate("t('kit.now', { name: KITS.ubt.name })"))
     page.click("#kitBtn")
     expect(page.locator("#kitBtn")).to_have_attribute("aria-expanded", "true")
     expect(page.locator("#kitPick .kitHead")).to_have_text(
@@ -34,11 +43,11 @@ def test_a_profile_naming_no_gender_picks_among_both_figures_and_the_figure_come
     )
     expect(page.locator("#kitPick .kit")).to_have_count(2 * _KITS)
     assert _pressed(page) == ["ubt:male"]
-    # each kit a picture, named by its pattern
+    # each kit a picture, a team's named by the team, a bot's by its pattern
     names = page.locator("#kitPick .kit[data-figure='female']").evaluate_all(
         "bs => bs.map(b => b.getAttribute('aria-label'))"
     )
-    assert len(set(names)) == _KITS and names[0] == "UBT", names
+    assert len(set(names)) == _KITS and names[1] == page.evaluate("KITS.ubt.name"), names
     assert page.locator("#kitPick .kit img").evaluate_all("is => is.every(i => i.src.startsWith('data:image/png'))")
     assert page.evaluate("kitThumbGL") is None, "the context that drew the pictures is let go"
     page.click("#kitPick .kit[data-kit='madina'][data-figure='female']")
@@ -57,6 +66,41 @@ def test_a_profile_naming_no_gender_picks_among_both_figures_and_the_figure_come
     )
     page.click("#kitBtn")
     expect(page.locator("#kitPick")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_teams_kits_come_first_in_the_maintainer_s_order_then_the_bots(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="en")
+    page.click("#kitBtn")
+    kits = page.locator("#kitPick .kit[data-figure='male']").evaluate_all(
+        "bs => bs.map(b => [b.dataset.kit, b.getAttribute('aria-label')])"
+    )
+    assert kits[: len(_TEAMS)] == _TEAMS, kits
+    assert [kit for kit, _ in kits[len(_TEAMS) :]] == page.evaluate("CHARS.map(c => c.id)")
+    # the ids the site takes for the riders beside (`kit` in /presence)
+    assert page.evaluate("RIDER_KITS.every(id => /^[a-z]{1,16}$/.test(id))")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("kit", "skin_parts"),
+    [
+        ("aybar", 10),  # a bot's: the neck, the head, the elbows, the forearms, the knees and the shins
+        ("sundaybike", 8),  # socks up the shins
+        ("alatau", 4),  # socks, and long sleeves down to the gloves
+    ],
+)
+def test_a_team_s_kit_dresses_the_rider_from_the_sleeves_to_the_socks(page: Page, live_server, kit, skin_parts):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"pickKit('{kit}', 'male')")
+    drawn = page.evaluate(
+        """() => { const m = prev.model, skin = m.ch.skin, parts = [];
+            m.g.traverse(o => {
+                if (o.isMesh && !o.material.map && o.material.color.getHex() === skin) parts.push(o); });
+            return [parts.length, !!m.legs[0].shin.material.map, !!m.legs[0].thigh.material.map]; }"""
+    )
+    socks = kit != "aybar"
+    assert drawn == [skin_parts, socks, socks], drawn  # Sundaybike's word and Alatau's hem on the shorts
 
 
 @pytest.mark.django_db(transaction=True)
@@ -92,16 +136,20 @@ def test_a_member_beside_wears_their_kit_and_one_in_ubt_their_colour_on_the_helm
     page.wait_for_function("phase === 'countdown'", polling=100)
     drawn = page.evaluate(
         """() => {
-            MP.riders = [['timur', true], ['', false]].map(([kit, female], i) => ({ user_id: 7 + i, name: 'R' + i,
+            const kits = [['timur', true], ['', false], ['sundaybike', false]];
+            MP.riders = kits.map(([kit, female], i) => ({ user_id: 7 + i, name: 'R' + i,
                 route: world.route.id, distance_m: me.s + 10, lane_m: 2, speed_ms: 8, power_w: 200, cadence_rpm: 90,
                 age_s: 0, kit, female }));
             mpSyncRemotes();
-            return [7, 8].map(uid => { const ch = riderModels.get(bots.find(x => x.remote && x.uid === uid)).ch;
+            return [7, 8, 9].map(uid => { const ch = riderModels.get(bots.find(x => x.remote && x.uid === uid)).ch;
                 return [ch.a, ch.helmet, ch.female]; });
         }"""
     )
-    timur, ubt = page.evaluate("[[charById('timur').a, charById('timur').helmet], [KITS.ubt.over.a, mpColor(8)]]")
-    assert drawn == [[*timur, True], [*ubt, False]], drawn
+    timur, ubt, team = page.evaluate(
+        "[[charById('timur').a, charById('timur').helmet], [KITS.ubt.over.a, mpColor(8)],"
+        " [KITS.sundaybike.over.a, KITS.sundaybike.over.helmet]]"
+    )
+    assert drawn == [[*timur, True], [*ubt, False], [*team, False]], drawn
 
 
 @pytest.mark.django_db(transaction=True)

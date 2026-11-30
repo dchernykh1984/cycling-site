@@ -1,16 +1,16 @@
 'use strict';
-/* ---------------- The rider's kit: UBT or a bot's, on a woman's or a man's figure ----------------
+/* ---------------- The rider's kit: a team's or a bot's, on a woman's or a man's figure ----------------
    (the maintainer, 2026-11-29) A member whose profile says a woman picks among the kits on a woman's figure, one whose
    profile says a man among them on a man's; one whose profile says neither -- a guest too -- among both lists, and the
-   figure is theirs to choose with the kit. Each kit is named by its pattern, every one of them different, and its
-   picture is drawn once, the first time the list opens. */
+   figure is theirs to choose with the kit. A team's kit is named by the team, a bot's by its pattern, every one of
+   them different, and its picture is drawn once, the first time the list opens. */
 const KIT_THUMB_PX = 144;
 // the picture's view: three quarters from the front, close enough for the jersey's pattern to tell the kits apart
 const KIT_THUMB_VIEW = { turn: .4, fov: 19, from: [3.1, 1.7, 3.45], at: [0, 1.02, 0] };
-const kitWords = () => ({ ornament: 'UBT', peaks: t('kit.peaks'), split: t('kit.split'), sash: t('kit.sash'), hoops: t('kit.hoops'),
+const kitWords = () => ({ peaks: t('kit.peaks'), split: t('kit.split'), sash: t('kit.sash'), hoops: t('kit.hoops'),
   stripes: t('kit.stripes'), chevron: t('kit.chevron'), bands: t('kit.bands'), sun: t('kit.sun'), pin: t('kit.pin'),
   diag: t('kit.diag'), dots: t('kit.dots'), wave: t('kit.wave') });
-const kitName = id => kitWords()[kitOver(id).pat];
+const kitName = id => (teamKit(id) ? teamKit(id).name : kitWords()[kitOver(id).pat]);
 // the figures the list offers: the profile's, else both
 const kitFigures = () => { const g = profileGender(); return g === 'F' ? [FIGURE.FEMALE] : g === 'M' ? [FIGURE.MALE] : [FIGURE.FEMALE, FIGURE.MALE]; };
 const kitThumbs = new Map();
