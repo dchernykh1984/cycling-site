@@ -192,11 +192,14 @@ function startRace() {
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   }, 30);
 }
+// a cool-down from one place to another at the route's end: the ride is over there, its results back
+function endCoolDown() { me.cooling = false; phase = 'done'; $('#btnCool').classList.add('hidden'); $('#resM').classList.remove('hidden'); }
 function finishRace() {
   rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
-  // a race on a loop is over and its rider rides on to cool down, the result kept as it was at the line; anywhere else
-  // the ride is over
-  const cool = world.T.loop && !world.endless;
+  // a race over with road left past its finish lets its rider ride on to cool down, the result kept as it was at the line:
+  // a loop's, and one from one place to another whose finish of its own comes before the route's end -- as far as that
+  // end (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu); at the route's end the ride is over
+  const cool = !world.endless && (world.T.loop || world.FIN < world.FIN1);
   if (cool) me.cooling = true; else phase = 'done';
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
   const list = raceList(), place = list.findIndex(x => x.me) + 1, humans = list.filter(x => x.human).length;
