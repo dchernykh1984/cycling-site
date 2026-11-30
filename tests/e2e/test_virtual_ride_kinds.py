@@ -1,0 +1,38 @@
+"""How the virtual ride page names each kind of ride (the maintainer, 2026-11-30): a workout, a free ride, a ride
+together, a group race, a time trial -- in its history, in the list of who is riding where, and on a ride's results."""
+
+import json
+
+import pytest
+from playwright.sync_api import Page
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+
+
+def _row(n: int, kind: str = "race", group_kind: str | None = None, group_mode: str | None = None) -> dict:
+    """A saved ride as the site lists it."""
+    return {
+        "id": n, "finished_at": f"2026-11-2{n}T10:00:00Z", "kind": kind, "route": "center", "duration_s": 900,
+        "avg_speed_kmh": 30, "avg_power_w": 200, "place": None, "field_size": None, "power_source": "measured",
+        "wind_ms": 0, "wind_from_deg": 0, "group_kind": group_kind, "group_mode": group_mode,
+    }  # fmt: skip
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_history_names_a_group_ride_as_its_card_did(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    # newest first, as the site lists them
+    rides = [_row(5, group_kind="race", group_mode="itt"), _row(4, group_kind="race", group_mode="group"),
+             _row(3, group_kind="ride", group_mode="group"), _row(2, "plan"), _row(1)]  # fmt: skip
+    shown = page.evaluate(
+        """rides => {
+            const SUMMARY = { rides: 5, distance_km: 50, elevation_m: 0, time_s: 4500, routes: [], peaks: {} };
+            Records.data = Object.assign(recordsFromServer(SUMMARY, rides, null), { owner: null });
+            renderRecords();
+            return [...document.querySelectorAll('#recHist li > span:nth-child(2)')].map(s => s.textContent);
+        }""",
+        rides,
+    )
+    words = page.evaluate("['hist.itt', 'hist.group', 'hist.ride', 'hist.plan'].map(k => t(k) + routeName('center'))")
+    # a race alone says nothing before its route
+    assert shown == [*words, page.evaluate("routeName('center')")], json.dumps(shown, ensure_ascii=False)
