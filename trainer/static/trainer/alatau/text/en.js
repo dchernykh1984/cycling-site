@@ -224,6 +224,7 @@ const TEXT_EN = {
     "sight.right": "On the right: {name}",
     "sight.left": "On the left: {name}",
     "sight.mountains": "On the mountains' side: {name}",
+    "sight.here": "Here: {name}",
     "arch.both": "START / FINISH",
     "arch.start": "START",
     "arch.finish": "FINISH",
