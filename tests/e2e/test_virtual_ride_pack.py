@@ -119,6 +119,49 @@ def test_among_a_crowd_only_the_nearest_are_drawn(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_on_the_way_back_meets_those_still_on_their_way_out(page: Page, live_server):
+    """(the maintainer, 2026-11-30) Down from the Cosmostation, the bots still climbing were not drawn: near on the
+    road, they were kilometres behind along the route. Granfondo's way out and back passes the Almaty Museum of Arts
+    both ways, on either side of the avenue."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'granfondo'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    shown = page.evaluate(
+        """() => {
+            const r = world.route, at = k => world.S00 + routePoints(r).find(p => p.key === k).m;
+            me.s = at('almaty-museum-of-arts@back');
+            [at('almaty-museum-of-arts@there'), me.s + 4000].forEach((s, i) => {
+                const b = newRider('B' + i, 0x888888, 75, s, me.lane); b.ch = charById('aybar'); b.rank = i + 1;
+                addRiderModel(b, b.ch); bots.push(b); });
+            drawFrame(16);
+            return bots.map(b => riderModels.get(b).g.visible);
+        }"""
+    )
+    # the one on the way out across the avenue drawn; the one far off along the road and on the ground not
+    assert shown == [True, False], shown
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_member_on_the_way_back_meets_the_others_still_on_their_way_out(page: Page, live_server):
+    """The riders beside, members on their own pages, are drawn as near as they stand, as bots are."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; routeSel = 'granfondo'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    shown = page.evaluate(
+        """() => {
+            const r = world.route, at = k => world.S00 + routePoints(r).find(p => p.key === k).m;
+            me.s = at('almaty-museum-of-arts@back');
+            MP.riders = [at('almaty-museum-of-arts@there'), me.s + 4000].map((s, i) => ({ user_id: 7 + i,
+                name: 'R' + i, route: r.id, distance_m: s, lane_m: 2, speed_ms: 8, power_w: 200, cadence_rpm: 90,
+                age_s: 0, kit: '', female: false }));
+            mpSyncRemotes(); drawFrame(16);
+            return [7, 8].map(uid => riderModels.get(bots.find(b => b.remote && b.uid === uid)).g.visible);
+        }"""
+    )
+    assert shown == [True, False], shown
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_big_field_on_a_route_from_one_place_to_another_stands_apart_behind_its_start_too(page: Page, live_server):
     """Al-Farabi starts 20 m in: three hundred riders' back rows stand on the way it starts, drawn on back, not on one
     point at its first metre."""
