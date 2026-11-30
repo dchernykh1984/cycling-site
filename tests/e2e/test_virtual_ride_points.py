@@ -179,6 +179,8 @@ def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathe
     boxes.nth(2).check()
     boxes.nth(0).check()
     expect(page.locator("#startSum")).to_contain_text(page.evaluate("t('sum.controls', { n: 2 })"))
+    # the box just ticked keeps the keyboard's focus, the list not built again under it
+    assert page.evaluate("document.activeElement === document.querySelectorAll('#routeControlList input')[0]")
     page.evaluate("() => { settings.mode = 'race'; renderRaceOpts(); }")
     sent = page.evaluate("mpRace({ start_in_s: 60 })")
     museum = _point(page, "center", "almaty-museum-of-arts")

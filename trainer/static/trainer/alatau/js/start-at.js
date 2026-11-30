@@ -185,15 +185,18 @@ function renderControls(r, room) {
   const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r, start).m;
   const offered = controlChoices(r, start, finish), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish));
   box.classList.toggle('hidden', !offered.length || plan);
-  list.innerHTML = '';
-  offered.forEach(p => {
-    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
-    l.className = 'mp-check'; i.type = 'checkbox'; i.value = String(p.m); i.checked = ticked.has(p.m); s.textContent = pointWords(p);
-    // a linked ride's are its host's; ten at most
-    i.disabled = !!room || (!i.checked && ticked.size >= MAX_CONTROLS);
-    i.onchange = readControls;
-    l.append(i, s); list.appendChild(l);
-  });
+  // built again only for other points: a box just ticked keeps the keyboard's focus
+  const key = r.id + ':' + offered.map(p => p.m).join(',');
+  if (list.dataset.key !== key) {
+    list.dataset.key = key; list.innerHTML = '';
+    offered.forEach(p => {
+      const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+      l.className = 'mp-check'; i.type = 'checkbox'; i.value = String(p.m); s.textContent = pointWords(p); i.onchange = readControls;
+      l.append(i, s); list.appendChild(l);
+    });
+  }
+  // a linked ride's are its host's; ten at most
+  list.querySelectorAll('input').forEach(i => { i.checked = ticked.has(+i.value); i.disabled = !!room || (!i.checked && ticked.size >= MAX_CONTROLS); });
 }
 function readControls() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
