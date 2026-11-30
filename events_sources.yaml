@@ -87,6 +87,23 @@ organizers:
     hint: "Brevet calendar of the Randonneurs Kazakhstan / Saryarqa clubs (Almaty, Astana, Karaganda,
       Shchuchinsk). Every start has its own /event/<slug> page naming the start venue -- use it as
       source_url."
+  # Orienteering in Almaty (the maintainer, 2026-11-30)
+  - url: https://orient-almaty.kz/
+    read: https://orient-almaty.kz/api/index.php?action=calendar
+    hint: "Orienteering federation of Almaty (FSO Almaty): its registration site lists the starts it
+      holds and some it registers for others. The site is drawn in the browser, so its calendar is
+      read from the site's own API: one block per start with its first day (startDate), its dates in
+      words (dates_ru, which may span several days), its title in three languages, its organizer, its
+      place (location_ru: a city and a venue, such as 'г. Алматы, парк Ганди') and its own page as a
+      link -- use that link as source_url. A start of type 'external' registers elsewhere
+      (externalRegistrationUrl) but its own page here is still the source_url. 'nextEvent' repeats
+      one of the starts above it."
+  - url: https://in-terra.kz/ru/#calendar
+    hint: "IN-TERRA, an orienteering club in Almaty. Its calendar ('СЕЗОН 2026 Календарь') has one row
+      per start: the date as DD.MM with the weekday and the start time, the start's name, the place
+      (a city and a park) and the format ('Ориентирование бегом' is foot orienteering). The year is
+      the season's in the heading. Each start links to its own page, /ru/events/<yy-mm-dd-name>/ --
+      use it as source_url."
   - url: https://astanaski.kz/calendar/
     hint: "Cross-country skiing and roller-ski calendar for Kazakhstan (Astana Ski). One page, one
       line per start: dates, city and format, e.g. '22 августа 2026, Павлодар, Лыжероллерный
