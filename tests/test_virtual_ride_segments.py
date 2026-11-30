@@ -192,6 +192,8 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
              "athlete_segment_stats": {"pr_elapsed_time": 999, "effort_count": 9}},
             {**line, "id": 4, "name": "None yet",
              "athlete_segment_stats": {"pr_elapsed_time": None, "effort_count": 0}},
+            {**line, "id": 5, "name": "Odd day",
+             "athlete_segment_stats": {"pr_elapsed_time": 90, "pr_date": "yesterday"}},
         ]  # fmt: skip
         call.side_effect = lambda method, url, **kw: _answer(200, starred)
         listed = {s["id"]: s for s in self.client_m.get(f"{API}/strava/segments").json()}
@@ -203,6 +205,7 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
                 2: (280.0, "2026-08-01", None, None, None),
                 3: (260.0, "2026-09-02", 2, None, None),
                 4: (None, None, None, None, None),
+                5: (90.0, None, None, None, None),
             },
         )
 

@@ -411,7 +411,8 @@ def _own_record(seg: dict) -> dict:
     )
     return {
         "pr_s": _number(time) or None,
-        "pr_date": str(day)[:10] if day else None,
+        # a day the page can read, else none: a date written otherwise would show as "Invalid Date"
+        "pr_date": str(day)[:10] if day and re.match(r"\d{4}-\d{2}-\d{2}", str(day)) else None,
         "effort_count": int(count) if _number(count) else None,
     }
 
