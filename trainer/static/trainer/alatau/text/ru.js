@@ -224,6 +224,7 @@ const TEXT_RU = {
     "sight.right": "Справа: {name}",
     "sight.left": "Слева: {name}",
     "sight.mountains": "Со стороны гор: {name}",
+    "sight.here": "Здесь: {name}",
     "arch.both": "СТАРТ / ФИНИШ",
     "arch.start": "СТАРТ",
     "arch.finish": "ФИНИШ",

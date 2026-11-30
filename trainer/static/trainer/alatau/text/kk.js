@@ -224,6 +224,7 @@ const TEXT_KK = {
     "sight.right": "Оң жақта: {name}",
     "sight.left": "Сол жақта: {name}",
     "sight.mountains": "Тау жақта: {name}",
+    "sight.here": "Осы жерде: {name}",
     "arch.both": "СТАРТ / МӘРЕ",
     "arch.start": "СТАРТ",
     "arch.finish": "МӘРЕ",
