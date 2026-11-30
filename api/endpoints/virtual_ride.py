@@ -478,8 +478,8 @@ class PresenceIn(Schema):
     cda: float = Field(0.32, ge=0.1, le=1.2)  # the rider's drag area, m2: the wake they leave depends on it
     # the rider's height, cm, within the page's own field (alatau.html #height): the others draw them at it
     height_cm: int = Field(178, ge=70, le=220)
-    # the kit the rider wears (the page's own ids: "ubt" or a bot's), and the figure a member whose profile names no
-    # gender chose: the others draw them so
+    # the kit the rider wears (the page's own ids: a team's, "ubt" among them, or a bot's), and the figure a member
+    # whose profile names no gender chose: the others draw them so
     kit: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
     figure_female: bool = False
     crossings: list[CrossingIn] = Field(default_factory=list, max_length=50)
