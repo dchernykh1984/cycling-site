@@ -10,8 +10,10 @@ matters as much as the URL: a calendar's links are indistinguishable without it.
 from __future__ import annotations
 
 import codecs
+import html
 import http.client
 import ipaddress
+import json
 import re
 import socket
 import time
@@ -294,9 +296,85 @@ def fetch_track(url: str, timeout: int = _TIMEOUT_SECONDS) -> str:
     return _get(url, timeout)
 
 
+# An object's key naming an address (detailsUrl, url, link, registration_href) and one naming it (title_ru, name)
+_URL_KEY = re.compile(r"(url|link|href)$", re.IGNORECASE)
+_TITLE_KEY = re.compile(r"title|name", re.IGNORECASE)
+_JSON_DEPTH = 8  # nesting read into; an answer deeper than this is not a list of events
+
+
+def json_page(text: str) -> str | None:
+    """A JSON answer as a page the reader handles like any other, or None for anything else (pure).
+
+    A site drawn in the browser serves an empty page and its events from an API, which a source
+    names as what to ``read``. Each object becomes a block of "key: value;" lines, and each address
+    in it a link named after the object's title -- its first address by the title alone, the others
+    by the title and their key -- so the event's own page is the one its name matches exactly, not
+    its registration elsewhere. Every value is escaped back into text: nothing in it is markup.
+    """
+    stripped = text.lstrip()
+    if not stripped.startswith(("{", "[")):
+        return None
+    try:
+        data = json.loads(stripped)
+    except ValueError:
+        return None
+    blocks: list[str] = []
+    _json_blocks(data, blocks, 0)
+    return "<html><body>" + "".join(blocks) + "</body></html>"
+
+
+def _json_blocks(value: object, blocks: list[str], depth: int) -> None:
+    """An object's block, then those of the objects inside it."""
+    if depth > _JSON_DEPTH:
+        return
+    if isinstance(value, list):
+        for item in value:
+            _json_blocks(item, blocks, depth + 1)
+        return
+    if not isinstance(value, dict):
+        return
+    lines, links, inner = _json_fields(value)
+    if lines or links:
+        title = next(
+            (v.strip() for k, v in value.items() if _TITLE_KEY.search(k) and isinstance(v, str) and v.strip()), ""
+        )
+        text = "".join(f"<p>{html.escape(line)};</p>" for line in lines)
+        named = "".join(
+            f'<a href="{html.escape(url)}">{html.escape(title if n == 0 and title else f"{title} ({key})".strip())}</a>'
+            for n, (key, url) in enumerate(links)
+        )
+        blocks.append(f"<div>{text}{named}</div>")
+    for item in inner:
+        _json_blocks(item, blocks, depth + 1)
+
+
+def _json_fields(obj: dict) -> tuple[list[str], list[tuple[str, str]], list[object]]:
+    """An object's "key: value" lines, its addresses by key, and the objects and lists inside it."""
+    lines: list[str] = []
+    links: list[tuple[str, str]] = []
+    inner: list[object] = []
+    for key, item in obj.items():
+        if isinstance(item, dict) or (isinstance(item, list) and any(isinstance(x, (dict, list)) for x in item)):
+            inner.append(item)
+        elif isinstance(item, str) and _URL_KEY.search(key):
+            if item.strip():
+                links.append((key, item.strip()))
+        elif isinstance(item, list):
+            lines.append(f"{key}: {', '.join(str(x) for x in item)}")
+        elif item is not None and item != "":
+            lines.append(f"{key}: {item}")
+    return lines, links, inner
+
+
+def _page(url: str, timeout: int = _TIMEOUT_SECONDS) -> str:
+    """An address's answer as a page: an API's JSON drawn as one (json_page), any page as it came."""
+    body = _get_with_fallback(url, timeout)
+    return json_page(body) or body
+
+
 def fetch_url(url: str, timeout: int = _TIMEOUT_SECONDS) -> str:
     """Readable text of an arbitrary web page (plus its links), for enriching an event."""
-    soup = BeautifulSoup(_get_with_fallback(url, timeout), "html.parser")
+    soup = BeautifulSoup(_page(url, timeout), "html.parser")
     for tag in soup(["script", "style", "noscript"]):
         tag.decompose()
     return _with_links(soup.get_text(" ", strip=True), soup.find_all("a", href=True), url)
@@ -349,7 +427,7 @@ def source_text_and_links(source: Source) -> tuple[str, list[tuple[str, str]]]:
     """
     if not source.fetch_url:
         raise ValueError("source is not fetchable")
-    soup = BeautifulSoup(_get_with_fallback(source.fetch_url), "html.parser")
+    soup = BeautifulSoup(_page(source.fetch_url), "html.parser")
     if source.kind == SourceKind.TG_PUBLIC:
         text = "\n\n".join(telegram_posts(soup))
         anchors = [

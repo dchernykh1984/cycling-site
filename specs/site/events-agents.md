@@ -80,10 +80,18 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
   they install only what `uv.lock` names for its `agents` group, each file checked by its hash
   (`pip install --require-hashes -r requirements-agents.txt`); CI checks that file against the lock
   and audits its packages, and `tests/test_workflow_installs.py` holds every job with the secrets to it.
+- **FR-AGT-008**: A website drawn in the browser, its page empty without it, names in its entry the
+  address its events come from (`read`, such as orient-almaty.kz's calendar API; the maintainer,
+  2026-11-30). An answer in JSON is read as a page: a block of "key: value" lines for each object,
+  and each address in it a link named after the object's title -- its first address by the title
+  alone, the others by the title and their key -- so an event's own page is the one its name
+  matches. Its values stay text; any other answer is read as the page it is
+  (`agent/tests/test_fetch.py`, `agent/tests/test_sources.py`).
 
 ## Key Entities
 
-- **Source** (web, Telegram): kind, address, optional hint.
+- **Source** (web, Telegram): kind, address, optional hint, and for a website drawn in the browser
+  the address it is read from.
 - **Candidate event**: titles, descriptions and places per language, dates, links, type and
   disciplines chosen from the site's ids -- each offered to the model with its direction, as several
   directions have their "Relay" or "Other" -- coordinates when known.

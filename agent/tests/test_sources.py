@@ -95,3 +95,15 @@ def test_real_sources_file_puts_every_local_source_first():
     first_aggregator = next(i for i, s in enumerate(sources) if s.kind == "aggregator")
     local = [i for i, s in enumerate(sources) if s.kind in ("organizer", "tg_public")]
     assert max(local) < first_aggregator
+
+
+def test_a_source_drawn_in_the_browser_is_read_from_the_address_it_names():
+    """Its page is empty without a browser: the events come from its API, the page stays its name."""
+    result = parse_sources(
+        "organizers:\n"
+        "  - url: https://orient.example/\n    read: https://orient.example/api/index.php?action=calendar\n"
+        "  - url: https://club.example/\n    read: not an address\n"
+    )
+    by_ref = {s.ref: s.fetch_url for s in result}
+    assert by_ref["https://orient.example/"] == "https://orient.example/api/index.php?action=calendar"
+    assert by_ref["https://club.example/"] == "https://club.example/"  # nothing to read there: the page

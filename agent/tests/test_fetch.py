@@ -332,3 +332,78 @@ def test_with_links_shows_the_labelled_list_to_the_model():
     soup = BeautifulSoup(html, "html.parser")
     body = _with_links(soup.get_text(" ", strip=True), soup.find_all("a", href=True), "https://bike-events.ru/i.php")
     assert "Krasnogorsk Bike Marathon - https://bike-events.ru/race.php?race=2611" in body
+
+
+# -- A site drawn in the browser, read from its API (events_sources.yaml `read`) --------------------
+
+_CALENDAR = """{"ok": true, "events": [
+  {"slug": "new-year-2026", "startDate": "2026-12-27", "dates_ru": "27 dekabrya 2026",
+   "title_ru": "New Year Costume Run", "location_ru": "Almaty, Gandi park", "groups": ["Novices", "Pro"],
+   "detailsUrl": "/event/new-year-2026", "externalRegistrationUrl": "https://orgeo.ru/event/1", "note": null},
+  {"slug": "open-2027", "startDate": "2027-08-14", "title_ru": "Almaty Open 2027",
+   "detailsUrl": "/event/open-2027", "resultsUrl": ""}
+], "nextEvent": {"slug": "new-year-2026", "title_ru": "New Year Costume Run", "detailsUrl": "/event/new-year-2026"}}"""
+
+
+def _calendar_page():
+    from bs4 import BeautifulSoup
+
+    return BeautifulSoup(fetch.json_page(_CALENDAR), "html.parser")
+
+
+def test_an_api_s_json_reads_as_a_page_of_key_value_lines_one_block_an_object():
+    text = _calendar_page().get_text(" ", strip=True)
+    assert "startDate: 2026-12-27;" in text and "location_ru: Almaty, Gandi park;" in text
+    assert "groups: Novices, Pro;" in text  # a list of values on one line
+    assert "note" not in text  # nothing said where a value is empty
+    assert "startDate: 2027-08-14;" in text  # an object inside a list inside the answer
+
+
+def test_an_object_s_first_address_is_named_by_its_title_the_others_by_title_and_key():
+    """The event's own page wins when its name is looked for, not its registration elsewhere."""
+    from agent.links import link_for_title
+
+    links = fetch._named_links(_calendar_page().find_all("a", href=True), "https://orient.example/api/index.php", 100)
+    assert ("New Year Costume Run", "https://orient.example/event/new-year-2026") in links
+    assert any(
+        label.endswith("(externalRegistrationUrl)") and url == "https://orgeo.ru/event/1" for label, url in links
+    )
+    assert link_for_title("New Year Costume Run", links) == "https://orient.example/event/new-year-2026"
+    assert link_for_title("Almaty Open 2027", links) == "https://orient.example/event/open-2027"
+
+
+def test_a_value_from_the_api_stays_text_never_markup():
+    from bs4 import BeautifulSoup
+
+    page = BeautifulSoup(fetch.json_page('[{"title": "<script>x()</script>", "url": "/e\\"><b>"}]'), "html.parser")
+    assert page.find("script") is None and page.find("b") is None
+    assert "<script>x()</script>" in page.get_text()
+
+
+@pytest.mark.parametrize("body", ["<html><body>A page</body></html>", "Plain words", "{broken", '"a string"', ""])
+def test_anything_but_a_json_object_or_list_is_a_page_as_it_came(body):
+    assert fetch.json_page(body) is None
+
+
+def test_a_deep_answer_is_read_to_a_depth_and_no_further():
+    deep = "[" * 500 + "]" * 500
+    assert fetch.json_page(deep) == "<html><body></body></html>"
+
+
+def test_a_source_reads_an_api_answer_as_a_page_and_an_html_page_as_before(monkeypatch):
+    from agent.models import Source, SourceKind
+
+    answers = {
+        "https://orient.example/api": _CALENDAR,
+        "https://club.example/": '<a href="/e/1">Night Sprint</a> 12.06',
+    }
+    monkeypatch.setattr(fetch, "_get_with_fallback", lambda url, timeout=20: answers[url])
+    text, links = fetch.source_text_and_links(
+        Source(SourceKind.ORGANIZER, "https://orient.example/", "https://orient.example/api")
+    )
+    assert "title_ru: New Year Costume Run;" in text
+    assert ("New Year Costume Run", "https://orient.example/event/new-year-2026") in links
+    text, links = fetch.source_text_and_links(
+        Source(SourceKind.ORGANIZER, "https://club.example/", "https://club.example/")
+    )
+    assert "Night Sprint 12.06" in text and links == [("Night Sprint", "https://club.example/e/1")]
