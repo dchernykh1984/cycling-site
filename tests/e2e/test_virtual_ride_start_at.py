@@ -1,6 +1,8 @@
 """Where a ride starts along its route (the maintainer, 2026-11-29): from its start, from a kilometre, or where the
 member finished last time -- and a ride or race together from its host's start -- with the start's arch moved there."""
 
+import json
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -26,6 +28,7 @@ def _choose(page: Page, route: str, start_from: str, km: str = "") -> None:
     page.select_option("#startFrom", start_from)
     if km:
         page.fill("#startKm", km)
+        page.locator("#startKm").blur()  # as the rider moves on, to a route card or the start
 
 
 def _ride_from(page: Page) -> dict:
@@ -48,34 +51,66 @@ def test_a_ride_starts_at_the_kilometre_chosen_under_the_start_s_arch_moved_ther
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_kilometre_past_a_loop_s_length_goes_round_it(page: Page, live_server):
+def test_a_kilometre_past_a_loop_s_end_is_held_at_its_limit(page: Page, live_server):
+    # (the maintainer, 2026-11-29) the field takes no kilometre past the route's: a loop's, short of its line again
     _trainer_in_its_menu(page, live_server)
-    length = page.evaluate("startSpan(ROUTES.find(r => r.id === 'center')).L")
+    length, limit = page.evaluate(
+        "(() => { const r = ROUTES.find(r => r.id === 'center'); return [startSpan(r).L, startLimitKm(r)]; })()"
+    )
+    assert limit * 1000 < length
     _choose(page, "center", "km", str(round(length / 1000 + 1.5, 1)))
-    asked = round(length / 1000 + 1.5, 1) * 1000
+    expect(page.locator("#startKm")).to_have_value(str(limit))
     expect(page.locator("#startHint")).to_have_text(
-        page.evaluate(f"t('start.wrapped', {{ len: kmWords({length}), km: kmWords({asked} % {length}) }})")
+        page.evaluate(f"t('start.loopMax', {{ len: kmWords({length}), km: kmWords({limit * 1000}) }})")
     )
     where = _ride_from(page)
-    assert where["S0"] - where["S00"] == pytest.approx(asked % length, abs=0.5), where
+    assert where["S0"] - where["S00"] == pytest.approx(limit * 1000, abs=0.5), where
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_kilometre_past_a_route_s_finish_is_held_short_of_it_and_the_finish_keeps_its_arch(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    span = page.evaluate("startSpan(ROUTES.find(r => r.id === 'farabi'))")
-    assert not span["loop"]
+    span, limit = page.evaluate(
+        "(() => { const r = ROUTES.find(r => r.id === 'farabi'); return [startSpan(r), startLimitKm(r)]; })()"
+    )
+    assert not span["loop"] and limit * 1000 <= span["max"]
     _choose(page, "farabi", "km", "50")
+    expect(page.locator("#startKm")).to_have_value(str(limit))
     expect(page.locator("#startHint")).to_have_text(
         page.evaluate(
-            f"t('start.clamped', {{ len: kmWords({span['L']}), km: kmWords({span['max']}),"
+            f"t('start.clamped', {{ len: kmWords({span['L']}), km: kmWords({limit * 1000}),"
             " left: kmWords(START_LEFT_M) })"
         )
     )
     where = _ride_from(page)
-    assert where["S0"] - where["S00"] == pytest.approx(span["max"]), where
+    assert where["S0"] - where["S00"] == pytest.approx(limit * 1000), where
     assert where["start"] == {"shown": True, "atStart": True}, where
     assert where["finish"] == {"shown": True, "atFinish": True}, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_each_route_keeps_its_own_kilometre(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "center", "km", "2")
+    _choose(page, "medeu", "km")
+    expect(page.locator("#startKm")).to_have_value("")
+    page.fill("#startKm", "5")
+    page.locator("#startKm").blur()
+    _choose(page, "center", "km")
+    expect(page.locator("#startKm")).to_have_value("2")
+    assert page.evaluate("settings.startKm") == {"center": 2, "medeu": 5}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_kilometre_every_route_once_shared_goes_to_the_route_chosen(page: Page, live_server):
+    kept = {"route": "medeu", "start": {"from": "km", "km": 56}}
+    page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))})")
+    _trainer_in_its_menu(page, live_server)
+    assert page.evaluate("[settings.startKm, settings.start]") == [{"medeu": 56}, {"from": "km"}]
+    # shown at the route's limit, which is where the ride starts
+    expect(page.locator("#startKm")).to_have_value(
+        str(page.evaluate("startLimitKm(ROUTES.find(r => r.id === 'medeu'))"))
+    )
 
 
 @pytest.mark.django_db(transaction=True)

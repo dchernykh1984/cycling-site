@@ -437,7 +437,7 @@ const TEXT_EN = {
     "start.last": "Where you finished",
     "start.kmLabel": "Kilometre",
     "start.at": "Start at km {km} of {len}.",
-    "start.wrapped": "The route is a {len} km loop: the start is at km {km}.",
+    "start.loopMax": "A {len} km loop: the start goes no further than {km} km, or it is the start line again.",
     "start.clamped": "The route is {len} km: the start is at km {km} at most, so that {left} km is left to the finish.",
     "start.lastAt": "Last time you finished at km {km}: the start is there.",
     "start.lastNone": "You have not ridden here yet, or reached the finish: the start is at the beginning of the route.",
