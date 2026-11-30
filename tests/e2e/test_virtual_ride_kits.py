@@ -195,3 +195,20 @@ def test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is(page: P
             return busts.length !== 2 || rgb.some((v, i) => Math.abs(v - under[i]) > 64); })"""
     )
     assert off == [], off
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(page: Page, live_server):
+    """(the maintainer, 2026-11-30) The name on the chest alone was never seen from the saddle's camera."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickKit('ubtwhite', 'male')")
+    orange = page.evaluate(
+        """() => { const jersey = prev.model.g.children.find(o => o.material && o.material.map
+                && o.material.map.image.width === 512).material.map.image, g = jersey.getContext('2d');
+            const o = KITS.ubtwhite.over.b, near = (d, i) => Math.abs(d - (o >> (16 - 8 * i) & 255)) < 40;
+            // the back: a quarter of the way round either side of the spine, the canvas's edges
+            return [g.getImageData(0, 64, 64, 128).data, g.getImageData(448, 64, 64, 128).data].reduce((n, px) => {
+                for (let k = 0; k < px.length; k += 4) if ([0, 1, 2].every(i => near(px[k + i], i))) n++;
+                return n; }, 0); }"""
+    )
+    assert orange > 500, orange
