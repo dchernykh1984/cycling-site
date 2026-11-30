@@ -42,7 +42,7 @@ def online(now=None):
     """Who is on the page, in a steady order: each poll rewrites a row, and an unordered list reshuffles."""
     now = now or timezone.now()
     recent = LiveRider.objects.filter(updated_at__gte=now - timedelta(seconds=ONLINE_SECONDS))
-    return recent.select_related("user").order_by("user_id")
+    return recent.select_related("user", "group").order_by("user_id")
 
 
 def events_of(group: GroupRide):

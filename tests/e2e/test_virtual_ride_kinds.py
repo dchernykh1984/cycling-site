@@ -36,3 +36,26 @@ def test_the_history_names_a_group_ride_as_its_card_did(page: Page, live_server)
     words = page.evaluate("['hist.itt', 'hist.group', 'hist.ride', 'hist.plan'].map(k => t(k) + routeName('center'))")
     # a race alone says nothing before its route
     assert shown == [*words, page.evaluate("routeName('center')")], json.dumps(shown, ensure_ascii=False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_who_rides_where_says_what_their_group_is(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    rider = {"name": "B", "status": "ride", "route": "center", "mode": "race", "group_id": None}
+    online = [
+        {**rider, "user_id": 1, "group_id": 7, "group_kind": "ride", "group_mode": "group"},
+        {**rider, "user_id": 2, "group_id": 8, "group_kind": "race", "group_mode": "group"},
+        {**rider, "user_id": 3, "group_id": 9, "group_kind": "race", "group_mode": "itt"},
+        {**rider, "user_id": 4, "mode": "plan"},
+        {**rider, "user_id": 5},
+    ]
+    shown = page.evaluate(
+        """online => {
+            MP.status = 'on'; MP.online = online; renderMP();
+            return [...document.querySelectorAll('.mp-chip small')].map(s => s.textContent);
+        }""",
+        online,
+    )
+    route = page.evaluate("routeName('center')")
+    words = page.evaluate("['where.ride', 'where.group', 'where.itt', 'where.plan', 'where.race'].map(k => t(k))")
+    assert shown == [f"{w}: {route}" for w in words], json.dumps(shown, ensure_ascii=False)

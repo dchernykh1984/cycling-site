@@ -386,7 +386,8 @@ function renderMP() {
   st.textContent = MP.failed && Date.now() < MP.failed.until ? MP.failed.msg : MP.online.length ? t('mp.others', { n: MP.online.length }) : t('mp.alone');
   MP.online.forEach(p => {
     const el = document.createElement('span'); el.className = 'mp-chip';
-    const where = p.status === 'ride' ? (p.group_id ? t('where.group') : p.mode === 'free' ? t('where.free') : p.mode === 'plan' ? t('where.plan') : t('where.race')) + ': ' + routeName(p.route) : t('where.lobby');
+    const held = heldOf(p.group_kind, p.group_mode);
+    const where = p.status === 'ride' ? (held === 'ride' ? t('where.ride') : held === 'itt' ? t('where.itt') : held ? t('where.group') : p.mode === 'free' ? t('where.free') : p.mode === 'plan' ? t('where.plan') : t('where.race')) + ': ' + routeName(p.route) : t('where.lobby');
     el.innerHTML = '<i></i><b></b><small></small>'; el.querySelector('i').style.background = hexs(mpColor(p.user_id));
     el.querySelector('b').textContent = p.name; el.querySelector('small').textContent = where;
     online.appendChild(el);

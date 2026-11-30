@@ -488,6 +488,9 @@ class OnlineOut(Schema):
     route: str
     mode: str
     group_id: int | None
+    # what the group is, as its card names it: a ride together or a race, a group race or a time trial
+    group_kind: GroupRide.Kind | None = None
+    group_mode: GroupRide.Mode | None = None
 
 
 class RiderOut(OnlineOut):
@@ -636,6 +639,8 @@ def _online_out(row: LiveRider) -> dict:
         "route": row.route,
         "mode": row.mode,
         "group_id": row.group_id,
+        "group_kind": row.group.kind if row.group else None,
+        "group_mode": row.group.mode if row.group else None,
     }
 
 
@@ -1318,7 +1323,7 @@ def presence(request, payload: PresenceIn):
             group=bibs.get(row.user_id, ("", ""))[1],
             female=_drawn_female(row),
         )
-        for row in live.riders_beside(me_row, now).select_related("user")
+        for row in live.riders_beside(me_row, now).select_related("user", "group")
     ]
     online_rows = live.online(now).exclude(user=request.auth)
     riding = me_row.status == LiveRider.Status.RIDE
