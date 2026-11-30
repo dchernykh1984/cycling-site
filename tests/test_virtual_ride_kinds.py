@@ -7,7 +7,7 @@ from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
 from calendar_app.models import Competition
-from tests.test_virtual_ride_api import MemberClientMixin, _ride, _user
+from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from trainer.models import GroupRide, GroupRideMember
 
 
@@ -55,4 +55,15 @@ class RideKindNameTests(MemberClientMixin, TestCase):
         self.group_ride(competition=event)
         self.assertIn(
             "Center loop, " + self.words(GroupRide.Mode.GROUP.label) + " \xabCup &lt;1&gt;\xbb<", self.recent()
+        )
+
+    def test_the_api_names_the_group_a_ride_was_ridden_in(self):
+        event = Competition.objects.create(title="Cup", date_start=timezone.localdate())
+        self.group_ride(kind=GroupRide.Kind.RIDE)
+        self.group_ride(mode=GroupRide.Mode.ITT, competition=event)
+        self.post(self.anna, "/rides", _ride())
+        rides = self.anna.get(f"{API}/rides").json()
+        self.assertEqual(
+            [(r["kind"], r["group_kind"], r["group_mode"], r["event_id"]) for r in rides],
+            [("race", None, None, None), ("race", "race", "itt", event.pk), ("race", "ride", "group", None)],
         )

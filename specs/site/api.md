@@ -97,7 +97,10 @@ and protocols with the event's upload token. The API has no language prefix.
    record or top speed. Each also carries where it started along its route (`start_m`, metres past the route's own
    start line, 0 to 1,000,000; 0: there; a group race's every rider starts at its host's, and a ride of it takes the
    race's whatever the page sends): a ride from further on counts for power and top speed but sets no time on its
-   route, nor is listed among its route's bests (`tests/test_virtual_ride_api.py`).
+   route, nor is listed among its route's bests (`tests/test_virtual_ride_api.py`). A saved ride of a group names
+   what the group was -- `group_kind` (`ride`: a ride together, `race`), `group_mode` (`group`, `itt`) and the
+   race's `event_id`, all null for a ride without one -- since a page saves every group ride as a race
+   (`tests/test_virtual_ride_kinds.py`).
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422
    otherwise), which send it as a FIT file rather than a TCX; with Strava connected, a ride that is not in demo
    mode goes to Strava as a Virtual Ride when it is saved, and the member can send one again, read how its upload
