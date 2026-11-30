@@ -70,11 +70,12 @@ const Records = {
     const D = this.data, news = [], now = ride.date;
     const prev = D.routes[ride.route];
     const rr = prev ? Object.assign({}, prev) : { attempts: 0 };
-    rr.attempts = (rr.attempts || 0) + 1;
     // a wind behind the rider is no record of theirs: a ride with wind sets no route record, nor a top speed
     // a ride from further on rode less of the route: no time on it, nor its speed over it (start-at.js); a ride together
     // on a loop, ended anywhere, and a race of more laps than one rode other than the route once (whole false)
     const timed = !ride.wind && !ride.startM && ride.whole !== false;
+    // the route's attempts, as the site counts them: the rides that may set its time
+    if (timed) rr.attempts = (rr.attempts || 0) + 1;
     if (timed && (!prev || !prev.time || ride.time < prev.time)) {
       news.push(prev && prev.time ? t('rec.bestFaster', { t: fmtTime(ride.time), d: fmtTime(prev.time - ride.time) }) : t('rec.first', { t: fmtTime(ride.time) }));
       Object.assign(rr, { time: ride.time, date: now, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
