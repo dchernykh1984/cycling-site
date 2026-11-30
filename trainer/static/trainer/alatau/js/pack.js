@@ -15,7 +15,7 @@ const PACK = {
   side: 1.6,    // m/s the drawn rider moves sideways
   along: 8,     // m/s a drawn rider's place along the road catches up with a row it was put in or let out of
   drawn: 120,   // riders drawn at once, the nearest to the rider
-  reach: 220,   // m ahead and behind they are drawn within
+  reach: 220,   // m around the rider they are drawn within
   ahead: 3,     // m before another's wheel a faster rider is drawn moving out to pass
   closing: .3   // m/s faster than the rider ahead that counts as coming up on them
 };
@@ -65,7 +65,7 @@ function onTheRoad(T, s, lane) {
 }
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while
 // they stand -- and the nearest of them shown
-const _shown = [];
+const _shown = [], _mine = {}, _theirs = {};
 function drawRidersApart(dt, standing) {
   const T = world.T, lanes = packLanes(T), at = s => (T.loop ? ((s % T.L) + T.L) % T.L : s);
   // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
@@ -79,9 +79,16 @@ function drawRidersApart(dt, standing) {
     r.vis.lane += clamp(lane - r.vis.lane, -PACK.side * dt, PACK.side * dt);
     r.vis.s = r.s + r.vis.back;
   });
-  // the nearest within reach are drawn; the rider always
+  // the nearest within reach are drawn; the rider always. Near where they stand, not along the route: on a road ridden
+  // there and back the riders still on their way up meet a rider on the way down (the maintainer, 2026-11-30), and on a
+  // loop one a lap behind rides where they are
   _shown.length = 0;
-  bots.forEach(b => { const d = Math.abs(b.vis.s - me.vis.s); if (d <= PACK.reach) _shown.push([d, b]); });
+  sampleAt(T, me.vis.s, _mine);
+  bots.forEach(b => {
+    sampleAt(T, b.vis.s, _theirs);
+    const d = Math.hypot(_theirs.x - _mine.x, _theirs.y - _mine.y, _theirs.z - _mine.z);
+    if (d <= PACK.reach) _shown.push([d, b]);
+  });
   _shown.sort((a, b) => a[0] - b[0]);
   const near = new Set(_shown.slice(0, PACK.drawn).map(x => x[1]));
   bots.forEach(b => { const m = riderModels.get(b); if (m) m.g.visible = near.has(b); });
