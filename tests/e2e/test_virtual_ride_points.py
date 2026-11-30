@@ -283,6 +283,31 @@ def test_a_finish_kilometre_past_a_loop_s_lap_is_its_line(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_start_at_a_sight_with_a_finish_kilometre_before_it_from_one_place_to_another_is_the_route_s_end(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-11-30) However each is chosen, the start comes before the finish on such a route."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    _choose(page, "medeu", start="point", start_point="medeu-shymbulak-cable-car", at="km", km="5")
+    expect(page.locator("#finishHint")).to_have_text(
+        page.evaluate("t('finish.early', { left: kmWords(FINISH_AFTER_M) })")
+    )
+    where = _ride(page, "race")
+    assert where["finishM"] is None and where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_loop_started_near_its_lap_s_end_finishes_past_its_line_each_arch_in_its_place(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    _choose(page, "center", start="km", start_km="6.5", at="point", point="hotel-kazakhstan")
+    where = _ride(page, "race")
+    # from km 6.5 over the line to the hotel: the start's arch there, the finish's at the hotel, none of both
+    assert where["start"] == pytest.approx(6500) and where["fin"] == pytest.approx(hotel + where["L"], abs=0.5), where
+    assert where["startArch"] and where["finishArch"] and not where["both"], where
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("start_km", ["4.3", "4.31"])
 def test_a_loop_s_finish_at_its_start_s_place_is_a_whole_lap_under_one_arch(page: Page, live_server, start_km):
     """A finish a few metres either side of the start: a race of those metres was no race, and two arches stood in one
