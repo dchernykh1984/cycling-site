@@ -328,7 +328,8 @@ own half of the road (a one-way road's whole width), clear of its edge and middl
 and a hand (1.9 m) behind one another, a start's riders stand on a grid in rows, the first to come (the order they
 joined) in front; one coming up on a slower rider is drawn moving out to pass on the left some 3 m before their wheel and
 back in once clear; a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
-nearest named; a thousand riders stand within a few hundred metres behind the line (`tests/e2e/test_virtual_ride_pack.py`).
+nearest named -- near where they stand, not along the route, so on a road ridden there and back a rider on the way
+back meets the bots and members still on their way out (the maintainer, 2026-11-30); a thousand riders stand within a few hundred metres behind the line (`tests/e2e/test_virtual_ride_pack.py`).
 The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap a loop only: on a route from one place to another a free
 ride is over at its finish, saved as when its rider ends it (a workout rides its plan on from the start); a workout whose plan is done rides on as a free ride, the
 trainer let go of its power, and nothing is saved or sent until the rider ends it there, the time after the plan in
@@ -398,7 +399,8 @@ A route's points are the sights it passes (the maintainer, 2026-11-30; the maps'
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep
 them). A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
 route has none of offers no point, and a select's line names the point in full. A race finishes there, a loop's at
-its laps' last pass of it, under the finish's arch moved there, the start keeping an arch of its own; a free ride
+its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
+both -- under the finish's arch moved there, the start keeping an arch of its own; a free ride
 rides on past its finish's arch, which only its rider sees; a workout has none. On a route from one place to another
 a finish not 500 m past the start, or past the route's end, is the route's end, and the line under it says so. A ride
 or race together finishes every rider at its host's finish, and its host may tick up to ten of the route's points as
