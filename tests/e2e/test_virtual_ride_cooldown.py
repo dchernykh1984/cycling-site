@@ -124,3 +124,23 @@ def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end
     expect(page.locator("#resM")).to_be_visible()
     expect(page.locator("#btnCool")).to_be_hidden()
     assert page.evaluate("Records.data.history.length") == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_from_one_place_to_another_is_over_at_its_own_finish(page: Page, live_server):
+    """A ride together is no race: past a finish of its own before the route's end it has no "Race over" cool-down."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => { const at = Date.now() + 500, r = ROUTES.find(x => x.id === 'medeu');
+            const mosaic = routePoints(r).find(p => p.key === 'mosaic-art-panel').m;
+            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'ride', race: null, startM: 0,
+                finishM: mosaic, controls: [] };
+            routeSel = 'medeu'; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    over = page.evaluate(
+        """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10; me.s = world.FIN - .5; drawFrame(200);
+            return [phase, !!me.cooling, world.FIN < world.FIN1]; }"""
+    )
+    assert over == ["done", False, True], over
+    expect(page.locator("#coolBanner")).to_be_hidden()
