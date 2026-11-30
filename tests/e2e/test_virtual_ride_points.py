@@ -271,3 +271,12 @@ def test_a_checkpoint_off_the_stretch_ridden_from_one_place_to_another_is_left_o
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
     assert page.evaluate("[world.controls, world.arches.controls.length]") == [[lift], 1]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_finish_kilometre_past_a_loop_s_lap_is_its_line(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    length = page.evaluate("startSpan(ROUTES.find(r => r.id === 'center')).L")
+    _choose(page, "center", at="km", km=str(round(length / 1000 + 3, 1)))
+    expect(page.locator("#finishHint")).to_have_text(page.evaluate(f"t('finish.beyond', {{ len: kmWords({length}) }})"))
+    assert _ride(page, "race")["finishM"] is None
