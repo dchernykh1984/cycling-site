@@ -280,7 +280,14 @@ preview -- or a tap on the preview -- opens a picture of each, UBT's and each bo
 different: a profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says
 neither -- a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A
 kit is a jersey, helmet, shoes and bike; the rider's own face and height stay; the choice goes with the settings, and
-the bot whose kit the rider wears stays off the start (`tests/e2e/test_virtual_ride_kits.py`). A figure's pedals turn at its cadence; one riding with power and
+the bot whose kit the rider wears stays off the start (`tests/e2e/test_virtual_ride_kits.py`). The wheel is a tyre from
+the list -- 700C from 23 to 40 mm, and 2.1 and 2.25 inches on 29, 27.5, 26, 24 and 20 inch rims -- or the rider's own: a
+700C tyre's width, a tyre in inches (its rim and width), or the circumference itself (the maintainer, 2026-11-29). The
+circumference, said under the menu, is Garmin's chart where it has the tyre (the Edge 830 manual's "Wheel Size and
+Circumference"); between two of its rows, the line between them; past its last row, that row plus 2 pi a millimetre of
+the tyre's height; on a rim it has no row for, pi times the rim's bead seat diameter plus twice the tyre's height. A
+setting kept before, its circumference alone, opens on the tyre of the list it names, else as a circumference of the
+rider's own; a bike type brings its wheel from the list (`tests/e2e/test_virtual_ride_wheels.py`). A figure's pedals turn at its cadence; one riding with power and
 no cadence -- a trainer or a power meter without it, a speed sensor alone, another member's who sends none -- turns
 them at an even 85 rpm, drawn only: no cadence is recorded, shown or sent for it (`tests/e2e/test_virtual_ride.py`).
 Each figure, bike and all, is drawn at its rider's height -- the model is a rider of 178 cm -- the member's own in the
