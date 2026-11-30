@@ -141,10 +141,11 @@ function renderFinishAt(r, room) {
   if (room) { hint.textContent = room.finish_m == null ? t('finish.roomEnd') : t('finish.room', { km: kmWords(room.finish_m) }); return; }
   if (plan) { hint.textContent = t('finish.plan'); return; }
   const start = resolveStart(r).m, f = resolveFinish(r, start), len = kmWords(span.loop ? span.L : span.max + START_LEFT_M);
+  // a free ride's finish of its own is an arch it rides on past
   const free = settings.mode === 'free' ? ' ' + t('finish.free') : '';
   if (f.early) hint.textContent = t('finish.early', { left: kmWords(FINISH_AFTER_M) });
   else if (f.beyond) hint.textContent = t('finish.beyond', { len });
-  else if (f.m == null) hint.textContent = (span.loop ? t('finish.line') : t('finish.endAt', { len })) + free;
+  else if (f.m == null) hint.textContent = span.loop ? t('finish.line') : t('finish.endAt', { len });
   else if (f.point) hint.textContent = t('finish.atPoint', { place: pointWords(f.point), ride: kmWords(rideLength(r, start, f.m)) }) + free;
   else hint.textContent = t('finish.at', { km: kmWords(f.m), ride: kmWords(rideLength(r, start, f.m)) }) + free;
 }
