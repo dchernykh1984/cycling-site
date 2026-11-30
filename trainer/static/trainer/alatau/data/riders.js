@@ -26,11 +26,12 @@ const CHARS = [
 const PLAYER_CH = { id: 'me', name: t('you'), style: 'allround', a: 0xEE6A1F, b: 0x17181a, pat: 'ornament', helmet: 0x17181a, stripe: 0xEE6A1F, glass: 0x101216, bike: 0x17181a, rim: 0xEE6A1F, deep: true, skin: 0xeec3a0, shoe: 0xf4f6f8, hair: 'none', mass: 75, size: 1, build: 1 };
 const charById = id => CHARS.find(c => c.id === id) || PLAYER_CH;
 // the kits a rider of the page's own may wear, in the maintainer's order (2026-11-30): the teams' first -- UBT's white
-// and its orange, the default, Alatau Racing Team's, RideBikes', Sundaybike's and Dakam's, each as its riders' photos show it: its
-// colours, panels and the team's name, no sponsor's logo -- then each bot's jersey, helmet, shoes and bike, all of them
-// on the rider's own figure, a woman's or a man's. A team's kit sets what it draws: `accent`/`accent2` its third and
-// fourth colours, `stops` a jersey's colours from the collar down, `ink` its letters, `mark` the rider's colour in the
-// race's lists where the jersey is white, `longSleeve`, `sock`, and on the shorts `legBand` (the hem), `legStripe`, `legText`
+// and its orange, the default, Alatau Racing Team's, RideBikes', Sundaybike's and Dakam's, each as its riders' photos
+// show it: its colours, panels and the team's name, no sponsor's logo -- then each bot's jersey, helmet, shoes and
+// bike, all of them on the rider's own figure, a woman's or a man's. A team's kit sets what it draws:
+// `accent`/`accent2` its third and fourth colours, `stops` a jersey's colours from the collar down, `ink` its letters,
+// `mark` the rider's colour in the race's lists where the jersey is white, `longSleeve`, `sock`, and on the shorts
+// `legBand` (the hem), `legStripe`, `legText`
 const KITS = {
   ubtwhite: { name: L({ ru: "UBT, белая", kk: "UBT, ақ", en: "UBT, white" }), over: { a: 0xf4f6f8, b: 0xEE6A1F, trim: 0xEE6A1F, pat: 'word', mark: 0xEE6A1F, chestText: 'UBT', sleeve: 0xf4f6f8, sleeveTex: true, cuff: 0xEE6A1F, bib: 0xeff0ec, helmet: 0xf4f6f8, glass: 0xe0552a, mirror: true, bike: 0x5ccdb0, rim: 0x1c1f23, deep: true, shoe: 0xf4f6f8, sock: 0xf4f6f8 } },
   ubt: { name: L({ ru: "UBT, оранжевая", kk: "UBT, қызғылт сары", en: "UBT, orange" }), over: { a: 0xEE6A1F, b: 0x17181a, trim: 0x17181a, pat: 'ornament', sleeve: 0xEE6A1F, sleeveTex: true, cuff: 0xFFD21F, orn: 0xFFD21F, bib: 0x17181a, backText: 'UBT' } },
