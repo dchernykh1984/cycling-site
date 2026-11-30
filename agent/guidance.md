@@ -104,6 +104,9 @@ when everything is on the table; they never mean "skip this one."
   categories, **who it is for** (e.g. a required level like "2 W/kg uphill"), the rough schedule and
   the registration deadline when given. Use only `<p>`, `<br>`, `<ul>`/`<ol>`/`<li>`, `<strong>`,
   `<em>` -- never scripts or styles. Keep it informative but not a multi-page essay.
+- **A source that contradicts itself is transcribed, not tidied.** Two start times, a schedule that
+  differs between its languages, two dates for one start: write each as the source gives it and say
+  that they differ -- in every locale the same -- never pick one.
 - **Names in Russian**: Korean surnames -- Ким, Пак, Ли, Цой, Тен, Огай, Югай, Хан, Шин and the like --
   and the surname Черных are not declined: «спасибо Олегу Ким», «с Денисом Черных», never
   «Олегу Киму» or «Черныхом». The first name declines as usual.
