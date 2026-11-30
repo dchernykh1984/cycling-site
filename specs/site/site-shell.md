@@ -406,7 +406,10 @@ else a sign of the route's own, "U-turn" in the page's language (Kyrbaltabay -- 
 Cosmostation's top); a loop's turn at its own line is where its way back crosses the line, a race's finish there
 (`lineBack`). The climb to Medeu passes the turn to Butakovka (OpenStreetMap's Aset Beyseuov street, the road its
 look) and the mosaic panel of 1975 (OpenStreetMap node 10120531179, drawn from the maintainer's photo; its sizes a
-guess). A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
+guess); the way to the Cosmostation, the Ayusai visitor centre among its houses (OpenStreetMap's buildings there) and
+Kommunalnik by its bridges over the river and over the road -- places known by name, their look drawn already
+(`objects/place.js`). A sight on the road itself is told as "Here", not on a side (Kommunalnik, the gates of the
+Alma-Arasan eco-post and of the border guards' checkpoint). A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
 route has none of offers no point, and a select's line names the point in full. A race finishes there, a loop's at
 its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
 both -- under the finish's arch moved there, the start keeping an arch of its own; a free ride
