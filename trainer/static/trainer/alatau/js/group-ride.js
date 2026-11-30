@@ -210,9 +210,10 @@ function mpRace(when) {
   // a race's mode, and the gaps and the drafting rule an event's registration gives categories to
   const together = $('#mpRaceDraft').checked;
   const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together, show_ghosts: $('#mpRaceGhosts').checked } : {};
-  // everyone starts and finishes where the host chose to, and is timed at the checkpoints they ticked (start-at.js)
+  // everyone starts and finishes where the host chose to, and a race's riders are timed at the checkpoints they ticked
+  // (start-at.js); a ride together times nobody
   const start = resolveStart(r).m, finish = resolveFinish(r, start).m;
-  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null ? null : Math.round(finish), controls: ownControls(r, start, finish), discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
+  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish) : [], discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // A checkpoint passed (ride.js): its time since the rider's start, and in a race started together -- a race with bots
 // too -- their place there, one more than the riders already past it; a ride together, a free ride and a time trial,
