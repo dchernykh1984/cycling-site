@@ -259,3 +259,41 @@ def test_a_ride_left_before_the_missing_permission_is_said_says_nothing_in_the_m
     page.evaluate("startMenu()")
     page.wait_for_timeout(11000)
     assert page.evaluate("$('#toast').textContent") != page.evaluate("t('seg.missingRide')")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("subscriber", [True, False])
+def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subscription(
+    page: Page, live_server, subscriber
+):
+    # (the maintainer, 2026-11-30) what Strava gives is shown: without its subscription the starred list's best, its
+    # day and the times ridden; with it the efforts' own
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    page.evaluate(
+        """subscriber => {
+            Object.assign(SEG, { pr_s: 125, pr_date: '2026-05-05', effort_count: 7, maximum_grade: 8.5,
+                                 climb_category: 5 });
+            if (!subscriber) Object.assign(SEG_DETAIL, { efforts: null, best: null });
+        }""",
+        subscriber,
+    )
+    page.evaluate("pickRoute('farabi')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    page.evaluate("() => { phase = 'race'; me.s = Segs.on[0].s0 - 300; segHUD(); }")
+    shown = dict(
+        page.evaluate(
+            "[...document.querySelectorAll('#segRows div')].map(d => [d.querySelector('dt').textContent, "
+            "d.querySelector('dd').textContent])"
+        )
+    )
+    best, day = ("2:00", "2026-06-01") if subscriber else ("2:05", "2026-05-05")
+    expected = page.evaluate(
+        """([day]) => ({ [t('seg.f.maxGrade')]: fmtPct(8.5), [t('seg.f.category')]: 'HC',
+            [t('seg.f.bestDate')]: fmtDate(Date.parse(day + 'T12:00:00')), [t('seg.f.efforts')]: '7' })""",
+        [day],
+    )
+    assert shown[page.evaluate("t('seg.f.best')")] == best, shown
+    assert {k: shown.get(k) for k in expected} == expected, shown

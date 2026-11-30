@@ -15,6 +15,12 @@ const SEG_FIELDS = [
   ['gapAhead', () => t('seg.f.gapAhead'), false],
   ['projected', () => t('seg.f.projected'), false],
   ['best', () => t('seg.f.best'), true],
+  // what Strava gives of a segment besides its line, said as it comes up: the best's day, the times ridden, its steepest
+  // grade and a climb's category (a subscription or none)
+  ['bestDate', () => t('seg.f.bestDate'), true],
+  ['efforts', () => t('seg.f.efforts'), true],
+  ['maxGrade', () => t('seg.f.maxGrade'), true],
+  ['category', () => t('seg.f.category'), true],
   ['grade', () => t('seg.f.grade'), false],
   ['speed', () => t('seg.f.speed'), false],
   ['power', () => t('seg.f.power'), false],
@@ -25,6 +31,8 @@ const SEG_LINE_M = 45;     // between its ends, its line this close to the route
 const SEG_STEP_M = 4;      // how finely the route is searched for a segment's ends
 const SEG_SOON_M = 500;    // the window comes up this far before a segment's start
 const SEG_RESULT_S = 12;   // and shows its result this long after its end
+// Strava's climb categories, 1 the easiest of them and 5 beyond them (hors categorie), as a bike computer names them
+const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
 const segOn = () => !!(settings.segments && settings.segments.on);
 const segField = k => { const f = (settings.segments && settings.segments.fields) || {}; return k in f ? !!f[k] : SEG_FIELDS.find(x => x[0] === k)[2]; };
@@ -167,7 +175,13 @@ function segRows(p) {
   if (p.kind === 'soon') {
     rows.push([t('seg.soon'), segLength(p.ahead), 'big']);
     rows.push([t('seg.length'), segLength(m.Ls) + ', ' + fmtPct(m.seg.average_grade), '']);
+    add('maxGrade', m.seg.maximum_grade != null ? fmtPct(m.seg.maximum_grade) : null);
+    add('category', SEG_CATEGORY[m.seg.climb_category] || null);
     add('best', best ? fmtTime(best) : efforts === null ? t('seg.noSub') : t('seg.noBest'));
+    // the best's day at noon, the reader's clock: a date alone read at midnight UTC is the day before west of it
+    const day = m.d.best ? m.d.best.date : m.seg.pr_date;
+    add('bestDate', best && day ? fmtDate(Date.parse(day + 'T12:00:00')) : null);
+    add('efforts', m.seg.effort_count || (efforts && efforts.length) || null);
     return rows;
   }
   if (p.kind === 'result') {
