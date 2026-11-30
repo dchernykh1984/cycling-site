@@ -170,7 +170,9 @@ def profile_context(user, recent: int = 5) -> dict:
     for best in data["routes"]:
         best.time_label = duration_label(best.duration_s)  # type: ignore[attr-defined]
     data["time_label"] = duration_label(data["time_s"])
-    data["recent"] = list(VirtualRide.objects.filter(user=user).select_related("strava", "intervals")[:recent])
+    data["recent"] = list(
+        VirtualRide.objects.filter(user=user).select_related("strava", "intervals", "group__competition")[:recent]
+    )
     for ride in data["recent"]:
         ride.time_label = duration_label(ride.duration_s)  # type: ignore[attr-defined]
         ride.distance_km = round(ride.distance_m / 1000, 1)  # type: ignore[attr-defined]
