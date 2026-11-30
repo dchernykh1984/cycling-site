@@ -115,7 +115,8 @@ function renderStartSum() {
   const w = mine ? groupWind(mine) : ownWind(), from = mine ? mine.start_m || 0 : resolveStart(r).m; // and from its start
   // to its finish: a linked ride's, else the member's own where a ride of theirs finishes (a workout has none)
   const to = mine ? mine.finish_m ?? null : settings.mode === 'plan' ? null : resolveFinish(r, from).m;
-  el.querySelector('span').textContent = mode[0].toUpperCase() + mode.slice(1) + ', ' + dev + (Sensors.live('hr').length ? ', ' + t('sum.hr') : '') + ', ' + lc(bikeType().name) + ' ' + fmt1(settings.bikeKg || bikeType().kg) + ' ' + t('u.kg') + (w ? ', ' + windWords(w) : '') + (from ? ', ' + t('sum.startKm', { km: kmWords(from) }) : '') + (to != null ? ', ' + t('sum.finishKm', { km: kmWords(to) }) : '') + '.';
+  const cps = mine ? (mine.controls || []).length : settings.mode === 'plan' ? 0 : ownControls(r, from, to).length; // its checkpoints
+  el.querySelector('span').textContent = mode[0].toUpperCase() + mode.slice(1) + ', ' + dev + (Sensors.live('hr').length ? ', ' + t('sum.hr') : '') + ', ' + lc(bikeType().name) + ' ' + fmt1(settings.bikeKg || bikeType().kg) + ' ' + t('u.kg') + (w ? ', ' + windWords(w) : '') + (from ? ', ' + t('sum.startKm', { km: kmWords(from) }) : '') + (to != null ? ', ' + t('sum.finishKm', { km: kmWords(to) }) : '') + (cps ? ', ' + t('sum.controls', { n: cps }) : '') + '.';
   if (heavyRoute(r) && matchMedia('(pointer: coarse)').matches) { const n = document.createElement('small'); n.className = 'heavy'; n.textContent = t('route.heavy'); el.appendChild(n); }
 }
 // A route this full of buildings and streets may draw slowly on a phone, which is told so (specs/495-virtual-race):
@@ -142,7 +143,7 @@ function startRace() {
     // on a route from one place to another, those between its start and its finish alone: one behind the start or past
     // the finish would stand there never ridden through
     const end = world.finishM ?? world.FIN1 - world.S00;
-    world.controls = (groupRide ? groupRide.controls || [] : []).filter(m => world.T.loop || (m > startM && m < end));
+    world.controls = (groupRide ? groupRide.controls || [] : rideMode === 'plan' ? [] : ownControls(route, startM, world.finishM)).filter(m => world.T.loop || (m > startM && m < end));
     world.finBack = world.finishM == null ? lineBack(world.T, world.S0) : 0; placeArches(world);
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     segSayMissing();

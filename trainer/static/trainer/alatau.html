@@ -51,6 +51,8 @@
             <select id="finishPoint" aria-describedby="finishHint"></select></div>
         </div>
         <p class="hint" id="finishHint" role="status"></p>
+        <!-- the checkpoints it is timed at (js/start-at.js) -->
+        <fieldset class="route-controls hidden" id="routeControls"><legend data-t="mp.controls"></legend><div id="routeControlList"></div></fieldset>
       </section>
       <section class="box" aria-labelledby="hMode">
         <h2 id="hMode"><span class="num">2</span><span data-t="sec.mode"></span></h2>
@@ -107,7 +109,6 @@
           <label class="mp-check hidden" id="mpRaceGhostsL"><input type="checkbox" id="mpRaceGhosts"><span data-t="mp.raceGhosts"></span></label>
           <p class="hint" data-t="mp.raceHint"></p>
         </div>
-        <fieldset class="mp-controls hidden" id="mpControls"><legend data-t="mp.controls"></legend><div id="mpControlList"></div></fieldset>
         <p class="hint" id="mpHint" data-t="mp.hint"></p>
         </div>
       </section>

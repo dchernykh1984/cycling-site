@@ -479,6 +479,7 @@ const TEXT_EN = {
     "mp.finishKm": " Finishes at km {km}.",
     "mp.controlsN": " Checkpoints: {n}.",
     "sum.finishKm": "finish at km {km}",
+    "sum.controls": "checkpoints: {n}",
     "ev.finishAt": "{place} (km {km} of the route)",
     "ev.finishKm": "at km {km} of the route",
     "ev.controls": "; checkpoints: {list}",

@@ -17,6 +17,8 @@ const FINISH_AT = { END: 'end', KM: 'km', POINT: 'point' };
 const FINISH_AFTER_M = 500;
 // a loop's finish this near its start, either way, is the start's own line: a whole lap, under one arch for both
 const SAME_PLACE_M = 30;
+// the checkpoints a ride may have, a protocol numbering them after the route's turns
+const MAX_CONTROLS = 10;
 // the route's points (the maps' "points"): the sights it passes, where a ride may start, finish or be timed, each named
 // as its sight and, on a road ridden there and back, by the way it is passed
 function routePoints(r) {
@@ -115,7 +117,7 @@ function renderStartAt() {
   fillPoints($('#startPoint'), r, c.point);
   $('#startFrom').disabled = $('#startKm').disabled = $('#startPoint').disabled = !!room;
   renderFinishAt(r, room);
-  if (typeof renderControlPick === 'function') renderControlPick(r);
+  renderControls(r, room);
   const hint = $('#startHint');
   // a linked ride or race starts everyone at its host's start
   if (room) { hint.textContent = room.start_m ? t('start.room', { km: kmWords(room.start_m) }) : t('start.roomBegin'); return; }
@@ -161,6 +163,42 @@ function readStartAt() {
   settings.start = { from: $('#startFrom').value };
   settings.startKm = Object.assign({}, settings.startKm, { [r.id]: km });
   if ($('#startPoint').value) settings.startPoint = Object.assign({}, settings.startPoint, { [r.id]: $('#startPoint').value });
+  saveSettings(); renderStartSum();
+}
+// The checkpoints a ride is timed at (the maintainer, 2026-11-30): the route's points it rides through, each route's
+// ticked kept with the settings -- a ride or race together's its host's. On a route from one place to another those
+// between its start and its finish alone; on a loop all but at its start's and its finish's places, under their arches.
+function controlChoices(r, startM, finishM) {
+  const span = startSpan(r), L = span.L, apart = (a, b) => Math.min(((a - b) % L + L) % L, ((b - a) % L + L) % L);
+  const end = finishM == null ? span.max + START_LEFT_M : finishM;
+  return routePoints(r).filter(p => span.loop
+    ? apart(p.m, startM) >= SAME_PLACE_M && (finishM == null || apart(p.m, finishM) >= SAME_PLACE_M)
+    : p.m > startM + SAME_PLACE_M && p.m < end - SAME_PLACE_M);
+}
+// the ticked ones a ride of the member's own on route r is timed at, in their order along the route, ten at most
+function ownControls(r, startM, finishM) {
+  const offered = new Set(controlChoices(r, startM, finishM).map(p => p.m));
+  return [...new Set(((settings.controls || {})[r.id] || []).filter(m => offered.has(m)))].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
+}
+function renderControls(r, room) {
+  const box = $('#routeControls'), list = $('#routeControlList'), plan = !room && settings.mode === 'plan';
+  const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r, start).m;
+  const offered = controlChoices(r, start, finish), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish));
+  box.classList.toggle('hidden', !offered.length || plan);
+  list.innerHTML = '';
+  offered.forEach(p => {
+    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+    l.className = 'mp-check'; i.type = 'checkbox'; i.value = String(p.m); i.checked = ticked.has(p.m); s.textContent = pointWords(p);
+    // a linked ride's are its host's; ten at most
+    i.disabled = !!room || (!i.checked && ticked.size >= MAX_CONTROLS);
+    i.onchange = readControls;
+    l.append(i, s); list.appendChild(l);
+  });
+}
+function readControls() {
+  const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
+  const ticked = [...$('#routeControlList').querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b).slice(0, MAX_CONTROLS);
+  settings.controls = Object.assign({}, settings.controls, { [r.id]: ticked });
   saveSettings(); renderStartSum();
 }
 // the finish chosen on the chosen route: its kilometre kept as typed, a tenth down
