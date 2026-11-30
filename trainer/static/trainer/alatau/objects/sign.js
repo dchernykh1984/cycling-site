@@ -1,8 +1,9 @@
 'use strict';
 /* A sign by the road: lm.text as the place writes it -- or { ru, kk, en } in the page's language, a sign of the ride's
    own such as a U-turn's -- lm.ink on a board of lm.c, lm.w metres wide (from the text when not given), on two posts
-   with its lower edge lm.up metres over the ground (2.2 unless given) -- its face turned by lm.rot, else to the route SIGN_FACE_M before its nearest point: on a road ridden out and back that point may be on
-   the way back, so a sign the riders read on their way up gives its turn. */
+   with its lower edge lm.up metres over the ground (2.2 unless given) -- its face turned by lm.rot, else to the route
+   SIGN_FACE_M before its nearest point: on a road ridden out and back that point may be on the way back, so a sign the
+   riders read on their way up gives its turn. */
 const SIGN_FACE_M = 30, SIGN_BOARD_H = 1.3;
 addObject('sign', (G, lm, T, { lam, box, cyl }) => {
   const text = typeof lm.text === 'string' ? lm.text : L(lm.text), up = lm.up != null ? lm.up : 2.2, w = lm.w || Math.max(3, text.length * .62), h = lm.board || SIGN_BOARD_H;
