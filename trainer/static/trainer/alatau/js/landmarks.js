@@ -50,24 +50,38 @@ function addLandmark(grp, lm, T, ground, land) {
   }
   grp.add(G);
 }
-function addArch(grp, T, s, text, W) {
+// an arch over the road at s: its posts `size.h` metres tall, its banner `size.band` deep -- a checkpoint's smaller
+const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
+function addArch(grp, T, s, text, W, size = ARCH) {
   const o = sampleAt(T, s, {}), g = new THREE.Group(), red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
-  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, 6.5, .8), red); p.position.set(k * (W / 2 + 1), 3.25, 0); g.add(p); });
+  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (W / 2 + 1), size.h / 2, 0); g.add(p); });
   const tex = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#C3323B'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '700 76px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4); });
-  const ban = new THREE.Mesh(new THREE.BoxGeometry(W + 3, 1.6, .5), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
-  ban.position.y = 6.2; g.add(ban);
+  const ban = new THREE.Mesh(new THREE.BoxGeometry(W + 3, size.band, .5), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+  ban.position.y = size.h - .3; g.add(ban);
   g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); grp.add(g);
   return g;
 }
 // The arches where this ride starts and finishes (the maintainer, 2026-11-29): the start's moved to its line, never left
 // standing at the route's own start as well. A loop's one arch of both goes with it; a route from one place to another
 // keeps its finish's; one out and back started further on gets an arch of its own for each, its finish where it ends.
+// A finish of the ride's own (the maintainer, 2026-11-30; w.finishM, start-at.js) has its arch there, the start its own.
 function placeArches(w) {
-  const a = w.arches, T = w.T, at = w.S0 + 8, moved = w.S0 !== w.S00;
+  const a = w.arches, T = w.T, at = w.S0 + 8, fin = w.finishM == null ? null : w.S00 + w.finishM;
   const put = (g, s) => { const o = sampleAt(T, s, {}); g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); g.visible = true; };
-  if (T.loop || !w.back) { put(a.both || a.start, at); return; }
-  a.both.visible = !moved;
-  if (!moved) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
+  placeControls(w);
+  if (!T.loop && !w.back) { put(a.start, at); put(a.finish, fin ?? w.FIN1); return; }
+  if (fin == null && (T.loop || w.S0 === w.S00)) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
+  a.both.visible = false;
   if (!a.start) { a.start = addArch(scenery, T, at, t('arch.start'), w.route.width); a.finish = addArch(scenery, T, w.FIN1, t('arch.finish'), w.route.width); }
-  put(a.start, at); put(a.finish, w.FIN1);
+  put(a.start, at); put(a.finish, fin ?? w.FIN1);
+}
+// The ride's checkpoints (a ride or race together's, its host's; w.controls, metres past the start line): a small arch
+// each, saying so, built again for each ride
+function placeControls(w) {
+  const a = w.arches;
+  (a.controls || []).forEach(g => {
+    scenery.remove(g);
+    g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
+  });
+  a.controls = (w.controls || []).map(m => addArch(scenery, w.T, w.S00 + m, t('arch.control'), w.route.width, CONTROL_ARCH));
 }

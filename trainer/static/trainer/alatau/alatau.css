@@ -155,6 +155,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .mp-field input{width:9em}
 .mp-check{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}
 .mp-check input{width:22px;height:22px;flex:none}
+/* the checkpoints a host ticks: the route's points, one under another */
+.mp-controls{border:0;margin:10px 0 0;padding:0;min-width:0}
+.mp-controls legend{padding:0;font-size:14px;font-weight:600;margin-bottom:2px}
 .mp-race-opts .hint{flex-basis:100%;margin:0}
 .mp-when{display:flex;gap:8px;flex-wrap:wrap}
 .mp-when input{border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:12px;padding:10px;min-height:44px;font:inherit}

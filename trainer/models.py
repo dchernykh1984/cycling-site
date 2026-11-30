@@ -55,6 +55,8 @@ class VirtualRide(models.Model):
     # Where along its route the ride started, metres past the route's own start line (0: there): a ride from further on
     # rode less of the route, and sets no time on it (trainer/records.py)
     start_m = models.PositiveIntegerField(default=0)
+    # where it finished, metres past that line, when not at the route's own finish: such a ride sets no route time
+    finish_m = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ("-finished_at",)
@@ -103,6 +105,10 @@ class GroupRide(models.Model):
     wind_from_deg = models.PositiveSmallIntegerField(default=0)
     # The host's start, metres past the route's own start line (0: there): every member starts there, under its arch.
     start_m = models.PositiveIntegerField(default=0)
+    # The host's finish (the maintainer, 2026-11-30), metres past that line -- null: the route's own, its end or a
+    # loop's line -- and the checkpoints its riders are timed at, metres past it each, a small arch over each
+    finish_m = models.PositiveIntegerField(null=True, blank=True)
+    controls = models.JSONField(default=list, blank=True)
     members: models.ManyToManyField = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="GroupRideMember", related_name="group_rides"
     )

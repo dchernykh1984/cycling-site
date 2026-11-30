@@ -34,11 +34,23 @@
         <!-- where the ride starts along the route (js/start-at.js) -->
         <div class="cols start-at">
           <div class="field"><label for="startFrom" data-t="start.label"></label>
-            <select id="startFrom" aria-describedby="startHint"><option value="begin" data-t="start.begin"></option><option value="km" data-t="start.km"></option><option value="last" data-t="start.last"></option></select></div>
+            <select id="startFrom" aria-describedby="startHint"><option value="begin" data-t="start.begin"></option><option value="km" data-t="start.km"></option><option value="last" data-t="start.last"></option><option value="point" data-t="start.point"></option></select></div>
           <div class="field hidden" id="startKmField"><label for="startKm" data-t="start.kmLabel"></label>
             <input id="startKm" type="number" min="0" step="0.1" inputmode="decimal" aria-describedby="startHint"></div>
+          <div class="field hidden" id="startPointField"><label for="startPoint" data-t="start.pointLabel"></label>
+            <select id="startPoint" aria-describedby="startHint"></select></div>
         </div>
         <p class="hint" id="startHint" role="status"></p>
+        <!-- where it finishes (js/start-at.js) -->
+        <div class="cols start-at">
+          <div class="field" id="finishAtField"><label for="finishAt" data-t="finish.label"></label>
+            <select id="finishAt" aria-describedby="finishHint"><option value="end" data-t="finish.end"></option><option value="km" data-t="finish.km"></option><option value="point" data-t="finish.point"></option></select></div>
+          <div class="field hidden" id="finishKmField"><label for="finishKm" data-t="finish.kmLabel"></label>
+            <input id="finishKm" type="number" min="0" step="0.1" inputmode="decimal" aria-describedby="finishHint"></div>
+          <div class="field hidden" id="finishPointField"><label for="finishPoint" data-t="finish.pointLabel"></label>
+            <select id="finishPoint" aria-describedby="finishHint"></select></div>
+        </div>
+        <p class="hint" id="finishHint" role="status"></p>
       </section>
       <section class="box" aria-labelledby="hMode">
         <h2 id="hMode"><span class="num">2</span><span data-t="sec.mode"></span></h2>
@@ -95,6 +107,7 @@
           <label class="mp-check hidden" id="mpRaceGhostsL"><input type="checkbox" id="mpRaceGhosts"><span data-t="mp.raceGhosts"></span></label>
           <p class="hint" data-t="mp.raceHint"></p>
         </div>
+        <fieldset class="mp-controls hidden" id="mpControls"><legend data-t="mp.controls"></legend><div id="mpControlList"></div></fieldset>
         <p class="hint" id="mpHint" data-t="mp.hint"></p>
         </div>
       </section>

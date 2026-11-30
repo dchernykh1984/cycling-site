@@ -57,7 +57,8 @@ const Records = {
       track: !ride.demo && me && me.track && me.track.length > 1 ? me.track : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
-      start_m: Math.round(ride.startM || 0)
+      start_m: Math.round(ride.startM || 0),
+      finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
     };
     Site.post('/rides', body)
       .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
@@ -71,9 +72,10 @@ const Records = {
     const prev = D.routes[ride.route];
     const rr = prev ? Object.assign({}, prev) : { attempts: 0 };
     // a wind behind the rider is no record of theirs: a ride with wind sets no route record, nor a top speed
-    // a ride from further on rode less of the route: no time on it, nor its speed over it (start-at.js); a ride together
-    // on a loop, ended anywhere, and a race of more laps than one rode other than the route once (whole false)
-    const timed = !ride.wind && !ride.startM && ride.whole !== false;
+    // a ride from further on, or to a finish of its own, rode less of the route: no time on it, nor its speed over it
+    // (start-at.js); a ride together on a loop, ended anywhere, and a race of more laps than one rode other than the
+    // route once (whole false)
+    const timed = !ride.wind && !ride.startM && ride.finishM == null && ride.whole !== false;
     // the route's attempts, as the site counts them: the rides that may set its time
     if (timed) rr.attempts = (rr.attempts || 0) + 1;
     if (timed && (!prev || !prev.time || ride.time < prev.time)) {
