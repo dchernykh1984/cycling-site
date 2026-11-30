@@ -60,8 +60,11 @@ function jerseyTex(ch) {
       }
       // the teams' kits (data/riders.js, KITS); the canvas wraps the torso: its middle the chest, its edges the spine, its
       // top the collar, the rider's left to the right of the middle
-      case 'word': // a word across the chest and the ram's horns on the left of it, in the second colour (UBT's white kit)
-        paintWord(g, ch.chestText, cx, h * .5, 60); ramHorn(g, cx + 96, h * .25, .6, hexs(ch.b)); break;
+      case 'word': // a word across the chest and the ram's horns on the left of it, and the word on the back where the
+        // camera behind sees it, in the second colour (UBT's white kit)
+        paintWord(g, ch.chestText, cx, h * .5, 60); ramHorn(g, cx + 96, h * .25, .6, hexs(ch.b));
+        for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .5, 54);
+        break;
       case 'panels': { // a front of fine stripes; the sides and the back in the second colour from below the shoulders,
         // two stripes of the accent across the back and the team's name on either side; a sun on the right of the chest
         g.fillStyle = 'rgba(30,50,70,.09)'; for (let x = cx - 132; x <= cx + 132; x += 9) g.fillRect(x, 0, 2, h);
