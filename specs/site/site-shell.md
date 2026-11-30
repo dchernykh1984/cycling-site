@@ -366,10 +366,11 @@ the maintainer, 2026-11-29): from its start, from a kilometre the member types, 
 that route, each route's end kept with the settings (and so with the account) as the ride finishes, goes back to the
 menu or its page is closed -- a ride left on its start line before riding keeps the last ridden one's. The route chosen
 is kept with the settings too, so a device opening on the account's settings opens on that route and, with "where you
-finished", takes the ride on from there with nothing changed on it. A
-line under it says where that is: a kilometre past a loop's length goes round it, one too far along a route from one
-place to another is held 500 m short of its finish and says so, and a route ridden to its finish last time starts
-from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start: a loop's
+finished", takes the ride on from there with nothing changed on it. Each route keeps its own kilometre, and the field
+takes none past the route's limit: one typed further becomes the limit, a loop's 100 m short of its line, a route's from
+one place to another 500 m short of its finish, and the line under it says why there is no further; the one kilometre
+every route once shared goes to the route chosen when the page first opens on it. A line under it says where the start
+is, and a route ridden to its finish last time starts from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start: a loop's
 one arch of both goes with it, a route from one place to another keeps its finish's, and one out and back started
 further on gets an arch of its own for its start and its finish. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
