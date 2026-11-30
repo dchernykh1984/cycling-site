@@ -404,7 +404,10 @@ both -- under the finish's arch moved there, the start keeping an arch of its ow
 rides on past its finish's arch, which only its rider sees; a workout has none. On a route from one place to another
 the finish is strictly after the start (the maintainer, 2026-11-30): its list offers the points more than 30 m past it
 alone, a point chosen that the start has since passed giving way to the first after it, and a kilometre not past the
-start, or past the route's end, is the route's end, the line under it saying so. Under the
+start, or past the route's end, is the route's end, the line under it saying so. A start moved -- chosen, or where the
+last ride ended -- leaves the finish shown where it is while it is still past it; one it has reached moves to the next
+point, a kilometre to the next whole one, or with none to the route's end, kept for that route, so the start moved
+back brings no earlier finish back; a finish changed never moves the start (the maintainer, 2026-11-30). Under the
 finish the route block ticks up to ten of the route's points as checkpoints, kept for each route: those the ride
 passes alone -- from one place to another between its start and its finish, on a loop all but at the start's and the
 finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
