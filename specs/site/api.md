@@ -108,7 +108,10 @@ and protocols with the event's upload token. The API has no language prefix.
    went (`/rides/{id}/strava`) and turn Strava off (`DELETE /strava`); `/me` says whether Strava is
    available and connected and where to connect it ([accounts](accounts.md), FR-ACC-007), and whether the member
    allowed the live segments and where to allow them (`strava_segments`, `strava_segments_url`). With that
-   permission `GET /strava/segments` lists the member's starred Strava ride segments with their best time, and
+   permission `GET /strava/segments` lists the member's starred Strava ride segments with what Strava gives of them
+   with or without its subscription -- the member's best time, its day and how many times they rode it (from the
+   segment's `athlete_pr_effort` or `athlete_segment_stats`, whichever carries it), the steepest grade and the
+   climb's category -- and
    `GET /strava/segments/{id}` gives one's line with heights, the member's own times on it (none without Strava's
    subscription) and their best effort's pace, read from Strava each time and kept nowhere; without it both answer
    409, Strava's trouble 502 (`tests/test_virtual_ride_segments.py`). The page's

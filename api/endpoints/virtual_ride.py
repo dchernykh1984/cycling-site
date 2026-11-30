@@ -240,6 +240,10 @@ class StarredSegmentOut(Schema):
     start: list[float]  # [latitude, longitude]
     end: list[float]
     pr_s: float | None = None  # the member's best time on it, where Strava gives it
+    pr_date: str | None = None  # the day of that best, YYYY-MM-DD
+    effort_count: int | None = None  # how many times the member rode it
+    maximum_grade: float | None = None
+    climb_category: int | None = None  # Strava's 1-5, 5 the hardest (HC); none for a climb without one
 
 
 class BestEffortOut(Schema):
