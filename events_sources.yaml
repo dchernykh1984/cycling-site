@@ -10,6 +10,8 @@
 #                                               #   browser has an empty page and its events in an API;
 #                                               #   its JSON is read as a page, each address in an
 #                                               #   object a link named after the object's title
+#     details: https://example.kz/api/e/{page}  #   where an event's details are, its own page as empty:
+#                                               #   {page} is the last part of the page's address
 #
 # Types (choose the section by what the URL is):
 #   aggregators       calendars/platforms listing many organizers' races. The agent extracts each
@@ -90,6 +92,7 @@ organizers:
   # Orienteering in Almaty (the maintainer, 2026-11-30)
   - url: https://orient-almaty.kz/
     read: https://orient-almaty.kz/api/index.php?action=calendar
+    details: https://orient-almaty.kz/api/index.php?action=event_details&slug={page}
     hint: "Orienteering federation of Almaty (FSO Almaty): its registration site lists the starts it
       holds and some it registers for others. The site is drawn in the browser, so its calendar is
       read from the site's own API: one block per start with its first day (startDate), its dates in

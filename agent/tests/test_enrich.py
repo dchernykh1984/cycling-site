@@ -1,7 +1,9 @@
 from dataclasses import replace
 
-from agent.enrich import merge_candidate, should_enrich
-from agent.models import Candidate
+import pytest
+
+from agent.enrich import details_address, merge_candidate, should_enrich
+from agent.models import Candidate, Source
 
 
 def _cand(**kw):
@@ -42,3 +44,38 @@ def test_merge_keeps_base_when_refinement_is_empty():
     assert merged.title == "Race"
     assert merged.description == "keep me"
     assert merged.city == "Almaty"
+
+
+# -- an event page drawn in the browser, its details read where its source says (events_sources.yaml `details`)
+
+_DETAILED = [
+    Source(
+        "organizer",
+        "https://orient.example/",
+        "https://orient.example/api?action=calendar",
+        details="https://orient.example/api?action=event_details&slug={page}",
+    ),
+    Source("organizer", "https://club.example/", "https://club.example/"),
+]
+
+
+@pytest.mark.parametrize(
+    ("page", "read"),
+    [
+        (
+            "https://orient.example/event/new-year-2026",
+            "https://orient.example/api?action=event_details&slug=new-year-2026",
+        ),
+        (
+            "https://www.orient.example/event/new-year-2026/",
+            "https://orient.example/api?action=event_details&slug=new-year-2026",
+        ),
+        ("https://orient.example/event/a b?lang=ru", "https://orient.example/api?action=event_details&slug=a%20b"),
+        ("https://orient.example/", ""),  # no page of an event
+        ("https://club.example/events/night-sprint/", ""),  # its own page, read as it is
+        ("https://elsewhere.example/event/new-year-2026", ""),  # another site's: never this source's API
+        ("", ""),
+    ],
+)
+def test_an_event_s_details_come_from_its_own_site_s_details_address(page, read):
+    assert details_address(page, _DETAILED) == read

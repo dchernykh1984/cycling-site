@@ -171,7 +171,9 @@ def main() -> int:
         if not config.enrich_details or not enrich.should_enrich(candidate):
             return candidate
         try:
-            page_text = fetch.fetch_url(candidate.source_url)
+            # a page drawn in the browser is read where its source says its events' details are
+            page = enrich.details_address(candidate.source_url, parsed_sources) or candidate.source_url
+            page_text = fetch.fetch_url(page)
             raw = llm.enrich_raw(candidate, page_text, guidance, taxonomy, config)
             refined = pipeline.parse_candidates(raw, candidate.source_url, taxonomy)
         except Exception:

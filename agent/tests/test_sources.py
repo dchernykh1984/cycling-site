@@ -116,3 +116,24 @@ def test_the_real_sources_file_reads_orient_almaty_from_its_api():
     by_ref = {s.ref: s.fetch_url for s in parse_sources(text)}
     assert by_ref["https://orient-almaty.kz/"] == "https://orient-almaty.kz/api/index.php?action=calendar"
     assert by_ref["https://in-terra.kz/ru/#calendar"] == "https://in-terra.kz/ru/#calendar"
+
+
+def test_a_source_names_where_its_events_details_are_and_nothing_that_is_no_address():
+    result = parse_sources(
+        "organizers:\n"
+        "  - url: https://orient.example/\n    details: https://orient.example/api?slug={page}\n"
+        "  - url: https://club.example/\n    details: the event's page\n"
+    )
+    by_ref = {s.ref: s.details for s in result}
+    assert by_ref == {"https://orient.example/": "https://orient.example/api?slug={page}", "https://club.example/": ""}
+
+
+def test_the_real_sources_file_reads_orient_almaty_s_start_details_from_its_api():
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "events_sources.yaml").read_text(encoding="utf-8")
+    by_ref = {s.ref: s.details for s in parse_sources(text)}
+    assert (
+        by_ref["https://orient-almaty.kz/"] == "https://orient-almaty.kz/api/index.php?action=event_details&slug={page}"
+    )
+    assert not any(details for ref, details in by_ref.items() if ref != "https://orient-almaty.kz/")

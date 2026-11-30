@@ -25,6 +25,9 @@ class Source:
     ref: str  # the original URL / handle from events_sources.yaml (for logging)
     fetch_url: str | None = None  # normalized URL the fetcher should GET
     hint: str = ""  # optional per-source nudge from the YAML, passed to the model
+    # where an event's details come from when its own page is drawn in the browser: {page} stands for the
+    # last part of the page's address (events_sources.yaml `details`)
+    details: str = ""
 
 
 @dataclass
