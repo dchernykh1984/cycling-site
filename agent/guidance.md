@@ -17,20 +17,30 @@ when everything is on the table; they never mean "skip this one."
   China -> the rest of the world. Every step is in scope; a far country is still a real event to
   extract.
 - **By sport (rank, not a filter):** cycling first; then running, triathlon and cross-country
-  skiing. All four are in scope.
+  skiing; then orienteering (rogaines included), adventure racing and obstacle course racing. All
+  of them are in scope.
 
 ## What to propose
 - Real, **upcoming** competitions:
   - **cycling** -- road, MTB, gravel, cyclocross, gran fondo, brevets, bikepacking, etc.;
   - **running** -- marathons, half marathons, trail and mountain running, ultras;
   - **triathlon** and its relatives (duathlon, aquathlon, swimrun);
-  - **cross-country skiing** -- races and ski marathons.
+  - **cross-country skiing** -- races and ski marathons;
+  - **orienteering** -- on foot (кросс, city sprints), by mountain bike (велоориентирование), on
+    skis, trail orienteering, and rogaines on foot and by bike (рогейн, велорогейн);
+  - **adventure racing** -- teams navigating across several sports (trekking, mountain bike,
+    paddling), from a few hours to multi-day expedition races;
+  - **obstacle course racing (OCR)** -- runs over obstacles: Race Nation, Spartan, «Гонка героев»
+    and the like.
+- **Orienteering training starts** (тренировочные старты: a map, a place and a start time, often
+  with results) -- propose them too, with the event type «Контрольная тренировка», never as a race.
   Anywhere in the world, in any of these sports -- extract it. Whether it is a marathon in Iceland,
   a triathlon in Turkey or a ski race in Russia, if the page lists a real upcoming event, propose it.
   The system decides how many make it in and in what order; you never have to.
 
 ## What to skip
-- **Training rides, club rides, group rides and "дальняки" (long social rides)** -- even when they
+- **Training rides, club rides, group rides and "дальняки" (long social rides)** -- an orienteering
+  training start is the one exception, above -- even when they
   have a fixed date and a GPX / Strava track. Tell-tale signs: a gathering "for coffee", coffee /
   food stops along the route, a target pace or power (e.g. "2.0 W/kg в гору") instead of a
   competitive format, a club posting its own regular ride, and no registration, timing, categories,

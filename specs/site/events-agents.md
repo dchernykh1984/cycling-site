@@ -90,8 +90,9 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
 
 ## Local assumptions
 
-- The extraction prompt ranks sports in code: "cycling first, and also running, triathlon and
-  cross-country skiing" (`agent/llm.py`), and asks for exactly ru / kk / en with Russian as the
+- The extraction prompt ranks sports in code: "cycling first, and also running, triathlon,
+  cross-country skiing, orienteering (rogaines included), adventure racing and obstacle course
+  racing" (`agent/llm.py`), and asks for exactly ru / kk / en with Russian as the
   fallback text; the site's language list and sport list are not read from settings or data.
 - The source order is tuned in code for Kazakh sources first (`agent/sources.py`); the geography
   ladder itself lives in the guidance file, which is data.
