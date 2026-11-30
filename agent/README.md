@@ -33,7 +33,9 @@ The source list lives in `events_sources.yaml` at the repo root, grouped by type
 bare string (URL or `@handle`) or a mapping with `url` plus optional `hint` (a free-text nudge for
 the model), `enabled: false` (to pause a source) and `read` (for a site drawn in the browser, its
 page empty without it: the address its events come from, such as its calendar API -- JSON there is
-read as a page, each object's address a link named after its title). Types:
+read as a page, each object's address a link named after its title) and `details` (where each
+event's details are when its own page is as empty, `{page}` standing for the last part of the
+page's address: the event is enriched from there). Types:
 - **aggregators** - calendars/platforms listing many organizers' races; the model is told to link
   each race's own page as `source_url` (never the aggregator), and more of the page's links are
   surfaced so it can find them.

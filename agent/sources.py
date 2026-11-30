@@ -5,9 +5,10 @@ The file groups sources by type (``aggregators`` / ``organizers`` / ``telegram_p
 mapping with ``url`` plus optional ``hint`` / ``enabled``. Public Telegram channels are read through
 the t.me/s/<channel> web preview (no account). A website drawn in the browser, its page empty
 without it, names the address its events come from as ``read`` -- an API's JSON, read as a page
-(agent.fetch). ``telegram_account`` (public groups/chats or a user -- no invite, but an account) and
-``telegram_private`` (t.me/+invite, t.me/c/...) cannot be read without a logged-in account, so they
-are marked and the run skips and logs them.
+(agent.fetch) -- and where each event's details come from as ``details``. ``telegram_account``
+(public groups/chats or a user -- no invite, but an account) and ``telegram_private`` (t.me/+invite,
+t.me/c/...) cannot be read without a logged-in account, so they are marked and the run skips and
+logs them.
 """
 
 from __future__ import annotations
@@ -39,15 +40,15 @@ _SECTION_KIND = {
 }
 
 
-def _entry_fields(entry: object) -> tuple[str, str, bool, str]:
-    """(ref, hint, enabled, read) from a bare-string or mapping entry; ref is "" for a malformed entry."""
+def _entry_fields(entry: object) -> tuple[str, str, bool, str, str]:
+    """(ref, hint, enabled, read, details) from a bare-string or mapping entry; ref is "" for a malformed one."""
     if isinstance(entry, str):
-        return entry.strip(), "", True, ""
+        return entry.strip(), "", True, "", ""
     if isinstance(entry, dict):
         ref = str(entry.get("url") or entry.get("ref") or "").strip()
-        read = str(entry.get("read") or "").strip()
-        return ref, str(entry.get("hint") or "").strip(), bool(entry.get("enabled", True)), read
-    return "", "", True, ""
+        read, details = (str(entry.get(key) or "").strip() for key in ("read", "details"))
+        return ref, str(entry.get("hint") or "").strip(), bool(entry.get("enabled", True)), read, details
+    return "", "", True, "", ""
 
 
 def _tg_channel(ref: str) -> str | None:
@@ -65,7 +66,7 @@ def _tg_channel(ref: str) -> str | None:
     return match.group(1) if match else None
 
 
-def _build_source(kind: str, ref: str, hint: str, read: str = "") -> Source | None:
+def _build_source(kind: str, ref: str, hint: str, read: str = "", details: str = "") -> Source | None:
     """Build one Source, or None when the ref carries no fetchable URL / channel; a website's read
     from the address it names as `read` where it has one."""
     if kind == SourceKind.TG_PUBLIC:
@@ -76,7 +77,8 @@ def _build_source(kind: str, ref: str, hint: str, read: str = "") -> Source | No
     if kind in (SourceKind.TG_ACCOUNT, SourceKind.TG_PRIVATE):
         return Source(kind, ref, None, hint=hint)  # public group / private chat: needs a logged-in account
     match = _URL.search(read) or _URL.search(ref)
-    return Source(kind, ref, match.group(0).rstrip(".,;"), hint=hint) if match else None
+    details = details if _URL.fullmatch(details) else ""
+    return Source(kind, ref, match.group(0).rstrip(".,;"), hint=hint, details=details) if match else None
 
 
 def parse_sources(text: str) -> list[Source]:
@@ -95,10 +97,10 @@ def parse_sources(text: str) -> list[Source]:
 
     for section, kind in _SECTION_KIND.items():
         for entry in data.get(section) or []:
-            ref, hint, enabled, read = _entry_fields(entry)
+            ref, hint, enabled, read, details = _entry_fields(entry)
             if not ref or not enabled:
                 continue
-            source = _build_source(kind, ref, hint, read)
+            source = _build_source(kind, ref, hint, read, details)
             if source is not None:
                 add(source)
     return sources

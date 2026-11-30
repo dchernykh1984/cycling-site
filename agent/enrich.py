@@ -9,11 +9,31 @@ version is empty -- so a failed or partial enrichment never loses what we alread
 from __future__ import annotations
 
 from dataclasses import fields, replace
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from agent.models import Candidate
 
 _EMPTY: tuple[object, ...] = (None, "", [])
+
+
+def details_address(page_url: str, sources: list) -> str:
+    """Where to read an event's details, its own page drawn in the browser and empty without it (pure).
+
+    A source on the page's own site that names its events' ``details`` -- such as an API answering
+    for one event -- gives that address, ``{page}`` standing for the last part of the page's
+    address: orient-almaty.kz's /event/new-year-2026 is read from its API's event_details for
+    new-year-2026. Any other page is read as it is: "" here.
+    """
+    parts = urlsplit((page_url or "").strip())
+    page = parts.path.rstrip("/").rsplit("/", 1)[-1]
+    host = parts.netloc.lower().removeprefix("www.")
+    if not page or not host:
+        return ""
+    for source in sources:
+        template = getattr(source, "details", "")
+        if template and urlsplit(template).netloc.lower().removeprefix("www.") == host:
+            return template.replace("{page}", quote(page, safe=""))
+    return ""
 
 
 def should_enrich(candidate: Candidate) -> bool:

@@ -86,7 +86,10 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
   and each address in it a link named after the object's title -- its first address by the title
   alone, the others by the title and their key -- so an event's own page is the one its name
   matches. Its values stay text; any other answer is read as the page it is
-  (`agent/tests/test_fetch.py`, `agent/tests/test_sources.py`).
+  (`agent/tests/test_fetch.py`, `agent/tests/test_sources.py`). Such a source also names where each
+  event's details are (`details`, `{page}` standing for the last part of the event page's address):
+  an event on its site is enriched from there -- the start time and the start point -- rather than
+  from its own empty page (`agent/tests/test_enrich.py`).
 
 ## Key Entities
 
