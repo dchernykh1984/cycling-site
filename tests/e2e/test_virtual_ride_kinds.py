@@ -4,9 +4,10 @@ together, a group race, a time trial -- in its history, in the list of who is ri
 import json
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_cooldown import _riding
 
 
 def _row(n: int, kind: str = "race", group_kind: str | None = None, group_mode: str | None = None) -> dict:
@@ -79,3 +80,27 @@ def test_only_a_whole_route_ridden_once_sets_its_time_on_the_page(page: Page, li
     )
     assert told["part"] == [] and told["once"] == [told["first"]], told
     assert (told["time"], told["avgSpeed"]) == (900, 8), told
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_ends_with_no_place_and_is_kept_as_one(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "ride", "center")
+    page.evaluate(
+        """() => { bots.push({ name: 'B', s: world.S0 + 10, v: 5, finishT: null, color: 0xff0000, human: true,
+                               remote: true, uid: 2, group: '' });
+                   me.s = world.S0 + 500; me.stats.dist = 500; }"""
+    )
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    shown = page.evaluate(
+        """() => ({ sub: $('#resSub').textContent, title: $('#resTitle').textContent, route: world.route.name,
+                    places: [...document.querySelectorAll('#resList li > span:first-child')].map(s => s.textContent),
+                    kept: (({ place, of, held, whole }) => ({ place, of, held, whole }))(Records.data.history[0]),
+                    finish: tr('res.finish') })"""
+    )
+    # nor a place among those still riding, settled as they finish
+    assert (shown["sub"], shown["title"]) == (shown["route"] + ".", shown["finish"]), shown
+    assert shown["places"] == ["", ""], shown
+    assert shown["kept"] == {"place": 1, "of": 1, "held": "ride", "whole": False}, shown
