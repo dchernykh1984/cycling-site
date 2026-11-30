@@ -25,10 +25,13 @@ def test_author_resubmits_rejected_competition_from_profile(page: Page, live_ser
     page.goto(f"{live_server.url}{reverse('account_profile')}")
 
     # The rejected submission shows a Resubmit action; clicking it sends it back for review.
-    resubmit = page.locator(f"form[action$='/{comp.pk}/resubmit/'] button")
+    form = page.locator(f"form[action$='/{comp.pk}/resubmit/']")
+    resubmit = form.locator("button")
     expect(resubmit).to_be_visible()
-    resubmit.click()
-    page.wait_for_load_state("networkidle")
+    # a key, not a tap: an iPhone's tap while the page still scrolls lands beside the button
+    resubmit.press("Enter")
+    # back on the profile, the event waits for review and offers no resubmit: the form went through
+    expect(form).to_have_count(0, timeout=15000)
 
     comp.refresh_from_db()
     assert comp.status == Competition.Status.PENDING_APPROVAL
