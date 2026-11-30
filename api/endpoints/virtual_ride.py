@@ -207,6 +207,23 @@ class RideOut(Schema):
     wind_ms: float
     wind_from_deg: int
     start_m: int
+    # the group it was ridden in, as its card named it -- a ride together or a race, a group race or a time trial --
+    # and a race's event: a page saves every group ride as a race
+    group_kind: GroupRide.Kind | None = None
+    group_mode: GroupRide.Mode | None = None
+    event_id: int | None = None
+
+    @staticmethod
+    def resolve_group_kind(ride: VirtualRide):
+        return ride.group.kind if ride.group else None
+
+    @staticmethod
+    def resolve_group_mode(ride: VirtualRide):
+        return ride.group.mode if ride.group else None
+
+    @staticmethod
+    def resolve_event_id(ride: VirtualRide):
+        return ride.group.competition_id if ride.group else None
 
 
 class StravaOut(Schema):
@@ -951,7 +968,9 @@ def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
 
 @router.get("/rides", response=list[RideOut], auth=member_auth, summary="My rides, newest first")
 def list_rides(request, limit: int = 30):
-    return list(VirtualRide.objects.filter(user=request.auth)[: max(1, min(limit, _MAX_HISTORY))])
+    return list(
+        VirtualRide.objects.filter(user=request.auth).select_related("group")[: max(1, min(limit, _MAX_HISTORY))]
+    )
 
 
 @router.delete(
