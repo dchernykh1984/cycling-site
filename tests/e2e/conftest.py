@@ -3,6 +3,7 @@ import datetime
 import os
 import re
 import threading
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.signals import request_finished, request_started
@@ -90,6 +91,24 @@ def page(_finish_live_requests, page):
     its closing could meet the flush halfway -- a deadlock, and the next test failing on the rows left.
     """
     return page
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    """Every page in the site's zone as a fixed offset, its offset of today (Etc/GMT-5 for Almaty).
+
+    The browsers take the zone the suite runs in, the site's, by its name, and a browser's own copy of the
+    zones' rules may be older than the server's: Playwright's WebKit still has Almaty at UTC+6, as before
+    March 2024. Its day then began an hour before the site's -- on 2026-11-30 at 18:00 UTC the calendar
+    named December while the list and the map named November. A fixed offset is read alike everywhere.
+    """
+    from django.conf import settings
+
+    offset = int(datetime.datetime.now(ZoneInfo(settings.TIME_ZONE)).utcoffset().total_seconds() // 60)
+    hours, minutes = divmod(offset, 60)
+    # Etc/GMT's sign runs the other way: Etc/GMT-5 is five hours east; a zone off the whole hour keeps its name
+    zone = f"Etc/GMT{-hours:+d}" if not minutes else settings.TIME_ZONE
+    return {**browser_context_args, "timezone_id": zone}
 
 
 @pytest.fixture(autouse=True)
