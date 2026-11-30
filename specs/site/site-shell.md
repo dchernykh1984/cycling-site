@@ -367,7 +367,7 @@ that route, each route's end kept with the settings (and so with the account) as
 menu or its page is closed -- a ride left on its start line before riding keeps the last ridden one's. The route chosen
 is kept with the settings too, so a device opening on the account's settings opens on that route and, with "where you
 finished", takes the ride on from there with nothing changed on it. Each route keeps its own kilometre, and the field
-takes none past the route's limit: one typed further becomes the limit, a loop's 100 m short of its line, a route's from
+takes none past the route's limit: one typed further becomes the limit, and one kept from before starts there too, a loop's 100 m short of its line, a route's from
 one place to another 500 m short of its finish, and the line under it says why there is no further; the one kilometre
 every route once shared goes to the route chosen when the page first opens on it. A line under it says where the start
 is, and a route ridden to its finish last time starts from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start: a loop's
