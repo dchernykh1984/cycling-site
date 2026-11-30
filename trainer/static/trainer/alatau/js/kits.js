@@ -43,10 +43,12 @@ function kitThumb(kit, female) {
 function renderKits() {
   const mine = ownKit(), she = riderIsFemale(), figs = kitFigures(), box = $('#kitPick');
   $('#kitNow').textContent = t('kit.now', { name: kitName(mine) });
-  // a bot's kit carries the member's team on its back: one whose profile names none is told where to write it
-  const hint = $('#kitTeamHint'), me = Records.me;
-  hint.hidden = !(me && me.authenticated && !teamKit(mine) && !ownTeam());
-  if (!hint.hidden) { const a = $('#kitTeamLink'); a.textContent = t('kit.teamHint'); a.href = langPath(me.profile_edit_url || ''); }
+  // a bot's kit carries the member's team on its back: one whose profile names none, or one too long to go on whole,
+  // is told where to write it
+  const hint = $('#kitTeamHint'), me = Records.me, team = ownTeam();
+  const words = !(me && me.authenticated) || teamKit(mine) ? '' : !team ? t('kit.teamHint') : teamFits(team) ? '' : t('kit.teamCut');
+  hint.hidden = !words;
+  if (words) { const a = $('#kitTeamLink'); a.textContent = words; a.href = langPath(me.profile_edit_url || ''); }
   renderRiderWords();
   if (box.classList.contains('hidden')) return;
   box.innerHTML = '';
@@ -85,7 +87,7 @@ document.addEventListener('visibilitychange', async () => {
   if (document.hidden || $('#kitTeamHint').hidden || phase !== 'menu') return;
   try {
     const me = await Site.get('/me');
-    if (me.authenticated && (me.team || '').trim() && Records.me) { Records.me.team = me.team; renderKits(); setPreview(settings.char); setPlayerChar(settings.char); }
+    if (me.authenticated && Records.me && (me.team || '') !== (Records.me.team || '')) { Records.me.team = me.team; renderKits(); setPreview(settings.char); setPlayerChar(settings.char); }
   } catch (e) { /* the hint stays until the page is opened again */ }
 });
 function toggleKits(open) {

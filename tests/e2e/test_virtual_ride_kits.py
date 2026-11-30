@@ -303,18 +303,40 @@ def test_the_team_written_in_the_profile_goes_on_the_back_as_the_member_comes_ba
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_team_takes_ten_letters_at_most_and_as_large_as_they_fit_across_the_back(page: Page, live_server):
-    """(the maintainer, 2026-11-30) A team with a long name writes its short one in the profile: Alatau Racing
-    Team is ART."""
+def test_a_team_goes_on_as_large_as_it_fits_down_to_a_size_still_read_then_loses_its_last_words(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-11-30) More letters where they stay readable, no ellipsis on the kit."""
     _trainer_in_its_menu(page, live_server)
     fitted = page.evaluate(
         """() => { const g = document.createElement('canvas').getContext('2d');
-            return ['UBT', 'Sundaybike', 'Alatau Racing Team'].map(name => {
+            return ['UBT', 'Sundaybike', 'Alatau Racing Team', 'Velosportclubalmatyregion'].map(name => {
                 const [word, px] = fitTeam(g, name); g.font = TEAM_WEIGHT + ' ' + px + 'px ' + TEAM_FACE;
                 return [word, px, g.measureText(word).width <= TEAM_WIDTH]; }); }"""
     )
-    # a short name at the largest size; ten letters whole and smaller; a longer one cut to nine and an ellipsis, large
-    short, ten, long = fitted
+    short, ten, words, one = fitted
     assert short == ["UBT", 40, True], fitted
-    assert ten[0] == "Sundaybike" and 28 <= ten[1] < 40 and ten[2], fitted
-    assert long[0] == "Alatau Ra\u2026" and long[1] >= 28 and long[2], fitted
+    assert ten[0] == "Sundaybike" and 24 < ten[1] < 40 and ten[2], fitted
+    # whole words where it is cut, a single word by its letters, never below the smallest size, no mark on the kit
+    assert words == ["Alatau Racing", 24, True], fitted
+    assert one[0].startswith("Velosport") and one[0] != "Velosportclubalmatyregion" and one[1:] == [24, True], fitted
+    assert not any("\u2026" in word for word, _, _ in fitted), fitted
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_team_too_long_to_go_on_whole_is_told_to_write_a_shorter_one(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.evaluate(_WITH_TEAM, "Alatau Racing Team")
+    page.evaluate("pickKit('aybar', 'male')")
+    assert "Alatau Racing" in page.evaluate(_PAINTED)
+    hint = page.locator("#kitTeamLink")
+    expect(hint).to_have_text(page.evaluate("t('kit.teamCut')"))
+    expect(hint).to_have_attribute("href", "/ru/accounts/profile/edit/")
+    # the short name written in the profile goes on whole, and the hint goes
+    page.evaluate(
+        """() => { const get = Site.get;
+            Site.get = async path => path === '/me' ? Object.assign({}, Records.me, { team: 'ART' }) : get(path);
+            document.dispatchEvent(new Event('visibilitychange')); }"""
+    )
+    expect(page.locator("#kitTeamHint")).to_be_hidden()
+    assert "ART" in page.evaluate(_PAINTED)
