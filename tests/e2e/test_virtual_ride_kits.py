@@ -164,3 +164,17 @@ def test_the_kits_fit_a_320_px_phone_and_each_takes_a_finger(page: Page, live_se
         "bs => bs.map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); })"
     )
     assert min(sizes) >= 44, min(sizes)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_rider_s_dot_in_the_race_s_lists_shows_on_the_panel_in_every_kit(page: Page, live_server):
+    """A white kit stands in the lists by its team's colour: a white dot vanished on the light panel."""
+    _trainer_in_its_menu(page, live_server)
+    pale = page.evaluate(
+        """() => RIDER_KITS.filter(id => { pickKit(id, 'male');
+            const lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+            const lum = c => .2126 * lin(c >> 16 & 255) + .7152 * lin(c >> 8 & 255) + .0722 * lin(c & 255);
+            // no paler than the palest bot's, Saule's yellow, at 1.6 against the panel
+            return (lum(0xfbfcfd) + .05) / (lum(ownColour()) + .05) < 1.5; })"""
+    )
+    assert pale == [], pale
