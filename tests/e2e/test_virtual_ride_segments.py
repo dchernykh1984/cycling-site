@@ -328,3 +328,34 @@ def test_a_segment_s_result_is_shown_in_its_window_and_said_clear_of_it(page: Pa
     assert where["said"], where
     assert tr <= bl or tl >= br or tb <= bt or tt >= bb, where  # apart, side by side or one above the other
     assert 0 <= tl and tr <= w and 0 <= tt and tb <= h, where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_try_counts_for_the_rest_of_the_ride_and_a_faster_one_is_raced_on_the_next_lap(page: Page, live_server):
+    # a loop rides a segment every lap: the next try races this ride's own, kept in the page for the visit
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('farabi')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    page.evaluate("() => { phase = 'race'; me.s = Segs.on[0].s0 - .3; me.v = 10; drawFrame(100); drawFrame(100); }")
+    # 1000 m at 10 m/s: 100 s, the best was 120 s
+    page.evaluate(f"({_RIDE_ON})(Segs.on[0].run.at + Segs.on[0].len + 5)")
+    kept = page.evaluate("() => ({ best: Segs.on[0].d.best.elapsed_s, efforts: Segs.on[0].d.efforts })")
+    assert kept["best"] == pytest.approx(100, abs=0.5), kept
+    assert kept["efforts"] == pytest.approx([100, 120, 130, 150], abs=0.5), kept
+    # its result is against the best it raced
+    expect(page.locator("#segBox .ahead dd").first).to_have_text(f"{MINUS}0:20")
+    # the next try: halfway at the same pace it is even with that best's own pace, and first of five
+    page.evaluate(
+        """() => { const m = Segs.on[0]; Segs.result = null; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
+                   me.s = m.s0 + .5; }"""
+    )
+    page.evaluate(f"({_RIDE_ON})(Segs.on[0].run.at + Segs.on[0].len / 2)")
+    rows = page.evaluate(
+        "Object.fromEntries([...document.querySelectorAll('#segRows div')].map(d => "
+        "[d.querySelector('dt').textContent, d.querySelector('dd').textContent]))"
+    )
+    assert rows[page.evaluate("t('seg.f.gapBest')")] in ("0:00", f"{MINUS}0:00"), rows
+    assert rows[page.evaluate("t('seg.f.place')")] == page.evaluate("t('seg.placeOf', { p: 1, n: 5 })"), rows

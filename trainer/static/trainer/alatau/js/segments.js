@@ -34,6 +34,7 @@ const SEG_RESULT_S = 12;   // and shows its result this long after its end
 // Strava's climb categories, 1 the easiest of them and 5 beyond them (hors categorie), as a bike computer names them
 const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
+const SEG_PACE_M = 10;     // a try's pace is kept this finely: the ghost a later lap races, should it be the best
 const segOn = () => !!(settings.segments && settings.segments.on);
 const segField = k => { const f = (settings.segments && settings.segments.fields) || {}; return k in f ? !!f[k] : SEG_FIELDS.find(x => x[0] === k)[2]; };
 const segAllowed = () => !!(Records.me && Records.me.authenticated && Records.me.strava_segments);
@@ -80,6 +81,8 @@ function segPlaces(T, seg) {
   if (runS != null) pass(runS);
   return out;
 }
+// today on the rider's clock, as Strava writes a day: YYYY-MM-DD
+const segToday = () => { const n = new Date(), z = v => String(v).padStart(2, '0'); return n.getFullYear() + '-' + z(n.getMonth() + 1) + '-' + z(n.getDate()); };
 // the best effort's time d metres into the segment, from its pace; without it its time spread evenly; null without one
 function segBestAt(m, d) {
   const b = m.d.best, total = b ? b.elapsed_s : m.seg.pr_s; if (!total) return null;
@@ -142,11 +145,13 @@ const Segs = {
       else if (r) {
         const end = r.at + m.len, part = to >= end && ds > 0 ? (end - from) / ds : 1;
         r.t += dt * part; r.sumP += (inp.P || 0) * dt * part;
+        const d = clamp((Math.min(to, end) - r.at) / m.scale, 0, m.Ls);
+        if (d - r.times[r.times.length - 1][0] >= SEG_PACE_M) r.times.push([d, r.t]);
         if (to >= end) { this.finish(m, r); m.run = null; }
       }
       if (!m.run) {
         const at = this.next(m, from);
-        if (from < at && to >= at && ds > 0) { const part = (to - at) / ds; m.run = { at, t: dt * part, sumP: (inp.P || 0) * dt * part }; }
+        if (from < at && to >= at && ds > 0) { const part = (to - at) / ds; m.run = { at, t: dt * part, sumP: (inp.P || 0) * dt * part, times: [[0, 0]] }; }
       }
     }
   },
@@ -158,6 +163,11 @@ const Segs = {
     if (!best) toast(t('seg.done', words), 5);
     else if (r.t < best) toast(t('seg.doneFaster', Object.assign(words, { d: fmtTime(Math.round(best - r.t)) })), 5);
     else toast(t('seg.doneSlower', Object.assign(words, { d: fmtTime(Math.round(r.t - best)) })), 5);
+    // the try counts for the rest of the visit, kept in the page alone: among the member's efforts, in their count, and
+    // as their best -- its own pace the ghost -- when it beat it, so a loop's next lap races it
+    if (Array.isArray(m.d.efforts)) m.d.efforts = [...m.d.efforts, r.t].sort((a, b) => a - b);
+    if (m.seg.effort_count) m.seg.effort_count++;
+    if (!best || r.t < best) m.d.best = { elapsed_s: r.t, date: segToday(), times: [...r.times, [m.Ls, r.t]] };
   },
   // what the window shows now: a try under way, a result just in, or the segment ahead
   pick() {
@@ -188,7 +198,8 @@ function segRows(p) {
   if (p.kind === 'result') {
     const res = Segs.result;
     rows.push([t('seg.finished'), fmtTime(res.t), 'big']);
-    if (best) add('gapBest', segGap(res.t - best), res.t < best ? 'ahead' : 'behind');
+    // against the best it raced, not the one it may have just become
+    if (res.best) add('gapBest', segGap(res.t - res.best), res.t < res.best ? 'ahead' : 'behind');
     if (res.place) add('place', t('seg.placeOf', { p: res.place, n: res.of }));
     add('speed', fmt1(res.speed * 3.6) + ' ' + t('u.kmh')); add('power', Math.round(res.power) + ' ' + t('u.w'));
     return rows;
