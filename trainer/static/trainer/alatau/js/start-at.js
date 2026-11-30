@@ -210,8 +210,11 @@ function ownControls(r, startM, finishM) {
   const offered = new Set(controlChoices(r, startM, finishM).map(p => p.m));
   return [...new Set(((settings.controls || {})[r.id] || []).filter(m => offered.has(m)))].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
 }
+// A race's alone (the maintainer, 2026-11-30): a free ride and a workout time nobody, so offer none -- a linked ride's are
+// its host's
+const racesControls = () => settings.mode === 'race';
 function renderControls(r, room) {
-  const box = $('#routeControls'), list = $('#routeControlList'), plan = !room && settings.mode === 'plan';
+  const box = $('#routeControls'), list = $('#routeControlList'), plan = !room && !racesControls();
   const start = room ? room.start_m || 0 : resolveStart(r).m, finish = room ? room.finish_m ?? null : resolveFinish(r, start).m;
   const offered = controlChoices(r, start, finish), ticked = new Set(room ? room.controls || [] : ownControls(r, start, finish));
   box.classList.toggle('hidden', !offered.length || plan);

@@ -515,3 +515,25 @@ def test_from_one_place_to_another_a_finish_kilometre_at_the_start_is_not_after_
     expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
     _choose(page, "medeu", start="km", start_km="3.2", at="km", km="3.3")
     expect(page.locator("#finishHint")).not_to_have_text(page.evaluate("t('finish.early')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_checkpoints_are_a_race_s_alone(page: Page, live_server):
+    """(the maintainer, 2026-11-30) The route block offered checkpoints to a free ride: a free ride, a ride together
+    and a workout time nobody, so only a race offers them, times its rider at them and hosts a race with them."""
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    hotel = _point(page, "medeu", "royal-tulip-hotel")
+    page.click("#modeSeg [data-mode='race']")
+    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    expect(page.locator("#routeControls")).to_be_visible()
+    page.locator("#routeControlList input").first.check()
+    for mode in ("free", "plan"):
+        page.click(f"#modeSeg [data-mode='{mode}']")
+        expect(page.locator("#routeControls")).to_be_hidden()
+    hosted = page.evaluate(
+        """() => ['free', 'race'].map(mode => { settings.mode = mode; return mpRace({ start_in_s: 60 }).controls; })"""
+    )
+    assert hosted == [[], [hotel]], hosted
+    assert _ride(page, "free")["controls"] == []
+    page.evaluate("startMenu()")
+    assert _ride(page, "race")["controls"] == [True]

@@ -417,12 +417,14 @@ start, or past the route's end, is the route's end, the line under it saying so.
 last ride ended -- leaves the finish shown where it is while it is still past it; one it has reached moves to the next
 point, a kilometre to the next whole one, or with none to the route's end, kept for that route, so the start moved
 back brings no earlier finish back; a finish changed never moves the start (the maintainer, 2026-11-30). Under the
-finish the route block ticks up to ten of the route's points as checkpoints, kept for each route: those the ride
+finish the route block of a race (the mode "Race", a race together hosted from it) ticks up to ten of the route's
+points as checkpoints -- a free ride, a ride together and a workout time nobody and offer none (the maintainer,
+2026-11-30) --, kept for each route: those the ride
 passes alone -- from one place to another between its start and its finish, on a loop all but at the start's and the
 finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
 told their time from their start -- in a race started together, a race with bots too, their place there, one more than
 the riders already past it -- and in an event's race the crossing goes to its timing as a point after the route's
-turns. A ride or race together finishes every rider at its host's finish and times them at its host's checkpoints, the
+turns. A ride or race together finishes every rider at its host's finish and a race times them at its host's checkpoints, the
 route block showing them while it is linked. A ride to a finish of its own sets no time on its
 route, and an event's words name the host's finish and checkpoints in each language.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
