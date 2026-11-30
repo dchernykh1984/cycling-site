@@ -37,7 +37,8 @@ def test_kind_guidance_covers_exactly_the_fetchable_kinds():
 
 
 def test_system_prompts_do_not_narrow_the_brief_to_cycling():
-    """guidance.md widened the brief to running, triathlon and skiing; the system turn must agree.
+    """guidance.md widened the brief to running, triathlon, skiing, orienteering, adventure and obstacle races;
+    the system turn must agree.
 
     The guidance and the per-source hints ride in the user turn. A system prompt asking for cycling
     only contradicts them -- with a running calendar as the source, that conflict resolves to an
@@ -49,6 +50,9 @@ def test_system_prompts_do_not_narrow_the_brief_to_cycling():
         assert "cycling competitions from" not in prompt
         assert "ONE cycling event" not in prompt
     assert "running" in _SYSTEM and "triathlon" in _SYSTEM
+    # (the maintainer, 2026-11-30) and the three sports added as directions
+    for sport in ("orienteering", "adventure racing", "obstacle course racing"):
+        assert sport in _SYSTEM, sport
 
 
 def test_system_prompt_explains_that_links_are_listed_under_their_name():

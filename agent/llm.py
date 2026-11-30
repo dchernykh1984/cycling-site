@@ -26,7 +26,8 @@ class LlmSettings(Protocol):
 LOCALIZED = '{"ru": str, "kk": str, "en": str}'
 _SYSTEM = (
     "You extract real, upcoming sporting competitions from the given source text -- cycling "
-    "first, and also running, triathlon and cross-country skiing. The instructions below say "
+    "first, and also running, triathlon, cross-country skiing, orienteering (rogaines included), "
+    "adventure racing and obstacle course racing. The instructions below say "
     "which ones matter and in what order; follow them rather than assuming a single sport. "
     'Return ONLY a JSON array; each item: {"title": ' + LOCALIZED + ', "date_start": "YYYY-MM-DD", '
     '"date_end": "YYYY-MM-DD"|null, "description": ' + LOCALIZED + ', "source_url": str, '
@@ -71,7 +72,8 @@ _KIND_GUIDANCE: dict[str, str] = {
         "often a dense list or table with one race per line/row. Go through it row by row and extract "
         "EVERY upcoming competition, even the ones on a single terse line; do not stop early or skip a "
         "race because its row is brief. A calendar of RUNNING events, or of events in far-away "
-        "countries, is IN SCOPE just like a cycling one -- running, triathlon and skiing all count, "
+        "countries, is IN SCOPE just like a cycling one -- running, triathlon, skiing, orienteering, "
+        "adventure and obstacle races all count, "
         "and a foreign location is never a reason to skip a real event; extract them all the same. "
         "Give each race the link that names it in the 'Links on the page' list: the organizer's own "
         "page for that race when the list has one, otherwise the race's own entry page on this "
