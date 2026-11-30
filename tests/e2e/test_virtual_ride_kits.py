@@ -178,3 +178,20 @@ def test_the_rider_s_dot_in_the_race_s_lists_shows_on_the_panel_in_every_kit(pag
             return (lum(0xfbfcfd) + .05) / (lum(ownColour()) + .05) < 1.5; })"""
     )
     assert pale == [], pale
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is(page: Page, live_server):
+    """Dakam's orange chest bore two purple spots: the bust took the jersey's main colour, not the colour under it."""
+    _trainer_in_its_menu(page, live_server)
+    off = page.evaluate(
+        """() => Object.keys(KITS).filter(id => { pickKit(id, 'female');
+            const m = prev.model, jersey = m.g.children.find(o => o.material && o.material.map
+                && o.material.map.image.width === 512).material.map.image;
+            const under = jersey.getContext('2d').getImageData(282, 51, 1, 1).data;  // by the zip, high on the chest
+            const busts = m.g.children.filter(o => o.geometry && o.geometry.parameters.radius === .05
+                && o.geometry.type === 'SphereGeometry');
+            const c = busts[0].material.color.getHex(), rgb = [c >> 16 & 255, c >> 8 & 255, c & 255];
+            return busts.length !== 2 || rgb.some((v, i) => Math.abs(v - under[i]) > 64); })"""
+    )
+    assert off == [], off

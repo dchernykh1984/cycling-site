@@ -167,7 +167,7 @@ const FEMALE_FIGURE = { hips: 1.3, shoulders: 1.22, torso: 1.12, chest: .118, li
 function makeRider(ch) {
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
   const L = c => new THREE.MeshLambertMaterial({ color: c });
-  const mFrame = L(ch.bike), mDark = L(0x1c1f23), mTire = L(0x151618), mRim = L(ch.rim || 0xb9bec4), mSkin = L(ch.skin), mBib = L(ch.bib || 0x16191d), mHelm = L(ch.helmet), mShoe = L(ch.shoe), mSleeve = ch.sleeveTex ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch) }) : L(ch.sleeve || ch.a), mBody = L(ch.a);
+  const mFrame = L(ch.bike), mDark = L(0x1c1f23), mTire = L(0x151618), mRim = L(ch.rim || 0xb9bec4), mSkin = L(ch.skin), mBib = L(ch.bib || 0x16191d), mHelm = L(ch.helmet), mShoe = L(ch.shoe), mSleeve = ch.sleeveTex ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch) }) : L(ch.sleeve || ch.a), mBody = L(ch.a), mBust = ch.bust ? L(ch.bust) : mBody;
   // a long sleeve down to the glove, the shorts' legs and the socks where the kit has them
   const mForearm = ch.longSleeve ? L(ch.sleeve || ch.a) : mSkin, mShin = ch.sock ? new THREE.MeshLambertMaterial({ map: shinTex(ch) }) : mSkin;
   const mThigh = ch.legBand || ch.legStripe || ch.legText ? new THREE.MeshLambertMaterial({ map: legTex(ch) }) : mBib;
@@ -197,9 +197,9 @@ function makeRider(ch) {
   ball(hip, .14, mBib).scale.set(fig.hips * bw, .9, 1.1);
   const torso = tube(hip, sh, .155, mJersey, fig.chest); torso.scale.x = fig.torso * bw; torso.scale.z = .85 * bw;
   ball(sh, .135, mBody).scale.set(fig.shoulders * bw, .8, .9);
-  if (she) { // the bust, on the front of the torso as it leans over the bars, in the jersey's main colour
+  if (she) { // the bust, on the front of the torso as it leans over the bars, in the jersey's colour there
     const up = V(0, sh.y - hip.y, sh.z - hip.z).normalize(), front = V(0, -up.z, up.y), at = hip.clone().lerp(sh, .8);
-    [-1, 1].forEach(s => { const b = ball(at.clone().addScaledVector(front, .085).add(V(s * .055, 0, 0)), .05, mBody); b.scale.set(1, .85, .9); });
+    [-1, 1].forEach(s => { const b = ball(at.clone().addScaledVector(front, .085).add(V(s * .055, 0, 0)), .05, mBust); b.scale.set(1, .85, .9); });
   }
   tube(sh, V(0, 1.47, .34), .05, mSkin);
   const hc = V(0, 1.53, .39), hr = .128; ball(hc, hr, mSkin).scale.set(1, 1.04, 1);
