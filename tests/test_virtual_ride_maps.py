@@ -378,6 +378,19 @@ class ObjectsTests(SimpleTestCase):
                     self.assertNotIn("id", sight, folder)
         self.assertTrue(marked)
 
+    def test_a_sight_of_some_routes_alone_names_routes_of_its_map(self):
+        """A U-turn's sign stood on the Central loop's lists too, where Al-Farabi has none (2026-11-30): it is the
+        Granfondo's, "routes": ["granfondo"]."""
+        own = 0
+        for folder, data in trainer_page.maps().items():
+            routes = {route["id"] for route in data.get("routes", [])}
+            for sight in data.get("landmarks", []):
+                if "routes" in sight:
+                    own += 1
+                    self.assertTrue(sight["routes"], folder)
+                    self.assertLessEqual(set(sight["routes"]), routes, folder)
+        self.assertTrue(own)
+
     def test_every_sight_is_built_from_an_object_the_page_loads(self):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)

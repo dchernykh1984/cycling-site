@@ -48,6 +48,12 @@ The data format is in `trainer/static/trainer/alatau/js/maps.js`; the scene is d
   fences (OSM `railway`, `power=line`, `barrier`).
 - **What marks the road.** Signals at junctions, bus stops, kilometre posts; on a circuit its kerbs,
   painted run-offs, guardrails and catch fences (a route's `barriers` field).
+- **A point at the far turn.** A road ridden there and back has a point a ride can finish or be timed at
+  where it turns: a sight within 100 m of the turn, else a sign of the route's own (`"type": "sign"`,
+  `"routes": [its id]`, the text `{ru, kk, en}` "U-turn") on the right of the way there, 15 m before it.
+  A sight that should not be a point (a mast by a lap's line) is `"point": false`. Rerun
+  `scripts/virtual_ride/route_points.py` after; `test_every_route_ridden_there_and_back_has_a_point_at_its_far_turn`
+  holds it.
 - **Sights the rider would name.** Monuments, stadiums, towers -- a map's `landmarks`, built from
   `objects/<type>.js`.
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
