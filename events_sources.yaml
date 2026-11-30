@@ -6,6 +6,10 @@
 #   - url: https://example.kz/calendar/        # with options:
 #     hint: "races are listed under /calendar"  #   free-text nudge passed to the model
 #     enabled: false                            #   set false to pause this source
+#     read: https://example.kz/api/events       #   what to read instead of the page: a site drawn in the
+#                                               #   browser has an empty page and its events in an API;
+#                                               #   its JSON is read as a page, each address in an
+#                                               #   object a link named after the object's title
 #
 # Types (choose the section by what the URL is):
 #   aggregators       calendars/platforms listing many organizers' races. The agent extracts each
