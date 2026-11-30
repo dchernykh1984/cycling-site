@@ -77,9 +77,13 @@ _MIN_EVENTS_FOR_RARITY = 30
 # Starts this far apart can still be the same race written with the wrong date; further apart and a
 # weekly ride or a series' next stage starts reading as a duplicate of the one before it.
 _WINDOW_DAYS = 3
-# Two titles share at least this many words, and that many make up this much of the shorter one.
+# Two titles share at least this many words, and that many make up this much of the shorter one --
 _MIN_SHARED_WORDS = 2
 _TITLE_OVERLAP = 0.7
+# -- and at least this much of the longer: IN-TERRA's orienteering "New Year 2027" is two words, both in
+# "6th Minimarathon.kz family pre-New Year costume run" a day later, yet two of nine words are a
+# coincidence, not one race (2026-11-30). Every duplicate the site has caught shares half its words.
+_LONGER_OVERLAP = 0.3
 
 
 def latin(text: str) -> str:
@@ -182,7 +186,12 @@ def _looks_like(tokens: set[str], merged: set[str], known: KnownTitle, index: Kn
     # Merged neighbours may create a match but must not inflate the score, so the coefficient is
     # still measured against the titles' own words.
     shared = (merged & known.tokens) | (tokens & known.merged)
-    return len(shared) >= _MIN_SHARED_WORDS and len(shared) / min(len(tokens), len(known.tokens)) >= _TITLE_OVERLAP
+    shorter, longer = sorted((len(tokens), len(known.tokens)))
+    return (
+        len(shared) >= _MIN_SHARED_WORDS
+        and len(shared) / shorter >= _TITLE_OVERLAP
+        and len(shared) / longer >= _LONGER_OVERLAP
+    )
 
 
 def matching_known(

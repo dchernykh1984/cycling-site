@@ -137,3 +137,27 @@ def test_rarity_is_ignored_until_the_calendar_is_big_enough_to_judge_it():
     """In a set of three events every word looks rare, which would make any shared word decisive."""
     index = _index(_event("Kodar Ridge Chara Sands", "2026-08-22", city=3462))
     assert matching_known(["Kodar Something Entirely Different"], "2026-08-22", 3462, index) is None
+
+
+def test_a_short_title_wholly_inside_a_long_one_is_not_that_race():
+    """IN-TERRA's orienteering start "New Year 2027" (19.12, Almaty) was dropped as a duplicate of event
+    854, "6th Minimarathon.kz family pre-New Year costume run", a day later: two words of nine."""
+    known = _event("6th Minimarathon.kz family pre-New Year costume run", "2026-12-20", city=3)
+    # "new" and "year" are no names: 11 and 8 of the site's events carry them
+    other_years = [_event(f"New Year Run {n}", f"20{10 + n}-12-31", city=3) for n in range(10)]
+    index = _index(known, *other_years, padded=True)
+    assert matching_known(["New Year 2027"], "2026-12-19", 3, index) is None
+
+
+def test_the_run_s_real_duplicates_still_match():
+    """The near-duplicates the dry run of 2026-11-30 caught, each a race the site already has."""
+    pairs = [
+        ("SableRace - 1 etap", "SableRace, 1 etap"),
+        ("Ironstar Moskva 2026", "IRONSTAR Moskva 5k zabeg 2026"),
+        ("T-Bank SPORT-MARAFON FEST 2026", "Sport-Marafon Fest 2026"),
+        ("Ironstar Nizhniy Novgorod 2026", "IRONSTAR 113 Nizhniy Novgorod 2026"),
+        ("Kazanskiy triatlon 2026", "Bolshoy Kazanskiy triatlon 2026"),
+    ]
+    for candidate, known in pairs:
+        index = _index(_event(known, "2026-06-06", city=7), padded=True)
+        assert matching_known([candidate], "2026-06-06", 7, index) == known, candidate
