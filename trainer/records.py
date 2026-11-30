@@ -7,10 +7,10 @@ count for power, which is the rider's own, but set no route record or top speed,
 
 from dataclasses import dataclass
 
-from django.db.models import Count, Max, Min, Sum
+from django.db.models import Count, Exists, Max, Min, OuterRef, Sum
 
 from . import race, services, strava
-from .models import GroupRide, StravaConnection, VirtualRide
+from .models import GroupRide, GroupRideMember, StravaConnection, VirtualRide
 
 PEAK_FIELDS = ("peak_5s_w", "peak_1m_w", "peak_5m_w", "peak_20m_w")
 
@@ -26,8 +26,19 @@ def still_air(user):
 
 
 def whole_route(user):
-    """The rides in still air that may set a time on their route: those from its start, the whole of it ridden."""
-    return still_air(user).filter(start_m=0)
+    """The rides in still air that may set a time on their route: those from its start, the whole of it ridden once --
+    not a ride together on a loop, which its riders end wherever they like, nor a race of an event's laps, more than
+    one.
+    """
+    laps = GroupRideMember.objects.filter(
+        group=OuterRef("group"), user=OuterRef("user"), group__loop=True, registration__category__laps__gt=1
+    )
+    return (
+        still_air(user)
+        .filter(start_m=0)
+        .exclude(group__kind=GroupRide.Kind.RIDE, group__loop=True)
+        .exclude(Exists(laps))
+    )
 
 
 @dataclass
@@ -92,10 +103,13 @@ def new_records(user, ride: VirtualRide) -> list[str]:
         return []
     before = counted(user).exclude(pk=ride.pk).filter(finished_at__lte=ride.finished_at)
     found = []
-    if ride.kind == VirtualRide.Kind.RACE and not ride.wind_ms and not ride.start_m:
-        best = before.filter(kind=VirtualRide.Kind.RACE, route=ride.route, wind_ms=0, start_m=0).aggregate(
-            best=Min("duration_s")
-        )["best"]
+    timed = whole_route(user).filter(kind=VirtualRide.Kind.RACE)
+    if timed.filter(pk=ride.pk).exists():
+        best = (
+            timed.exclude(pk=ride.pk)
+            .filter(route=ride.route, finished_at__lte=ride.finished_at)
+            .aggregate(best=Min("duration_s"))["best"]
+        )
         if best is None:
             found.append("route_first")
         elif ride.duration_s < best:
