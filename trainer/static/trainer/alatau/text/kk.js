@@ -505,7 +505,7 @@ const TEXT_KK = {
     "seg.f.projected": "Мәреге болжам",
     "seg.f.best": "Үздік уақыт",
     "seg.f.bestDate": "Рекорд күні",
-    "seg.f.efforts": "Жүрілген рет",
+    "seg.f.efforts": "Әрекет саны",
     "seg.f.maxGrade": "Ең тік еңіс",
     "seg.f.category": "Санаты",
     "seg.f.grade": "Еңіс",

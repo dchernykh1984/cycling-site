@@ -505,7 +505,7 @@ const TEXT_RU = {
     "seg.f.projected": "Прогноз финиша",
     "seg.f.best": "Лучшее время",
     "seg.f.bestDate": "Дата рекорда",
-    "seg.f.efforts": "Проехан раз",
+    "seg.f.efforts": "Попыток",
     "seg.f.maxGrade": "Макс. уклон",
     "seg.f.category": "Категория",
     "seg.f.grade": "Уклон",

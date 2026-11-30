@@ -505,7 +505,7 @@ const TEXT_EN = {
     "seg.f.projected": "Projected finish",
     "seg.f.best": "Your best",
     "seg.f.bestDate": "Best set on",
-    "seg.f.efforts": "Times ridden",
+    "seg.f.efforts": "Efforts",
     "seg.f.maxGrade": "Max grade",
     "seg.f.category": "Category",
     "seg.f.grade": "Gradient",
