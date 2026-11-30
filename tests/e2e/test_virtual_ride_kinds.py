@@ -59,3 +59,23 @@ def test_who_rides_where_says_what_their_group_is(page: Page, live_server):
     route = page.evaluate("routeName('center')")
     words = page.evaluate("['where.ride', 'where.group', 'where.itt', 'where.plan', 'where.race'].map(k => t(k))")
     assert shown == [f"{w}: {route}" for w in words], json.dumps(shown, ensure_ascii=False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_only_a_whole_route_ridden_once_sets_its_time_on_the_page(page: Page, live_server):
+    # a ride together on a loop, ended anywhere, or a race of an event's laps rode other than the route once
+    _trainer_in_its_menu(page, live_server)
+    told = page.evaluate(
+        """() => {
+            Records.data = Records.empty();
+            const ride = { id: 'r', date: Date.now(), route: 'center', time: 300, dist: 2, avgSpeed: 24, avgPower: 200,
+                           real: true, demo: false, maxSpeed: 40, gain: 10, place: 1, of: 1, char: settings.char };
+            const part = Records.add({ ...ride, whole: false }, []).news;
+            const once = Records.add({ ...ride, time: 900, avgSpeed: 8 }, []).news;
+            const route = Records.data.routes.center;
+            return { part, once, time: route.time, avgSpeed: route.avgSpeed,
+                     first: t('rec.first', { t: fmtTime(900) }) };
+        }"""
+    )
+    assert told["part"] == [] and told["once"] == [told["first"]], told
+    assert (told["time"], told["avgSpeed"]) == (900, 8), told
