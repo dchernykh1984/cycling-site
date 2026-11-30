@@ -74,12 +74,12 @@ def test_only_a_whole_route_ridden_once_sets_its_time_on_the_page(page: Page, li
             const part = Records.add({ ...ride, whole: false }, []).news;
             const once = Records.add({ ...ride, time: 900, avgSpeed: 8 }, []).news;
             const route = Records.data.routes.center;
-            return { part, once, time: route.time, avgSpeed: route.avgSpeed,
+            return { part, once, time: route.time, avgSpeed: route.avgSpeed, attempts: route.attempts,
                      first: t('rec.first', { t: fmtTime(900) }) };
         }"""
     )
     assert told["part"] == [] and told["once"] == [told["first"]], told
-    assert (told["time"], told["avgSpeed"]) == (900, 8), told
+    assert (told["time"], told["avgSpeed"], told["attempts"]) == (900, 8, 1), told
 
 
 @pytest.mark.django_db(transaction=True)
