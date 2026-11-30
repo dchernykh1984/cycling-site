@@ -35,6 +35,12 @@ function fitSettings() {
   // and is kept by whoever picks it again
   if (!settings.cadPhysics) { settings.cadSpeed = 'physics'; settings.cadPhysics = true; }
   settings.char = 'me'; // выбор героев убран: игрок всегда в форме UBT
+  // the one kilometre every route once shared goes to the route chosen now; each route keeps its own since
+  if (settings.start && typeof settings.start.km === 'number') {
+    const { km, ...rest } = settings.start;
+    if (km > 0 && !(settings.startKm || {})[routeSel]) settings.startKm = Object.assign({}, settings.startKm, { [routeSel]: km });
+    settings.start = rest;
+  }
 }
 fitSettings();
 let planSaveT = null;
