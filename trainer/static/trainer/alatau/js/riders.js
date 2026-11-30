@@ -10,21 +10,25 @@ function paintWord(g, word, x, y, px, turn = 0, { outline = '', face = KIT_FONT,
   if (outline) { g.strokeStyle = outline; g.lineWidth = px * .18; g.lineJoin = 'round'; g.strokeText(word || '', 0, 0); }
   g.fillText(word || '', 0, 0); g.restore();
 }
-// a member's team on the back of a bot's kit, in the site's narrower text face: ten letters at most, a longer name cut
-// to nine and an ellipsis -- a team with a long name writes its short one in the profile (the maintainer,
-// 2026-11-30) -- then as large as it fits across the back, 180 px of the 512 round the torso, the part seen from
-// behind; a name of wide letters still too wide at the smallest size loses more of them
-const TEAM_FACE = '"Golos Text", sans-serif', TEAM_WEIGHT = 600, TEAM_PX = { most: 40, least: 18 }, TEAM_WIDTH = 180;
-const TEAM_LETTERS = 10;
-function fitTeam(g, full) {
+// a member's team on the back of a bot's kit, in the site's narrower text face, as large as it fits across the back --
+// 180 px of the 512 round the torso, the part seen from behind -- down to 24 px, the smallest still read from the
+// saddle behind; a name too long even then loses its last words, or a single word its last letters, with no mark of it
+// on the kit: the hint under the kit says it was cut (the maintainer, 2026-11-30)
+const TEAM_FACE = '"Golos Text", sans-serif', TEAM_WEIGHT = 600, TEAM_PX = { most: 40, least: 24 }, TEAM_WIDTH = 180;
+function fitTeam(g, name) {
   const wide = (s, px) => { g.font = TEAM_WEIGHT + ' ' + px + 'px ' + TEAM_FACE; return g.measureText(s).width; };
-  const all = Array.from(full), name = all.length > TEAM_LETTERS ? all.slice(0, TEAM_LETTERS - 1).join('').trimEnd() + '\u2026' : full;
   let px = TEAM_PX.most; while (px > TEAM_PX.least && wide(name, px) > TEAM_WIDTH) px -= 2;
   if (wide(name, px) <= TEAM_WIDTH) return [name, px];
-  const letters = Array.from(name.replace(/\u2026$/, ''));
-  while (letters.length > 1 && wide(letters.join('').trimEnd() + '\u2026', px) > TEAM_WIDTH) letters.pop();
-  return [letters.join('').trimEnd() + '\u2026', px];
+  const all = Array.from(name), letters = all.slice();
+  while (letters.length > 1 && wide(letters.join(''), px) > TEAM_WIDTH) letters.pop();
+  const kept = letters.join('');
+  // a word cut in two goes, where a word before it stays
+  const words = all[letters.length] !== ' ' && kept.trimEnd().includes(' ') ? kept.slice(0, kept.lastIndexOf(' ')) : kept;
+  return [words.trimEnd(), px];
 }
+let teamRuler = null;
+// whether a team goes on the back whole
+const teamFits = name => { teamRuler = teamRuler || document.createElement('canvas').getContext('2d'); return fitTeam(teamRuler, name)[0] === name; };
 // how light a colour is, 0 to 1: the team's letters go dark on a light jersey and light on a dark one
 const lightness = c => (.299 * (c >> 16 & 255) + .587 * (c >> 8 & 255) + .114 * (c & 255)) / 255;
 function jerseyTex(ch) {

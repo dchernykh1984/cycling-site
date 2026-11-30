@@ -21,6 +21,7 @@ const TEXT_EN = {
     "kit.women": "Woman's figure",
     "kit.men": "Man's figure",
     "kit.teamHint": "Fill in your team's name in your profile on the site, and it will appear on your back",
+    "kit.teamCut": "Your team's name doesn't fit on your back whole: write a shorter one in your profile on the site",
     "kit.peaks": "Peaks",
     "kit.split": "Halves",
     "kit.sash": "Sash",

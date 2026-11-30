@@ -291,11 +291,11 @@ jersey, helmet, shoes and bike, and where a team's has them long sleeves, socks 
 face and height stay; the choice goes with the settings, and the bot whose kit the rider wears stays off the start
 (`tests/e2e/test_virtual_ride_kits.py`). A team's name on the back sits above a race's number. A bot's kit carries on
 its back the team the member's profile names, as written (the maintainer, 2026-11-30), the others beside drawing it
-too: ten letters at most, a longer name cut to nine and an ellipsis -- a team with a long name writes its short one
-in the profile, Alatau Racing Team's ART -- in the site's text face, as large as they fit; a team's kit has its own name
-alone.
-A member whose profile names no team, wearing a bot's kit, is told under the kit to fill it in in their profile on the
-site -- the link opens it in another tab, and the name goes on as they come back; a guest is told nothing
+too: in the site's text face, as large as it fits across the back down to the smallest size still read from behind,
+and past that without its last words, or a single word's last letters, with no mark on the kit; a team's kit has its
+own name alone. A member wearing a bot's kit whose profile names no team, or one too long to go on whole, is told under
+the kit to write it -- a shorter one, Alatau Racing Team's ART -- in their profile on the site; the link opens it in
+another tab, and the name goes on as they come back; a guest is told nothing
 (`tests/test_virtual_ride_team_name.py`). The wheel is a tyre from
 the list -- 700C from 23 to 40 mm, and 2.1 and 2.25 inches on 29, 27.5, 26, 24 and 20 inch rims -- or the rider's own: a
 700C tyre's width, a tyre in inches (its rim and width), or the circumference itself (the maintainer, 2026-11-29). The
