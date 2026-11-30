@@ -479,6 +479,7 @@ const TEXT_KK = {
     "mp.finishKm": " Мәре {km} км-де.",
     "mp.controlsN": " Бақылау нүктелері: {n}.",
     "sum.finishKm": "мәре {km} км-де",
+    "sum.controls": "бақылау нүктелері: {n}",
     "ev.finishAt": "{place} (трассаның {km} км)",
     "ev.finishKm": "трассаның {km} км-інде",
     "ev.controls": "; бақылау нүктелері: {list}",

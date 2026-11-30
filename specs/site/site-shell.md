@@ -402,11 +402,14 @@ route has none of offers no point, and a select's line names the point in full. 
 its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
 both -- under the finish's arch moved there, the start keeping an arch of its own; a free ride
 rides on past its finish's arch, which only its rider sees; a workout has none. On a route from one place to another
-a finish not 500 m past the start, or past the route's end, is the route's end, and the line under it says so. A ride
-or race together finishes every rider at its host's finish, and its host may tick up to ten of the route's points as
-checkpoints: a small arch over each, "CHECKPOINT", where the rider is told their time from their start -- in a race
-started together their place there too, one more than the riders beside already past it -- and in an event's race the
-crossing goes to its timing as a point after the route's turns. A ride to a finish of its own sets no time on its
+a finish not 500 m past the start, or past the route's end, is the route's end, and the line under it says so. Under the
+finish the route block ticks up to ten of the route's points as checkpoints, kept for each route: those the ride
+passes alone -- from one place to another between its start and its finish, on a loop all but at the start's and the
+finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
+told their time from their start -- in a race started together, a race with bots too, their place there, one more than
+the riders already past it -- and in an event's race the crossing goes to its timing as a point after the route's
+turns. A ride or race together finishes every rider at its host's finish and times them at its host's checkpoints, the
+route block showing them while it is linked. A ride to a finish of its own sets no time on its
 route, and an event's words name the host's finish and checkpoints in each language.
 A route may come back onto road it rode -- out to a turn and back along one road, round a loop of a turn: that
 road is drawn once, each way in its own lane, and a route that ends where it starts finishes on its start's line,

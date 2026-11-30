@@ -164,20 +164,64 @@ _GATHERED = """([kind, route, finishM, controls]) => {
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_host_s_finish_and_checkpoints_go_with_the_ride_they_gather(page: Page, live_server):
+def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathers(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
     _choose(page, "center", at="point", point="almaty-museum-of-arts")
-    page.evaluate("() => { settings.mode = 'race'; renderRaceOpts(); renderStartSum(); }")
-    expect(page.locator("#mpControls")).to_be_visible()
-    boxes = page.locator("#mpControlList input")
-    assert boxes.count() == 4
+    expect(page.locator("#routeControls")).to_be_visible()
+    boxes = page.locator("#routeControlList input")
+    # the route's points the ride passes: all but the museum, its finish
+    hotel, lift = (_point(page, "center", k) for k in ("hotel-kazakhstan", "kok-tobe-cable-car"))
+    assert boxes.evaluate_all("bs => bs.map(b => +b.value)") == [
+        hotel,
+        _point(page, "center", "palace-of-the-republic"),
+        lift,
+    ]
     boxes.nth(2).check()
     boxes.nth(0).check()
+    expect(page.locator("#startSum")).to_contain_text(page.evaluate("t('sum.controls', { n: 2 })"))
+    page.evaluate("() => { settings.mode = 'race'; renderRaceOpts(); }")
     sent = page.evaluate("mpRace({ start_in_s: 60 })")
-    museum, hotel, lift = (
-        _point(page, "center", k) for k in ("almaty-museum-of-arts", "hotel-kazakhstan", "kok-tobe-cable-car")
+    museum = _point(page, "center", "almaty-museum-of-arts")
+    assert (sent["finish_m"], sent["controls"]) == (museum, [hotel, lift]), sent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_only_the_points_of_the_stretch_ridden_are_offered_as_checkpoints(page: Page, live_server):
+    """(the maintainer, 2026-11-30) From the Medeu cable car to the top, the Royal Tulip far below was offered."""
+    _trainer_in_its_menu(page, live_server)
+    _choose(page, "medeu", start="point", start_point="medeu-shymbulak-cable-car")
+    expect(page.locator("#routeControls")).to_be_hidden()
+    # from the beginning to the cable car: the hotel on the way, not the cable car, the finish
+    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == [
+        _point(page, "medeu", "royal-tulip-hotel")
+    ]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_with_bots_is_timed_at_its_checkpoints_and_placed_among_them(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    _choose(page, "center")
+    page.locator("#routeControlList input").first.check()
+    page.evaluate("() => { settings.mode = 'race'; settings.bots = 2; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("[world.controls, world.arches.controls.length]") == [[hotel], 1]
+    told = page.evaluate(
+        """(hotel) => { phase = 'race'; cdT = -1; raceT = 200; const said = [], toastWas = toast;
+            toast = (text) => said.push(text);
+            bots[0].s = world.S00 + hotel + 30; bots[1].s = world.S00 + hotel - 200;
+            try { controlPasses(world.S00 + hotel - 5, world.S00 + hotel + 5, 1); } finally { toast = toastWas; }
+            return said; }""",
+        hotel,
     )
-    assert (sent["finish_m"], sent["controls"]) == (museum, sorted([hotel, lift])), sent
+    name = page.evaluate(
+        f"(p => p.name.charAt(0).toUpperCase() + p.name.slice(1))(routePoints(world.route).find(p => p.m === {hotel}))"
+    )
+    # one bot already past it: second there
+    assert told == [page.evaluate(f"t('toast.controlPlace', {{ name: '{name}', time: fmtTime(199.5), place: 2 }})")], (
+        told
+    )
 
 
 @pytest.mark.django_db(transaction=True)

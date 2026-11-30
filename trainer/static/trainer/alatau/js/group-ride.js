@@ -210,35 +210,20 @@ function mpRace(when) {
   // a race's mode, and the gaps and the drafting rule an event's registration gives categories to
   const together = $('#mpRaceDraft').checked;
   const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together, show_ghosts: $('#mpRaceGhosts').checked } : {};
-  // everyone starts and finishes where the host chose to (start-at.js), and is timed at the checkpoints they ticked
+  // everyone starts and finishes where the host chose to, and is timed at the checkpoints they ticked (start-at.js)
   const start = resolveStart(r).m, finish = resolveFinish(r, start).m;
-  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null ? null : Math.round(finish), controls: mpControlsPicked(r), discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
+  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null ? null : Math.round(finish), controls: ownControls(r, start, finish), discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
-// The checkpoints a host may set (the maintainer, 2026-11-30): the route's points, a box each, at most MAX_CONTROLS --
-// a race's protocol numbers them after the route's turns
-const MAX_CONTROLS = 10;
-function renderControlPick(r) {
-  const box = $('#mpControls'), list = $('#mpControlList'), pts = routePoints(r), kind = mpKind();
-  box.classList.toggle('hidden', !pts.length || kind === null);
-  if (list.dataset.route === r.id) return;
-  list.dataset.route = r.id; list.innerHTML = '';
-  pts.forEach(p => {
-    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
-    l.className = 'mp-check'; i.type = 'checkbox'; i.value = String(p.m); s.textContent = pointWords(p);
-    i.onchange = () => { const on = list.querySelectorAll('input:checked'); list.querySelectorAll('input').forEach(x => { x.disabled = !x.checked && on.length >= MAX_CONTROLS; }); };
-    l.append(i, s); list.appendChild(l);
-  });
-}
-const mpControlsPicked = r => (renderControlPick(r), [...$('#mpControlList').querySelectorAll('input:checked')].map(i => +i.value).sort((a, b) => a - b).slice(0, MAX_CONTROLS));
-// A checkpoint passed (ride.js): its time since the rider's start, and in a race started together their place there --
-// one more than the riders beside already past it; a ride together and a time trial, whose riders start apart, time
-// alone. In an event's race the crossing goes to its timing with the turns' (raceCrossings).
+// A checkpoint passed (ride.js): its time since the rider's start, and in a race started together -- a race with bots
+// too -- their place there, one more than the riders already past it; a ride together, a free ride and a time trial,
+// whose riders start apart, time alone. In an event's race the crossing goes to its timing with the turns'
+// (raceCrossings).
 function controlPassed(i, s, ago) {
   const m = world.controls[i], p = routePoints(world.route).find(x => x.m === m);
   const name = p ? p.name.charAt(0).toUpperCase() + p.name.slice(1) : kmWords(m), time = fmtTime(Math.max(0, raceT - ago));
-  const together = groupRide && groupRide.kind === 'race' && !(groupRide.race && groupRide.race.mode === 'itt');
+  const together = groupRide ? groupRide.kind === 'race' && !(groupRide.race && groupRide.race.mode === 'itt') : rideMode === 'race' && bots.length > 0;
   if (!together) { toast(t('toast.control', { name, time }), 4); return; }
-  const place = 1 + bots.filter(b => b.remote && b.s >= s).length;
+  const place = 1 + bots.filter(b => !b.ghost && b.s >= s).length;
   toast(t('toast.controlPlace', { name, time, place }), 4);
 }
 // the Discord box: offered to an organizer on a site with a bot (MeOut.discord_rooms), ticked as they left it

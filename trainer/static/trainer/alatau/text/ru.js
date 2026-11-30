@@ -479,6 +479,7 @@ const TEXT_RU = {
     "mp.finishKm": " Финиш на {km} км.",
     "mp.controlsN": " Контрольных отсечек: {n}.",
     "sum.finishKm": "финиш на {km} км",
+    "sum.controls": "отсечек: {n}",
     "ev.finishAt": "{place} ({km} км трассы)",
     "ev.finishKm": "на {km} км трассы",
     "ev.controls": "; контрольные отсечки: {list}",
