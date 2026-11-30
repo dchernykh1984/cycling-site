@@ -342,7 +342,7 @@ function mpSyncRemotes() {
       // a member in their kit -- in UBT's, their helmet their colour -- at their own height, not the one of the page they
       // are drawn on (the maintainer, 2026-11-29), a woman's figure when their profile or their choice says so
       const col = mpColor(uid), kit = RIDER_KITS.includes(r.kit) ? r.kit : KIT_UBT;
-      const ch = Object.assign({}, kitted(PLAYER_CH, kit), { size: figureSize(r.height_cm), female: !!r.female }, kit === KIT_UBT ? { helmet: col, stripe: col } : {});
+      const ch = Object.assign({}, kitted(PLAYER_CH, kit), { size: figureSize(r.height_cm), female: !!r.female, teamName: teamOnBack(kit, r.team) }, kit === KIT_UBT ? { helmet: col, stripe: col } : {});
       b = newRider(r.name || (r.female ? t('mp.riderF') : t('mp.rider')), col, 75, r.distance_m, clamp(r.lane_m || 2, .5, world.route.width / 2 - .8));
       Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : LATE_RANK });
       addRiderModel(b, ch); bots.push(b);

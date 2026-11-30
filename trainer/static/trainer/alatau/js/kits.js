@@ -43,6 +43,10 @@ function kitThumb(kit, female) {
 function renderKits() {
   const mine = ownKit(), she = riderIsFemale(), figs = kitFigures(), box = $('#kitPick');
   $('#kitNow').textContent = t('kit.now', { name: kitName(mine) });
+  // a bot's kit carries the member's team on its back: one whose profile names none is told where to write it
+  const hint = $('#kitTeamHint'), me = Records.me;
+  hint.hidden = !(me && me.authenticated && !teamKit(mine) && !ownTeam());
+  if (!hint.hidden) { const a = $('#kitTeamLink'); a.textContent = t('kit.teamHint'); a.href = langPath(me.profile_edit_url || ''); }
   renderRiderWords();
   if (box.classList.contains('hidden')) return;
   box.innerHTML = '';
@@ -76,6 +80,14 @@ function pickKit(id, fig) {
   if (kitFigures().length > 1) settings.figure = fig;
   saveSettings(); setPreview(settings.char); setPlayerChar(settings.char); renderKits();
 }
+// back from the profile the hint opened in another tab: the team written there goes on the back at once
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || $('#kitTeamHint').hidden || phase !== 'menu') return;
+  try {
+    const me = await Site.get('/me');
+    if (me.authenticated && (me.team || '').trim() && Records.me) { Records.me.team = me.team; renderKits(); setPreview(settings.char); setPlayerChar(settings.char); }
+  } catch (e) { /* the hint stays until the page is opened again */ }
+});
 function toggleKits(open) {
   const box = $('#kitPick'), on = open === undefined ? box.classList.contains('hidden') : open;
   box.classList.toggle('hidden', !on); $('#kitBtn').setAttribute('aria-expanded', String(on)); renderKits();

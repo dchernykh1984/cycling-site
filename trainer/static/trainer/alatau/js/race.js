@@ -18,7 +18,11 @@ function kitOver(id) {
 const ownKit = () => (RIDER_KITS.includes(settings.kit) ? settings.kit : KIT_UBT);
 // the colour that stands for the rider in the race's lists: the kit's main one, a white kit's team colour
 const ownColour = () => { const k = kitted(charById(settings.char)); return k.mark || k.a; };
-function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale() } : {}); }
+// the team a member's profile names goes on the back of a bot's kit, as written (the maintainer, 2026-11-30); a team's
+// kit carries its own name
+const ownTeam = () => ((Records.me && Records.me.authenticated && Records.me.team) || '').trim();
+const teamOnBack = (kit, team) => (teamKit(kit) ? '' : (team || '').trim());
+function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale(), teamName: teamOnBack(kit, ownTeam()) } : {}); }
 // the profile's gender, 'F' or 'M', or null where it names neither (a guest's page too)
 const profileGender = () => (Records.me && Records.me.female ? 'F' : Records.me && Records.me.male ? 'M' : null);
 // a woman's figure: as the profile says; one that says neither, as the member chose it with their kit (js/kits.js)

@@ -139,17 +139,18 @@ def test_a_member_beside_wears_their_kit_and_one_in_ubt_their_colour_on_the_helm
             const kits = [['timur', true], ['', false], ['sundaybike', false]];
             MP.riders = kits.map(([kit, female], i) => ({ user_id: 7 + i, name: 'R' + i,
                 route: world.route.id, distance_m: me.s + 10, lane_m: 2, speed_ms: 8, power_w: 200, cadence_rpm: 90,
-                age_s: 0, kit, female }));
+                age_s: 0, kit, female, team: 'Team ' + i }));
             mpSyncRemotes();
             return [7, 8, 9].map(uid => { const ch = riderModels.get(bots.find(x => x.remote && x.uid === uid)).ch;
-                return [ch.a, ch.helmet, ch.female]; });
+                return [ch.a, ch.helmet, ch.female, ch.teamName]; });
         }"""
     )
     timur, ubt, team = page.evaluate(
         "[[charById('timur').a, charById('timur').helmet], [KITS.ubt.over.a, mpColor(8)],"
         " [KITS.sundaybike.over.a, KITS.sundaybike.over.helmet]]"
     )
-    assert drawn == [[*timur, True], [*ubt, False], [*team, False]], drawn
+    # a bot's kit wears its rider's team on the back, a team's kit its own name alone
+    assert drawn == [[*timur, True, "Team 0"], [*ubt, False, ""], [*team, False, ""]], drawn
 
 
 @pytest.mark.django_db(transaction=True)
@@ -222,7 +223,7 @@ def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: 
     hidden = page.evaluate(
         """() => { const hits = [], paint = paintWord;
             // the number on the jersey's canvas: 60 px either side of the spine (its edges), 85 to 171 px down
-            paintWord = (g, word, x, y, px, turn = 0) => {
+            paintWord = (g, word, x, y, px, turn = 0, ...more) => {
                 g.save(); g.font = '800 ' + px + 'px ' + KIT_FONT; const half = g.measureText(word || '').width / 2;
                 g.restore();
                 // the stretch of the word's line over the number's width, and how low and high its letters reach there
@@ -232,8 +233,68 @@ def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: 
                 const dips = [from, to].map(at => Math.tan(turn) * (at - x));
                 if (from < to && y + Math.max(...dips) + tall > 85 && y + Math.min(...dips) - tall < 171)
                     hits.push(word);
-                paint(g, word, x, y, px, turn); };
-            try { Object.keys(KITS).forEach(id => jerseyTex(kitted(PLAYER_CH, id))); } finally { paintWord = paint; }
+                paint(g, word, x, y, px, turn, ...more); };
+            const team = id => Object.assign(kitted(PLAYER_CH, id), { teamName: 'Alatau Racing Team Almaty' });
+            try { [...Object.keys(KITS).map(id => kitted(PLAYER_CH, id)), team('aybar'), team('saule')]
+                .forEach(ch => jerseyTex(ch)); } finally { paintWord = paint; }
             return hits; }"""
     )
     assert hidden == [], hidden
+
+
+# the page signed in as a member whose profile names `team` ('' for none)
+_WITH_TEAM = """async team => {
+    const me = { authenticated: true, user_id: 1, team, profile_edit_url: '/ru/accounts/profile/edit/',
+        page_url: '/ru/virtual-ride/', event_draft_url: '/ru/calendar/submit/draft/' };
+    Site.get = async path => path === '/me' ? me : path === '/records' ? {} : path.startsWith('/rides') ? [] : {};
+    Records.pull = async () => {};
+    await Records.connect();
+}"""
+# the words drawn on the preview's jersey as it is built again
+_PAINTED = """() => { const words = [], paint = paintWord;
+    paintWord = (g, word, ...rest) => { words.push(word); paint(g, word, ...rest); };
+    try { setPreview(settings.char); } finally { paintWord = paint; }
+    return words; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bot_s_kit_carries_the_member_s_team_from_the_profile_on_its_back(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_WITH_TEAM, "Alatau Racing Team")
+    page.evaluate("pickKit('aybar', 'male')")
+    assert "Alatau Racing Team" in page.evaluate(_PAINTED)
+    expect(page.locator("#kitTeamHint")).to_be_hidden()
+    # a team's kit has its own name, and none of the member's
+    page.evaluate("pickKit('sundaybike', 'male')")
+    assert "Alatau Racing Team" not in page.evaluate(_PAINTED)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_profile_naming_no_team_is_told_to_fill_it_in_on_a_bot_s_kit_alone(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server, lang="ru")  # the profile in the page's language
+    page.evaluate("pickKit('aybar', 'male')")
+    expect(page.locator("#kitTeamHint")).to_be_hidden()  # a guest: nothing to fill in yet
+    page.evaluate(_WITH_TEAM, "")
+    hint = page.locator("#kitTeamLink")
+    expect(hint).to_be_visible()
+    expect(hint).to_have_text(page.evaluate("t('kit.teamHint')"))
+    expect(hint).to_have_attribute("href", "/ru/accounts/profile/edit/")
+    expect(hint).to_have_attribute("target", "_blank")  # the page and its trainer stay as they are
+    page.evaluate("pickKit('alatau', 'male')")
+    expect(page.locator("#kitTeamHint")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_long_team_is_made_smaller_then_cut_short_to_fit_across_the_back(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    fitted = page.evaluate(
+        """() => { const g = document.createElement('canvas').getContext('2d');
+            return ['UBT', 'Alatau Racing Team', 'Federation of Cycling of the Almaty Region'].map(name => {
+                const [word, px] = fitTeam(g, name); g.font = TEAM_WEIGHT + ' ' + px + 'px ' + TEAM_FACE;
+                return [word, px, g.measureText(word).width <= TEAM_WIDTH]; }); }"""
+    )
+    # a short name at the largest size; a team's usual length smaller, whole; a federation's cut short at the smallest
+    short, usual, long = fitted
+    assert short == ["UBT", 40, True], fitted
+    assert usual[0] == "Alatau Racing Team" and 22 <= usual[1] < 40 and usual[2], fitted
+    assert long[0].endswith("\u2026") and long[1] == 22 and long[2], fitted

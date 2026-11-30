@@ -82,6 +82,10 @@ class MeOut(Schema):
     user_id: int | None = None
     name: str = ""
     profile_url: str = ""
+    # where the profile is edited, and the team it names: the page writes the team on the back of a bot's kit and,
+    # where there is none, sends the member to fill it in there (the maintainer, 2026-11-30)
+    profile_edit_url: str = ""
+    team: str = ""
     login_url: str = ""
     # the site's page that frames the trainer: where a shared link to a group race should lead
     page_url: str = ""
@@ -511,6 +515,7 @@ class RiderOut(OnlineOut):
     bib: str = ""
     group: str = ""
     female: bool = False  # the rider's profile says a woman: the others' pages draw a woman on the bike
+    team: str = ""  # the team the rider's profile names: the others' pages write it on the back of a bot's kit
 
 
 class PresenceOut(Schema):
@@ -683,6 +688,8 @@ def me(request):
         user_id=user.pk,
         name=user.public_display_name,
         profile_url=reverse("account_profile"),
+        profile_edit_url=reverse("account_profile_edit"),
+        team=user.team,
         page_url=reverse("virtual_ride"),
         event_draft_url=reverse("calendar_submit_draft"),
         organizes=roles.at_least(user, roles.PUBLISH_EVENTS),
@@ -1326,6 +1333,7 @@ def presence(request, payload: PresenceIn):
             bib=bibs.get(row.user_id, ("", ""))[0],
             group=bibs.get(row.user_id, ("", ""))[1],
             female=_drawn_female(row),
+            team=row.user.team,
         )
         for row in live.riders_beside(me_row, now).select_related("user", "group")
     ]
