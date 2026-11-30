@@ -10,15 +10,18 @@ function paintWord(g, word, x, y, px, turn = 0, { outline = '', face = KIT_FONT,
   if (outline) { g.strokeStyle = outline; g.lineWidth = px * .18; g.lineJoin = 'round'; g.strokeText(word || '', 0, 0); }
   g.fillText(word || '', 0, 0); g.restore();
 }
-// a member's team on the back of a bot's kit, in the site's narrower text face: as large as it fits across the back --
-// 180 px of the 512 round the torso, the part seen from behind, wider ran round the sides -- down to the smallest size,
-// and past that cut short with an ellipsis (the maintainer, 2026-11-30)
+// a member's team on the back of a bot's kit, in the site's narrower text face: ten letters at most, a longer name cut
+// to nine and an ellipsis -- a team with a long name writes its short one in the profile (the maintainer,
+// 2026-11-30) -- then as large as it fits across the back, 180 px of the 512 round the torso, the part seen from
+// behind; a name of wide letters still too wide at the smallest size loses more of them
 const TEAM_FACE = '"Golos Text", sans-serif', TEAM_WEIGHT = 600, TEAM_PX = { most: 40, least: 18 }, TEAM_WIDTH = 180;
-function fitTeam(g, name) {
+const TEAM_LETTERS = 10;
+function fitTeam(g, full) {
   const wide = (s, px) => { g.font = TEAM_WEIGHT + ' ' + px + 'px ' + TEAM_FACE; return g.measureText(s).width; };
+  const all = Array.from(full), name = all.length > TEAM_LETTERS ? all.slice(0, TEAM_LETTERS - 1).join('').trimEnd() + '\u2026' : full;
   let px = TEAM_PX.most; while (px > TEAM_PX.least && wide(name, px) > TEAM_WIDTH) px -= 2;
   if (wide(name, px) <= TEAM_WIDTH) return [name, px];
-  const letters = Array.from(name);
+  const letters = Array.from(name.replace(/\u2026$/, ''));
   while (letters.length > 1 && wide(letters.join('').trimEnd() + '\u2026', px) > TEAM_WIDTH) letters.pop();
   return [letters.join('').trimEnd() + '\u2026', px];
 }

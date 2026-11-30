@@ -260,13 +260,13 @@ _PAINTED = """() => { const words = [], paint = paintWord;
 @pytest.mark.django_db(transaction=True)
 def test_a_bot_s_kit_carries_the_member_s_team_from_the_profile_on_its_back(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_WITH_TEAM, "Alatau Racing Team")
+    page.evaluate(_WITH_TEAM, "ART")
     page.evaluate("pickKit('aybar', 'male')")
-    assert "Alatau Racing Team" in page.evaluate(_PAINTED)
+    assert "ART" in page.evaluate(_PAINTED)
     expect(page.locator("#kitTeamHint")).to_be_hidden()
     # a team's kit has its own name, and none of the member's
     page.evaluate("pickKit('sundaybike', 'male')")
-    assert "Alatau Racing Team" not in page.evaluate(_PAINTED)
+    assert "ART" not in page.evaluate(_PAINTED)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -303,16 +303,18 @@ def test_the_team_written_in_the_profile_goes_on_the_back_as_the_member_comes_ba
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_long_team_is_made_smaller_then_cut_short_to_fit_across_the_back(page: Page, live_server):
+def test_a_team_takes_ten_letters_at_most_and_as_large_as_they_fit_across_the_back(page: Page, live_server):
+    """(the maintainer, 2026-11-30) A team with a long name writes its short one in the profile: Alatau Racing
+    Team is ART."""
     _trainer_in_its_menu(page, live_server)
     fitted = page.evaluate(
         """() => { const g = document.createElement('canvas').getContext('2d');
-            return ['UBT', 'Alatau Racing Team', 'Federation of Cycling of the Almaty Region'].map(name => {
+            return ['UBT', 'Sundaybike', 'Alatau Racing Team'].map(name => {
                 const [word, px] = fitTeam(g, name); g.font = TEAM_WEIGHT + ' ' + px + 'px ' + TEAM_FACE;
                 return [word, px, g.measureText(word).width <= TEAM_WIDTH]; }); }"""
     )
-    # a short name at the largest size; a team's usual length smaller, whole; a federation's cut short at the smallest
-    short, usual, long = fitted
+    # a short name at the largest size; ten letters whole and smaller; a longer one cut to nine and an ellipsis, large
+    short, ten, long = fitted
     assert short == ["UBT", 40, True], fitted
-    assert usual[0] == "Alatau Racing Team" and 18 <= usual[1] < 40 and usual[2], fitted
-    assert long[0].endswith("\u2026") and long[1] == 18 and long[2], fitted
+    assert ten[0] == "Sundaybike" and 28 <= ten[1] < 40 and ten[2], fitted
+    assert long[0] == "Alatau Ra\u2026" and long[1] >= 28 and long[2], fitted

@@ -291,7 +291,9 @@ jersey, helmet, shoes and bike, and where a team's has them long sleeves, socks 
 face and height stay; the choice goes with the settings, and the bot whose kit the rider wears stays off the start
 (`tests/e2e/test_virtual_ride_kits.py`). A team's name on the back sits above a race's number. A bot's kit carries on
 its back the team the member's profile names, as written (the maintainer, 2026-11-30), the others beside drawing it
-too: in the site's text face, smaller to fit and then cut short with an ellipsis; a team's kit has its own name alone.
+too: ten letters at most, a longer name cut to nine and an ellipsis -- a team with a long name writes its short one
+in the profile, Alatau Racing Team's ART -- in the site's text face, as large as they fit; a team's kit has its own name
+alone.
 A member whose profile names no team, wearing a bot's kit, is told under the kit to fill it in in their profile on the
 site -- the link opens it in another tab, and the name goes on as they come back; a guest is told nothing
 (`tests/test_virtual_ride_team_name.py`). The wheel is a tyre from
