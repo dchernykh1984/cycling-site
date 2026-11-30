@@ -373,19 +373,47 @@ def starred_segments(connection: StravaConnection) -> list[dict]:
         start, end = _pair(seg.get("start_latlng")), _pair(seg.get("end_latlng"))
         if seg.get("activity_type") != "Ride" or start is None or end is None:
             continue
-        pr = (seg.get("athlete_pr_effort") or {}).get("pr_elapsed_time")
         out.append(
             {
                 "id": int(seg["id"]),
                 "name": str(seg.get("name") or "")[:200],
                 "distance_m": float(seg.get("distance") or 0),
                 "average_grade": float(seg.get("average_grade") or 0),
+                "maximum_grade": _number(seg.get("maximum_grade")),
+                # Strava's 0 is a climb with no category: said as none
+                "climb_category": int(seg["climb_category"]) if _number(seg.get("climb_category")) else None,
                 "start": start,
                 "end": end,
-                "pr_s": float(pr) if pr else None,
+                **_own_record(seg),
             }
         )
     return out
+
+
+def _number(value) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def _own_record(seg: dict) -> dict:
+    """The member's best on a segment as the starred list gives it, a subscription or none: its time, its day and how
+    many times they rode it. Strava's reference puts them in the segment's ``athlete_segment_stats`` in its example
+    and names ``athlete_pr_effort`` in its model -- an effort of the record, or its summary -- so each is read from
+    whichever of the two has it."""
+    places = [seg.get("athlete_pr_effort") or {}, seg.get("athlete_segment_stats") or {}]
+
+    def first(*keys):
+        return next((p[k] for p in places if isinstance(p, dict) for k in keys if p.get(k)), None)
+
+    time, day, count = (
+        first("pr_elapsed_time", "elapsed_time"),
+        first("pr_date", "start_date_local", "start_date"),
+        first("effort_count"),
+    )
+    return {
+        "pr_s": _number(time) or None,
+        "pr_date": str(day)[:10] if day else None,
+        "effort_count": int(count) if _number(count) else None,
+    }
 
 
 def _efforts(connection: StravaConnection, segment_id: int) -> list[dict] | None:

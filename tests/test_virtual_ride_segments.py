@@ -168,10 +168,43 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
                     "start": [43.2, 76.9],
                     "end": [43.19, 76.91],
                     "pr_s": 245.0,
+                    "pr_date": None,
+                    "effort_count": None,
+                    "maximum_grade": None,
+                    "climb_category": None,
                 }
             ],
         )
         self.assertEqual(call.call_args.kwargs["params"], {"per_page": strava.STARRED_PAGE})
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_the_best_comes_from_wherever_strava_gives_it_with_its_day_and_count(self, call):
+        """Strava's reference puts the member's record in ``athlete_segment_stats`` in its example and names
+        ``athlete_pr_effort`` in its model, a summary or an effort: each is read, and all it carries comes."""
+        line = {"activity_type": "Ride", "distance": 900.0, "start_latlng": [43.2, 76.9], "end_latlng": [43.19, 76.91]}
+        starred = [
+            {**line, "id": 1, "name": "Stats", "maximum_grade": 8.5, "climb_category": 1,
+             "athlete_segment_stats": {"pr_elapsed_time": 300, "pr_date": "2026-07-04", "effort_count": 6}},
+            {**line, "id": 2, "name": "Effort", "climb_category": 0,
+             "athlete_pr_effort": {"elapsed_time": 280, "start_date_local": "2026-08-01T07:00:00Z"}},
+            {**line, "id": 3, "name": "Summary",
+             "athlete_pr_effort": {"pr_elapsed_time": 260, "pr_date": "2026-09-02", "effort_count": 2},
+             "athlete_segment_stats": {"pr_elapsed_time": 999, "effort_count": 9}},
+            {**line, "id": 4, "name": "None yet",
+             "athlete_segment_stats": {"pr_elapsed_time": None, "effort_count": 0}},
+        ]  # fmt: skip
+        call.side_effect = lambda method, url, **kw: _answer(200, starred)
+        listed = {s["id"]: s for s in self.client_m.get(f"{API}/strava/segments").json()}
+        record = ("pr_s", "pr_date", "effort_count", "maximum_grade", "climb_category")
+        self.assertEqual(
+            {i: tuple(s[k] for k in record) for i, s in listed.items()},
+            {
+                1: (300.0, "2026-07-04", 6, 8.5, 1),
+                2: (280.0, "2026-08-01", None, None, None),
+                3: (260.0, "2026-09-02", 2, None, None),
+                4: (None, None, None, None, None),
+            },
+        )
 
     @mock.patch("trainer.strava.requests.request")
     def test_real_and_virtual_ride_segments_both_come_and_a_run_does_not(self, call):
