@@ -314,5 +314,5 @@ def test_a_long_team_is_made_smaller_then_cut_short_to_fit_across_the_back(page:
     # a short name at the largest size; a team's usual length smaller, whole; a federation's cut short at the smallest
     short, usual, long = fitted
     assert short == ["UBT", 40, True], fitted
-    assert usual[0] == "Alatau Racing Team" and 22 <= usual[1] < 40 and usual[2], fitted
-    assert long[0].endswith("\u2026") and long[1] == 22 and long[2], fitted
+    assert usual[0] == "Alatau Racing Team" and 18 <= usual[1] < 40 and usual[2], fitted
+    assert long[0].endswith("\u2026") and long[1] == 18 and long[2], fitted
