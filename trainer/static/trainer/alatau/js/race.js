@@ -16,6 +16,8 @@ function kitOver(id) {
     sleeve: undefined, sleeveTex: false, cuff: undefined, orn: undefined, bib: undefined, backText: '' };
 }
 const ownKit = () => (RIDER_KITS.includes(settings.kit) ? settings.kit : KIT_UBT);
+// the colour that stands for the rider in the race's lists: the kit's main one, a white kit's team colour
+const ownColour = () => { const k = kitted(charById(settings.char)); return k.mark || k.a; };
 function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale() } : {}); }
 // the profile's gender, 'F' or 'M', or null where it names neither (a guest's page too)
 const profileGender = () => (Records.me && Records.me.female ? 'F' : Records.me && Records.me.male ? 'M' : null);
@@ -60,7 +62,7 @@ function setPlayerChar(id) {
   settings.char = charById(id).id;
   if (playerAvatar) scene.remove(playerAvatar.g);
   playerAvatar = makeRider(kitted(charById(settings.char))); playerAvatar.g.visible = false; scene.add(playerAvatar.g);
-  if (me) me.color = kitted(charById(settings.char)).a;
+  if (me) me.color = ownColour();
 }
 /* превью персонажа в меню */
 let prev = null;
@@ -93,7 +95,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   $('#menu').classList.remove('hidden'); $('#gl').classList.add('hidden'); $('#hud').classList.add('hidden'); $('#count').classList.add('hidden');
   $('#resM').classList.add('hidden'); $('#pauseM').classList.add('hidden'); $('#photoUI').classList.add('hidden'); $('#stamp').classList.add('hidden');
   bots.forEach(removeRiderModel); bots = [];
-  me = newRider(t('you'), kitted(charById(settings.char)).a, settings.mass, 0, 2.6);
+  me = newRider(t('you'), ownColour(), settings.mass, 0, 2.6);
   applyLook('clean'); setView(settings.view, true); renderStartSum();
   groupRide = null; rideMode = settings.mode; MP.resultsFor = null; $('#btnPhoto').classList.remove('hidden'); if (MP.status === 'on') mpSchedule(300); renderMP();
   playMusic();
@@ -131,7 +133,7 @@ function startRace() {
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     segSayMissing();
     world.lms.forEach(l => { l.done = false; });
-    me = startRider(newRider(t('you'), kitted(charById(settings.char)).a, settings.mass, world.S0, keepLane(route.width)));
+    me = startRider(newRider(t('you'), ownColour(), settings.mass, world.S0, keepLane(route.width)));
     // the rider's place in the order the ride's riders came in: their row on its start's grid (js/pack.js)
     // one not in the list the page had -- come after it -- stands at the back, as the others' pages put them
     me.rank = groupRide && groupRide.order ? (groupRide.order[Records.me && Records.me.user_id] ?? LATE_RANK) : 0;
