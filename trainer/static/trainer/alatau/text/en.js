@@ -464,7 +464,7 @@ const TEXT_EN = {
     "finish.at": "Finish at km {km}: a {ride} km ride.",
     "start.atPoint": "Start: {place}; the route is {len} km.",
     "finish.atPoint": "Finish: {place}; a {ride} km ride.",
-    "finish.endAt": "Finish at the route's end, km {len}.",
+    "finish.endAt": "Finish at the route's end, {len} km.",
     "finish.line": "Finish on the lap's line.",
     "finish.early": "The finish must be at least {left} km past the start: for now it is at the route's end.",
     "finish.beyond": "The route is {len} km: the finish is at its end.",
