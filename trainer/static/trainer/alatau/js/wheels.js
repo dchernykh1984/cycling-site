@@ -81,9 +81,8 @@ function renderWheel() {
   $('#wheelRoadF').classList.toggle('hidden', w.by !== WHEEL_BY.ROAD);
   $('#wheelInchF').classList.toggle('hidden', w.by !== WHEEL_BY.INCH);
   $('#wheelMmF').classList.toggle('hidden', w.by !== WHEEL_BY.MM);
-  // a number being typed is the rider's: it stays as typed until it is one
-  const put = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
-  put('#wheelRoad', w.road); $('#wheelRim').value = w.rim; put('#wheelInch', w.inch); put('#wheelMm', w.mm);
+  // each number as it is reckoned with: one typed past its field's limits shows the limit
+  $('#wheelRoad').value = w.road; $('#wheelRim').value = w.rim; $('#wheelInch').value = w.inch; $('#wheelMm').value = w.mm;
   $('#wheelHint').classList.toggle('hidden', w.by === WHEEL_BY.MM);
   $('#wheelHint').textContent = t('wheel.got', { mm: wheelCirc(w) });
 }

@@ -63,6 +63,7 @@ def test_a_700c_tyre_of_one_s_own_width(page: Page, live_server, width, mm):
     _choose(page, "#wheelRoad", width)
     assert page.evaluate("[settings.circ, settings.wheel.by]") == [mm, "road"]
     expect(page.locator("#wheelHint")).to_have_text(page.evaluate(f"t('wheel.got', {{ mm: {mm} }})"))
+    expect(page.locator("#wheelRoad")).to_have_value(str(max(18, int(width))))  # the width reckoned with
     # kept: the page opens on it again
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#circ")).to_have_value("road")
