@@ -102,6 +102,19 @@ def test_each_route_keeps_its_own_kilometre(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["center", "medeu"])
+def test_a_kilometre_kept_past_the_route_s_limit_starts_where_the_field_says(page: Page, live_server, route):
+    # (the maintainer, 2026-11-30) 56 kept from before on a 6.9 km loop said 6.8 km and started at 0.8, round the loop
+    kept = {"route": route, "start": {"from": "km"}, "startKm": {route: 56}}
+    page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))})")
+    _trainer_in_its_menu(page, live_server)
+    limit = page.evaluate(f"startLimitKm(ROUTES.find(r => r.id === '{route}'))")
+    expect(page.locator("#startKm")).to_have_value(str(limit))
+    where = _ride_from(page)
+    assert where["S0"] - where["S00"] == pytest.approx(limit * 1000, abs=0.5), where
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_kilometre_every_route_once_shared_goes_to_the_route_chosen(page: Page, live_server):
     kept = {"route": "medeu", "start": {"from": "km", "km": 56}}
     page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))})")
