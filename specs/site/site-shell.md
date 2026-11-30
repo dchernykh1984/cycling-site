@@ -254,7 +254,8 @@ race whose categories ride apart ("Categories ride together" unticked, its gap b
 each category sees its own alone; a time trial's riders draft nobody, and see the others not at all or, as its host
 chose ("Show the others as ghosts"), as see-through ghosts under the words "Time trial: the others are ghosts, no
 drafting". Group results are the members' saved rides,
-fastest first (a ride together names no winner); deleting one moves the others up. A race with protocols
+fastest first (a ride together names no winner, and no place: its results are not numbered, its rider is told
+none, and its ride is kept with none); deleting one moves the others up. A race with protocols
 (specs/495-virtual-race) is a race an event holds: made with its event from the trainer as above, or through the
 API (`POST /api/v1/virtual-ride/groups` with `competition_id`, which links an event that links no race yet to it, as
 the page's event does) by the event's organizer or an admin for any public event not over, with the mode, gaps, interval and drafting rule the race keeps. Only riders registered for the
