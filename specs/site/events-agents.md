@@ -85,7 +85,8 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
 
 - **Source** (web, Telegram): kind, address, optional hint.
 - **Candidate event**: titles, descriptions and places per language, dates, links, type and
-  disciplines chosen from the site's ids, coordinates when known.
+  disciplines chosen from the site's ids -- each offered to the model with its direction, as several
+  directions have their "Relay" or "Other" -- coordinates when known.
 
 ## Local assumptions
 

@@ -132,3 +132,19 @@ def test_an_event_with_no_date_does_not_crowd_out_a_real_one():
 
     shown = [item["date_start"] for item in upcoming_first(known.existing, 1, "2026-07-26")]
     assert shown == ["2026-09-26"]
+
+
+def test_each_discipline_comes_with_its_direction():
+    """Several directions have their "Relay", "Sprint" or "Other": a bare name leaves the model to guess the sport."""
+    from agent.llm import opening
+
+    taxonomy = Taxonomy(
+        disciplines=[
+            {"id": 8, "name": "Relay", "category": "Road Cycling"},
+            {"id": 98, "name": "Relay", "category": "Orienteering"},
+            {"id": 5, "name": "Brevet"},
+        ]
+    )
+    text = opening("", taxonomy)
+    assert "8=Road Cycling: Relay, 98=Orienteering: Relay, 5=Brevet" in text
+    assert "Disciplines (id=direction: name):" in text
