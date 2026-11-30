@@ -397,6 +397,30 @@ def test_the_history_marks_a_ride_to_a_finish_of_its_own(page: Page, live_server
 
 
 @pytest.mark.django_db(transaction=True)
+def test_every_route_ridden_there_and_back_has_a_point_at_its_far_turn(page: Page, live_server):
+    """(the maintainer, 2026-11-30) A checkpoint at the U-turn: every turn back of a road ridden there and back -- the
+    way back beside the way there 500 m either side, not a mountain road's hairpin -- away from its lap's line has a
+    point within 100 m: a sight there, else a sign of the route's own saying so. A loop's turn at its own line is where
+    its way back crosses the line, its finish (lineBack)."""
+    _trainer_in_its_menu(page, live_server, lang="en")
+    missing = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+            const T = buildTrack(r), points = routePoints(r), a = {}, b = {};
+            const on = s => T.loop ? ((s % T.L) + T.L) % T.L : s;
+            const back = s => {
+                sampleAt(T, on(s - 500), a); sampleAt(T, on(s + 500), b);
+                return Math.hypot(a.x - b.x, a.z - b.z) < 60;
+            };
+            return turnPoints(T).filter(back).map(s => s - COURSE_S0)
+                .filter(m => !T.loop || Math.min(m, T.L - m) > LINE_BACK_M)
+                .filter(m => !points.some(p => Math.abs(p.m - m) <= 100))
+                .map(m => r.id + ' at ' + Math.round(m) + ' m');
+        })"""
+    )
+    assert missing == [], missing
+
+
+@pytest.mark.django_db(transaction=True)
 def test_from_one_place_to_another_a_finish_is_chosen_strictly_after_the_start_and_checkpoints_between(
     page: Page, live_server
 ):

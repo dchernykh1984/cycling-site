@@ -4,11 +4,12 @@
     python scripts/virtual_ride/route_points.py [page URL]
 
 Opens the virtual ride page (the local site's, by default) and, on each route's own track as the page lays it out,
-finds the sights its map has within NEAR_M of the road, all but those marked "point": false: where the road passes
-closest to each -- on a road ridden there and back, once each way, labelled "there" and "back" -- in metres past the
-route's start line, as a ride's start is kept. Writes them into the maps' files as each route's "points", and an "id"
-onto each sight they name; the other entries' text stays as it is. Rerun after a route or a sight changes:
-tests/e2e/test_virtual_ride_points.py checks the points still lie where the page finds them.
+finds the sights its map has within NEAR_M of the road -- all but those marked "point": false, and of a sight of some
+routes alone ("routes") on those only: where the road passes closest to each -- on a road ridden there and back, once
+each way, labelled "there" and "back" -- in metres past the route's start line, as a ride's start is kept. Writes them
+into the maps' files as each route's "points", and an "id" onto each sight they name; the other entries' text stays as
+it is. Rerun after a route or a sight changes: tests/e2e/test_virtual_ride_points.py checks the points still lie where
+the page finds them.
 """
 
 import json
@@ -29,7 +30,8 @@ FIND = """() => {
   return ROUTES.map(r => {
     const T = buildTrack(r), { FIN } = courseEnds(T, r), end = T.loop ? T.L : FIN - COURSE_S0;
     const points = [];
-    LANDMARKS.filter(lm => lm.city === r.city && lm.point !== false).forEach(lm => {
+    const its = lm => lm.city === r.city && lm.point !== false && (!lm.routes || lm.routes.includes(r.id));
+    LANDMARKS.filter(its).forEach(lm => {
       const q = proj(lm.lat, lm.lon, T.origin), d = i => Math.hypot(T.X[i] - q.x, T.Z[i] - q.z);
       let passes = [];
       for (let i = 1; i + 1 < T.N; i++) {

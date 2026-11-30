@@ -208,7 +208,8 @@ function firstPassAt(T, x, z) {
 const SIGHT_ACROSS = .7; // a road within 45 degrees of running across the mountains' way
 function nearLandmarks(T) {
   const out = [];
-  LANDMARKS.filter(lm => lm.city === T.route.city).forEach(lm => { // a map's own sights: two maps may show one each
+  // a map's own sights: two maps may show one each; one of some routes alone (a U-turn's sign) on those only
+  LANDMARKS.filter(lm => lm.city === T.route.city && (!lm.routes || lm.routes.includes(T.route.id))).forEach(lm => {
     const q = proj(lm.lat, lm.lon, T.origin); let best = 1e18, bi = 0;
     for (let i = 0; i < T.N; i += 2) { const dx = T.X[i] - q.x, dz = T.Z[i] - q.z, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } }
     // on a road ridden there and back, the first pass: the Cosmostation's Flow Park, on the left on the way up, was
