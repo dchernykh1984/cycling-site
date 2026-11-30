@@ -468,7 +468,7 @@ const TEXT_EN = {
     "finish.line": "Finish on the lap's line.",
     "finish.early": "The finish must be at least {left} km past the start: for now it is at the route's end.",
     "finish.beyond": "The route is {len} km: the finish is at its end.",
-    "finish.free": "In a free ride the finish is an arch alone: the ride goes on.",
+    "finish.free": "In a free ride the finish is an arch alone: the ride goes on past it.",
     "finish.plan": "A workout has no finish: it ends with its last step.",
     "finish.room": "The ride you joined finishes everyone at km {km}.",
     "finish.roomEnd": "The ride you joined finishes at the route's end.",
