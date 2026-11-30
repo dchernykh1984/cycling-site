@@ -21,6 +21,12 @@ from tests.test_virtual_members import _bearer
 API = "/api/v1/virtual-members"
 
 
+def _beside_the_key(page, link) -> str:
+    """The page less the link's own key, which is random and may hold the year's four digits
+    (f97cd70e-...-02012baf5c89, 2026-11-30): an address is no part of the person's data."""
+    return page.content.decode().replace(str(link.key), "")
+
+
 def _url(name, **kwargs):
     with translation.override("en"):
         return reverse(name, kwargs=kwargs)
@@ -68,7 +74,7 @@ class HandOverTests(TestCase):
         self.assertContains(page, "Take Kim Dana into your account?")
         # The fields of the profile that get filled, by name: the manager has confirmed nothing yet
         self.assertContains(page, "Gender, Date of birth, Team, Sports achievements.")
-        self.assertNotContains(page, "2012")
+        self.assertNotIn("2012", _beside_the_key(page, link))
         link.refresh_from_db()
         self.assertIsNone(link.claimed_by)
 
@@ -324,7 +330,7 @@ class HandToMentorTests(TestCase):
             self.assertContains(page, "Become the mentor of Kim Dana?")
             self.assertContains(page, "Anna Coach hands Kim Dana over to you: they stay a person without an account")
             # The name alone, as for the owner: nothing of the person's data before the manager confirms
-            self.assertNotContains(page, "2012")
+            self.assertNotIn("2012", _beside_the_key(page, link))
             self.assertNotContains(page, "Female")
             self.assertContains(page, 'name="consent"')
             self.assertNotContains(page, 'name="keep_manager"')
