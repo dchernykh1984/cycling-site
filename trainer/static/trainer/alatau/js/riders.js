@@ -2,12 +2,27 @@
 /* ---------------- Riders: the bots are original, with no logo, word or likeness of anyone; a team's kit carries its
    name and colours as its riders' photos show them, no sponsor's logo (data/riders.js, KITS) ---------------- */
 const hexs = c => '#' + c.toString(16).padStart(6, '0');
-// a team's word on its kit, in the colour set before, centred at (x, y) and turned by `turn`
+// a team's word on its kit, in the colour set before, centred at (x, y) and turned by `turn`; outlined where asked,
+// in the kits' display face unless another is given
 const KIT_FONT = 'Unbounded, "Arial Black", sans-serif';
-function paintWord(g, word, x, y, px, turn = 0) {
-  g.save(); g.translate(x, y); g.rotate(turn); g.font = '800 ' + px + 'px ' + KIT_FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+function paintWord(g, word, x, y, px, turn = 0, { outline = '', face = KIT_FONT, weight = 800 } = {}) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.font = weight + ' ' + px + 'px ' + face; g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (outline) { g.strokeStyle = outline; g.lineWidth = px * .18; g.lineJoin = 'round'; g.strokeText(word || '', 0, 0); }
   g.fillText(word || '', 0, 0); g.restore();
 }
+// a member's team on the back of a bot's kit, in the site's narrower text face: as large as it fits across the back,
+// down to the smallest size, and past that cut short with an ellipsis (the maintainer, 2026-11-30)
+const TEAM_FACE = '"Golos Text", sans-serif', TEAM_WEIGHT = 600, TEAM_PX = { most: 40, least: 22 }, TEAM_WIDTH = 240;
+function fitTeam(g, name) {
+  const wide = (s, px) => { g.font = TEAM_WEIGHT + ' ' + px + 'px ' + TEAM_FACE; return g.measureText(s).width; };
+  let px = TEAM_PX.most; while (px > TEAM_PX.least && wide(name, px) > TEAM_WIDTH) px -= 2;
+  if (wide(name, px) <= TEAM_WIDTH) return [name, px];
+  const letters = Array.from(name);
+  while (letters.length > 1 && wide(letters.join('').trimEnd() + '\u2026', px) > TEAM_WIDTH) letters.pop();
+  return [letters.join('').trimEnd() + '\u2026', px];
+}
+// how light a colour is, 0 to 1: the team's letters go dark on a light jersey and light on a dark one
+const lightness = c => (.299 * (c >> 16 & 255) + .587 * (c >> 8 & 255) + .114 * (c & 255)) / 255;
 function jerseyTex(ch) {
   const t = canvasTex(512, 256, (g, w, h) => {
     const cx = w / 2; // центр холста = грудь (смещение текстуры ниже)
@@ -122,6 +137,11 @@ function jerseyTex(ch) {
       case 'diag': for (let x = -h; x < w + h; x += 80) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.lineTo(x + h + 30, 0); g.lineTo(x + 30, h); g.closePath(); g.fill(); } break;
       case 'dots': for (let y = 20; y < h; y += 44) for (let x = (y / 44 % 2) * 22 + 12; x < w; x += 44) { g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); } break;
       case 'wave': g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 4) g.lineTo(x, h * .55 + Math.sin(x / 40) * 20); g.lineTo(w, h); g.closePath(); g.fill(); break;
+    }
+    if (ch.teamName) { // high on the back, above a race's number, outlined to read over any pattern
+      const [word, px] = fitTeam(g, ch.teamName), light = lightness(ch.a) > .55;
+      g.fillStyle = light ? '#16191d' : '#ffffff';
+      for (const x0 of [0, w]) paintWord(g, word, x0, h * .2, px, 0, { outline: light ? '#ffffff' : '#16191d', face: TEAM_FACE, weight: TEAM_WEIGHT });
     }
     g.fillStyle = hexs(ch.trim || ch.b); g.fillRect(0, 0, w, 10);
   });

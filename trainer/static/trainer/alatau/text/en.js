@@ -20,6 +20,7 @@ const TEXT_EN = {
     "kit.now": "Kit: {name}",
     "kit.women": "Woman's figure",
     "kit.men": "Man's figure",
+    "kit.teamHint": "Fill in your team's name in your profile on the site, and it will appear on your back",
     "kit.peaks": "Peaks",
     "kit.split": "Halves",
     "kit.sash": "Sash",

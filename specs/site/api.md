@@ -72,9 +72,11 @@ and protocols with the event's upload token. The API has no language prefix.
    calendar box sends a ride's or race's event, and whether the member may tie a race to an event (`organizes`)
    and gather one with a Discord room (`discord_rooms`: the site has a bot and the member is an organizer or up), and
    whether the profile says a woman (`female`) or a man (`male`; neither, the page offers both figures), as the riders
-   beside the member in `/presence` and a race's results say of each. `/presence` takes the kit the rider wears (`kit`,
-   the page's id, `^[a-z]{0,16}$`) and, for a profile naming neither, the figure chosen (`figure_female`), and gives each
-   rider beside with their `kit` and `female` -- the profile's word, else that choice.
+   beside the member in `/presence` and a race's results say of each, and the team the profile names (`team`, written on
+   the back of a bot's kit) with where the profile is edited (`profile_edit_url`). `/presence` takes the kit the rider
+   wears (`kit`, the page's id, `^[a-z]{0,16}$`) and, for a profile naming neither, the figure chosen (`figure_female`),
+   and gives each rider beside with their `kit` and `female` -- the profile's word, else that choice -- and their
+   profile's `team`, never a page's.
    A ride or race gathered with `discord_room` (403 for anyone below an organizer) gets a voice room on the club's
    Discord server: every card names its invitation (`discord_invite_url`), and the gathering's answer says why one
    asked for is not there (`discord_note`). `POST /discord-rooms/close-due`, open to anyone and changing nothing
