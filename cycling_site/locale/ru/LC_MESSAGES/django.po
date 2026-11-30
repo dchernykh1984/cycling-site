@@ -6146,3 +6146,9 @@ msgstr "с северо-запада"
 #, python-format
 msgid "Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s"
 msgstr "Виртуальный ветер: %(ms)s м/с (%(kmh)s км/ч), %(from)s"
+
+#: accounts/templates/accounts/profile.html:302
+#, python-format
+msgctxt "a virtual race's event, in quotes"
+msgid "\"%(title)s\""
+msgstr "«%(title)s»"

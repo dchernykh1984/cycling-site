@@ -2,10 +2,13 @@
 
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
+from calendar_app.models import Competition
 from tests.test_virtual_ride_api import MemberClientMixin, _ride, _user
+from trainer.models import GroupRide, GroupRideMember
 
 
 class RideKindNameTests(MemberClientMixin, TestCase):
@@ -24,3 +27,32 @@ class RideKindNameTests(MemberClientMixin, TestCase):
         with translation_override("ru"):
             word = gettext("Workout").lower()
         self.assertIn(f"Center loop, {word}", self.recent())
+
+    def group_ride(self, **group):
+        """A ride saved in a group, as the page saves every group ride: a race."""
+        group = GroupRide.objects.create(route="center", host=self.user, start_at=timezone.now(), **group)
+        GroupRideMember.objects.create(group=group, user=self.user)
+        self.assertEqual(self.post(self.anna, "/rides", _ride(group_id=group.pk)).status_code, 201)
+        return group
+
+    def words(self, label) -> str:
+        with translation_override("ru"):
+            return str(label).lower()
+
+    def test_a_ride_together_is_called_a_ride_together_not_a_race(self):
+        self.group_ride(kind=GroupRide.Kind.RIDE)
+        self.assertIn("Center loop, " + self.words(GroupRide.Kind.RIDE.label) + "<", self.recent())
+
+    def test_a_race_with_friends_is_a_group_race_or_a_time_trial(self):
+        self.group_ride()
+        self.group_ride(mode=GroupRide.Mode.ITT)
+        html = self.recent()
+        self.assertIn("Center loop, " + self.words(GroupRide.Mode.GROUP.label) + "<", html)
+        self.assertIn("Center loop, " + self.words(GroupRide.Mode.ITT.label) + "<", html)
+
+    def test_a_race_of_an_event_names_the_event_in_the_reader_s_quotes(self):
+        event = Competition.objects.create(title="Cup <1>", date_start=timezone.localdate())
+        self.group_ride(competition=event)
+        self.assertIn(
+            "Center loop, " + self.words(GroupRide.Mode.GROUP.label) + " \xabCup &lt;1&gt;\xbb<", self.recent()
+        )

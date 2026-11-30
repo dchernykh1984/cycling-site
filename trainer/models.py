@@ -63,6 +63,16 @@ class VirtualRide(models.Model):
     def __str__(self) -> str:
         return f"{self.user_id} {self.route} {self.kind} {self.duration_s:.0f}s"
 
+    @property
+    def kind_label(self) -> str:
+        """What the ride was, as its group's card named it -- a ride together, a group race, a time trial -- or, ridden
+        without a group, its mode: a page saves every group ride as a race."""
+        if self.group is None:
+            return str(self.get_kind_display())
+        if self.group.kind == GroupRide.Kind.RIDE:
+            return str(GroupRide.Kind.RIDE.label)
+        return str(self.group.get_mode_display())
+
 
 class GroupRide(models.Model):
     """A ride or a race that several members start together: one host, a route and a start time.
