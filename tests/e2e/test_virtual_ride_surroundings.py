@@ -559,3 +559,37 @@ def test_a_rider_stands_on_the_road_as_drawn(page: Page, live_server):
         }"""
     )
     assert all(gap is not None and abs(gap) < 0.015 for gap in gaps), gaps
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_from_one_place_to_another_has_a_bank_under_each_end_of_its_road(page: Page, live_server):
+    # Al-Farabi's sprint ended over the land behind its start and past its finish: a bank under each end's edge, where
+    # the land lies under it and no road goes on past the end as the route's own (Medeu's finish)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (T.loop) return;
+        const land = kids.find(m => m.name === 'land'), fills = kids.find(m => m.name === 'fills');
+        const g = land.geometry; g.computeBoundingBox();
+        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
+          g.parameters.widthSegments, g.parameters.heightSegments);
+        const P = fills ? fills.geometry.attributes.position : null, onward = (r.roads || []).filter(x => x.onward);
+        const covered = onwardCover(T, onward, W), o = {};
+        for (const [i, dir, name] of [[0, -1, 'start'], [T.N - 1, 1, 'finish']]) {
+          if (covered[i]) continue;
+          sampleAt(T, T.D[i], o);
+          if (drawn(o.x + o.tx * dir, o.z + o.tz * dir) > o.y - .3) continue;
+          out.push('seen:' + r.id);
+          // its edges: every 2 m across, a bank's corner within 0.6 m at about the road's height
+          for (let off = -halfAt(T, T.D[i]); off <= halfAt(T, T.D[i]); off += 2) {
+            const x = o.x + o.rx * off, z = o.z + o.rz * off;
+            let near = false;
+            for (let v = 0; P && v < P.count && !near; v++)
+              near = Math.hypot(P.getX(v) - x, P.getZ(v) - z) < .6 && Math.abs(P.getY(v) - o.y) < .25;
+            if (!near) { out.push(r.id + ': its ' + name + ' open ' + off.toFixed(1) + ' m from its middle'); break; }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
