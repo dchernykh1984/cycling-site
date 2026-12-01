@@ -201,22 +201,24 @@ def test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is(page: P
 @pytest.mark.django_db(transaction=True)
 def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(page: Page, live_server):
     """(the maintainer, 2026-11-30) The name on the chest alone was never seen from the saddle's camera; in the
-    middle of the back a race's number would hide it."""
+    middle of the back a race's number would hide it.
+
+    The words the kit paints are read as it paints them, not off its pixels: how a face is rasterised is the browser's,
+    and Linux WebKit's pixels came back without the word in four pipelines of five, waiting for the kits' face or not
+    (2026-11-30: #529, #531, #532 and #535 failed, #533 passed)."""
     _trainer_in_its_menu(page, live_server)
-    # the kits' face loaded first: Linux WebKit drew no word at all in a face still loading, where the others draw
-    # it in the next face of the list (2026-11-30: #529, #531 and #532)
-    page.evaluate("() => document.fonts.load('800 46px Unbounded').then(() => document.fonts.ready)")
-    page.evaluate("pickKit('ubtwhite', 'male')")
-    orange = page.evaluate(
-        """() => { const jersey = prev.model.g.children.find(o => o.material && o.material.map
-                && o.material.map.image.width === 512).material.map.image, g = jersey.getContext('2d');
-            const o = KITS.ubtwhite.over.b, near = (d, i) => Math.abs(d - (o >> (16 - 8 * i) & 255)) < 40;
-            // the back beside the spine, the canvas's edges, above where a race's number hangs (its middle third)
-            return [g.getImageData(0, 12, 64, 72).data, g.getImageData(448, 12, 64, 72).data].reduce((n, px) => {
-                for (let k = 0; k < px.length; k += 4) if ([0, 1, 2].every(i => near(px[k + i], i))) n++;
-                return n; }, 0); }"""
+    painted = page.evaluate(
+        """() => { const calls = [], paint = paintWord;
+            paintWord = (g, word, x, y, px, ...more) => {
+                calls.push([word, x, y, px, g.fillStyle]); paint(g, word, x, y, px, ...more); };
+            try { jerseyTex(kitted(PLAYER_CH, 'ubtwhite')); } finally { paintWord = paint; }
+            return calls; }"""
     )
-    assert orange > 500, orange
+    orange = page.evaluate("hexs(KITS.ubtwhite.over.b)")
+    # on the back: either edge of the canvas is the spine; the number hangs from 85 px down (setBib)
+    back = [call for call in painted if call[0] == "UBT" and call[1] in (0, 512)]
+    assert len(back) == 2, painted
+    assert all(fill.lower() == orange and y + px / 2 < 85 for _word, _x, y, px, fill in back), painted
 
 
 @pytest.mark.django_db(transaction=True)
