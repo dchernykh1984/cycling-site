@@ -381,7 +381,8 @@ beside it lies under it, a shelf runs from the road's edge as wide as its should
 itself the shoulder where none is drawn -- a road meeting it or running beside it lies over it, the street beside the
 Central loop too --, then a slope down to the land -- or, toward another stretch of a serpentine, down to that one's slope
 or its edge, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
-road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; a road
+road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; a route
+from one place to another has one under each end of its road too, rounded at the corners (Al-Farabi's sprint); a road
 ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from

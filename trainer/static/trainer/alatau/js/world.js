@@ -479,6 +479,40 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       prev = fill;
     }
   }
+  // A route from one place to another ends with its road, back from its start and on from its finish: a bank under
+  // the end's edge too, out along the road and, round each corner, to the side -- Al-Farabi's sprint ended over the
+  // land at both ends. A slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']
+  const slopeOut = (x, z, top, ux, uz) => {
+    for (let d = .5; ; d += .5) {
+      const qx = x + ux * d, qz = z + uz * d, y = top - d / FILL_SLOPE, g = ground(qx, qz);
+      if (g >= y || d >= FILL_MAX_M) return [x, top, z, qx, g, qz];
+    }
+  };
+  const strip = lines => lines.forEach((cur, j) => {
+    const prev = lines[j - 1]; if (!prev) return;
+    const b = P.length / 3; P.push(...prev, ...cur); I.push(b, b + 1, b + 3, b, b + 3, b + 2);
+    [[prev[1], 1], [prev[4], 0], [cur[1], 1], [cur[4], 0]].forEach(([y, e]) => C.push(...fillColour(y, e)));
+  });
+  if (!T.loop) for (const [i, dir] of [[0, -1], [T.N - 1, 1]]) {
+    if (onOnward(i)) continue; // the road goes on past the turn there, drawn as its own (Medeu's finish)
+    sampleAt(T, T.D[i], o);
+    const h = half(i), road = o.y + ROAD_LIFT_M - BANK_UNDER_M, ux = o.tx * dir, uz = o.tz * dir, at = off => [o.x + o.rx * off, o.z + o.rz * off];
+    if (ground(o.x + ux, o.z + uz) >= road - BANK_MIN_M) continue;
+    const across = [];
+    for (let off = -h; off <= h + 1e-6; off += 1) across.push(slopeOut(...at(off), road, ux, uz));
+    strip(across);
+    // round each corner, from along the road to straight out from its side, at the shelf's edge and height
+    for (const k of [0, 1]) {
+      const side = k ? 1 : -1, w = h + shelf(k, i), top = o.y + lift - BANK_UNDER_M, [cx, cz] = at(side * w), fan = [];
+      for (let a = 0; a <= 90; a += 15) {
+        const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
+        fan.push(slopeOut(cx, cz, top, ux * c + o.rx * side * s, uz * c + o.rz * side * s));
+      }
+      strip(fan);
+      // the shelf from the road's corner out to the fan's, along the end
+      strip([slopeOut(...at(side * h), road, ux, uz), fan[0]]);
+    }
+  }
   const m = meshOf(grp, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
 }
