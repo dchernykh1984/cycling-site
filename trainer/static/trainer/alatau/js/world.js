@@ -426,7 +426,7 @@ function circleMat() {
 // FILL_SLOPE to the land. Toward another stretch of road it comes down to that one's slope, or to its edge at its height:
 // ended half way, a serpentine's fill hung over the stretch below like a roof. One that meets nothing within FILL_MAX_M
 // ends on the land there. Coloured as the land round it, earthier at the road's edge -- a fill of earth, as big as the
-// land's own slopes, stood out as a wall. None on a bridge, nor where `kept` keeps the land as it is (world.js).
+// land's own slopes, stood out as a wall. None on a bridge, nor where `kept` keeps the land as it is (buildWorld's).
 const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2;
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { half, shelf, lift, room, palette } = scenery;
