@@ -47,7 +47,7 @@ function frame(now) {
   bots.forEach(b => {
     if (!frozen) b.phase += drawnCad(b.cad, b.P) / 60 * Math.PI * 2 * dt;
     const m = riderModels.get(b); if (!m.g.visible) return;
-    const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.y, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(gradeAt(T, v.s)); poseRider(m, b.phase);
+    const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.py, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(gradeAt(T, v.s)); poseRider(m, b.phase);
   });
   updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
   // пост-обработка

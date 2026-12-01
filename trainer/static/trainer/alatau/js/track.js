@@ -187,8 +187,19 @@ function laneOf(R, o, s = R.s) {
   const W = world.T.route.width, h = halfAt(world.T, s || 0); // the road's width where o is, not where the rider is
   return clamp(o.line + R.lane - keepLane(W), -h + .6, h - .6);
 }
-// where a rider is on the map: the route's point at their distance, moved sideways to their lane
-function riderPos(R, out, s = R.s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; return o; }
+// The road is drawn ROAD_LIFT_M over the route's own heights, and a stretch over road drawn before a centimetre more for
+// each one under it (world.js's ribbons): a rider stands on the road as drawn -- on the route's own line their tyres
+// sank 7.6 cm into the asphalt everywhere (the maintainer, 2026-12-01)
+const ROAD_LIFT_M = .06;
+function roadLiftAt(T, s) {
+  if (!T.over) return ROAD_LIFT_M; // a track built without its scene's stretches (the physics alone)
+  if (T.loop) s = ((s % T.L) + T.L) % T.L; else s = clamp(s, 0, T.L);
+  let lo = 0, hi = T.N - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
+  return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]);
+}
+// where a rider is on the map: py the height of the road they stand on, y the route's own (their track's)
+function riderPos(R, out, s = R.s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; o.py = o.y + roadLiftAt(world.T, s); return o; }
 const _hb = {}, _hf = {};
 // the way a rider faces: along the line they ride, from a metre behind them to a metre ahead -- or, where those two
 // meet, past the end of a route that is not a loop (a finisher rolling on), the route's own way there
