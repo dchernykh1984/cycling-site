@@ -478,6 +478,66 @@ def test_power_lines_stand_off_the_road_and_hang_high_over_it(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_bank_closes_the_road_s_edge_where_the_land_lies_under_it(page: Page, live_server):
+    # the land lies 1.2 m under the road (terrainH): the road and its shoulders stood over it with nothing under their
+    # edges, and a rider looked under the road on every route (the maintainer, 2026-12-01). Where the land a metre out
+    # lies under the road, a bank starts at the road's edge: on 95 % of such places at least -- none on a bridge or by
+    # a road passing under the route, whose edges stand open by design -- and on 98 % of the Cosmostation's top,
+    # 26.5-32.3 km
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const land = kids.find(m => m.name === 'land'), fills = kids.find(m => m.name === 'fills');
+        const g = land.geometry; g.computeBoundingBox();
+        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
+          g.parameters.widthSegments, g.parameters.heightSegments);
+        // the banks' corners on a grid of 2 m cells: one at the road's edge, at about its height, starts a bank there
+        const P = fills ? fills.geometry.attributes.position : null, cells = new Map();
+        const key = (x, z) => Math.floor(x / 2) + ',' + Math.floor(z / 2);
+        for (let v = 0; P && v < P.count; v++) {
+          const k = key(P.getX(v), P.getZ(v)); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(v);
+        }
+        const banked = (x, z, y) => {
+          for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++)
+            for (const v of cells.get((Math.floor(x / 2) + a) + ',' + (Math.floor(z / 2) + c)) || [])
+              if (Math.hypot(P.getX(v) - x, P.getZ(v) - z) < .6 && Math.abs(P.getY(v) - y) < .25) return true;
+          return false;
+        };
+        // a bridge's and an underpass's edges open by design: the land falls away under them
+        const bridges = (r.bridges || []).map(([a, b]) => [T.ptS[a] - 2, T.ptS[b] + 2]);
+        const under = roadsNear(T, r.under);
+        const o = {}, tally = { all: [0, 0], top: [0, 0] }; let first = null;
+        for (let i = 0; i < T.N; i += 2) {
+          const s = T.D[i];
+          if (T.again[i] || (r.tunnels && cutGround(T, s) != null)) continue;
+          if (bridges.some(([p, q]) => s >= p && s <= q)) continue;
+          sampleAt(T, s, o); const h = halfAt(T, s);
+          for (const k of [-1, 1]) {
+            const fx = o.x + o.rx * (h + 1) * k, fz = o.z + o.rz * (h + 1) * k;
+            const mx = o.x + o.rx * (h + 3) * k, mz = o.z + o.rz * (h + 3) * k;
+            // another stretch's road -- a dual carriageway's other half across a median under 3 m -- or land up to it
+            if (routeGap(T, fx, fz) < h || routeGap(T, mx, mz) < h) continue;
+            if (under(fx, fz, 3) || drawn(fx, fz) > o.y - .3) continue;
+            const open = !banked(o.x + o.rx * h * k, o.z + o.rz * h * k, o.y);
+            if (open && first == null) first = Math.round(s);
+            tally.all[0]++; tally.all[1] += open;
+            if (r.id === 'kosmostantsiya' && s >= 26500 && s <= 32300) {
+              tally.top[0]++; tally.top[1] += open;
+            }
+          }
+        }
+        if (tally.all[0]) out.push('seen:' + r.id);
+        const share = ([n, open]) => n ? open / n : 0;
+        const pct = t => Math.round(share(t) * 100) + '%';
+        if (share(tally.all) > .05) out.push(r.id + ': ' + pct(tally.all) + ' of its low edge open, at ' + first);
+        if (share(tally.top) > .02) out.push(r.id + ': ' + pct(tally.top) + ' of the top open');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_stands_on_the_road_as_drawn(page: Page, live_server):
     # the road is drawn 6 cm over the route's heights; the rider stood on the route's line, their tyres 7.6 cm into the
     # asphalt everywhere (the maintainer, 2026-12-01)

@@ -188,7 +188,7 @@ function buildWorld(route) {
   turningCircles(T, route).forEach(c => sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, { ring: c.ring, margin: 1, y: c.y - .1 }));
   if (gorge && route.water) carveRivers(T, route.water, pos, x0, z0, x1, z1, nx, nz, W + 2 * 2.5);
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
-  grp.add(new THREE.Mesh(tg, landMaterial(T, W)));
+  const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   const ground = groundOf(pos, x0, z0, x1, z1, nx, nz);
   // the lowest ground under a footprint d by w turned by rot: its corners, the middles of its sides and its centre
   const lowest = (x, z, d, w, rot) => {
@@ -246,8 +246,8 @@ function buildWorld(route) {
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
   const sideMat = new THREE.MeshLambertMaterial({ color: town ? 0xa7a59c : 0x8b8574 });
-  ribbon(i => -half(i) - sideOf(0, sideWide)(i), i => -half(i), sideLift, sideMat, 1, mouth(0, sideWide));
-  ribbon(half, i => half(i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, mouth(1, sideWide));
+  ribbon(i => -half(i) - sideOf(0, sideWide)(i), i => -half(i), sideLift, sideMat, 1, mouth(0, sideWide)).name = 'shoulders';
+  ribbon(half, i => half(i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, mouth(1, sideWide)).name = 'shoulders';
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
@@ -255,8 +255,15 @@ function buildWorld(route) {
     // a centimetre over the road ridden round it, which a rider stands on: 10 cm over, their tyres sank into it
     const m = new THREE.Mesh(g, circleMat()); m.position.set(c.x, c.y + ROAD_LIFT_M + .01, c.z); m.name = 'turning circle'; grp.add(m);
   });
-  // none where a sight is the land (a dam climbed in hairpins): a plain slope with the road on it, as in life
-  if (gorge) addFills(grp, T, W, ground, (x, z) => onRoad(x, z, 0) || shapes.some(f => f(x, z) != null), onOnward, (k, i) => mouth(k, sideWide)(i) ? 0 : sideOf(k, sideWide)(i));
+  // banks under the road's edges on every route, coloured as the land beside its road -- under a road meeting it or
+  // running beside it too, which lies over them: one stopped there left a trench 1.2 m deep between the Central loop and
+  // the street beside it. None by a road passing under the route, down its own cutting, nor where a sight is the land up
+  // to the road (a dam climbed in hairpins): a plain slope with the road on it, as in life
+  const underNear = roadsNear(T, route.under), palette = gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
+    : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
+    : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
+  addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
+    { half, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
@@ -411,19 +418,24 @@ function circleMat() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 4);
   return (world_circleMat = new THREE.MeshLambertMaterial({ map: tex }));
 }
-// A gorge's road on its slope: where the land beside it lies under its shoulder, a slope falls from the shoulder's edge
-// at FILL_SLOPE to one down to the land -- the land's cells, 40 m across, cannot follow a road's shelf, and its road
-// hung over the slope by up to 30 m on the Cosmostation. Toward another stretch of road it comes down to that one's
-// slope, or to its edge at its height: ended half way, a serpentine's fill hung over the stretch below like a roof.
-// One that meets nothing within FILL_MAX_M ends on the land there. Grass as the slopes round it, earth at the road's
-// edge -- a fill of earth, as big as the land's own slopes, stood out as a wall. None on a bridge or at a road meeting it.
-const FILL_SLOPE = 1.5, FILL_MAX_M = 80, FILL_FROM_M = .4;
-function addFills(grp, T, W, ground, onRoad, onOnward, shoulder) {
-  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 8, T.ptS[b] + 8]);
-  // the land's slope near a road, earthier at the road's edge, stony and snowy with the height as the land round it
-  const slope = new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), earth = new THREE.Color(0x7d7a5c), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
+// A road's banks: the land's cells, 40 m across, cannot follow a road, and the land is laid 1.2 m under it (terrainH),
+// so the road and its shoulders stood over it with nothing under their edges -- on every route a rider looked under the
+// road (the maintainer, 2026-12-01), and a gorge's road hung over its slope by up to 30 m on the Cosmostation. Where the
+// land beside the road lies under it, a bank closes it: from the road's edge a shelf as wide as its shoulder or pavement
+// may be, just under them -- itself the shoulder where none is drawn, at a road meeting it --, then a slope down at
+// FILL_SLOPE to the land. Toward another stretch of road it comes down to that one's slope, or to its edge at its height:
+// ended half way, a serpentine's fill hung over the stretch below like a roof. One that meets nothing within FILL_MAX_M
+// ends on the land there. Coloured as the land round it, earthier at the road's edge -- a fill of earth, as big as the
+// land's own slopes, stood out as a wall. None on a bridge, nor where `kept` keeps the land as it is (world.js).
+const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2;
+function addFills(grp, T, W, ground, kept, onOnward, scenery) {
+  const { half, shelf, lift, room, palette } = scenery;
+  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
+  // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
+  const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
   const fillColour = (y, edge) => {
-    c.copy(slope).lerp(earth, edge ? .45 : 0).lerp(rock, clamp((y - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)).lerp(snow, clamp((y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1));
+    c.copy(slope).lerp(earth, edge ? .45 : 0);
+    if (palette.heights) c.lerp(rock, clamp((y - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)).lerp(snow, clamp((y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1));
     return [c.r, c.g, c.b];
   };
   for (const k of [0, 1]) {
@@ -432,17 +444,17 @@ function addFills(grp, T, W, ground, onRoad, onOnward, shoulder) {
     for (let i = 0; i < T.N; i++) {
       const s = T.D[i];
       sampleAt(T, s, o);
-      // from the shoulder's edge, where one is drawn, at its height: from the road's it hung in the air, a guardrail on it
-      const from = W / 2 + shoulder(k, i), top = o.y;
+      // the shelf from the road's edge to its shoulder's, just under the shoulder where one is drawn on it
+      const edge = half(i), from = edge + shelf(k, i), top = o.y + lift - BANK_UNDER_M;
       let fill = null;
-      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), a = at(from), first = at(from + 2);
-      if (!onOnward(i) && !onRoad(a.x, a.z) && !bridges.some(([p, q]) => s >= p && s <= q)) {
-        // where the land 2 m out lies under the fill's slope: right at the edge it may still be up to the road
-        if (ground(first.x, first.z) < top - 2 / FILL_SLOPE - FILL_FROM_M) {
+      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
+      if (!onOnward(i) && room[k][i] >= 1 && routeGap(T, a.x, a.z) >= W / 2 - .1 && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
+        // where the land beside the road lies under it
+        if (ground(first.x, first.z) < top - BANK_MIN_M) {
           let end = null;
           // out to the land; past the middle to another stretch, to its slope, or to its edge at its height -- a road
           // ridden out and back is its own neighbour, which roomBeside counts: not here
-          for (let d = from + 1; d <= from + FILL_MAX_M && !end; d += 1) {
+          for (let d = from + .5; d <= from + FILL_MAX_M && !end; d += d < from + 4 ? .5 : 1) {
             const q = at(d), y = top - (d - from) / FILL_SLOPE, g = ground(q.x, q.z), gap = routeGap(T, q.x, q.z);
             if (g >= y) end = { x: q.x, y: g, z: q.z };
             else if (gap < d - 1) {
@@ -455,10 +467,15 @@ function addFills(grp, T, W, ground, onRoad, onOnward, shoulder) {
             }
             if (!end && d + 1 > from + FILL_MAX_M) end = { x: q.x, y: g, z: q.z };
           }
-          fill = [a.x, top, a.z, end.x, end.y, end.z];
+          fill = [r.x, top, r.z, a.x, top, a.z, end.x, end.y, end.z];
         }
       }
-      if (fill && prev) { const b = P.length / 3; P.push(...prev, ...fill); I.push(b, b + 1, b + 3, b, b + 3, b + 2); [[prev[1], 1], [prev[4], 0], [fill[1], 1], [fill[4], 0]].forEach(([y, edge]) => C.push(...fillColour(y, edge))); }
+      if (fill && prev) {
+        // the shelf, then the slope: prev's three points, then this one's
+        const b = P.length / 3; P.push(...prev, ...fill);
+        I.push(b, b + 1, b + 4, b, b + 4, b + 3, b + 1, b + 2, b + 5, b + 1, b + 5, b + 4);
+        [[prev[1], 1], [prev[4], 1], [prev[7], 0], [fill[1], 1], [fill[4], 1], [fill[7], 0]].forEach(([y, e]) => C.push(...fillColour(y, e)));
+      }
       prev = fill;
     }
   }
