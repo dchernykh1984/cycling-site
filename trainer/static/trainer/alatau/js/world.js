@@ -498,8 +498,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     sampleAt(T, T.D[i], o);
     const h = half(i), road = o.y + ROAD_LIFT_M - BANK_UNDER_M, ux = o.tx * dir, uz = o.tz * dir, at = off => [o.x + o.rx * off, o.z + o.rz * off];
     if (ground(o.x + ux, o.z + uz) >= road - BANK_MIN_M) continue;
-    const across = [];
-    for (let off = -h; off <= h + 1e-6; off += 1) across.push(slopeOut(...at(off), road, ux, uz));
+    // a line a metre or so apart across the road, from edge to edge: a road's half width is seldom whole metres
+    const across = [], n = Math.ceil(2 * h);
+    for (let j = 0; j <= n; j++) across.push(slopeOut(...at(-h + 2 * h * j / n), road, ux, uz));
     strip(across);
     // round each corner, from along the road to straight out from its side, at the shelf's edge and height
     for (const k of [0, 1]) {
