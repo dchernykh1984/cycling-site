@@ -528,6 +528,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       if (floor[i] < ground(p.x, p.z) - .3) return null; // down its own cutting, between its walls
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * r.w / 2, z = p.z + nz * r.w / 2, top = ys[i] + .05 - BANK_UNDER_M;
+      if (routeGap(T, x, z) < W / 2 + .5) return null; // under the route's own road, which has its own banks there
       return ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
     }));
   }
