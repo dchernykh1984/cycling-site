@@ -378,7 +378,9 @@ page too; a new kind of sight is its object's file and that line. A building sig
 OpenStreetMap parts, each its own height and colours (the Almaty Museum of Arts by Granfondo 2026's start). A gorge's road lies on a shelf: where the land
 beside it falls away it stands on a slope down to the land from its shoulder's edge -- or, toward another stretch of a serpentine, down to that
 one's slope or its edge, never ending in the air --, grass as the slopes round it, earthier at the road's edge; a road ridden
-out and back keeps its shoulders. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
+out and back keeps its shoulders. A rider stands on the road as drawn, 6 cm over the route's heights and a centimetre more
+over each stretch under it (the maintainer, 2026-12-01: on the route's line their tyres sank 7.6 cm into the asphalt;
+`tests/e2e/test_virtual_ride_surroundings.py`); a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
 3200 m.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on

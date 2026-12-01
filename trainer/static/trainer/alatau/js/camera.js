@@ -13,7 +13,7 @@ function updateCamera(dt, cad, speed) {
   // of it from behind and round it -- each of its distances scaled as the figure is (figureSize, race.js)
   const k = (playerAvatar.ch && playerAvatar.ch.size) || 1;
   if (photo && cam.mode === 'orbit') {
-    const c = _v1.set(o.px, o.y + k, o.pz), d = cam.dist * k;
+    const c = _v1.set(o.px, o.py + k, o.pz), d = cam.dist * k;
     camera.position.set(c.x + Math.sin(cam.oyaw) * Math.cos(cam.opitch) * d, c.y + Math.sin(cam.opitch) * d, c.z + Math.cos(cam.oyaw) * Math.cos(cam.opitch) * d);
     camera.lookAt(c); playerAvatar.g.visible = true; bars.visible = false; setFov(look.fov);
   } else if (!photo && viewMode === 'chase') {
@@ -29,7 +29,7 @@ function updateCamera(dt, cad, speed) {
     const bob = (Math.sin(ph * 2) * .012 + (Math.random() - .5) * .006 * rough) * sw;
     const lat = Math.sin(ph) * .025 * sw * (cad > 0 ? 1 : 0);
     playerAvatar.g.visible = false; bars.visible = true; setFov(look.fov);
-    camera.position.set(o.px + o.rx * lat, o.y + look.h * k + bob, o.pz + o.rz * lat);
+    camera.position.set(o.px + o.rx * lat, o.py + look.h * k + bob, o.pz + o.rz * lat);
     const al = laneOf(vm, a, vm.s + 9);
     _v2.set(a.x + a.rx * al, a.y + look.h * k - .25, a.z + a.rz * al); // as far down the road at any height
     _m4.lookAt(camera.position, _v2, camera.up); _qd.setFromRotationMatrix(_m4);
@@ -39,7 +39,7 @@ function updateCamera(dt, cad, speed) {
     _qd.setFromEuler(_e); camera.quaternion.multiply(_qd);
     bars.rotation.z = -Math.sin(ph) * .02 * sw;
   }
-  playerAvatar.g.position.set(o.px, o.y, o.pz); playerAvatar.g.rotation.y = riderHeading(vm); playerAvatar.g.rotation.x = -Math.atan(gradeAt(T, vm.s));
+  playerAvatar.g.position.set(o.px, o.py, o.pz); playerAvatar.g.rotation.y = riderHeading(vm); playerAvatar.g.rotation.x = -Math.atan(gradeAt(T, vm.s));
   poseRider(playerAvatar, me.phase);
   sky.position.copy(camera.position);
 }

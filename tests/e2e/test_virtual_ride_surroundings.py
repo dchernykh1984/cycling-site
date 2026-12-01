@@ -6,6 +6,8 @@ off the road and hang high over it, and a rider on a route that carries its line
 import pytest
 from playwright.sync_api import Page
 
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+
 # Every route the maps carry, its scene built once (a browser without 3D builds it all the same), and what a check
 # finds wrong in it: `check` is the body of a function of (r, T, W, kids, out), out a list of faults to push to.
 SCENES = """(check) => {
@@ -473,3 +475,27 @@ def test_power_lines_stand_off_the_road_and_hang_high_over_it(page: Page, live_s
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_stands_on_the_road_as_drawn(page: Page, live_server):
+    # the road is drawn 6 cm over the route's heights; the rider stood on the route's line, their tyres 7.6 cm into the
+    # asphalt everywhere (the maintainer, 2026-12-01)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { routeSel = 'oldtown'; settings.mode = 'free'; renderMenu(); startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    gaps = page.evaluate(
+        """() => {
+          const road = scenery.children.filter(m => m.name === 'road'), ray = new THREE.Raycaster(), out = [];
+          for (const s of [300, 1200, 2100, 3000, 3900]) {
+            me.s = s; me.v = 0; drawFrame(100); drawFrame(100);
+            const p = playerAvatar.g.position;
+            ray.set(new THREE.Vector3(p.x, p.y + 2, p.z), new THREE.Vector3(0, -1, 0));
+            const hit = ray.intersectObjects(road)[0];
+            out.push(hit ? +(hit.point.y - p.y).toFixed(3) : null);
+          }
+          return out;
+        }"""
+    )
+    assert all(gap is not None and abs(gap) < 0.015 for gap in gaps), gaps

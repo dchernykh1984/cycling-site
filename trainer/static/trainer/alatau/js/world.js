@@ -227,12 +227,12 @@ function buildWorld(route) {
   const onward = (route.roads || []).filter(r => r.onward), covered = onwardCover(T, onward, W), onOnward = i => covered[i] === 1;
   // a stretch on a narrower road (T.half): its own width, marked for its own lanes, the switch half way through its ease
   const narrowest = T.half ? Math.min(...T.half) : W / 2, half = i => T.half ? T.half[i] : W / 2, thin = i => T.half != null && T.half[i] < (W / 2 + narrowest) / 2;
-  ribbon(i => -half(i), half, .06, roadMat, 9, i => onOnward(i) || (thin(i) && thin(i - 1)));
+  ribbon(i => -half(i), half, ROAD_LIFT_M, roadMat, 9, i => onOnward(i) || (thin(i) && thin(i - 1))).name = 'road';
   // each narrow stretch marked for its own lanes
   new Set(route.narrow ? route.narrow.map(n => n[3]) : []).forEach(lanes => {
     const tex = roadTexture(lanes, route.oneway); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
     const mine = i => thin(i) && T.halfLanes[i] === lanes;
-    ribbon(i => -half(i), half, .06, new THREE.MeshLambertMaterial({ map: tex }), 9, i => onOnward(i) || (!mine(i) && !mine(i - 1)));
+    ribbon(i => -half(i), half, ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, i => onOnward(i) || (!mine(i) && !mine(i - 1))).name = 'road';
   });
   // what lies beside the road on each side: as wide as the land the route leaves -- half the strip between a dual
   // carriageway's two halves -- broken where a road round it meets it
@@ -252,7 +252,8 @@ function buildWorld(route) {
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
     const g = new THREE.CircleGeometry(c.r, 48); g.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, circleMat()); m.position.set(c.x, c.y + .1, c.z); m.name = 'turning circle'; grp.add(m);
+    // a centimetre over the road ridden round it, which a rider stands on: 10 cm over, their tyres sank into it
+    const m = new THREE.Mesh(g, circleMat()); m.position.set(c.x, c.y + ROAD_LIFT_M + .01, c.z); m.name = 'turning circle'; grp.add(m);
   });
   // none where a sight is the land (a dam climbed in hairpins): a plain slope with the road on it, as in life
   if (gorge) addFills(grp, T, W, ground, (x, z) => onRoad(x, z, 0) || shapes.some(f => f(x, z) != null), onOnward, (k, i) => mouth(k, sideWide)(i) ? 0 : sideOf(k, sideWide)(i));
