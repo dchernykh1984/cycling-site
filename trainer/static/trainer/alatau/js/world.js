@@ -263,7 +263,7 @@ function buildWorld(route) {
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
-    { half, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette });
+    { half, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route) });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
@@ -429,7 +429,7 @@ function circleMat() {
 // land's own slopes, stood out as a wall. None on a bridge, nor where `kept` keeps the land as it is (buildWorld's).
 const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2;
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
-  const { half, shelf, lift, room, palette } = scenery;
+  const { half, shelf, lift, room, palette, onward, circles } = scenery;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
@@ -513,6 +513,26 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       // the shelf from the road's corner out to the fan's, along the end
       strip([slopeOut(...at(side * h), road, ux, uz), fan[0]]);
     }
+  }
+  // the road going on past a turn and the circle a road ends in: a bank under their edges too, where they stand over the
+  // land -- the Cosmostation's circle at its top and the road on past its turn at its start stood over it
+  const runs = lines => { let cur = []; lines.forEach(l => { if (l) cur.push(l); else { strip(cur); cur = []; } }); strip(cur); };
+  for (const r of onward) {
+    const { q, floor, ys } = onwardProfile(T, W, r, ground);
+    for (const side of [-1, 1]) runs(q.map((p, i) => {
+      if (floor[i] < ground(p.x, p.z) - .3) return null; // down its own cutting, between its walls
+      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * r.w / 2, z = p.z + nz * r.w / 2, top = ys[i] + .05 - BANK_UNDER_M;
+      return ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
+    }));
+  }
+  for (const c of circles) {
+    const top = c.y + ROAD_LIFT_M + .01 - BANK_UNDER_M, ring = [];
+    for (let a = 0; a <= 360; a += 7.5) {
+      const ux = Math.cos(a * Math.PI / 180), uz = Math.sin(a * Math.PI / 180), x = c.x + ux * c.r, z = c.z + uz * c.r;
+      ring.push(ground(x + ux * .5, z + uz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, ux, uz) : null);
+    }
+    runs(ring);
   }
   const m = meshOf(grp, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));

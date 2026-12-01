@@ -213,11 +213,17 @@ function onwardUnder(T, W, r) {
   const floor = q.map(p => Math.min(Infinity, ...crossings.map(c => c.y - UNDER_DEPTH_M + Math.max(0, Math.hypot(p.x - c.x, p.z - c.z) - r.w / 2 - W / 2 - 4) * UNDER_GRADE)));
   return { q, cum, floor };
 }
+// A road going on past a turn as drawn: its points, and its heights from the route's where it begins down to the land
+// over ONWARD_BLEND_M -- and down its cutting where it goes under the route (onwardUnder)
+function onwardProfile(T, W, r, ground) {
+  const { q, cum, floor } = onwardUnder(T, W, r), from = routeNearest(T, q[0].x, q[0].z).y;
+  const ys = q.map((p, i) => { const k = clamp(cum[i] / ONWARD_BLEND_M, 0, 1); return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k)); });
+  return { q, cum, floor, ys };
+}
 function addOnwardRoads(G, T, W, roads, ground, roadMat) {
   const P = [], U = [], I = [], WP = [], WI = [];
   roads.forEach(r => {
-    const { q, cum, floor } = onwardUnder(T, W, r), from = routeNearest(T, q[0].x, q[0].z).y;
-    const ys = q.map((p, i) => { const k = clamp(cum[i] / ONWARD_BLEND_M, 0, 1); return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k)); });
+    const { q, cum, floor, ys } = onwardProfile(T, W, r, ground);
     // its cutting's walls, from its floor to a parapet over the land -- under the route's road, to that road's deck
     for (const k of [-1, 1]) {
       let wall = [];
