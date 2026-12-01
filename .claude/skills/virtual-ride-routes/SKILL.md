@@ -208,6 +208,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   stretch its underside hung overhead like a roof. It comes down to the other stretch's slope or edge now, ends on the
   land past 80 m, and is grass as the slopes are; it falls from the shoulder's edge, or the shoulder and its guardrail
   hang in the air. Look up at the stretch above from the saddle on every serpentine.
+- **A road over the land with nothing under its edges.** The land is laid 1.2 m under the road, and only a gorge's
+  slope falling away had a fill: on every route the road and its shoulders stood over a gap a rider looked into, and
+  the riders stood on the route's line, their tyres 7.6 cm into the asphalt drawn over it (the maintainer, 2026-12-01).
+  Every edge over low land has a bank now, under a road meeting it or running beside it too, and a rider stands on the
+  road as drawn. Look along each edge from low beside the road, and at the tyres from the side.
 - **A turn on a road too narrow for it.** At the Cosmostation's top the road ends: a turn from edge to edge of its 7 m
   broke its road into triangles. Where the road ends, `turn_on_road.py ... circle` turns round a circle of asphalt.
 - **What goes on past a turn.** A dual carriageway turned back on across its median, or left for its frontage road
@@ -225,7 +230,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - The scene tests: `tests/e2e/test_virtual_ride.py` -- trees, houses and sights in the ground, nothing
   on the road or its shoulder, road ridden twice drawn once, barriers beyond the edges -- and
   `tests/e2e/test_virtual_ride_surroundings.py`: roads under the route where they cross it, bridges clear of it and the roads onto them climbing onto their decks,
-  a tunnel's roof over it and no land left in it or its cutting, a median's barrier and power lines off it, the rider's line on the road.
+  a tunnel's roof over it and no land left in it or its cutting, a median's barrier and power lines off it, the rider's line on the road,
+  a bank at every edge over low land and the rider on the road as drawn.
 - Look at it: screenshots from the saddle at the start, at every turn and junction, on the way back
   and towards the far relief; a top view next to satellite imagery.
 - Keep it light for phones: trees and posts instanced, a route's buildings one mesh, far relief on a
