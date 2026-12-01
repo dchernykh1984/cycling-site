@@ -102,11 +102,12 @@ function segBestDist(m, t) {
 const Segs = {
   list: null, listing: null, failed: null, details: new Map(), places: new Map(), tracks: new Map(),
   on: [], gen: 0, result: null,
-  // the member's starred segments, read once a visit; a failure is said and asked again next time
-  starred() {
-    if (this.list) return Promise.resolve(this.list);
+  // the member's starred segments: read for the setup, and `fresh` again at each start, so one starred meanwhile is
+  // raced; a failure is said and asked again next time, a start meanwhile riding the list read before it
+  starred(fresh) {
+    if (this.list && !fresh) return Promise.resolve(this.list);
     if (!this.listing) this.listing = Site.get('/strava/segments').then(l => { this.list = l; this.failed = null; return l; })
-      .catch(e => { this.failed = e.message; return null; }).finally(() => { this.listing = null; });
+      .catch(e => { this.failed = e.message; return this.list; }).finally(() => { this.listing = null; });
     return this.listing;
   },
   detail(id) {
@@ -125,7 +126,7 @@ const Segs = {
   async prepare(w) {
     const gen = ++this.gen; this.on = []; this.result = null;
     if (!segOn() || !segAllowed()) return;
-    const list = await this.starred(); if (gen !== this.gen || !list) return;
+    const list = await this.starred(true); if (gen !== this.gen || !list) return;
     const found = await this.onRoute(w.route, w.T, list);
     if (gen !== this.gen) return;
     found.forEach(({ s, d, places }) => {

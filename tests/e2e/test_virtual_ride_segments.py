@@ -89,6 +89,36 @@ def test_a_starred_segment_on_the_route_is_timed_from_its_start_to_its_end_again
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("starred_before", "strava_at_the_start"),
+    [(False, "up"), (True, "down")],
+    ids=["starred-after-the-menu-read-them", "strava-down-at-the-start"],
+)
+def test_the_starred_segments_are_read_again_at_the_start(page: Page, live_server, starred_before, strava_at_the_start):
+    """A segment starred in Strava while the page was open is raced (the maintainer, 2026-12-01); a start Strava does
+    not answer rides the list the page read before it."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    # Strava's starred list as the member has it, counted as it is read: a failure while Strava is down
+    page.evaluate(
+        """before => { window.STARRED = before ? [SEG] : []; window.READS = 0; const get = Site.get;
+            Site.get = p => p !== '/strava/segments' ? get(p) : (READS++, STARRED === 'down'
+                ? Promise.reject(new Error('Strava is down')) : Promise.resolve(STARRED)); }""",
+        starred_before,
+    )
+    page.evaluate("pickRoute('farabi')")
+    page.locator("#segOn").check()
+    named = "t('seg.onRoute', { n: 1, list: 'Test climb' })" if starred_before else "t('seg.noneOnRoute', { n: 0 })"
+    expect(page.locator("#segState")).to_have_text(page.evaluate(named))
+    read = page.evaluate("READS")
+    # the member stars it in Strava now, or Strava goes down; then Start
+    page.evaluate("s => { STARRED = s === 'down' ? s : [SEG]; }", strava_at_the_start)
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    assert page.evaluate("READS") == read + 1
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_segment_on_a_road_ridden_both_ways_is_raced_only_the_way_it_runs(page: Page, live_server):
     """Kyrbaltabay-Tuganbay goes out and comes back on one road: a segment of its way back is not its way out."""
     _trainer_in_its_menu(page, live_server)
