@@ -383,7 +383,9 @@ Central loop too --, then a slope down to the land -- or, toward another stretch
 or its edge, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; a route
 from one place to another has one under each end of its road too, rounded at the corners (Al-Farabi's sprint), and the
-road going on past a turn and a turning circle have them under their edges (the Cosmostation's top); a road
+road going on past a turn and a turning circle have them under their edges (the Cosmostation's top); a few points inside
+a turn that the road on past it leaves uncovered, where OpenStreetMap's way bends off the route's road (Kyrbaltabay's
+start), keep the route's own road there and over the stretch either side of them, so its rider rides on asphalt; a road
 ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
