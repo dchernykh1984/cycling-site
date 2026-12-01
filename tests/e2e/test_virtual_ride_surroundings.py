@@ -593,3 +593,28 @@ def test_a_route_from_one_place_to_another_has_a_bank_under_each_end_of_its_road
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_turning_round_at_kyrbaltabay_s_start_rides_on_asphalt(page: Page, live_server):
+    # OpenStreetMap's way there bends off the route's road: a few points inside the turn lie off the road on past it,
+    # and between them and it the rider rode 4 m over the land, 1.2 m under them (the maintainer, 2026-12-01)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { routeSel = 'kyrbaltabay-tuganbay'; settings.mode = 'free'; renderMenu(); startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; }")
+    gaps = page.evaluate(
+        """() => {
+          const asphalt = scenery.children.filter(m => m.name === 'road' || m.name === 'onward');
+          const ray = new THREE.Raycaster(), out = [];
+          for (let s = world.T.L - 42; s <= world.T.L - 24; s += 2) {
+            me.s = s; me.v = 0; drawFrame(100); drawFrame(100);
+            const p = playerAvatar.g.position;
+            ray.set(new THREE.Vector3(p.x, p.y + 2, p.z), new THREE.Vector3(0, -1, 0));
+            const hit = ray.intersectObjects(asphalt)[0];
+            out.push([Math.round(s), hit ? +(hit.point.y - p.y).toFixed(2) : null]);
+          }
+          return out;
+        }"""
+    )
+    assert all(gap is not None and abs(gap) < 0.25 for _s, gap in gaps), gaps

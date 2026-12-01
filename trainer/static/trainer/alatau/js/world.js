@@ -225,9 +225,14 @@ function buildWorld(route) {
   // where the route turns back on its road, it is drawn as the road going on past the turn (addOnwardRoads), not as
   // the route's own line, which leaves the road's middle for the rider's lane there
   const onward = (route.roads || []).filter(r => r.onward), covered = onwardCover(T, onward, W), onOnward = i => covered[i] === 1;
+  // a few points inside a turn the road on past it leaves uncovered, where OpenStreetMap's way bends off the route's
+  // road (Kyrbaltabay's start): the route's own road there and over the stretch either side of them, or its rider rode
+  // 4 m over the land (the maintainer, 2026-12-01)
+  const TURN_GAP = 4, gap = i => !onOnward(i) && [-1, 1].every(d => { for (let k = 1; k <= TURN_GAP; k++) if (onOnward(i + d * k)) return true; return false; });
+  const yields = i => onOnward(i) && !gap(i - 1) && !gap(i + 1); // the route's road gives way to the one on past the turn
   // a stretch on a narrower road (T.half): its own width, marked for its own lanes, the switch half way through its ease
   const narrowest = T.half ? Math.min(...T.half) : W / 2, half = i => T.half ? T.half[i] : W / 2, thin = i => T.half != null && T.half[i] < (W / 2 + narrowest) / 2;
-  ribbon(i => -half(i), half, ROAD_LIFT_M, roadMat, 9, i => onOnward(i) || (thin(i) && thin(i - 1))).name = 'road';
+  ribbon(i => -half(i), half, ROAD_LIFT_M, roadMat, 9, i => yields(i) || (thin(i) && thin(i - 1))).name = 'road';
   // each narrow stretch marked for its own lanes
   new Set(route.narrow ? route.narrow.map(n => n[3]) : []).forEach(lanes => {
     const tex = roadTexture(lanes, route.oneway); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
