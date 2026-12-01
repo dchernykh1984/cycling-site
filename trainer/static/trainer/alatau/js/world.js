@@ -510,9 +510,9 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     // round each corner, from along the road to straight out from its side, at the shelf's edge and height
     for (const k of [0, 1]) {
       const side = k ? 1 : -1, w = h + shelf(k, i), top = o.y + lift - BANK_UNDER_M, [cx, cz] = at(side * w), fan = [];
-      for (let a = 0; a <= 90; a += 15) {
-        const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
-        fan.push(slopeOut(cx, cz, top, ux * c + o.rx * side * s, uz * c + o.rz * side * s));
+      for (let deg = 0; deg <= 90; deg += 15) {
+        const along = Math.cos(deg * Math.PI / 180), out = Math.sin(deg * Math.PI / 180);
+        fan.push(slopeOut(cx, cz, top, ux * along + o.rx * side * out, uz * along + o.rz * side * out));
       }
       strip(fan);
       // the shelf from the road's corner out to the fan's, along the end
