@@ -116,12 +116,12 @@ PICTURE = {
 }
 
 
-@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 def _upcoming() -> str:
     """A day still ahead whenever the suite runs, as the races' start: an event that is over holds no race."""
     return (timezone.localdate() + timedelta(days=3)).isoformat()
 
 
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
 class VirtualRaceDraftTests(TestCase):
     """The virtual ride's calendar box also brings the venue at its route's start, a race's registration with its
     categories, the route's track and the race the event is to hold -- taken only by the form its draft opened."""
