@@ -4,6 +4,7 @@ from django.utils.dateformat import format as date_format
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
 
+from calendar_app import files
 from cycling_site.text_search import fold_table
 
 register = template.Library()
@@ -60,3 +61,28 @@ def date_range_words(start, end=None):
     from calendar_app.views import date_range_words as words
 
     return words(start, end) if start else ""
+
+
+@register.simple_tag(takes_context=True)
+def files_room(context):
+    """What a participant may still add to the event on the page and upload now (calendar_app.files.room), whole MB
+    for the line the page shows and bytes with the words for its check before sending; None for an organizer."""
+    request = context.get("request")
+    room = files.room(request.user, context.get("competition")) if request else None
+    if room is None:
+        return None
+    used = sum(nbytes for _seconds, nbytes in room["frees"])
+    texts = {
+        "event": files.event_text("%(total)s"),
+        "day": files.day_text("%(total)s", "%(wait)s"),
+        "day_too_big": files.day_too_big_text("%(total)s"),
+        "hours": _("%(hours)s h %(minutes)s min"),
+        "minutes": _("%(minutes)s min"),
+    }
+    return {
+        "event_left_mb": max(0, room["event_cap"] - room["event_kept"]) // files.MB,
+        "event_cap_mb": room["event_cap"] // files.MB,
+        "day_left_mb": max(0, room["day_cap"] - used) // files.MB,
+        "day_cap_mb": room["day_cap"] // files.MB,
+        "data": {**room, "texts": texts},
+    }

@@ -15,7 +15,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
-`tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_add_to_calendar.py`,
+`tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_add_to_calendar.py`,
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`,
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
 `test_map_links_menu.py`, `test_route_track.py`
@@ -236,7 +236,11 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   past it still takes its author's corrections and a smaller file. A participant also uploads at most
   `EVENT_FILES_PARTICIPANT_DAILY_MB` (300, its own setting, equal to the event's cap for now) through the event
   forms in any 24 hours, replaced files included; a refused save is not counted (`calendar_app.EventUpload`,
-  kept two days). An organizer's and above have neither cap
+  kept two days). The refusals speak to the participant ("You can keep...", "You can upload...") and the day's
+  says when these files would fit (as the oldest uploads stop counting, "in 3 h 20 min"). Above the documents a
+  participant sees what the event may still keep and what may be uploaded now, and the page checks both caps
+  before sending, counted as the server counts them (`calendar_app/_files_room.html`, `_files_together.html`;
+  the maintainer, 2026-12-02). An organizer's and above have neither cap
   (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).
 - **FR-EVT-004**: Who sees a published event: everybody, unless it is hidden (managers on its page,
   admins in listings) or invite-only (managers, invitees, registered riders whose entry is not

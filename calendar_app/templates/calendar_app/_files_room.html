@@ -1,0 +1,9 @@
+{% load i18n calendar_tags %}
+{% comment %}A participant's room: what the event may still keep and what may be uploaded now (calendar_app.files);
+nothing for an organizer, who has neither cap. The page's check before sending (_files_together.html) reads the
+bytes and the words of its refusals from files-room-data.{% endcomment %}
+{% files_room as room %}
+{% if room %}
+<p class="form-text mt-0 mb-3" id="files-room">{% blocktrans with event_left=room.event_left_mb event_cap=room.event_cap_mb day_left=room.day_left_mb day_cap=room.day_cap_mb %}You can add {{ event_left }} MB more to this event (of {{ event_cap }} MB) and upload {{ day_left }} MB more now ({{ day_cap }} MB a day).{% endblocktrans %}</p>
+{{ room.data|json_script:"files-room-data" }}
+{% endif %}

@@ -14,7 +14,6 @@ from functools import partial
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import Sum
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
@@ -101,10 +100,57 @@ def _kept_now(comp) -> int:
     return sum(map(size, names + list(comp.materials.exclude(file="").values_list("file", flat=True))))
 
 
-def uploaded_in_a_day(user) -> int:
-    """The bytes the member uploaded through the event forms in the last 24 hours."""
-    since = timezone.now() - DAY
-    return EventUpload.objects.filter(user=user, at__gte=since).aggregate(total=Sum("bytes"))["total"] or 0
+def _up(nbytes: int) -> int:
+    """Bytes as whole MB, rounded up: a refusal never says less than the save would take."""
+    return -(-nbytes // MB)
+
+
+def _frees(user) -> list[tuple[int, int]]:
+    """The member's uploads of the last 24 hours as (seconds until it stops counting, bytes), soonest first."""
+    now = timezone.now()
+    rows = EventUpload.objects.filter(user=user, at__gte=now - DAY).order_by("at").values_list("at", "bytes")
+    return [(max(0, int((at + DAY - now).total_seconds())), nbytes) for at, nbytes in rows]
+
+
+def wait_for(frees, adding: int, cap: int) -> int | None:
+    """Seconds until ``adding`` more bytes fit the day's ``cap``: 0 now, None never (they alone are more)."""
+    if adding > cap:
+        return None
+    used = sum(nbytes for _seconds, nbytes in frees)
+    for seconds, nbytes in [(0, 0), *frees]:
+        used -= nbytes
+        if used + adding <= cap:
+            return seconds
+    return 0
+
+
+def wait_text(seconds: int) -> str:
+    hours, minutes = divmod(max(1, -(-seconds // 60)), 60)
+    if hours:
+        return _("%(hours)s h %(minutes)s min") % {"hours": hours, "minutes": minutes}
+    return _("%(minutes)s min") % {"minutes": minutes}
+
+
+def event_text(total) -> str:
+    """The event's cap, said to the participant; ``total`` is MB, or a placeholder the page fills in."""
+    return _(
+        "You can keep at most %(limit)s MB of files in an event; after this save it would hold %(total)s MB. Remove "
+        "or replace a file, or ask an organizer to add it."
+    ) % {"limit": settings.EVENT_FILES_PARTICIPANT_MAX_MB, "total": total}
+
+
+def day_text(total, wait) -> str:
+    return _(
+        "You can upload at most %(limit)s MB of files in a day; with these it would be %(total)s MB in the last "
+        "24 hours. You can upload them in %(wait)s, or ask an organizer to add them."
+    ) % {"limit": settings.EVENT_FILES_PARTICIPANT_DAILY_MB, "total": total, "wait": wait}
+
+
+def day_too_big_text(total) -> str:
+    return _(
+        "You can upload at most %(limit)s MB of files in a day, and these alone take %(total)s MB. Save fewer at "
+        "once, or ask an organizer to add them."
+    ) % {"limit": settings.EVENT_FILES_PARTICIPANT_DAILY_MB, "total": total}
 
 
 def record_uploads(user, uploaded) -> None:
@@ -121,22 +167,38 @@ def participant_refusal(user, comp, cleaned, formset=None, uploaded: int = 0) ->
 
     The event's: only a save that adds bytes is refused -- an event already past the cap, an organizer's upload or
     files from before it, still takes its author's corrections and a smaller file. The day's: the ``uploaded``
-    bytes of this save on top of the last 24 hours'.
+    bytes of this save on top of the last 24 hours', with when they would fit.
     """
     if roles.at_least(user, roles.EVENT_FILES_UNCAPPED):
         return None
-    limit = settings.EVENT_FILES_PARTICIPANT_MAX_MB
     total = _kept_after(comp, cleaned, formset)
-    if total > limit * MB and total > _kept_now(comp):
-        return _(
-            "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep "
-            "%(total)s MB. Remove or replace a file, or ask an organizer to add it."
-        ) % {"limit": limit, "total": -(-total // MB)}
-    daily = settings.EVENT_FILES_PARTICIPANT_DAILY_MB
-    in_a_day = uploaded_in_a_day(user) + uploaded if uploaded else 0
-    if in_a_day > daily * MB:
-        return _(
-            "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in "
-            "the last 24 hours. Try again later, or ask an organizer to add them."
-        ) % {"limit": daily, "total": -(-in_a_day // MB)}
-    return None
+    if total > settings.EVENT_FILES_PARTICIPANT_MAX_MB * MB and total > _kept_now(comp):
+        return event_text(_up(total))
+    if not uploaded:
+        return None
+    frees, cap = _frees(user), settings.EVENT_FILES_PARTICIPANT_DAILY_MB * MB
+    in_a_day = sum(nbytes for _seconds, nbytes in frees) + uploaded
+    if in_a_day <= cap:
+        return None
+    wait = wait_for(frees, uploaded, cap)
+    return day_too_big_text(_up(uploaded)) if wait is None else day_text(_up(in_a_day), wait_text(wait))
+
+
+def room(user, comp) -> dict | None:
+    """What a participant may still add, for the page's line and its check before sending; None for an organizer
+    and above. Bytes, the files kept now by field and by material, and when the day's uploads stop counting."""
+    if not user.is_authenticated or roles.at_least(user, roles.EVENT_FILES_UNCAPPED):
+        return None
+    frees = _frees(user)
+    kept = {field: size(getattr(comp, field).name) for field in UPLOADS} if comp else {}
+    materials = (
+        {str(pk): size(name) for pk, name in comp.materials.exclude(file="").values_list("pk", "file")} if comp else {}
+    )
+    return {
+        "event_cap": settings.EVENT_FILES_PARTICIPANT_MAX_MB * MB,
+        "event_kept": sum(kept.values()) + sum(materials.values()),
+        "kept": kept,
+        "materials": materials,
+        "day_cap": settings.EVENT_FILES_PARTICIPANT_DAILY_MB * MB,
+        "frees": frees,
+    }

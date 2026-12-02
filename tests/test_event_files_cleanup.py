@@ -3,6 +3,8 @@ a deleted event's leave it at once, a participant's event keeps at most EVENT_FI
 see which events and people take the disk (stats.disk_usage)."""
 
 import datetime
+import json
+import re
 import shutil
 import tempfile
 import uuid
@@ -151,9 +153,10 @@ class DeletedEventTests(EventFilesTestCase):
 
 class ParticipantCapTests(EventFilesTestCase):
     def _refusal(self, total_mb: int) -> str:
+        # said to the participant, in the second person (the maintainer, 2026-12-02)
         return gettext(
-            "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep "
-            "%(total)s MB. Remove or replace a file, or ask an organizer to add it."
+            "You can keep at most %(limit)s MB of files in an event; after this save it would hold %(total)s MB. "
+            "Remove or replace a file, or ask an organizer to add it."
         ) % {"limit": 1, "total": total_mb}
 
     def test_a_participant_s_event_keeps_no_more_than_its_cap(self):
@@ -207,19 +210,36 @@ class ParticipantCapTests(EventFilesTestCase):
 
 
 class DailyCapTests(EventFilesTestCase):
-    def _refusal(self, total_mb: int) -> str:
+    def _refusal(self, total_mb: int, wait: str) -> str:
         return gettext(
-            "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in "
-            "the last 24 hours. Try again later, or ask an organizer to add them."
-        ) % {"limit": 1, "total": total_mb}
+            "You can upload at most %(limit)s MB of files in a day; with these it would be %(total)s MB in the last "
+            "24 hours. You can upload them in %(wait)s, or ask an organizer to add them."
+        ) % {"limit": 1, "total": total_mb, "wait": wait}
 
     def test_a_participant_uploads_no_more_than_the_day_s_cap_replacements_included(self):
         self._edit({"file_announcement": _pdf("first.pdf")})
         response = self._edit({"file_announcement": _pdf("second.pdf")})
-        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
+        # the first upload stops counting a day after it: then these fit
+        wait = gettext("%(hours)s h %(minutes)s min") % {"hours": 24, "minutes": 0}
+        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2, wait)])
         self.comp.refresh_from_db()
         self.assertIn("first", self.comp.file_announcement.name)
         self.assertEqual(EventUpload.objects.count(), 1)  # a refused save is not counted
+
+    def test_the_refusal_says_when_the_files_would_fit(self):
+        EventUpload.objects.create(user=self.author, bytes=PART, at=timezone.now() - datetime.timedelta(hours=23))
+        response = self._edit({"file_announcement": _pdf("second.pdf")})
+        wait = gettext("%(hours)s h %(minutes)s min") % {"hours": 1, "minutes": 0}
+        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2, wait)])
+
+    @override_settings(EVENT_FILES_PARTICIPANT_MAX_MB=10)
+    def test_files_more_than_a_day_s_cap_alone_are_told_so(self):
+        response = self._edit({"file_regulations": _pdf("big.pdf", 2 * PART)})
+        refusal = gettext(
+            "You can upload at most %(limit)s MB of files in a day, and these alone take %(total)s MB. Save fewer at "
+            "once, or ask an organizer to add them."
+        ) % {"limit": 1, "total": 2}
+        self.assertEqual(response.context["form"].non_field_errors(), [refusal])
 
     def test_a_day_later_there_is_room_again(self):
         self._edit({"file_announcement": _pdf("first.pdf")})
@@ -243,6 +263,55 @@ class DailyCapTests(EventFilesTestCase):
         self._edit({"file_announcement": _pdf("second.pdf")})
         self.comp.refresh_from_db()
         self.assertIn("second", self.comp.file_announcement.name)
+
+
+class WaitTests(TestCase):
+    def test_when_an_upload_fits_the_day(self):
+        from calendar_app.files import wait_for
+
+        frees = [(600, 400), (3600, 300)]  # seconds until each stops counting, bytes
+        self.assertEqual(wait_for(frees, 200, 1000), 0)  # 700 + 200 fit now
+        self.assertEqual(wait_for(frees, 500, 1000), 600)  # once the first goes
+        self.assertEqual(wait_for(frees, 900, 1000), 3600)  # once both go
+        self.assertIsNone(wait_for(frees, 1001, 1000))  # never: more than a day alone
+
+    def test_the_wait_in_words(self):
+        from calendar_app.files import wait_text
+
+        self.assertEqual(wait_text(59), gettext("%(minutes)s min") % {"minutes": 1})
+        self.assertEqual(wait_text(3601), gettext("%(hours)s h %(minutes)s min") % {"hours": 1, "minutes": 1})
+
+
+class RoomTests(EventFilesTestCase):
+    def _line(self, event_left: int, day_left: int) -> str:
+        return gettext(
+            "You can add %(event_left)s MB more to this event (of %(event_cap)s MB) and upload %(day_left)s MB more "
+            "now (%(day_cap)s MB a day)."
+        ) % {"event_left": event_left, "event_cap": 2, "day_left": day_left, "day_cap": 3}
+
+    @override_settings(EVENT_FILES_PARTICIPANT_MAX_MB=2, EVENT_FILES_PARTICIPANT_DAILY_MB=3)
+    def test_a_participant_sees_what_the_event_and_the_day_still_take(self):
+        EventUpload.objects.create(user=self.author, bytes=1024 * 1024)
+        page = self.client.get(reverse("competition_edit", args=[self.comp.pk]))
+        self.assertContains(page, self._line(1, 2))  # 0.6 MB kept of 2; 1 MB uploaded of 3
+        # what the page's check before sending counts with: the files kept, by field, and the day's uploads
+        found = re.search(r'<script id="files-room-data" type="application/json">(.*?)</script>', page.text, re.S)
+        data = json.loads(found.group(1))
+        self.assertEqual((data["event_kept"], data["kept"]["file_announcement"]), (PART + 9, PART + 9))
+        self.assertEqual([nbytes for _seconds, nbytes in data["frees"]], [1024 * 1024])
+
+    @override_settings(EVENT_FILES_PARTICIPANT_MAX_MB=2, EVENT_FILES_PARTICIPANT_DAILY_MB=3)
+    def test_a_new_event_has_the_whole_cap(self):
+        page = self.client.get(reverse("calendar_submit"))
+        self.assertContains(page, self._line(2, 3))
+
+    def test_an_organizer_sees_no_such_line(self):
+        organizer = _member("room-organizer", User.Role.ORGANIZER)
+        Competition.objects.filter(pk=self.comp.pk).update(submitted_by=organizer)
+        self.client.force_login(organizer)
+        page = self.client.get(reverse("competition_edit", args=[self.comp.pk]))
+        self.assertNotContains(page, 'id="files-room"')
+        self.assertNotContains(page, 'id="files-room-data"')
 
 
 class DiskUsageTests(EventFilesTestCase):
