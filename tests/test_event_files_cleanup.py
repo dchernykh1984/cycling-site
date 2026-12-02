@@ -148,6 +148,13 @@ class ParticipantCapTests(EventFilesTestCase):
         )
         self.assertEqual(list(self.comp.materials.values_list("title", flat=True)), ["New"])
 
+    def test_an_event_already_past_the_cap_still_takes_a_save_that_adds_no_file(self):
+        # an organizer's upload, or files from before the cap, never lock its author out of fixing a word
+        self.comp.file_results.save("results.pdf", ContentFile(b"%PDF-1.4 " + b"0" * PART))
+        self._edit(title_en="Race with files, the English name")
+        self.comp.refresh_from_db()
+        self.assertEqual(self.comp.title_en, "Race with files, the English name")
+
     def test_an_organizer_s_event_has_no_such_cap(self):
         organizer = _member("files-organizer", User.Role.ORGANIZER)
         Competition.objects.filter(pk=self.comp.pk).update(submitted_by=organizer)
