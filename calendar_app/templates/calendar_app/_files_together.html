@@ -1,20 +1,28 @@
 {% load i18n %}
 {% comment %}All the event's files go in one request, and Cloudflare in front of the site refuses one over 100 MB with
-a bare page that loses the form: a save whose files are larger together than EVENT_FILE_MAX_MB is stopped here, with
-the reason, before it is sent. The form says the same of whatever comes past this (calendar_app.forms).{% endcomment %}
-<div class="alert alert-danger d-none" id="files-together" role="alert" data-max-mb="{{ form.max_file_mb }}">{% blocktrans with size=form.max_file_mb %}The files of one save may take at most {{ size }} MB together. Save the larger ones in a few goes.{% endblocktrans %}</div>
+a bare page that loses the form: a save whose files are larger together than EVENT_FILE_MAX_MB, or with one file
+larger, is stopped here, with the reason, before it is sent. The form says the same of whatever comes past this (calendar_app.forms).{% endcomment %}
+{% blocktrans with size=form.max_file_mb asvar one %}File size must not exceed {{ size }} MB.{% endblocktrans %}
+{% blocktrans with size=form.max_file_mb asvar together %}The files of one save may take at most {{ size }} MB together. Save the larger ones in a few goes.{% endblocktrans %}
+<div class="alert alert-danger d-none" id="files-together" role="alert" data-max-mb="{{ form.max_file_mb }}" data-one="{{ one }}"
+     data-together="{{ together }}"></div>
 <script>
 (function () {
   var note = document.getElementById('files-together'), form = note && note.closest('form');
   if (!form) return;
   var limit = Number(note.dataset.maxMb) * 1024 * 1024;
   form.addEventListener('submit', function (event) {
-    var total = 0;
+    var total = 0, largest = 0;
     form.querySelectorAll('input[type="file"]').forEach(function (input) {
-      Array.prototype.forEach.call(input.files || [], function (file) { total += file.size; });
+      Array.prototype.forEach.call(input.files || [], function (file) {
+        total += file.size; largest = Math.max(largest, file.size);
+      });
     });
     note.classList.toggle('d-none', total <= limit);
-    if (total > limit) { event.preventDefault(); note.scrollIntoView({ block: 'center' }); }
+    if (total <= limit) return;
+    // one file too large is said so: it cannot be saved in a few goes as several can
+    note.textContent = largest > limit ? note.dataset.one : note.dataset.together;
+    event.preventDefault(); note.scrollIntoView({ block: 'center' });
   });
 })();
 </script>

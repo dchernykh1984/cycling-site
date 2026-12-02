@@ -215,3 +215,17 @@ def test_a_save_whose_files_are_too_large_together_is_stopped_before_it_is_sent(
     expect(note).to_contain_text("The files of one save may take at most 1 MB together.")
     assert page.url.endswith("/en/calendar/submit/")
     assert not Competition.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_file_too_large_is_said_to_be_too_large_not_to_be_saved_in_a_few_goes(
+    page: Page, live_server, organizer, settings
+):
+    settings.EVENT_FILE_MAX_MB = 1
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    big = b"%PDF-1.4 " + b"0" * (1024 * 1024)
+    page.set_input_files("#id_file_regulations", {"name": "rules.pdf", "mimeType": "application/pdf", "buffer": big})
+    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
+    page.locator("form:has(#id_file_announcement) button[type=submit]").click()
+    expect(page.locator("#files-together")).to_have_text("File size must not exceed 1 MB.")
