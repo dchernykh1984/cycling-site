@@ -691,6 +691,19 @@ class SubmitCompetitionViewTests(TestCase):
             self.assertFalse(form.is_valid())
         self.assertEqual(form.non_field_errors(), [gettext(NO_ROOM)])
 
+    def test_an_edit_with_no_file_is_kept_whatever_room_the_disk_has_left(self):
+        """Only what is uploaded asks for room: a disk at its reserve still takes an event's words."""
+        from unittest import mock
+
+        from calendar_app.forms import SubmitCompetitionForm
+
+        with (
+            override_settings(MEDIA_DISK_RESERVE_MB=200),
+            mock.patch("cycling_site.system.media_disk", return_value=mock.Mock(free=0)),
+        ):
+            form = SubmitCompetitionForm(data=self._payload(), files={}, user=self.participant)
+            self.assertTrue(form.is_valid(), form.errors)
+
     def test_file_route_accepts_zip(self):
         """Route/document uploads may be zip archives."""
         from django.core.files.uploadedfile import SimpleUploadedFile
