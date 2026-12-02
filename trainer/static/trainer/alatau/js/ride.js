@@ -133,6 +133,20 @@ const _ry = {};
 // whichever the sensors give (the maintainer, 2026-11-29)
 const waitsForPedals = () => rideMode === 'plan';
 const pedalling = inp => inp.P > 0 || inp.cad > 0 || inp.wheelKmh > 0;
+// ERG lets go of a rider who stopped (the maintainer, 2026-12-02): holding a power, a trainer brakes the slow flywheel of
+// a start as hard as it can, so getting going again would be a fight against the step's whole power. Paused or before
+// the start at once, stopped after ERG_STILL_S without pedalling, the rider rides a flat road; ERG takes the power back
+// after ERG_BACK_S of pedalling, the flywheel spinning by then
+const ERG_STILL_S = 2, ERG_BACK_S = 3;
+const ErgRest = {
+  off: true, still: 0, going: 0,
+  // this frame's input, dt seconds after the last one, while the ride is under way (riding) or not
+  update(inp, dt, riding) {
+    const on = riding && pedalling(inp);
+    this.still = on ? 0 : this.still + dt; this.going = on ? this.going + dt : 0;
+    if (!riding || this.still >= ERG_STILL_S) this.off = true; else if (this.going >= ERG_BACK_S) this.off = false;
+  }
+};
 // (the maintainer, 2026-11-29) Power and no cadence -- a trainer or a power meter without it, a speed sensor alone: the
 // figure still turns its pedals, at an even DRAWN_CAD. Only drawn: no cadence is recorded, shown or sent for it.
 const DRAWN_CAD = 85;
