@@ -91,6 +91,7 @@ def test_a_save_waits_for_a_file_on_its_way(page: Page, live_server, event):
         if held:
             break
         page.wait_for_timeout(50)
+    assert held, "the upload never reached the route that holds it"
     held[0].continue_()
     expect(line).to_contain_text("Uploaded: rules.pdf")
     expect(line).not_to_have_attribute("aria-busy", "true")
