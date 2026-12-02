@@ -284,7 +284,7 @@ function buildWorld(route) {
   // --- здания ---
   const bl = [];
   const osmB = route.osm ? prepOSM(route.osm.buildings) : route.buildings ? routeBuildings(route, T) : null;
-  const tooClose = (x, z, rad) => routeGap(T, x, z) < rad || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || (osmB ? osmB.hit(x, z) : false) || onRoad(x, z, 1.5);
+  const wet = wetAt(T), tooClose = (x, z, rad) => routeGap(T, x, z) < rad || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || (osmB ? osmB.hit(x, z) : false) || onRoad(x, z, 1.5) || wet(x, z);
   // «окна» в застройке, чтобы достопримечательности было видно с дороги
   const inView = (s, side) => lms.some(l => { if (l.dist > 700 || (l.side === 'right' ? 1 : -1) !== side) return false; let d = Math.abs(s - l.s); if (T.loop) d = Math.min(d, T.L - d); return d < l.r + 60 + l.dist * .25; });
   if (osmB) { world_osmKept = addOSMBuildings(grp, T, W, lms, osmB, ground); }
@@ -369,6 +369,13 @@ function buildWorld(route) {
 // half -- in a gorge one whose leaves OpenStreetMap does not give has spruces in the spruce belt, FIRS_FROM_M to
 // TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them, thinned evenly.
 const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000;
+// In a river, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
+// in its river (the Cosmostation's spruces up to the Alpen Rose), and Medeu's spruces at random stood in its river
+function wetAt(T) {
+  const water = T.route.water || [], rivers = roadsNear(T, water.filter(w => w.pts));
+  const lakes = water.filter(w => w.area).map(w => w.area.map(p => proj(p[0], p[1], T.origin)).map(q => [q.x, q.z]));
+  return (x, z) => rivers(x, z, 2) || lakes.some(ring => insideRing(ring, x, z));
+}
 function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
   const at = p => proj(p[0], p[1], T.origin), clear = T.route.scenery === 'racetrack' ? 30 : 4, gorge = T.route.scenery === 'gorge';
   const broad = () => r() < .75 ? 'd' : 'p';
