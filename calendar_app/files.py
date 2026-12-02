@@ -84,7 +84,7 @@ def _kept_after(comp, cleaned, formset) -> int:
     for form in formset.forms:
         if form in formset.deleted_forms or not form.cleaned_data:
             continue
-        upload = form.files.get(form.add_prefix("file"))
+        upload = form.files.get(form.add_prefix("file"))  # one uploaded as it was picked too (calendar_app.uploads)
         if upload:
             total += upload.size
         elif form.instance.pk and form.instance.file and not getattr(form, "dropped", None):
@@ -153,13 +153,31 @@ def day_too_big_text(total) -> str:
     ) % {"limit": settings.EVENT_FILES_PARTICIPANT_DAILY_MB, "total": total}
 
 
+def sent_with(files) -> int:
+    """The bytes a request carried itself: an upload made as it was picked (calendar_app.uploads) was counted then."""
+    return sum(file.size or 0 for file in files.values() if not getattr(file, "pending", False))
+
+
 def record_uploads(user, uploaded) -> None:
-    """One save's uploads, kept for the daily cap; what is older than two days goes."""
-    total = sum(upload.size or 0 for upload in uploaded.values())
+    """Bytes uploaded -- a request's own files, or a number -- kept for the daily cap; older than two days go."""
+    total = uploaded if isinstance(uploaded, int) else sent_with(uploaded)
     if not total or not user.is_authenticated:
         return
     EventUpload.objects.create(user=user, bytes=total)
     EventUpload.objects.filter(at__lt=timezone.now() - 2 * DAY).delete()
+
+
+def day_refusal(user, adding: int) -> str | None:
+    """Why ``adding`` more bytes would take a participant past the day's cap, with when they would fit; None when
+    they fit, and for an organizer and above."""
+    if not adding or roles.at_least(user, roles.EVENT_FILES_UNCAPPED):
+        return None
+    frees, cap = _frees(user), settings.EVENT_FILES_PARTICIPANT_DAILY_MB * MB
+    in_a_day = sum(nbytes for _seconds, nbytes in frees) + adding
+    if in_a_day <= cap:
+        return None
+    wait = wait_for(frees, adding, cap)
+    return day_too_big_text(_up(adding)) if wait is None else day_text(_up(in_a_day), wait_text(wait))
 
 
 def participant_refusal(user, comp, cleaned, formset=None, uploaded: int = 0) -> str | None:
@@ -174,14 +192,7 @@ def participant_refusal(user, comp, cleaned, formset=None, uploaded: int = 0) ->
     total = _kept_after(comp, cleaned, formset)
     if total > settings.EVENT_FILES_PARTICIPANT_MAX_MB * MB and total > _kept_now(comp):
         return event_text(_up(total))
-    if not uploaded:
-        return None
-    frees, cap = _frees(user), settings.EVENT_FILES_PARTICIPANT_DAILY_MB * MB
-    in_a_day = sum(nbytes for _seconds, nbytes in frees) + uploaded
-    if in_a_day <= cap:
-        return None
-    wait = wait_for(frees, uploaded, cap)
-    return day_too_big_text(_up(uploaded)) if wait is None else day_text(_up(in_a_day), wait_text(wait))
+    return day_refusal(user, uploaded)
 
 
 def room(user, comp) -> dict | None:

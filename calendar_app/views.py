@@ -59,6 +59,7 @@ from trainer import discord
 from . import draft as drafts
 from . import files as event_files
 from . import last_view, organizers, ride_picture
+from . import uploads as picked_uploads
 from .forms import (
     AddCompetitionCommentForm,
     CompetitionFilterForm,
@@ -1270,10 +1271,16 @@ def _materials_are_valid(formset) -> bool:
     return not formset.is_bound or formset.is_valid()
 
 
+def _uploads_found(form, missing: str | None) -> bool:
+    """A file uploaded as it was picked and named by the save must be there: else the save says so (uploads)."""
+    if missing:
+        form.add_error(None, missing)
+    return missing is None
+
+
 def _within_files_cap(form, user, comp, formset) -> bool:
     """A participant's caps -- the event's files, the day's uploads (calendar_app.files): past one, the form says so."""
-    uploaded = sum(upload.size or 0 for upload in form.files.values())
-    refusal = event_files.participant_refusal(user, comp, form.cleaned_data, formset, uploaded)
+    refusal = event_files.participant_refusal(user, comp, form.cleaned_data, formset, event_files.sent_with(form.files))
     if refusal:
         form.add_error(None, refusal)
     return refusal is None
@@ -1627,12 +1634,14 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         )
 
     def post(self, request):
+        attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user)
         reg_form = RegistrationSettingsForm(request.POST)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
         if (
             form.is_valid()
             and (not is_organizer or reg_form.is_valid())
+            and _uploads_found(form, missing)
             and _within_files_cap(form, request.user, None, None)
         ):
             cd = form.cleaned_data
@@ -1671,6 +1680,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                         comp.registration_enabled = False
                     comp.save()
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
+                    picked_uploads.consume_on_commit(attached)
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     if is_organizer:
@@ -1721,6 +1731,7 @@ class EditCompetitionView(View):
 
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
+        attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user)
         reg_form = RegistrationSettingsForm(request.POST)
         # The coverage links are editable by whoever may edit the event at all -- the same permission
@@ -1730,6 +1741,7 @@ class EditCompetitionView(View):
             form.is_valid()
             and reg_form.is_valid()
             and _materials_are_valid(material_formset)
+            and _uploads_found(form, missing)
             and _within_files_cap(form, request.user, comp, material_formset)
         ):
             cd = form.cleaned_data
@@ -1775,6 +1787,7 @@ class EditCompetitionView(View):
                     comp.save()
                     event_files.forget_on_commit(replaced)  # a file given up for another leaves the disk
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
+                    picked_uploads.consume_on_commit(attached)
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)

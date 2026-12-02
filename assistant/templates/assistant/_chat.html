@@ -149,8 +149,9 @@ inside a form is not HTML.
       data.new_venue_lat = value('new-venue-lat'); data.new_venue_lng = value('new-venue-lng');
     }
     ['file_announcement', 'file_route', 'file_regulations', 'file_results'].forEach(function (name) {
-      var input = document.getElementById('id_' + name);
-      data[name] = input && input.files && input.files.length ? input.files[0].name : '';
+      // a file still in its field, or the one it uploaded as it was picked (calendar_app/_upload_on_pick.html)
+      var input = document.getElementById('id_' + name), upload = document.querySelector('input[name="' + name + '__upload"]');
+      data[name] = input && input.files && input.files.length ? input.files[0].name : (upload && upload.value ? upload.dataset.name || '' : '');
     });
     var registration = document.getElementById('reg_enabled');
     data.registration_enabled = !!(registration && registration.checked);
@@ -250,6 +251,8 @@ inside a form is not HTML.
     var holder = new DataTransfer();
     holder.items.add(file);
     target.files = holder.files;
+    // and goes at once, as one picked by the field's own button (calendar_app/_upload_on_pick.html)
+    target.dispatchEvent(new Event('change', { bubbles: true }));
     var item = { kind: kind, name: file.name, start: null };
     var ready = Promise.resolve();
     if (kind === 'route') {

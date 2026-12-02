@@ -6266,3 +6266,30 @@ msgstr "Вы можете загрузить не больше %(limit)s МБ ф
 #, python-format
 msgid "You can add %(event_left)s MB more to this event (of %(event_cap)s MB) and upload %(day_left)s MB more now (%(day_cap)s MB a day)."
 msgstr "Вы можете добавить в это мероприятие ещё %(event_left)s МБ (из %(event_cap)s МБ) и загрузить сейчас ещё %(day_left)s МБ (%(day_cap)s МБ в сутки)."
+
+#: calendar_app/templatetags/calendar_tags.py
+#, python-format
+msgid "Uploading: %(name)s"
+msgstr "Загружается: %(name)s"
+
+#: calendar_app/templatetags/calendar_tags.py
+#, python-format
+msgid "Uploading: %(name)s, %(done)s of %(total)s MB"
+msgstr "Загружается: %(name)s, %(done)s из %(total)s МБ"
+
+#: calendar_app/templatetags/calendar_tags.py
+#, python-format
+msgid "Uploaded: %(name)s, %(size)s MB"
+msgstr "Загружено: %(name)s, %(size)s МБ"
+
+#: calendar_app/templatetags/calendar_tags.py
+msgid "The file did not upload. Pick it again."
+msgstr "Файл не загрузился. Выберите его снова."
+
+#: calendar_app/templatetags/calendar_tags.py
+msgid "Wait until the files finish uploading, then save."
+msgstr "Дождитесь, пока файлы загрузятся, и сохраните."
+
+#: calendar_app/uploads.py
+msgid "A file you picked is no longer kept on the site: pick it again."
+msgstr "Выбранный вами файл больше не хранится на сайте: выберите его снова."

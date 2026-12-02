@@ -6257,3 +6257,30 @@ msgstr "Тәулігіне %(limit)s МБ-тан аспайтын файл жү�
 #, python-format
 msgid "You can add %(event_left)s MB more to this event (of %(event_cap)s MB) and upload %(day_left)s MB more now (%(day_cap)s MB a day)."
 msgstr "Бұл іс-шараға тағы %(event_left)s МБ қоса аласыз (%(event_cap)s МБ-тан) және қазір тағы %(day_left)s МБ жүктей аласыз (тәулігіне %(day_cap)s МБ)."
+
+#: calendar_app/templatetags/calendar_tags.py
+#, python-format
+msgid "Uploading: %(name)s"
+msgstr "Жүктелуде: %(name)s"
+
+#: calendar_app/templatetags/calendar_tags.py
+#, python-format
+msgid "Uploading: %(name)s, %(done)s of %(total)s MB"
+msgstr "Жүктелуде: %(name)s, %(total)s МБ-тың %(done)s МБ-ы"
+
+#: calendar_app/templatetags/calendar_tags.py
+#, python-format
+msgid "Uploaded: %(name)s, %(size)s MB"
+msgstr "Жүктелді: %(name)s, %(size)s МБ"
+
+#: calendar_app/templatetags/calendar_tags.py
+msgid "The file did not upload. Pick it again."
+msgstr "Файл жүктелмеді. Оны қайта таңдаңыз."
+
+#: calendar_app/templatetags/calendar_tags.py
+msgid "Wait until the files finish uploading, then save."
+msgstr "Файлдар жүктеліп біткенше күтіңіз, содан кейін сақтаңыз."
+
+#: calendar_app/uploads.py
+msgid "A file you picked is no longer kept on the site: pick it again."
+msgstr "Сіз таңдаған файл сайтта енді сақталмайды: оны қайта таңдаңыз."

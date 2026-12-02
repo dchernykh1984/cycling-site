@@ -1,5 +1,6 @@
-"""A participant's caps checked on the page before anything is sent (calendar_app/_files_together.html, the room
-from calendar_app/_files_room.html; the maintainer, 2026-12-02): the files go only to come back refused otherwise."""
+"""A participant's caps checked on the page before a file is sent (calendar_app/_files_together.html, the room
+from calendar_app/_files_room.html; the maintainer, 2026-12-02): a file goes the moment it is picked
+(_upload_on_pick.html), so the caps are asked then, and it would only come back refused otherwise."""
 
 import datetime
 
@@ -11,6 +12,7 @@ from playwright.sync_api import FilePayload, Page, expect
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionMaterial, EventUpload
 from tests.e2e.conftest import inject_session
+from tests.e2e.test_upload_on_pick import upload_line, uploads_sent
 
 PART = 600_000
 
@@ -49,21 +51,20 @@ def _save(page: Page) -> None:
 def test_a_file_past_the_event_s_cap_is_stopped_before_it_is_sent(page: Page, live_server, event):
     _open(page, live_server, event)
     expect(page.locator("#files-room")).to_contain_text("You can add 0 MB more to this event (of 1 MB)")
+    sent = uploads_sent(page)
     page.set_input_files("#id_file_regulations", _pdf("rules.pdf"))
-    _save(page)
-    expect(page.locator("#files-together")).to_have_text(
+    expect(upload_line(page, "file_regulations")).to_have_text(
         "You can keep at most 1 MB of files in an event; after this save it would hold 2 MB. Remove or replace a "
         "file, or ask an organizer to add it."
     )
-    assert page.url.endswith(f"/en/calendar/{event.pk}/edit/")
-    event.refresh_from_db()
-    assert not event.file_regulations
+    assert not sent
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_file_that_replaces_one_makes_its_room_on_the_page_too(page: Page, live_server, event):
     _open(page, live_server, event)
     page.set_input_files("#id_file_announcement", _pdf("new.pdf"))
+    expect(upload_line(page, "file_announcement")).to_contain_text("Uploaded: new.pdf")
     _save(page)
     page.wait_for_url(f"{live_server.url}/en/calendar/{event.pk}/")
     event.refresh_from_db()
@@ -76,8 +77,9 @@ def test_a_material_removed_makes_room_on_the_page_too(page: Page, live_server, 
     material = CompetitionMaterial.objects.create(competition=event, title="Old")
     material.file.save("old.pdf", ContentFile(b"%PDF-1.4 " + b"0" * (PART - 9)))
     _open(page, live_server, event)
-    page.set_input_files("#id_file_regulations", _pdf("rules.pdf"))
     page.locator("input[name$='-DELETE']").first.check()
+    page.set_input_files("#id_file_regulations", _pdf("rules.pdf"))
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
     _save(page)
     page.wait_for_url(f"{live_server.url}/en/calendar/{event.pk}/")
     event.refresh_from_db()
@@ -89,10 +91,10 @@ def test_a_material_removed_makes_room_on_the_page_too(page: Page, live_server, 
 def test_the_day_s_cap_says_when_the_files_would_fit(page: Page, live_server, event):
     EventUpload.objects.create(user=event.submitted_by, bytes=PART, at=timezone.now() - datetime.timedelta(hours=23))
     _open(page, live_server, event)
+    sent = uploads_sent(page)
     page.set_input_files("#id_file_announcement", _pdf("new.pdf"))
-    _save(page)
-    expect(page.locator("#files-together")).to_have_text(
+    expect(upload_line(page, "file_announcement")).to_have_text(
         "You can upload at most 1 MB of files in a day; with these it would be 2 MB in the last 24 hours. You can "
         "upload them in 1 h 0 min, or ask an organizer to add them."
     )
-    assert page.url.endswith(f"/en/calendar/{event.pk}/edit/")
+    assert not sent

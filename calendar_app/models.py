@@ -931,3 +931,24 @@ class EventUpload(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id}: {self.bytes} at {self.at:%Y-%m-%d %H:%M}"
+
+
+def _pending_path(instance, filename: str) -> str:
+    """Under the private prefix, which the site never serves, by a name of its own: the person's file name is kept
+    in the row."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    return f"{settings.PRIVATE_MEDIA_PREFIX}uploads/{uuid.uuid4().hex}.{extension}".rstrip(".")
+
+
+class PendingUpload(models.Model):
+    """A file a member picked on an event's form, uploaded at once (calendar_app.uploads): kept, unseen by anyone,
+    until the form that names it is saved -- then it becomes the event's -- or for PENDING_HOURS, then it goes."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pending_uploads")
+    file = models.FileField(upload_to=_pending_path)
+    name = models.CharField(max_length=255)
+    size = models.BigIntegerField()
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.size} bytes)"

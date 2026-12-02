@@ -8,7 +8,8 @@ token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 `tests/test_gallery_api.py`, `tests/test_input_length_limits.py`, `tests/test_virtual_ride_api.py`,
 `tests/test_managing_api.py`, `assistant/tests/test_api.py`, `tests/test_home_cards.py`,
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
-`tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/e2e/test_api_to_front.py`
+`tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
+`tests/e2e/test_api_to_front.py`
 **Related**: [events](events.md), [locations](locations.md), [news and knowledge](news-and-knowledge.md),
 [protocols](protocols.md), [registrations](registrations.md), [events agents](events-agents.md),
 [gallery](gallery.md)
@@ -40,6 +41,11 @@ and protocols with the event's upload token. The API has no language prefix.
    `GET /competitions/{id}/track` reads the track the event's route file draws on its map, as a
    GeoJSON feature (a MultiLineString, longitude first) with the file's address, to whoever may
    read the event; an event whose route file draws nothing, or that has none, answers 404.
+   `POST /uploads/` (multipart `file`, `language`) keeps one file a member picks on an event's form, unseen,
+   until a save of the form names it (`<field>__upload`) or for 24 hours: 201 with its id, name and size; 422
+   with the reason in the language asked for when its kind, its size (`EVENT_FILE_MAX_MB`) or a participant's
+   day refuses it; 507 when the disk has no room. `DELETE /uploads/{id}` takes one's own back; another's
+   answers 404 (the maintainer, 2026-12-02).
 3. **Given** locations, **Then** the tree can be read; an organizer may get or create a city's
    catch-all venue, and a region's -- the one of its hidden catch-all city, a 404 where the region
    has none; a venue is created approved by an organizer and proposed by a participant;
