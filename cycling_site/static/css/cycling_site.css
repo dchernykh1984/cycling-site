@@ -646,6 +646,13 @@ main .event-photo-preview img { object-fit: contain; }
     content: ""; position: absolute; top: 50%; height: 2.75rem; transform: translateY(-50%);
     left: min(0px, calc((100% - 2.75rem) / 2)); right: min(0px, calc((100% - 2.75rem) / 2));
 }
+/* A file's line under its field on an event's form (calendar_app/_upload_on_pick.html): its "Remove" answers a
+   tap across 44 px inside the line, clear of the field above, in every language's length of the word. */
+.upload-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; }
+.upload-line .btn {
+    min-width: 2.75rem; min-height: 2.75rem;
+    display: inline-flex; align-items: center; justify-content: center;
+}
 /* The favorites count under an event's star takes no width of its own and overflows the star evenly,
    so a click that gives it another digit moves neither the star nor the title beside it. */
 .favorite-count-line { width: 0; display: flex; justify-content: center; white-space: nowrap; }

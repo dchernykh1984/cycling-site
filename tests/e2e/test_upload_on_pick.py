@@ -124,8 +124,13 @@ def test_an_upload_taken_back_leaves_the_site(page: Page, live_server, event):
     page.set_input_files("#id_file_regulations", _pdf())
     line = upload_line(page, "file_regulations")
     expect(line).to_contain_text("Uploaded: rules.pdf")
+    remove = line.get_by_role("button", name="Remove")
+    box = remove.bounding_box()
+    assert box and box["width"] >= 44 and box["height"] >= 44  # a finger's tap, the interface skill's rule 9
+    field = page.locator("#id_file_regulations").bounding_box()
+    assert field and box["y"] >= field["y"] + field["height"]  # clear of the field above
     with page.expect_response(lambda response: response.request.method == "DELETE"):
-        line.get_by_role("button", name="Remove").click()
+        remove.click()
     assert page.eval_on_selector("input[name='file_regulations__upload']", "hidden => hidden.value") == ""
     assert not PendingUpload.objects.exists()
 
