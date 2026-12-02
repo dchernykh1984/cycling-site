@@ -34,7 +34,8 @@ from locations.models import on_earth
 # What a route file may be named on the event form, beside the documents every file field takes.
 EXTENSIONS = frozenset({"gpx", "kml", "kmz", "tcx", "fit", "geojson"})
 
-MAX_BYTES = 10 * 1024 * 1024  # what the event form takes; a larger file is not read
+# what the event's map reads of a route: a larger one is kept for its readers (EVENT_FILE_MAX_MB), not drawn
+MAX_BYTES = 10 * 1024 * 1024
 # The reader's own version, kept with what it read: raised when reading a file changes what it gives,
 # so every line kept before is read again on its event's next visit.
 READER = 1

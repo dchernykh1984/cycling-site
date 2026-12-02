@@ -44,8 +44,10 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    Seminar", where someone tells, and "Workshop", where someone shows, `calendar_app` 0043), a location from the tree or a new venue
    proposed in a city (see [locations](locations.md)), a registration link, links and files for
    announcement, regulations, route and results (files: PDF, Office documents, GPX, KML, ZIP or
-   images, up to 10 MB; the route takes KMZ, TCX, FIT and GeoJSON too -- on a computer a file may be
-   dragged onto its field's block as well as picked), and for link previews an
+   images, up to `EVENT_FILE_MAX_MB` (100) each and as much for all the files of one save together --
+   Cloudflare in front refuses a request over 100 MB, so the page stops a bigger save before sending it and
+   says why (the maintainer, 2026-12-02); the route takes KMZ, TCX, FIT and GeoJSON too -- on a computer a
+   file may be dragged onto its field's block as well as picked), and for link previews an
    image and a line of text per language (up to 200 characters; a chat shows about the first 80 and
    cuts the rest, the form says so).
 3. **Given** an invalid field -- a missing title or date, a link longer than its column, an end
@@ -104,7 +106,7 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 
 1. **Given** the author or a manager, **Then** they may edit the event (fields prefilled, the
    registration deadline as the wall-clock at the event's place, issue #344), delete it, and manage its
-   materials (named links or files in order -- a file of up to 10 MB of the documents' kinds or a
+   materials (named links or files in order -- a file of up to `EVENT_FILE_MAX_MB` (100) of the documents' kinds or a
    track's, uploaded in place of the row's link, and deleted from the disk once its row is removed or
    given another file or a link; rows half filled are refused without losing the rest of the edit;
    script URLs refused). A file the media disk has no room for -- it keeps `MEDIA_DISK_RESERVE_MB` free
@@ -203,7 +205,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   (`CompetitionTrack`, keyed by the file's name and the reader's version), so the next visit reads
   no file and a better reader reads it again. The line is thinned to within 5 m, and further until
   at most 4,000 points remain; past about a second's work every n-th point is kept instead. A file
-  over 10 MB, one that declares XML entities, or one that breaks its reader draws nothing, and a
+  over 10 MB (kept for its readers, the event takes up to 100), one that declares XML entities, or one
+  that breaks its reader draws nothing, and a
   file missing from the disk is tried again on the next visit.
 - Map links on the event page -- the services the deployment offers, in its order (see
   [locations](locations.md), Configuration) -- appear only for a venue with its own point, in one

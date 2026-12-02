@@ -68,6 +68,53 @@ class MaterialFileTests(TestCase):
         self.assertContains(page, f'href="{material.file.url}"')
         self.assertTrue(material.file.url.startswith("/media/competitions/materials/"))
 
+    def test_a_file_past_the_old_ten_mb_is_kept(self):
+        # each file an event keeps may be up to EVENT_FILE_MAX_MB, 100 MB (the maintainer, 2026-12-02)
+        content = b"%PDF-1.4 " + b"0" * (11 * 1024 * 1024)
+        upload = SimpleUploadedFile("film.pdf", content, content_type="application/pdf")
+        self._post({"title": "Briefing", "url": "", "file": upload})
+        self.assertTrue(self.comp.materials.get().file.name.endswith(".pdf"))
+
+    @override_settings(EVENT_FILE_MAX_MB=1)
+    def test_a_file_past_the_limit_is_refused_naming_it(self):
+        upload = SimpleUploadedFile("big.pdf", b"%PDF-1.4 " + b"0" * (1024 * 1024), content_type="application/pdf")
+        response = self._post({"title": "Big", "url": "", "file": upload})
+        self.assertFalse(self.comp.materials.exists())
+        self.assertEqual(
+            response.context["material_formset"].errors[0]["file"],
+            [gettext("File size must not exceed %(size)s MB.") % {"size": 1}],
+        )
+
+    @override_settings(EVENT_FILE_MAX_MB=1)
+    def test_the_files_of_one_save_past_the_limit_together_are_refused(self):
+        # each fits alone; one request carries them all, and Cloudflare refuses one over 100 MB
+        payload = {
+            "title_ru": "Race with files",
+            "date_start": "2026-07-01",
+            "materials-TOTAL_FORMS": "2",
+            "materials-INITIAL_FORMS": "0",
+            "materials-MIN_NUM_FORMS": "0",
+            "materials-MAX_NUM_FORMS": "1000",
+        }
+        for row in range(2):
+            payload |= {
+                f"materials-{row}-title": f"Part {row}",
+                f"materials-{row}-url": "",
+                f"materials-{row}-file": SimpleUploadedFile(
+                    f"part{row}.pdf", b"%PDF-1.4 " + b"0" * 600_000, content_type="application/pdf"
+                ),
+            }
+        response = self.client.post(reverse("competition_edit", args=[self.comp.pk]), payload)
+        self.assertFalse(self.comp.materials.exists())
+        message = gettext(
+            "The files of one save may take at most %(size)s MB together. Save the larger ones in a few goes."
+        ) % {"size": 1}
+        self.assertEqual(response.context["form"].non_field_errors(), [message])
+
+    def test_the_materials_say_how_large_a_file_may_be(self):
+        page = self.client.get(reverse("competition_edit", args=[self.comp.pk]))
+        self.assertContains(page, gettext("A name and a link or a file up to %(size)s MB.") % {"size": 100})
+
     def test_a_presentation_is_a_material_too(self):
         upload = SimpleUploadedFile("talk.pptx", b"PK\x03\x04 slides", content_type="application/octet-stream")
         self._post({"title": "Briefing", "url": "", "file": upload})

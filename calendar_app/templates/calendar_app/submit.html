@@ -210,6 +210,7 @@
 
       {% comment %}The button says what happens to the event: an organizer's is published as it is saved,
       anybody else's waits for a moderator.{% endcomment %}
+      {% include "calendar_app/_files_together.html" %}
       <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary">{% if is_organizer_plus %}{% trans "Save" %}{% else %}{% trans "Submit for review" %}{% endif %}</button>
         <a href="{{ last_calendar_url }}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
