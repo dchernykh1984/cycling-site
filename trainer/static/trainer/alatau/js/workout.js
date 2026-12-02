@@ -7,7 +7,7 @@ const stepPower = s => s.w == null ? t('plan.freeStep') : (s.w2 != null && s.w2 
 const stepWhat = s => (s.f != null ? gearLabel(s.f, s.r) : stepPower(s)) + (s.cad ? ', ' + s.cad + ' ' + t('u.rpm') : '');
 // the line over a step's target: its gear, or how its power is held -- by the rider, or by the trainer in ERG
 const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
-  : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : t(erg ? 'plan.ergHolds' : 'plan.holdPower');
+  : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : erg ? t('plan.ergHolds') : t('plan.holdPower');
 // the line under step k's target: the time left, as given, and what comes next
 const stepSub = (k, time) => { const s = Work.steps[k], nx = Work.steps[k + 1];
   return !nx ? t('plan.leftLast', { t: time }) : s.f != null ? t('plan.leftNext', { t: time, c: nx.cad }) : t('plan.leftThen', { t: time, what: stepWhat(nx) }); };
