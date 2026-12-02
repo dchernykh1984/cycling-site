@@ -13,8 +13,8 @@ from calendar_app.models import Competition, CompetitionMaterial
 from gallery.models import Photo
 from protocols.models import Protocol, ProtocolVersion
 
-#: How many events and people each list names.
-TOP = 10
+#: How many events and people each list names (the maintainer, 2026-12-02).
+TOP = 50
 
 
 def _event_files() -> dict[int, list[str]]:

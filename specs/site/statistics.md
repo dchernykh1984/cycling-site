@@ -46,9 +46,9 @@ with no third party, and keeps only daily sums.
    - **Server**, as it is now whatever the period: the disk the site keeps its files on, the memory
      and the processor, each as a share of what there is, with a bar as long and "used / of what"
      (sizes in MB or GB, processors in CPUs: "0.02 / 0.5 CPU"); and the database's size in MB.
-     Under it, who and what takes that disk (the maintainer, 2026-12-02; `stats/disk_usage.py`): the ten
+     Under it, who and what takes that disk (the maintainer, 2026-12-02; `stats/disk_usage.py`): the 50
      events whose files take the most -- documents, route, poster, materials, protocols -- each linked, a
-     deleted one marked and unlinked, and the ten members they count to: an event's files to the member
+     deleted one marked and unlinked, and the 50 members they count to: an event's files to the member
      who added it, whoever uploaded them (the site keeps no uploader per file), with the gallery photos
      each uploaded. Measured on the disk as the page is opened; a file missing from it takes nothing.
 4. A chart of one point (today's robots, a first day) is not drawn: its tile says the number.
