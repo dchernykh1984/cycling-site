@@ -479,7 +479,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       if (!onOnward(i) && room[k][i] >= 1 && routeGap(T, a.x, a.z) >= W / 2 - .1 && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
         // where the land beside the road lies under it
         if (ground(first.x, first.z) < top - BANK_MIN_M) {
-          let end = null, last = null;
+          let end = null, last = null, step = null;
           // out to the land; past the middle to another stretch, down to its bank -- a road ridden out and back is its
           // own neighbour, which roomBeside counts: not here
           for (let d = from + .5; d <= from + FILL_MAX_M && !end; d += d < from + 4 ? .5 : 1) {
@@ -493,13 +493,17 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
                 // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
                 // there, steeper than FILL_SLOPE -- it lay over the shoulder and the road of the stretch below on the
                 // Cosmostation's serpentines (the maintainer, 2026-12-02)
-                const keep = W / 2 + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, theirs = n.y + lift - BANK_UNDER_M - Math.max(0, gap - keep) / FILL_SLOPE;
+                const keep = W / 2 + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - BANK_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
+                const theirs = bank(gap);
+                // reached them at once, the step before is the last one clear of them
+                if (gap < keep && !last && step) last = { ...step, theirs: bank(routeGap(T, step.x, step.z)) };
                 if (gap < keep) end = last ? { x: last.x, y: Math.min(last.y, last.theirs), z: last.z } : { x: q.x, y: Math.min(y, theirs), z: q.z };
                 else if (theirs >= y) end = { x: q.x, y, z: q.z };
                 else last = { x: q.x, y, z: q.z, theirs };
               }
             }
             if (!end && d + 1 > from + FILL_MAX_M) end = { x: q.x, y: g, z: q.z };
+            step = { x: q.x, y, z: q.z };
           }
           fill = [r.x, top, r.z, a.x, top, a.z, end.x, end.y, end.z];
         }
