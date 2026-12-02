@@ -62,7 +62,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
     text.textContent = fill(words.uploading, { name: file.name });
     row.classList.remove('text-danger'); row.textContent = ''; row.appendChild(bar); row.appendChild(text);
     data.append('file', file); data.append('language', cfg.language);
-    busy += 1;
+    busy += 1; input.uploading = request;
     request.upload.addEventListener('progress', function (event) {
       if (!event.lengthComputable) return;
       bar.max = event.total; bar.value = event.loaded;
@@ -72,6 +72,8 @@ before. Included inside the form, before _files_together.html, whose checks it r
       var answer = {};
       busy -= 1;
       if (!busy) note.classList.add('d-none');
+      if (input.uploading !== request) return;  // a file picked after it took its place
+      input.uploading = null;
       try { answer = JSON.parse(request.responseText || '{}'); } catch (error) { answer = {}; }
       if (request.status === 201) {
         uploaded(input, answer.id, answer.name, answer.size);
@@ -87,6 +89,10 @@ before. Included inside the form, before _files_together.html, whose checks it r
   form.addEventListener('change', function (event) {
     var input = event.target;
     if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.name || !input.files.length) return;
+    // the field's file on its way is given up for this one, and so is the one it uploaded
+    var previous = input.uploading;
+    input.uploading = null;
+    if (previous) previous.abort();
     forget(input);
     // a file the event cannot keep, or one past a participant's cap, is not sent at all (_files_together.html)
     var say = form.uploadRefusal ? form.uploadRefusal() : '';
