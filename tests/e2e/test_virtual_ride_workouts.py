@@ -250,6 +250,13 @@ def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, l
     expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.ergHolds')"))
     expect(page.locator("#tCad")).to_have_text(page.evaluate("t('plan.cadLine', { c: 90 })"))
     page.evaluate("() => { Trainer.held = null; drawFrame(200); }")
+    # the next step asks no cadence: its line is left empty, the box keeping its height from step to step
+    heights = page.evaluate(
+        """() => { const h = () => document.querySelector('#target').getBoundingClientRect().height, first = h();
+            Work.idx = 1; updatePlanHUD(0, 0); const next = h();
+            Work.idx = 0; updatePlanHUD(0, 0); return [first, next]; }"""
+    )
+    assert heights[0] == heights[1], heights
     expect(page.locator("#plItems li")).to_have_count(2)
     # no trainer that holds a power is connected: no ERG switch to offer
     expect(page.locator("#btnErg")).to_be_hidden()
