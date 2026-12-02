@@ -3,7 +3,7 @@
 **Status**: Baseline -- describes the site as it works today
 **Verified against**: `main` on 2026-10-21
 **Code**: `news/`, `knowledge/` (models, views, forms), `cycling_site/richtext.py`, `cycling_site/contents.py`
-**Tests**: `news/tests.py`, `knowledge/tests.py`, `tests/test_article_meta.py`,
+**Tests**: `news/tests.py`, `tests/test_news_hero_cleanup.py`, `knowledge/tests.py`, `tests/test_article_meta.py`,
 `tests/test_slug_ascii.py`, `tests/e2e/test_news_editor.py`, `tests/e2e/test_knowledge_editor.py`,
 `tests/e2e/test_article_measure.py`, `tests/test_article_contents.py`, `tests/e2e/test_article_contents.py`,
 `tests/e2e/test_article_pictures.py`,
@@ -89,6 +89,10 @@ member may submit a draft for review; members comment.
 - **FR-ART-002**: Rich text is sanitised (no scripts or dangerous attributes) and length-limited.
 - **FR-ART-003**: Hidden or deleted articles are 404 for everyone but admins (hidden) and never
   syndicated or listed.
+- **FR-ART-004**: A news article's cover image given up -- replaced by another or cleared -- leaves the disk once
+  the save is committed (`news.NewsArticle.save`, whatever saves it: the site's form, Django's admin). Deleting
+  a file cannot be undone, so it stays when the save does not go through or is rolled back, when another
+  article still names it, and when a save writes only other columns (the maintainer, 2026-12-02).
 
 ## Key Entities
 

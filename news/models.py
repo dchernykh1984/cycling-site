@@ -1,7 +1,8 @@
+from functools import partial
 from typing import ClassVar
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from modelcluster.contrib.taggit import ClusterTaggableManager
@@ -217,10 +218,28 @@ class NewsArticle(index.Indexed, models.Model):  # type: ignore[django-manager-m
                 _SLUG_MAX_LENGTH,
                 lambda slug: NewsArticle.objects.filter(slug=slug).exclude(pk=self.pk).exists(),
             )
+        update_fields = kwargs.get("update_fields")
+        writes_hero = self.pk is not None and (update_fields is None or "hero_image" in update_fields)
+        stored = None
+        if writes_hero:
+            stored = NewsArticle.objects.filter(pk=self.pk).values_list("hero_image", flat=True).first()
         super().save(*args, **kwargs)
+        if stored:
+            self._forget_hero(stored)
 
     def get_absolute_url(self) -> str:
         return reverse("news_article_detail", kwargs={"pk": self.pk})
+
+    def _forget_hero(self, stored: str) -> None:
+        """A hero image given up -- replaced by another or cleared -- leaves the disk once the save is committed
+        (the maintainer, 2026-12-02). Deleting a file cannot be undone, so it is kept while any article still names
+        it, and a save that never wrote the column (``update_fields`` without it) lets nothing go."""
+        if (
+            stored == (self.hero_image.name if self.hero_image else "")
+            or NewsArticle.objects.filter(hero_image=stored).exists()
+        ):
+            return
+        transaction.on_commit(partial(NewsArticle._meta.get_field("hero_image").storage.delete, stored))
 
 
 class NewsArticleComment(models.Model):
