@@ -291,6 +291,42 @@ def test_the_target_box_keeps_its_width_as_the_seconds_go_by(page: Page, live_se
     assert len(set(widths)) == 1, widths
 
 
+@pytest.mark.django_db(transaction=True)
+def test_erg_lets_go_of_a_rider_who_stops_and_takes_the_power_back_once_they_pedal(page: Page, live_server):
+    # holding a power, a trainer brakes a slow flywheel as hard as it can: a rider who stopped would get going again
+    # against the step's whole power (the maintainer, 2026-12-02). Not yet off, stopped or paused, a flat road instead,
+    # the power once they have pedalled for three seconds
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => {
+            window.told = []; const legs = { P: 0, cad: 0 };
+            const trainer = { ctrl: true, ergRange: [0, 2000], status: 'online',
+                              setPower: async w => { told.push('W' + w); return true; },
+                              setGrade: async g => { told.push('G' + g); return true; } };
+            Sensors.trainer = () => trainer; Sensors.power = () => legs.P; Sensors.crank = () => legs.cad;
+            // seconds of riding at a power and a cadence, a frame every 0.1 s: what the trainer was told last
+            window.ride = async (seconds, P, cad) => {
+                legs.P = P; legs.cad = cad;
+                for (let k = 0; k < seconds * 10; k++) { drawFrame(100); await null; }
+                return told[told.length - 1];
+            };
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.mode = 'plan'; settings.planIcu = 9; settings.erg = true;
+            Icu.plan = { name: 'Sweet spot', ftp: 250, cues: [], steps: [{ min: 10, w: 200, w2: 200, cad: null }] };
+            startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    told = page.evaluate(
+        """async () => [
+            await ride(1, 150, 85), await ride(3, 150, 85),  // off from the start, then the power
+            await ride(4, 0, 0), await ride(2, 150, 85), await ride(3, 150, 85),  // stopped, off again, the power
+            (paused = true, await ride(2, 150, 85)), (paused = false, await ride(1, 150, 85)), await ride(4, 150, 85),
+        ]"""
+    )
+    assert told == ["G0", "W200", "G0", "G0", "W200", "G0", "G0", "W200"], told
+
+
 def test_a_trainer_that_refuses_to_hold_a_power_is_ridden_by_the_grade(page: Page):
     errors = _with_bluetooth(page)
     found = page.evaluate(

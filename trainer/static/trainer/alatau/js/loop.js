@@ -38,9 +38,11 @@ function frame(now) {
   const T = world.T, frozen = paused || photo, grade = gradeAt(T, me.s);
   const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
-  // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can)
-  const riding = phase === 'race' && !frozen;
-  Trainer.update(clockT, riding ? grade * 100 : 0, me, riding && rideMode === 'plan' && settings.erg !== false ? Work.target() : null);
+  // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who
+  // stopped, or is not yet off, a flat road instead of that power (ErgRest)
+  const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
+  const w = riding && rideMode === 'plan' && settings.erg !== false ? Work.target() : null, rest = w != null && Trainer.canErg() && ErgRest.off;
+  Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest ? null : w);
   MP.lastInp = inp;
   // the riders drawn apart on the road, the physics left as it is (js/pack.js); the bots' and the others' models
   drawRidersApart(frozen ? 0 : dt, phase === 'countdown');

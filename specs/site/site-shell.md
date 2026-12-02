@@ -118,6 +118,9 @@ box and its words, not from the empty row beside them. A trainer whose Fitness M
 power (Power Target Setting) is set to
 a workout step's power instead of the grade, within the range it reports, while the HUD's ERG switch
 is on (FTMS Set Target Power); off, it goes back to the grade and the rider holds the power by feel.
+A rider not yet off, paused, or stopped for 2 s rides a flat road instead of that power, and ERG takes it back
+after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as hard as it can, and getting going
+against it is a fight (the maintainer, 2026-12-02).
 Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen
 offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
 workouts planned there for today and the next seven days (issue #471). A picked workout is read in
