@@ -80,7 +80,10 @@ def test_a_save_waits_for_a_file_on_its_way(page: Page, live_server, event):
     page.route(UPLOADS, lambda route: held.append(route))
     _open(page, live_server, event)
     page.set_input_files("#id_file_regulations", _pdf())
-    expect(upload_line(page, "file_regulations")).to_contain_text("Uploading: rules.pdf")
+    line = upload_line(page, "file_regulations")
+    expect(line).to_contain_text("Uploading: rules.pdf")
+    expect(line).to_have_attribute("aria-live", "polite")
+    expect(line).to_have_attribute("aria-busy", "true")  # a screen reader is told how it went, not each step
     _save(page)
     expect(page.locator("#uploads-busy")).to_have_text("Wait until the files finish uploading, then save.")
     assert page.url.endswith(f"/en/calendar/{event.pk}/edit/")
@@ -89,7 +92,8 @@ def test_a_save_waits_for_a_file_on_its_way(page: Page, live_server, event):
             break
         page.wait_for_timeout(50)
     held[0].continue_()
-    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    expect(line).to_contain_text("Uploaded: rules.pdf")
+    expect(line).not_to_have_attribute("aria-busy", "true")
     expect(page.locator("#uploads-busy")).to_be_hidden()
 
 

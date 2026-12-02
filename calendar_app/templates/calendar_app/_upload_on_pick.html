@@ -35,6 +35,8 @@ before. Included inside the form, before _files_together.html, whose checks it r
     var hidden = holder(input), found = hidden.nextElementSibling;
     if (!found || !found.classList.contains('upload-line')) {
       found = document.createElement('div'); found.className = 'upload-line small mt-1';
+      // a screen reader hears how the file went, not every step of its progress (aria-busy meanwhile)
+      found.setAttribute('aria-live', 'polite');
       hidden.insertAdjacentElement('afterend', found);
     }
     return found;
@@ -64,6 +66,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
     bar.max = file.size || 1; bar.value = 0; bar.className = 'me-2 align-middle';
     text.textContent = fill(words.uploading, { name: file.name });
     row.classList.remove('text-danger'); row.textContent = ''; row.appendChild(bar); row.appendChild(text);
+    row.setAttribute('aria-busy', 'true');
     data.append('file', file); data.append('language', cfg.language);
     busy += 1; input.uploading = request;
     request.upload.addEventListener('progress', function (event) {
@@ -77,6 +80,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
       if (!busy) note.classList.add('d-none');
       if (input.uploading !== request) return;  // a file picked after it took its place
       input.uploading = null;
+      row.removeAttribute('aria-busy');
       try { answer = JSON.parse(request.responseText || '{}'); } catch (error) { answer = {}; }
       if (request.status === 201) {
         uploaded(input, answer.id, answer.name, answer.size);
