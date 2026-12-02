@@ -83,6 +83,8 @@ def test_a_file_in_a_row_added_in_the_page_reaches_the_event(
     page.locator("#id_materials-1-file").set_input_files(
         {"name": "results.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 results"}
     )
+    # it goes the moment it is picked (calendar_app/_upload_on_pick.html), and a save waits for it to arrive
+    expect(page.locator("input[name='materials-1-file__upload']")).not_to_have_value("")
     _save(page)
     page.wait_for_url(f"{live_server.url}/ru/calendar/{kz_competition.pk}/")
     href = page.get_by_role("link", name="Results").get_attribute("href")
