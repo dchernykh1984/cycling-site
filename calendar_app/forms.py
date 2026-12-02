@@ -249,8 +249,9 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     def clean(self):
         cleaned_data = super().clean()
         self._validate_location(cleaned_data)
-        # the event's files never take the media disk's reserve (cycling_site.storage): said here, before
-        # anything is written, rather than on a page of its own
+        # the files of one save never take the media disk's reserve (cycling_site.storage): all of the request's
+        # together -- the event's own, its poster, the materials of an edit, each of which asks alone too -- said
+        # here, before anything is written, rather than on a page of its own
         uploaded = [f.size or 0 for f in self.files.values()]
         if uploaded and not has_room(sum(uploaded)):
             raise forms.ValidationError(_(NO_ROOM))
