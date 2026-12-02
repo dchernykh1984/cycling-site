@@ -76,9 +76,13 @@ class DiskWarningMiddleware:
         now = time.monotonic()
         if DiskWarningMiddleware.looked is None or now - DiskWarningMiddleware.looked >= DISK_LOOK_SECONDS:
             DiskWarningMiddleware.looked = now
+            # each on its own: neither costs a reader their page, nor keeps the other from being done
             try:
                 uploads.prune()  # files picked on an event's form that no save took in a day leave the disk
+            except Exception:
+                logger.exception("Could not clear the uploads no save took")
+            try:
                 disk.warn_if_low()
-            except Exception:  # a watch over the disk never costs a reader their page
+            except Exception:
                 logger.exception("Could not look at the media disk's room")
         return self.get_response(request)

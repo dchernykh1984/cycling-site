@@ -100,6 +100,13 @@ class DiskWarningTests(TestCase):
             response = self.client.get("/api/v1/version/")
         self.assertEqual(response.status_code, 200)
 
+    def test_the_letter_goes_even_when_the_uploads_left_over_cannot_be_cleared(self):
+        DiskWarningMiddleware.looked = None
+        with _disk(800), mock.patch("calendar_app.uploads.prune", side_effect=RuntimeError("database away")):
+            response = self.client.get("/api/v1/version/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+
 
 class DiskMarksCheckTests(TestCase):
     def test_a_warning_at_or_below_the_reserve_is_reported(self):
