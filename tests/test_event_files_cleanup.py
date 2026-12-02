@@ -80,6 +80,24 @@ class ReplacedFileTests(EventFilesTestCase):
         self._edit()
         self.assertTrue(kept.exists())
 
+    def test_a_form_that_does_not_save_keeps_the_old_file(self):
+        kept = Path(self.comp.file_announcement.path)
+        response = self._edit({"file_announcement": _pdf("new.pdf")}, title_ru="")
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(kept.exists())
+        self.comp.refresh_from_db()
+        self.assertEqual(Path(self.comp.file_announcement.path), kept)
+
+    def test_a_save_the_disk_has_no_room_for_keeps_the_old_file(self):
+        from unittest import mock
+
+        kept = Path(self.comp.file_announcement.path)
+        with mock.patch("cycling_site.system.media_disk", return_value=mock.Mock(free=0)):
+            self._edit({"file_announcement": _pdf("new.pdf")})
+        self.assertTrue(kept.exists())
+        self.comp.refresh_from_db()
+        self.assertEqual(Path(self.comp.file_announcement.path), kept)
+
 
 class DeletedEventTests(EventFilesTestCase):
     def _with_every_kind_of_file(self) -> list[Path]:
@@ -106,6 +124,18 @@ class DeletedEventTests(EventFilesTestCase):
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(reverse("competition_delete", args=[self.comp.pk]))
         self._assert_gone(paths)
+
+    def test_deleting_one_event_leaves_another_s_files_alone(self):
+        other = Competition.objects.create(
+            title_ru="Another race", date_start=datetime.date(2026, 8, 1), submitted_by=self.author
+        )
+        other.file_regulations.save("rules.pdf", ContentFile(b"%PDF-1.4 rules"))
+        theirs = Path(other.file_regulations.path)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("competition_delete", args=[self.comp.pk]))
+        self.assertTrue(theirs.exists())
+        other.refresh_from_db()
+        self.assertEqual(Path(other.file_regulations.path), theirs)
 
     def test_the_api_s_delete_does_the_same(self):
         paths = self._with_every_kind_of_file()
