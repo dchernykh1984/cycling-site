@@ -18,7 +18,10 @@ before. Included inside the form, before _files_together.html, whose checks it r
     Object.keys(values).forEach(function (key) { text = text.replace('%(' + key + ')s', values[key]); });
     return text;
   }
-  function mb(bytes) { return (bytes / MB).toFixed(1); }
+  // in the page's language's own figures: "0,2" in Russian and Kazakh
+  function mb(bytes) {
+    return (bytes / MB).toLocaleString(cfg.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
   // the upload's number, sent with the save in place of the file
   function holder(input) {
     var name = input.name + '__upload', found = form.querySelector('input[type="hidden"][name="' + name + '"]');
