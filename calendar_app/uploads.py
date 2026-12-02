@@ -72,20 +72,14 @@ def consume_on_commit(uploads) -> None:
 
 
 def _forget(pk: int) -> None:
-    upload = PendingUpload.objects.filter(pk=pk).first()
-    if upload is not None:
-        upload.file.delete(save=False)
-        upload.delete()
+    PendingUpload.objects.filter(pk=pk).delete()  # its file goes with it (models)
 
 
 def prune() -> int:
     """Uploads no form was saved with in PENDING_HOURS leave the disk; how many went."""
-    old = PendingUpload.objects.filter(created_at__lt=timezone.now() - timedelta(hours=PENDING_HOURS))
-    gone = 0
-    for upload in old:
-        upload.file.delete(save=False)
-        upload.delete()
-        gone += 1
+    gone, _by_model = PendingUpload.objects.filter(
+        created_at__lt=timezone.now() - timedelta(hours=PENDING_HOURS)
+    ).delete()  # each file goes with its row (models)
     return gone
 
 
