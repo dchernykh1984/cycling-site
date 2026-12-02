@@ -14,7 +14,7 @@ from unittest import mock
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext
 from PIL import Image
 
@@ -72,6 +72,13 @@ class UploadApiTests(UploadTestCase):
         self.assertEqual(response.status_code, 422)
         self.assertTrue(response.json()["detail"].startswith("Unsupported file type."))
         self.assertFalse(PendingUpload.objects.exists())
+
+    @override_settings(LANGUAGE_CODE="kk")
+    def test_a_refusal_comes_in_the_site_s_own_language_when_none_is_asked_for(self):
+        response = self.client.post(URL, {"file": SimpleUploadedFile("tool.exe", b"MZ")})
+        with translation.override("kk"):
+            expected = gettext("Unsupported file type. Allowed: %(allowed)s.").split("%")[0]
+        self.assertTrue(response.json()["detail"].startswith(expected))
 
     @override_settings(EVENT_FILE_MAX_MB=1)
     def test_a_file_past_the_limit_is_refused_at_once(self):

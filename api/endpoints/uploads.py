@@ -46,13 +46,14 @@ def _refusal(file) -> str | None:
 def upload(
     request,
     file: UploadedFile = File(...),  # noqa: B008
-    language: Literal["ru", "kk", "en"] = Form("ru"),
+    language: Literal["ru", "kk", "en"] | None = Form(None),
 ):
     """One file an event's form will name when it is saved (`<field>__upload`): any kind an event keeps, at most
     EVENT_FILE_MAX_MB. A participant's upload counts to their day at once. 422 with the reason when it cannot be
-    kept, 507 when the disk has no room; kept 24 hours unless a save takes it."""
+    kept, 507 when the disk has no room; kept 24 hours unless a save takes it. The reasons come in ``language``,
+    the site's own by default."""
     user, size = request.auth, file.size or 0
-    with translation.override(language):
+    with translation.override(language or settings.LANGUAGE_CODE):
         refusal = _refusal(file) or files.day_refusal(user, size)
         if refusal:
             raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, refusal)
