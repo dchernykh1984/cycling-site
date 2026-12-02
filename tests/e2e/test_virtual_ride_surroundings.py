@@ -677,7 +677,7 @@ def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: P
         return over;
         """,
     )
-    assert over <= 40, over
+    assert over <= 20, over
 
 
 @pytest.mark.django_db(transaction=True)
