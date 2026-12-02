@@ -30,8 +30,9 @@ function updatePlanHUD(cad, P) {
   }
   // the cadence a power step asks for, a line of its own: on one line with "ERG: the trainer holds it" it read as the
   // trainer holding the cadence (the maintainer, 2026-12-02); with no power the cadence is the big figure itself
-  const cadLine = s.f == null && w != null && s.cad;
-  $('#tCad').classList.toggle('hidden', !cadLine); $('#tCad').textContent = cadLine ? t('plan.cadLine', { c: s.cad }) : '';
+  // its room kept through a plan any of whose power steps asks for one, so the box keeps its height from step to step
+  const cadLine = s.f == null && w != null && s.cad, room = Work.steps.some(x => x.f == null && x.w != null && x.cad), el = $('#tCad');
+  el.classList.toggle('hidden', !room); el.style.visibility = cadLine ? '' : 'hidden'; el.textContent = cadLine ? t('plan.cadLine', { c: s.cad }) : '\u00a0'; // a line's height, kept by a space that does not collapse
   $('#tProg').style.width = clamp((dur - left) / dur * 100, 0, 100).toFixed(1) + '%';
   $('#vPower').className = w != null ? onTarget(P || 0, w, w * .05, w * .1) : '';
   $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10) : '';
