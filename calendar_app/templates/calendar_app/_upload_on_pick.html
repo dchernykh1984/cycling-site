@@ -80,7 +80,9 @@ before. Included inside the form, before _files_together.html, whose checks it r
         if (form.uploadCounted) form.uploadCounted(answer.size);
         return;
       }
-      refuse(input, typeof answer.detail === 'string' ? answer.detail : words.failed);
+      // the site's own reasons come in the page's language; a signed-out member, a proxy's refusal do not
+      var ours = (request.status === 422 || request.status === 507) && typeof answer.detail === 'string';
+      refuse(input, ours ? answer.detail : words.failed);
     });
     request.open('POST', cfg.url);
     request.setRequestHeader('X-CSRFToken', csrf);
