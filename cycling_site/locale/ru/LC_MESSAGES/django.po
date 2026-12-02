@@ -6198,3 +6198,36 @@ msgstr "Название и ссылка или файл до %(size)s МБ."
 #, python-format
 msgid "The files of one save may take at most %(size)s MB together. Save the larger ones in a few goes."
 msgstr "Файлы одного сохранения вместе могут занимать не больше %(size)s МБ. Большие файлы сохраните в несколько приёмов."
+
+#: calendar_app/files.py
+#, python-format
+msgid "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep %(total)s MB. Remove or replace a file, or ask an organizer to add it."
+msgstr "Мероприятие, добавленное участником, хранит не больше %(limit)s МБ файлов; после этого сохранения было бы %(total)s МБ. Удалите или замените файл либо попросите организатора добавить его."
+
+#: stats/templates/stats/dashboard.html
+msgid "Files"
+msgstr "Файлы"
+
+#: stats/templates/stats/dashboard.html
+msgid "deleted"
+msgstr "удалено"
+
+#: stats/templates/stats/dashboard.html
+msgid "Events whose files take the most of the disk"
+msgstr "Мероприятия, чьи файлы занимают больше всего места на диске"
+
+#: stats/templates/stats/dashboard.html
+msgid "No event keeps a file."
+msgstr "Ни у одного мероприятия нет файлов."
+
+#: stats/templates/stats/dashboard.html
+msgid "Who takes the most of the disk"
+msgstr "Кто занимает больше всего места на диске"
+
+#: stats/templates/stats/dashboard.html
+msgid "The files of the events a member added, whoever uploaded them, and the gallery photos they uploaded."
+msgstr "Файлы мероприятий, которые добавил участник, кто бы их ни загрузил, и фото галереи, которые он загрузил."
+
+#: stats/templates/stats/dashboard.html
+msgid "Nobody keeps a file."
+msgstr "Ни у кого нет файлов."

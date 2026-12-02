@@ -12,7 +12,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_clone_competition.py`, `tests/test_event_draft.py`, `tests/test_preview_image.py`, `tests/test_preview_text_form.py`,
 `tests/test_competition_link_order.py`, `tests/test_event_form_fields.py`,
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
-`tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
+`tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
 `tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_add_to_calendar.py`,
@@ -225,7 +225,15 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   unhide, delete comments, see the invitation link and replace it -- managers;
   edit (materials included), delete, resubmit, see and manage the upload token -- managers and the
   author whatever their role; dismiss reports, mark a top event -- admins and up.
-- **FR-EVT-003**: Deleting is soft (`is_deleted`); a deleted event is seen by nobody.
+- **FR-EVT-003**: Deleting is soft (`is_deleted`); a deleted event is seen by nobody. Its files leave the media
+  disk at once -- documents, route, poster, materials, protocols and their versions -- and the row keeps no name
+  of them: the row stays as the import agents' key, the files with it would be kept for nobody (the maintainer,
+  2026-12-02; `calendar_app/files.py`, the page's button and `DELETE /api/v1/competitions/{id}` alike).
+- **FR-EVT-003a**: An event file the form replaces with another leaves the disk once the save is committed; a
+  save that fails keeps it. An event added by a participant keeps at most `EVENT_FILES_PARTICIPANT_MAX_MB` (300)
+  of files together, its own and its materials', counted as the save would leave them (a file replaced or a
+  material removed in the same save makes room); an organizer's and above have no such cap
+  (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).
 - **FR-EVT-004**: Who sees a published event: everybody, unless it is hidden (managers on its page,
   admins in listings) or invite-only (managers, invitees, registered riders whose entry is not
   rejected, and the member whose person without an account has such an entry -- who may have taken the

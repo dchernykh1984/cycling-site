@@ -6189,3 +6189,36 @@ msgstr "Атауы және сілтеме не %(size)s МБ-қа дейінг�
 #, python-format
 msgid "The files of one save may take at most %(size)s MB together. Save the larger ones in a few goes."
 msgstr "Бір сақтаудағы файлдар бірге %(size)s МБ-тан аспауы керек. Үлкен файлдарды бірнеше рет сақтаңыз."
+
+#: calendar_app/files.py
+#, python-format
+msgid "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep %(total)s MB. Remove or replace a file, or ask an organizer to add it."
+msgstr "Қатысушы қосқан іс-шара %(limit)s МБ-тан аспайтын файл сақтайды; осы сақтаудан кейін %(total)s МБ болар еді. Файлды жойыңыз не ауыстырыңыз немесе ұйымдастырушыдан оны қосуды сұраңыз."
+
+#: stats/templates/stats/dashboard.html
+msgid "Files"
+msgstr "Файлдар"
+
+#: stats/templates/stats/dashboard.html
+msgid "deleted"
+msgstr "жойылған"
+
+#: stats/templates/stats/dashboard.html
+msgid "Events whose files take the most of the disk"
+msgstr "Файлдары дискіде ең көп орын алатын іс-шаралар"
+
+#: stats/templates/stats/dashboard.html
+msgid "No event keeps a file."
+msgstr "Бірде-бір іс-шараның файлы жоқ."
+
+#: stats/templates/stats/dashboard.html
+msgid "Who takes the most of the disk"
+msgstr "Дискіде кім ең көп орын алады"
+
+#: stats/templates/stats/dashboard.html
+msgid "The files of the events a member added, whoever uploaded them, and the gallery photos they uploaded."
+msgstr "Қатысушы қосқан іс-шаралардың файлдары (оларды кім жүктесе де) және ол жүктеген галерея фотолары."
+
+#: stats/templates/stats/dashboard.html
+msgid "Nobody keeps a file."
+msgstr "Ешкімнің файлы жоқ."

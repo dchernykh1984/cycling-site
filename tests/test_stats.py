@@ -600,7 +600,10 @@ class StatisticsApiTests(TestCase):
         self.assertEqual(answer.status_code, 200)
         body = answer.json()
         self.assertEqual((body["period"], body["bucket"]), ("today", "hour"))
-        self.assertEqual(set(body), {"period", "start", "end", "bucket", "people", "bots", "team", "site", "system"})
+        self.assertEqual(
+            set(body), {"period", "start", "end", "bucket", "people", "bots", "team", "site", "system", "disk"}
+        )
+        self.assertEqual(set(body["disk"]), {"events", "people"})
         self.assertEqual(set(body["system"]), {"disk", "database", "memory", "cpu"})
         self.assertEqual(set(body["system"]["memory"]), {"used", "limit", "percent"})
         # The disk is read on every machine, so its numbers are in the answer wherever the test runs.

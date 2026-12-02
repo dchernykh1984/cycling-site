@@ -13,6 +13,7 @@ from ninja.errors import HttpError
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
 from api.schemas import LocalizedPreviewText, LocalizedStr, LocalizedTitle, Url, localize_field
+from calendar_app import files as event_files
 from calendar_app import organizers
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
 from calendar_app.models import Competition, Discipline, EventType
@@ -652,6 +653,5 @@ def delete_competition(request, competition_id: int):
     competition = _get_or_404(competition_id)
     _require_visible_or_404(user, competition)
     _require_owner_or_admin(user, competition)
-    competition.is_deleted = True
-    competition.save(update_fields=["is_deleted"])
+    event_files.delete_event(competition)  # its files leave the disk at once (calendar_app.files)
     return Status(HTTPStatus.NO_CONTENT, None)
