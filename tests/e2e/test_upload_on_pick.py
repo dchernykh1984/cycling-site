@@ -67,6 +67,14 @@ def test_a_picked_file_uploads_at_once_and_the_save_takes_it(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_size_of_an_upload_is_written_as_the_page_s_language_writes_it(page: Page, live_server, event):
+    inject_session(page, live_server, event.submitted_by)
+    page.goto(f"{live_server.url}/ru/calendar/{event.pk}/edit/")
+    page.set_input_files("#id_file_regulations", _pdf())
+    expect(upload_line(page, "file_regulations")).to_contain_text("rules.pdf, 0,2")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_save_waits_for_a_file_on_its_way(page: Page, live_server, event):
     held = []
     page.route(UPLOADS, lambda route: held.append(route))
