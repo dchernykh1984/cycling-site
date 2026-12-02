@@ -205,9 +205,15 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   road's edges over it, from below the tube to the parapets), down under the deck only within 4 m of the road: a
   pipe on the slope beside a hairpin stays on its supports.
 - **A fill ending in the air.** A serpentine's fill stopped half way to the stretch below, high over it: from that
-  stretch its underside hung overhead like a roof. It comes down to the other stretch's slope or edge now, ends on the
-  land past 80 m, and is grass as the slopes are; it falls from the shoulder's edge, or the shoulder and its guardrail
-  hang in the air. Look up at the stretch above from the saddle on every serpentine.
+  stretch its underside hung overhead like a roof. It comes down to the other stretch's bank now, ends on the land
+  past 80 m, and is grass as the slopes are; it falls from the shoulder's edge, or the shoulder and its guardrail hang in
+  the air. Brought down to the stretch below's edge, it lay over that one's shoulder and road (the Cosmostation's
+  serpentines, 2026-12-02): it ends clear of them, steeper where it must. Look up at the stretch above, and along the
+  shoulder below, from the saddle on every serpentine.
+- **Trees where the rider is.** Thinned evenly with woods kilometres off, a forest beside the road stood in scattered
+  trees, and a wood drawn round a valley planted its river. The woods by the road take their trees first, none stands
+  in the water; where the maintainer knows a forest OpenStreetMap lacks (the Cosmostation's spruces up to the Alpen
+  Rose), the route's `firs` get its rings and the map's comment says whose word it is.
 - **A road over the land with nothing under its edges.** The land is laid 1.2 m under the road, and only a gorge's
   slope falling away had a fill: on every route the road and its shoulders stood over a gap a rider looked into, and
   the riders stood on the route's line, their tyres 7.6 cm into the asphalt drawn over it (the maintainer, 2026-12-01).
