@@ -6,7 +6,7 @@ from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from calendar_app.models import Competition
-from cycling_site import system
+from cycling_site.storage import has_room
 from gallery.events import public_events
 from gallery.models import Album
 
@@ -117,10 +117,6 @@ def max_batch_mb() -> int:
     return settings.GALLERY_MAX_BATCH_MB
 
 
-def disk_reserve_mb() -> int:
-    return settings.GALLERY_DISK_RESERVE_MB
-
-
 class PhotoUploadForm(forms.Form):
     photos = MultipleImageField(
         label=_("Photos"),
@@ -145,9 +141,8 @@ class PhotoUploadForm(forms.Form):
                 _("More than %(size)d MB at once; upload these photos in a few goes.") % {"size": max_batch_mb()}
             )
         # Originals are kept as they came, and the disk is the one every other upload uses too --
-        # event posters, news pictures, protocols. The gallery never takes the last of it.
-        reserve = disk_reserve_mb() * 1024 * 1024
-        if files and system.media_disk().free - sum(f.size for f in files) < reserve:
+        # event posters, news pictures, protocols. The gallery never takes its reserve (cycling_site.storage).
+        if files and not has_room(sum(f.size for f in files)):
             raise forms.ValidationError(
                 _("Not enough room left on the site's disk for these photos. Ask the owner to make room.")
             )

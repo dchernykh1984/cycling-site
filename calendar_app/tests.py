@@ -667,6 +667,30 @@ class SubmitCompetitionViewTests(TestCase):
         comp = Competition.objects.get(title_ru="ShowInfoRace")
         self.assertTrue(comp.show_additional_info_in_list)
 
+    def test_files_the_media_disk_has_no_room_for_are_refused_on_the_form(self):
+        """Every upload leaves the disk its reserve (cycling_site.storage): said before anything is written."""
+        from unittest import mock
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from calendar_app.forms import SubmitCompetitionForm
+        from cycling_site.storage import NO_ROOM
+
+        files = {
+            "file_regulations": SimpleUploadedFile(
+                "rules.pdf", b"%PDF-1.4 " + b"x" * 60, content_type="application/pdf"
+            ),
+            "file_results": SimpleUploadedFile("results.pdf", b"%PDF-1.4 " + b"x" * 60, content_type="application/pdf"),
+        }
+        room = 200 * 1024 * 1024 + 100  # each file fits alone, the two together do not
+        with (
+            override_settings(MEDIA_DISK_RESERVE_MB=200),
+            mock.patch("cycling_site.system.media_disk", return_value=mock.Mock(free=room)),
+        ):
+            form = SubmitCompetitionForm(data=self._payload(), files=files, user=self.participant)
+            self.assertFalse(form.is_valid())
+        self.assertEqual(form.non_field_errors(), [gettext(NO_ROOM)])
+
     def test_file_route_accepts_zip(self):
         """Route/document uploads may be zip archives."""
         from django.core.files.uploadedfile import SimpleUploadedFile

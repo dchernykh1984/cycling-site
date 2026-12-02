@@ -137,7 +137,8 @@ start list's bib: marks still do.
   delays a preview instead of losing it. Each web process allows at most two concurrent storage
   calls -- thumbnail downloads and photo addresses (FR-EVP-015) -- and uses four Gunicorn threads so
   marks need not wait for them. Cached
-  thumbnails bypass this limit, and a disk below its reserve refuses before downloading. Busy or
+  thumbnails bypass this limit, and a disk below its reserve (`MEDIA_DISK_RESERVE_MB`) refuses before downloading,
+  a thumbnail that would cut into it after. Busy or
   temporarily unavailable thumbnails return private, non-cacheable 503 with Retry-After on both
   site and API. Index imports retain their own timeout.
 - **FR-EVP-012**: A separate opt-in integration check uses real Dropbox app authentication to read

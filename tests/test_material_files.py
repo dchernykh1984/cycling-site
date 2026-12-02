@@ -82,7 +82,7 @@ class MaterialFileTests(TestCase):
     def test_a_file_that_would_take_the_disk_s_last_reserve_is_refused(self):
         reserve = 200 * 1024 * 1024
         with (
-            override_settings(GALLERY_DISK_RESERVE_MB=200),
+            override_settings(MEDIA_DISK_RESERVE_MB=200),
             mock.patch("cycling_site.system.media_disk", return_value=mock.Mock(free=reserve + 10)),
         ):
             response = self._post({"title": "Results", "url": "", "file": _pdf()})

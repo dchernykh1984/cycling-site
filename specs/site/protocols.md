@@ -221,6 +221,9 @@ their heats (issue #454).
   protocol pages and the API both ask it, so a reader the page turns away gets nothing from the API.
   The one exception is the event's own upload token, which only the API takes: it reads the
   protocol list and documents of its event, invite-only or hidden (story 2.7).
+- **FR-PRO-017**: An upload the media disk has no room for -- it keeps `MEDIA_DISK_RESERVE_MB` free, the HTML
+  and its version both counted (operations.md) -- answers 507 with the reason, and the protocol keeps what it
+  had: nothing of the upload is left on the disk.
 
 ## Key Entities
 

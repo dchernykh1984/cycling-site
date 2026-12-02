@@ -189,6 +189,7 @@ MIDDLEWARE = [
     "cycling_site.middleware.ReaderTimezoneMiddleware",
     "cycling_site.middleware.NoindexAccountPagesMiddleware",
     "cycling_site.middleware.LocaleFallbackMiddleware",
+    "cycling_site.middleware.NoRoomOnDiskMiddleware",
     # Last, so it sees the page the view made: robots and the team are counted as their pages go out.
     "stats.middleware.CountingMiddleware",
 ]
@@ -408,13 +409,18 @@ STATIC_ROOT = BASE_DIR / "static"
 STATIC_URL = "/static/"
 
 MEDIA_ROOT = BASE_DIR / "media"
+# Free space every upload leaves on the media disk -- the events' files, the gallery, protocols, Wagtail's
+# images and documents, event photos' thumbnails share it: one that would cut into it is refused
+# (cycling_site.storage). One number for all of them, to be raised or lowered with the disk.
+MEDIA_DISK_RESERVE_MB = env.int("MEDIA_DISK_RESERVE_MB", default=200)
 MEDIA_URL = "/media/"
 
 # Default storage settings
 # See https://docs.djangoproject.com/en/5.2/ref/settings/#std-setting-STORAGES
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        # the media disk, which keeps MEDIA_DISK_RESERVE_MB free (cycling_site.storage)
+        "BACKEND": "cycling_site.storage.MediaStorage",
     },
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
@@ -490,9 +496,6 @@ GALLERY_MAX_UPLOAD_MB = env.int("GALLERY_MAX_UPLOAD_MB", default=25)
 # All the files of one submission together. Cloudflare in front of the site refuses a request over
 # 100 MB before it reaches us, with a bare error page; staying under it lets the form say so instead.
 GALLERY_MAX_BATCH_MB = env.int("GALLERY_MAX_BATCH_MB", default=90)
-# Free space the gallery always leaves on the media disk, which posters, news pictures and protocols
-# share with it: an upload that would cut into it is refused.
-GALLERY_DISK_RESERVE_MB = env.int("GALLERY_DISK_RESERVE_MB", default=200)
 
 # The event assistant (issue #353): a chat that fills the event form by asking the admin about the
 # event. The key stays on the server -- no page and no answer of the API carries it -- and without

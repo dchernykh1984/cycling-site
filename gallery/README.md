@@ -25,8 +25,8 @@ Photo albums at `/<lang>/gallery/`, linked from the navbar.
   environment, and `GALLERY_MAX_BATCH_MB` (90) for one submission as a whole: Cloudflare refuses a
   request over 100 MB, so the form stops a bigger batch before sending it. A file that is not an
   image is reported and the rest of the batch is kept. An upload
-  that would leave less than `GALLERY_DISK_RESERVE_MB` (200) free on the media disk -- shared with
-  event posters, news pictures and protocols -- is refused.
+  that would leave less than `MEDIA_DISK_RESERVE_MB` (200) free on the media disk -- shared with
+  event posters, news pictures and protocols, every upload keeps it -- is refused.
 - **Pages**: `gallery_index` (every album by its cover, newest first), `gallery_album` (one album,
   the newest others as tabs), `gallery_photo` (one photo, arrow keys step through the album);
   `gallery_albums` is the list's former address and redirects to the index.

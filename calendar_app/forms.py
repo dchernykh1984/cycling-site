@@ -3,16 +3,15 @@ import json
 from typing import ClassVar
 
 from django import forms
-from django.conf import settings
 from django.db.models import Field
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import pgettext_lazy
 
 from accounts import roles
-from cycling_site import system
 from cycling_site.forms import LocalizedMaxLengthMixin, comment_widget
 from cycling_site.richtext import is_too_large
+from cycling_site.storage import NO_ROOM, has_room
 from locations.models import MAX_LATITUDE, MAX_LONGITUDE, Level, Location, competition_location_block_reason
 from registrations.models import RegistrationCategory
 
@@ -250,6 +249,10 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     def clean(self):
         cleaned_data = super().clean()
         self._validate_location(cleaned_data)
+        # the event's files never take the media disk's reserve (cycling_site.storage): said here, before
+        # anything is written, rather than on a page of its own
+        if not has_room(sum(f.size or 0 for f in self.files.values())):
+            raise forms.ValidationError(_(NO_ROOM))
         date_start = cleaned_data.get("date_start")
         date_end = cleaned_data.get("date_end")
         if date_start and date_end and date_end < date_start:
@@ -462,10 +465,10 @@ class CompetitionMaterialForm(forms.ModelForm):
         if not upload:
             return self.cleaned_data.get("file")
         validate_document(upload, also=tracks.EXTENSIONS)
-        # an event takes any number of materials, and the disk is the one every upload shares: like the
-        # gallery, they never take the last of it
-        if system.media_disk().free - upload.size < settings.GALLERY_DISK_RESERVE_MB * 1024 * 1024:
-            raise forms.ValidationError(_("The site's disk is nearly full: the file cannot be kept now."))
+        # an event takes any number of materials, and the disk is the one every upload shares: they never
+        # take its reserve (cycling_site.storage)
+        if not has_room(upload.size):
+            raise forms.ValidationError(_(NO_ROOM))
         return upload
 
     def clean(self):

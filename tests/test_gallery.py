@@ -234,6 +234,24 @@ class DiskReserveTests(GalleryTestCase):
             refusal = gettext("Not enough room left on the site's disk for these photos. Ask the owner to make room.")
         self.assertContains(response, refusal.replace("'", "&#x27;"))
 
+    def test_a_photo_whose_thumbnail_finds_no_room_is_not_kept_nor_the_ones_after_it(self):
+        # the form counts the originals; their thumbnails come on top, and the disk keeps its reserve for them too
+        from unittest import mock
+
+        from gallery import actions
+
+        album = self._album()
+        before = {path for path in Path(MEDIA).rglob("*") if path.is_file()}
+        files = [_jpeg("one.jpg"), _jpeg("two.jpg"), _jpeg("three.jpg")]
+        # the first photo's original and thumbnail fit, and the second's original; not its thumbnail
+        with mock.patch("cycling_site.storage.has_room", side_effect=[True, True, True, False]):
+            saved, failed = actions.save_uploads(album, files, self.admin)
+        self.assertEqual([photo.pk for photo in saved], list(album.photos.values_list("pk", flat=True)))
+        self.assertEqual(len(saved), 1)
+        self.assertEqual([reason.split(":")[0] for reason in failed], ["two.jpg", "three.jpg"])
+        kept = {path for path in Path(MEDIA).rglob("*") if path.is_file()} - before
+        self.assertEqual(kept, {Path(saved[0].image.path), Path(saved[0].thumbnail.path)})
+
 
 class BatchSizeTests(GalleryTestCase):
     @override_settings(GALLERY_MAX_BATCH_MB=0)
