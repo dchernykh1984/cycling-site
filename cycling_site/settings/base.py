@@ -493,6 +493,13 @@ DISCORD_CATEGORY_ID = env("DISCORD_CATEGORY_ID", default="")
 # check that whoever submits URLs for this host controls it. Empty means no submissions at all.
 INDEXNOW_KEY = env("INDEXNOW_KEY", default="")
 
+# What an event keeps (the maintainer, 2026-12-02): each of its files -- the documents, the route, the poster, the
+# materials, one the event assistant attaches -- and all the files of one save together. Cloudflare in front of the
+# site refuses a request over 100 MB with a bare page that loses the form, so the form stops a bigger save before
+# sending it. The event's map reads a route of 10 MB at most (calendar_app.tracks.MAX_BYTES): a larger one is kept
+# for its readers, not drawn.
+EVENT_FILE_MAX_MB = env.int("EVENT_FILE_MAX_MB", default=100)
+
 # Photo gallery uploads: how many files one form submission takes, and the largest file accepted.
 # Every photo is re-encoded on the way in (gallery/images.py), which is what bounds a batch.
 GALLERY_MAX_FILES_PER_UPLOAD = env.int("GALLERY_MAX_FILES_PER_UPLOAD", default=30)

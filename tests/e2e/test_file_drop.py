@@ -190,3 +190,28 @@ def test_a_file_dropped_on_a_material_s_row_is_its_file_in_a_row_added_in_the_pa
         zone = f"#id_materials-{index}-file"
         assert page.evaluate(DROP, [zone, ".material-row", name, "application/pdf"])
         assert page.eval_on_selector(zone, "i => i.files.length ? i.files[0].name : ''") == name
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_save_whose_files_are_too_large_together_is_stopped_before_it_is_sent(
+    page: Page, live_server, organizer, settings
+):
+    # Cloudflare in front of the site refuses a request over 100 MB with a bare page that loses the form; the
+    # form says why before sending (EVENT_FILE_MAX_MB, the maintainer, 2026-12-02)
+    from calendar_app.models import Competition
+
+    settings.EVENT_FILE_MAX_MB = 1
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    part = b"%PDF-1.4 " + b"0" * 600_000
+    page.set_input_files("#id_file_announcement", {"name": "a.pdf", "mimeType": "application/pdf", "buffer": part})
+    page.set_input_files("#id_file_regulations", {"name": "b.pdf", "mimeType": "application/pdf", "buffer": part})
+    note = page.locator("#files-together")
+    expect(note).to_be_hidden()
+    # the browser's own check of the required fields comes first and would stop the save before it; off here
+    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
+    page.locator("form:has(#id_file_announcement) button[type=submit]").click()
+    expect(note).to_be_visible()
+    expect(note).to_contain_text("The files of one save may take at most 1 MB together.")
+    assert page.url.endswith("/en/calendar/submit/")
+    assert not Competition.objects.exists()

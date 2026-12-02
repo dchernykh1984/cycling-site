@@ -132,6 +132,8 @@ Configuration comes from environment variables set in the Render dashboard:
 - `MEDIA_ROOT` - path to the mounted persistent disk that stores uploaded media
 - `MEDIA_DISK_RESERVE_MB` - the room every upload leaves free on that disk (default 500): a file that would
   cut into it is refused, whatever it is (`cycling_site/storage.py`)
+- `EVENT_FILE_MAX_MB` - how large each file an event keeps may be -- its documents, route, poster, materials --
+  and all the files of one save together (default 100; Cloudflare refuses a request over 100 MB)
 - `MEDIA_DISK_WARN_MB` - below this much free on that disk (default 1024), `DEFAULT_FROM_EMAIL` gets a letter a
   day in the three languages (`stats/disk.py`); 0 sends none. Keep it above the reserve: `manage.py check` warns
 - `RELEASE_COMMIT` - the commit `/api/v1/version/` names; unset, Render's own `RENDER_GIT_COMMIT`

@@ -3,6 +3,7 @@ import json
 from typing import ClassVar
 
 from django import forms
+from django.conf import settings
 from django.db.models import Field
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -71,12 +72,21 @@ DOCUMENT_EXTENSIONS = frozenset(
 )
 
 
+def event_file_max_mb() -> int:
+    """How large a file an event keeps may be, and all the files of one save together (EVENT_FILE_MAX_MB)."""
+    return settings.EVENT_FILE_MAX_MB
+
+
+def too_large() -> str:
+    return _("File size must not exceed %(size)s MB.") % {"size": event_file_max_mb()}
+
+
 def validate_document(f, also: frozenset[str] = frozenset()):
-    """A file the event keeps for its readers: at most 10 MB, of a kind a reader's phone opens."""
+    """A file the event keeps for its readers: at most EVENT_FILE_MAX_MB, of a kind a reader's phone opens."""
     if not f:
         return f
-    if f.size > tracks.MAX_BYTES:
-        raise forms.ValidationError(_("File size must not exceed 10 MB."))
+    if f.size > event_file_max_mb() * 1024 * 1024:
+        raise forms.ValidationError(too_large())
     ext = f.name.rsplit(".", 1)[-1].lower() if "." in f.name else ""
     if ext not in DOCUMENT_EXTENSIONS | also:
         allowed = ", ".join(sorted(DOCUMENT_EXTENSIONS | also))
@@ -85,6 +95,9 @@ def validate_document(f, also: frozenset[str] = frozenset()):
 
 
 class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
+    #: how large the event's files may be, each and one save's together: for the page's hints and its check
+    max_file_mb = property(lambda self: event_file_max_mb())
+
     def __init__(self, *args, user=None, **kwargs):
         # The submitting user is needed to validate location ownership (issue #111).
         self.user = user
@@ -253,6 +266,13 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         # together -- the event's own, its poster, the materials of an edit, each of which asks alone too -- said
         # here, before anything is written, rather than on a page of its own
         uploaded = [f.size or 0 for f in self.files.values()]
+        # one request carries them all, and Cloudflare in front refuses one over 100 MB: the page stops such a
+        # save before sending it, and this says the same to whatever came past it
+        if sum(uploaded) > event_file_max_mb() * 1024 * 1024:
+            raise forms.ValidationError(
+                _("The files of one save may take at most %(size)s MB together. Save the larger ones in a few goes.")
+                % {"size": event_file_max_mb()}
+            )
         if uploaded and not has_room(sum(uploaded)):
             raise forms.ValidationError(_(NO_ROOM))
         date_start = cleaned_data.get("date_start")

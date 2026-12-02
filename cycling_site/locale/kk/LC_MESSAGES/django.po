@@ -6174,3 +6174,18 @@ msgstr "Дискіні Render арқылы үлкейтіңіз (веб-серв
 #, python-format
 msgid "This letter comes once a day while less than %(warn)s MB are free."
 msgstr "Бос орын %(warn)s МБ-тан аз болғанша, бұл хат күніне бір рет келеді."
+
+#: calendar_app/forms.py
+#, python-format
+msgid "File size must not exceed %(size)s MB."
+msgstr "Файл өлшемі %(size)s МБ-тан аспауы керек."
+
+#: calendar_app/templates/calendar_app/edit.html
+#, python-format
+msgid "A name and a link or a file up to %(size)s MB."
+msgstr "Атауы және сілтеме не %(size)s МБ-қа дейінгі файл."
+
+#: calendar_app/forms.py
+#, python-format
+msgid "The files of one save may take at most %(size)s MB together. Save the larger ones in a few goes."
+msgstr "Бір сақтаудағы файлдар бірге %(size)s МБ-тан аспауы керек. Үлкен файлдарды бірнеше рет сақтаңыз."
