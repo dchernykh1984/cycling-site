@@ -428,11 +428,11 @@ function circleMat() {
 // road (the maintainer, 2026-12-01), and a gorge's road hung over its slope by up to 30 m on the Cosmostation. Where the
 // land beside the road lies under it, a bank closes it: from the road's edge a shelf as wide as its shoulder or pavement
 // may be, just under them -- itself the shoulder where none is drawn, at a road meeting it --, then a slope down at
-// FILL_SLOPE to the land. Toward another stretch of road it comes down to that one's slope, or to its edge at its height:
-// ended half way, a serpentine's fill hung over the stretch below like a roof. One that meets nothing within FILL_MAX_M
+// FILL_SLOPE to the land. Toward another stretch of road it comes down to that one's bank, steeper where it would reach
+// that one's shoulder: ended half way, a serpentine's fill hung over the stretch below like a roof. One that meets nothing within FILL_MAX_M
 // ends on the land there. Coloured as the land round it, earthier at the road's edge -- a fill of earth, as big as the
 // land's own slopes, stood out as a wall. None on a bridge, nor where `kept` keeps the land as it is (buildWorld's).
-const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2;
+const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3;
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { half, shelf, lift, room, palette, onward, circles } = scenery;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
@@ -442,6 +442,13 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     c.copy(slope).lerp(earth, edge ? .45 : 0);
     if (palette.heights) c.lerp(rock, clamp((y - ROCK_FROM_M) / (ROCK_WHOLE_M - ROCK_FROM_M), 0, 1)).lerp(snow, clamp((y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1));
     return [c.r, c.g, c.b];
+  };
+  // another stretch's shelf at s metres, on its side towards (x, z)
+  const o2 = {}, shelfAt = (s, x, z) => {
+    let lo = 0, hi = T.N - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
+    sampleAt(T, T.D[lo], o2);
+    return shelf((x - o2.x) * o2.rx + (z - o2.z) * o2.rz > 0 ? 1 : 0, lo);
   };
   for (const k of [0, 1]) {
     const side = k ? 1 : -1;
@@ -456,19 +463,25 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       if (!onOnward(i) && room[k][i] >= 1 && routeGap(T, a.x, a.z) >= W / 2 - .1 && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
         // where the land beside the road lies under it
         if (ground(first.x, first.z) < top - BANK_MIN_M) {
-          let end = null;
-          // out to the land; past the middle to another stretch, to its slope, or to its edge at its height -- a road
-          // ridden out and back is its own neighbour, which roomBeside counts: not here
+          let end = null, last = null;
+          // out to the land; past the middle to another stretch, down to its bank -- a road ridden out and back is its
+          // own neighbour, which roomBeside counts: not here
           for (let d = from + .5; d <= from + FILL_MAX_M && !end; d += d < from + 4 ? .5 : 1) {
             const q = at(d), y = top - (d - from) / FILL_SLOPE, g = ground(q.x, q.z), gap = routeGap(T, q.x, q.z);
             if (g >= y) end = { x: q.x, y: g, z: q.z };
             else if (gap < d - 1) {
               // another stretch's, not this one's own on the inside of its bend, nearer than straight out
               const n = routeNearest(T, q.x, q.z), along = Math.abs(n.s - s), own = (T.loop ? Math.min(along, T.L - along) : along) < 2 * d + W;
-              const theirs = n.y - .05 - Math.max(0, gap - W / 2) / FILL_SLOPE;
-              if (own) { /* on: out to the land */ }
-              else if (gap <= W / 2) end = { x: q.x, y: Math.min(y, n.y - .05), z: q.z };
-              else if (theirs >= y) end = { x: q.x, y, z: q.z };
+              if (!own) {
+                // that stretch's road and shoulder kept clear: its shelf runs out to `keep`, its bank down from there. A
+                // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
+                // there, steeper than FILL_SLOPE -- it lay over the shoulder and the road of the stretch below on the
+                // Cosmostation's serpentines (the maintainer, 2026-12-02)
+                const keep = W / 2 + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, theirs = n.y + lift - BANK_UNDER_M - Math.max(0, gap - keep) / FILL_SLOPE;
+                if (gap < keep) end = last ? { x: last.x, y: Math.min(last.y, last.theirs), z: last.z } : { x: q.x, y: Math.min(y, theirs), z: q.z };
+                else if (theirs >= y) end = { x: q.x, y, z: q.z };
+                else last = { x: q.x, y, z: q.z, theirs };
+              }
             }
             if (!end && d + 1 > from + FILL_MAX_M) end = { x: q.x, y: g, z: q.z };
           }
