@@ -269,6 +269,28 @@ def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, l
     expect(page.locator("#btnErg")).to_be_hidden()
 
 
+@pytest.mark.django_db(transaction=True)
+def test_the_target_box_keeps_its_width_as_the_seconds_go_by(page: Page, live_server):
+    # in Russian the time left is the box's widest line when the next step asks a cadence too: figures of one width
+    # keep the box, and the power beside it, from twitching every second
+    _trainer_in_its_menu(page, live_server, "ru")
+    page.evaluate(
+        """() => {
+            Records.me = { authenticated: true, intervals_connected: true };
+            settings.mode = 'plan'; settings.planIcu = 9;
+            Icu.plan = { name: 'Sweet spot', ftp: 250, cues: [],
+                         steps: [{ min: 20, w: 200, w2: 200, cad: 90 }, { min: 10, w: 140, w2: 140, cad: 85 }] };
+            startRace();
+        }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    widths = page.evaluate(
+        """() => [61, 111, 488].map(sec => { Work.t = sec; updatePlanHUD(0, 0);
+            return document.querySelector('#target').getBoundingClientRect().width; })"""
+    )
+    assert len(set(widths)) == 1, widths
+
+
 def test_a_trainer_that_refuses_to_hold_a_power_is_ridden_by_the_grade(page: Page):
     errors = _with_bluetooth(page)
     found = page.evaluate(

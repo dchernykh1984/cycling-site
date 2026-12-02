@@ -8,6 +8,9 @@ const stepWhat = s => (s.f != null ? gearLabel(s.f, s.r) : stepPower(s)) + (s.ca
 // the line over a step's target: its gear, or how its power is held -- by the rider, or by the trainer in ERG
 const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
   : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : t(erg ? 'plan.ergHolds' : 'plan.holdPower');
+// the line under step k's target: the time left, as given, and what comes next
+const stepSub = (k, time) => { const s = Work.steps[k], nx = Work.steps[k + 1];
+  return !nx ? t('plan.leftLast', { t: time }) : s.f != null ? t('plan.leftNext', { t: time, c: nx.cad }) : t('plan.leftThen', { t: time, what: stepWhat(nx) }); };
 // how near a figure is to its target: within near, within far, or off
 const onTarget = (v, aim, near, far) => { const d = Math.abs(v - aim); return d <= near ? 'act-ok' : d <= far ? 'act-near' : 'act-off'; };
 // the share of the time with a target that was spent on it, in per cent
@@ -17,18 +20,16 @@ const aimsAt = steps => steps.some(s => s.w != null || s.cad);
 function updatePlanHUD(cad, P) {
   if (!Work.active) return;
   // during the countdown the first step, as Work.cur() gives it: the target and the list are there from the start
-  const i = Math.max(Work.idx, 0), s = Work.steps[i], nx = Work.steps[i + 1], left = Work.ends[i] - Work.t, dur = s.min * 60, n = Work.steps.length, w = Work.target();
-  const rest = t('plan.leftLast', { t: fmtTime(Math.ceil(left)) });
+  const i = Math.max(Work.idx, 0), s = Work.steps[i], left = Work.ends[i] - Work.t, dur = s.min * 60, n = Work.steps.length, w = Work.target();
   // the step's target beside the power: a gear and its cadence, or the watts (and the cadence, if asked)
   if (s.f != null) {
     $('#tTitle').textContent = stepTitle(s, false);
     $('#tVal').textContent = s.cad; $('#tUnit').textContent = t('u.rpm');
-    $('#tSub').textContent = nx ? t('plan.leftNext', { t: fmtTime(Math.ceil(left)), c: nx.cad }) : rest;
   } else {
     $('#tTitle').textContent = stepTitle(s, Trainer.held != null);
     $('#tVal').textContent = w != null ? w : s.cad || '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
-    $('#tSub').textContent = nx ? t('plan.leftThen', { t: fmtTime(Math.ceil(left)), what: stepWhat(nx) }) : rest;
   }
+  $('#tSub').textContent = stepSub(i, fmtTime(Math.ceil(left)));
   // the cadence a power step asks for, a line of its own: on one line with "ERG: the trainer holds it" it read as the
   // trainer holding the cadence (the maintainer, 2026-12-02); with no power the cadence is the big figure itself
   // its room kept through a plan any of whose power steps asks for one, so the box keeps its height from step to step
@@ -37,12 +38,14 @@ function updatePlanHUD(cad, P) {
   $('#tProg').style.width = clamp((dur - left) / dur * 100, 0, 100).toFixed(1) + '%';
   $('#vPower').className = w != null ? onTarget(P || 0, w, w * .05, w * .1) : '';
   $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10) : '';
-  // the title keeps the room of the widest one the plan may show, ERG's too while a trainer that holds a power is
-  // connected: the box keeps its width, and the power beside it its place, when ERG takes the power over or lets it go
-  // and from step to step; with no such trainer the box stays as narrow as the rider's own titles
+  // the title and the line under it keep the room of the widest the plan may show -- ERG's title too while a trainer that
+  // holds a power is connected, the time left in zeros as long as its step (no font's figures are all of one width): the
+  // box keeps its width, and the power beside it its place, as the seconds go by, when ERG takes the power over or lets
+  // it go and from step to step; with no such trainer the box stays as narrow as the rider's own titles
   const erg = Trainer.canErg(), tt = $('#tTitle');
   if (planListIdx !== i || tt.dataset.erg !== String(erg)) {
     tt.dataset.erg = erg; tt.dataset.room = [...new Set(Work.steps.flatMap(x => [stepTitle(x, false), stepTitle(x, erg)]))].join('\n');
+    $('#tSub').dataset.room = [...new Set(Work.steps.map((x, k) => stepSub(k, fmtTime(x.min * 60).replace(/\d/g, '0'))))].join('\n');
   }
   // the steps on the left: three done, the current one, the next ones
   if (planListIdx !== i) {
