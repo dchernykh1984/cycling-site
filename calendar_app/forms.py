@@ -17,6 +17,7 @@ from locations.models import MAX_LATITUDE, MAX_LONGITUDE, Level, Location, compe
 from registrations.models import RegistrationCategory
 
 from . import tracks
+from .files import sent_with
 from .models import (
     Competition,
     CompetitionComment,
@@ -266,11 +267,10 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         # together -- the event's own, its poster, the materials of an edit, each of which asks alone too -- said
         # here, before anything is written, rather than on a page of its own
         uploaded = [f.size or 0 for f in self.files.values()]
-        # one request carries them all, and Cloudflare in front refuses one over 100 MB: the page stops such a
-        # save before sending it, and this says the same to whatever came past it -- a file uploaded as it was
-        # picked came in a request of its own (calendar_app.uploads)
-        sent = sum(f.size or 0 for f in self.files.values() if not getattr(f, "pending", False))
-        if sent > event_file_max_mb() * 1024 * 1024:
+        # Cloudflare in front refuses a request over 100 MB: the page sends each file on its own as it is picked
+        # (calendar_app.uploads), and only a save that carries its files itself -- a page without its script --
+        # meets this
+        if sent_with(self.files) > event_file_max_mb() * 1024 * 1024:
             raise forms.ValidationError(
                 _("The files of one save may take at most %(size)s MB together. Save the larger ones in a few goes.")
                 % {"size": event_file_max_mb()}
