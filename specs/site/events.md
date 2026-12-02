@@ -233,7 +233,10 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   save that fails keeps it. An event added by a participant keeps at most `EVENT_FILES_PARTICIPANT_MAX_MB` (300)
   of files together, its own and its materials', counted as the save would leave them (a file replaced or a
   material removed in the same save makes room), and only a save that adds bytes is refused -- an event already
-  past it still takes its author's corrections and a smaller file; an organizer's and above have no such cap
+  past it still takes its author's corrections and a smaller file. A participant also uploads at most
+  `EVENT_FILES_PARTICIPANT_DAILY_MB` (300, its own setting, equal to the event's cap for now) through the event
+  forms in any 24 hours, replaced files included; a refused save is not counted (`calendar_app.EventUpload`,
+  kept two days). An organizer's and above have neither cap
   (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).
 - **FR-EVT-004**: Who sees a published event: everybody, unless it is hidden (managers on its page,
   admins in listings) or invite-only (managers, invitees, registered riders whose entry is not

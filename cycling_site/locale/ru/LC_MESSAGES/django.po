@@ -6231,3 +6231,8 @@ msgstr "Файлы мероприятий, которые добавил уча�
 #: stats/templates/stats/dashboard.html
 msgid "Nobody keeps a file."
 msgstr "Ни у кого нет файлов."
+
+#: calendar_app/files.py
+#, python-format
+msgid "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in the last 24 hours. Try again later, or ask an organizer to add them."
+msgstr "Участник загружает не больше %(limit)s МБ файлов в сутки; с этими файлами за последние 24 часа было бы %(total)s МБ. Попробуйте позже или попросите организатора добавить их."

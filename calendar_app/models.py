@@ -919,3 +919,15 @@ class CompetitionReport(models.Model):
 
     def __str__(self) -> str:
         return f"Report on {self.competition} by {self.reported_by}"
+
+
+class EventUpload(models.Model):
+    """The bytes a member uploaded with one save of an event's form -- its files, poster, materials -- and when:
+    what a participant's daily cap is counted against (calendar_app.files). Kept two days."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="event_uploads")
+    bytes = models.BigIntegerField()
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {self.bytes} at {self.at:%Y-%m-%d %H:%M}"

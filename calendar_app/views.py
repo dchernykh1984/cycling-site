@@ -1271,8 +1271,9 @@ def _materials_are_valid(formset) -> bool:
 
 
 def _within_files_cap(form, user, comp, formset) -> bool:
-    """A participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB of files: past it, the form says so."""
-    refusal = event_files.participant_refusal(user, comp, form.cleaned_data, formset)
+    """A participant's caps -- the event's files, the day's uploads (calendar_app.files): past one, the form says so."""
+    uploaded = sum(upload.size or 0 for upload in form.files.values())
+    refusal = event_files.participant_refusal(user, comp, form.cleaned_data, formset, uploaded)
     if refusal:
         form.add_error(None, refusal)
     return refusal is None
@@ -1669,6 +1670,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                         comp.status = Competition.Status.PENDING_APPROVAL
                         comp.registration_enabled = False
                     comp.save()
+                    event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     if is_organizer:
@@ -1772,6 +1774,7 @@ class EditCompetitionView(View):
                     comp.unpublish_if_geography_is_pending(request.user)
                     comp.save()
                     event_files.forget_on_commit(replaced)  # a file given up for another leaves the disk
+                    event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)

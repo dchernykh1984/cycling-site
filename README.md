@@ -134,6 +134,8 @@ Configuration comes from environment variables set in the Render dashboard:
   cut into it is refused, whatever it is (`cycling_site/storage.py`)
 - `EVENT_FILES_PARTICIPANT_MAX_MB` - how much of the disk the files of an event a participant added may take
   together (default 300); an organizer's have no such cap
+- `EVENT_FILES_PARTICIPANT_DAILY_MB` - how much a participant may upload through the event forms in any 24 hours,
+  replaced files included (default 300, equal to the event's cap for now); organizers have no such cap
 - `EVENT_FILE_MAX_MB` - how large each file an event keeps may be -- its documents, route, poster, materials --
   and all the files of one save together (default 100; Cloudflare refuses a request over 100 MB)
 - `MEDIA_DISK_WARN_MB` - below this much free on that disk (default 1024), `DEFAULT_FROM_EMAIL` gets a letter a
