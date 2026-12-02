@@ -51,7 +51,7 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    than carrying them, so Cloudflare's 100 MB a request bounds a file, not a save; a save while a file is still
    on its way waits with "Wait until the files finish uploading, then save."; a form sent back with a mistake
    shows what was uploaded again; "Remove" takes an upload back. An upload no save names leaves the disk after
-   24 hours (`calendar_app/uploads.py`, `_upload_on_pick.html`; the maintainer, 2026-12-02). Without the
+   24 hours, and with its member's account (`calendar_app/uploads.py`, `_upload_on_pick.html`; the maintainer, 2026-12-02). Without the
    page's script a file goes with the form, at most 100 MB a save together, as before. For link previews an
    image and a line of text per language (up to 200 characters; a chat shows about the first 80 and
    cuts the rest, the form says so).

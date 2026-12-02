@@ -4,6 +4,8 @@ from typing import ClassVar
 
 from django.conf import settings
 from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -952,3 +954,10 @@ class PendingUpload(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.size} bytes)"
+
+
+@receiver(post_delete, sender=PendingUpload)
+def _pending_upload_leaves_the_disk(sender, instance, **kwargs):
+    """However the row goes -- a save took it, it was taken back, a day passed, its member's account was deleted --
+    its file goes with it."""
+    instance.file.delete(save=False)

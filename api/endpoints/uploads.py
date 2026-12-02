@@ -73,6 +73,5 @@ def take_back(request, upload_id: int):
     kept = PendingUpload.objects.filter(pk=upload_id, user=request.auth).first()
     if kept is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "No such upload")
-    kept.file.delete(save=False)
-    kept.delete()
+    kept.delete()  # its file goes with it (calendar_app.models)
     return Status(HTTPStatus.NO_CONTENT, None)

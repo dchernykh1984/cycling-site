@@ -107,6 +107,13 @@ class UploadApiTests(UploadTestCase):
         self.assertEqual(self.client.delete(f"{URL}{theirs.pk}").status_code, 404)
         self.assertTrue(PendingUpload.objects.filter(pk=theirs.pk).exists())
 
+    def test_a_deleted_account_s_uploads_leave_the_disk(self):
+        kept = self._kept()
+        path = Path(kept.file.path)
+        self.member.delete()
+        self.assertFalse(path.exists())
+        self.assertFalse(PendingUpload.objects.exists())
+
     def test_uploads_no_form_took_in_a_day_leave_the_disk(self):
         old, fresh = self._kept(), self._kept()
         PendingUpload.objects.filter(pk=old.pk).update(created_at=timezone.now() - datetime.timedelta(hours=25))
