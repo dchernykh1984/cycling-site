@@ -227,7 +227,7 @@ def test_without_intervals_icu_the_plan_screen_is_the_own_plan_alone(page: Page)
 
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, live_server):
-    _trainer_in_its_menu(page, live_server)
+    _trainer_in_its_menu(page, live_server, "kk")  # the longest titles, where a box too wide shows first
     page.evaluate(
         """() => {
             Records.me = { authenticated: true, intervals_connected: true };
@@ -250,11 +250,15 @@ def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, l
     expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.ergHolds')"))
     expect(page.locator("#tCad")).to_have_text(page.evaluate("t('plan.cadLine', { c: 90 })"))
     page.evaluate("() => { Trainer.held = null; drawFrame(200); }")
-    # the next step asks no cadence: its line is left empty; the box keeps its size and the power beside it its place
-    # from step to step, and when ERG takes the power over -- its longer line moved the power to a row of its own
+    # with no trainer that holds a power the box is as narrow as the rider's own titles: the power stands beside it
+    tops = page.evaluate("() => ['#target', '.pbox'].map(s => document.querySelector(s).getBoundingClientRect().top)")
+    assert tops[0] == tops[1], tops
+    # with one, the next step asking no cadence (its line left empty), the box keeps its size and the power its place
+    # from step to step and when ERG takes the power over -- its longer line moved the power to a row of its own
     places = page.evaluate(
         """() => { const at = () => ['#target', '.pbox'].map(s => {
                 const r = document.querySelector(s).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
+            Trainer.canErg = () => true; updatePlanHUD(0, 0);
             const seen = [at()]; Trainer.held = 200; updatePlanHUD(0, 0); seen.push(at());
             Trainer.held = null; Work.idx = 1; updatePlanHUD(0, 0); seen.push(at());
             Work.idx = 0; updatePlanHUD(0, 0); return seen; }"""
