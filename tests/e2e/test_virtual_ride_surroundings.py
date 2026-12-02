@@ -618,3 +618,63 @@ def test_a_rider_turning_round_at_kyrbaltabay_s_start_rides_on_asphalt(page: Pag
         }"""
     )
     assert all(gap is not None and abs(gap) < 0.25 for _s, gap in gaps), gaps
+
+
+# The Cosmostation built alone, and a check of (r, T, W, kids) on it
+_COSMOSTATION = """(check) => {
+  if (!scene) {
+    scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+  }
+  const r = ROUTES.find(x => x.id === 'kosmostantsiya'), w = buildWorld(r);
+  return new Function('r', 'T', 'W', 'kids', check)(r, w.T, r.width, scenery.children);
+}"""
+
+
+def _cosmostation(page: Page, live_server, check: str):
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    return page.evaluate(_COSMOSTATION, check)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_serpentine_s_upper_bank_keeps_off_the_road_and_shoulder_below(page: Page, live_server):
+    # the upper loop's bank came down over the shoulder and the road of the loop below on the Cosmostation's
+    # serpentines (the maintainer, 2026-12-02): 3280 points of its road and shoulders under a bank, every 4 m and
+    # half a metre across. It ends clear of them now, steeper where it must; a wall where two loops all but touch
+    over = _cosmostation(
+        page,
+        live_server,
+        """
+        const fills = kids.find(m => m.name === 'fills');
+        const P = fills.geometry.attributes.position, I = fills.geometry.index;
+        const grid = new Map(), key = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4);
+        for (let t = 0; t < I.count; t += 3) {
+          const v = [I.getX(t), I.getX(t + 1), I.getX(t + 2)].map(k => [P.getX(k), P.getY(k), P.getZ(k)]);
+          const xs = v.map(p => p[0]), zs = v.map(p => p[2]);
+          for (let gx = Math.floor(Math.min(...xs) / 4); gx <= Math.floor(Math.max(...xs) / 4); gx++)
+            for (let gz = Math.floor(Math.min(...zs) / 4); gz <= Math.floor(Math.max(...zs) / 4); gz++) {
+              const k = gx + ',' + gz; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(v);
+            }
+        }
+        // the highest bank over (x, z)
+        const top = (x, z) => {
+          let best = -Infinity;
+          for (const [[ax, ay, az], [bx, by, bz], [cx, cy, cz]] of grid.get(key(x, z)) || []) {
+            const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
+            const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+            const l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+            if (l1 < -1e-6 || l2 < -1e-6 || l1 + l2 > 1 + 1e-6) continue;
+            best = Math.max(best, l1 * ay + l2 * by + (1 - l1 - l2) * cy);
+          }
+          return best;
+        };
+        const o = {}; let over = 0;
+        for (let i = 0; i < T.N; i++) {
+          sampleAt(T, T.D[i], o);
+          for (let off = -(W / 2 + 2.5); off <= W / 2 + 2.5; off += .5)
+            if (top(o.x + o.rx * off, o.z + o.rz * off) > o.y + .15) over++;
+        }
+        return over;
+        """,
+    )
+    assert over <= 40, over

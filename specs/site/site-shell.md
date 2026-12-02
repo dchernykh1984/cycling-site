@@ -379,8 +379,8 @@ OpenStreetMap parts, each its own height and colours (the Almaty Museum of Arts 
 (the maintainer, 2026-12-01: on every route a rider looked under the road, its land laid 1.2 m under it): where the land
 beside it lies under it, a shelf runs from the road's edge as wide as its shoulder or pavement may be, just under them and
 itself the shoulder where none is drawn -- a road meeting it or running beside it lies over it, the street beside the
-Central loop too --, then a slope down to the land -- or, toward another stretch of a serpentine, down to that one's slope
-or its edge, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
+Central loop too --, then a slope down to the land -- or, toward another stretch of a serpentine, down to that one's bank,
+ending clear of its road and shoulder and steeper where it must, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; a route
 from one place to another has one under each end of its road too, rounded at the corners (Al-Farabi's sprint), and the
 road going on past a turn and a turning circle have them under their edges (the Cosmostation's top); a few points inside
