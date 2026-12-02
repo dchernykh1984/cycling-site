@@ -1,7 +1,6 @@
 """What the pages and the API both do with event photos; neither carries its own copy of the rules."""
 
 import hashlib
-import shutil
 from datetime import timedelta
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -14,6 +13,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from accounts import virtual_members
+from cycling_site.storage import has_room
 from event_photos import index as index_module
 from event_photos.dropbox import DropboxError, get_adapter, open_url
 from event_photos.models import (
@@ -165,7 +165,7 @@ def thumbnail_path(photo: IndexedPhoto) -> Path:
     path = _thumb_root() / name
     path.parent.mkdir(parents=True, exist_ok=True)
     # Before the download: browsers retry a refusal, and each retry would fetch the thumbnail again.
-    if shutil.disk_usage(path.parent).free < settings.GALLERY_DISK_RESERVE_MB * 1024 * 1024:
+    if not has_room(0):
         raise DropboxError("unavailable", "no disk space left for thumbnails")
     # Never let external storage occupy all four web threads, including for API callers.
     if not _STORAGE_SLOTS.acquire(blocking=False):
@@ -174,6 +174,9 @@ def thumbnail_path(photo: IndexedPhoto) -> Path:
         data = get_adapter().thumbnail(photo.album.folder_url, photo.preview_path or photo.original_path)
     finally:
         _STORAGE_SLOTS.release()
+    # the media disk's reserve holds for thumbnails too (cycling_site.storage): this one is written by hand
+    if not has_room(len(data)):
+        raise DropboxError("unavailable", "no disk space left for thumbnails")
     # Other web threads may already be reading this name: publish only a complete image.
     with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
         temporary_path = Path(temporary.name)

@@ -12,6 +12,8 @@ from django.utils import timezone, translation
 from django.utils.cache import add_never_cache_headers
 from django.utils.translation import check_for_language, get_language_from_path
 
+from cycling_site.storage import NoRoomOnDiskError
+
 
 class LocaleFallbackMiddleware:
     """Activate the user's preferred language for every request.
@@ -184,3 +186,20 @@ class NoindexAccountPagesMiddleware:
         if match and (match.url_name or "").startswith(("account_", "socialaccount_")):
             response.setdefault("X-Robots-Tag", "noindex")
         return response
+
+
+class NoRoomOnDiskMiddleware:
+    """An upload the media disk refused (cycling_site.storage) answers with a page that says so, 507, not a
+    server error: the site's own forms ask first and say it on the form; this is for the rest -- Wagtail's
+    admin, its images and documents."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        if isinstance(exception, NoRoomOnDiskError):
+            return render(request, "507.html", {"reason": str(exception)}, status=HTTPStatus.INSUFFICIENT_STORAGE)
+        return None

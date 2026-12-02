@@ -382,10 +382,25 @@ class ThumbnailTests(EventPhotosTestCase):
 
         self._publish(_index([_photo(1)]))
         served = FakeAdapter.thumbnails_served
-        with override_settings(GALLERY_DISK_RESERVE_MB=10**12), self.assertRaises(DropboxError) as refused:
+        with override_settings(MEDIA_DISK_RESERVE_MB=10**12), self.assertRaises(DropboxError) as refused:
             actions.thumbnail_path(IndexedPhoto.objects.get())
         self.assertEqual(refused.exception.kind, "unavailable")
         self.assertEqual(FakeAdapter.thumbnails_served, served)
+
+    def test_a_thumbnail_that_would_cut_into_the_reserve_is_not_written(self):
+        # room before the download, none for the bytes that came: the media disk keeps its reserve
+        from unittest import mock
+
+        from event_photos.dropbox import DropboxError
+
+        self._publish(_index([_photo(1)]))
+        photo = IndexedPhoto.objects.get()
+        before = set(Path(MEDIA).rglob("*"))
+        with mock.patch("event_photos.actions.has_room", side_effect=[True, False]), self.assertRaises(DropboxError):
+            actions.thumbnail_path(photo)
+        photo.refresh_from_db()
+        self.assertEqual(photo.thumb_file, "")
+        self.assertEqual([path for path in set(Path(MEDIA).rglob("*")) - before if path.is_file()], [])
 
     def test_new_bytes_make_a_new_thumbnail(self):
         self._publish(_index([_photo(1)]))

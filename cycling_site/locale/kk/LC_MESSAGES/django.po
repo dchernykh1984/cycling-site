@@ -6148,3 +6148,11 @@ msgstr "«%(title)s»"
 #, python-format
 msgid "start at km %(km)s"
 msgstr "старт %(km)s км-де"
+
+#: cycling_site/templates/507.html
+msgid "Not enough room on the disk"
+msgstr "Дискіде орын жеткіліксіз"
+
+#: cycling_site/templates/507.html
+msgid "Ask the site's owner to make room, then send it again."
+msgstr "Сайт иесінен орын босатуын сұраңыз, содан кейін қайта жіберіңіз."

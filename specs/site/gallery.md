@@ -63,8 +63,10 @@ photos are kept exactly as they were taken, and only admins and the owner put th
 - An album is offered only public events -- not invite-only or hidden ones -- since it takes its
   event's title and is public itself.
 - The media disk is shared with event posters, news pictures and protocols: an upload that would
-  leave less than `GALLERY_DISK_RESERVE_MB` (200) free is refused, so the gallery never takes the
-  last of it. One submission takes at most `GALLERY_MAX_FILES_PER_UPLOAD` (30) files of at most
+  leave less than `MEDIA_DISK_RESERVE_MB` (200) free is refused -- the reserve every upload keeps
+  (operations.md) -- so the gallery never takes the last of it. Its thumbnails come on top of the
+  originals the form counts: a photo whose files would cut into the reserve is not kept, nor the
+  ones after it, each listed with the reason. One submission takes at most `GALLERY_MAX_FILES_PER_UPLOAD` (30) files of at most
   `GALLERY_MAX_UPLOAD_MB` (25) each and `GALLERY_MAX_BATCH_MB` (90) together -- Cloudflare in front
   of the site refuses a request over 100 MB with a bare page, so the form says "too much at once"
   and does not send it; a file that is not a picture is reported and the rest kept.

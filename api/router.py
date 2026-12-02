@@ -5,6 +5,8 @@ from ninja import NinjaAPI
 from ninja.errors import HttpError
 from ninja.parser import Parser
 
+from cycling_site.storage import NO_ROOM, NoRoomOnDiskError
+
 # Text no column can store: the NUL character, and a lone surrogate -- half of a UTF-16 pair, which a JSON escape
 # ("\ud83d") writes alone and UTF-8 cannot hold.
 _UNSTORABLE = re.compile(r"[\x00\ud800-\udfff]")
@@ -122,6 +124,12 @@ _register_routers()
 @api.exception_handler(_UnstorableTextError)
 def _unstorable_text(request, exc):
     return api.create_response(request, {"detail": str(exc)}, status=HTTPStatus.UNPROCESSABLE_ENTITY)
+
+
+@api.exception_handler(NoRoomOnDiskError)
+def _no_room_on_disk(request, exc):
+    # whatever the endpoint wrote of it is gone again: the media disk keeps its reserve (cycling_site.storage)
+    return api.create_response(request, {"detail": NO_ROOM}, status=HTTPStatus.INSUFFICIENT_STORAGE)
 
 
 @api.exception_handler(HttpError)
