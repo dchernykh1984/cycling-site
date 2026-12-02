@@ -37,12 +37,16 @@ function updatePlanHUD(cad, P) {
   $('#tProg').style.width = clamp((dur - left) / dur * 100, 0, 100).toFixed(1) + '%';
   $('#vPower').className = w != null ? onTarget(P || 0, w, w * .05, w * .1) : '';
   $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10) : '';
+  // the title keeps the room of the widest one the plan may show, ERG's too while a trainer that holds a power is
+  // connected: the box keeps its width, and the power beside it its place, when ERG takes the power over or lets it go
+  // and from step to step; with no such trainer the box stays as narrow as the rider's own titles
+  const erg = Trainer.canErg(), tt = $('#tTitle');
+  if (planListIdx !== i || tt.dataset.erg !== String(erg)) {
+    tt.dataset.erg = erg; tt.dataset.room = [...new Set(Work.steps.flatMap(x => [stepTitle(x, false), stepTitle(x, erg)]))].join('\n');
+  }
   // the steps on the left: three done, the current one, the next ones
   if (planListIdx !== i) {
     planListIdx = i;
-    // the title keeps the room of the widest one the plan may show, ERG's or the rider's: the box keeps its width, and the
-    // power beside it its place, when ERG takes the power over or lets it go and from step to step
-    $('#tTitle').dataset.room = [...new Set(Work.steps.flatMap(x => [stepTitle(x, false), stepTitle(x, true)]))].join('\n');
     const from = Math.max(0, i - 3);
     $('#plItems').innerHTML = Work.steps.slice(from, from + 12).map((x, k) => { const idx = from + k; return '<li class="' + (idx < i ? 'done' : idx === i ? 'cur' : '') + '"><span class="ic"></span><span>' + fmtTime(x.min * 60) + ', ' + (x.f != null ? gearLabel(x.f, x.r) : stepPower(x)) + '</span><span>' + (x.cad ? x.cad + ' ' + t('u.rpm') : '') + '</span></li>'; }).join('')
       + (from + 12 < n ? '<li><span class="ic"></span><span>' + t('plan.more', { n: n - from - 12 }) + '</span><span></span></li>' : '');
