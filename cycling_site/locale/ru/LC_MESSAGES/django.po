@@ -4028,7 +4028,7 @@ msgstr "км"
 
 #: accounts/templates/accounts/profile.html:253
 msgid "ridden"
-msgstr "проехано"
+msgstr "пройдено"
 
 #: accounts/templates/accounts/profile.html:254
 msgid "m"
