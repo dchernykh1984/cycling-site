@@ -1,7 +1,8 @@
 {% load i18n %}
 {% comment %}All the event's files go in one request, and Cloudflare in front of the site refuses one over 100 MB with
 a bare page that loses the form: a save whose files are larger together than EVENT_FILE_MAX_MB, or with one file
-larger, is stopped here, with the reason, before it is sent. The form says the same of whatever comes past this (calendar_app.forms).{% endcomment %}
+larger, is stopped here, with the reason, before it is sent -- and for a participant, one past the event's or the
+day's cap (_files_room.html gives what is kept and uploaded). The form says the same of whatever comes past this (calendar_app.forms).{% endcomment %}
 {% blocktrans with size=form.max_file_mb asvar one %}File size must not exceed {{ size }} MB.{% endblocktrans %}
 {% blocktrans with size=form.max_file_mb asvar together %}The files of one save may take at most {{ size }} MB together. Save the larger ones in a few goes.{% endblocktrans %}
 <div class="alert alert-danger d-none" id="files-together" role="alert" data-max-mb="{{ form.max_file_mb }}" data-one="{{ one }}"
@@ -11,17 +12,52 @@ larger, is stopped here, with the reason, before it is sent. The form says the s
   var note = document.getElementById('files-together'), form = note && note.closest('form');
   if (!form) return;
   var limit = Number(note.dataset.maxMb) * 1024 * 1024;
+  var MB = 1024 * 1024, up = function (bytes) { return Math.ceil(bytes / MB); };
+  function waitText(room, seconds) {
+    var minutes = Math.max(1, Math.ceil(seconds / 60)), hours = Math.floor(minutes / 60);
+    minutes = minutes % 60;
+    return hours ? room.texts.hours.replace('%(hours)s', hours).replace('%(minutes)s', minutes)
+      : room.texts.minutes.replace('%(minutes)s', minutes);
+  }
+  // A participant's caps, counted as the server counts them (calendar_app.files): the event's files after the
+  // save -- a file replaced, a material removed or given another file or a link makes room -- and the last 24
+  // hours' uploads, with when these would fit. The server says the same of whatever comes past this.
+  function capRefusal(room, total) {
+    var freed = 0;
+    Object.keys(room.kept).forEach(function (field) {
+      var input = form.querySelector('input[type="file"][name="' + field + '"]');
+      if (input && input.files.length) freed += room.kept[field];
+    });
+    form.querySelectorAll('.material-row').forEach(function (row) {
+      var id = row.querySelector('input[name$="-id"]');
+      if (!id || !(id.value in room.materials)) return;
+      var gone = row.querySelector('input[name$="-DELETE"]'), file = row.querySelector('input[type="file"]');
+      var link = row.querySelector('input[name$="-url"]');
+      if ((gone && gone.checked) || (file && file.files.length) || (link && link.value.trim())) freed += room.materials[id.value];
+    });
+    var after = room.event_kept - freed + total;
+    if (after > room.event_cap && after > room.event_kept) return room.texts.event.replace('%(total)s', up(after));
+    var used = room.frees.reduce(function (sum, row) { return sum + row[1]; }, 0);
+    if (used + total <= room.day_cap) return '';
+    if (total > room.day_cap) return room.texts.day_too_big.replace('%(total)s', up(total));
+    var left = used, wait = 0;
+    for (var i = 0; i < room.frees.length && left + total > room.day_cap; i++) { left -= room.frees[i][1]; wait = room.frees[i][0]; }
+    return room.texts.day.replace('%(total)s', up(used + total)).replace('%(wait)s', waitText(room, wait));
+  }
   form.addEventListener('submit', function (event) {
-    var total = 0, largest = 0;
+    var total = 0, largest = 0, say = '';
     form.querySelectorAll('input[type="file"]').forEach(function (input) {
       Array.prototype.forEach.call(input.files || [], function (file) {
         total += file.size; largest = Math.max(largest, file.size);
       });
     });
-    note.classList.toggle('d-none', total <= limit);
-    if (total <= limit) return;
+    var data = document.getElementById('files-room-data'), room = data ? JSON.parse(data.textContent) : null;
     // one file too large is said so: it cannot be saved in a few goes as several can
-    note.textContent = largest > limit ? note.dataset.one : note.dataset.together;
+    if (total > limit) say = largest > limit ? note.dataset.one : note.dataset.together;
+    else if (room && total) say = capRefusal(room, total);
+    note.classList.toggle('d-none', !say);
+    if (!say) return;
+    note.textContent = say;
     event.preventDefault(); note.scrollIntoView({ block: 'center' });
   });
 })();

@@ -6227,3 +6227,33 @@ msgstr "Ешкімнің файлы жоқ."
 #, python-format
 msgid "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in the last 24 hours. Try again later, or ask an organizer to add them."
 msgstr "Қатысушы тәулігіне %(limit)s МБ-тан аспайтын файл жүктейді; осы файлдармен соңғы 24 сағатта %(total)s МБ болар еді. Кейінірек қайталаңыз немесе ұйымдастырушыдан оларды қосуды сұраңыз."
+
+#: calendar_app/files.py
+#, python-format
+msgid "%(hours)s h %(minutes)s min"
+msgstr "%(hours)s сағ %(minutes)s мин"
+
+#: calendar_app/files.py
+#, python-format
+msgid "%(minutes)s min"
+msgstr "%(minutes)s мин"
+
+#: calendar_app/files.py
+#, python-format
+msgid "You can keep at most %(limit)s MB of files in an event; after this save it would hold %(total)s MB. Remove or replace a file, or ask an organizer to add it."
+msgstr "Іс-шарада %(limit)s МБ-тан аспайтын файл сақтай аласыз; осы сақтаудан кейін %(total)s МБ болар еді. Файлды жойыңыз не ауыстырыңыз немесе ұйымдастырушыдан оны қосуды сұраңыз."
+
+#: calendar_app/files.py
+#, python-format
+msgid "You can upload at most %(limit)s MB of files in a day; with these it would be %(total)s MB in the last 24 hours. You can upload them in %(wait)s, or ask an organizer to add them."
+msgstr "Тәулігіне %(limit)s МБ-тан аспайтын файл жүктей аласыз; осы файлдармен соңғы 24 сағатта %(total)s МБ болар еді. Оларды %(wait)s өткен соң жүктей аласыз немесе ұйымдастырушыдан оларды қосуды сұраңыз."
+
+#: calendar_app/files.py
+#, python-format
+msgid "You can upload at most %(limit)s MB of files in a day, and these alone take %(total)s MB. Save fewer at once, or ask an organizer to add them."
+msgstr "Тәулігіне %(limit)s МБ-тан аспайтын файл жүктей аласыз, ал бұл файлдардың өзі %(total)s МБ. Бір реттен аз файл сақтаңыз немесе ұйымдастырушыдан оларды қосуды сұраңыз."
+
+#: calendar_app/templates/calendar_app/_files_room.html
+#, python-format
+msgid "You can add %(event_left)s MB more to this event (of %(event_cap)s MB) and upload %(day_left)s MB more now (%(day_cap)s MB a day)."
+msgstr "Бұл іс-шараға тағы %(event_left)s МБ қоса аласыз (%(event_cap)s МБ-тан) және қазір тағы %(day_left)s МБ жүктей аласыз (тәулігіне %(day_cap)s МБ)."
