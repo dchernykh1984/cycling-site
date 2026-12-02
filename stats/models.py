@@ -49,3 +49,13 @@ class Tally(models.Model):
 
     def __str__(self) -> str:
         return f"{self.day} {self.dimension} {self.key}: {self.count}"
+
+
+class DiskWarning(models.Model):
+    """A day the address the site sends its mail from was told the media disk is running out of room
+    (stats.disk): one row a day at most, so one letter a day, whatever the deploys and processes."""
+
+    day = models.DateField(unique=True)
+
+    def __str__(self):
+        return str(self.day)

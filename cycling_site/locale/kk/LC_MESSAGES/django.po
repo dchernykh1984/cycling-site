@@ -6156,3 +6156,21 @@ msgstr "Дискіде орын жеткіліксіз"
 #: cycling_site/templates/507.html
 msgid "Ask the site's owner to make room, then send it again."
 msgstr "Сайт иесінен орын босатуын сұраңыз, содан кейін қайта жіберіңіз."
+
+#: stats/disk.py
+msgid "The site's disk is running out of room"
+msgstr "Сайт дискісінде орын таусылып барады"
+
+#: stats/disk.py
+#, python-format
+msgid "%(free)s MB of the site's %(total)s MB disk are free. Uploads stop once a file would leave less than %(reserve)s MB."
+msgstr "Сайт дискісінде %(total)s МБ-тың %(free)s МБ-ы бос. Файлдан кейін %(reserve)s МБ-тан аз орын қалатын болса, жүктеу тоқтайды."
+
+#: stats/disk.py
+msgid "Make the disk larger in Render (the web service, Disks, Edit) or delete what is no longer needed."
+msgstr "Дискіні Render арқылы үлкейтіңіз (веб-сервис, Disks, Edit) немесе енді қажет емес файлдарды жойыңыз."
+
+#: stats/disk.py
+#, python-format
+msgid "This letter comes once a day while less than %(warn)s MB are free."
+msgstr "Бос орын %(warn)s МБ-тан аз болғанша, бұл хат күніне бір рет келеді."
