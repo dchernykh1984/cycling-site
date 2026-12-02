@@ -6165,3 +6165,21 @@ msgstr "Не хватает места на диске"
 #: cycling_site/templates/507.html
 msgid "Ask the site's owner to make room, then send it again."
 msgstr "Попросите владельца сайта освободить место и отправьте ещё раз."
+
+#: stats/disk.py
+msgid "The site's disk is running out of room"
+msgstr "На диске сайта заканчивается место"
+
+#: stats/disk.py
+#, python-format
+msgid "%(free)s MB of the site's %(total)s MB disk are free. Uploads stop once a file would leave less than %(reserve)s MB."
+msgstr "На диске сайта свободно %(free)s МБ из %(total)s МБ. Загрузки остановятся, когда после файла осталось бы меньше %(reserve)s МБ."
+
+#: stats/disk.py
+msgid "Make the disk larger in Render (the web service, Disks, Edit) or delete what is no longer needed."
+msgstr "Увеличьте диск в Render (веб-сервис, Disks, Edit) или удалите то, что больше не нужно."
+
+#: stats/disk.py
+#, python-format
+msgid "This letter comes once a day while less than %(warn)s MB are free."
+msgstr "Это письмо приходит раз в день, пока свободно меньше %(warn)s МБ."

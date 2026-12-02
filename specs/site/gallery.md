@@ -63,7 +63,7 @@ photos are kept exactly as they were taken, and only admins and the owner put th
 - An album is offered only public events -- not invite-only or hidden ones -- since it takes its
   event's title and is public itself.
 - The media disk is shared with event posters, news pictures and protocols: an upload that would
-  leave less than `MEDIA_DISK_RESERVE_MB` (200) free is refused -- the reserve every upload keeps
+  leave less than `MEDIA_DISK_RESERVE_MB` (500) free is refused -- the reserve every upload keeps
   (operations.md) -- so the gallery never takes the last of it. Its thumbnails come on top of the
   originals the form counts: a photo whose files would cut into the reserve is not kept, nor the
   ones after it, each listed with the reason. One submission takes at most `GALLERY_MAX_FILES_PER_UPLOAD` (30) files of at most
@@ -112,8 +112,9 @@ photos are kept exactly as they were taken, and only admins and the owner put th
 - A photo's files are deleted as its row is (`post_delete` in `gallery/signals.py`), before the
   transaction commits; constitution principle IX asks for after the commit, so a failed delete
   could leave a row without its files.
-- The production media disk is about 1 GB. Originals of a few to 25 MB each fill it after a hundred
-  or so photos; a larger disk or external storage (issue #349) decides how far the gallery grows.
+- The production media disk is 2 GB (1 GB until 2026-12-02), 500 MB of it the reserve. Originals of a few to
+  25 MB each fill it after a few hundred photos; a larger disk or external storage (issue #349) decides how far
+  the gallery grows, and below `MEDIA_DISK_WARN_MB` the site writes to its own address (operations.md).
 - Originals keep their metadata, a phone photo's location included; whether to strip location
   before upload is left to the admin uploading.
 - The privacy policy does not yet mention photographs of people or how to ask for one to be removed.

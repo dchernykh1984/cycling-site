@@ -6,7 +6,7 @@ nightly-deploy-render-cron on 2026-11-26
 **Code**: `cycling_site/settings/` (`base.py`, `prod.py`), `scripts/backup.sh`, `scripts/restore.sh`,
 `scripts/restore_smoke_test.sh`, `scripts/deploy_if_behind.py`, `render.yaml`, `.github/workflows/`,
 `accounts/management/commands/migrate.py`
-**Tests**: `cycling_site/tests.py` (logging, media), `tests/test_media_disk_reserve.py`, `accounts/tests.py` (initial superuser, site
+**Tests**: `cycling_site/tests.py` (logging, media), `tests/test_media_disk_reserve.py`, `tests/test_media_disk_warning.py`, `accounts/tests.py` (initial superuser, site
 host), `tests/test_agent_schedules.py`, `tests/test_deploy_if_behind.py`
 **Related**: the `production-access` and `shipping-changes` skills; `README.md` ("Deployment",
 backups)
@@ -67,13 +67,21 @@ restored, locally or onto production.
 ### Edge Cases
 
 - Media lives on a mounted disk (`/var/media`) that survives deploys; the site serves it itself.
-- Every upload leaves that disk `MEDIA_DISK_RESERVE_MB` (200) free, one setting for all of them
+- Every upload leaves that disk `MEDIA_DISK_RESERVE_MB` (500) free, one setting for all of them
   (`cycling_site/storage.py`): the media storage refuses a file that would cut into it -- the events' files and
   materials, the gallery, protocols, Wagtail's images and documents -- and event photos' thumbnails, written by
   hand, ask the same. The site's forms say so on the form; the API answers 507 with the reason; anything else
   (Wagtail's admin) gets a page that says so, 507, and nothing of the file is kept. Wagtail's renditions, the
   smaller copies a page makes of a picture already kept, alone may go below it: refusing one would fail a
   reader's page (the maintainer, 2026-12-02).
+- Below `MEDIA_DISK_WARN_MB` (1024) free on that disk, the address the site sends its mail from
+  (`DEFAULT_FROM_EMAIL`) gets one letter a day, in Russian, Kazakh and English: how much is free of how much,
+  that uploads stop at the reserve, and where to make the disk larger (`stats/disk.py`). A web process looks
+  at the disk an hour of requests apart (`stats.middleware.DiskWarningMiddleware`); the site is asked something
+  every day -- the nightly deploy asks its version at least -- so the letter comes whether anything is uploaded
+  or not. The day is kept in the database (`stats.DiskWarning`), so deploys and processes send it once; a
+  letter the mail server refuses is tried again. 0 sends none; a mark at or below the reserve is reported by
+  `manage.py check` (`stats.W001`). Both marks sit side by side in the settings (the maintainer, 2026-12-02).
 - On deploy the default Wagtail/Django site's host is synced from the primary host setting.
 - The events agents run on GitHub Actions on their own schedules, independent of deploys.
 

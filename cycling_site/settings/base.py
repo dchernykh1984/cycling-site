@@ -190,6 +190,7 @@ MIDDLEWARE = [
     "cycling_site.middleware.NoindexAccountPagesMiddleware",
     "cycling_site.middleware.LocaleFallbackMiddleware",
     "cycling_site.middleware.NoRoomOnDiskMiddleware",
+    "stats.middleware.DiskWarningMiddleware",
     # Last, so it sees the page the view made: robots and the team are counted as their pages go out.
     "stats.middleware.CountingMiddleware",
 ]
@@ -409,10 +410,13 @@ STATIC_ROOT = BASE_DIR / "static"
 STATIC_URL = "/static/"
 
 MEDIA_ROOT = BASE_DIR / "media"
-# Free space every upload leaves on the media disk -- the events' files, the gallery, protocols, Wagtail's
-# images and documents, event photos' thumbnails share it: one that would cut into it is refused
-# (cycling_site.storage). One number for all of them, to be raised or lowered with the disk.
-MEDIA_DISK_RESERVE_MB = env.int("MEDIA_DISK_RESERVE_MB", default=200)
+# The media disk's two marks, kept together, to be moved with the disk (the maintainer, 2026-12-02):
+# - an upload that would leave less than the reserve is refused, whatever it is -- the events' files, the
+#   gallery, protocols, Wagtail's images and documents, event photos' thumbnails (cycling_site.storage);
+# - below the warning, the address the site sends its mail from gets a letter a day (stats.disk), while
+#   uploads still go; 0 sends none.
+MEDIA_DISK_RESERVE_MB = env.int("MEDIA_DISK_RESERVE_MB", default=500)
+MEDIA_DISK_WARN_MB = env.int("MEDIA_DISK_WARN_MB", default=1024)
 MEDIA_URL = "/media/"
 
 # Default storage settings

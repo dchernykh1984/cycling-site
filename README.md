@@ -130,8 +130,10 @@ Configuration comes from environment variables set in the Render dashboard:
   admin); the custom `migrate` command syncs the Wagtail Site and the
   `django.contrib.sites` Site to it on every deploy
 - `MEDIA_ROOT` - path to the mounted persistent disk that stores uploaded media
-- `MEDIA_DISK_RESERVE_MB` - the room every upload leaves free on that disk (default 200): a file that would
+- `MEDIA_DISK_RESERVE_MB` - the room every upload leaves free on that disk (default 500): a file that would
   cut into it is refused, whatever it is (`cycling_site/storage.py`)
+- `MEDIA_DISK_WARN_MB` - below this much free on that disk (default 1024), `DEFAULT_FROM_EMAIL` gets a letter a
+  day in the three languages (`stats/disk.py`); 0 sends none. Keep it above the reserve: `manage.py check` warns
 - `RELEASE_COMMIT` - the commit `/api/v1/version/` names; unset, Render's own `RENDER_GIT_COMMIT`
 - `INTEGRATIONS_ENCRYPTION_KEY` - the Fernet key members' intervals.icu API keys and Strava tokens are
   sealed with (issue #471); unset, neither intervals.icu nor uploads to Strava are offered. Generate it with
