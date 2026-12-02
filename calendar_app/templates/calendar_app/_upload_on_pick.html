@@ -54,7 +54,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
     hidden.value = id; hidden.dataset.size = size; hidden.dataset.name = name; input.value = '';
     row.classList.remove('text-danger');
     row.textContent = fill(words.uploaded, { name: name, size: mb(size) }) + ' ';
-    remove.type = 'button'; remove.className = 'btn btn-link btn-sm p-0 align-baseline'; remove.textContent = words.remove;
+    remove.type = 'button'; remove.className = 'btn btn-link btn-sm p-0'; remove.textContent = words.remove;
     remove.addEventListener('click', function () { forget(input); row.textContent = ''; });
     row.appendChild(remove);
   }
