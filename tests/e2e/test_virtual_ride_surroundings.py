@@ -725,3 +725,27 @@ def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
         """,
     )
     assert near >= 0.4 * everyone, (near, everyone)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_cosmostation_climbs_through_a_spruce_forest_from_its_steep_start_to_the_alpen_rose(
+    page: Page, live_server
+):
+    # past the small descent the climb steepens at 19.75 km, and from there up to the Alpen Rose the road runs through
+    # a spruce forest (the maintainer, 2026-12-02): it had none within 150 m of the road
+    near = _cosmostation(
+        page,
+        live_server,
+        """
+        const trunks = kids.find(m => m.name === 'trunks'), m = new THREE.Matrix4(), v = new THREE.Vector3();
+        let near = 0;
+        for (let k = 0; k < trunks.count; k++) {
+          trunks.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+          const n = routeNearest(T, v.x, v.z), up = n.s > 19800 && n.s < 20900;
+          const down = n.s > T.L - 20900 && n.s < T.L - 19800;
+          if (n.d < 60 && (up || down)) near++;
+        }
+        return near;
+        """,
+    )
+    assert near >= 600, near
