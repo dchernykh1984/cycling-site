@@ -13,7 +13,7 @@ from django.utils.translation import gettext
 from cycling_site.settings import base
 from stats import disk
 from stats.checks import the_disk_warning_comes_before_uploads_stop
-from stats.middleware import DiskWarningMiddleware
+from stats.middleware import DISK_LOOK_SECONDS, DiskWarningMiddleware
 from stats.models import DiskWarning
 
 MB = 1024 * 1024
@@ -87,7 +87,8 @@ class DiskWarningTests(TestCase):
             self.client.get("/api/v1/version/")
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(measured.call_count, 1)  # an hour has not gone by: the second request did not look
-        later = DiskWarningMiddleware.looked + 3600
+        # a second past the hour: a monotonic clock of days, as on a CI machine, would lose a whole hour's last digits
+        later = DiskWarningMiddleware.looked + DISK_LOOK_SECONDS + 1
         with _disk(800) as measured_again, mock.patch("stats.middleware.time.monotonic", return_value=later):
             self.client.get("/api/v1/version/")
         self.assertEqual(measured_again.call_count, 1)  # an hour on, it looked again
