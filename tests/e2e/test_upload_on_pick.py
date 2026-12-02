@@ -134,6 +134,16 @@ def test_a_file_the_event_cannot_keep_is_refused_under_its_field(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_upload_refused_by_anything_but_the_site_s_checks_says_so_in_the_page_s_words(
+    page: Page, live_server, event
+):
+    page.route(UPLOADS, lambda route: route.fulfill(status=401, json={"detail": "Unauthorized"}))
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_regulations", _pdf())
+    expect(upload_line(page, "file_regulations")).to_have_text("The file did not upload. Pick it again.")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_form_sent_back_with_a_mistake_keeps_the_upload(page: Page, live_server, event):
     _open(page, live_server, event)
     page.set_input_files("#id_file_regulations", _pdf())
