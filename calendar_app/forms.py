@@ -251,7 +251,8 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         self._validate_location(cleaned_data)
         # the event's files never take the media disk's reserve (cycling_site.storage): said here, before
         # anything is written, rather than on a page of its own
-        if not has_room(sum(f.size or 0 for f in self.files.values())):
+        uploaded = [f.size or 0 for f in self.files.values()]
+        if uploaded and not has_room(sum(uploaded)):
             raise forms.ValidationError(_(NO_ROOM))
         date_start = cleaned_data.get("date_start")
         date_end = cleaned_data.get("date_end")
