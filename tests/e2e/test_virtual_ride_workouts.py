@@ -228,6 +228,8 @@ def test_without_intervals_icu_the_plan_screen_is_the_own_plan_alone(page: Page)
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, "kk")  # the longest titles, where a box too wide shows first
+    # a wide screen, where the power stands beside the target (on a phone it stands over it)
+    page.set_viewport_size({"width": 1280, "height": 720})
     page.evaluate(
         """() => {
             Records.me = { authenticated: true, intervals_connected: true };
