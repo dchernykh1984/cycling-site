@@ -1,0 +1,105 @@
+"""Files uploaded as they are picked (the maintainer, 2026-12-02): an event's form sends each file the moment it is
+chosen (``POST /api/v1/uploads/``), with its progress shown, and the save names the uploads instead of carrying the
+files. Each file is a request of its own, so Cloudflare's 100 MB a request bounds a file, not a save; a form sent
+back with a mistake keeps what was uploaded.
+
+The save's request names an upload as ``<field>__upload`` -- ``file_route__upload``, ``materials-2-file__upload``.
+``attach`` puts each into the request's files under its field, as though it had been sent with the form, so every
+check the form makes holds for it as for a file sent directly; ``consume_on_commit`` lets the uploads go once the
+save is committed (the event keeps its own copies). An upload named but no longer there -- another member's, too
+old, gone -- refuses the save, so a file is never dropped unseen.
+"""
+
+from datetime import timedelta
+from functools import partial
+
+from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from calendar_app.models import PendingUpload
+
+#: How long an upload waits for its form to be saved.
+PENDING_HOURS = 24
+#: The suffix of the field a save names an upload in: ``<file field>__upload``.
+SUFFIX = "__upload"
+
+
+def _fresh(user):
+    return PendingUpload.objects.filter(user=user, created_at__gte=timezone.now() - timedelta(hours=PENDING_HOURS))
+
+
+def named(request) -> dict[str, str]:
+    """The uploads the request names, by the file field they are for."""
+    return {
+        key[: -len(SUFFIX)]: value.strip()
+        for key, value in request.POST.items()
+        if key.endswith(SUFFIX) and value.strip()
+    }
+
+
+def as_file(upload: PendingUpload) -> UploadedFile:
+    """The upload as a file sent with the form, marked so the checks of what a request carries leave it out."""
+    file = UploadedFile(upload.file.open("rb"), name=upload.name, size=upload.size)
+    file.pending = True  # type: ignore[attr-defined]
+    return file
+
+
+def attach(request) -> tuple[list[PendingUpload], str | None]:
+    """Put the uploads the request names into its files; a file sent directly for a field wins over an upload.
+    Returns the uploads attached, and why the save cannot go on when one named is not there."""
+    attached: list[PendingUpload] = []
+    for field, key in named(request).items():
+        if field in request.FILES:
+            continue
+        upload = _fresh(request.user).filter(pk=key).first() if key.isdecimal() else None
+        if upload is None or not upload.file.storage.exists(upload.file.name):
+            return attached, _("A file you picked is no longer kept on the site: pick it again.")
+        request.FILES.setlist(field, [as_file(upload)])
+        attached.append(upload)
+    return attached, None
+
+
+def is_pending(file) -> bool:
+    return getattr(file, "pending", False)
+
+
+def consume_on_commit(uploads) -> None:
+    """The uploads a save took leave the disk once it is committed: the event keeps its own copies."""
+    for upload in uploads:
+        transaction.on_commit(partial(_forget, upload.pk))
+
+
+def _forget(pk: int) -> None:
+    upload = PendingUpload.objects.filter(pk=pk).first()
+    if upload is not None:
+        upload.file.delete(save=False)
+        upload.delete()
+
+
+def prune() -> int:
+    """Uploads no form was saved with in PENDING_HOURS leave the disk; how many went."""
+    old = PendingUpload.objects.filter(created_at__lt=timezone.now() - timedelta(hours=PENDING_HOURS))
+    gone = 0
+    for upload in old:
+        upload.file.delete(save=False)
+        upload.delete()
+        gone += 1
+    return gone
+
+
+def kept_for_page(request) -> list[dict]:
+    """The uploads a form sent back names, for the page to show them uploaded again rather than lose them."""
+    if not request.user.is_authenticated:
+        return []
+    wanted = named(request)
+    found = {
+        str(upload.pk): upload
+        for upload in _fresh(request.user).filter(pk__in=[k for k in wanted.values() if k.isdecimal()])
+    }
+    return [
+        {"field": field, "id": key, "name": found[key].name, "size": found[key].size}
+        for field, key in wanted.items()
+        if key in found and (field not in request.FILES or is_pending(request.FILES[field]))
+    ]

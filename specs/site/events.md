@@ -12,10 +12,10 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_clone_competition.py`, `tests/test_event_draft.py`, `tests/test_preview_image.py`, `tests/test_preview_text_form.py`,
 `tests/test_competition_link_order.py`, `tests/test_event_form_fields.py`,
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
-`tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
+`tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_upload_on_pick.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
-`tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_add_to_calendar.py`,
+`tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`,
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`,
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
 `test_map_links_menu.py`, `test_route_track.py`
@@ -44,10 +44,15 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    Seminar", where someone tells, and "Workshop", where someone shows, `calendar_app` 0043), a location from the tree or a new venue
    proposed in a city (see [locations](locations.md)), a registration link, links and files for
    announcement, regulations, route and results (files: PDF, Office documents, GPX, KML, ZIP or
-   images, up to `EVENT_FILE_MAX_MB` (100) each and as much for all the files of one save together --
-   Cloudflare in front refuses a request over 100 MB, so the page stops a bigger save before sending it and
-   says why (the maintainer, 2026-12-02); the route takes KMZ, TCX, FIT and GeoJSON too -- on a computer a
-   file may be dragged onto its field's block as well as picked), and for link previews an
+   images, up to `EVENT_FILE_MAX_MB` (100) each; the route takes KMZ, TCX, FIT and GeoJSON too -- on a
+   computer a file may be dragged onto its field's block as well as picked). A file goes the moment it is
+   picked (`POST /api/v1/uploads/`), its progress under its field, and meets the checks of a file at once: its
+   kind, its size, the disk's room, a participant's day. The save names the uploads (`<field>__upload`) rather
+   than carrying them, so Cloudflare's 100 MB a request bounds a file, not a save; a save while a file is still
+   on its way waits with "Wait until the files finish uploading, then save."; a form sent back with a mistake
+   shows what was uploaded again; "Remove" takes an upload back. An upload no save names leaves the disk after
+   24 hours (`calendar_app/uploads.py`, `_upload_on_pick.html`; the maintainer, 2026-12-02). Without the
+   page's script a file goes with the form, at most 100 MB a save together, as before. For link previews an
    image and a line of text per language (up to 200 characters; a chat shows about the first 80 and
    cuts the rest, the form says so).
 3. **Given** an invalid field -- a missing title or date, a link longer than its column, an end
@@ -235,8 +240,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   material removed in the same save makes room), and only a save that adds bytes is refused -- an event already
   past it still takes its author's corrections and a smaller file. A participant also uploads at most
   `EVENT_FILES_PARTICIPANT_DAILY_MB` (300, its own setting, equal to the event's cap for now) through the event
-  forms in any 24 hours, replaced files included; a refused save is not counted (`calendar_app.EventUpload`,
-  kept two days). The refusals speak to the participant ("You can keep...", "You can upload...") and the day's
+  forms in any 24 hours, replaced files included; a refused save is not counted, and a file uploaded as it is
+  picked counts when it is picked, once (`calendar_app.EventUpload`, kept two days). The refusals speak to the participant ("You can keep...", "You can upload...") and the day's
   says when these files would fit (as the oldest uploads stop counting, "in 3 h 20 min"). Above the documents a
   participant sees what the event may still keep and what may be uploaded now, and the page checks both caps
   before sending, counted as the server counts them (`calendar_app/_files_room.html`, `_files_together.html`;
@@ -289,7 +294,8 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 - Registration on the site and invite-only events: enabling registration, its mode, options and
   categories; making an event invite-only and issuing a new invitation link.
 - Materials (named links or files), uploaded documents (announcement, regulations, route, results) and the
-  link-preview image: the API takes the five links only.
+  link-preview image: the API takes the five links only. `POST /uploads/` keeps a file for the site's form, but
+  `PATCH /competitions/{id}` does not yet take an upload's id.
 - The upload token: the API shows it to the event's author and admins, but cannot regenerate or
   delete it.
 - Commenting on an event, reporting it as inaccurate, and accepting an invitation.

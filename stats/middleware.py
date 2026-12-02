@@ -11,6 +11,7 @@ from http import HTTPStatus
 
 from django.db import DatabaseError
 
+from calendar_app import uploads
 from cycling_site.middleware import SiteLocaleMiddleware
 from stats import counting, disk
 from stats.models import Tally
@@ -76,6 +77,7 @@ class DiskWarningMiddleware:
         if DiskWarningMiddleware.looked is None or now - DiskWarningMiddleware.looked >= DISK_LOOK_SECONDS:
             DiskWarningMiddleware.looked = now
             try:
+                uploads.prune()  # files picked on an event's form that no save took in a day leave the disk
                 disk.warn_if_low()
             except Exception:  # a watch over the disk never costs a reader their page
                 logger.exception("Could not look at the media disk's room")

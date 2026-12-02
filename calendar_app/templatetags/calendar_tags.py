@@ -1,10 +1,13 @@
 from django import template
+from django.conf import settings
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateformat import format as date_format
 from django.utils.html import format_html
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 
-from calendar_app import files
+from calendar_app import files, uploads
 from cycling_site.text_search import fold_table
 
 register = template.Library()
@@ -85,4 +88,24 @@ def files_room(context):
         "day_left_mb": max(0, room["day_cap"] - used) // files.MB,
         "day_cap_mb": room["day_cap"] // files.MB,
         "data": {**room, "texts": texts},
+    }
+
+
+@register.simple_tag(takes_context=True)
+def picked_uploads(context):
+    """What the event form's files need to go as they are picked (calendar_app.uploads): where to, in which language,
+    the words the page says, and the uploads a form sent back named -- shown uploaded again, not lost."""
+    request = context.get("request")
+    return {
+        "url": reverse("api_v1:upload"),
+        "language": (get_language() or settings.LANGUAGE_CODE)[:2],
+        "kept": uploads.kept_for_page(request) if request is not None and request.method == "POST" else [],
+        "words": {
+            "uploading": _("Uploading: %(name)s"),
+            "progress": _("Uploading: %(name)s, %(done)s of %(total)s MB"),
+            "uploaded": _("Uploaded: %(name)s, %(size)s MB"),
+            "remove": _("Remove"),
+            "failed": _("The file did not upload. Pick it again."),
+            "waiting": _("Wait until the files finish uploading, then save."),
+        },
     }

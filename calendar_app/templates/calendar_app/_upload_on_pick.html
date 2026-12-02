@@ -1,0 +1,107 @@
+{% load calendar_tags %}
+{% comment %}A file goes the moment it is picked (calendar_app.uploads; the maintainer, 2026-12-02): its progress is
+shown under its field, and the save names the upload (`<field>__upload`) instead of carrying the file -- so a save is
+not bound by Cloudflare's 100 MB a request, and a form sent back with a mistake keeps what was uploaded. A save while
+a file is still on its way waits, with the reason. With no script the fields send their files with the form, as
+before. Included inside the form, before _files_together.html, whose checks it runs ahead of.{% endcomment %}
+{% picked_uploads as picked %}
+{{ picked|json_script:"upload-config" }}
+<div class="alert alert-warning d-none" id="uploads-busy" role="alert"></div>
+<script>
+(function () {
+  var form = document.currentScript.closest('form');
+  if (!form || !window.XMLHttpRequest || !window.FormData) return;
+  var cfg = JSON.parse(document.getElementById('upload-config').textContent), words = cfg.words;
+  var csrf = form.querySelector('[name=csrfmiddlewaretoken]').value, note = document.getElementById('uploads-busy');
+  var busy = 0, MB = 1024 * 1024;
+  function fill(text, values) {
+    Object.keys(values).forEach(function (key) { text = text.replace('%(' + key + ')s', values[key]); });
+    return text;
+  }
+  function mb(bytes) { return (bytes / MB).toFixed(1); }
+  // the upload's number, sent with the save in place of the file
+  function holder(input) {
+    var name = input.name + '__upload', found = form.querySelector('input[type="hidden"][name="' + name + '"]');
+    if (!found) {
+      found = document.createElement('input'); found.type = 'hidden'; found.name = name;
+      input.insertAdjacentElement('afterend', found);
+    }
+    return found;
+  }
+  function line(input) {
+    var hidden = holder(input), found = hidden.nextElementSibling;
+    if (!found || !found.classList.contains('upload-line')) {
+      found = document.createElement('div'); found.className = 'upload-line small mt-1';
+      hidden.insertAdjacentElement('afterend', found);
+    }
+    return found;
+  }
+  // the field's upload leaves the site: taken back, or replaced by another file picked
+  function forget(input) {
+    var hidden = holder(input);
+    if (hidden.value) fetch(cfg.url + hidden.value, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf } });
+    hidden.value = ''; delete hidden.dataset.size; delete hidden.dataset.name;
+  }
+  function refuse(input, text) {
+    var row = line(input);
+    input.value = ''; row.textContent = text; row.classList.add('text-danger');
+  }
+  function uploaded(input, id, name, size) {
+    var hidden = holder(input), row = line(input), remove = document.createElement('button');
+    hidden.value = id; hidden.dataset.size = size; hidden.dataset.name = name; input.value = '';
+    row.classList.remove('text-danger');
+    row.textContent = fill(words.uploaded, { name: name, size: mb(size) }) + ' ';
+    remove.type = 'button'; remove.className = 'btn btn-link btn-sm p-0 align-baseline'; remove.textContent = words.remove;
+    remove.addEventListener('click', function () { forget(input); row.textContent = ''; });
+    row.appendChild(remove);
+  }
+  function upload(input, file) {
+    var row = line(input), bar = document.createElement('progress'), text = document.createElement('span');
+    var request = new XMLHttpRequest(), data = new FormData();
+    bar.max = file.size || 1; bar.value = 0; bar.className = 'me-2 align-middle';
+    text.textContent = fill(words.uploading, { name: file.name });
+    row.classList.remove('text-danger'); row.textContent = ''; row.appendChild(bar); row.appendChild(text);
+    data.append('file', file); data.append('language', cfg.language);
+    busy += 1;
+    request.upload.addEventListener('progress', function (event) {
+      if (!event.lengthComputable) return;
+      bar.max = event.total; bar.value = event.loaded;
+      text.textContent = fill(words.progress, { name: file.name, done: mb(event.loaded), total: mb(event.total) });
+    });
+    request.addEventListener('loadend', function () {
+      var answer = {};
+      busy -= 1;
+      if (!busy) note.classList.add('d-none');
+      try { answer = JSON.parse(request.responseText || '{}'); } catch (error) { answer = {}; }
+      if (request.status === 201) {
+        uploaded(input, answer.id, answer.name, answer.size);
+        if (form.uploadCounted) form.uploadCounted(answer.size);
+        return;
+      }
+      refuse(input, typeof answer.detail === 'string' ? answer.detail : words.failed);
+    });
+    request.open('POST', cfg.url);
+    request.setRequestHeader('X-CSRFToken', csrf);
+    request.send(data);
+  }
+  form.addEventListener('change', function (event) {
+    var input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== 'file' || !input.name || !input.files.length) return;
+    forget(input);
+    // a file the event cannot keep, or one past a participant's cap, is not sent at all (_files_together.html)
+    var say = form.uploadRefusal ? form.uploadRefusal() : '';
+    if (say) refuse(input, say);
+    else upload(input, input.files[0]);
+  });
+  // registered before the size checks (_files_together.html): a save waits for the files on their way
+  form.addEventListener('submit', function (event) {
+    if (!busy) return;
+    note.textContent = words.waiting; note.classList.remove('d-none');
+    event.preventDefault(); event.stopImmediatePropagation(); note.scrollIntoView({ block: 'center' });
+  });
+  cfg.kept.forEach(function (upload) {
+    var input = form.querySelector('input[type="file"][name="' + upload.field + '"]');
+    if (input) uploaded(input, upload.id, upload.name, upload.size);
+  });
+})();
+</script>

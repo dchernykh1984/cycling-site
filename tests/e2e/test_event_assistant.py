@@ -13,6 +13,7 @@ from calendar_app.models import Competition, Discipline, DisciplineCategory, Eve
 from locations.models import Location
 from news.models import NewsArticle
 from tests.e2e.conftest import inject_session
+from tests.e2e.test_upload_on_pick import HELD
 
 
 def _tree():
@@ -81,8 +82,9 @@ def _box(locator):
 
 
 @pytest.fixture
-def chat_on(settings):
+def chat_on(settings, tmp_path):
     settings.ASSISTANT_LLM_API_KEY = "sk-test"
+    settings.MEDIA_ROOT = str(tmp_path)  # a file attached goes at once (calendar_app/_upload_on_pick.html)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -215,7 +217,7 @@ def test_an_attached_track_goes_into_the_form_and_places_a_new_venue(
     log = page.locator("#assistant-log")
     expect(log).to_contain_text("Attached to the form as the route: ride.gpx")
     expect(log).to_contain_text("Got the track.")
-    assert page.eval_on_selector("#id_file_route", "i => i.files.length ? i.files[0].name : ''") == "ride.gpx"
+    assert page.eval_on_selector("#id_file_route", HELD) == "ride.gpx"
     page.fill("#assistant-text", "We meet at the bridge")
     page.click("#assistant-send")
     expect(page.locator("#new-venue-name")).to_have_value("Most")
@@ -230,7 +232,7 @@ def test_a_word_document_goes_into_the_form_as_the_regulations_as_the_form_itsel
     """The chat's file button takes what the event form's own file fields take, a Word document too."""
     rules = tmp_path / "rules.docx"
     rules.write_bytes(b"PK\x03\x04 a Word document")
-    _model(monkeypatch, {"reply": "Got the regulations.", "set": {}})
+    asked = _model(monkeypatch, {"reply": "Got the regulations.", "set": {}}, {"reply": "Noted.", "set": {}})
     inject_session(page, live_server, admin_user)
     page.goto(f"{live_server.url}/en/calendar/submit/")
     page.click("#assistant-toggle")
@@ -239,7 +241,15 @@ def test_a_word_document_goes_into_the_form_as_the_regulations_as_the_form_itsel
     log = page.locator("#assistant-log")
     expect(log).to_contain_text("Attached to the form as the regulations: rules.docx")
     expect(log).to_contain_text("Got the regulations.")
-    assert page.eval_on_selector("#id_file_regulations", "i => i.files.length ? i.files[0].name : ''") == "rules.docx"
+    assert page.eval_on_selector("#id_file_regulations", HELD) == "rules.docx"
+    # it went at once, as one picked by the field's button, and the form the model is shown still holds it
+    expect(page.locator("input[name='file_regulations__upload'] + .upload-line")).to_contain_text(
+        "Uploaded: rules.docx"
+    )
+    page.fill("#assistant-text", "Thanks")
+    page.click("#assistant-send")
+    expect(log).to_contain_text("Noted.")
+    assert "rules.docx" in str(asked[-1][-1])
 
 
 @pytest.mark.django_db(transaction=True)

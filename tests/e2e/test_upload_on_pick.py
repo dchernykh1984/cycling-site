@@ -1,0 +1,123 @@
+"""A file goes the moment it is picked on an event's form (calendar_app/_upload_on_pick.html; the maintainer,
+2026-12-02): its progress shows under its field, the save names the upload, a save waits for a file on its way, and a
+form sent back with a mistake keeps what was uploaded."""
+
+import datetime
+
+import pytest
+from playwright.sync_api import FilePayload, Page, expect
+
+from accounts.models import User
+from calendar_app.models import Competition, PendingUpload
+from tests.e2e.conftest import inject_session
+
+UPLOADS = "**/api/v1/uploads/"
+#: the name of the file a field holds: still in it, or uploaded as it was picked -- whichever, without a race
+HELD = """input => input.files.length ? input.files[0].name
+  : (document.querySelector(`input[name="${input.name}__upload"]`) || { dataset: {} }).dataset.name || ''"""
+
+
+def _pdf(name: str = "rules.pdf") -> FilePayload:
+    return {"name": name, "mimeType": "application/pdf", "buffer": b"%PDF-1.4 " + b"0" * 200_000}
+
+
+@pytest.fixture
+def event(settings, tmp_path, db):
+    settings.MEDIA_ROOT = str(tmp_path)
+    author = User.objects.create_user(
+        username="picker", email="picker@test.local", password="testpass123!", role=User.Role.ORGANIZER
+    )
+    return Competition.objects.create(title_ru="Race", date_start=datetime.date(2026, 12, 20), submitted_by=author)
+
+
+def _open(page: Page, live_server, comp) -> None:
+    inject_session(page, live_server, comp.submitted_by)
+    page.goto(f"{live_server.url}/en/calendar/{comp.pk}/edit/")
+    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
+
+
+def _save(page: Page) -> None:
+    page.locator("form:has(#id_file_announcement) button[type=submit]").click()
+
+
+def upload_line(page: Page, field: str):
+    """What the page says under a field of the file picked for it: its progress, its upload, or why it went not."""
+    return page.locator(f"input[name='{field}__upload'] + .upload-line")
+
+
+def uploads_sent(page: Page) -> list:
+    """The uploads the page sends from now on."""
+    sent: list = []
+    page.on("request", lambda request: sent.append(request) if "/api/v1/uploads/" in request.url else None)
+    return sent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_picked_file_uploads_at_once_and_the_save_takes_it(page: Page, live_server, event):
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_regulations", _pdf())
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    assert page.eval_on_selector("#id_file_regulations", "input => input.files.length") == 0  # not sent again
+    _save(page)
+    page.wait_for_url(f"{live_server.url}/en/calendar/{event.pk}/")
+    event.refresh_from_db()
+    assert event.file_regulations.name.startswith("competitions/regulations/")
+    assert not PendingUpload.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_save_waits_for_a_file_on_its_way(page: Page, live_server, event):
+    held = []
+    page.route(UPLOADS, lambda route: held.append(route))
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_regulations", _pdf())
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploading: rules.pdf")
+    _save(page)
+    expect(page.locator("#uploads-busy")).to_have_text("Wait until the files finish uploading, then save.")
+    assert page.url.endswith(f"/en/calendar/{event.pk}/edit/")
+    for _ in range(100):  # the held request reaches the route while Playwright waits
+        if held:
+            break
+        page.wait_for_timeout(50)
+    held[0].continue_()
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    expect(page.locator("#uploads-busy")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_upload_taken_back_leaves_the_site(page: Page, live_server, event):
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_regulations", _pdf())
+    line = upload_line(page, "file_regulations")
+    expect(line).to_contain_text("Uploaded: rules.pdf")
+    with page.expect_response(lambda response: response.request.method == "DELETE"):
+        line.get_by_role("button", name="Remove").click()
+    assert page.eval_on_selector("input[name='file_regulations__upload']", "hidden => hidden.value") == ""
+    assert not PendingUpload.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_file_the_event_cannot_keep_is_refused_under_its_field(page: Page, live_server, event):
+    _open(page, live_server, event)
+    page.set_input_files(
+        "#id_file_regulations", {"name": "tool.exe", "mimeType": "application/octet-stream", "buffer": b"MZ"}
+    )
+    line = upload_line(page, "file_regulations")
+    expect(line).to_contain_text("Unsupported file type.")
+    expect(line).to_have_class("upload-line small mt-1 text-danger")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_form_sent_back_with_a_mistake_keeps_the_upload(page: Page, live_server, event):
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_regulations", _pdf())
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    page.fill("#id_title_ru", "")
+    _save(page)
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")  # shown again, not lost
+    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
+    page.fill("#id_title_ru", "Race")
+    _save(page)
+    page.wait_for_url(f"{live_server.url}/en/calendar/{event.pk}/")
+    event.refresh_from_db()
+    assert event.file_regulations.name.startswith("competitions/regulations/")

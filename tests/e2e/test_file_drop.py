@@ -7,6 +7,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.conftest import inject_session
 from tests.e2e.contrast import drawn, ratio
 from tests.e2e.test_event_assistant import _model
+from tests.e2e.test_upload_on_pick import HELD, upload_line, uploads_sent
 
 # Lets go of a file named ``name`` over the zone -- ``selector``, or its block ``within`` it sits in -- as
 # a mouse would; the result is whether the zone was marked while the file was over it, and only then.
@@ -22,6 +23,12 @@ DROP = """([selector, within, name, type]) => {
   fire('drop');
   return marked && !zone.classList.contains('file-drop-over');
 }"""
+
+
+@pytest.fixture(autouse=True)
+def media(settings, tmp_path):
+    # a file goes the moment it is dropped (calendar_app/_upload_on_pick.html): its upload is kept here
+    settings.MEDIA_ROOT = str(tmp_path)
 
 
 @pytest.fixture
@@ -44,7 +51,7 @@ def test_a_file_dropped_on_a_documents_field_is_its_file(page: Page, live_server
     expect(hint).to_be_visible()
     zone = "#id_file_regulations"
     assert page.evaluate(DROP, [zone, ".mb-3", "rules.pdf", "application/pdf"])
-    assert page.eval_on_selector(zone, "i => i.files.length ? i.files[0].name : ''") == "rules.pdf"
+    assert page.eval_on_selector(zone, HELD) == "rules.pdf"
     assert page.eval_on_selector("#id_file_route", "i => i.files.length") == 0
 
 
@@ -65,7 +72,7 @@ def test_a_file_dropped_on_the_assistant_goes_where_the_attach_button_would_put_
     expect(page.locator("#assistant-drop-hint")).to_be_visible()
     assert page.evaluate(DROP, ["#assistant-panel", None, "rules.docx", "application/octet-stream"])
     expect(page.locator("#assistant-log")).to_contain_text("Attached to the form as the regulations: rules.docx")
-    assert page.eval_on_selector("#id_file_regulations", "i => i.files.length ? i.files[0].name : ''") == "rules.docx"
+    assert page.eval_on_selector("#id_file_regulations", HELD) == "rules.docx"
 
 
 # Lets go of a file over the page outside every zone, and over a file input outside every zone: the
@@ -189,16 +196,14 @@ def test_a_file_dropped_on_a_material_s_row_is_its_file_in_a_row_added_in_the_pa
     for index, name in ((0, "photos.pdf"), (1, "results.pdf")):
         zone = f"#id_materials-{index}-file"
         assert page.evaluate(DROP, [zone, ".material-row", name, "application/pdf"])
-        assert page.eval_on_selector(zone, "i => i.files.length ? i.files[0].name : ''") == name
+        assert page.eval_on_selector(zone, HELD) == name
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_save_whose_files_are_too_large_together_is_stopped_before_it_is_sent(
-    page: Page, live_server, organizer, settings
-):
-    # Cloudflare in front of the site refuses a request over 100 MB with a bare page that loses the form; the
-    # form says why before sending (EVENT_FILE_MAX_MB, the maintainer, 2026-12-02)
-    from calendar_app.models import Competition
+def test_files_larger_together_than_one_request_go_each_on_its_own(page: Page, live_server, organizer, settings):
+    # Cloudflare in front of the site refuses a request over 100 MB; each file goes in a request of its own the
+    # moment it is picked, so only a file's own size is bound (calendar_app.uploads, the maintainer, 2026-12-02)
+    from calendar_app.models import PendingUpload
 
     settings.EVENT_FILE_MAX_MB = 1
     inject_session(page, live_server, organizer)
@@ -206,26 +211,22 @@ def test_a_save_whose_files_are_too_large_together_is_stopped_before_it_is_sent(
     part = b"%PDF-1.4 " + b"0" * 600_000
     page.set_input_files("#id_file_announcement", {"name": "a.pdf", "mimeType": "application/pdf", "buffer": part})
     page.set_input_files("#id_file_regulations", {"name": "b.pdf", "mimeType": "application/pdf", "buffer": part})
-    note = page.locator("#files-together")
-    expect(note).to_be_hidden()
-    # the browser's own check of the required fields comes first and would stop the save before it; off here
-    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
-    page.locator("form:has(#id_file_announcement) button[type=submit]").click()
-    expect(note).to_be_visible()
-    expect(note).to_contain_text("The files of one save may take at most 1 MB together.")
-    assert page.url.endswith("/en/calendar/submit/")
-    assert not Competition.objects.exists()
+    expect(upload_line(page, "file_announcement")).to_contain_text("Uploaded: a.pdf")
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: b.pdf")
+    assert PendingUpload.objects.count() == 2
 
 
 @pytest.mark.django_db(transaction=True)
-def test_one_file_too_large_is_said_to_be_too_large_not_to_be_saved_in_a_few_goes(
-    page: Page, live_server, organizer, settings
-):
+def test_one_file_too_large_is_refused_when_picked_before_it_is_sent(page: Page, live_server, organizer, settings):
+    from calendar_app.models import PendingUpload
+
     settings.EVENT_FILE_MAX_MB = 1
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/calendar/submit/")
+    sent = uploads_sent(page)
     big = b"%PDF-1.4 " + b"0" * (1024 * 1024)
     page.set_input_files("#id_file_regulations", {"name": "rules.pdf", "mimeType": "application/pdf", "buffer": big})
-    page.eval_on_selector("form:has(#id_file_announcement)", "form => { form.noValidate = true; }")
-    page.locator("form:has(#id_file_announcement) button[type=submit]").click()
-    expect(page.locator("#files-together")).to_have_text("File size must not exceed 1 MB.")
+    expect(upload_line(page, "file_regulations")).to_have_text("File size must not exceed 1 MB.")
+    assert page.eval_on_selector("#id_file_regulations", "i => i.files.length") == 0
+    assert not sent
+    assert not PendingUpload.objects.exists()

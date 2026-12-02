@@ -86,6 +86,7 @@ def _register_routers() -> None:
         group_times_router,
         remote_points_router,
     )
+    from api.endpoints.uploads import router as uploads_router
     from api.endpoints.version import router as version_router
     from api.endpoints.virtual_members import router as virtual_members_router
     from api.endpoints.virtual_ride import router as virtual_ride_router
@@ -116,6 +117,7 @@ def _register_routers() -> None:
     api.add_router("/service-accounts/", service_accounts_router)
     api.add_router("/ratings/", ratings_router)
     api.add_router("/version/", version_router)
+    api.add_router("/uploads/", uploads_router)
 
 
 _register_routers()

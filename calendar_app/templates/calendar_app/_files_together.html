@@ -1,12 +1,12 @@
 {% load i18n %}
-{% comment %}All the event's files go in one request, and Cloudflare in front of the site refuses one over 100 MB with
-a bare page that loses the form: a save whose files are larger together than EVENT_FILE_MAX_MB, or with one file
-larger, is stopped here, with the reason, before it is sent -- and for a participant, one past the event's or the
-day's cap (_files_room.html gives what is kept and uploaded). The form says the same of whatever comes past this (calendar_app.forms).{% endcomment %}
+{% comment %}A file the page cannot keep is stopped here, with the reason, before it is sent: one larger than
+EVENT_FILE_MAX_MB -- Cloudflare in front of the site refuses a request over 100 MB with a bare page -- and for a
+participant, one past the event's or the day's cap (_files_room.html gives what is kept and uploaded). A file goes
+the moment it is picked (_upload_on_pick.html), which asks form.uploadRefusal() first; the save asks again, since a
+material's box unticked after a pick takes room back. The server says the same of whatever comes past this
+(calendar_app.forms, POST /api/v1/uploads/).{% endcomment %}
 {% blocktrans with size=form.max_file_mb asvar one %}File size must not exceed {{ size }} MB.{% endblocktrans %}
-{% blocktrans with size=form.max_file_mb asvar together %}The files of one save may take at most {{ size }} MB together. Save the larger ones in a few goes.{% endblocktrans %}
-<div class="alert alert-danger d-none" id="files-together" role="alert" data-max-mb="{{ form.max_file_mb }}" data-one="{{ one }}"
-     data-together="{{ together }}"></div>
+<div class="alert alert-danger d-none" id="files-together" role="alert" data-max-mb="{{ form.max_file_mb }}" data-one="{{ one }}"></div>
 <script>
 (function () {
   var note = document.getElementById('files-together'), form = note && note.closest('form');
@@ -22,39 +22,68 @@ day's cap (_files_room.html gives what is kept and uploaded). The form says the 
   // A participant's caps, counted as the server counts them (calendar_app.files): the event's files after the
   // save -- a file replaced, a material removed or given another file or a link makes room -- and the last 24
   // hours' uploads, with when these would fit. The server says the same of whatever comes past this.
+  // a file uploaded as it was picked (_upload_on_pick.html): its number and size wait in <field>__upload
+  function picked(name) {
+    var hidden = form.querySelector('input[type="hidden"][name="' + name + '__upload"]');
+    return hidden && hidden.value ? Number(hidden.dataset.size || 0) : 0;
+  }
+  function pickedTotal() {
+    var sum = 0;
+    form.querySelectorAll('input[type="hidden"][name$="__upload"]').forEach(function (hidden) {
+      if (hidden.value) sum += Number(hidden.dataset.size || 0);
+    });
+    return sum;
+  }
   function capRefusal(room, total) {
     var freed = 0;
     Object.keys(room.kept).forEach(function (field) {
       var input = form.querySelector('input[type="file"][name="' + field + '"]');
-      if (input && input.files.length) freed += room.kept[field];
+      if ((input && input.files.length) || picked(field)) freed += room.kept[field];
     });
     form.querySelectorAll('.material-row').forEach(function (row) {
       var id = row.querySelector('input[name$="-id"]');
       if (!id || !(id.value in room.materials)) return;
       var gone = row.querySelector('input[name$="-DELETE"]'), file = row.querySelector('input[type="file"]');
       var link = row.querySelector('input[name$="-url"]');
-      if ((gone && gone.checked) || (file && file.files.length) || (link && link.value.trim())) freed += room.materials[id.value];
+      var replaced = file && (file.files.length || picked(file.name));
+      if ((gone && gone.checked) || replaced || (link && link.value.trim())) freed += room.materials[id.value];
     });
-    var after = room.event_kept - freed + total;
+    // the files uploaded as they were picked are the event's after the save too; the day counted them already
+    var after = room.event_kept - freed + total + pickedTotal();
     if (after > room.event_cap && after > room.event_kept) return room.texts.event.replace('%(total)s', up(after));
     var used = room.frees.reduce(function (sum, row) { return sum + row[1]; }, 0);
-    if (used + total <= room.day_cap) return '';
+    if (!total || used + total <= room.day_cap) return '';
     if (total > room.day_cap) return room.texts.day_too_big.replace('%(total)s', up(total));
     var left = used, wait = 0;
     for (var i = 0; i < room.frees.length && left + total > room.day_cap; i++) { left -= room.frees[i][1]; wait = room.frees[i][0]; }
     return room.texts.day.replace('%(total)s', up(used + total)).replace('%(wait)s', waitText(room, wait));
   }
-  form.addEventListener('submit', function (event) {
-    var total = 0, largest = 0, say = '';
+  var room;
+  function roomData() {
+    if (room === undefined) {
+      var data = document.getElementById('files-room-data');
+      room = data ? JSON.parse(data.textContent) : null;
+    }
+    return room;
+  }
+  // the files in the fields -- the one just picked, those still on their way -- against the limit and the caps
+  function refusal() {
+    var total = 0, largest = 0;
     form.querySelectorAll('input[type="file"]').forEach(function (input) {
       Array.prototype.forEach.call(input.files || [], function (file) {
         total += file.size; largest = Math.max(largest, file.size);
       });
     });
-    var data = document.getElementById('files-room-data'), room = data ? JSON.parse(data.textContent) : null;
-    // one file too large is said so: it cannot be saved in a few goes as several can
-    if (total > limit) say = largest > limit ? note.dataset.one : note.dataset.together;
-    else if (room && total) say = capRefusal(room, total);
+    if (largest > limit) return note.dataset.one;
+    return roomData() && (total || pickedTotal()) ? capRefusal(roomData(), total) : '';
+  }
+  form.uploadRefusal = refusal;
+  // an upload made on this page counts to the day from now on, as the server counted it
+  form.uploadCounted = function (size) {
+    if (roomData()) roomData().frees.push([24 * 3600, size]);
+  };
+  form.addEventListener('submit', function (event) {
+    var say = refusal();
     note.classList.toggle('d-none', !say);
     if (!say) return;
     note.textContent = say;
