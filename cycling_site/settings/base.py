@@ -502,6 +502,9 @@ EVENT_FILE_MAX_MB = env.int("EVENT_FILE_MAX_MB", default=100)
 # All the files of an event a participant added, kept at once: an organizer's have no such cap
 # (accounts.roles.EVENT_FILES_UNCAPPED, calendar_app.files; the maintainer, 2026-12-02).
 EVENT_FILES_PARTICIPANT_MAX_MB = env.int("EVENT_FILES_PARTICIPANT_MAX_MB", default=300)
+# What a participant may upload through the event forms in any 24 hours, replaced files included: its own setting,
+# equal to the event's cap for now (the maintainer, 2026-12-02); an organizer has none either.
+EVENT_FILES_PARTICIPANT_DAILY_MB = env.int("EVENT_FILES_PARTICIPANT_DAILY_MB", default=300)
 
 # Photo gallery uploads: how many files one form submission takes, and the largest file accepted.
 # Every photo is re-encoded on the way in (gallery/images.py), which is what bounds a batch.

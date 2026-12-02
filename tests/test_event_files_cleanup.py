@@ -12,10 +12,11 @@ from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext
 
 from accounts.models import User
-from calendar_app.models import Competition, CompetitionMaterial
+from calendar_app.models import Competition, CompetitionMaterial, EventUpload
 from protocols.models import Protocol, ProtocolVersion
 from stats import disk_usage
 
@@ -31,7 +32,7 @@ def _member(name: str, role: str) -> User:
     return User.objects.create_user(username=name, email=f"{name}@example.com", password="pw", role=role)
 
 
-@override_settings(MEDIA_ROOT=MEDIA, EVENT_FILES_PARTICIPANT_MAX_MB=1)
+@override_settings(MEDIA_ROOT=MEDIA, EVENT_FILES_PARTICIPANT_MAX_MB=1, EVENT_FILES_PARTICIPANT_DAILY_MB=1)
 class EventFilesTestCase(TestCase):
     @classmethod
     def tearDownClass(cls):
@@ -173,6 +174,45 @@ class ParticipantCapTests(EventFilesTestCase):
         response = self.client.post(reverse("calendar_submit"), payload)
         self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
         self.assertFalse(Competition.objects.filter(title_ru="Another race").exists())
+
+
+class DailyCapTests(EventFilesTestCase):
+    def _refusal(self, total_mb: int) -> str:
+        return gettext(
+            "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in "
+            "the last 24 hours. Try again later, or ask an organizer to add them."
+        ) % {"limit": 1, "total": total_mb}
+
+    def test_a_participant_uploads_no_more_than_the_day_s_cap_replacements_included(self):
+        self._edit({"file_announcement": _pdf("first.pdf")})
+        response = self._edit({"file_announcement": _pdf("second.pdf")})
+        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
+        self.comp.refresh_from_db()
+        self.assertIn("first", self.comp.file_announcement.name)
+        self.assertEqual(EventUpload.objects.count(), 1)  # a refused save is not counted
+
+    def test_a_day_later_there_is_room_again(self):
+        self._edit({"file_announcement": _pdf("first.pdf")})
+        EventUpload.objects.update(at=timezone.now() - datetime.timedelta(hours=25))
+        self._edit({"file_announcement": _pdf("second.pdf")})
+        self.comp.refresh_from_db()
+        self.assertIn("second", self.comp.file_announcement.name)
+
+    def test_a_save_with_no_file_is_never_held_by_it(self):
+        self._edit({"file_announcement": _pdf("first.pdf")})
+        EventUpload.objects.update(bytes=10 * 1024 * 1024)
+        self._edit(title_en="An English name")
+        self.comp.refresh_from_db()
+        self.assertEqual(self.comp.title_en, "An English name")
+
+    def test_an_organizer_has_no_daily_cap(self):
+        organizer = _member("daily-organizer", User.Role.ORGANIZER)
+        Competition.objects.filter(pk=self.comp.pk).update(submitted_by=organizer)
+        self.client.force_login(organizer)
+        self._edit({"file_announcement": _pdf("first.pdf")})
+        self._edit({"file_announcement": _pdf("second.pdf")})
+        self.comp.refresh_from_db()
+        self.assertIn("second", self.comp.file_announcement.name)
 
 
 class DiskUsageTests(EventFilesTestCase):

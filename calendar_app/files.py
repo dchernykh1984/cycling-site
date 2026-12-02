@@ -4,22 +4,29 @@
 - A deleted event stays a row (the import agents' key against proposing it again), and its files leave the disk at
   once: its documents, route, poster, materials and protocols. Nothing links to them any more.
 - A participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB of files: a save that would take it past and
-  adds bytes is refused; an organizer's has no such cap (accounts.roles.EVENT_FILES_UNCAPPED).
+  adds bytes is refused; and a participant uploads at most EVENT_FILES_PARTICIPANT_DAILY_MB in any 24 hours, replaced
+  files included. An organizer has neither cap (accounts.roles.EVENT_FILES_UNCAPPED).
 """
 
+from datetime import timedelta
 from functools import partial
 
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from accounts import roles
+from calendar_app.models import EventUpload
 
 #: The event's own file fields: its documents, its route and its poster.
 UPLOADS = ("file_announcement", "file_route", "file_regulations", "file_results", "preview_image")
 
 MB = 1024 * 1024
+#: The window of a participant's daily cap: the last 24 hours, so no midnight lets twice the cap through at once.
+DAY = timedelta(days=1)
 
 
 def size(name: str) -> int:
@@ -94,17 +101,41 @@ def _kept_now(comp) -> int:
     return sum(map(size, names + list(comp.materials.exclude(file="").values_list("file", flat=True))))
 
 
-def participant_refusal(user, comp, cleaned, formset=None) -> str | None:
-    """Why this save would take a participant's event past its files' cap; None when it does not, or for an
-    organizer and above. Only a save that adds bytes is refused: an event already past the cap -- an organizer's
-    upload, files from before it -- still takes its author's corrections and a smaller file."""
+def uploaded_in_a_day(user) -> int:
+    """The bytes the member uploaded through the event forms in the last 24 hours."""
+    since = timezone.now() - DAY
+    return EventUpload.objects.filter(user=user, at__gte=since).aggregate(total=Sum("bytes"))["total"] or 0
+
+
+def record_uploads(user, uploaded) -> None:
+    """One save's uploads, kept for the daily cap; what is older than two days goes."""
+    total = sum(upload.size or 0 for upload in uploaded.values())
+    if not total or not user.is_authenticated:
+        return
+    EventUpload.objects.create(user=user, bytes=total)
+    EventUpload.objects.filter(at__lt=timezone.now() - 2 * DAY).delete()
+
+
+def participant_refusal(user, comp, cleaned, formset=None, uploaded: int = 0) -> str | None:
+    """Why this save would take a participant past a cap; None when it does not, or for an organizer and above.
+
+    The event's: only a save that adds bytes is refused -- an event already past the cap, an organizer's upload or
+    files from before it, still takes its author's corrections and a smaller file. The day's: the ``uploaded``
+    bytes of this save on top of the last 24 hours'.
+    """
     if roles.at_least(user, roles.EVENT_FILES_UNCAPPED):
         return None
     limit = settings.EVENT_FILES_PARTICIPANT_MAX_MB
     total = _kept_after(comp, cleaned, formset)
-    if total <= limit * MB or total <= _kept_now(comp):
-        return None
-    return _(
-        "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep "
-        "%(total)s MB. Remove or replace a file, or ask an organizer to add it."
-    ) % {"limit": limit, "total": -(-total // MB)}
+    if total > limit * MB and total > _kept_now(comp):
+        return _(
+            "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep "
+            "%(total)s MB. Remove or replace a file, or ask an organizer to add it."
+        ) % {"limit": limit, "total": -(-total // MB)}
+    daily = settings.EVENT_FILES_PARTICIPANT_DAILY_MB
+    if uploaded and uploaded_in_a_day(user) + uploaded > daily * MB:
+        return _(
+            "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in "
+            "the last 24 hours. Try again later, or ask an organizer to add them."
+        ) % {"limit": daily, "total": -(-(uploaded_in_a_day(user) + uploaded) // MB)}
+    return None
