@@ -705,3 +705,23 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
+    # thinned evenly with woods kilometres off, the Cosmostation's woods kept 3223 of their 23250 trees within 150 m of
+    # its road: a forest beside it stood in scattered trees (the maintainer, 2026-12-02). Those by the road come first
+    near, everyone = _cosmostation(
+        page,
+        live_server,
+        """
+        const trunks = kids.find(m => m.name === 'trunks'), m = new THREE.Matrix4(), v = new THREE.Vector3();
+        let near = 0;
+        for (let k = 0; k < trunks.count; k++) {
+          trunks.getMatrixAt(k, m); v.setFromMatrixPosition(m);
+          if (routeGap(T, v.x, v.z) < 150) near++;
+        }
+        return [near, trunks.count];
+        """,
+    )
+    assert near >= 0.4 * everyone, (near, everyone)

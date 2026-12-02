@@ -367,8 +367,9 @@ function buildWorld(route) {
 // 30 m) and none past 1.5 km from it -- the ground is drawn 1.6 km beyond the route, and a tree further out would
 // hang over the plain. A wood's leaves say its trees: firs spruces, broad and the rest broadleaved, mixed half and
 // half -- in a gorge one whose leaves OpenStreetMap does not give has spruces in the spruce belt, FIRS_FROM_M to
-// TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them, thinned evenly.
-const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000;
+// TREES_TO_M, broadleaved under it and none over it. Its woods hold OWN_TREES at most between them, those within
+// NEAR_TREES_M of the route first, up to NEAR_SHARE of them.
+const FIRS_FROM_M = 1500, TREES_TO_M = 2700, OWN_TREES = 25000, NEAR_TREES_M = 150, NEAR_SHARE = .6;
 // In a river, 2 m either side of it, or in a lake: no tree or house stands there -- a wood drawn round a valley takes
 // in its river (the Cosmostation's spruces up to the Alpen Rose), and Medeu's spruces at random stood in its river
 function wetAt(T) {
@@ -401,15 +402,22 @@ function plantOwnTrees(T, own, r, tooClose, ground, W, trees) {
     let area = 0; ring.forEach((p, i) => { const n = ring[(i + 1) % ring.length]; area += p[0] * n[1] - n[0] * p[1]; });
     return { ring, kind: kinds[key], want: Math.min(1500, Math.round(Math.abs(area) / 2 / 90)) };
   }));
-  const thin = Math.min(1, OWN_TREES / Math.max(1, woods.reduce((a, w) => a + w.want, 0)));
+  // every wood's trees as it would have them, then OWN_TREES of them: up to NEAR_SHARE of them within NEAR_TREES_M of
+  // the route, the rest spread evenly over the woods further off -- thinned evenly with woods kilometres away, a forest
+  // beside the road stood in scattered trees (the Cosmostation's spruces up to the Alpen Rose, the maintainer,
+  // 2026-12-02); all of them by the road, the gorge's slopes beyond stood bare
+  const places = [];
   woods.forEach(({ ring, kind, want }) => {
     const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-    want = thin < 1 ? Math.floor(want * thin + r()) : want; // a small wood keeps a tree now and then, not none at all
     for (let k = 0, put = 0; put < want && k < want * 6; k++) {
       const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0);
-      if (insideRing(ring, x, z)) { add(x, z, kind); put++; }
+      if (insideRing(ring, x, z)) { places.push({ x, z, kind, near: routeGap(T, x, z) < NEAR_TREES_M }); put++; }
     }
   });
+  const near = places.filter(p => p.near).length, far = places.length - near;
+  const nearOnes = Math.min(near, OWN_TREES * NEAR_SHARE), keepNear = nearOnes / Math.max(1, near);
+  const keepFar = clamp((OWN_TREES - nearOnes) / Math.max(1, far), 0, 1);
+  places.forEach(p => { if (r() < (p.near ? keepNear : keepFar)) add(p.x, p.z, p.kind); });
 }
 // A route's turning circles (turn_on_road.py's "circles", [[lat, lon, radius]]): each at its road's height, a ring
 // round it for the land to sink under
