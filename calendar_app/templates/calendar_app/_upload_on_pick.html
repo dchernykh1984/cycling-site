@@ -46,6 +46,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
     var hidden = holder(input);
     if (hidden.value) fetch(cfg.url + hidden.value, { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf } });
     hidden.value = ''; delete hidden.dataset.size; delete hidden.dataset.name;
+    if (form.roomChanged) form.roomChanged();
   }
   function refuse(input, text) {
     var row = line(input);

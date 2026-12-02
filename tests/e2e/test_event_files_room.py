@@ -98,3 +98,21 @@ def test_the_day_s_cap_says_when_the_files_would_fit(page: Page, live_server, ev
         "upload them in 1 h 0 min, or ask an organizer to add them."
     )
     assert not sent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_room_line_keeps_true_as_files_are_uploaded_and_removed(page: Page, live_server, event, settings):
+    settings.EVENT_FILES_PARTICIPANT_MAX_MB = 3
+    settings.EVENT_FILES_PARTICIPANT_DAILY_MB = 3
+    _open(page, live_server, event)
+    room = page.locator("#files-room")
+    expect(room).to_have_text("You can add 2 MB more to this event (of 3 MB) and upload 3 MB more now (3 MB a day).")
+    page.set_input_files(
+        "#id_file_regulations",
+        {"name": "rules.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 " + b"0" * (2 * PART - 9)},
+    )
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
+    expect(room).to_have_text("You can add 1 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")
+    upload_line(page, "file_regulations").get_by_role("button", name="Remove").click()
+    # the event has its room back; the day counted the upload, as the server did
+    expect(room).to_have_text("You can add 2 MB more to this event (of 3 MB) and upload 1 MB more now (3 MB a day).")

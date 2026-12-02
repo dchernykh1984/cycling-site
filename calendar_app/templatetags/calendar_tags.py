@@ -81,6 +81,11 @@ def files_room(context):
         "day_too_big": files.day_too_big_text("%(total)s"),
         "hours": _("%(hours)s h %(minutes)s min"),
         "minutes": _("%(minutes)s min"),
+        # the room line itself (_files_room.html), said again as files are picked, uploaded and removed
+        "room": _(
+            "You can add %(event_left)s MB more to this event (of %(event_cap)s MB) and upload %(day_left)s MB more "
+            "now (%(day_cap)s MB a day)."
+        ),
     }
     return {
         "event_left_mb": max(0, room["event_cap"] - room["event_kept"]) // files.MB,
