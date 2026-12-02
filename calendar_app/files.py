@@ -133,9 +133,10 @@ def participant_refusal(user, comp, cleaned, formset=None, uploaded: int = 0) ->
             "%(total)s MB. Remove or replace a file, or ask an organizer to add it."
         ) % {"limit": limit, "total": -(-total // MB)}
     daily = settings.EVENT_FILES_PARTICIPANT_DAILY_MB
-    if uploaded and uploaded_in_a_day(user) + uploaded > daily * MB:
+    in_a_day = uploaded_in_a_day(user) + uploaded if uploaded else 0
+    if in_a_day > daily * MB:
         return _(
             "A participant uploads at most %(limit)s MB of files in a day; with these it would be %(total)s MB in "
             "the last 24 hours. Try again later, or ask an organizer to add them."
-        ) % {"limit": daily, "total": -(-(uploaded_in_a_day(user) + uploaded) // MB)}
+        ) % {"limit": daily, "total": -(-in_a_day // MB)}
     return None
