@@ -362,7 +362,8 @@ is a loop, the road's width and lanes (one lane, a racetrack's, has no centre li
 (`city`, `gorge`, `steppe`, or `racetrack`: the steppe with no tree along its edges), its own buildings, barriers and
 trees when it has them (footprints with a height; a guardrail and a catch fence a gap beyond each edge, broken at the
 buildings; rows and woods instead of trees scattered at random -- in a gorge only when its woods carry their leaves,
-spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as OpenStreetMap maps them), its traffic
+spruces, broadleaved or mixed, the others spruces in the spruce belt -- all as OpenStreetMap maps them, none in a
+river or a lake), its traffic
 lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, over
 the drops, none across a road meeting it) with chevrons at its hairpins, and the way and the finish
 an event on it is written round (`event`); and the
