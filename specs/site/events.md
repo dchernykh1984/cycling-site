@@ -108,7 +108,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    track's, uploaded in place of the row's link, and deleted from the disk once its row is removed or
    given another file or a link; rows half filled are refused without losing the rest of the edit;
    script URLs refused). A file the media disk has no room for -- it keeps `MEDIA_DISK_RESERVE_MB` free
-   whatever is uploaded (operations.md) -- is refused on the form, the event's own files and poster too.
+   whatever is uploaded (operations.md) -- is refused on the form, the event's own files and poster too; the
+   files of one save are counted together, and a save with no file is never refused for want of room.
 2. **Given** a manager, **Then** they may hide an event (taken down: visible to admins in listings
    and to its managers on its page) and show it again, and delete its comments.
 3. **Given** a manager or the event's author, **Then** they see its upload token and may regenerate
