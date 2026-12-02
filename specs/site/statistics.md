@@ -8,7 +8,7 @@ templates), `stats/static/stats/dashboard.js`, `api/endpoints/stats.py`, `cyclin
 server's resources), the page's ping in
 `cycling_site/static/js/cycling_site.js`, the rules `SEE_SITE_STATS` and `COUNTED_AS_TEAM` in
 `accounts/roles.py`
-**Tests**: `tests/test_stats.py`, `tests/test_role_matrix.py`, `tests/e2e/test_stats.py`,
+**Tests**: `tests/test_stats.py`, `tests/test_event_files_cleanup.py`, `tests/test_role_matrix.py`, `tests/e2e/test_stats.py`,
 `test_navbar_fits.py`
 **Related**: [site shell](site-shell.md), [accounts](accounts.md), [API](api.md),
 [audit log](audit.md)
@@ -46,6 +46,11 @@ with no third party, and keeps only daily sums.
    - **Server**, as it is now whatever the period: the disk the site keeps its files on, the memory
      and the processor, each as a share of what there is, with a bar as long and "used / of what"
      (sizes in MB or GB, processors in CPUs: "0.02 / 0.5 CPU"); and the database's size in MB.
+     Under it, who and what takes that disk (the maintainer, 2026-12-02; `stats/disk_usage.py`): the ten
+     events whose files take the most -- documents, route, poster, materials, protocols -- each linked, a
+     deleted one marked and unlinked, and the ten members they count to: an event's files to the member
+     who added it, whoever uploaded them (the site keeps no uploader per file), with the gallery photos
+     each uploaded. Measured on the disk as the page is opened; a file missing from it takes nothing.
 4. A chart of one point (today's robots, a first day) is not drawn: its tile says the number.
 
 ### Story 2 -- The site counts a page (P1)
@@ -67,7 +72,8 @@ with no third party, and keeps only daily sums.
    shows, in the same structure: dates in ISO 8601, a point of a chart as the first day of its
    bucket or "HH:00"; and under `system` the server's resources -- `disk` (`total`, `used`, `free`,
    `percent`), `database` (`size`), `memory` (`used`, `limit`, `percent`), `cpu` (`used`, `limit`,
-   `percent`) -- in bytes and processors, null where the system does not say.
+   `percent`) -- in bytes and processors, null where the system does not say; and under `disk` the
+   same two lists, `events` (`id`, `title`, `deleted`, `bytes`) and `people` (`id`, `name`, `bytes`).
 
 ### Edge Cases
 

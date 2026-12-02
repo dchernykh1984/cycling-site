@@ -15,7 +15,7 @@ from django.utils.translation import gettext_lazy
 
 from accounts import roles
 from cycling_site import system
-from stats import report
+from stats import disk_usage, report
 from stats.models import Tally
 
 PERIOD_NAMES = {
@@ -115,6 +115,7 @@ def dashboard(request):
                 ),
             },
             "server": _server(resources),
+            "disk": disk_usage.tops(),
             "database_mb": None if resources["database"]["size"] is None else resources["database"]["size"] / 2**20,
             "meta_title": _("Statistics"),
         },

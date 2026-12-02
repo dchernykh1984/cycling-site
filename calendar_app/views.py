@@ -57,6 +57,7 @@ from protocols.access import shows_protocols
 from trainer import discord
 
 from . import draft as drafts
+from . import files as event_files
 from . import last_view, organizers, ride_picture
 from .forms import (
     AddCompetitionCommentForm,
@@ -1116,7 +1117,7 @@ _TEXT_FIELDS = (
     "url_regulations",
     "url_results",
 )
-_UPLOADS = ("file_announcement", "file_route", "file_regulations", "file_results", "preview_image")
+_UPLOADS = event_files.UPLOADS
 
 
 def _fill_from_form(comp, cd) -> None:
@@ -1267,6 +1268,14 @@ def _material_formset(request, comp):
 
 def _materials_are_valid(formset) -> bool:
     return not formset.is_bound or formset.is_valid()
+
+
+def _within_files_cap(form, user, comp, formset) -> bool:
+    """A participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB of files: past it, the form says so."""
+    refusal = event_files.participant_refusal(user, comp, form.cleaned_data, formset)
+    if refusal:
+        form.add_error(None, refusal)
+    return refusal is None
 
 
 def _save_materials(formset, comp):
@@ -1620,7 +1629,11 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user)
         reg_form = RegistrationSettingsForm(request.POST)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
-        if form.is_valid() and (not is_organizer or reg_form.is_valid()):
+        if (
+            form.is_valid()
+            and (not is_organizer or reg_form.is_valid())
+            and _within_files_cap(form, request.user, None, None)
+        ):
             cd = form.cleaned_data
             if is_organizer and not _validate_deadline(reg_form, cd["date_start"], cd.get("date_end")):
                 return render(request, self.template_name, self._error_context(request, form, reg_form, is_organizer))
@@ -1711,7 +1724,12 @@ class EditCompetitionView(View):
         # The coverage links are editable by whoever may edit the event at all -- the same permission
         # that got past _competition_or_403 above, with no separate organizer check.
         material_formset = _material_formset(request, comp)
-        if form.is_valid() and reg_form.is_valid() and _materials_are_valid(material_formset):
+        if (
+            form.is_valid()
+            and reg_form.is_valid()
+            and _materials_are_valid(material_formset)
+            and _within_files_cap(form, request.user, comp, material_formset)
+        ):
             cd = form.cleaned_data
             if not _validate_deadline(reg_form, cd["date_start"], cd.get("date_end")):
                 _cats = _category_rows(comp, reg_form.cleaned_data.get("birth_date_mode"))
@@ -1731,6 +1749,7 @@ class EditCompetitionView(View):
                         "initial_location_id": form["location"].value() or "",
                     },
                 )
+            replaced = event_files.replaced(comp, cd)
             _fill_from_form(comp, cd)
             # Registration config (enable, categories, ...) stays organizer-only even when the author
             # editing their own submission is a participant (#200) -- mirror the submit view.
@@ -1752,6 +1771,7 @@ class EditCompetitionView(View):
                     _apply_registration_settings(comp, reg_form, is_org)
                     comp.unpublish_if_geography_is_pending(request.user)
                     comp.save()
+                    event_files.forget_on_commit(replaced)  # a file given up for another leaves the disk
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)
@@ -1976,8 +1996,7 @@ class DeleteCompetitionCommentView(LoginRequiredMixin, View):
 class CompetitionDeleteView(LoginRequiredMixin, View):
     def post(self, request, pk):
         competition = _competition_or_403(request, pk)
-        competition.is_deleted = True
-        competition.save(update_fields=["is_deleted"])
+        event_files.delete_event(competition)  # its files leave the disk at once (calendar_app.files)
         return redirect(last_view.url(request))
 
 

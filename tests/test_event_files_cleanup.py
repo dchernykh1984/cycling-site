@@ -1,0 +1,191 @@
+"""What becomes of an event's files (calendar_app.files; the maintainer, 2026-12-02): a replaced one leaves the disk,
+a deleted event's leave it at once, a participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB, and the owners
+see which events and people take the disk (stats.disk_usage)."""
+
+import datetime
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
+
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils.translation import gettext
+
+from accounts.models import User
+from calendar_app.models import Competition, CompetitionMaterial
+from protocols.models import Protocol, ProtocolVersion
+from stats import disk_usage
+
+MEDIA = tempfile.mkdtemp()
+PART = 600_000  # bytes: two of them are over 1 MB, one is not
+
+
+def _pdf(name: str, size: int = PART) -> SimpleUploadedFile:
+    return SimpleUploadedFile(name, b"%PDF-1.4 " + b"0" * (size - 9), content_type="application/pdf")
+
+
+def _member(name: str, role: str) -> User:
+    return User.objects.create_user(username=name, email=f"{name}@example.com", password="pw", role=role)
+
+
+@override_settings(MEDIA_ROOT=MEDIA, EVENT_FILES_PARTICIPANT_MAX_MB=1)
+class EventFilesTestCase(TestCase):
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    def setUp(self):
+        self.author = _member("files-author", User.Role.PARTICIPANT)
+        self.comp = Competition.objects.create(
+            title_ru="Race with files",
+            date_start=datetime.date(2026, 7, 1),
+            status=Competition.Status.APPROVED,
+            submitted_by=self.author,
+        )
+        self.comp.file_announcement.save("announcement.pdf", ContentFile(b"%PDF-1.4 " + b"0" * PART))
+        self.client.force_login(self.author)
+
+    def _edit(self, files=None, materials=None, **fields):
+        payload = {
+            "title_ru": "Race with files",
+            "date_start": "2026-07-01",
+            "materials-TOTAL_FORMS": str(len(materials or [])),
+            "materials-INITIAL_FORMS": str(sum(1 for row in materials or [] if "id" in row)),
+            "materials-MIN_NUM_FORMS": "0",
+            "materials-MAX_NUM_FORMS": "1000",
+            **fields,
+            **(files or {}),
+        }
+        for index, row in enumerate(materials or []):
+            payload |= {f"materials-{index}-{key}": value for key, value in row.items()}
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(reverse("competition_edit", args=[self.comp.pk]), payload)
+
+
+class ReplacedFileTests(EventFilesTestCase):
+    def test_a_replaced_event_file_leaves_the_disk(self):
+        old = Path(self.comp.file_announcement.path)
+        self._edit({"file_announcement": _pdf("new.pdf")})
+        self.comp.refresh_from_db()
+        self.assertFalse(old.exists())
+        self.assertTrue(Path(self.comp.file_announcement.path).exists())
+
+    def test_a_file_left_alone_stays(self):
+        kept = Path(self.comp.file_announcement.path)
+        self._edit()
+        self.assertTrue(kept.exists())
+
+
+class DeletedEventTests(EventFilesTestCase):
+    def _with_every_kind_of_file(self) -> list[Path]:
+        material = CompetitionMaterial.objects.create(competition=self.comp, title="Results")
+        material.file.save("results.pdf", ContentFile(b"%PDF-1.4 results"))
+        protocol = Protocol.objects.create(competition=self.comp, protocol_type="absolute")
+        protocol.html_file.save("protocol.html", ContentFile(b"<p>1. Rider</p>"))
+        version = ProtocolVersion.objects.create(protocol=protocol, file_hash="x")
+        version.html_file.save("v_protocol.html", ContentFile(b"<p>1. Rider</p>"))
+        return [
+            Path(path) for path in (self.comp.file_announcement.path, material.file.path, protocol.html_file.path)
+        ] + [Path(version.html_file.path)]
+
+    def _assert_gone(self, paths):
+        self.comp.refresh_from_db()
+        self.assertTrue(self.comp.is_deleted)
+        self.assertEqual([path for path in paths if path.exists()], [])
+        self.assertFalse(self.comp.file_announcement)
+        self.assertFalse(CompetitionMaterial.objects.filter(competition=self.comp).exclude(file="").exists())
+        self.assertFalse(Protocol.objects.filter(competition=self.comp).exclude(html_file="").exists())
+
+    def test_the_delete_button_takes_the_event_s_files_off_the_disk_at_once(self):
+        paths = self._with_every_kind_of_file()
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("competition_delete", args=[self.comp.pk]))
+        self._assert_gone(paths)
+
+    def test_the_api_s_delete_does_the_same(self):
+        paths = self._with_every_kind_of_file()
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.delete(
+                f"/api/v1/competitions/{self.comp.pk}", HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}"
+            )
+        self.assertEqual(response.status_code, 204)
+        self._assert_gone(paths)
+
+
+class ParticipantCapTests(EventFilesTestCase):
+    def _refusal(self, total_mb: int) -> str:
+        return gettext(
+            "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep "
+            "%(total)s MB. Remove or replace a file, or ask an organizer to add it."
+        ) % {"limit": 1, "total": total_mb}
+
+    def test_a_participant_s_event_keeps_no_more_than_its_cap(self):
+        response = self._edit({"file_regulations": _pdf("rules.pdf")})
+        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
+        self.comp.refresh_from_db()
+        self.assertFalse(self.comp.file_regulations)
+
+    def test_a_file_replaced_counts_as_the_new_one_only(self):
+        self._edit({"file_announcement": _pdf("new.pdf")})
+        self.comp.refresh_from_db()
+        self.assertTrue(self.comp.file_announcement.name.endswith(".pdf"))
+        self.assertIn("new", self.comp.file_announcement.name)
+
+    def test_a_material_removed_in_the_same_save_makes_room(self):
+        material = CompetitionMaterial.objects.create(competition=self.comp, title="Old")
+        material.file.save("old.pdf", ContentFile(b"%PDF-1.4 " + b"0" * 300_000))
+        self._edit(
+            materials=[
+                {"id": str(material.pk), "title": "Old", "url": "", "DELETE": "on"},
+                {"title": "New", "url": "", "file": _pdf("new.pdf", 300_000)},
+            ]
+        )
+        self.assertEqual(list(self.comp.materials.values_list("title", flat=True)), ["New"])
+
+    def test_an_organizer_s_event_has_no_such_cap(self):
+        organizer = _member("files-organizer", User.Role.ORGANIZER)
+        Competition.objects.filter(pk=self.comp.pk).update(submitted_by=organizer)
+        self.client.force_login(organizer)
+        self._edit({"file_regulations": _pdf("rules.pdf")})
+        self.comp.refresh_from_db()
+        self.assertTrue(self.comp.file_regulations)
+
+    def test_a_new_event_of_a_participant_is_held_to_it_too(self):
+        payload = {
+            "title_ru": "Another race",
+            "date_start": "2026-08-01",
+            "file_announcement": _pdf("a.pdf"),
+            "file_regulations": _pdf("b.pdf"),
+        }
+        response = self.client.post(reverse("calendar_submit"), payload)
+        self.assertEqual(response.context["form"].non_field_errors(), [self._refusal(2)])
+        self.assertFalse(Competition.objects.filter(title_ru="Another race").exists())
+
+
+class DiskUsageTests(EventFilesTestCase):
+    def test_the_owners_see_which_events_and_people_take_the_disk(self):
+        deleted = Competition.objects.create(
+            title_ru="Gone race", date_start=datetime.date(2026, 6, 1), is_deleted=True, submitted_by=self.author
+        )
+        deleted.file_results.save("results.pdf", ContentFile(b"%PDF-1.4 " + b"0" * 100))
+        found = disk_usage.tops()
+        self.assertEqual([row["id"] for row in found["events"]], [self.comp.pk, deleted.pk])
+        self.assertEqual(found["events"][0]["bytes"], PART + 9)
+        self.assertEqual(
+            found["people"], [{"id": self.author.pk, "name": found["people"][0]["name"], "bytes": PART + 118}]
+        )
+        owner = _member("files-owner", User.Role.OWNER)
+        self.client.force_login(owner)
+        page = self.client.get("/en/stats/")
+        self.assertContains(page, f'<a href="{reverse("competition_detail", args=[self.comp.pk])}">Race with files</a>')
+        self.assertContains(page, 'Gone race <span class="text-muted">(deleted)</span>')
+        owner.api_token = uuid.uuid4()
+        owner.save(update_fields=["api_token"])
+        api = self.client.get("/api/v1/stats/", HTTP_AUTHORIZATION=f"Bearer {owner.api_token}").json()
+        self.assertEqual(api["disk"], found)
