@@ -2,10 +2,11 @@
 2026-12-02): its progress shows under its field, the save names the upload, a save waits for a file on its way, and a
 form sent back with a mistake keeps what was uploaded."""
 
+import contextlib
 import datetime
 
 import pytest
-from playwright.sync_api import FilePayload, Page, expect
+from playwright.sync_api import Error, FilePayload, Page, expect
 
 from accounts.models import User
 from calendar_app.models import Competition, PendingUpload
@@ -82,6 +83,31 @@ def test_a_save_waits_for_a_file_on_its_way(page: Page, live_server, event):
     held[0].continue_()
     expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
     expect(page.locator("#uploads-busy")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_file_picked_while_another_is_on_its_way_takes_its_place(page: Page, live_server, event):
+    # the first file is held on its way; the second, picked meanwhile, is the field's whatever ends last
+    held = []
+
+    def hold_the_first(route):
+        if b'filename="first.pdf"' in (route.request.post_data_buffer or b""):
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route(UPLOADS, hold_the_first)
+    _open(page, live_server, event)
+    page.set_input_files("#id_file_regulations", _pdf("first.pdf"))
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploading: first.pdf")
+    page.set_input_files("#id_file_regulations", _pdf("second.pdf"))
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: second.pdf")
+    for route in held:
+        with contextlib.suppress(Error):  # the page gave the request up, as it should
+            route.continue_()
+    page.wait_for_timeout(500)
+    expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: second.pdf")
+    assert page.eval_on_selector("#id_file_regulations", HELD) == "second.pdf"
 
 
 @pytest.mark.django_db(transaction=True)
