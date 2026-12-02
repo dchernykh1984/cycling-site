@@ -19,9 +19,6 @@ material's box unticked after a pick takes room back. The server says the same o
     return hours ? room.texts.hours.replace('%(hours)s', hours).replace('%(minutes)s', minutes)
       : room.texts.minutes.replace('%(minutes)s', minutes);
   }
-  // A participant's caps, counted as the server counts them (calendar_app.files): the event's files after the
-  // save -- a file replaced, a material removed or given another file or a link makes room -- and the last 24
-  // hours' uploads, with when these would fit. The server says the same of whatever comes past this.
   // a file uploaded as it was picked (_upload_on_pick.html): its number and size wait in <field>__upload
   function picked(name) {
     var hidden = form.querySelector('input[type="hidden"][name="' + name + '__upload"]');
@@ -34,6 +31,9 @@ material's box unticked after a pick takes room back. The server says the same o
     });
     return sum;
   }
+  // A participant's caps, counted as the server counts them (calendar_app.files): the event's files after the
+  // save -- a file replaced, a material removed or given another file or a link makes room -- and the last 24
+  // hours' uploads, with when these would fit. The server says the same of whatever comes past this.
   function capRefusal(room, total) {
     var freed = 0;
     Object.keys(room.kept).forEach(function (field) {
