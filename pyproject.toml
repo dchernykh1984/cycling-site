@@ -7,7 +7,7 @@ requires-python = ">=3.13,<4"
 dependencies = [
     "Django>=5.2,<7.0",
     "wagtail>=7.4,<8.0",
-    "gunicorn>=23,<27",
+    "gunicorn>=23,<28",
     "whitenoise[brotli]>=6.9,<7",
     "psycopg2-binary>=2.9.10,<3",
     "dj-database-url>=3.1.2,<4",
