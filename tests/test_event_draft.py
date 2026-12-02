@@ -117,6 +117,11 @@ PICTURE = {
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+def _upcoming() -> str:
+    """A day still ahead whenever the suite runs, as the races' start: an event that is over holds no race."""
+    return (timezone.localdate() + timedelta(days=3)).isoformat()
+
+
 class VirtualRaceDraftTests(TestCase):
     """The virtual ride's calendar box also brings the venue at its route's start, a race's registration with its
     categories, the route's track and the race the event is to hold -- taken only by the form its draft opened."""
@@ -147,8 +152,13 @@ class VirtualRaceDraftTests(TestCase):
     def form_page(self):
         return self.client.get(reverse("calendar_submit") + "?draft=1")
 
-    def submit(self, key, title="Virtual race", registers=False, day="2026-12-02"):
-        payload = {"title_ru": title, "date_start": day, "location": str(self.start.pk), "draft_key": key}
+    def submit(self, key, title="Virtual race", registers=False, day=None):
+        payload = {
+            "title_ru": title,
+            "date_start": day or _upcoming(),
+            "location": str(self.start.pk),
+            "draft_key": key,
+        }
         if registers:  # registration on the site, as a race's draft ticks it
             payload["registration_enabled"] = "on"
         return self.client.post(reverse("calendar_submit"), payload)
@@ -461,7 +471,7 @@ class VirtualRaceDraftTests(TestCase):
             key = self.form_page().context["draft_key"]
             if extra.pop("under_review", False):  # the city above the place awaits review: so does the event
                 LocationProposal.objects.create(location=self.city, submitted_by=self.organizer)
-            payload = {"title_ru": case, "date_start": "2026-12-02", "location": str(self.start.pk), "draft_key": key}
+            payload = {"title_ru": case, "date_start": _upcoming(), "location": str(self.start.pk), "draft_key": key}
             answer = self.client.post(reverse("calendar_submit"), {**payload, "registration_enabled": "on", **extra})
             told[case] = [str(m) for m in get_messages(answer.wsgi_request)]
             race.delete()
@@ -490,7 +500,7 @@ class VirtualRaceDraftTests(TestCase):
 
     def test_an_event_that_registers_nobody_or_is_over_holds_no_race(self):
         # a race held by them could be joined by no one: joining asks for a registration
-        for title, registers, day in (("No registration", False, "2026-12-02"), ("Over", True, "2020-01-02")):
+        for title, registers, day in (("No registration", False, _upcoming()), ("Over", True, "2020-01-02")):
             race = self.race()
             self.draft(virtual_ride=str(race.pk), registration="1")
             self.submit(self.form_page().context["draft_key"], title=title, registers=registers, day=day)
