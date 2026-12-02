@@ -5,6 +5,9 @@ let planListIdx = -2; // the step the list on the left was last drawn for
 const stepPower = s => s.w == null ? t('plan.freeStep') : (s.w2 != null && s.w2 !== s.w ? s.w + '–' + s.w2 : s.w) + ' ' + t('u.w');
 // a step in a few words: its gear or its power, and the cadence it asks for
 const stepWhat = s => (s.f != null ? gearLabel(s.f, s.r) : stepPower(s)) + (s.cad ? ', ' + s.cad + ' ' + t('u.rpm') : '');
+// the line over a step's target: its gear, or how its power is held -- by the rider, or by the trainer in ERG
+const stepTitle = (s, erg) => s.f != null ? t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: gearTeeth(s.f, s.r).join('×') })
+  : s.w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : t(erg ? 'plan.ergHolds' : 'plan.holdPower');
 // how near a figure is to its target: within near, within far, or off
 const onTarget = (v, aim, near, far) => { const d = Math.abs(v - aim); return d <= near ? 'act-ok' : d <= far ? 'act-near' : 'act-off'; };
 // the share of the time with a target that was spent on it, in per cent
@@ -18,13 +21,11 @@ function updatePlanHUD(cad, P) {
   const rest = t('plan.leftLast', { t: fmtTime(Math.ceil(left)) });
   // the step's target beside the power: a gear and its cadence, or the watts (and the cadence, if asked)
   if (s.f != null) {
-    const [ft, rt] = gearTeeth(s.f, s.r);
-    $('#tTitle').textContent = t('plan.holdOn', { g: gearLabel(s.f, s.r), teeth: ft + '×' + rt });
+    $('#tTitle').textContent = stepTitle(s, false);
     $('#tVal').textContent = s.cad; $('#tUnit').textContent = t('u.rpm');
     $('#tSub').textContent = nx ? t('plan.leftNext', { t: fmtTime(Math.ceil(left)), c: nx.cad }) : rest;
   } else {
-    const how = w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : Trainer.held != null ? t('plan.ergHolds') : t('plan.holdPower');
-    $('#tTitle').textContent = how;
+    $('#tTitle').textContent = stepTitle(s, Trainer.held != null);
     $('#tVal').textContent = w != null ? w : s.cad || '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
     $('#tSub').textContent = nx ? t('plan.leftThen', { t: fmtTime(Math.ceil(left)), what: stepWhat(nx) }) : rest;
   }
@@ -39,6 +40,9 @@ function updatePlanHUD(cad, P) {
   // the steps on the left: three done, the current one, the next ones
   if (planListIdx !== i) {
     planListIdx = i;
+    // the title keeps the room of the widest one the plan may show, ERG's or the rider's: the box keeps its width, and the
+    // power beside it its place, when ERG takes the power over or lets it go and from step to step
+    $('#tTitle').dataset.room = [...new Set(Work.steps.flatMap(x => [stepTitle(x, false), stepTitle(x, true)]))].join('\n');
     const from = Math.max(0, i - 3);
     $('#plItems').innerHTML = Work.steps.slice(from, from + 12).map((x, k) => { const idx = from + k; return '<li class="' + (idx < i ? 'done' : idx === i ? 'cur' : '') + '"><span class="ic"></span><span>' + fmtTime(x.min * 60) + ', ' + (x.f != null ? gearLabel(x.f, x.r) : stepPower(x)) + '</span><span>' + (x.cad ? x.cad + ' ' + t('u.rpm') : '') + '</span></li>'; }).join('')
       + (from + 12 < n ? '<li><span class="ic"></span><span>' + t('plan.more', { n: n - from - 12 }) + '</span><span></span></li>' : '');
