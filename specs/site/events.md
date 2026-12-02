@@ -232,7 +232,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 - **FR-EVT-003a**: An event file the form replaces with another leaves the disk once the save is committed; a
   save that fails keeps it. An event added by a participant keeps at most `EVENT_FILES_PARTICIPANT_MAX_MB` (300)
   of files together, its own and its materials', counted as the save would leave them (a file replaced or a
-  material removed in the same save makes room); an organizer's and above have no such cap
+  material removed in the same save makes room), and only a save that adds bytes is refused -- an event already
+  past it still takes its author's corrections and a smaller file; an organizer's and above have no such cap
   (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).
 - **FR-EVT-004**: Who sees a published event: everybody, unless it is hidden (managers on its page,
   admins in listings) or invite-only (managers, invitees, registered riders whose entry is not

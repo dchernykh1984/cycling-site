@@ -3,8 +3,8 @@
 - A file the event form replaces with another leaves the disk once the save is committed.
 - A deleted event stays a row (the import agents' key against proposing it again), and its files leave the disk at
   once: its documents, route, poster, materials and protocols. Nothing links to them any more.
-- A participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB of files; an organizer's has no such cap
-  (accounts.roles.EVENT_FILES_UNCAPPED).
+- A participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB of files: a save that would take it past and
+  adds bytes is refused; an organizer's has no such cap (accounts.roles.EVENT_FILES_UNCAPPED).
 """
 
 from functools import partial
@@ -86,14 +86,23 @@ def _kept_after(comp, cleaned, formset) -> int:
     return total
 
 
+def _kept_now(comp) -> int:
+    """The bytes the event's files take as it is stored: its own and its materials'."""
+    if comp is None:
+        return 0
+    names = [getattr(comp, field).name for field in UPLOADS]
+    return sum(map(size, names + list(comp.materials.exclude(file="").values_list("file", flat=True))))
+
+
 def participant_refusal(user, comp, cleaned, formset=None) -> str | None:
     """Why this save would take a participant's event past its files' cap; None when it does not, or for an
-    organizer and above."""
+    organizer and above. Only a save that adds bytes is refused: an event already past the cap -- an organizer's
+    upload, files from before it -- still takes its author's corrections and a smaller file."""
     if roles.at_least(user, roles.EVENT_FILES_UNCAPPED):
         return None
     limit = settings.EVENT_FILES_PARTICIPANT_MAX_MB
     total = _kept_after(comp, cleaned, formset)
-    if total <= limit * MB:
+    if total <= limit * MB or total <= _kept_now(comp):
         return None
     return _(
         "An event added by a participant keeps at most %(limit)s MB of files; after this save it would keep "
