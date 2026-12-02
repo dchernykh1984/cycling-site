@@ -36,7 +36,9 @@ because they hold invariants the ORM does not.
 
 Two deletes with different meanings:
 
-- **Soft delete** (`is_deleted = True`) is what the site's own buttons do. A soft-deleted event
+- **Soft delete** (`is_deleted = True`) is what the site's own buttons do. For an event the button and the API
+  also take its files off the disk at once (`calendar_app.files.delete_event`); setting the flag by hand
+  leaves them there. A soft-deleted event
   becomes a deduplication key that the import agents are blocked from proposing again.
 - **Hard delete** (`.delete()`) removes the row. This is what you want when the point is to let an
   agent propose the same event again.
