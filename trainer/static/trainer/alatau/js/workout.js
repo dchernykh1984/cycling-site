@@ -24,10 +24,14 @@ function updatePlanHUD(cad, P) {
     $('#tSub').textContent = nx ? t('plan.leftNext', { t: fmtTime(Math.ceil(left)), c: nx.cad }) : rest;
   } else {
     const how = w == null ? t('plan.freeHint') : s.w2 != null && s.w2 !== s.w ? t('plan.ramp', { w: s.w2 }) : Trainer.held != null ? t('plan.ergHolds') : t('plan.holdPower');
-    $('#tTitle').textContent = how + (s.cad ? ', ' + s.cad + ' ' + t('u.rpm') : '');
+    $('#tTitle').textContent = how;
     $('#tVal').textContent = w != null ? w : s.cad || '—'; $('#tUnit').textContent = w != null ? t('u.w') : s.cad ? t('u.rpm') : '';
     $('#tSub').textContent = nx ? t('plan.leftThen', { t: fmtTime(Math.ceil(left)), what: stepWhat(nx) }) : rest;
   }
+  // the cadence a power step asks for, a line of its own: on one line with "ERG: the trainer holds it" it read as the
+  // trainer holding the cadence (the maintainer, 2026-12-02); with no power the cadence is the big figure itself
+  const cadLine = s.f == null && w != null && s.cad;
+  $('#tCad').classList.toggle('hidden', !cadLine); $('#tCad').textContent = cadLine ? t('plan.cadLine', { c: s.cad }) : '';
   $('#tProg').style.width = clamp((dur - left) / dur * 100, 0, 100).toFixed(1) + '%';
   $('#vPower').className = w != null ? onTarget(P || 0, w, w * .05, w * .1) : '';
   $('#vCad').className = s.cad ? onTarget(Math.round(cad || 0), s.cad, 5, 10) : '';

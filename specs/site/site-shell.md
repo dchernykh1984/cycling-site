@@ -122,7 +122,9 @@ Back on the setup page a trainer is set to a flat road, not left holding a power
 offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
 workouts planned there for today and the next seven days (issue #471). A picked workout is read in
 watts through the site and ridden step by step: its target (a ramp moves from one power to the
-other), the cadence it asks for, its cues as messages on the way, the time spent on the target; a
+other) -- a line for each, the power's saying who holds it ("ERG: the trainer holds the power" while ERG holds it) and
+the cadence's under it (the maintainer, 2026-12-02: on one line, "the trainer holds it" read as holding the cadence) --,
+the cadence it asks for, its cues as messages on the way, the time spent on the target; a
 rider without a smart trainer sees the target beside their estimated power, and the demo rides it.
 Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
 until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen

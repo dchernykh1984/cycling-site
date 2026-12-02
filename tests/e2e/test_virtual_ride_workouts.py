@@ -241,7 +241,15 @@ def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, l
     page.evaluate("drawFrame(200)")
     expect(page.locator("#tVal")).to_have_text("200")
     expect(page.locator("#tUnit")).to_have_text(page.evaluate("t('u.w')"))
-    expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.holdPower') + ', 90 ' + t('u.rpm')"))
+    # a line for each target: the power, and the cadence under it
+    expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.holdPower')"))
+    expect(page.locator("#tCad")).to_have_text(page.evaluate("t('plan.cadLine', { c: 90 })"))
+    # held by ERG, the power's line says the trainer holds the power -- not the cadence, as one line could be read
+    # (the maintainer, 2026-12-02)
+    page.evaluate("() => { Trainer.held = 200; drawFrame(200); }")
+    expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.ergHolds')"))
+    expect(page.locator("#tCad")).to_have_text(page.evaluate("t('plan.cadLine', { c: 90 })"))
+    page.evaluate("() => { Trainer.held = null; drawFrame(200); }")
     expect(page.locator("#plItems li")).to_have_count(2)
     # no trainer that holds a power is connected: no ERG switch to offer
     expect(page.locator("#btnErg")).to_be_hidden()
@@ -310,18 +318,20 @@ def test_the_workout_list_fits_a_narrow_phone_in_kazakh(page: Page, live_server,
 @pytest.mark.parametrize("size", [(360, 740), (320, 640), (844, 390)])
 @pytest.mark.django_db(transaction=True)
 def test_the_power_target_fits_the_hud_on_a_phone_in_kazakh(page: Page, live_server, size):
-    """The longest title a power step shows -- held by ERG, with its cadence -- is not cut off on a phone."""
+    """The longest lines a power step shows -- held by ERG, and its cadence -- are not cut off on a phone."""
     _menu_in_kazakh(page, live_server, size)
     page.evaluate("startRace()")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("() => { Trainer.held = 200; drawFrame(200); }")
-    title, panel, width = page.evaluate(
-        """() => { const t = document.querySelector('#tTitle');
-            return [{ scroll: t.scrollWidth, client: t.clientWidth, right: t.getBoundingClientRect().right },
+    lines, panel, width = page.evaluate(
+        """() => [['#tTitle', '#tCad'].map(id => { const t = document.querySelector(id);
+                      return { id, text: t.textContent, scroll: t.scrollWidth, client: t.clientWidth,
+                               right: t.getBoundingClientRect().right }; }),
                     document.querySelector('#target').getBoundingClientRect().right,
-                    document.scrollingElement.scrollWidth]; }"""
+                    document.scrollingElement.scrollWidth]"""
     )
-    assert title["scroll"] <= title["client"] and title["right"] <= panel, (title, panel)
+    for line in lines:
+        assert line["text"] and line["scroll"] <= line["client"] and line["right"] <= panel, (line, panel)
     assert width == size[0], width
 
 
@@ -341,3 +351,4 @@ def test_a_workout_without_targets_tells_no_time_on_target(page: Page, live_serv
     page.evaluate("drawFrame(200)")
     expect(page.locator("#plFoot")).to_have_text(page.evaluate("t('plan.footerStep', { i: 1, n: 1 })"))
     expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.freeHint')"))
+    expect(page.locator("#tCad")).to_be_hidden()
