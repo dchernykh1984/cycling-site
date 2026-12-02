@@ -243,7 +243,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   forms in any 24 hours, replaced files included; a refused save is not counted, and a file uploaded as it is
   picked counts when it is picked, once (`calendar_app.EventUpload`, kept two days). The refusals speak to the participant ("You can keep...", "You can upload...") and the day's
   says when these files would fit (as the oldest uploads stop counting, "in 3 h 20 min"). Above the documents a
-  participant sees what the event may still keep and what may be uploaded now, and the page checks both caps
+  participant sees what the event may still keep and what may be uploaded now, said again as files are picked,
+  uploaded and removed, and the page checks both caps
   before sending, counted as the server counts them (`calendar_app/_files_room.html`, `_files_together.html`;
   the maintainer, 2026-12-02). An organizer's and above have neither cap
   (`roles.EVENT_FILES_UNCAPPED`, the maintainer, 2026-12-02).
