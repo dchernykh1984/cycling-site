@@ -421,7 +421,9 @@ from one place to another has one under each end of its road too, rounded at the
 road going on past a turn and a turning circle have them under their edges (the Cosmostation's top); a few points inside
 a turn that the road on past it leaves uncovered, where OpenStreetMap's way bends off the route's road (Kyrbaltabay's
 start), keep the route's own road there and over the stretch either side of them, so its rider rides on asphalt; a road
-ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`). A rider stands on the road as
+ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`); a tree planted where a bank lies
+over the land stands on the bank, as trees grow on a fill -- on the land under it, it was buried in it, up to 26 m on
+the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`). A rider stands on the road as
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
 3200 m.
