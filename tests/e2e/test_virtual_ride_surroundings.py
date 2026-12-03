@@ -780,6 +780,30 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_barrier_stands_on_the_grass_between_two_narrow_carriageways(page: Page, live_server):
+    # Medeu's two carriageways below the mosaic, a lane each with 7 m of grass between at their middle: measured from
+    # the route's own width, the strip between them came under 4 m and a concrete barrier stood down it (2026-12-03).
+    # Where they come within 4 m of each other further on, one stands, as on any narrow median
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (r.id !== 'medeu') return;
+        out.push('seen:' + r.id);
+        const median = kids.find(m => m.name === 'median'), c = proj(43.17357, 77.02451, T.origin);
+        const pos = median ? median.geometry.attributes.position : { count: 0 }, v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i);
+          if (Math.hypot(v.x - c.x, v.z - c.z) < 60) {
+            out.push(r.id + ': a barrier between its carriageways'); return;
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_river_s_edge_hangs_over_its_land(page: Page, live_server):
     # a gorge's river ran along its bed, and where a bank lay lower than the bed beside it, its water's edge hung in the
     # air with its dark underside to be seen; 6 m between its points, the land dipped between two by up to 1.5 m (the

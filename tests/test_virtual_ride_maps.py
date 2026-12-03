@@ -307,23 +307,41 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
 
-    def test_medeu_turns_round_on_its_road_at_both_ends_and_its_serpentine_goes_on_past_the_top(self):
-        # (the maintainer, 2026-12-03) Medeu is ridden up and back as the Cosmostation is, turning round on its road at
-        # the top and past its start; past the top turn the serpentine goes on up to Shymbulak as the route's own road,
-        # not pieces of a grey side road cut off at the arch
+    def test_medeu_comes_down_its_other_carriageways_and_turns_round_the_island_at_the_rink(self):
+        # (the maintainer, 2026-12-03) Medeu is ridden up and back as the Cosmostation is. Where OpenStreetMap draws
+        # its road as two one-way carriageways -- below the mosaic, below the cable car, round the traffic island at the
+        # rink -- it goes down the other one, as traffic does (scripts/virtual_ride/carriageways.py). At the top it
+        # turns round the island's tip through the junction by the serpentine's gate, the junction's asphalt a circle;
+        # past it the serpentine goes on up to Shymbulak as the route's own road, not pieces of a side road cut off
         route = next(r for r in _routes() if r["id"] == "medeu")
         self.assertTrue(route["loop"])
         self.assertNotIn("extend", route)  # a valley past a finish, which a loop has not
-        top = max(route["pts"], key=lambda p: p[2])
-        kx = 111320 * math.cos(math.radians(top[0]))
+        kx = 111320 * math.cos(math.radians(route["pts"][0][0]))
 
         def apart(a, b):
             return math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195)
 
-        onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], top))
+        (circle,) = route["circles"]
+        junction = [43.1585628, 77.057879]  # where the way up ends, by the serpentine's gate
+        self.assertLess(apart(circle, junction), 15)
+        turn = min(range(len(route["pts"])), key=lambda i: apart(route["pts"][i], circle))
+        there, back = route["pts"][:turn], route["pts"][turn:]
+        # each carriageway's middle node, OpenStreetMap's ways 1414575689/90, 437949895/171504557, 238131937/38
+        for up, down in (
+            ([43.1590415, 77.0584845], [43.1591219, 77.0586139]),
+            ([43.1606854, 77.0547256], [43.16202, 77.053458]),
+            ([43.173532, 77.0251964], [43.1736038, 77.0238336]),
+        ):
+            near = [round(min(apart(p, q) for p in way)) for way in (there, back) for q in (up, down)]
+            self.assertLess(max(near[0], near[3]), 3, near)  # up the one, down the other
+            self.assertGreater(min(near[1], near[2]), 4, near)
+        # round the circle, its asphalt out past the road's edge ridden round it
+        self.assertAlmostEqual(min(apart(p, circle) for p in route["pts"]), 5, delta=1)
+        self.assertGreater(circle[2], 5 + 3.8 / 2)
+        onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], junction))
         self.assertEqual(len(onward), 2)  # one past each turn
         serpentine = onward[0]
-        self.assertLess(apart(serpentine["pts"][0], top), 60)  # it begins at the top turn
+        self.assertLess(apart(serpentine["pts"][0], junction), 3)  # it begins at the junction
         length = sum(apart(a, b) for a, b in itertools.pairwise(serpentine["pts"]))
         self.assertEqual((serpentine["lanes"], serpentine["w"] < route["width"], length > 1000), (2, True, True))
 

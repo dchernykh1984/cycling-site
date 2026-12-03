@@ -35,11 +35,14 @@ _WHERE = """() => { const a = world.arches, at = s => sampleAt(world.T, s, {});
 ONE_WAY = "medeu-up"
 _ONE_WAY = """() => {
   if (ROUTES.some(r => r.id === 'medeu-up')) return;
-  const r = ROUTES.find(x => x.id === 'medeu'), lane = r.pts[0][3];
-  const up = r.pts.findIndex(p => p[3] !== lane) - 1; // up to where its rider leaves the lane for the top turn
-  ROUTES.push(Object.assign({}, r, { id: 'medeu-up', loop: false, pts: r.pts.slice(0, up + 1),
+  const r = ROUTES.find(x => x.id === 'medeu'), O = mapOf(r).origin, [lat, lon, round] = r.circles[0];
+  const c = proj(lat, lon, O);
+  const inside = p => { const q = proj(p[0], p[1], O); return Math.hypot(q.x - c.x, q.z - c.z) < round; };
+  const up = r.pts.findIndex(inside) - 1; // up to the circle it turns round at the top
+  ROUTES.push(Object.assign({}, r, { id: 'medeu-up', loop: false, pts: r.pts.slice(0, up + 1), circles: [],
     points: r.points.filter(p => p.way === 'there').map(p => ({ id: p.id, m: p.m })),
     roads: r.roads.filter(x => !x.onward), bridges: (r.bridges || []).filter(([, b]) => b <= up),
+    narrow: (r.narrow || []).map(([a, b, w, n]) => [a, Math.min(b, up), w, n]).filter(([a, b]) => a <= b),
     streets: r.streets.filter(([i]) => i <= up) }));
 }"""
 
