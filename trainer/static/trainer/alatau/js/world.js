@@ -270,7 +270,7 @@ function buildWorld(route) {
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
     sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (half(i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
-    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || routeGap(T, x, z) < half(i) - .1; // a narrower stretch's own edge
+    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z);
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
@@ -503,8 +503,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       const edge = half(i), from = edge + shelf(k, i), top = o.y + lift - BANK_UNDER_M;
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
-      // past this stretch's own edge (a narrower stretch's, T.half): a fill along Medeu's one-lane carriageways was none
-      if (!onOnward(i) && room[k][i] >= 1 && routeGap(T, a.x, a.z) >= edge - .1 && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
+      if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
         // where the land beside the road lies under it
         if (ground(first.x, first.z) < top - BANK_MIN_M) {
           let end = null, last = null, step = null;
