@@ -67,6 +67,6 @@ addMap({
   ],
   "landmarks": [
     {"type": "mast", "point": false, "name": {"ru": "вышка сотовой связи", "kk": "ұялы байланыс мұнарасы", "en": "mobile phone mast"}, "lat": 43.6013, "lon": 77.49008, "h": 40, "r": 6},
-    {"id": "u-turn", "type": "sign", "name": {"ru": "разворот", "kk": "кері бұрылу", "en": "the U-turn"}, "lat": 43.687787, "lon": 77.387213, "routes": ["kyrbaltabay-tuganbay"], "text": {"ru": "РАЗВОРОТ", "kk": "КЕРІ БҰРЫЛУ", "en": "U-TURN"}, "w": 3.4, "board": 0.8, "c": "#1f4e8c", "r": 4}
+    {"id": "u-turn", "type": "sign", "told": "ahead", "name": {"ru": "разворот", "kk": "кері бұрылу", "en": "the U-turn"}, "lat": 43.687787, "lon": 77.387213, "routes": ["kyrbaltabay-tuganbay"], "text": {"ru": "РАЗВОРОТ", "kk": "КЕРІ БҰРЫЛУ", "en": "U-TURN"}, "w": 3.4, "board": 0.8, "c": "#1f4e8c", "r": 4}
   ]
 });
