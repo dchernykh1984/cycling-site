@@ -238,6 +238,12 @@ after it -- the days its Discord room lasts, counted the same way (`live.is_over
 sending, so nothing stays open for ever. Its card then says "Under way" and offers its members, its registered riders and,
 where no event holds it, anyone "Join" in place of "Go to the start" -- anyone else still registers --: the latecomer starts from its start line, behind everyone, and their time runs from the race's start --
 they stood on the line, brakes on (`tests/test_virtual_ride_rooms.py`, `tests/e2e/test_virtual_ride_rooms.py`).
+A member whose page went off in the middle of a ride or race together -- a power cut, a crash -- comes back where the
+site last saw them, as if they had fallen there (the maintainer, 2026-12-03): its card offers "Continue from km X"; the
+clock has run on, so they chase the group; the page kept the ride every 10 s in the browser -- its track, power, heart
+rate and stats carry on, and it goes to Strava as one ride with a pause (another device starts its record at that
+place). The others see them stood grey where they were, leaving no wake, until they come back, save a ride of it, or
+it closes (`tests/test_virtual_ride_resume.py`, `tests/e2e/test_virtual_ride_resume.py`).
 "Start" on the settings page rides the ride or race the member's link names -- under way too, until they have
 ridden it -- or the one they are in, from an hour before its start to moments after it, as "Go to the start" does.
 Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
