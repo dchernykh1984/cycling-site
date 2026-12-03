@@ -2299,6 +2299,31 @@ def test_the_ride_s_volume_is_kept_with_the_member_s_settings_apart_from_the_men
     expect(page.locator("#rideMusicVol")).to_have_value("15")
 
 
+# each of the pause's buttons: its words inside it, how many lines they take, and its top
+_PAUSE_BUTTONS = """() => [...document.querySelectorAll('#pauseM .row2 .btn')].map(b => {
+  const words = document.createRange(); words.selectNodeContents(b);
+  const lines = new Set([...words.getClientRects()].map(r => Math.round(r.top))).size;
+  return { fits: b.scrollWidth <= b.clientWidth, lines, top: Math.round(b.getBoundingClientRect().top) };
+})"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("lang", "width"), [("ru", 360), ("kk", 360), ("en", 360), ("kk", 320), ("ru", 320)])
+def test_the_pause_s_buttons_fit_a_phone(page: Page, live_server, lang: str, width: int):
+    """(found 2026-12-03) "Back to the menu" was cut off at the pause card's edge on a 360 px phone: the three keep one
+    row there in every language, two lines at most each, and on a 320 px one take two rows rather than cut a word."""
+    page.set_viewport_size({"width": width, "height": 740})
+    _trainer_in_its_menu(page, live_server, lang)
+    _in_a_ride_paused(page)
+    page.evaluate("$('#btnFinish').classList.remove('hidden')")  # all three, as a ride with a finish has them
+    buttons = page.evaluate(_PAUSE_BUTTONS)
+    assert len(buttons) == 3
+    assert all(b["fits"] and b["lines"] <= 2 for b in buttons), buttons
+    assert page.locator("#pauseM .row2").evaluate("r => r.scrollWidth <= r.clientWidth")
+    if width >= 360:
+        assert len({b["top"] for b in buttons}) == 1, buttons  # one row
+
+
 def _road_lists() -> dict:
     """The type and disciplines an event from the trainer takes, as the migrations seed them -- laid again where a
     test before this one emptied the tables."""
