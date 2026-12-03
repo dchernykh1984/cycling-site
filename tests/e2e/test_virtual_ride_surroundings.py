@@ -368,8 +368,9 @@ def test_a_barrier_between_a_dual_carriageway_s_halves_stands_off_both(page: Pag
         out.push('seen:' + r.id);
         const p = median.geometry.attributes.position;
         for (let i = 0; i < p.count; i++) {
-          const d = routeGap(T, p.getX(i), p.getZ(i));
-          if (d < W / 2 - .3) {
+          // clear of the road's edge: a narrower stretch's own (halfAt), Medeu's one-lane carriageways'
+          const d = routeGap(T, p.getX(i), p.getZ(i)), n = routeNearest(T, p.getX(i), p.getZ(i));
+          if (d < halfAt(T, n.s) - .3) {
             out.push(r.id + ': a barrier ' + d.toFixed(1) + ' m from a stretch of the route'); return;
           }
         }

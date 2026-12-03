@@ -270,7 +270,7 @@ function buildWorld(route) {
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
     sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (half(i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
-    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || routeGap(T, x, z) < W / 2 - .1;
+    return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || routeGap(T, x, z) < half(i) - .1; // a narrower stretch's own edge
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
@@ -503,7 +503,8 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       const edge = half(i), from = edge + shelf(k, i), top = o.y + lift - BANK_UNDER_M;
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
-      if (!onOnward(i) && room[k][i] >= 1 && routeGap(T, a.x, a.z) >= W / 2 - .1 && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
+      // past this stretch's own edge (a narrower stretch's, T.half): a fill along Medeu's one-lane carriageways was none
+      if (!onOnward(i) && room[k][i] >= 1 && routeGap(T, a.x, a.z) >= edge - .1 && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
         // where the land beside the road lies under it
         if (ground(first.x, first.z) < top - BANK_MIN_M) {
           let end = null, last = null, step = null;
@@ -520,7 +521,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
                 // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
                 // there, steeper than FILL_SLOPE -- it lay over the shoulder and the road of the stretch below on the
                 // Cosmostation's serpentines (the maintainer, 2026-12-02)
-                const keep = W / 2 + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - BANK_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
+                const keep = halfAt(T, n.s) + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - BANK_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
                 const theirs = bank(gap);
                 // reached them at once, the step before is the last one clear of them
                 if (gap < keep && !last && step) last = { ...step, theirs: bank(routeGap(T, step.x, step.z)) };
