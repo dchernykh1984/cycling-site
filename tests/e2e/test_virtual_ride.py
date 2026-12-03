@@ -770,11 +770,14 @@ def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_s
     inject_session(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 740})
     page.goto(f"{live_server.url}/kk/accounts/profile/")
+    # a link inside a sentence -- the athlete named in "Strava is connected: ..." -- is exempt, as WCAG 2.5.8 has it
     controls = page.locator(
-        "#virtual-rides-services button, #virtual-rides-services a, #virtual-rides-services .form-check, "
+        "#virtual-rides-services button, #virtual-rides-services a:not(p a), #virtual-rides-services .form-check, "
         "#virtual-rides-services .form-control"
     )
     assert controls.count() == (6 if connected else 4)
+    if connected:
+        assert page.locator("#virtual-rides-strava p a").count() == 1  # whose Strava, named in the sentence
     for i in range(controls.count()):
         control = controls.nth(i)
         control.scroll_into_view_if_needed()
