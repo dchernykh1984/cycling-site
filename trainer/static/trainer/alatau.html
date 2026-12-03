@@ -140,6 +140,12 @@
           <div>
     <button class="btn" id="btnConnect" type="button" data-t="dev.connect"></button>
     <ul class="devlist" id="devList"></ul>
+    <!-- where each reading comes from, once two or more devices give it: in order or their average (settings.sources) -->
+    <div class="srcbox hidden" id="srcBox">
+      <h3 data-t="src.title"></h3>
+      <p class="hint" data-t="src.hint"></p>
+      <div id="srcList"></div>
+    </div>
     <label class="chk"><input type="checkbox" id="btAuto"> <span data-t="bt.auto"></span></label>
     <p class="hint" id="btHint" data-t="bt.default"></p>
     <label class="chk"><input type="checkbox" id="hrvOn" aria-describedby="hrvHint"> <span data-t="bt.hrv"></span></label>
@@ -221,6 +227,7 @@
           <div><b id="vCad">—</b><span data-t="u.rpm"></span></div>
         </div>
       </div>
+      <div class="srcline hidden" id="srcLine"></div>
     </div>
     <div class="avg" id="avgLine"></div>
   </div>

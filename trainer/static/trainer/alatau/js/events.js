@@ -116,3 +116,5 @@ document.addEventListener('visibilitychange', () => {
     if (phase === 'race' || phase === 'countdown') { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} }
   }
 });
+// each device's readings in the menu, twice a second: the readings' block and the devices list (js/bluetooth.js)
+setInterval(() => { if (phase === 'menu') showReadings(); }, 500);

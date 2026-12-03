@@ -4,9 +4,9 @@ chosen apart and kept with the member's settings; each device's own readings sho
 block and, where two or more send one, under the power in a ride."""
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _REACH, _trainer_in_its_menu
 
 # a device as the page holds one: online, its roles, its readings, each as just sent
 _DEVICES = """(list) => {
@@ -43,3 +43,88 @@ def test_a_power_meter_takes_over_when_the_trainer_drops_out(page: Page, live_se
     # both silent: 0, and the ride stays one on power rather than turning to the demo
     assert page.evaluate("Object.values(fake).forEach(d => { d.at.p -= 3500; }), Sensors.power()") == 0
     assert page.evaluate("Sensors.mode()") == "power"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_each_reading_is_taken_in_order_or_as_the_average_and_kept(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)
+    block = page.locator("#srcBox")
+    expect(block).to_be_visible()
+    power = page.get_by_label("Power", exact=True)
+    expect(power).to_have_value("order")
+    power.select_option("mean")
+    assert page.evaluate("fresh(), Sensors.power()") == 210
+    assert page.evaluate("fresh(), Sensors.crank()") == 88  # the cadence apart: still in order
+    page.get_by_label("Cadence", exact=True).select_option("mean")
+    assert page.evaluate("fresh(), Sensors.crank()") == 89
+    assert page.evaluate("[settings.sources.power.mode, settings.sources.cadence.mode]") == ["mean", "mean"]
+    _trainer_in_its_menu(page, live_server)
+    assert page.evaluate("[settings.sources.power.mode, settings.sources.cadence.mode]") == ["mean", "mean"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_member_orders_the_devices_and_the_order_is_kept(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)
+    up = page.get_by_role("button", name="Up: Stages L").first  # the power's row comes first
+    up.scroll_into_view_if_needed()
+    wide, high = up.evaluate(_REACH)
+    assert wide >= 44 and high >= 44, (wide, high)
+    up.click()
+    assert page.evaluate("fresh(), Sensors.power()") == 220  # the pedals lead now
+    assert page.evaluate("settings.sources.power.order") == ["Stages L", "KICKR CORE"]
+    # and the trainer takes over when they fall silent
+    assert page.evaluate("fresh(), fake['Stages L'].at.p -= 3500, Sensors.power()") == 200
+    expect(page.get_by_role("button", name="Up: Stages L").first).to_be_disabled()  # first now
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)
+    assert page.evaluate("fresh(), Sensors.power()") == 220
+
+
+@pytest.mark.django_db(transaction=True)
+def test_each_device_s_own_readings_are_shown_and_the_block_waits_for_a_second_device(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER[:1])
+    expect(page.locator("#srcBox")).to_be_hidden()  # one device: nothing to choose
+    page.evaluate("showReadings()")
+    expect(page.locator("#devList .dev-vals").first).to_have_text("200 W \xb7 88 rpm")
+    _with(page, TRAINER_AND_METER[1:])
+    page.evaluate("fresh(), showReadings()")
+    expect(page.locator("#srcBox")).to_be_visible()
+    values = page.locator("#srcList .src-val")
+    expect(values).to_have_text(["200 W", "220 W", "88 rpm", "90 rpm"])
+    page.evaluate("fake['Stages L'].status = 'reconnecting', showReadings()")
+    expect(values).to_have_text(["200 W", "\u2014", "88 rpm", "\u2014"])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_pulse_and_its_rr_intervals_come_from_the_strap_that_leads(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(
+        page,
+        [
+            ["HRM-Pro", ["hr"], {"hrV": 140, "rrQ": [430]}],
+            ["Polar H10", ["hr"], {"hrV": 142, "rrQ": [425]}],
+        ],
+    )
+    assert page.evaluate("fresh(), [Sensors.hr(), Sensors.takeRR()]") == [140, [430]]
+    # the first strap off the chest (0): the second leads, the pulse and its beats alike
+    assert page.evaluate("fresh(), fake['HRM-Pro'].hrV = 0, [Sensors.hr(), Sensors.takeRR()]") == [142, [425]]
+    page.get_by_label("Heart rate", exact=True).select_option("mean")
+    assert page.evaluate("fresh(), fake['HRM-Pro'].hrV = 140, Sensors.hr()") == 141
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_shows_each_device_s_own_under_the_power_only_with_two_or_more(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("fresh(), drawFrame(120)")  # the HUD's tenth of a second
+    line = page.locator("#srcLine")
+    expect(line).to_be_visible()
+    expect(line).to_have_text("KICKR 200 \xb7 Stages 220 W\nKICKR 88 \xb7 Stages 90 rpm")
+    page.evaluate("fresh(), fake['Stages L'].status = 'reconnecting', drawFrame(120)")
+    expect(line).to_be_hidden()
