@@ -228,19 +228,36 @@ function nearLandmarks(T) {
     for (let i = 0; i < bi; i++) if (Math.hypot(T.X[i] - q.x, T.Z[i] - q.z) <= Math.sqrt(best) + FIRST_PASS_M) { bi = i; break; }
     // a sight is shown within its reach of the route: its own, else 14 km for one seen from afar, else 1.3 km
     const dist = Math.sqrt(best); if (dist > (lm.reach || (lm.far ? 14000 : 1300))) return;
-    const o = sampleAt(T, T.D[bi], {});
-    const side = ((q.x - o.x) * o.rx + (q.z - o.z) * o.rz) > 0 ? 'right' : 'left';
-    // one told as on the mountains' side ("told": "mountains"), where the road runs across their way and it stands
-    // toward them: on Granfondo's out-and-back past Flow Park, left one way and right the other, the side it was
-    // told on was not the side the rider saw it on
-    const range = lm.told === 'mountains' && (T.route.mountains || mapOf(T.route).mountains);
-    // one on the road itself -- a place known by its name, its bridges there (objects/place.js) -- is told as ahead, and
-    // so is one "told": "ahead", a U-turn's sign: the turn, not the side its sign stands on
-    const said = dist < (T.route.width || 6) / 2 || lm.told === 'ahead' ? 'ahead'
-      : range && range.south != null && Math.abs(o.tz) < SIGHT_ACROSS && q.z > o.z ? 'mountains' : side;
-    out.push(Object.assign({}, lm, { x: q.x, z: q.z, s: T.D[bi], side, said, dist }));
+    out.push(Object.assign({}, lm, { x: q.x, z: q.z, dist }, sightPass(T, lm, q, dist, T.D[bi])));
   });
   return out;
+}
+// A sight passed s metres along route T, q its place: the side of the road it stands on there, which is what it is told
+// on -- as the road comes to it: on a hairpin, the side it will be on (the Alpen Rose, by a bend of the climb)
+function sightPass(T, lm, q, dist, s) {
+  const o = sampleAt(T, s, {});
+  const side = ((q.x - o.x) * o.rx + (q.z - o.z) * o.rz) > 0 ? 'right' : 'left';
+  // one told as on the mountains' side ("told": "mountains"), where the road runs across their way and it stands
+  // toward them: on Granfondo's out-and-back past Flow Park, left one way and right the other, the side it was
+  // told on was not the side the rider saw it on
+  const range = lm.told === 'mountains' && (T.route.mountains || mapOf(T.route).mountains);
+  // one on the road itself -- a place known by its name, its bridges there (objects/place.js) -- is told as ahead, and
+  // so is one "told": "ahead", a U-turn's sign: the turn, not the side its sign stands on
+  const said = dist < (T.route.width || 6) / 2 || lm.told === 'ahead' ? 'ahead'
+    : range && range.south != null && Math.abs(o.tz) < SIGHT_ACROSS && q.z > o.z ? 'mountains' : side;
+  return { s, side, said };
+}
+// The sights a ride tells of, each pass of each: on a road ridden there and back, its way back's too (the route's
+// "back" point), told then on the side it stands that way (the maintainer, 2026-12-03: the way down from the
+// Cosmostation told nothing). One nearer the start than it is told ahead is told on the way back alone: the rider is by
+// it at the start, and the road before the start line, at the lap's end, is the way back (the Cosmostation's Flow Park).
+function sightPasses(T) {
+  return nearLandmarks(T).flatMap(l => {
+    const back = (T.route.points || []).filter(p => p.id === l.id && p.way === 'back')
+      .map(p => Object.assign({}, l, sightPass(T, l, l, l.dist, p.m + COURSE_S0)));
+    l.twoWay = back.length > 0;
+    return (l.twoWay && l.s < sightAhead(l) ? [] : [l]).concat(back);
+  });
 }
 // A route's control points beyond its start-finish line: its turns back -- the road reversing its way within 60 m
 // either side, a U-turn across a dual carriageway, the loop at the end of an out-and-back -- each at its middle, where
@@ -265,12 +282,14 @@ function turnPoints(T) {
 // stands off, so that it is ahead to one side and in view; and before a tunnel's cutting that would hide it then --
 // Nurly Tau was told of in the cutting by Al-Farabi's tunnel, its walls in the way
 const SIGHT_AHEAD_M = 220, SIGHT_CUE_SPAN_M = 60, SIGHT_OFF_AHEAD = 1.2;
+const sightAhead = l => Math.max(SIGHT_AHEAD_M, l.dist * SIGHT_OFF_AHEAD);
+// a loop's cue before its start line comes on the lap before -- unless its road is ridden there and back (sightPasses)
 function sightCue(T, l) {
   if (l.cue != null) return l.cue;
-  let at = l.s - Math.max(SIGHT_AHEAD_M, l.dist * SIGHT_OFF_AHEAD);
+  let at = l.s - sightAhead(l);
   const zones = typeof tunnelZones === 'function' && T.route.tunnels ? tunnelZones(T) : [];
   for (const z of zones) if (at >= z.s0 - 20 && at <= z.s1 + 20) at = z.s0 - 40;
-  l.cue = T.loop ? ((at % T.L) + T.L) % T.L : Math.max(0, at);
+  l.cue = T.loop && !l.twoWay ? ((at % T.L) + T.L) % T.L : Math.max(0, at);
   return l.cue;
 }
 // the course of a ride: its track, where it starts and finishes, and the sights along it
@@ -302,5 +321,5 @@ function courseEnds(T, route) {
 }
 function buildCourse(route) {
   const T = buildTrack(route), S0 = COURSE_S0, { back, FIN } = courseEnds(T, route);
-  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), back, route, lms: nearLandmarks(T) };
+  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), back, route, lms: sightPasses(T) };
 }
