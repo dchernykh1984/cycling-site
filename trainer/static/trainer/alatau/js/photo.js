@@ -9,7 +9,7 @@ function syncPhotoUI() {
   document.querySelectorAll('#lookSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look.name ? 'true' : 'false'));
 }
 function enterPhoto() {
-  if (phase === 'menu' || phase === 'countdown' || groupRide) return; photo = true; cam.yaw = 0; cam.pitch = 0; lookBeforePhoto = look.name; setPhotoCam(viewMode === 'chase' ? 'orbit' : 'fpv');
+  if (phase === 'menu' || phase === 'countdown' || groupRide) return; photo = true; cam.yaw = 0; cam.pitch = 0; lookBeforePhoto = look.name; setPhotoCam(viewMode === 'fpv' ? 'fpv' : 'orbit');
   $('#photoUI').classList.remove('hidden'); $('#hud').classList.toggle('hidden', !$('#pHud').checked); $('#stamp').classList.toggle('hidden', !$('#pStamp').checked); syncPhotoUI();
 }
 let lookBeforePhoto = 'bodycam';
