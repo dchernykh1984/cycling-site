@@ -156,6 +156,11 @@ class GroupRideMember(models.Model):
         related_name="virtual_race_members",
     )
     bib = models.CharField(max_length=BIB_MAX_LENGTH, blank=True, default="")
+    # where the rider last was on its course, in the page's metres (js/ride.js me.s), and when, while riding it: a page
+    # that goes off -- a power cut, a crash -- comes back there, the clock having run on, and the others see the rider
+    # stood there meanwhile (trainer.live.left_off, away_beside; the maintainer, 2026-12-03)
+    distance_m = models.FloatField(null=True, blank=True)
+    seen_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = (models.UniqueConstraint(fields=("group", "user"), name="unique_group_ride_member"),)

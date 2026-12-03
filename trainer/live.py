@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from calendar_app.models import Competition
 
-from .models import GroupRide, LiveRider, VirtualRide
+from .models import GroupRide, GroupRideMember, LiveRider, VirtualRide
 
 # A row not refreshed for this long belongs to someone who closed the page.
 ONLINE_SECONDS = 15
@@ -124,3 +124,31 @@ def riders_beside(me: LiveRider, now=None):
     if me.mode == VirtualRide.Kind.FREE:
         return others.filter(free | Q(group__kind=GroupRide.Kind.RIDE))
     return LiveRider.objects.none()
+
+
+def left_off(group: GroupRide, membership: GroupRideMember | None, now=None) -> float | None:
+    """Where a member whose page went off in the middle of the ride comes back to it (the maintainer, 2026-12-03): their
+    last place on its course, the page's metres, while the ride is open and they have saved no ride of it -- finished
+    and saved, or ended it. None for one who never rode it: they join from its start, as a latecomer does."""
+    if membership is None or membership.seen_at is None or membership.distance_m is None or not is_open(group, now):
+        return None
+    if group.rides.filter(user_id=membership.user_id).exists():
+        return None
+    return membership.distance_m
+
+
+def away_beside(me: LiveRider, now=None) -> list[GroupRideMember]:
+    """The members of the rider's ride or race whose page went off on its road: they stand grey where they last were on
+    the others' pages until they come back, save a ride of it, or it closes (the maintainer, 2026-12-03)."""
+    group = me.group
+    if me.status != LiveRider.Status.RIDE or group is None or not is_open(group, now):
+        return []
+    riding = online(now).filter(status=LiveRider.Status.RIDE, group_id=group.pk).values_list("user_id", flat=True)
+    return list(
+        group.memberships.filter(seen_at__isnull=False, distance_m__isnull=False)
+        .exclude(user_id=me.user_id)
+        .exclude(user_id__in=riding)
+        .exclude(user_id__in=group.rides.values_list("user_id", flat=True))
+        .select_related("user", "registration", "registration__category")
+        .order_by("user_id")
+    )

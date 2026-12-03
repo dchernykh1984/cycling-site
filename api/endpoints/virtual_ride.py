@@ -414,6 +414,9 @@ class GroupOut(Schema):
     # its Discord room's invitation, and after gathering it why the room asked for is not there
     discord_invite_url: str = ""
     discord_note: str = ""
+    # where the asking member comes back to a ride or race their page went off in the middle of: their last place on its
+    # course, the page's metres (live.left_off); null: they join from its start
+    resume_m: float | None = None
 
 
 class GroupWindIn(Schema):
@@ -528,6 +531,8 @@ class RiderOut(OnlineOut):
     group: str = ""
     female: bool = False  # the rider's profile says a woman: the others' pages draw a woman on the bike
     team: str = ""  # the team the rider's profile names: the others' pages write it on the back of a bot's kit
+    # a member of the ride or race whose page went off on its road: stood grey where they last were (live.away_beside)
+    away: bool = False
 
 
 class PresenceOut(Schema):
@@ -635,6 +640,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         me=me,
         show_ghosts=group.show_ghosts,
         discord_invite_url=group.discord_invite_url,
+        resume_m=live.left_off(group, mine),
     )
 
 
@@ -678,6 +684,38 @@ def _in_page_language(request):
         )
     except LookupError:
         return contextlib.nullcontext()
+
+
+def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
+    """A member whose page went off on the ride's road, as the others draw them: stood where they last were, in what
+    they rode in when the site last saw their page."""
+    row = LiveRider.objects.filter(user_id=member.user_id).select_related("user").first()
+    user = member.user
+    return RiderOut(
+        user_id=user.pk,
+        name=user.public_display_name,
+        status=LiveRider.Status.RIDE,
+        route=group.route,
+        mode=row.mode if row else VirtualRide.Kind.RACE,
+        group_id=group.pk,
+        group_kind=GroupRide.Kind(group.kind),
+        group_mode=GroupRide.Mode(group.mode),
+        distance_m=member.distance_m or 0.0,
+        speed_ms=0,
+        cadence_rpm=0,
+        power_w=0,
+        lane_m=row.lane_m if row else 2,
+        finished_s=None,
+        age_s=max(0.0, (now - member.seen_at).total_seconds()),
+        cda=row.cda if row else 0.32,
+        height_cm=row.height_cm if row else 178,
+        kit=row.kit if row else "",
+        bib=member.bib if group.competition_id else "",
+        group=race.group_of(member) if group.competition_id and member.bib else "",
+        female=_drawn_female(row) if row else user.gender == User.Gender.FEMALE,
+        team=user.team,
+        away=True,
+    )
 
 
 def _drawn_female(row: LiveRider) -> bool:
@@ -1326,6 +1364,9 @@ def presence(request, payload: PresenceIn):
     )
     if group is not None and data["status"] == LiveRider.Status.RIDE:
         live.mark_ridden(group, now)
+        # where the rider is on its road, kept with their membership: their page may go off (live.left_off)
+        mine = GroupRideMember.objects.filter(group=group, user=request.auth)
+        mine.update(distance_m=data["distance_m"], seen_at=now)
     if group is not None and group.competition_id and crossings:
         member = group.memberships.select_related("registration", "registration__category").get(user=request.auth)
         for c in crossings:
@@ -1355,6 +1396,8 @@ def presence(request, payload: PresenceIn):
         )
         for row in live.riders_beside(me_row, now).select_related("user", "group")
     ]
+    if group is not None:
+        riders += [_away_out(m, group, now) for m in live.away_beside(me_row, now)]
     online_rows = live.online(now).exclude(user=request.auth)
     riding = me_row.status == LiveRider.Status.RIDE
     # riding, the lobby is not drawn; on a race's line before its start, the race alone -- its host may change its wind

@@ -1,0 +1,80 @@
+"""A ride or race together whose rider's page went off -- a power cut, a crash -- goes on without them and takes them
+back where they were (the maintainer, 2026-12-03): the clock runs on, as for a rider who fell there, and the others see
+them stood there meanwhile, until they come back, save a ride of it or it closes (trainer.live.left_off,
+away_beside)."""
+
+from datetime import timedelta
+
+from django.test import TestCase
+from django.utils import timezone
+
+from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
+from trainer import live
+from trainer.models import GroupRide, GroupRideMember, LiveRider
+
+
+class ResumeTests(MemberClientMixin, TestCase):
+    def setUp(self):
+        self.anna_user, self.boris_user = _user("anna"), _user("boris")
+        self.anna, self.boris = self.member(self.anna_user), self.member(self.boris_user)
+        self.group = GroupRide.objects.create(
+            route="center", host=self.anna_user, start_at=timezone.now() - timedelta(minutes=10)
+        )
+        for user in (self.anna_user, self.boris_user):
+            GroupRideMember.objects.create(group=self.group, user=user)
+
+    def ride(self, client, metres: float):
+        """The page's poll while riding the group, at ``metres`` along its course."""
+        body = {"status": "ride", "route": "center", "group_id": self.group.pk, "distance_m": metres}
+        return self.post(client, "/presence", body).json()
+
+    def resume_m(self, client):
+        return client.get(f"{API}/groups/{self.group.pk}").json()["resume_m"]
+
+    def gone_off(self, user):
+        """The member's page stops polling: their row goes stale."""
+        stale = timezone.now() - timedelta(seconds=live.ONLINE_SECONDS + 5)
+        LiveRider.objects.filter(user=user).update(updated_at=stale)
+
+    def seen_by_boris(self, metres: float = 4000) -> dict:
+        (anna,) = [r for r in self.ride(self.boris, metres)["riders"] if r["user_id"] == self.anna_user.pk]
+        return anna
+
+    def test_a_member_s_last_place_is_kept_and_offered_back_to_them_alone(self):
+        self.ride(self.anna, 5230.5)
+        self.assertEqual(self.resume_m(self.anna), 5230.5)
+        # Boris never rode it: he joins from its start, as a latecomer does
+        self.assertIsNone(self.resume_m(self.boris))
+        self.ride(self.anna, 6120.0)
+        self.assertEqual(self.resume_m(self.anna), 6120.0)
+
+    def test_a_ride_saved_or_closed_takes_nobody_back(self):
+        self.ride(self.anna, 5230.5)
+        GroupRide.objects.filter(pk=self.group.pk).update(cancelled=True)
+        self.assertIsNone(live.left_off(GroupRide.objects.get(pk=self.group.pk), self.group.memberships.first()))
+        GroupRide.objects.filter(pk=self.group.pk).update(cancelled=False)
+        self.assertEqual(self.post(self.anna, "/rides", _ride(group_id=self.group.pk)).status_code, 201)
+        self.assertIsNone(self.resume_m(self.anna))
+
+    def test_the_others_see_a_rider_whose_page_went_off_stood_where_they_were_until_they_come_back(self):
+        self.ride(self.anna, 5230.5)
+        self.gone_off(self.anna_user)
+        anna = self.seen_by_boris()
+        self.assertEqual((anna["away"], anna["distance_m"], anna["speed_ms"], anna["power_w"]), (True, 5230.5, 0.0, 0))
+        self.ride(self.anna, 5231.0)  # back on her page
+        self.assertFalse(self.seen_by_boris()["away"])
+
+    def test_a_rider_who_saved_the_ride_or_never_rode_it_is_not_stood_on_the_road(self):
+        riders = self.ride(self.boris, 4000)["riders"]
+        self.assertEqual([r for r in riders if r["away"]], [])  # Anna never rode it
+        self.ride(self.anna, 5230.5)
+        self.post(self.anna, "/rides", _ride(group_id=self.group.pk))
+        self.gone_off(self.anna_user)
+        self.assertEqual([r for r in self.ride(self.boris, 4000)["riders"] if r["away"]], [])
+
+    def test_only_its_own_riders_see_one_stood_on_its_road(self):
+        self.ride(self.anna, 5230.5)
+        self.gone_off(self.anna_user)
+        stranger = self.member(_user("vera"))
+        body = {"status": "ride", "route": "center", "mode": "free", "distance_m": 4000}
+        self.assertEqual(self.post(stranger, "/presence", body).json()["riders"], [])
