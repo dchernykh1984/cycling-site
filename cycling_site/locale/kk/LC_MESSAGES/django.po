@@ -6318,8 +6318,8 @@ msgid "Download the FinishProtocolGenerator config"
 msgstr "FinishProtocolGenerator конфигурациясын жүктеп алу"
 
 #: calendar_app/templates/calendar_app/detail.html
-msgid "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here."
-msgstr "Виртуалды жарыс үшін: оны FinishProtocolGenerator бағдарламасында Load Race Info from file түймесімен ашыңыз. Бағдарлама старт тізімі мен уақытты сайттан алып, хаттамаларды осында жариялайды."
+msgid "For the virtual race: open it in the latest FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here."
+msgstr "Виртуалды жарыс үшін: оны FinishProtocolGenerator бағдарламасының соңғы нұсқасында Load Race Info from file түймесімен ашыңыз. Бағдарлама старт тізімі мен уақытты сайттан алып, хаттамаларды осында жариялайды."
 
 msgctxt "protocol"
 msgid "Weather"
