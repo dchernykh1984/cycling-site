@@ -6329,3 +6329,62 @@ msgstr "Скачать конфиг FinishProtocolGenerator"
 #: calendar_app/templates/calendar_app/detail.html
 msgid "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here."
 msgstr "Для виртуальной гонки: откройте его в FinishProtocolGenerator кнопкой Load Race Info from file. Программа возьмёт стартовый лист и время с сайта и опубликует протоколы здесь."
+
+msgctxt "protocol"
+msgid "Weather"
+msgstr "Погодные условия"
+
+msgctxt "protocol"
+msgid "Track conditions"
+msgstr "Состояние трассы"
+
+msgctxt "protocol"
+msgid "Chief referee"
+msgstr "Главный судья"
+
+msgctxt "protocol"
+msgid "Chief secretary"
+msgstr "Главный секретарь"
+
+msgctxt "protocol"
+msgid "Place"
+msgstr "Место"
+
+msgctxt "protocol"
+msgid "Start time"
+msgstr "Время старта"
+
+msgctxt "protocol"
+msgid "(gap)"
+msgstr "(отставание)"
+
+msgctxt "protocol"
+msgid "not ridden"
+msgstr "не проводился"
+
+msgctxt "protocol"
+msgid "Qualification place"
+msgstr "Место в квалификации"
+
+msgctxt "protocol"
+msgid "Lap"
+msgstr "Круг"
+
+msgctxt "protocol"
+msgid "Lap finish time"
+msgstr "Время финиша круга"
+
+msgctxt "protocol"
+msgid "(laps)"
+msgstr "(круги)"
+
+msgctxt "protocol"
+msgid "Show/Hide<BR>CP Splits<BR>By Lap"
+msgstr "Показать/скрыть<BR>отсечки КП<BR>по кругам"
+
+msgctxt "protocol"
+msgid "Show/Hide<BR>Additional Statistics<BR>By Lap"
+msgstr "Показать/скрыть<BR>доп. статистику<BR>по кругам"
+
+msgid "Open it in the latest FinishProtocolGenerator with Load Race Info from file: the event's name and date, the token, the options and the column headers in this page's language. It reads the data files from your computer and publishes the protocols here."
+msgstr "Откройте его в последней версии FinishProtocolGenerator кнопкой Load Race Info from file: название и дата мероприятия, токен, настройки и заголовки колонок на языке этой страницы. Файлы с данными программа возьмёт с вашего компьютера, а протоколы опубликует здесь."
