@@ -561,6 +561,31 @@ def test_a_place_on_the_road_itself_is_told_as_ahead(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_side(page: Page, live_server):
+    """(the maintainer, 2026-12-03) The way down from the Cosmostation told nothing: a sight passed there and back is
+    told each way, on the side of the road it will stand on as the road comes to it -- the Alpen Rose, by a bend of the
+    climb, on the left going up and the right coming down; the border guards' checkpoint on the road, ahead, both ways;
+    the U-turn's sign as the turn ahead, not as the side it stands on."""
+    _trainer_in_its_menu(page, live_server)
+    told = page.evaluate(
+        """() => { const c = buildCourse(ROUTES.find(r => r.id === 'kosmostantsiya')), said = [], was = toast;
+            const ids = ['alpen-rose-hotel', 'border-guards-checkpoint', 'u-turn-by-the-cosmostation'];
+            toast = text => said.push(text);
+            try { c.lms.filter(l => ids.includes(l.id)).sort((a, b) => a.s - b.s)
+                    .forEach(l => { sightSaidTo = -Infinity; rideHooks.sight(l); }); }
+            finally { toast = was; }
+            return said; }"""
+    )
+    assert told == [
+        "On the left as you ride: Alpen Rose hotel",
+        "Ahead: the border guards' checkpoint",
+        "Ahead: the U-turn by the Cosmostation",
+        "Ahead: the border guards' checkpoint",
+        "On the right as you ride: Alpen Rose hotel",
+    ], told
+
+
+@pytest.mark.django_db(transaction=True)
 def test_sights_told_together_are_said_one_after_another(page: Page, live_server):
     """Nurly Tau and the Almaty Museum of Arts are told together on the Central loop, before Al-Farabi's tunnel: the
     second took the first's place at once. Each is said in turn, after the lap's number."""
