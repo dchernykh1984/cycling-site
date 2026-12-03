@@ -338,7 +338,10 @@ them at an even 85 rpm, drawn only: no cadence is recorded, shown or sent for it
 Each figure, bike and all, is drawn at its rider's height -- the model is a rider of 178 cm -- the member's own in the
 menu's preview and on the road, as the settings they type or their account brings say, and another member beside them at that member's own height, which their page sends
 with where they are, never at the height of the page drawing them (`tests/e2e/test_virtual_ride_female.py`).
-The camera is at the rider's own height too: the figure's eyes in first person, looking as far down the road; from
+A ride has three views (the maintainer, 2026-12-03): first person, a near camera behind and the far one; the HUD's
+button and V go round them in that order, and the setup page names its three. The near camera is half as far
+from the rider's middle (1.1 m up) as the far one -- 3.25 m back and 1.7 m up against 6.5 m and 2.3 m -- and
+looks as far ahead. The camera is at the rider's own height too: the figure's eyes in first person, looking as far down the road; from
 behind, and round the rider in a photo, at distances scaled as the figure is, so a child is framed as a grown-up is
 (`tests/e2e/test_virtual_ride.py`). A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
