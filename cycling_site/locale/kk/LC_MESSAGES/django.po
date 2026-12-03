@@ -6306,3 +6306,16 @@ msgstr "Strava (%(athlete)s) қосылды: заездтер сонда жіб�
 #: trainer/views.py
 msgid "This Strava account already gets another member's rides. If it is not yours, sign out of it on strava.com and connect again."
 msgstr "Бұл Strava тіркелгісіне басқа қатысушының заездтері жіберіледі. Егер ол сіздікі болмаса, strava.com сайтында одан шығып, қайта қосыңыз."
+
+#: accounts/templates/accounts/profile.html
+msgid "Connected:"
+msgstr "Қосылған:"
+
+#: accounts/templates/accounts/profile.html
+msgid "This is your only way to sign in: to disconnect it, first add an email address and a password above."
+msgstr "Бұл сіздің жалғыз кіру тәсіліңіз: оны ажырату үшін алдымен жоғарыда email мен құпиясөз қосыңыз."
+
+#: accounts/templates/socialaccount/messages/account_connected.txt
+#, python-format
+msgid "%(service)s is connected: %(name)s. If this is not your account, disconnect it and sign out of %(service)s before connecting again."
+msgstr "%(service)s тіркелгісі қосылды: %(name)s. Егер ол сіздікі болмаса, оны ажыратып, қайта қоспас бұрын %(service)s сайтында одан шығыңыз."

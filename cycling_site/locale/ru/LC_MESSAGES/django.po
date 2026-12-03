@@ -6315,3 +6315,16 @@ msgstr "Strava (%(athlete)s) подключена: заезды уходят т�
 #: trainer/views.py
 msgid "This Strava account already gets another member's rides. If it is not yours, sign out of it on strava.com and connect again."
 msgstr "В этот аккаунт Strava уже уходят заезды другого участника. Если он не ваш, выйдите из него на strava.com и подключите Strava ещё раз."
+
+#: accounts/templates/accounts/profile.html
+msgid "Connected:"
+msgstr "Подключено:"
+
+#: accounts/templates/accounts/profile.html
+msgid "This is your only way to sign in: to disconnect it, first add an email address and a password above."
+msgstr "Это ваш единственный способ входа: чтобы отвязать его, сначала добавьте выше e-mail и пароль."
+
+#: accounts/templates/socialaccount/messages/account_connected.txt
+#, python-format
+msgid "%(service)s is connected: %(name)s. If this is not your account, disconnect it and sign out of %(service)s before connecting again."
+msgstr "Подключён аккаунт %(service)s: %(name)s. Если он не ваш, отвяжите его и выйдите из него на сайте %(service)s, прежде чем подключать снова."

@@ -1,7 +1,9 @@
 import datetime
+import html
 import os
 import re
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 from allauth.account.models import EmailAddress
 from allauth.account.signals import email_confirmed
@@ -1917,9 +1919,70 @@ class SigninMethodsCardTests(TestCase):
         for name in ("Google", "GitHub", "Strava"):
             self.assertContains(resp, name)
 
-    def test_card_links_to_the_connections_page(self):
+    def test_a_provider_is_connected_straight_from_the_card_and_strava_shows_its_page_every_time(self):
+        # Strava's own default sends an athlete who allowed the site before straight back: whoever is signed in on
+        # strava.com in the browser was linked again unseen (the maintainer, 2026-12-03)
+        page = self.client.get(reverse("account_profile")).content.decode()
+        links = {
+            provider: parse_qs(urlsplit(html.unescape(href)).query)
+            for href, provider in re.findall(r'href="([^"]*/accounts/(\w+)/login/[^"]*)"', page)
+        }
+        self.assertEqual(set(links), {"google", "github", "strava"})
+        for query in links.values():
+            self.assertEqual(query["process"], ["connect"])
+            self.assertEqual(query["next"], [reverse("account_profile") + "#signin-methods"])
+        self.assertEqual(links["strava"]["auth_params"], ["approval_prompt=force"])
+        self.assertNotIn("auth_params", links["google"])
+
+    def test_a_linked_account_is_named_with_its_page(self):
+        from allauth.socialaccount.models import SocialAccount
+
+        athlete = {"id": 777, "firstname": "Other", "lastname": "Rider"}
+        SocialAccount.objects.create(user=self.user, provider="strava", uid="777", extra_data=athlete)
         resp = self.client.get(reverse("account_profile"))
-        self.assertContains(resp, reverse("socialaccount_connections"))
+        link = '<a href="https://www.strava.com/athletes/777" target="_blank" rel="noopener">Other Rider</a>'
+        self.assertContains(resp, link, html=True)
+
+    def test_a_linked_account_is_disconnected_with_one_button(self):
+        from allauth.socialaccount.models import SocialAccount
+
+        account = SocialAccount.objects.create(user=self.user, provider="strava", uid="777")
+        page = self.client.get(reverse("account_profile"))
+        self.assertContains(page, f'<input type="hidden" name="account" value="{account.pk}">', html=True)
+        resp = self.client.post(reverse("account_signin_disconnect"), {"account": account.pk}, follow=True)
+        self.assertRedirects(resp, reverse("account_profile") + "#signin-methods")
+        self.assertFalse(SocialAccount.objects.filter(pk=account.pk).exists())
+        self.assertContains(resp, gettext("Not connected."))
+
+    def test_the_last_way_in_stays_and_the_card_says_why(self):
+        from allauth.socialaccount.models import SocialAccount
+
+        self.user.email = ""
+        self.user.set_unusable_password()
+        self.user.save(update_fields=["email", "password"])
+        EmailAddress.objects.filter(user=self.user).delete()
+        self.client.force_login(self.user)
+        account = SocialAccount.objects.create(user=self.user, provider="strava", uid="777")
+        page = self.client.get(reverse("account_profile"))
+        why = gettext(
+            "This is your only way to sign in: to disconnect it, first add an email address and a password above."
+        )
+        self.assertContains(page, why)  # in words on the page, not a tooltip a phone never shows
+        self.assertNotContains(page, reverse("account_signin_disconnect"))
+        resp = self.client.post(reverse("account_signin_disconnect"), {"account": account.pk}, follow=True)
+        self.assertTrue(SocialAccount.objects.filter(pk=account.pk).exists())
+        self.assertTrue([m for m in resp.context["messages"] if m.level_tag == "error"])
+
+    def test_another_member_s_account_is_not_disconnected(self):
+        from allauth.socialaccount.models import SocialAccount
+
+        theirs = SocialAccount.objects.create(user=make_user(username="someone"), provider="strava", uid="9")
+        resp = self.client.post(reverse("account_signin_disconnect"), {"account": theirs.pk}, follow=True)
+        self.assertTrue(SocialAccount.objects.filter(pk=theirs.pk).exists())
+        self.assertTrue([m for m in resp.context["messages"] if m.level_tag == "error"])
+
+    def test_disconnecting_takes_a_post(self):
+        self.assertEqual(self.client.get(reverse("account_signin_disconnect")).status_code, 405)
 
     def test_account_with_a_password_is_offered_the_change_page(self):
         resp = self.client.get(reverse("account_profile"))
@@ -1949,6 +2012,77 @@ class SigninMethodsCardTests(TestCase):
         resp = self.client.get(reverse("account_profile"))
         self._assert_links(resp, reverse("account_email"), gettext("Change email"))
         self.assertNotContains(resp, gettext("Add email"))
+
+
+class LinkedAccountTests(TestCase):
+    """Whose a linked sign-in account is, as the card and the message after connecting name it (2026-12-03)."""
+
+    def _account(self, provider, **extra):
+        from allauth.socialaccount.models import SocialAccount
+
+        member = make_user(username=f"linked_{provider}")
+        return SocialAccount(user=member, provider=provider, uid="5", extra_data=extra)
+
+    def test_a_strava_athlete_is_named_and_linked(self):
+        from accounts.adapters import linked_account
+
+        shown = linked_account(self._account("strava", id=5, firstname="Other", lastname="Rider"))
+        self.assertEqual((shown["label"], shown["url"]), ("Other Rider", "https://www.strava.com/athletes/5"))
+
+    def test_an_athlete_strava_gave_no_name_is_still_told_apart_by_its_page(self):
+        from accounts.adapters import linked_account
+
+        shown = linked_account(self._account("strava", id=5))
+        self.assertEqual((shown["label"], shown["url"]), ("Strava", "https://www.strava.com/athletes/5"))
+
+    def test_google_and_github_keep_allauth_s_own_word(self):
+        from accounts.adapters import linked_account
+
+        google = linked_account(self._account("google", email="other@example.com", name="Other Rider"))
+        github = linked_account(self._account("github", login="other", name="Other Rider"))
+        self.assertEqual((google["label"], github["label"]), ("other@example.com", "other"))
+
+    def test_the_message_after_connecting_names_the_account_and_the_way_back(self):
+        from types import SimpleNamespace
+
+        from django.template.loader import render_to_string
+
+        account = self._account("strava", id=5, firstname="O'Brien", lastname="Rider")
+        said = render_to_string(
+            "socialaccount/messages/account_connected.txt", {"sociallogin": SimpleNamespace(account=account)}
+        ).strip()
+        self.assertEqual(
+            said,
+            gettext(
+                "%(service)s is connected: %(name)s. If this is not your account, disconnect it and sign out of "
+                "%(service)s before connecting again."
+            )
+            % {"service": "Strava", "name": "O'Brien Rider"},  # plain text: the page escapes a message itself
+        )
+
+    def test_the_message_is_in_the_language_of_the_page_it_is_read_on(self):
+        # written on Strava's way back, an address with no language: the page it returns to names one
+        from types import SimpleNamespace
+
+        from django.contrib.messages import get_messages
+        from django.contrib.messages.storage.fallback import FallbackStorage
+        from django.utils import translation
+
+        request = RequestFactory().get("/accounts/strava/login/callback/")
+        request.session = {}
+        request._messages = FallbackStorage(request)
+        account = self._account("strava", id=5, firstname="Other", lastname="Rider")
+        sociallogin = SimpleNamespace(account=account, state={"next": "/kk/accounts/profile/#signin-methods"})
+        with translation.override("ru"):
+            AccountAdapter(request).add_message(
+                request, 20, "socialaccount/messages/account_connected.txt", {"sociallogin": sociallogin}
+            )
+        with translation.override("kk"):
+            expected = gettext(
+                "%(service)s is connected: %(name)s. If this is not your account, disconnect it and sign out of "
+                "%(service)s before connecting again."
+            ) % {"service": "Strava", "name": "Other Rider"}
+        self.assertEqual([str(m) for m in get_messages(request)], [expected])
 
 
 class DisconnectLockoutGuardTests(TestCase):
