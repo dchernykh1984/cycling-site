@@ -65,6 +65,11 @@ class StravaError(Exception):
         self.revoked = revoked
 
 
+class AthleteTakenError(StravaError):
+    """The athlete Strava answered for already sends another member's rides (the maintainer, 2026-12-03: a member
+    connected someone else's Strava, the one signed in on strava.com in their browser)."""
+
+
 def _app() -> dict:
     return cast(dict, settings.SOCIALACCOUNT_PROVIDERS[StravaProvider.id]["APP"])
 
@@ -128,6 +133,10 @@ def connect(user, code: str, scope: str = SCOPE) -> StravaConnection:
     """Trade the code Strava sent back for tokens and keep them for this member, with what Strava said they allowed."""
     data = _token(code=code, grant_type="authorization_code")
     athlete = data.get("athlete") or {}
+    if athlete.get("id") and StravaConnection.objects.filter(athlete_id=athlete["id"]).exclude(user=user).exists():
+        # two members holding one athlete's grant would refresh it from under each other (Strava keeps the newest
+        # refresh token only) and either one's disconnect could end the other's; nothing is revoked here either
+        raise AthleteTakenError("Another member's rides go to this athlete")
     name = " ".join(part for part in (athlete.get("firstname"), athlete.get("lastname")) if part)
     connection, _created = StravaConnection.objects.update_or_create(
         user=user,

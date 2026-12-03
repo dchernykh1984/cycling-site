@@ -6311,3 +6311,7 @@ msgstr "Strava (%(athlete)s) подключена для заездов, но н
 #, python-format
 msgid "Strava (%(athlete)s) is connected: your rides go there, and your starred segments are on the virtual ride."
 msgstr "Strava (%(athlete)s) подключена: заезды уходят туда, а отмеченные звёздочкой сегменты есть в виртуальном заезде."
+
+#: trainer/views.py
+msgid "This Strava account already gets another member's rides. If it is not yours, sign out of it on strava.com and connect again."
+msgstr "В этот аккаунт Strava уже уходят заезды другого участника. Если он не ваш, выйдите из него на strava.com и подключите Strava ещё раз."
