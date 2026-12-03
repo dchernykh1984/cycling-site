@@ -547,7 +547,8 @@ def test_a_place_on_the_road_itself_is_told_as_ahead(page: Page, live_server):
     told = page.evaluate(
         """() => { const T = buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')), said = [], was = toast;
             toast = text => said.push(text);
-            try { nearLandmarks(T).filter(l => l.type === 'place').forEach(l => rideHooks.sight(l)); }
+            try { nearLandmarks(T).filter(l => l.type === 'place')
+                    .forEach(l => { sightSaidTo = -Infinity; rideHooks.sight(l); }); }
             finally { toast = was; }
             return said; }"""
     )
@@ -557,3 +558,20 @@ def test_a_place_on_the_road_itself_is_told_as_ahead(page: Page, live_server):
     assert page.evaluate("name => t('sight.ahead', { name })", kommunalnik) in told, told
     centre = [text for text in told if ayusai in text]
     assert centre and centre[0] != page.evaluate("name => t('sight.ahead', { name })", ayusai), told
+
+
+@pytest.mark.django_db(transaction=True)
+def test_sights_told_together_are_said_one_after_another(page: Page, live_server):
+    """Nurly Tau and the Almaty Museum of Arts are told together on the Central loop, before Al-Farabi's tunnel: the
+    second took the first's place at once. Each is said in turn, after the lap's number."""
+    _trainer_in_its_menu(page, live_server)
+    waits, said = page.evaluate(
+        """() => { const c = buildCourse(ROUTES.find(r => r.id === 'center')), waits = [], said = [];
+            const was = [toast, setTimeout], cue = l => Math.round(sightCue(c.T, l));
+            const two = c.lms.filter(l => c.lms.some(m => m !== l && cue(m) === cue(l)));
+            toast = text => said.push(text); setTimeout = (f, ms) => { waits.push(Math.round(ms)); f(); };
+            try { phase = 'race'; sightSaidTo = -Infinity; lapSaidAt = clockT; two.forEach(l => rideHooks.sight(l)); }
+            finally { [toast, setTimeout] = was; phase = 'menu'; }
+            return [waits, said]; }"""
+    )
+    assert waits == [2500, 7000] and len(set(said)) == 2, (waits, said)

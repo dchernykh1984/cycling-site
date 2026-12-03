@@ -7,12 +7,22 @@ let last = performance.now(), clockT = 0;
 // how long a lap's number is said, and when it last was
 const LAP_SAID_S = 2.5;
 let lapSaidAt = -Infinity;
+// how long a sight is said, and when the one said last is over
+const SIGHT_SAID_S = 4.5;
+let sightSaidTo = -Infinity;
 Object.assign(rideHooks, {
   go: () => updateModeUI(),
   backToStart: () => { cam.cinit = false; cam.init = false; },
   lap: n => { lapSaidAt = clockT; toast(t('hud.lapToast', { n }), LAP_SAID_S); },
-  // a sight by the line is said once the lap's number has been: said at once, it took its place before anyone read it
-  sight: l => { const said = () => toast(l.said === 'ahead' ? t('sight.ahead', { name: l.name }) : l.said === 'mountains' ? t('sight.mountains', { name: l.name }) : l.side === 'right' ? t('sight.right', { name: l.name }) : t('sight.left', { name: l.name }), 4.5), wait = LAP_SAID_S - (clockT - lapSaidAt); if (wait > 0) setTimeout(said, wait * 1000); else said(); },
+  // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
+  // anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
+  sight: l => {
+    const name = l.name, text = l.said === 'ahead' ? t('sight.ahead', { name }) : l.said === 'mountains' ? t('sight.mountains', { name })
+      : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
+    const at = Math.max(clockT, lapSaidAt + LAP_SAID_S, sightSaidTo), said = () => toast(text, SIGHT_SAID_S);
+    sightSaidTo = at + SIGHT_SAID_S;
+    if (at > clockT) setTimeout(said, (at - clockT) * 1000); else said();
+  },
   finish: () => finishRace(),
   coolEnd: () => endCoolDown(),
   routeEnd: () => finishFree(),
