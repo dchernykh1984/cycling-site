@@ -21,7 +21,7 @@ const raceRules = () => (typeof groupRide !== 'undefined' && groupRide && groupR
 // In a race with protocols a time trial has nobody's wake, and a group race whose maker said so none across
 // categories; the rider ahead's size counts (draftScale).
 function wakeOf(r, o) {
-  if (o === r) return 0;
+  if (o === r || o.away) return 0; // a rider stood grey by the road, their page gone off, leaves none
   const rules = raceRules();
   if (rules && (rules.mode === 'itt' || (!rules.draftBetween && (o.group || '') !== (r.group || '')))) return 0;
   const T = world.T; let d = o.s - r.s; if (T.loop) d = ((d % T.L) + T.L) % T.L;

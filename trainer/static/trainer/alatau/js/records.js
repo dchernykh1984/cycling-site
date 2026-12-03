@@ -60,6 +60,7 @@ const Records = {
       start_m: Math.round(ride.startM || 0),
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
     };
+    if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
     Site.post('/rides', body)
       .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
       .then(() => { if (phase === 'menu') renderMenu(); })
