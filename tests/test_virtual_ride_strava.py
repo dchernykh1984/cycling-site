@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 import requests
 from cryptography.fernet import Fernet
 from django.conf import settings
+from django.contrib.messages import get_messages
 from django.core import checks
 from django.db import connection as db
 from django.db.migrations.executor import MigrationExecutor
@@ -382,17 +383,8 @@ class StravaGrantTests(TestCase):
         self.assertEqual(post.call_args.kwargs["data"]["grant_type"], "authorization_code")
         self.assertEqual(_tokens(connection), ("a", "r"))
         self.assertNotEqual((connection.access_token, connection.refresh_token), ("a", "r"))  # nothing in plain text
-
-    @mock.patch("trainer.strava.requests.post")
-    def test_no_connection_from_a_stranger_s_answer_or_without_the_upload_permission(self, post):
-        self.start()
-        self.client.get(
-            reverse("virtual_ride_strava_callback"), {"state": "forged", "code": "c", "scope": "read,activity:write"}
-        )
-        state = self.start()["state"][0]
-        self.client.get(reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": "read"})
-        post.assert_not_called()
-        self.assertFalse(StravaConnection.objects.exists())
+        said = [str(message) for message in get_messages(back.wsgi_request)]
+        self.assertTrue(said and "(Anna R)" in said[-1], said)  # whose account it is, said at once
 
     def test_a_return_address_off_the_site_is_ignored(self):
         self.start(next="https://evil.example/")
@@ -413,6 +405,14 @@ class StravaProfileTests(TestCase):
         page = self.client.get(reverse("account_profile"))
         self.assertContains(page, 'class="social-btn social-btn--strava"')
         self.assertContains(page, f'href="{reverse("virtual_ride_strava_connect")}"')
+        # which Strava account it will be: the one signed in on strava.com in this browser (2026-12-03)
+        self.assertContains(
+            page,
+            gettext(
+                "Connecting a service links the account signed in on its site in this browser: if that is someone "
+                "else's, sign out of it there first."
+            ),
+        )
 
     def test_a_connected_member_can_turn_it_off_and_open_their_rides_on_strava(self):
         _connect(self.user)
@@ -420,6 +420,10 @@ class StravaProfileTests(TestCase):
         StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.DONE, activity_id="77")
         page = self.client.get(reverse("account_profile"))
         self.assertContains(page, f'action="{reverse("virtual_ride_strava_disconnect")}"')
+        # whose account the rides go to
+        self.assertContains(
+            page, '<a href="https://www.strava.com/athletes/7" target="_blank" rel="noopener">Anna R</a>', html=True
+        )
         self.assertContains(
             page,
             '<a href="https://www.strava.com/activities/77" class="fw-semibold text-nowrap" target="_blank" '

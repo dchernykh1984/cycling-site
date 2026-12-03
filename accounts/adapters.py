@@ -178,7 +178,12 @@ def strava_profile_url(account) -> str:
     and the public profile lives at a fixed path built from that id. So this needs no extra API
     call and no extra scope -- it only reformats an identifier the OAuth response already gave us.
     """
-    return f"https://www.strava.com/athletes/{account.uid}" if account.uid else ""
+    return strava_athlete_url(account.uid)
+
+
+def strava_athlete_url(athlete_id) -> str:
+    """An athlete's public page on Strava, from their id; nothing for none."""
+    return f"https://www.strava.com/athletes/{athlete_id}" if athlete_id else ""
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):

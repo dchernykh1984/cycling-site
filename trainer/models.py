@@ -243,6 +243,13 @@ class StravaConnection(models.Model):
     def __str__(self) -> str:
         return f"{self.user_id} -> strava {self.athlete_id}"
 
+    @property
+    def athlete_url(self) -> str:
+        """The athlete's page on Strava: the profile names whose account the rides go to."""
+        from accounts.adapters import strava_athlete_url
+
+        return strava_athlete_url(self.athlete_id)
+
 
 class StravaUpload(models.Model):
     """One ride sent to Strava: the upload Strava is processing, then the activity it became."""

@@ -6293,3 +6293,21 @@ msgstr "Дождитесь, пока файлы загрузятся, и сох�
 #: calendar_app/uploads.py
 msgid "A file you picked is no longer kept on the site: pick it again."
 msgstr "Выбранный вами файл больше не хранится на сайте: выберите его снова."
+
+#: accounts/templates/accounts/profile.html
+msgid "Connecting a service links the account signed in on its site in this browser: if that is someone else's, sign out of it there first."
+msgstr "Подключается аккаунт, в который сейчас выполнен вход на сайте сервиса в этом браузере: если он чужой, сначала выйдите из него там."
+
+#: accounts/templates/accounts/profile.html
+msgid "Strava is connected:"
+msgstr "Strava подключена:"
+
+#: trainer/views.py
+#, python-format
+msgid "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+msgstr "Strava (%(athlete)s) подключена для заездов, но не разрешила читать ваши результаты на сегментах, поэтому live сегментов в виртуальном заезде нет. Подключите её ещё раз и оставьте это разрешение включённым."
+
+#: trainer/views.py
+#, python-format
+msgid "Strava (%(athlete)s) is connected: your rides go there, and your starred segments are on the virtual ride."
+msgstr "Strava (%(athlete)s) подключена: заезды уходят туда, а отмеченные звёздочкой сегменты есть в виртуальном заезде."
