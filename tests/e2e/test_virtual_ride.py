@@ -2136,6 +2136,7 @@ def test_the_menu_s_music_starts_silent_plays_once_raised_and_waits_out_a_ride(
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)
     assert music.evaluate("m => m.paused")
+    assert page.locator("#rideMusic").evaluate("m => m.paused")  # the ride's has a volume of its own, 0 at first
     asked = page.evaluate("plays")
     page.click("#btnPause")
     page.click("#btnQuit")
@@ -2218,7 +2219,7 @@ def test_the_music_s_volume_is_kept_with_the_member_s_settings(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("width", [360, 1280])
+@pytest.mark.parametrize("width", [320, 360, 1280])
 def test_the_music_s_volume_sits_in_the_top_bar_s_corner_named_and_big_enough_to_tap(
     page: Page, live_server, width: int
 ):
@@ -2227,7 +2228,7 @@ def test_the_music_s_volume_sits_in_the_top_bar_s_corner_named_and_big_enough_to
     in Kazakh, the longest."""
     page.set_viewport_size({"width": width, "height": 740})
     _trainer_in_its_menu(page, live_server, "kk")
-    volume = page.get_by_role("slider", name=page.evaluate("TEXT.kk['music.volume']"), exact=True)
+    volume = page.get_by_role("slider", name=page.evaluate("TEXT.kk['music.menuName']"), exact=True)
     records = page.locator("#btnRecords")
     for control in (volume, records):
         wide, high = control.evaluate(_REACH)
@@ -2236,6 +2237,66 @@ def test_the_music_s_volume_sits_in_the_top_bar_s_corner_named_and_big_enough_to
     assert v is not None and r is not None
     assert v["x"] + v["width"] >= r["x"] + r["width"] - 0.5 and v["y"] <= r["y"] + 0.5, (v, r)
     assert page.locator(".topbar").evaluate("bar => bar.scrollWidth <= bar.clientWidth")
+
+
+_RIDE_SOUNDING = "() => { const m = document.querySelector('#rideMusic'); return !m.paused && m.currentTime > 0; }"
+
+
+def _in_a_ride_paused(page: Page) -> None:
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnPause")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ride_has_its_own_music_and_volume_silent_at_first_set_in_the_pause(
+    page: Page, live_server, browser_name: str
+):
+    """(the maintainer, 2026-12-03) music in the ride too, at a volume apart from the menu's, 0 for a new member and
+    kept with their settings: the pause's slider, named in words. The menu's music waits out the ride, the ride's
+    the menu."""
+    _trainer_in_its_menu(page, live_server)
+    page.locator("#musicVol").press("ArrowRight")  # the menu's at 5
+    _in_a_ride_paused(page)
+    volume = page.get_by_role("slider", name="Ride: music volume", exact=True)
+    expect(volume).to_be_visible()
+    # drawn as the menu's -- an icon, its place's word, a slider -- so the two are told apart by their words alone
+    shape = "v => [...v.children].map(c => c.tagName.toLowerCase() + ':' + c.textContent.trim())"
+    assert page.locator(".topbar .vol").evaluate(shape) == ["svg:", "span:Menu", "input:"]
+    assert page.locator("#pauseM .vol").evaluate(shape) == ["svg:", "span:Ride", "input:"]
+    apart = "The ride and the menu each keep their own music volume."
+    expect(page.locator("#pauseM .ride-vol-hint")).to_have_text(apart)
+    expect(volume).to_have_value("0")
+    wide, high = volume.evaluate(_REACH)
+    assert wide >= 44 and high >= 44, (wide, high)
+    ride, menu = page.locator("#rideMusic"), page.locator("#music")
+    assert ride.evaluate("m => m.paused") and menu.evaluate("m => m.paused")
+    volume.press("ArrowRight")
+    volume.press("ArrowRight")
+    expect(volume).to_have_value("10")
+    assert ride.evaluate("m => m.volume") == pytest.approx(0.1)
+    assert menu.evaluate("m => m.paused")
+    if browser_name == "chromium":
+        page.wait_for_function(_RIDE_SOUNDING, polling=100)
+    assert page.evaluate("[settings.musicVol, settings.rideMusicVol]") == [5, 10]
+    page.click("#btnQuit")
+    expect(page.locator("#menu")).to_be_visible()
+    assert ride.evaluate("m => m.paused")
+    expect(page.locator("#musicVol")).to_have_value("5")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ride_s_volume_is_kept_with_the_member_s_settings_apart_from_the_menu_s(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _in_a_ride_paused(page)
+    volume = page.locator("#rideMusicVol")
+    for _ in range(3):
+        volume.press("ArrowRight")
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#musicVol")).to_have_value("0")
+    _in_a_ride_paused(page)
+    expect(page.locator("#rideMusicVol")).to_have_value("15")
 
 
 def _road_lists() -> dict:
