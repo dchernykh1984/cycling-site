@@ -52,9 +52,10 @@ from locations.models import (
     places_seen_by,
     sort_locations_for_filter,
 )
+from protocols import fpg
 from protocols import sections as protocol_sections
 from protocols.access import shows_protocols
-from trainer import discord, fpg
+from trainer import discord
 
 from . import draft as drafts
 from . import files as event_files
@@ -1032,7 +1033,9 @@ class CompetitionDetailView(View):
             # the voice room of its virtual race, beside the button that opens the race (trainer.discord)
             "discord_room_url": discord.room_of(competition) if competition.virtual_ride else "",
             "show_upload_token": can_edit,
-            "fpg_config": can_edit and fpg.offered(competition),
+            "fpg_config": (fpg_config := can_edit and fpg.offered(competition)),
+            # a virtual race's config reads its data from the site, another event's from the referee's disk
+            "fpg_reads_site": fpg_config and fpg.races(competition).exists(),
             "is_manager": is_manager,
             # The author (any role) may edit/delete/resubmit their own submission (#200); Hide and
             # the upload token stay manager-only via is_manager.
@@ -2101,7 +2104,7 @@ class RegenerateUploadTokenView(LoginRequiredMixin, View):
 
 
 class FpgConfigView(LoginRequiredMixin, View):
-    """The FinishProtocolGenerator config for the event's virtual race (trainer.fpg), to those who see its token."""
+    """The event's FinishProtocolGenerator config (protocols.fpg), to those who see its token."""
 
     def get(self, request, pk):
         competition = _competition_or_403(request, pk)

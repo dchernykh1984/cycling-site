@@ -1,6 +1,7 @@
-"""The FinishProtocolGenerator config of an event's virtual race (trainer.fpg; the maintainer, 2026-12-03): beside the
-event's timing token, to those who see the token, on the page and through the API; set to read the race's timing from
-the site with the token and to publish its protocols there."""
+"""The FinishProtocolGenerator config of an event with registration on the site (protocols.fpg; the maintainer,
+2026-12-03): beside the event's timing token, to those who see the token, on the page and through the API. It names the
+event, sets the options every race takes and the column headers in the member's language, and publishes the protocols
+here; a virtual race's reads its timing from the site, another event's data files stay on the referee's disk."""
 
 import datetime
 import uuid
@@ -8,15 +9,26 @@ import uuid
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext
+from django.utils.translation import gettext, pgettext
 from django.utils.translation import override as translation_override
 
 from accounts.models import User
 from calendar_app.models import Competition
-from trainer import fpg
+from locations.models import add_location_child
+from protocols import fpg
 from trainer.models import GroupRide
 
 TOKEN = uuid.UUID("12345678-1234-5678-1234-567812345678")
+#: the hints under the button: a virtual race's, and another event's
+VIRTUAL_HINT = (
+    "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list "
+    "and the times from the site and publishes its protocols here."
+)
+LOCAL_HINT = (
+    "Open it in the latest FinishProtocolGenerator with Load Race Info from file: the event's name and date, the "
+    "token, the options and the column headers in this page's language. It reads the data files from your computer "
+    "and publishes the protocols here."
+)
 #: the event's Russian name
 RU_NAME = "\u0412\u0438\u0440\u0442\u0443\u0430\u043b\u044c\u043d\u0430\u044f \u0433\u043e\u043d\u043a\u0430"
 
@@ -49,14 +61,17 @@ class FpgConfigTestCase(TestCase):
         )
 
 
+def _fields(text: str) -> dict[str, str]:
+    lines = text.splitlines()
+    assert (lines[0], lines[-1]) == (fpg.HEADER, fpg.END), lines
+    return dict(line.split("=", 1) for line in lines[1:-1])
+
+
 class ConfigTextTests(FpgConfigTestCase):
-    def test_the_config_reads_the_race_from_the_site_and_publishes_there(self):
-        text = fpg.config(self.event, "https://example.com", "en")
-        lines = text.splitlines()
-        self.assertEqual((lines[0], lines[-1]), (fpg.HEADER, fpg.END))
-        fields = dict(line.split("=", 1) for line in lines[1:-1])
+    def test_a_virtual_race_s_config_reads_the_race_from_the_site_and_publishes_there(self):
+        fields = _fields(fpg.config(self.event, "https://example.com", "en"))
         self.assertEqual(
-            fields,
+            {key: fields[key] for key in (*fpg.SOURCES, "RaceName", "RaceDate", "RacePlace", "RaceType")},
             {
                 "RaceName": "Virtual race",
                 "RaceDate": "20.12.2026",
@@ -66,7 +81,15 @@ class ConfigTextTests(FpgConfigTestCase):
                 "GroupTimesSource": "Get data from site",
                 "FinishTimesSource": "Get data from site",
                 "RemotePointsSource": "Get data from site",
-                "NRemotePoints": "2",
+            },
+        )
+        self.assertEqual(fields["NRemotePoints"], "2")
+
+    def test_it_publishes_the_protocols_here_live_with_the_event_s_token(self):
+        fields = _fields(fpg.config(self.event, "https://example.com", "en"))
+        self.assertEqual(
+            {key: value for key, value in fields.items() if key.startswith("Http") or key == "ProtocolLanguage"},
+            {
                 "HttpSiteUrl": "https://example.com",
                 "HttpUploadToken": str(TOKEN),
                 "HttpIsLive": "1",
@@ -77,20 +100,109 @@ class ConfigTextTests(FpgConfigTestCase):
             },
         )
 
+    def test_its_options_count_and_print_every_dnf_dns_and_dsq_and_refresh_every_30_seconds(self):
+        fields = _fields(fpg.config(self.event, "https://example.com", "en"))
+        options = {
+            "MinimalTimeForLap": "0",
+            "TimeLimit": "0",
+            "PrintDNF": "1",
+            "PrintDNS": "1",
+            "PrintDSQ": "1",
+            "DisableDNF": "0",
+            "DisableDNS": "0",
+            "DisableDSQ": "0",
+            "AutoRefreshEnabled": "1",
+            "AutoRefreshInterval": "30",
+            "CheckLapsDifference": "0",
+        }
+        self.assertEqual({key: fields[key] for key in options}, options)
+
+    def test_the_column_headers_come_in_the_language_asked_for(self):
+        fields = _fields(fpg.config(self.event, "https://example.com", "kk"))
+        with translation_override("kk"):
+            self.assertEqual(
+                (fields["PlaceLabel"], fields["IdLabel"], fields["NameLabel"], fields["GroupLabel"], fields["LapName"]),
+                (
+                    pgettext("protocol", "Place"),
+                    gettext("Bib"),
+                    gettext("Full name"),
+                    gettext("Category"),
+                    pgettext("protocol", "Lap"),
+                ),
+            )
+            self.assertNotEqual(fields["PlaceLabel"], "Place")
+            self.assertEqual(fields["AdditionalInfoLabel"], gettext("Additional info"))
+        self.event.additional_info_label = "Bike"
+        self.assertEqual(_fields(fpg.config(self.event, "https://example.com", "kk"))["AdditionalInfoLabel"], "Bike")
+
+    def test_it_leaves_the_race_s_modes_and_files_to_the_referee(self):
+        fields = _fields(fpg.config(self.event, "https://example.com", "en"))
+        for key in ("StartProtocol", "FinishTime", "GroupProtocol", "AbsoluteProtocol", "ShowPlace", "ShowLapTimes"):
+            self.assertNotIn(key, fields)
+
     def test_the_name_comes_in_the_language_asked_for_and_on_one_line(self):
         self.assertIn(f"RaceName={RU_NAME}\n", fpg.config(self.event, "https://example.com", "ru"))
         self.event.title_en = "Virtual\nrace"
         self.assertIn("RaceName=Virtual race\n", fpg.config(self.event, "https://example.com", "en"))
 
-    def test_offered_only_for_an_event_with_a_token_and_a_race(self):
+    def test_offered_only_for_an_event_with_a_token_and_a_virtual_race_or_registration(self):
         self.assertTrue(fpg.offered(self.event))
         GroupRide.objects.filter(pk=self.race.pk).update(cancelled=True)
         self.assertFalse(fpg.offered(self.event))
         GroupRide.objects.filter(pk=self.race.pk).update(cancelled=False, kind=GroupRide.Kind.RIDE)
         self.assertFalse(fpg.offered(self.event))
+        self.event.registration_enabled = True
+        self.assertTrue(fpg.offered(self.event))
+        # registration closed again: the event took its riders' entries here all the same
+        self.event.registration_enabled, self.event.registration_mode_locked = False, True
+        self.assertTrue(fpg.offered(self.event))
         GroupRide.objects.filter(pk=self.race.pk).update(kind=GroupRide.Kind.RACE)
         self.event.upload_token = None
         self.assertFalse(fpg.offered(self.event))
+
+
+class RegistrationEventTests(TestCase):
+    """An event that takes its riders' entries here and has no virtual race."""
+
+    def setUp(self):
+        self.owner = _member("fpg-organizer")
+        country = add_location_child(None, name="Kazakhstan", name_ru="Kazakhstan")
+        region = add_location_child(country, name="Almaty region", name_ru="Almaty region")
+        city = add_location_child(region, name="Almaty", name_ru="Almaty")
+        venue = add_location_child(city, name="Medeu", name_ru="Medeu")
+        self.event = Competition.objects.create(
+            title_en="Medeu hill climb",
+            date_start=datetime.date(2027, 5, 9),
+            status=Competition.Status.APPROVED,
+            submitted_by=self.owner,
+            upload_token=TOKEN,
+            location=venue,
+            registration_enabled=True,
+        )
+
+    def test_its_data_files_stay_on_the_referee_s_disk_and_its_place_is_its_start(self):
+        fields = _fields(fpg.config(self.event, "https://example.com", "en"))
+        self.assertEqual({fields[key] for key in fpg.SOURCES}, {"Use local data"})
+        self.assertEqual((fields["RaceName"], fields["RaceDate"]), ("Medeu hill climb", "09.05.2027"))
+        self.assertEqual(fields["RacePlace"], "Medeu, Almaty")
+        self.assertEqual((fields["HttpUploadToken"], fields["HttpGroupsAction"]), (str(TOKEN), "Upload"))
+        # the race's type and its control points are the referee's to set
+        self.assertNotIn("RaceType", fields)
+        self.assertNotIn("NRemotePoints", fields)
+
+    def test_its_owner_downloads_it_with_its_own_hint(self):
+        self.client.force_login(self.owner)
+        page = self.client.get(reverse("competition_detail", args=[self.event.pk]))
+        self.assertContains(page, reverse("competition_fpg_config", args=[self.event.pk]))
+        self.assertContains(page, gettext(LOCAL_HINT))
+        self.assertNotContains(page, gettext(VIRTUAL_HINT))
+        answer = self.client.get(reverse("competition_fpg_config", args=[self.event.pk]))
+        self.assertIn("StartListSource=Use local data", answer.content.decode())
+
+    def test_an_event_without_registration_here_offers_none(self):
+        Competition.objects.filter(pk=self.event.pk).update(registration_enabled=False)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(reverse("competition_fpg_config", args=[self.event.pk])).status_code, 404)
 
 
 class PageTests(FpgConfigTestCase):
@@ -100,6 +212,8 @@ class PageTests(FpgConfigTestCase):
         page = self.client.get(reverse("competition_detail", args=[self.event.pk]))
         self.assertContains(page, f'href="{url}"')
         self.assertContains(page, gettext("Download the FinishProtocolGenerator config"))
+        self.assertContains(page, gettext(VIRTUAL_HINT))
+        self.assertNotContains(page, gettext(LOCAL_HINT))
         answer = self.client.get(url)
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer["Content-Type"], "text/plain; charset=utf-8")

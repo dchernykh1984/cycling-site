@@ -6320,3 +6320,62 @@ msgstr "FinishProtocolGenerator конфигурациясын жүктеп ал
 #: calendar_app/templates/calendar_app/detail.html
 msgid "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here."
 msgstr "Виртуалды жарыс үшін: оны FinishProtocolGenerator бағдарламасында Load Race Info from file түймесімен ашыңыз. Бағдарлама старт тізімі мен уақытты сайттан алып, хаттамаларды осында жариялайды."
+
+msgctxt "protocol"
+msgid "Weather"
+msgstr "Ауа райы"
+
+msgctxt "protocol"
+msgid "Track conditions"
+msgstr "Трассаның жағдайы"
+
+msgctxt "protocol"
+msgid "Chief referee"
+msgstr "Бас төреші"
+
+msgctxt "protocol"
+msgid "Chief secretary"
+msgstr "Бас хатшы"
+
+msgctxt "protocol"
+msgid "Place"
+msgstr "Орын"
+
+msgctxt "protocol"
+msgid "Start time"
+msgstr "Старт уақыты"
+
+msgctxt "protocol"
+msgid "(gap)"
+msgstr "(артта қалу)"
+
+msgctxt "protocol"
+msgid "not ridden"
+msgstr "өткізілмеді"
+
+msgctxt "protocol"
+msgid "Qualification place"
+msgstr "Іріктеудегі орын"
+
+msgctxt "protocol"
+msgid "Lap"
+msgstr "Айналым"
+
+msgctxt "protocol"
+msgid "Lap finish time"
+msgstr "Айналымның мәре уақыты"
+
+msgctxt "protocol"
+msgid "(laps)"
+msgstr "(айналымдар)"
+
+msgctxt "protocol"
+msgid "Show/Hide<BR>CP Splits<BR>By Lap"
+msgstr "Көрсету/жасыру<BR>БП аралықтары<BR>айналым бойынша"
+
+msgctxt "protocol"
+msgid "Show/Hide<BR>Additional Statistics<BR>By Lap"
+msgstr "Көрсету/жасыру<BR>қосымша статистика<BR>айналым бойынша"
+
+msgid "Open it in the latest FinishProtocolGenerator with Load Race Info from file: the event's name and date, the token, the options and the column headers in this page's language. It reads the data files from your computer and publishes the protocols here."
+msgstr "Оны FinishProtocolGenerator бағдарламасының соңғы нұсқасында Load Race Info from file түймесімен ашыңыз: іс-шараның атауы мен күні, токен, баптаулар және осы беттің тіліндегі баған тақырыптары. Деректер файлдарын бағдарлама компьютеріңізден алады, ал хаттамаларды осында жариялайды."
