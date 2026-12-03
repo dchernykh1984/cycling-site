@@ -128,7 +128,12 @@ control point) is not warned: its resistance is set by hand. A box on the setup 
 box and its words, not from the empty row beside them. A trainer whose Fitness Machine Feature says it holds a
 power (Power Target Setting) is set to
 a workout step's power instead of the grade, within the range it reports, while the HUD's ERG switch
-is on (FTMS Set Target Power); off, it goes back to the grade and the rider holds the power by feel.
+is on (FTMS Set Target Power); off, it goes back to the grade and the rider holds the power by feel. What ERG
+holds is chosen beside the trainer's difficulty (`settings.ergBy`, the maintainer, 2026-12-03): the trainer's power, its
+own measure, as before; or the leading power -- the one "Where the readings come from" gives, a power meter's say --
+the trainer then told the target scaled by its own power over the leading one, both averaged over 10 s (`ErgMatch`):
+a crank meter's jumps averaged out, only while both read 50 W and more, the scale kept within 0.7..1.3, and 1 while
+the trainer's own power leads.
 A rider not yet off, paused, or stopped for 2 s rides a flat road instead of that power, and ERG takes it back
 after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as hard as it can, and getting going
 against it is a fight (the maintainer, 2026-12-02).
