@@ -26,19 +26,21 @@ const CHARS = [
 const PLAYER_CH = { id: 'me', name: t('you'), style: 'allround', a: 0xEE6A1F, b: 0x17181a, pat: 'ornament', helmet: 0x17181a, stripe: 0xEE6A1F, glass: 0x101216, bike: 0x17181a, rim: 0xEE6A1F, deep: true, skin: 0xeec3a0, shoe: 0xf4f6f8, hair: 'none', mass: 75, size: 1, build: 1 };
 const charById = id => CHARS.find(c => c.id === id) || PLAYER_CH;
 // the kits a rider of the page's own may wear, in the maintainer's order (2026-11-30): the teams' first -- UBT's white
-// and its orange, the default, Alatau Racing Team's, RideBikes', Sundaybike's and Dakam's, each as its riders' photos
-// show it: its colours, panels and the team's name, no sponsor's logo -- then each bot's jersey, helmet, shoes and
-// bike, all of them on the rider's own figure, a woman's or a man's. A team's kit sets what it draws:
-// `accent`/`accent2` its third and fourth colours, `stops` a jersey's colours from the collar down, `ink` its letters,
-// `mark` the rider's colour in the race's lists where the jersey is white, `bust` a woman's figure's where the chest is
-// not the main colour, `longSleeve`, `sock`, and on the shorts `legBand` (the hem), `legStripe`, `legText`
+// and its orange, the default, Alatau Racing Team's, RideBikes', Sundaybike's, Dakam's and Almaty BroTeam's (2026-12-03),
+// each as its riders' photos show it: its colours, panels and the team's name, no sponsor's logo -- then each bot's
+// jersey, helmet, shoes and bike, all of them on the rider's own figure, a woman's or a man's. A team's kit sets what it
+// draws: `accent`/`accent2` its third and fourth colours, `stops` a jersey's colours from the collar down, `ink` its
+// letters, `mark` the rider's colour in the race's lists where the jersey is white, `bust` a woman's figure's where the
+// chest is not the main colour, `longSleeve`, `sock`, on the shorts `legBand` (the hem), `legStripe`, `legText`, and
+// `lace` its second colour's lace over the jersey, the sleeves and the shorts, with `panel` and `chestLines` down the front
 const KITS = {
   ubtwhite: { name: L({ ru: "UBT, белая", kk: "UBT, ақ", en: "UBT, white" }), over: { a: 0xf4f6f8, b: 0xEE6A1F, trim: 0xEE6A1F, pat: 'word', mark: 0xEE6A1F, chestText: 'UBT', backText: 'UBT', sleeve: 0xf4f6f8, sleeveTex: true, cuff: 0xEE6A1F, bib: 0xeff0ec, helmet: 0xf4f6f8, glass: 0xe0552a, mirror: true, bike: 0x5ccdb0, rim: 0x1c1f23, deep: true, shoe: 0xf4f6f8, sock: 0xf4f6f8 } },
   ubt: { name: L({ ru: "UBT, оранжевая", kk: "UBT, қызғылт сары", en: "UBT, orange" }), over: { a: 0xEE6A1F, b: 0x17181a, trim: 0x17181a, pat: 'ornament', sleeve: 0xEE6A1F, sleeveTex: true, cuff: 0xFFD21F, orn: 0xFFD21F, bib: 0x17181a, backText: 'UBT' } },
   alatau: { name: 'Alatau Racing Team', over: { a: 0xf2f4f6, b: 0x2f5a74, trim: 0xf2f4f6, pat: 'panels', mark: 0x2f5a74, accent: 0x4bb3d6, accent2: 0xf0c819, ink: 0xf8f9fa, sideText: ['alatau', 'RACING TEAM'], sleeve: 0xf2f4f6, longSleeve: true, bib: 0x2f5a74, legBand: 0xf0c819, legStripe: 0x4bb3d6, helmet: 0x1f4a60, glass: 0xd8c83a, mirror: true, bike: 0x17191c, rim: 0x1c1f23, deep: true, shoe: 0x1d2024, sock: 0x1d3550 } },
   ridebikes: { name: 'RideBikes', over: { a: 0xefe6cf, b: 0x2aa7a0, trim: 0x2aa7a0, pat: 'gradient', mark: 0xf07b2c, bust: 0xf2d595, stops: [[0, 0x2aa7a0], [.2, 0xefe6cf], [.45, 0xf3c457], [.66, 0xf07b2c], [.88, 0xd8392b], [1, 0x6a1a1a]], ink: 0x2aa7a0, backText: 'RIDE BIKES', sleeve: 0xefe6cf, sleeveTex: true, cuff: 0x2aa7a0, bib: 0x18191b, helmet: 0x26304a, glass: 0xd8402a, mirror: true, bike: 0x7fd6c8, rim: 0x1c1f23, deep: true, shoe: 0x2a2d33, sock: 0x5fb7c9 } },
   sundaybike: { name: 'Sundaybike', over: { a: 0xf4f6f8, b: 0x18191b, trim: 0xf4f6f8, pat: 'band', mark: 0xc8232c, accent: 0xc8232c, ink: 0xf8f9fa, bandText: 'SUNDAYBIKE', sideText: ['CYCLING TEAM'], sleeve: 0x18191b, bib: 0x18191b, legText: 'SUNDAYBIKE', helmet: 0xf4f6f8, glass: 0xe0682a, mirror: true, bike: 0xeef0f2, rim: 0x1c1f23, deep: true, shoe: 0xf4f6f8, sock: 0xf4f6f8 } },
-  dakam: { name: 'Dakam', over: { a: 0x5a2c9e, b: 0xf08a2a, trim: 0xf08a2a, pat: 'fade', bust: 0xf08a2a, ink: 0xf8f9fa, backText: 'DAKAM', sleeve: 0x5a2c9e, sleeveTex: true, cuff: 0xf08a2a, bib: 0x5a2c9e, legText: 'DAKAM', helmet: 0xf4f6f8, glass: 0xe8742a, mirror: true, bike: 0x2b3fc9, rim: 0x1c1f23, deep: true, shoe: 0xf4f6f8, sock: 0x5a2c9e } }
+  dakam: { name: 'Dakam', over: { a: 0x5a2c9e, b: 0xf08a2a, trim: 0xf08a2a, pat: 'fade', bust: 0xf08a2a, ink: 0xf8f9fa, backText: 'DAKAM', sleeve: 0x5a2c9e, sleeveTex: true, cuff: 0xf08a2a, bib: 0x5a2c9e, legText: 'DAKAM', helmet: 0xf4f6f8, glass: 0xe8742a, mirror: true, bike: 0x2b3fc9, rim: 0x1c1f23, deep: true, shoe: 0xf4f6f8, sock: 0x5a2c9e } },
+  broteam: { name: 'Almaty BroTeam', over: { a: 0xb01e27, b: 0x5e0f14, trim: 0xb01e27, pat: 'lace', lace: true, panel: 0x262628, bust: 0x262628, ink: 0xf8f9fa, chestLines: ['Almaty', 'BroTeam'], sleeve: 0xb01e27, sleeveTex: true, cuff: 0x7a1219, bib: 0xb01e27, helmet: 0xf4f6f8, glass: 0xd8402a, mirror: true, bike: 0xc8405a, rim: 0x1c1f23, deep: true, shoe: 0xf4f6f8, sock: 0xf4f6f8 } }
 };
 const KIT_UBT = 'ubt';
 const RIDER_KITS = [...Object.keys(KITS), ...CHARS.map(c => c.id)];

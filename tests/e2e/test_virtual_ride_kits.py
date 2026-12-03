@@ -14,7 +14,7 @@ _SIGNED_IN = """async gender => {
     Records.pull = async () => {};
     await Records.connect();
 }"""
-_KITS = 18  # the six teams' and the twelve bots'
+_KITS = 19  # the seven teams' and the twelve bots'
 # the teams' kits first, in the maintainer's order (2026-11-30), each named by its team
 _TEAMS = [
     ["ubtwhite", "UBT, white"],
@@ -23,6 +23,7 @@ _TEAMS = [
     ["ridebikes", "RideBikes"],
     ["sundaybike", "Sundaybike"],
     ["dakam", "Dakam"],
+    ["broteam", "Almaty BroTeam"],  # after Dakam (the maintainer, 2026-12-03)
 ]
 
 
@@ -88,6 +89,7 @@ def test_the_teams_kits_come_first_in_the_maintainer_s_order_then_the_bots(page:
         ("aybar", 10),  # a bot's: the neck, the head, the elbows, the forearms, the knees and the shins
         ("sundaybike", 8),  # socks up the shins
         ("alatau", 4),  # socks, and long sleeves down to the gloves
+        ("broteam", 8),  # socks, and the lace on the shorts
     ],
 )
 def test_a_team_s_kit_dresses_the_rider_from_the_sleeves_to_the_socks(page: Page, live_server, kit, skin_parts):
@@ -219,6 +221,29 @@ def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(pa
     back = [call for call in painted if call[0] == "UBT" and call[1] in (0, 512)]
     assert len(back) == 2, painted
     assert all(fill.lower() == orange and y + px / 2 < 85 for _word, _x, y, px, fill in back), painted
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("figure", ["female", "male"])
+def test_almaty_broteam_s_kit_says_almaty_over_broteam_down_its_front_and_its_lace_dresses_the_rider(
+    page: Page, live_server, figure
+):
+    """(the maintainer, 2026-12-03) Almaty BroTeam's kit, after Dakam's, for women and men alike: red under a darker
+    red lace, the sleeves and the shorts too, and down the front a dark panel saying "Almaty" over "BroTeam"."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"pickKit('broteam', '{figure}')")
+    drawn = page.evaluate(
+        """() => { const words = [], paint = paintWord;
+            paintWord = (g, word, x, y) => { words.push([word, x, y]); paint(g, word, x, y); };
+            try { jerseyTex(kitted(PLAYER_CH, 'broteam')); } finally { paintWord = paint; }
+            const m = prev.model;
+            return [words, !!m.legs[0].thigh.material.map, m.ch.female === true]; }"""
+    )
+    words, shorts, female = drawn
+    assert [w for w, _, _ in words] == ["Almaty", "BroTeam"], words
+    (_, x1, y1), (_, x2, y2) = words
+    assert x1 == x2 == 256 and y1 < y2, words  # the chest's middle, the first line over the second
+    assert shorts and female == (figure == "female"), drawn
 
 
 @pytest.mark.django_db(transaction=True)
