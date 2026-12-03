@@ -224,7 +224,8 @@ const SERVICES = [UUID.ftms, UUID.cp, UUID.csc, UUID.hr];
 // sends a reading while it is online and its last came within `stale` ms; a strap that reads 0 is not on a chest.
 const METRICS = {
   power: { role: 'power', at: 'p', stale: 3000, of: d => d.powerV },
-  cadence: { role: 'cadence', at: 'c', stale: 3000, of: d => d.crankRpm },
+  // untouched by the member, the cadence leads from the first device that turns, as it always did
+  cadence: { role: 'cadence', at: 'c', stale: 3000, of: d => d.crankRpm, turningFirst: true },
   hr: { role: 'hr', at: 'h', stale: 5000, of: d => d.hrV, zeroIsSilence: true },
   speed: { role: 'speed', at: 'w', stale: 2500, of: d => d.wheelRpm }
 };
@@ -335,12 +336,16 @@ const Sensors = {
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
   trainer() { return this.live('trainer')[0] || null; },
   // how a reading is taken: { mode: 'order' | 'mean', order: [devKey, ...] }, the member's (settings.sources)
+  // untouched by the member, a reading is taken as before (the maintainer, 2026-12-03): from the first device
+  // connected, the power from a smart trainer first; set, it is taken as set
   source(metric) {
-    const s = (settings.sources || {})[metric] || {};
-    return { mode: s.mode === 'mean' ? 'mean' : 'order', order: Array.isArray(s.order) ? s.order : [] };
+    const s = (settings.sources || {})[metric];
+    if (!s) return { mode: 'order', order: [], set: false };
+    return { mode: s.mode === 'mean' ? 'mean' : 'order', order: Array.isArray(s.order) ? s.order : [], set: true };
   },
   setSource(metric, change) {
-    settings.sources = { ...(settings.sources || {}), [metric]: { ...this.source(metric), ...change } };
+    const { mode, order } = this.source(metric);
+    settings.sources = { ...(settings.sources || {}), [metric]: { mode, order, ...change } };
     saveSettings(); renderDevs();
   },
   // the devices that give a reading, in the member's order; those it names not yet after them in the order they were
@@ -360,7 +365,9 @@ const Sensors = {
     if (!all.length) return null;
     const m = METRICS[metric], now = performance.now(), on = all.filter(d => this.sending(metric, d, now));
     if (!on.length) return 0;
-    return this.source(metric).mode === 'mean' ? on.reduce((sum, d) => sum + m.of(d), 0) / on.length : m.of(on[0]);
+    const src = this.source(metric);
+    if (src.mode === 'mean') return on.reduce((sum, d) => sum + m.of(d), 0) / on.length;
+    return m.of((!src.set && m.turningFirst && on.find(d => m.of(d) > 0)) || on[0]);
   },
   power() { return this.reading('power'); },
   wheel() { return this.reading('speed'); },
