@@ -81,7 +81,10 @@ class SegmentsGrantTests(TestCase):
 
     def tokens(self, post):
         later = int((timezone.now() + timedelta(hours=6)).timestamp())
-        post.return_value = _answer(200, {"access_token": "a", "refresh_token": "r", "expires_at": later})
+        athlete = {"id": 7, "firstname": "Anna", "lastname": "R"}  # Strava names the athlete with the tokens
+        post.return_value = _answer(
+            200, {"access_token": "a", "refresh_token": "r", "expires_at": later, "athlete": athlete}
+        )
 
     def test_the_live_segments_ask_strava_to_read_the_member_s_efforts_too(self):
         self.assertEqual(self.start(segments="1")["scope"], [READS_SEGMENTS])
@@ -109,7 +112,9 @@ class SegmentsGrantTests(TestCase):
         self.assertFalse(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
         page = self.back(self.start()["state"][0], READS_SEGMENTS)
         self.assertTrue(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
-        said = gettext("Strava is connected: your rides go there, and your starred segments are on the virtual ride.")
+        said = gettext(
+            "Strava (%(athlete)s) is connected: your rides go there, and your starred segments are on the virtual ride."
+        ) % {"athlete": "Anna R"}
         self.assertEqual([str(m) for m in page.wsgi_request._messages][-1], said)  # the first one's warning before it
 
     @mock.patch("trainer.strava.requests.post")
@@ -118,9 +123,9 @@ class SegmentsGrantTests(TestCase):
         page = self.back(self.start(segments="1")["state"][0], strava.SCOPE)
         self.assertFalse(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
         said = gettext(
-            "Strava is connected for your rides, but did not allow reading your efforts on segments, so the "
-            "virtual ride has no live segments. Connect again and keep that permission on."
-        )
+            "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
+            "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+        ) % {"athlete": "Anna R"}
         self.assertEqual([str(m) for m in page.wsgi_request._messages], [said])
         self.assertFalse(self.client.get(f"{API}/me").json()["strava_segments"])
 

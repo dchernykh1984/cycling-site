@@ -97,17 +97,25 @@ def strava_callback(request):
     except strava.StravaError:
         messages.error(request, _("Strava could not be reached. Try connecting again later."))
         return redirect(back)
+    # whose account it is, said at once (the maintainer, 2026-12-03: someone else's was connected unseen)
+    athlete = {"athlete": connection.athlete_name or connection.athlete_id}
     if not strava.reads_segments(connection):
         messages.warning(
             request,
             _(
-                "Strava is connected for your rides, but did not allow reading your efforts on segments, so the "
-                "virtual ride has no live segments. Connect again and keep that permission on."
-            ),
+                "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
+                "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+            )
+            % athlete,
         )
     else:
         messages.success(
-            request, _("Strava is connected: your rides go there, and your starred segments are on the virtual ride.")
+            request,
+            _(
+                "Strava (%(athlete)s) is connected: your rides go there, and your starred segments are on the "
+                "virtual ride."
+            )
+            % athlete,
         )
     return redirect(back)
 

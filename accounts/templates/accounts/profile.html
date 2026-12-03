@@ -319,7 +319,9 @@
                     {% if virtual_ride.strava_available %}
                     <div class="mb-3" id="virtual-rides-strava">
                         {% if virtual_ride.strava %}
-                        <p class="small mb-2">{% trans "Strava is connected." %}</p>
+                        <p class="small mb-2">{% trans "Strava is connected:" %}
+                            {% with athlete=virtual_ride.strava %}{% if athlete.athlete_url %}<a href="{{ athlete.athlete_url }}" target="_blank" rel="noopener">{{ athlete.athlete_name|default:athlete.athlete_id }}</a>{% else %}{{ athlete.athlete_name }}{% endif %}{% endwith %}
+                        </p>
                         <form method="post" action="{% url 'virtual_ride_service_sending' 'strava' %}" class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             {% csrf_token %}
                             <div class="form-check mb-0">
@@ -333,7 +335,8 @@
                             <button type="submit" class="btn btn-outline-secondary">{% trans "Disconnect Strava" %}</button>
                         </form>
                         {% else %}
-                        <p class="small mb-2">{% trans "Connect Strava, and every ride you finish on the virtual ride page goes there as a virtual ride, along the streets of its route. Rides in demo mode stay here." %}</p>
+                        <p class="small mb-2">{% trans "Connect Strava, and every ride you finish on the virtual ride page goes there as a virtual ride, along the streets of its route. Rides in demo mode stay here." %}
+                            {% trans "Connecting a service links the account signed in on its site in this browser: if that is someone else's, sign out of it there first." %}</p>
                         <a href="{% url 'virtual_ride_strava_connect' %}" class="social-btn social-btn--strava">
                             <svg class="social-btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/>
