@@ -29,7 +29,9 @@ from .models import RideTrack, StravaConnection, StravaUpload, VirtualRide
 
 AUTHORIZE_URL = "https://www.strava.com/oauth/authorize"
 TOKEN_URL = "https://www.strava.com/oauth/token"  # noqa: S105 -- an address, not a secret
-DEAUTHORIZE_URL = "https://www.strava.com/oauth/deauthorize"
+# takes back this grant's own tokens; Strava's older /oauth/deauthorize ended every grant the application holds for the
+# athlete -- another program's on the same application too -- and is retired on 2027-06-01
+REVOKE_URL = "https://www.strava.com/oauth/revoke"
 UPLOADS_URL = "https://www.strava.com/api/v3/uploads"
 STARRED_URL = "https://www.strava.com/api/v3/segments/starred"
 SEGMENT_STREAMS_URL = "https://www.strava.com/api/v3/segments/{}/streams"
@@ -164,18 +166,26 @@ def disconnect(connection: StravaConnection) -> None:
 
 
 @receiver(pre_delete, sender=StravaConnection)
-@sensitive_variables()  # the token travels down through the HTTP library
+@sensitive_variables()  # the app's secret and the token travel down through the HTTP library
 def revoke_at_strava(sender, instance: StravaConnection, **kwargs) -> None:
-    """Whatever removes a grant -- the member turning it off, their account deleted -- revokes it at Strava too.
+    """Whatever removes a grant -- the member turning it off, their account deleted -- revokes it at Strava too:
+    its refresh token and the access tokens that came with it (``/oauth/revoke``), not the athlete's other grants.
 
     Best effort: Strava may not answer, and the tokens go either way. A grant Strava already refused
-    (``revoked``) is not asked about again.
+    (``revoked``) is not asked about again, nor one whose token the site can no longer read.
     """
-    if instance.revoked:
+    refresh = None if instance.revoked else secret_box.open_sealed(instance.refresh_token)
+    if refresh is None:
         return
+    app = _app()
     try:
-        requests.post(DEAUTHORIZE_URL, data={"access_token": _access_token(instance)}, timeout=_TIMEOUT)
-    except (StravaError, requests.RequestException):
+        requests.post(
+            REVOKE_URL,
+            auth=(app["client_id"], app["secret"]),
+            data={"token": refresh, "token_type_hint": "refresh_token"},
+            timeout=_TIMEOUT,
+        )
+    except requests.RequestException:
         pass
 
 
