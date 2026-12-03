@@ -124,7 +124,7 @@ function renderStartSum() {
 const HEAVY_SCENERY = 800, heavyRoute = r => (r.buildings || []).length + (r.roads || []).length > HEAVY_SCENERY;
 // страница 2: заезд
 function startRace() {
-  $('#music').pause(); // the menu's music is the menu's: a ride is ridden without it
+  $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
   readSettings();
   rideMode = groupRide ? 'race' : settings.mode;
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
@@ -185,6 +185,7 @@ function startRace() {
     }
     $('#btnPhoto').classList.toggle('hidden', !!groupRide);
     raceT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
+    playMusic(); // the ride's music, at its own volume, from the countdown
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
     trainerSaid = null; // each ride says once why its trainer does not ride the route

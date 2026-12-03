@@ -49,9 +49,12 @@ $('#demoP').addEventListener('input', e => setDemo(+e.target.value));
 // follows the finger, and the music starts on the slider's change too: on a touch screen the finger's release lets a
 // page sound, not the drag. A volume kept from before sounds from the page's first touch: a browser lets no page
 // sound sooner
-$('#musicVol').value = settings.musicVol || 0;
-$('#musicVol').addEventListener('input', playMusic);
-$('#musicVol').addEventListener('change', () => { settings.musicVol = +$('#musicVol').value || 0; saveSettings(); playMusic(); });
+// The ride's music has a slider of its own, in the pause, kept the same way (rideMusicVol)
+[['#musicVol', 'musicVol'], ['#rideMusicVol', 'rideMusicVol']].forEach(([id, key]) => {
+  $(id).value = settings[key] || 0;
+  $(id).addEventListener('input', playMusic);
+  $(id).addEventListener('change', () => { settings[key] = +$(id).value || 0; saveSettings(); playMusic(); });
+});
 ['pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (phase === 'menu') playMusic(); }, { once: true }));
 $('#gUp').onclick = () => { gearR = Math.min(bikeR().length, gearR + 1); updateModeUI(); };
 $('#gDown').onclick = () => { gearR = Math.max(1, gearR - 1); updateModeUI(); };

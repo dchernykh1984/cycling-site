@@ -40,7 +40,7 @@ class TrainerPageHashedLinksTests(SimpleTestCase):
 
     def test_the_page_links_the_hashed_versions_of_its_own_files(self):
         links = re.findall(r'(?:src|href)="(alatau/[^"]+)"', self.page)
-        self.assertEqual(len(links), len(trainer_page.local_files()) + 1)  # and the menu's music
+        self.assertEqual(len(links), len(trainer_page.local_files()) + 2)  # and the menu's and the ride's music
         for link in links:
             # the very file the page was built with: a changed script renames itself and the page
             name = "trainer/" + re.sub(r"\.[0-9a-f]{12}(\.(?:js|css|mp3))$", r"\1", link)

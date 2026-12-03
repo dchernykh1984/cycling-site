@@ -102,6 +102,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .vol{display:flex;align-items:center;gap:6px}
 .vol svg{width:20px;height:20px;flex:none}
 .vol input{width:120px;height:44px;margin:0;accent-color:var(--apple)} /* a finger's tap across its whole height */
+.vol span{font-size:13px;white-space:nowrap} /* which music: the menu's, or the ride's in the pause */
+.ride-vol input{flex:1;min-width:0}.ride-vol-hint{margin:0 0 12px}
 .setup{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px max(16px,env(safe-area-inset-right,0px)) 28px max(16px,env(safe-area-inset-left,0px))}
 .setup-in{max-width:1120px;margin:0 auto}
 .setup .lead{margin:0 0 16px;max-width:760px}
@@ -174,6 +176,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .topbar .brand h1{font-size:22px}
   .vol input{width:72px}
 }
+/* the narrowest phones: the corner's word and slider, and Kazakh's "My records", the longest, still fit beside the
+   brand without a sideways scroll */
+@media (max-width:340px){.vol{gap:4px}.vol input{width:44px}.topbar .brand h1{font-size:20px}#btnRecords{padding-left:10px;padding-right:10px}}
 
 /* the Strava segments' fields, two columns of boxes under their box; one on a phone */
 .seg-fields{border:0;padding:0;margin:2px 0 0;min-width:0}
