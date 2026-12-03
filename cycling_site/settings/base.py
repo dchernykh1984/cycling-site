@@ -178,10 +178,15 @@ SOCIALACCOUNT_PROVIDERS = {
 # shown every time. Signing in is left as it is.
 SOCIALACCOUNT_CONNECT_AUTH_PARAMS = {"strava": "approval_prompt=force"}
 
-# What a linked sign-in account keeps of the profile its provider sends, which allauth would otherwise store whole: of
-# Strava's public profile only the athlete's id and name, as the privacy page says (the maintainer, 2026-12-03). The
-# card names the account from them and links the athlete's page by the id. A provider not named keeps allauth's answer.
-SOCIALACCOUNT_KEPT_DATA = {"strava": ("id", "firstname", "lastname")}
+# What a linked sign-in account keeps of the profile its provider sends, which allauth would otherwise store whole: the
+# person's identifier there and name, and what the profile's card names and links the account by -- Google's address,
+# GitHub's login and page -- as the privacy page says (the maintainer, 2026-12-03). A provider not named keeps
+# allauth's answer.
+SOCIALACCOUNT_KEPT_DATA = {
+    "strava": ("id", "firstname", "lastname"),
+    "google": ("sub", "email", "name"),
+    "github": ("id", "login", "name", "html_url"),
+}
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

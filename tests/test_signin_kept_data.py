@@ -1,5 +1,6 @@
-"""A linked Strava sign-in keeps only the athlete's id and name of the public profile Strava sends, as the privacy page
-says (the maintainer, 2026-12-03): every save keeps it so (accounts.signals), and migration 0033 trimmed the links made
+"""A linked sign-in keeps only what the site uses of the profile its service sends, as the privacy page says (the
+maintainer, 2026-12-03): Strava's athlete id and name, Google's identifier, address and name, GitHub's identifier,
+login, name and page. Every save keeps it so (accounts.signals); migrations 0033 and 0034 trimmed the links made
 before."""
 
 from allauth.socialaccount.models import SocialAccount
@@ -27,6 +28,32 @@ KEPT = {"id": 777, "firstname": "Other", "lastname": "Rider"}
 SOCIAL = ("socialaccount", "0006_alter_socialaccount_extra_data")  # in the state too: no ancestor of accounts'
 BEFORE = [("accounts", "0032_role_names"), SOCIAL]
 TRIMMED = [("accounts", "0033_strava_signin_keeps_id_and_name"), SOCIAL]
+ALL_TRIMMED = [("accounts", "0034_google_github_signin_keep_what_is_used"), SOCIAL]
+GOOGLE = {
+    "sub": "g1",
+    "email": "other@example.com",
+    "email_verified": True,
+    "name": "Other Rider",
+    "given_name": "Other",
+    "family_name": "Rider",
+    "picture": "https://example.com/photo.jpg",
+    "iss": "https://accounts.google.com",
+    "aud": "client",
+    "exp": 1,
+}
+GOOGLE_KEPT = {"sub": "g1", "email": "other@example.com", "name": "Other Rider"}
+GITHUB = {
+    "id": 5,
+    "login": "other",
+    "name": "Other Rider",
+    "html_url": "https://github.com/other",
+    "bio": "codes",
+    "company": "Somewhere",
+    "location": "Almaty",
+    "followers": 3,
+    "avatar_url": "https://example.com/a.png",
+}
+GITHUB_KEPT = {"id": 5, "login": "other", "name": "Other Rider", "html_url": "https://github.com/other"}
 
 
 def _member(name: str) -> User:
@@ -47,9 +74,17 @@ class KeptOnSaveTests(TestCase):
         account.refresh_from_db()
         self.assertEqual(account.extra_data, KEPT)
 
+    def test_google_and_github_keep_the_identifier_the_name_and_what_the_card_shows(self):
+        member = _member("c")
+        google = SocialAccount.objects.create(user=member, provider="google", uid="g1", extra_data=GOOGLE)
+        github = SocialAccount.objects.create(user=member, provider="github", uid="5", extra_data=GITHUB)
+        google.refresh_from_db()
+        github.refresh_from_db()
+        self.assertEqual((google.extra_data, github.extra_data), (GOOGLE_KEPT, GITHUB_KEPT))
+
     def test_a_provider_the_setting_does_not_name_keeps_allauth_s_answer(self):
-        answer = {"sub": "g", "email": "other@example.com", "name": "Other Rider"}
-        account = SocialAccount.objects.create(user=_member("c"), provider="google", uid="g", extra_data=answer)
+        answer = {"id": "x", "bio": "kept as it came"}
+        account = SocialAccount.objects.create(user=_member("e"), provider="made_up", uid="x", extra_data=answer)
         account.refresh_from_db()
         self.assertEqual(account.extra_data, answer)
 
@@ -90,5 +125,17 @@ class TrimmingMigrationTests(TransactionTestCase):
             accounts = self.migrate(TRIMMED)
             self.assertEqual(accounts.objects.get(provider="strava").extra_data, KEPT)
             self.assertEqual(accounts.objects.get(provider="github").extra_data, github)
+        finally:
+            self.migrate_to_latest()
+
+    def test_google_and_github_links_made_before_keep_what_the_site_uses(self):
+        try:
+            accounts = self.migrate(TRIMMED)
+            user = _member("f")
+            accounts.objects.create(user_id=user.pk, provider="google", uid="g1", extra_data=GOOGLE)
+            accounts.objects.create(user_id=user.pk, provider="github", uid="5", extra_data=GITHUB)
+            accounts = self.migrate(ALL_TRIMMED)
+            self.assertEqual(accounts.objects.get(provider="google").extra_data, GOOGLE_KEPT)
+            self.assertEqual(accounts.objects.get(provider="github").extra_data, GITHUB_KEPT)
         finally:
             self.migrate_to_latest()
