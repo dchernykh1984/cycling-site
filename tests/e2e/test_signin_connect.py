@@ -6,6 +6,7 @@ the site before straight back, without its page. Strava is stood in for here: th
 Strava answers such an athlete, with nothing shown, so only the site's side is under test.
 """
 
+import html
 from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
@@ -46,7 +47,11 @@ def strava(page: Page, settings):
         query = parse_qs(urlparse(where).query)
         asked.append(query)
         back = f"{query['redirect_uri'][0]}?code=c&state={query['state'][0]}&scope=read"
-        route.fulfill(status=302, headers={**response.headers, "location": back})
+        # a page that goes on at once rather than a 302, which WebKit does not let a route answer with; the site's
+        # cookies come with it
+        headers = {name: value for name, value in response.headers.items() if name.lower() != "location"}
+        page_back = f'<meta http-equiv="refresh" content="0;url={html.escape(back)}">'
+        route.fulfill(status=200, headers={**headers, "content-type": "text/html"}, body=page_back)
 
     page.route("**/accounts/strava/login/**", answer)
     page.route("https://www.strava.com/**", lambda route: route.abort())  # nothing reaches the real one
