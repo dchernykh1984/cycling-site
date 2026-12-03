@@ -53,6 +53,48 @@ const mpGhosts = () => !!(groupRide && groupRide.race && groupRide.race.mode ===
 function ghostModel(m) {
   m.g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .35; o.material.depthWrite = false; } });
 }
+// A member whose page went off on the road -- a power cut, a crash -- stands there grey on the others' pages, leaving no
+// wake, until they come back (the maintainer, 2026-12-03: as if they had fallen there); their own colours then again
+const AWAY_GREY = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 });
+function awayModel(m, on) {
+  if (!m) return;
+  m.g.traverse(o => {
+    if (!o.isMesh) return;
+    if (on) { if (!o.userData.own) o.userData.own = o.material; o.material = Array.isArray(o.material) ? o.material.map(() => AWAY_GREY) : AWAY_GREY; }
+    else if (o.userData.own) { o.material = o.userData.own; delete o.userData.own; }
+  });
+}
+// A ride or race together kept in this browser every KEEP_RIDE_MS while it is ridden: a page that goes off comes back to
+// it -- its track, power, heart rate and stats carry on, so it goes to Strava as one ride with a pause. The heart's RR
+// intervals go first when the browser's storage is full; then the ride is not kept, and another device starts it anew.
+const KEEP_RIDE_MS = 10000, RESUME_KEY = 'alatau:resume';
+let keptRideAt = 0;
+function mpKeepRide() {
+  if (!groupRide || phase !== 'race' || !me || Date.now() - keptRideAt < KEEP_RIDE_MS) return;
+  keptRideAt = Date.now();
+  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr };
+  try { localStorage.setItem(RESUME_KEY, JSON.stringify(slot)); }
+  catch (e) { try { localStorage.setItem(RESUME_KEY, JSON.stringify(Object.assign(slot, { rr: [] }))); } catch (e2) { mpForgetRide(); } }
+}
+function mpForgetRide() { try { localStorage.removeItem(RESUME_KEY); } catch (e) {} }
+// back where the page went off: the last place the site knew of the rider, the race's clock having run on as for a rider
+// who fell there (startRace: a ride entered after its start runs from it); what this browser kept of the ride carries
+// on, the stretch since it was kept counted in its distance
+function mpResume(s) {
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(RESUME_KEY)); } catch (e) {}
+  const uid = Records.me && Records.me.user_id;
+  if (kept && kept.gid === groupRide.gid && kept.uid === uid && kept.s <= s + 5 && kept.stats) {
+    Object.assign(me, { stats: kept.stats, track: kept.track || [], powerLog: kept.powerLog || [], rr: kept.rr || [] });
+    me.stats.dist += Math.max(0, s - kept.s);
+  } else me.stats.dist = s - world.S0;
+  me.s = s;
+  // its laps counted as the ride counts them, so none of those behind is said again
+  const T = world.T;
+  me.lap = rideMode !== 'race' || world.endless ? Math.floor(me.stats.dist / (world.FIN - world.S0))
+    : T.loop && world.FIN - world.S0 > T.L * 1.5 ? Math.floor((s - world.S0 + (world.finBack || 0)) / T.L) : 0;
+  setTimeout(() => toast(t('toast.resumed', { km: fmt1((s - world.S0) / 1000) }), 5), 600);
+}
 // what block 3 gathers: the mode's -- a free ride's ride together, a race -- and nothing in a workout, ridden alone
 const mpKind = () => settings.mode === 'race' ? 'race' : settings.mode === 'free' ? 'ride' : null;
 // who may make a race an event with its registration: an organizer, as the event form lets them register riders
@@ -92,6 +134,7 @@ async function mpPoll() {
   if (MP.busy) { mpSchedule(300); return; }
   MP.busy = true;
   const riding = phase !== 'menu' && world && me, inp = MP.lastInp || {};
+  if (riding) mpKeepRide();
   // a race with protocols: the crossings the site has not taken yet go with every call until one is answered, one
   // race's at a time -- the race ridden, else, in the menu, the one left over: a rider gone back at once still sends it
   const gid = riding ? (groupRide ? groupRide.gid : null) : (MP.crossings.length ? MP.crossings[0].gid : null);
@@ -161,7 +204,7 @@ async function mpEnter(g) {
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
-  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])) };
+  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null };
   routeSel = g.route; renderMenu(); startRace();
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
@@ -373,6 +416,7 @@ function mpSyncRemotes() {
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = performance.now() - (r.age_s || 0) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
     b.lane = clamp(r.lane_m || b.lane, .5, world.route.width / 2 - .8); b.name = r.name || (r.female ? t('mp.riderF') : t('mp.rider'));
     const f = typeof r.finished_s === 'number' ? r.finished_s : null; if (f !== b.finishT) { b.finishT = f; changedFinish = true; }
+    const away = !!r.away; if (away !== !!b.away) { b.away = away; awayModel(riderModels.get(b), away); }
   });
   if (changedFinish && (phase === 'done' || me.cooling) && rideMode === 'race' && me.finishT != null && !MP.resultsFor) renderRaceList(raceList());
 }
@@ -460,7 +504,9 @@ function renderMP() {
     const go = card.querySelector('.go'), unregistered = g.is_host && !g.is_member && !!(g.event && !g.event.registered) && left > 0;
     // under way: a member, a registered rider, or anyone where no event holds it joins late, from the start
     const late = own === 0 && (g.is_member || mpRegistered(g) || !g.event);
-    go.classList.toggle('hidden', !counting && !unregistered && !late); go.textContent = unregistered ? t('mp.register') : late ? t('mp.joinLate') : t('mp.toStart');
+    // one whose page went off in the middle of it comes back where they were, the clock having run on (mpResume)
+    const back = late && g.resume_m != null ? { km: fmt1(Math.max(0, g.resume_m - COURSE_S0 - (g.start_m || 0)) / 1000) } : null;
+    go.classList.toggle('hidden', !counting && !unregistered && !late); go.textContent = unregistered ? t('mp.register') : back ? t('mp.resume', back) : late ? t('mp.joinLate') : t('mp.toStart');
     go.onclick = unregistered ? () => window.open(langPath(g.event.register_url), '_top') : late ? () => { MP.started.delete(g.id); mpJoinEnter(g); } : () => { if (!MP.started.has(g.id)) { MP.refused.delete(g.id); mpEnter(g); } };
     const share = card.querySelector('.share'); share.textContent = t('mp.share'); share.onclick = () => mpShare(g);
     // its Discord room, when its host opened one: a voice channel on the club's server

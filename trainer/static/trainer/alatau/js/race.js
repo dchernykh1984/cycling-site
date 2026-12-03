@@ -167,6 +167,8 @@ function startRace() {
     world.FIN = world.ownFinish ? (world.T.loop ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L : world.S00 + world.finishM)
       : world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0) : world.FIN1;
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
+    // a ride or race whose page went off in the middle of it: back where its rider last was (mpResume)
+    if (groupRide && groupRide.resumeM != null && groupRide.resumeM > world.S0) mpResume(groupRide.resumeM);
     stravaShow(null, null); intervalsShow(null, null);
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
     spawnBots(planMode || freeMode || groupRide ? 0 : +settings.bots, settings.level, world.S0);

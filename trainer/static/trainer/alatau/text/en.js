@@ -537,6 +537,8 @@ const TEXT_EN = {
     "mp.raceTogether": "Categories ride together",
     "mp.raceGhosts": "Show the others as ghosts (no drafting)",
     "mp.joinLate": "Join",
+    "mp.resume": "Continue from km {km}",
+    "toast.resumed": "Back at km {km}: the clock ran on while you were away",
     "hud.ittGhosts": "Time trial: the others are ghosts, no drafting",
     "mp.going": "Under way",
     "mp.raceHint": "The gap between categories and their riding together work in a race with registration on the site: in it the bibs, categories and laps come from the registration, and the site writes the starts and crossings into the event for FinishProtocolGenerator.",
