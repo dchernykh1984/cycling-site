@@ -76,18 +76,20 @@ function jerseyTex(ch) {
         g.fillStyle = hexs(ch.leaf || 0x3f9a46); g.beginPath(); g.ellipse(cx + 18, ey - 26, 13, 6, -.5, 0, 7); g.fill();
         g.fillStyle = hexs(ch.b); g.fillRect(0, h - 14, w, 6); break;
       }
-      case 'ornament': { // оранжевая форма: полосы на груди, молния, флаг и горы на спине
+      case 'ornament': { // оранжевая форма: полосы на груди, молния, надпись, флаг и горы на спине
         g.fillStyle = '#3a3a3a'; g.fillRect(cx - 2, 0, 4, h);
         g.fillStyle = hexs(ch.b);
         for (let k = 0; k < 3; k++) { const y = h * .4 + k * 17;
           g.beginPath(); g.moveTo(cx - 150, y + 4); g.lineTo(cx - 40, y); g.lineTo(cx - 40, y + 9); g.lineTo(cx - 150, y + 13); g.closePath(); g.fill();
           g.beginPath(); g.moveTo(cx + 150, y + 4); g.lineTo(cx + 40, y); g.lineTo(cx + 40, y + 9); g.lineTo(cx + 150, y + 13); g.closePath(); g.fill(); }
         for (const x0 of [0, w]) { // спина — края холста
-          g.fillStyle = '#00AFCA'; g.fillRect(x0 - 26, 34, 52, 32); g.fillStyle = '#FFD21F'; g.beginPath(); g.arc(x0, 50, 8, 0, 7); g.fill();
+          // the flag where a race's number hangs, the team's name above it, where the riders behind read it (the maintainer,
+          // 2026-12-03: better the country's flag hidden in a race than the team's name)
+          g.fillStyle = '#00AFCA'; g.fillRect(x0 - 26, 112, 52, 32); g.fillStyle = '#FFD21F'; g.beginPath(); g.arc(x0, 128, 8, 0, 7); g.fill();
           g.fillStyle = hexs(ch.b); g.beginPath(); g.moveTo(x0 - 90, h - 26); g.lineTo(x0 - 50, h - 70); g.lineTo(x0 - 30, h - 50); g.lineTo(x0, h - 92); g.lineTo(x0 + 34, h - 48); g.lineTo(x0 + 52, h - 64); g.lineTo(x0 + 90, h - 26); g.closePath(); g.fill();
           g.fillStyle = hexs(ch.a); g.beginPath(); g.moveTo(x0 - 8, h - 80); g.lineTo(x0, h - 92); g.lineTo(x0 + 9, h - 79); g.lineTo(x0 + 2, h - 84); g.closePath(); g.fill();
-          if (ch.backText) { // надпись на спине (шов холста проходит по центру спины)
-            g.save(); g.translate(x0, h * .5); g.fillStyle = hexs(ch.b); g.font = '700 54px Unbounded, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch.backText, 0, 0); g.restore();
+          if (ch.backText) { // надпись на спине (шов холста проходит по центру спины), над номером гонки
+            g.save(); g.translate(x0, 50); g.fillStyle = hexs(ch.b); g.font = '700 54px Unbounded, "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch.backText, 0, 0); g.restore();
           }
         }
         break;
