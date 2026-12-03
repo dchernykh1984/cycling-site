@@ -2324,6 +2324,35 @@ def test_the_pause_s_buttons_fit_a_phone(page: Page, live_server, lang: str, wid
         assert len({b["top"] for b in buttons}) == 1, buttons  # one row
 
 
+@pytest.mark.django_db(transaction=True)
+def test_the_view_cycles_first_person_near_far_and_the_near_camera_is_half_as_far(page: Page, live_server):
+    """(the maintainer, 2026-12-03) a camera close behind between first person and the far one: the button and V go
+    first person, near, far and round again, and the near camera is half as far from the rider's middle."""
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#view option")).to_have_text(["First person", "Near camera", "Far camera"])
+    page.select_option("#view", "fpv")  # the ride starts as the setup page says
+    page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    seen = []
+    for _ in range(3):
+        page.click("#btnView")
+        seen.append(page.evaluate("[viewMode, document.querySelector('#btnView').getAttribute('aria-label')]"))
+    assert seen == [
+        ["near", "Far camera view"],
+        ["chase", "First-person view"],
+        ["fpv", "Near camera view"],
+    ], seen
+    away = {}
+    for view in ("chase", "near"):
+        page.evaluate(f"() => {{ setView('{view}', true); drawFrame(16); }}")
+        # from the rider's middle, 1.1 m over where the wheels touch the road
+        away[view] = page.evaluate(
+            "(() => { const o = riderPos(me.vis || me, {});"
+            " return camera.position.distanceTo(new THREE.Vector3(o.px, o.py + 1.1, o.pz)); })()"
+        )
+    assert away["near"] / away["chase"] == pytest.approx(0.5, rel=0.05), away
+
+
 def _road_lists() -> dict:
     """The type and disciplines an event from the trainer takes, as the migrations seed them -- laid again where a
     test before this one emptied the tables."""

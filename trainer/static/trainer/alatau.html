@@ -129,7 +129,7 @@
 <div class="field"><label for="mass" data-t="body.mass"></label><input id="mass" type="number" min="10" max="160" step="1" value="75" inputmode="numeric"></div>
 <p class="hint" id="bodyHint"></p>
     <div class="field"><label for="view" data-t="view.label"></label>
-      <select id="view"><option value="chase" selected data-t="view.third"></option><option value="fpv" data-t="view.first"></option></select></div>
+      <select id="view"><option value="fpv" data-t="view.first"></option><option value="near" data-t="view.near"></option><option value="chase" selected data-t="view.far"></option></select></div>
 
           </div>
         </div>
@@ -255,7 +255,7 @@
   <div class="hud" id="hudB">
     <canvas id="profile" class="panel" data-t-label="a11y.profile"></canvas>
     <div class="ctrls">
-      <button class="ib" id="btnView" type="button" data-t-label="view.toThird"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
+      <button class="ib" id="btnView" type="button" data-t-label="view.toNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
       <button class="ib" id="btnPhoto" type="button" data-t-label="photo.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="ib erg hidden" id="btnErg" type="button" aria-pressed="true" data-t-label="erg.label">ERG</button>
       <button class="ib" id="btnPause" type="button" data-t-label="pause.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>

@@ -3,6 +3,15 @@
 const cam = { q: new THREE.Quaternion(), init: false, yaw: 0, pitch: 0, dist: 7, oyaw: .6, opitch: .25 };
 const _p0 = {}, _p1 = {}, _m4 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _qd = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 let viewMode = 'fpv';
+// The views a ride cycles through (the maintainer, 2026-12-03): first person, a camera close behind, the far one
+const VIEWS = ['fpv', 'near', 'chase'];
+const VIEW_WORDS = { fpv: () => t('view.toFirst'), near: () => t('view.toNear'), chase: () => t('view.toFar') };
+// A camera behind the rider, at a grown-up's size: how far back, how high over the road, how far ahead it looks. The
+// near one is half as far from the rider's middle (1.1 m up) as the far one: half as far back, half as high over it
+const RIDER_MIDDLE_M = 1.1;
+const BEHIND = { chase: { back: 6.5, up: 2.3, ahead: 7 } };
+BEHIND.near = { back: BEHIND.chase.back / 2, up: RIDER_MIDDLE_M + (BEHIND.chase.up - RIDER_MIDDLE_M) / 2, ahead: BEHIND.chase.ahead };
+const nextView = v => VIEWS[(VIEWS.indexOf(v) + 1) % VIEWS.length];
 const _p2 = {}, _v3 = new THREE.Vector3();
 function setFov(f) { if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camera.updateProjectionMatrix(); } }
 function updateCamera(dt, cad, speed) {
@@ -16,12 +25,13 @@ function updateCamera(dt, cad, speed) {
     const c = _v1.set(o.px, o.py + k, o.pz), d = cam.dist * k;
     camera.position.set(c.x + Math.sin(cam.oyaw) * Math.cos(cam.opitch) * d, c.y + Math.sin(cam.opitch) * d, c.z + Math.cos(cam.oyaw) * Math.cos(cam.opitch) * d);
     camera.lookAt(c); playerAvatar.g.visible = true; bars.visible = false; setFov(look.fov);
-  } else if (!photo && viewMode === 'chase') {
-    // вид от третьего лица: камера едет за гонщиком по той же полосе
+  } else if (!photo && BEHIND[viewMode]) {
+    // вид сзади, ближний или дальний: камера едет за гонщиком по той же полосе
+    const c = BEHIND[viewMode];
     playerAvatar.g.visible = true; bars.visible = false; setFov(Math.min(look.fov, 78));
-    const b = sampleAt(T, vm.s - 6.5 * k, _p2), f = sampleAt(T, vm.s + 7 * k, _p1);
-    const bl = laneOf(vm, b, vm.s - 6.5 * k), fl = laneOf(vm, f, vm.s + 7 * k);
-    _v3.set(b.x + b.rx * bl, Math.max(b.y, o.y) + 2.3 * k + (Math.random() - .5) * .01 * rough * sw, b.z + b.rz * bl);
+    const b = sampleAt(T, vm.s - c.back * k, _p2), f = sampleAt(T, vm.s + c.ahead * k, _p1);
+    const bl = laneOf(vm, b, vm.s - c.back * k), fl = laneOf(vm, f, vm.s + c.ahead * k);
+    _v3.set(b.x + b.rx * bl, Math.max(b.y, o.y) + c.up * k + (Math.random() - .5) * .01 * rough * sw, b.z + b.rz * bl);
     if (!cam.cinit) { camera.position.copy(_v3); cam.cinit = true; } else camera.position.lerp(_v3, 1 - Math.exp(-dt * 6));
     _v2.set(f.x + f.rx * fl, f.y + 1.05 * k, f.z + f.rz * fl);
     camera.lookAt(_v2);
@@ -44,9 +54,9 @@ function updateCamera(dt, cad, speed) {
   sky.position.copy(camera.position);
 }
 function setView(v, quiet) {
-  viewMode = v; cam.cinit = false; cam.init = false;
-  $('#btnView').setAttribute('aria-label', v === 'chase' ? t('view.toFirst') : t('view.toThird'));
-  if (!quiet) toast(v === 'chase' ? t('view.toThird') : t('view.toFirst'));
+  viewMode = VIEWS.includes(v) ? v : 'chase'; cam.cinit = false; cam.init = false;
+  $('#btnView').setAttribute('aria-label', VIEW_WORDS[nextView(viewMode)]()); // what a press turns to
+  if (!quiet) toast(VIEW_WORDS[viewMode]());
 }
 function setPhotoCam(mode) {
   cam.mode = mode;
