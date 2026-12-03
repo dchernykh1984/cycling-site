@@ -113,6 +113,9 @@ function narrowHalves(T, r) {
   return out;
 }
 // the road's half width where a rider is
+// whether (x, z) lies on the route's own road: within the half width of the stretch nearest it -- a narrower stretch's
+// own (T.half), Medeu's one-lane carriageways' (2026-12-03), else the route's
+function onRoadOf(T, x, z) { return routeGap(T, x, z) < halfAt(T, routeNearest(T, x, z).s) - .1; }
 function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
   if (T.loop) s = ((s % T.L) + T.L) % T.L;
