@@ -19,11 +19,14 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
   back onto them at "to"; the way there keeps its points on "up"
 - corners: a new stretch's corners rounded to CORNER_R_M at most, as far as half its sides allow, points every STEP_M
   on its sides and every ARC_STEP_M round a corner
-- heights: each new point's as the way there's nearest -- the two carriageways one road on one slope --, the turn's at
-  its junction's
+- heights: the way up's as the way there's nearest; the turn's at its junction's, and down from there evenly to where
+  it rejoins; a split's way down at each point's share of its length as the stretch of the way back it stands in for --
+  the two carriageways climb one valley between the same two junctions
 - each carriageway's width from its ways' lanes as surroundings.py has it (3.3 m a lane and 0.5 m), written as the
   route's "narrow" over the way there's and the way back's alike, its riders' line kept to its right lane
-  (js/track.js keepLane); the turn's as its "up"'s last way's
+  (js/track.js keepLane); the turn's as its "up"'s last way's. Where the road narrows or widens (EASE_M either side of a
+  narrower stretch, as js/track.js eases it) its points come every NARROW_STEP_M and the riders' line keeps within the
+  narrowest road LAG_M either side
 - the side roads the way back now rides are the route's own and no longer drawn apart -- a slip road or a bay
   alongside it too, its edge on the route's road --; the road on past the far turn
   (turn_on_road.py's "onward") begins at its junction
