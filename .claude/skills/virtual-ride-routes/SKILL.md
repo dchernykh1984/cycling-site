@@ -233,7 +233,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 
 - The data tests: `tests/test_virtual_ride_maps.py` (names in three languages, origins within 50 km,
   keys, shapes of buildings, barriers and trees).
-- The scene tests: `tests/e2e/test_virtual_ride.py` -- trees, houses and sights in the ground, nothing
+- The scene tests: `tests/e2e/test_virtual_ride.py` -- trees, houses and sights in the ground, a tree on a road's bank rather than buried in it, nothing
   on the road or its shoulder, road ridden twice drawn once, barriers beyond the edges -- and
   `tests/e2e/test_virtual_ride_surroundings.py`: roads under the route where they cross it, bridges clear of it and the roads onto them climbing onto their decks,
   a tunnel's roof over it and no land left in it or its cutting, a median's barrier and power lines off it, the rider's line on the road,
