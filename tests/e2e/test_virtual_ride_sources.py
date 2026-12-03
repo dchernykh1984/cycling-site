@@ -75,6 +75,13 @@ def test_each_reading_is_taken_in_order_or_as_the_average_and_kept(page: Page, l
     expect(block).to_be_visible()
     power = page.get_by_label("Power", exact=True)
     expect(power).to_have_value("order")
+    # drawn as the setup page's other dropdowns, the trainer's type one (the maintainer, 2026-12-03)
+    look = (
+        "s => { const c = getComputedStyle(s);"
+        " return [c.borderRadius, c.borderTopWidth, c.paddingLeft, c.backgroundColor,"
+        " s.getBoundingClientRect().width]; }"
+    )
+    assert power.evaluate(look) == page.locator("#trainer").evaluate(look)
     power.select_option("mean")
     assert page.evaluate("fresh(), Sensors.power()") == 210
     assert page.evaluate("fresh(), Sensors.crank()") == 88  # the cadence apart: still in order

@@ -68,8 +68,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .dev-vals{display:block;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums} /* its own readings */
 /* the readings' block: each reading two or more devices give, how it is taken, and in order which device leads */
 .srcbox{margin-top:12px}.srcbox h3{font-size:15px;margin:0 0 4px}
-.src{margin-top:10px}.src-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.src-head label{font-weight:600}.src-head select{width:auto}
+.src{margin-top:10px}.src .src-head{margin:0}.src-head label{font-weight:600;color:var(--ink)} /* a reading's name heads its devices */
 .src-devs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
 .src-devs li{display:flex;align-items:center;gap:6px;font-size:14px}
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

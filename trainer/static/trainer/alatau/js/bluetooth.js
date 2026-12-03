@@ -477,7 +477,8 @@ function renderSources() {
   shown.forEach(metric => {
     const src = Sensors.source(metric), devs = Sensors.ranked(metric), word = READING_WORD[metric]();
     const row = document.createElement('div'); row.className = 'src';
-    row.innerHTML = '<div class="src-head"><label></label><select></select></div><ol class="src-devs"></ol>';
+    // the way it is taken, a field as the setup page's others, its dropdown drawn as theirs (the maintainer, 2026-12-03)
+    row.innerHTML = '<div class="field src-head"><label></label><select></select></div><ol class="src-devs"></ol>';
     const label = row.querySelector('label'), sel = row.querySelector('select'), ol = row.querySelector('ol');
     sel.id = 'src-' + metric; label.htmlFor = sel.id; label.textContent = word[0].toUpperCase() + word.slice(1);
     [['order', t('src.order')], ['mean', t('src.mean')]].forEach(([value, text]) => {
