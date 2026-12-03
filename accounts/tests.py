@@ -1891,6 +1891,17 @@ class SigninMethodsTests(TestCase):
         self.assertEqual([p["id"] for p in state["providers"]], ["google", "github", "strava"])
         self.assertFalse(any(p["connected"] for p in state["providers"]))
 
+    def test_two_accounts_of_one_provider_are_two_ways_in(self):
+        # someone else's Strava linked beside one's own: either may go while the other stays, as allauth allows
+        user = make_user(username="two_stravas")
+        self._strip_email(user)
+        self._strip_password(user)
+        self._connect(user, "strava", uid="1")
+        self._connect(user, "strava", uid="2")
+        state = signin_methods(user)
+        self.assertEqual(state["method_count"], 2)
+        self.assertTrue(state["can_disconnect"])
+
     def test_last_remaining_method_cannot_be_disconnected(self):
         user = make_user(username="only_google")
         self._strip_email(user)

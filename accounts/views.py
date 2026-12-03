@@ -85,7 +85,8 @@ def signin_methods(user) -> dict:
         providers.append(
             {"id": pid, "name": name, "connected": bool(accounts), "accounts": accounts, "connect_params": connect}
         )
-    method_count = len({account.provider for account in linked}) + (1 if password_ready else 0)
+    # each linked account is a way in of its own, two of one provider too: allauth lets either go while the other stays
+    method_count = len(linked) + (1 if password_ready else 0)
     return {
         "has_email": has_email,
         "has_password": has_password,
