@@ -651,6 +651,7 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     for (let k = 0; k < 3; k++) { const x = 40 + k * 72; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 34, h / 2); c.lineTo(x, h - 10); c.lineTo(x + 18, h - 10); c.lineTo(x + 52, h / 2); c.lineTo(x + 18, 10); c.fill(); }
   });
   const a = {}, b = {}, c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = new THREE.MeshBasicMaterial({ map: chev });
+  const pole = new THREE.MeshLambertMaterial({ color: 0x8d9296 });
   let last = -Infinity;
   for (let s = s0 + 20; s <= s1 - 20; s += 4) {
     sampleAt(T, s - 20, a); sampleAt(T, s + 20, b);
@@ -667,7 +668,7 @@ function addRails(grp, T, W, rails, ground, onRoad) {
       // along the road, its front to it, its arrows the way its riders ride on
       board.position.set(x, c.y + 1.5, z); board.rotation.order = 'YXZ'; board.rotation.y = Math.atan2(-c.rx * out, -c.rz * out);
       board.rotation.z = left ? Math.PI : 0; board.name = 'chevron'; grp.add(board);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, .08), new THREE.MeshLambertMaterial({ color: 0x8d9296 })); post.position.set(x, c.y + .6, z); grp.add(post);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, .08), pole); post.position.set(x, c.y + .6, z); grp.add(post);
     });
   }
 }
