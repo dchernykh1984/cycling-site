@@ -270,8 +270,19 @@ class StravaUploadTests(MemberClientMixin, TestCase):
     def test_deleting_an_account_revokes_its_strava_grant_too(self, post):
         _connect(self.user)
         self.user.delete()
-        self.assertEqual(post.call_args.args, (strava.DEAUTHORIZE_URL,))
-        self.assertEqual(post.call_args.kwargs["data"], {"access_token": "access"})
+        # this grant's own refresh token, the application's keys as Basic auth: not every grant the athlete gave the
+        # application, as /oauth/deauthorize took (another program's on the same application too)
+        self.assertEqual(post.call_args.args, (strava.REVOKE_URL,))
+        self.assertEqual(post.call_args.kwargs["data"], {"token": "refresh", "token_type_hint": "refresh_token"})
+        self.assertEqual(post.call_args.kwargs["auth"], ("65938", "s3cret"))
+        self.assertEqual(post.call_count, 1)  # no refresh first: a refresh token revokes as it is
+
+    @mock.patch("trainer.strava.requests.post")
+    def test_a_grant_the_site_can_no_longer_read_is_not_sent_to_strava(self, post):
+        connection = _connect(self.user)
+        StravaConnection.objects.filter(pk=connection.pk).update(refresh_token="not sealed by this site")
+        self.user.delete()
+        post.assert_not_called()
 
     @mock.patch("trainer.strava.requests.post")
     @mock.patch("trainer.strava.requests.request")
@@ -285,7 +296,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
     def test_turning_it_off_revokes_the_grant_and_forgets_the_tokens(self, post):
         _connect(self.user)
         self.assertEqual(self.client_m.delete(f"{API}/strava").status_code, 204)
-        self.assertEqual(post.call_args.args, (strava.DEAUTHORIZE_URL,))
+        self.assertEqual(post.call_args.args, (strava.REVOKE_URL,))
         self.assertFalse(StravaConnection.objects.exists())
 
     def test_the_page_learns_whether_strava_is_on_and_where_to_turn_it_on(self):
