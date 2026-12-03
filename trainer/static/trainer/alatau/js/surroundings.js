@@ -552,7 +552,8 @@ function roomBeside(T, W) {
       const tl = Math.hypot(T.X[k2] - T.X[k1], T.Z[k2] - T.Z[k1]) || 1;
       if (back <= gap || Math.abs(dx * o.tx + dz * o.tz) > 3) continue;
       if (Math.abs(((T.X[k2] - T.X[k1]) * o.tx + (T.Z[k2] - T.Z[k1]) * o.tz) / tl) < .9) continue; // crossing, not alongside
-      const lat = dx * o.rx + dz * o.rz, side = lat > 0 ? 1 : 0, free = Math.abs(lat) - W;
+      // the land between the two roads' edges: a narrower stretch's own (T.half), else the route's width
+      const lat = dx * o.rx + dz * o.rz, side = lat > 0 ? 1 : 0, free = Math.abs(lat) - (T.half ? T.half[i] + T.half[j] : W);
       if (Math.abs(lat) < W / 2) continue; // its own road ridden back the other way: no neighbour, its shoulders stay
       if (free < room[side][i]) { room[side][i] = free; first[side][i] = T.D[i] < T.D[j] ? 1 : 0; }
     }
@@ -584,7 +585,7 @@ function addMedianBarriers(G, T, W, room) {
       const free = room[k][i];
       if (!(free >= .5 && free < 4) || !room.first[k][i] || T.again[i] || turning(i)) { flush(); continue; }
       sampleAt(T, T.D[i], o);
-      const off = (k ? 1 : -1) * (W / 2 + free / 2);
+      const off = (k ? 1 : -1) * ((T.half ? T.half[i] : W / 2) + free / 2);
       run.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .2, y1: o.y + .85 });
     }
     flush();
