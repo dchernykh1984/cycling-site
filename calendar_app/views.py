@@ -19,7 +19,7 @@ from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.cache import patch_cache_control
 from django.utils.dates import MONTHS
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
@@ -54,7 +54,7 @@ from locations.models import (
 )
 from protocols import sections as protocol_sections
 from protocols.access import shows_protocols
-from trainer import discord
+from trainer import discord, fpg
 
 from . import draft as drafts
 from . import files as event_files
@@ -1032,6 +1032,7 @@ class CompetitionDetailView(View):
             # the voice room of its virtual race, beside the button that opens the race (trainer.discord)
             "discord_room_url": discord.room_of(competition) if competition.virtual_ride else "",
             "show_upload_token": can_edit,
+            "fpg_config": can_edit and fpg.offered(competition),
             "is_manager": is_manager,
             # The author (any role) may edit/delete/resubmit their own submission (#200); Hide and
             # the upload token stay manager-only via is_manager.
@@ -2097,6 +2098,20 @@ class RegenerateUploadTokenView(LoginRequiredMixin, View):
         competition.save(update_fields=["upload_token"])
         messages.success(request, _("Timing token regenerated. The previous token no longer works."))
         return redirect("competition_detail", pk=pk)
+
+
+class FpgConfigView(LoginRequiredMixin, View):
+    """The FinishProtocolGenerator config for the event's virtual race (trainer.fpg), to those who see its token."""
+
+    def get(self, request, pk):
+        competition = _competition_or_403(request, pk)
+        if not fpg.offered(competition):
+            raise Http404
+        body = fpg.config(competition, request.build_absolute_uri("/").rstrip("/"), translation.get_language())
+        response = HttpResponse(body, content_type="text/plain; charset=utf-8")
+        response["Content-Disposition"] = f'attachment; filename="{fpg.FILE_NAME}"'
+        patch_cache_control(response, private=True, no_store=True)  # it holds the token
+        return response
 
 
 class DeleteUploadTokenView(LoginRequiredMixin, View):

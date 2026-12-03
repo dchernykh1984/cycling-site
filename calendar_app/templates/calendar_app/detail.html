@@ -331,6 +331,14 @@
       <div class="text-muted small">
         <strong>HttpSiteUrl:</strong> <code>{{ site_base_url }}</code>
       </div>
+      {% if fpg_config %}
+      {% comment %}The event's virtual race: its FinishProtocolGenerator config, the token in it, for those who see the
+      token (trainer.fpg; the maintainer, 2026-12-03).{% endcomment %}
+      <div class="mt-2">
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'competition_fpg_config' competition.pk %}" download>{% trans "Download the FinishProtocolGenerator config" %}</a>
+        <div class="text-muted small mt-1">{% trans "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here." %}</div>
+      </div>
+      {% endif %}
       {% else %}
       <p class="text-muted small mb-2">{% trans "No token yet. Generate one below." %}</p>
       <form method="post" action="{% url 'competition_regenerate_token' competition.pk %}">

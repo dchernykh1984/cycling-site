@@ -4,6 +4,7 @@ from http import HTTPStatus
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
+from django.http import HttpResponse
 from django.urls import reverse
 from django.utils import translation
 from django.utils.cache import patch_cache_control
@@ -28,7 +29,7 @@ from locations.models import (
     geography_above_is_approved,
     lock_competition_location,
 )
-from trainer import discord
+from trainer import discord, fpg
 
 auth = ApiTokenAuth()
 optional_auth = OptionalApiTokenAuth()
@@ -502,6 +503,32 @@ def competition_ics(
     response = calendar_response(body, f"event-{competition.pk}.ics")
     # An owner's hidden or pending event is theirs alone: no shared cache keeps a copy.
     patch_cache_control(response, private=True)
+    return response
+
+
+@router.get(
+    "/{competition_id}/fpg-config",
+    auth=auth,
+    summary="The FinishProtocolGenerator config of the event's virtual race (it holds the event's token)",
+)
+def competition_fpg_config(
+    request,
+    competition_id: int,
+    lang: str = Query(settings.LANGUAGE_CODE, pattern="^(" + "|".join(code for code, _ in settings.LANGUAGES) + ")$"),
+):
+    """What "Download the FinishProtocolGenerator config" on the event's page gives (trainer.fpg), the event's name in
+    the language asked for: to those who see the event's timing token; 404 for an event with no token or no virtual
+    race."""
+    competition = _get_or_404(competition_id)
+    _require_visible_or_404(request.auth, competition)
+    if not can_manage_or_own(request.auth, competition):
+        raise HttpError(HTTPStatus.FORBIDDEN, "Only those who manage the event get its timing config")
+    if not fpg.offered(competition):
+        raise HttpError(HTTPStatus.NOT_FOUND, "This event has no timing token or no virtual race")
+    body = fpg.config(competition, request.build_absolute_uri("/").rstrip("/"), lang)
+    response = HttpResponse(body, content_type="text/plain; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{fpg.FILE_NAME}"'
+    patch_cache_control(response, private=True, no_store=True)  # it holds the token
     return response
 
 
