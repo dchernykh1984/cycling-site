@@ -89,9 +89,9 @@ def _has_registration_data(user) -> bool:
 
 
 def _has_a_second_way_in(user) -> bool:
-    from accounts.views import signin_methods
+    from accounts.views import signin_method_count
 
-    return signin_methods(user)["method_count"] > 1
+    return signin_method_count(user) > 1
 
 
 def current_hint(request) -> dict | None:

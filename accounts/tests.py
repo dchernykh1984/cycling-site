@@ -1902,6 +1902,18 @@ class SigninMethodsTests(TestCase):
         self.assertEqual(state["method_count"], 2)
         self.assertTrue(state["can_disconnect"])
 
+    def test_the_setup_hint_counts_the_ways_in_as_the_card_does_without_naming_them(self):
+        from accounts.views import signin_method_count
+
+        user = make_user(username="counted")
+        self._connect(user, "strava", uid="1")
+        self._connect(user, "google", uid="2")
+        with patch("accounts.adapters.linked_account") as naming:
+            counted = signin_method_count(user)
+        naming.assert_not_called()  # naming looks each provider up: the hint runs on the site's pages
+        self.assertEqual(counted, signin_methods(user)["method_count"])
+        self.assertEqual(counted, 3)
+
     def test_last_remaining_method_cannot_be_disconnected(self):
         user = make_user(username="only_google")
         self._strip_email(user)
