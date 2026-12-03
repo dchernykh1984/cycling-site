@@ -606,11 +606,18 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
 }
 // A mountain road's guardrail from rails.from to rails.to (each [latitude, longitude], on the route's first pass), on
 // a side whose land falls away RAIL_DROP_M within RAIL_LOOK_M of its edge: a beam in black and white on posts on the
-// shoulder; and at a turn tighter than RAIL_TURN_DEG in 40 m, red and white chevrons on its outside, a board along the
-// road for the riders going each way -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's
-// photograph has it; two on one post, each turned to the riders coming its way, stood as a cross (the maintainer,
-// 2026-12-03)
-const RAIL_DROP_M = 2.5, RAIL_LOOK_M = 6, RAIL_OFF_M = .7, RAIL_POST_M = 4, RAIL_TURN_DEG = 100, CHEVRON_PAST_M = 3;
+// shoulder; and at a turn tighter than RAIL_TURN_DEG in 40 m, red and white chevrons -- signs 1.34.1 and 1.34.2,
+// "direction of the turn" -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's photograph has it.
+// Placed as GOST R 52289-2019, 5.2.36 has them (the maintainer, 2026-12-03): on the curve's outside, where the lane
+// leading into it runs on straight, at least four over the curve, at most 20 m apart, 1.5 to 2.0 m up; their fronts to
+// the riders coming (5.1.5), their nearest edge 0.5 to 2.5 m off the carriageway (5.1.7). Two on one post, each turned
+// to its riders, stood as a cross. The board's size is a guess: the standard's table was not to be had.
+const RAIL_DROP_M = 2.5, RAIL_LOOK_M = 6, RAIL_OFF_M = .7, RAIL_POST_M = 4, RAIL_TURN_DEG = 100;
+// the curve: where the road turns tighter than CHEVRON_ARC_R_M within CHEVRON_REACH_M of its tightest point; the signs
+// CHEVRON_APART_M apart along the road's middle (further apart at the outside's edge, under 20 m there), their foot
+// CHEVRON_FOOT_M up, the middle of the range on a slope, and their middle CHEVRON_OFF_M beyond the edge -- a board
+// square to the edge keeps 0.7 m off it
+const CHEVRON_ARC_R_M = 60, CHEVRON_REACH_M = 80, CHEVRONS_MIN = 4, CHEVRON_APART_M = 12, CHEVRON_FOOT_M = 1.75, CHEVRON_OFF_M = 1.5;
 function addRails(grp, T, W, rails, ground, onRoad) {
   const firstPass = p => { const q = proj(p[0], p[1], T.origin); return T.D[firstPassAt(T, q.x, q.z)]; };
   const s0 = firstPass(rails.from), s1 = firstPass(rails.to), o = {};
@@ -645,30 +652,39 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     posts.forEach((p, i) => { M.makeTranslation(p.x, p.y + .35, p.z); im.setMatrixAt(i, M); });
     im.name = 'railPosts'; grp.add(im);
   }
-  // chevrons on the outside of the tight turns, a board along the road for each way
+  // chevrons on the outside of the tight turns, for the riders coming each way
   const chev = canvasTex(256, 96, (c, w, h) => {
     c.fillStyle = '#d23a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff';
     for (let k = 0; k < 3; k++) { const x = 40 + k * 72; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 34, h / 2); c.lineTo(x, h - 10); c.lineTo(x + 18, h - 10); c.lineTo(x + 52, h / 2); c.lineTo(x + 18, 10); c.fill(); }
   });
-  const a = {}, b = {}, c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = new THREE.MeshBasicMaterial({ map: chev });
-  const pole = new THREE.MeshLambertMaterial({ color: 0x8d9296 });
-  let last = -Infinity;
+  const c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = new THREE.MeshBasicMaterial({ map: chev });
+  const pole = new THREE.MeshLambertMaterial({ color: 0x8d9296 }), boardG = new THREE.BoxGeometry(1.6, .6, .05), postG = new THREE.BoxGeometry(.08, 3.2, .08);
+  const heading = x => { sampleAt(T, x, c); return Math.atan2(c.tx, c.tz); }, turned = (p, q) => ((q - p + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  const rate = x => Math.abs(turned(heading(x - 2), heading(x + 2))) / 4;
+  let past = -Infinity;
   for (let s = s0 + 20; s <= s1 - 20; s += 4) {
-    sampleAt(T, s - 20, a); sampleAt(T, s + 20, b);
-    const turn = ((Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
-    if (Math.abs(turn) * 180 / Math.PI < RAIL_TURN_DEG || s - last < 60) continue;
-    last = s;
-    // a growing heading turns left (from facing +z to +x): its outside is on the right. Each way's board stands
-    // CHEVRON_PAST_M past the turn's middle as its riders ride, where they look coming round it
-    const out = turn > 0 ? 1 : -1;
-    [[CHEVRON_PAST_M, turn > 0], [-CHEVRON_PAST_M, turn < 0]].forEach(([d, left]) => {
-      sampleAt(T, s + d, c);
-      const x = c.x + c.rx * (W / 2 + 1.2) * out, z = c.z + c.rz * (W / 2 + 1.2) * out;
-      const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, .05), [grey, grey, grey, grey, face, grey]);
-      // along the road, its front to it, its arrows the way its riders ride on
-      board.position.set(x, c.y + 1.5, z); board.rotation.order = 'YXZ'; board.rotation.y = Math.atan2(-c.rx * out, -c.rz * out);
-      board.rotation.z = left ? Math.PI : 0; board.name = 'chevron'; grp.add(board);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, .08), pole); post.position.set(x, c.y + .6, z); grp.add(post);
+    const turn = turned(heading(s - 20), heading(s + 20));
+    if (Math.abs(turn) * 180 / Math.PI < RAIL_TURN_DEG || s < past) continue;
+    // the turn's arc: about its tightest point, where the road turns tighter than CHEVRON_ARC_R_M
+    let m = s; for (let x = s - 20; x <= s + 40; x++) if (rate(x) > rate(m)) m = x;
+    let sa = m, sb = m;
+    while (sa > m - CHEVRON_REACH_M && rate(sa - 1) > 1 / CHEVRON_ARC_R_M) sa--;
+    while (sb < m + CHEVRON_REACH_M && rate(sb + 1) > 1 / CHEVRON_ARC_R_M) sb++;
+    past = sb + 20;
+    // a growing heading turns left (from facing +z to +x): its outside is on the right. Each way's signs stand on the
+    // half of the arc its riders come into -- where their lane runs on straight --, CHEVRONS_MIN at least, at most
+    // CHEVRON_APART_M apart, each with its front to them as they come and its arrows the way they turn
+    const out = turn > 0 ? 1 : -1, mid = (sa + sb) / 2;
+    [[sa, sb, 1, turn > 0], [sb, sa, -1, turn < 0]].forEach(([from, leave, way, left]) => {
+      sampleAt(T, from, c); const fx = c.tx * way, fz = c.tz * way, n = Math.max(CHEVRONS_MIN, Math.ceil(Math.abs(mid - from) / CHEVRON_APART_M));
+      for (let k = 0; k < n; k++) {
+        sampleAt(T, from + (mid - from) * (k + .5) / n, c);
+        const x = c.x + c.rx * (W / 2 + CHEVRON_OFF_M) * out, z = c.z + c.rz * (W / 2 + CHEVRON_OFF_M) * out;
+        const board = new THREE.Mesh(boardG, [grey, grey, grey, grey, face, grey]);
+        board.position.set(x, c.y + CHEVRON_FOOT_M + .3, z); board.rotation.order = 'YXZ'; board.rotation.y = Math.atan2(-fx, -fz);
+        board.rotation.z = left ? Math.PI : 0; board.name = 'chevron'; board.userData = { way, from, leave }; grp.add(board);
+        const post = new THREE.Mesh(postG, pole); post.position.set(x, c.y + .5, z); grp.add(post); // its foot down into the bank
+      }
     });
   }
 }
