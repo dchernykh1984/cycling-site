@@ -84,6 +84,30 @@ function groundOf(pos, x0, z0, x1, z1, nx, nz) {
     return u + v <= 1 ? a + (d - a) * u + (b - a) * v : c + (b - c) * (1 - u) + (d - c) * (1 - v);
   };
 }
+// The top of a mesh's triangles (positions P, indexes I) over a point: (x, z) => the highest of them there, or null. Each
+// triangle is filed under the SURFACE_CELL_M cells its box covers, so a point looks at a few of them.
+const SURFACE_CELL_M = 8;
+function surfaceOf(P, I) {
+  const cells = new Map(), key = (i, j) => i * 100003 + j, c = SURFACE_CELL_M;
+  for (let t = 0; t < I.length; t += 3) {
+    const xs = [0, 1, 2].map(k => P[3 * I[t + k]]), zs = [0, 1, 2].map(k => P[3 * I[t + k] + 2]);
+    for (let i = Math.floor(Math.min(...xs) / c); i <= Math.floor(Math.max(...xs) / c); i++)
+      for (let j = Math.floor(Math.min(...zs) / c); j <= Math.floor(Math.max(...zs) / c); j++) {
+        const k = key(i, j); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(t);
+      }
+  }
+  return (x, z) => {
+    let top = null;
+    for (const t of cells.get(key(Math.floor(x / c), Math.floor(z / c))) || []) {
+      const a = 3 * I[t], b = 3 * I[t + 1], e = 3 * I[t + 2], ax = P[a], az = P[a + 2], bx = P[b], bz = P[b + 2], ex = P[e], ez = P[e + 2];
+      const d = (bz - ez) * (ax - ex) + (ex - bx) * (az - ez); if (Math.abs(d) < 1e-9) continue;
+      const u = ((bz - ez) * (x - ex) + (ex - bx) * (z - ez)) / d, v = ((ez - az) * (x - ex) + (ax - ex) * (z - ez)) / d;
+      if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+      const y = u * P[a + 1] + v * P[b + 1] + (1 - u - v) * P[e + 1]; if (top == null || y > top) top = y;
+    }
+    return top;
+  };
+}
 // The ground under the road and beside it, wide metres across, kept 10 cm below them: between the grid's vertices,
 // tens of metres apart, the ground is a plane, and one leaning on a gorge's wall rose over the road (Medeu's, by up to
 // 4 m). Where it does, its three vertices go down together as far as it rose; a tunnel's cutting is left as it is.
@@ -267,7 +291,7 @@ function buildWorld(route) {
   const underNear = roadsNear(T, route.under), palette = gorge ? { slope: new THREE.Color(0x3c5536).lerp(new THREE.Color(0x7c8a58), .6), edge: 0x7d7a5c, heights: true }
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
-  addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
+  const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
     { half, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route) });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
@@ -317,7 +341,7 @@ function buildWorld(route) {
   }
 
   // --- деревья: тополя в городе, тянь-шаньские ели в ущелье, редкие карагачи в степи ---
-  // each stands on the ground as drawn, its trunk a little way into it
+  // each stands on the ground as drawn, or on a bank over it, its trunk a little way into it
   const trees = [];
   // where OpenStreetMap maps them -- a gorge's too once its woods carry their leaves (the Cosmostation's); Medeu's,
   // without, has its Tian Shan spruces at random
@@ -342,6 +366,9 @@ function buildWorld(route) {
   } else {
     for (let i = 0; i < 5200; i++) { const s = r() * T.L, o = sampleAt(T, s, {}), side = r() < .5 ? -1 : 1, off = W / 2 + 7 + Math.pow(r(), 1.6) * 650, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side; const h = ground(x, z); if (h > 2700 || tooClose(x, z, W / 2 + 5)) continue; trees.push({ x, z, y: h - ROOT_M, k: s < 2500 && r() < .6 ? 'd' : 's', s: .7 + r() * .7 }); }
   }
+  // one planted where a road's bank lies over the land stands on the bank, as trees grow on a fill: on the land, it was
+  // buried in it, up to 26 m deep on the Cosmostation's serpentines (the maintainer, 2026-12-03)
+  trees.forEach(t => { const y = bankTop(t.x, t.z); if (y != null && y - ROOT_M > t.y) t.y = y - ROOT_M; });
   addTrees(grp, trees);
   if (route.barriers) addBarriers(grp, T, W, route.barriers.gap, ground, (x, z) => !!osmB && osmB.near(x, z, 2));
   if (route.signals) addSignals(grp, T, W, route.signals, ground);
@@ -575,6 +602,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   }
   const m = meshOf(grp, P, I, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 'fills');
   if (m) m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  return m ? surfaceOf(P, I) : () => null; // the banks' top, for what stands on them
 }
 // A mountain road's guardrail from rails.from to rails.to (each [latitude, longitude], on the route's first pass), on
 // a side whose land falls away RAIL_DROP_M within RAIL_LOOK_M of its edge: a beam in black and white on posts on the
