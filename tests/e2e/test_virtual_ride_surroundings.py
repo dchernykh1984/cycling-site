@@ -779,6 +779,41 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_river_s_edge_hangs_over_its_land(page: Page, live_server):
+    # a gorge's river ran along its bed, and where a bank lay lower than the bed beside it, its water's edge hung in the
+    # air with its dark underside to be seen; 6 m between its points, the land dipped between two by up to 1.5 m (the
+    # maintainer, 2026-12-03, at Medeu). Every point of its edges, and half way to the next, on the land
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const water = kids.find(m => m.name === 'water'), land = kids.find(m => m.name === 'land');
+        if (!water || !(r.water || []).some(w => w.pts)) return;
+        out.push('seen:' + r.id);
+        const g = land.geometry; g.computeBoundingBox();
+        const { min, max } = g.boundingBox, p = g.parameters;
+        const ground = groundOf(g.attributes.position, min.x, min.z, max.x, max.z, p.widthSegments, p.heightSegments);
+        const pos = water.geometry.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3();
+        let worst = 0, at = null;
+        // a river's band runs left, right, left, right: each point of an edge, and half way to the next on that edge
+        for (let i = 0; i < pos.count; i++) {
+          a.fromBufferAttribute(pos, i);
+          const pts = [a.clone()];
+          if (i + 2 < pos.count && a.distanceTo(b.fromBufferAttribute(pos, i + 2)) < 2.5)
+            pts.push(a.clone().add(b).multiplyScalar(.5));
+          for (const q of pts) {
+            const gap = q.y - ground(q.x, q.z);
+            if (gap > worst) { worst = gap; at = q; }
+          }
+        }
+        const where = worst > .5 ? Math.round(routeNearest(T, at.x, at.z).s) : null;
+        if (where != null) out.push(r.id + ': water ' + worst.toFixed(1) + ' m over its land at ' + where + ' m');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_woods_by_the_road_take_their_trees_first(page: Page, live_server):
     # thinned evenly with woods kilometres off, the Cosmostation's woods kept 3223 of their 23250 trees within 150 m of
     # its road: a forest beside it stood in scattered trees (the maintainer, 2026-12-02). Those by the road come first
