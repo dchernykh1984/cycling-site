@@ -15,6 +15,7 @@ menu-cabinet-desktop-deploy-schedule on 2026-11-22
 `tests/test_menu_profile_link.py`, `tests/e2e/test_menu_profile.py`,
 `tests/test_oauth_callback.py`, `tests/test_save_filter_preferences.py`, `tests/test_skin_choice.py`,
 `tests/e2e/test_api_token_profile.py`, `tests/e2e/test_profile_preferences.py`, `tests/e2e/test_signin_connect.py`,
+`tests/test_signin_kept_data.py`,
 `tests/e2e/test_theme_choice.py`, `tests/test_virtual_ride_api.py`, `tests/test_virtual_ride_intervals.py`,
 `tests/test_virtual_ride_workouts.py`, `tests/e2e/test_virtual_ride_workouts.py`,
 `tests/test_managing.py`, `tests/test_managing_api.py`, `tests/e2e/test_managing.py`, `tests/test_signing_out.py`,
@@ -321,7 +322,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   redirected to the profile with the confirmation message.
 - **FR-ACC-006**: One mail per member per minute across the confirmation resend, the contact form
   and the role request; the slot is reserved before sending and released on failure.
-- **FR-ACC-007**: Strava sign-in requests read-only scope only and keeps no token. Sending virtual
+- **FR-ACC-007**: Strava sign-in requests read-only scope only and keeps no token; of the public profile Strava
+  sends it keeps the athlete's id and name only (`SOCIALACCOUNT_KEPT_DATA`, held on every save of a link by
+  `accounts.signals`; links made before were trimmed by migration 0033), as the privacy page says. Sending virtual
   rides to Strava is a separate grant (`read,activity:write`) the member gives from the profile's
   "Virtual rides" card with Strava's own "Connect with Strava" button; its tokens live in
   `trainer.StravaConnection`, sealed with `INTEGRATIONS_ENCRYPTION_KEY` (`trainer.secret_box`), are
