@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n event_photos_tags roles %}
+{% load i18n event_photos_tags roles socialaccount %}
 
 {% block title %}{% trans "Profile" context "a member's own page" %}{% endblock %}
 
@@ -103,13 +103,15 @@
 
         {% comment %}Sign-in methods (issue #237): one account can be entered by e-mail and password
         and by any of the linked providers at once. The card shows which ones are active right now --
-        what a member needs in order to know what happens if they lose access to one of them -- and
-        links to the allauth pages that perform the actions.{% endcomment %}
+        what a member needs in order to know what happens if they lose access to one of them -- and whose
+        each linked account is, connects a provider and disconnects one on the spot (the maintainer,
+        2026-12-03: a member linked someone else's Strava and could not see it).{% endcomment %}
         <div class="card mb-4" id="signin-methods">
             <div class="card-header">{% trans "Sign-in methods" %}</div>
             <div class="card-body">
                 <p class="mb-3 small text-muted">
                     {% trans "You can use any of these to sign in to this account. Connect several so that losing one does not lock you out." %}
+                    {% trans "Connecting a service links the account signed in on its site in this browser: if that is someone else's, sign out of it there first." %}
                 </p>
                 <div class="d-flex flex-column gap-2">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -134,27 +136,37 @@
                         {% endif %}
                     </div>
 
+                    {% url 'account_profile' as profile_url %}
                     {% for provider in signin_methods.providers %}
+                    {% for account in provider.accounts %}
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2">
                         <div>
                             <strong>{{ provider.name }}</strong>
-                            {% if provider.connected %}
-                            <div class="small text-success">{% trans "Connected." %}</div>
-                            {% else %}
-                            <div class="small text-muted">{% trans "Not connected." %}</div>
+                            <div class="small text-success">{% trans "Connected:" %}
+                                {% if account.url %}<a href="{{ account.url }}" target="_blank" rel="noopener">{{ account.label }}</a>{% else %}{{ account.label }}{% endif %}
+                            </div>
+                            {% if not signin_methods.can_disconnect %}
+                            <div class="small text-muted">{% trans "This is your only way to sign in: to disconnect it, first add an email address and a password above." %}</div>
                             {% endif %}
                         </div>
-                        {% if provider.connected %}
                         {% if signin_methods.can_disconnect %}
-                        <a href="{% url 'socialaccount_connections' %}" class="btn btn-sm btn-outline-secondary">{% trans "Disconnect" %}</a>
-                        {% else %}
-                        <span class="btn btn-sm btn-outline-secondary disabled" aria-disabled="true" tabindex="-1"
-                              title="{% trans 'This is your only way to sign in. Add another one first.' %}">{% trans "Disconnect" %}</span>
-                        {% endif %}
-                        {% else %}
-                        <a href="{% url 'socialaccount_connections' %}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}</a>
+                        <form method="post" action="{% url 'account_signin_disconnect' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="account" value="{{ account.pk }}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Disconnect" %}<span class="visually-hidden"> {{ provider.name }}: {{ account.label }}</span></button>
+                        </form>
                         {% endif %}
                     </div>
+                    {% empty %}
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2">
+                        <div>
+                            <strong>{{ provider.name }}</strong>
+                            <div class="small text-muted">{% trans "Not connected." %}</div>
+                        </div>
+                        {% provider_login_url provider.id process="connect" next=profile_url|add:"#signin-methods" auth_params=provider.connect_params as connect_url %}
+                        <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
+                    </div>
+                    {% endfor %}
                     {% endfor %}
                 </div>
             </div>

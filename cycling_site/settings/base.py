@@ -171,6 +171,13 @@ SOCIALACCOUNT_PROVIDERS = {
     },
 }
 
+# What a provider is asked besides its own parameters when a signed-in member connects it from the profile, as
+# allauth's ``auth_params``. Strava's own default (``approval_prompt=auto``) sends an athlete who allowed the
+# application before straight back, so whichever athlete is signed in on strava.com in that browser -- someone
+# else's, too -- is linked again unseen, however often it is disconnected (the maintainer, 2026-12-03): its page is
+# shown every time. Signing in is left as it is.
+SOCIALACCOUNT_CONNECT_AUTH_PARAMS = {"strava": "approval_prompt=force"}
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

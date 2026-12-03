@@ -59,24 +59,33 @@ def signin_providers() -> list[tuple[str, str]]:
 def signin_methods(user) -> dict:
     """State of every way this account can be signed in to (issue #237).
 
-    allauth already supports any number of linked providers alongside an email/password login and
-    ships pages to manage them, but nothing in our interface pointed at those pages. This feeds the
-    profile's "Sign-in methods" card, which shows what is currently active -- the thing a member
-    actually needs to know -- and links to the existing allauth pages for the actions themselves.
+    allauth already supports any number of linked providers alongside an email/password login. This
+    feeds the profile's "Sign-in methods" card, which shows what is currently active and whose each
+    linked account is -- the thing a member actually needs to know -- connects a provider straight
+    from it and disconnects one with a button of its own (``SigninDisconnectView``).
 
     Only structural data is returned; the wording lives in the template so it stays translatable.
     """
     from allauth.socialaccount.models import SocialAccount
 
-    connected = set(SocialAccount.objects.filter(user=user).values_list("provider", flat=True))
+    from accounts.adapters import linked_account
+
+    linked = list(SocialAccount.objects.filter(user=user).order_by("pk"))
     has_email = user.has_email_address()
     has_password = user.has_usable_password()
     # Both halves are needed for a password to count as a way in. Combined here rather than through
     # can_sign_in_with_password() so the address is looked up once; the model still owns the rule,
     # and the guard against unlinking the last provider applies exactly the same one.
     password_ready = has_email and has_password
-    providers = [{"id": pid, "name": name, "connected": pid in connected} for pid, name in signin_providers()]
-    method_count = len(connected) + (1 if password_ready else 0)
+    providers = []
+    for pid, name in signin_providers():
+        # whose account each link is (the maintainer, 2026-12-03: a member linked someone else's Strava unseen)
+        accounts = [linked_account(account) for account in linked if account.provider == pid]
+        connect = settings.SOCIALACCOUNT_CONNECT_AUTH_PARAMS.get(pid, "")
+        providers.append(
+            {"id": pid, "name": name, "connected": bool(accounts), "accounts": accounts, "connect_params": connect}
+        )
+    method_count = len({account.provider for account in linked}) + (1 if password_ready else 0)
     return {
         "has_email": has_email,
         "has_password": has_password,
@@ -663,6 +672,24 @@ def set_language(request):
                 )
 
     return response
+
+
+class SigninDisconnectView(LoginRequiredMixin, View):
+    """The profile's button that unlinks one sign-in account (the maintainer, 2026-12-03): allauth's own form and
+    checks -- the account is the member's, and not their last way in -- without its page of radio buttons, where
+    "Remove" with none picked did nothing and said nothing. Back to the card either way, saying what happened."""
+
+    def post(self, request):
+        from allauth.socialaccount.forms import DisconnectForm
+
+        form = DisconnectForm(request=request, data=request.POST)
+        if form.is_valid():
+            form.save()  # allauth's message and mail, as from its own page
+        else:
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(request, error)
+        return redirect(reverse("account_profile") + "#signin-methods")
 
 
 class DismissHintView(LoginRequiredMixin, View):

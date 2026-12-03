@@ -1,0 +1,3 @@
+{% load i18n signin %}{% comment %}allauth's own message, naming whose account was linked and how to undo it: a member
+linked someone else's Strava -- the one signed in on strava.com in their browser -- and saw only "connected" (the
+maintainer, 2026-12-03).{% endcomment %}{% autoescape off %}{% blocktrans with service=sociallogin.account.get_provider.name name=sociallogin.account|linked_label %}{{ service }} is connected: {{ name }}. If this is not your account, disconnect it and sign out of {{ service }} before connecting again.{% endblocktrans %}{% endautoescape %}

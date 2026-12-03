@@ -56,6 +56,15 @@ class AccountAdapter(DefaultAccountAdapter):
     def get_signup_redirect_url(self, request):
         return _in_page_language(super().get_signup_redirect_url(request), request)
 
+    def add_message(self, request, level, message_template=None, message_context=None, extra_tags="", message=None):
+        """A message about a provider being connected, in the language of the page it is read on: it is written on
+        the provider's way back, an address without a language (the maintainer, 2026-12-03: an English reader was
+        told in Russian whose Strava was linked)."""
+        sociallogin = (message_context or {}).get("sociallogin")
+        back = (sociallogin.state.get("next") if sociallogin is not None else None) or ""
+        with override(get_language_from_path(back) or get_language()):
+            super().add_message(request, level, message_template, message_context, extra_tags, message)
+
     def get_client_ip(self, request):
         """The visitor's own address, which allauth's sign-in limits count by.
 
@@ -184,6 +193,19 @@ def strava_profile_url(account) -> str:
 def strava_athlete_url(athlete_id) -> str:
     """An athlete's public page on Strava, from their id; nothing for none."""
     return f"https://www.strava.com/athletes/{athlete_id}" if athlete_id else ""
+
+
+def linked_account(account) -> dict:
+    """Whose account a sign-in link is, for the member to see it is theirs: allauth's own word for it (Google's
+    address, GitHub's login), or where allauth knows only the provider's name -- Strava's athletes -- the person's
+    name as the provider gave it; and the account's page at the provider where it has one."""
+    shown = account.get_provider_account()
+    label = shown.to_str()
+    if label == account.get_provider().name:
+        extra = account.extra_data or {}
+        named = " ".join(part for part in (extra.get("firstname"), extra.get("lastname")) if part)
+        label = named or extra.get("name") or label
+    return {"pk": account.pk, "label": label, "url": shown.get_profile_url() or ""}
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
