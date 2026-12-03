@@ -89,8 +89,9 @@ def test_a_race_reports_each_lap_and_turn_once_and_its_last_lap_as_the_finish(pa
     assert [(p, last) for _, p, last, _ in out_and_back["got"]] == [(1, False), (0, False), (1, False), (0, True)], (
         out_and_back
     )
-    one_way = page.evaluate(_CROSSINGS, ["medeu", 3])
-    # a route from one place to another is ridden once: its finish is its one point
+    one_way = page.evaluate(_CROSSINGS, ["farabi", 3])
+    # a route from one place to another is ridden once: its finish is its one point (the Al-Farabi sprint; Medeu's is
+    # ridden up and back since 2026-12-03)
     assert [(p, last) for _, p, last, _ in one_way["got"]] == [(0, True)], one_way
 
 

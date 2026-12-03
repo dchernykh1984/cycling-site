@@ -307,18 +307,25 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
 
-    def test_medeu_s_road_goes_on_past_its_finish_as_the_route_s_own(self):
-        # the serpentine on up to Shymbulak was pieces of a grey side road, cut off at the arch
+    def test_medeu_turns_round_on_its_road_at_both_ends_and_its_serpentine_goes_on_past_the_top(self):
+        # (the maintainer, 2026-12-03) Medeu is ridden up and back as the Cosmostation is, turning round on its road at
+        # the top and past its start; past the top turn the serpentine goes on up to Shymbulak as the route's own road,
+        # not pieces of a grey side road cut off at the arch
         route = next(r for r in _routes() if r["id"] == "medeu")
-        (onward,) = [r for r in route["roads"] if r.get("onward")]
-        end = route["pts"][-1]
-        kx = 111320 * math.cos(math.radians(end[0]))
-        far = [math.hypot((p[1] - end[1]) * kx, (p[0] - end[0]) * 111195) for p in onward["pts"]]
-        self.assertLess(min(far), 1)  # it leaves the route's own last point
-        length = sum(
-            math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195) for a, b in itertools.pairwise(onward["pts"])
-        )
-        self.assertEqual((onward["lanes"], onward["w"] < route["width"], length > 1000), (2, True, True))
+        self.assertTrue(route["loop"])
+        self.assertNotIn("extend", route)  # a valley past a finish, which a loop has not
+        top = max(route["pts"], key=lambda p: p[2])
+        kx = 111320 * math.cos(math.radians(top[0]))
+
+        def apart(a, b):
+            return math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195)
+
+        onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], top))
+        self.assertEqual(len(onward), 2)  # one past each turn
+        serpentine = onward[0]
+        self.assertLess(apart(serpentine["pts"][0], top), 60)  # it begins at the top turn
+        length = sum(apart(a, b) for a, b in itertools.pairwise(serpentine["pts"]))
+        self.assertEqual((serpentine["lanes"], serpentine["w"] < route["width"], length > 1000), (2, True, True))
 
     def test_the_institute_s_figure_eight_never_crosses_itself(self):
         # its loops meet on the Alatau road's two carriageways, each ridden one way on its left one, as the ride it is
