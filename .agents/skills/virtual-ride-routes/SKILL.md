@@ -228,6 +228,18 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **A sight passed twice.** Told at its nearest point, Flow Park came on the wrong side: on a road ridden both ways
   it is told at its first pass, and a sight beside a road ridden out and back on two carriageways can be told as on
   the mountains' side (`"told": "mountains"`).
+- **One road up and down where traffic splits.** Medeu went down its way up reversed: where OpenStreetMap draws the
+  road as two one-way carriageways (below the mosaic, below the cable car, round the island at the rink) its riders
+  went down the way up, and it turned round on a 9 m road at 3.9 m -- the road's inner edge folded over itself, the
+  track's 4 m points drew the turn in three strokes, and the carriageway down stood beside it as a stub of side road
+  (the maintainer, 2026-12-03). Match the way down to OpenStreetMap's `oneway` as well as the way up:
+  `carriageways.py` puts the way back on the other carriageway with each one's own width and lanes, and turns round
+  where traffic does -- through the junction round the island's tip, its asphalt a circle. A median is measured from
+  the carriageways' own edges, not the route's width: a lane each with grass between got a concrete barrier.
+- **Water in the air.** A gorge's river ran flat along its bed, its points 6 m apart: where a bank lay lower than the
+  bed, or the land dipped between two points, its edge hung up to 3.6 m in the air and its dark underside showed
+  (Medeu, the Cosmostation). Its edges lie on the land at points every 2 m;
+  `test_no_river_s_edge_hangs_over_its_land` finds a new case.
 
 ## Checks before calling a route done
 

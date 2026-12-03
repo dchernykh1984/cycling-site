@@ -496,11 +496,16 @@ road is drawn once, each way in its own lane, and a route that ends where it sta
 under one arch for both (moved with the start, below); turned round on its road at its start as at its far end -- from edge to edge, its
 curvature easing in and out, the road going on past each turn as OpenStreetMap has it and drawn as the route's
 own -- it is a loop ridden lap after lap, a race finishing on its way back past its line, before the turn at its
-start (Kyrbaltabay-Tuganbay, and the climb to Medeu since 2026-12-03, the maintainer's word: up and back as the
-Cosmostation; `scripts/virtual_ride/turn_on_road.py`, then `densify.py` for a route whose points lay hundreds of metres
-apart, its samples 4 m apart again). Where its road ends, it turns round a circle
+start (Kyrbaltabay-Tuganbay, and the climb to Medeu at its start since 2026-12-03, the maintainer's word: up and back
+as the Cosmostation; `scripts/virtual_ride/turn_on_road.py`, then `densify.py` for a route whose points lay hundreds of
+metres apart, its samples 4 m apart again). Where its road ends, it turns round a circle
 of asphalt instead, bearing right into it and round it to the left, no road going on past it (the Cosmostation's
-top; `tests/test_virtual_ride_maps.py`). A dual carriageway the route turns back on goes on ahead past the turn,
+top; `tests/test_virtual_ride_maps.py`). Where OpenStreetMap draws its road as two one-way carriageways, a route out
+and back comes back down the other one, as traffic goes, each at its own width and lanes, and turns round where
+traffic does: the climb to Medeu comes down its own carriageways below the mosaic, below the cable car and round the
+island at the rink, and turns round the island's tip through the junction by the serpentine's gate, bearing right
+and round to the left, the junction's asphalt a circle (the maintainer, 2026-12-03:
+`scripts/virtual_ride/carriageways.py`). A dual carriageway the route turns back on goes on ahead past the turn,
 each half drawn as the route's own road -- down a cutting between walls where it goes under the route, the land open
 over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
@@ -534,11 +539,13 @@ down a ramp between walls under a roof the crossing street runs over, closed at 
 street's parapet, the land at the ground line up to the walls and
 none inside them; power lines on towers or poles, their wires sagging high over the road, and railways and rivers,
 as far as a rider sees them -- in a gorge a river runs down its bed, never rising, the land cut under it but not
-under the road, and a river's water that falls down a slope is drawn by its line, not as a flat sheet --; canals and
+under the road, its edges never over the land beside it, a point every 2 m (no underside of its water to be seen:
+`test_no_river_s_edge_hangs_over_its_land`), and a river's water that falls down a slope is drawn by its line, not as
+a flat sheet --; canals and
 ponds; trees in rows, woods, parks and alone. Every route carries them, the
 ones made before the tools too (`scripts/virtual_ride/`, the `virtual-ride-routes` skill). Between a dual
-carriageway's two halves lies their median -- a pavement each way where it is wide, a concrete barrier down a
-narrow one -- and one road ridden twice has one height, the barometer's lag up and down a slope evened out. Where
+carriageway's two halves lies their median, measured from each half's own edges -- a pavement each way where it is
+wide, a concrete barrier down one under 4 m -- and one road ridden twice has one height, the barometer's lag up and down a slope evened out. Where
 a route's points carry the rider's line, the rider rides it -- the source track's way through a corner it took by
 the apex, the right lane elsewhere -- with the bunch round it and the camera on it, always on the road. A sight
 shows on a route within its own reach, else 14 km for one seen from afar, else 1.3 km, and a rider is told of it
