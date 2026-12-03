@@ -8,7 +8,11 @@ function along(q, step) {
   const out = [];
   for (let i = 0; i + 1 < q.length; i++) {
     const a = q[i], b = q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(L / step));
-    for (let j = 0; j < n; j++) out.push({ x: a.x + (b.x - a.x) * j / n, z: a.z + (b.z - a.z) * j / n });
+    for (let j = 0; j < n; j++) {
+      const p = { x: a.x + (b.x - a.x) * j / n, z: a.z + (b.z - a.z) * j / n };
+      if (a.y != null && b.y != null) p.y = a.y + (b.y - a.y) * j / n; // a line with heights keeps them, in between too
+      out.push(p);
+    }
   }
   if (q.length) out.push(q[q.length - 1]);
   return out;
@@ -487,7 +491,9 @@ function addLines(G, T, lines, ground) {
 }
 
 // --- water: rivers and canals as bands at the ground, lakes and ponds flat at the lowest ground round them
-const RIVER_AREA_FALL_M = 3;
+// A river's band has a point every WATER_STEP_M, each edge's on the land under it: 6 m apart, the land dipped between
+// two by up to 1.5 m, and the water's edge hung over it there (the Cosmostation's)
+const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2;
 function addWater(G, T, water, ground) {
   const P = [], I = [], mat = new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide });
   water.forEach(w => {
@@ -503,10 +509,12 @@ function addWater(G, T, water, ground) {
     }
     // a gorge's river along its profile, running down (carveRivers), else on the ground
     const profile = T.rivers && T.rivers.get(w);
-    const pts = (profile || along(w.pts.map(p => xzOf(T, p)), 6)).filter(p => routeGap(T, p.x, p.z) < LINE_REACH && routeGap(T, p.x, p.z) > T.route.width / 2 + 1);
-    // a river under the route's road is cut where it passes under it: each run of points on its own
+    const pts = along(profile || w.pts.map(p => xzOf(T, p)), WATER_STEP_M).filter(p => routeGap(T, p.x, p.z) < LINE_REACH && routeGap(T, p.x, p.z) > T.route.width / 2 + 1);
+    // a river under the route's road is cut where it passes under it: each run of points on its own. A gorge's runs
+    // along its bed, but never over the land at its edge: a bank lower than the bed beside it left the water's edge in
+    // the air, and its dark underside to be seen (the maintainer, 2026-12-03, at Medeu)
     let run = [];
-    const flush = () => { if (run.length > 1) band(P, I, run, w.w / 2, profile ? (e, i) => run[i].y + .04 : e => ground(e.x, e.z) + .04); run = []; };
+    const flush = () => { if (run.length > 1) band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, ground(e.x, e.z)) + .04 : e => ground(e.x, e.z) + .04); run = []; };
     pts.forEach((p, i) => { if (i && Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 12) flush(); run.push(p); });
     flush();
   });
