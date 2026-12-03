@@ -453,8 +453,8 @@ Cosmostation's top); a loop's turn at its own line is where its way back crosses
 look) and the mosaic panel of 1975 (OpenStreetMap node 10120531179, drawn from the maintainer's photo; its sizes a
 guess); the way to the Cosmostation, the Ayusai visitor centre among its houses (OpenStreetMap's buildings there) and
 Kommunalnik by its bridges over the river and over the road -- places known by name, their look drawn already
-(`objects/place.js`). A sight on the road itself is told as "Here", not on a side (Kommunalnik, the gates of the
-Alma-Arasan eco-post and of the border guards' checkpoint). A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
+(`objects/place.js`). A sight on the road itself is told as "Ahead", not on a side (Kommunalnik, the gates of the
+Alma-Arasan eco-post and of the border guards' checkpoint), and so is a U-turn's sign ("told": "ahead"): the turn. A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
 route has none of offers no point, and a select's line names the point in full. A race finishes there, a loop's at
 its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
 both -- under the finish's arch moved there, the start keeping an arch of its own; a free ride
@@ -523,13 +523,19 @@ narrow one -- and one road ridden twice has one height, the barometer's lag up a
 a route's points carry the rider's line, the rider rides it -- the source track's way through a corner it took by
 the apex, the right lane elsewhere -- with the bunch round it and the camera on it, always on the road. A sight
 shows on a route within its own reach, else 14 km for one seen from afar, else 1.3 km, and a rider is told of it
-220 m before its nearest point -- on a road ridden both ways, its first pass; one marked as on the mountains' side
-("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --, earlier the further it stands off, and before a tunnel's cutting that would hide
-it; a Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's
+220 m before its nearest point, "on the left as you ride" or the right: the side it stands on as the road comes to it,
+on a hairpin the side it is on past the bend (the Alpen Rose, on the left of the climb to the Cosmostation) -- on a
+road ridden there and back, each way, the way back at the route's "back" point (the maintainer, 2026-12-03), one
+nearer the start than it is told ahead on the way back alone (the Cosmostation's Flow Park); one nearest a route's
+first point, behind its start, is not on its way (the Esentai Tower on the Al-Farabi sprint); one marked as on the
+mountains' side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --,
+earlier the further it stands off, and before a tunnel's cutting that would hide it; sights told together are said
+one after another, after a lap's number, none once the ride is over; a Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's
 from Granfondo); a building OpenStreetMap
 outlines may be one, drawn to its outline and height with its name lit on its roof (the Royal Tulip hotel by
 Medeu's way). Tests:
-`tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`.
+`tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride.py`, `tests/e2e/test_virtual_ride_surroundings.py`,
+`tests/e2e/test_virtual_ride_points.py`.
 
 ## User Scenarios
 
