@@ -277,9 +277,8 @@ def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: 
 
 
 # Kits whose name on the back a race's number covers, from before the rule (the maintainer, 2026-12-03): the list only
-# shrinks. UBT's orange carries "UBT" in the middle of its back, between its flag and its mountains, where the number
-# hangs -- moving it is the maintainer's call.
-_NAME_UNDER_THE_NUMBER = {"ubt"}
+# shrinks. UBT's orange left it the same day: "UBT" went up where its flag was, the flag to where the number hangs.
+_NAME_UNDER_THE_NUMBER: set[str] = set()
 
 
 @pytest.mark.django_db(transaction=True)
