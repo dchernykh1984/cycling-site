@@ -101,7 +101,9 @@ once; confirming the address unlocks everything that writes.
    account and the way back, in the language of the page it returns to (the maintainer,
    2026-12-03: a member linked someone else's Strava, removed it and got it again each time).
 2. **Given** a member tries to disconnect their last way in, **Then** it is refused: a password
-   counts only together with an e-mail address. The card says so in words in place of the button.
+   counts only together with an e-mail address, and each linked account is a way in of its own --
+   two of one provider too, either of which may go while the other stays. The card says so in words
+   in place of the button.
 3. **Given** a provider callback, **Then** the address sent to and received from the provider has
    no language prefix, whatever language the sign-in started from.
 4. **Given** a member signs in on a page in one language without a page to return to,
