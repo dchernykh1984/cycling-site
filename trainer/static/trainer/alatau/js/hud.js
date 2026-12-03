@@ -80,6 +80,8 @@ function updateHUD(inp, grade) {
   $('#vPower').textContent = Math.round(inp.P);
   $('#vCad').textContent = inp.cad != null && inp.cad > 0 ? Math.round(inp.cad) : (inp.mode === 'speed' ? '—' : '0');
   if (rideMode !== 'plan') { $('#vCad').className = ''; $('#vPower').className = ''; } // against a target in a plan only
+  const each = sourcesLine(), sl = $('#srcLine'); // each device's own, where two or more send a reading
+  if (sl.textContent !== each) { sl.textContent = each; sl.classList.toggle('hidden', !each); }
   const hr = Sensors.hr(), hb = $('#hrBox'); hb.classList.toggle('hidden', hr == null);
   if (hr != null) { const z = hrZone(hr); $('#vHR').textContent = hr; $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   // the grade strip over the map

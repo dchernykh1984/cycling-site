@@ -418,12 +418,80 @@ function showNoRR() {
   if (missing && phase === 'race' && me && !me.noRRSaid && raceT >= NO_RR_SAY_S) { me.noRRSaid = true; toast(t('bt.noRRRide'), 6); }
 }
 function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
+// a reading's word and unit, as the page writes them
+const READING_WORD = { power: () => t('role.power'), cadence: () => t('role.cadence'), hr: () => t('role.hr'), speed: () => t('role.speed') };
+const READING_UNIT = { power: () => t('u.w'), cadence: () => t('u.rpm'), hr: () => t('u.bpm'), speed: () => t('u.kmh') };
+// a reading with its unit: the wheel's turns as the speed they make on the member's wheel
+function readingText(metric, v) {
+  return (metric === 'speed' ? fmt1(v * settings.circ / 1000 * 60 / 1000) : Math.round(v)) + ' ' + READING_UNIT[metric]();
+}
+// Each device's own readings as it sends them, under its name and in the readings' block: how far apart they are
+function showReadings() {
+  const now = performance.now(), find = key => Sensors.devs.find(d => devKey(d) === key);
+  document.querySelectorAll('#devList .dev-vals').forEach(el => {
+    const d = find(el.dataset.key);
+    const said = d ? Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role) && Sensors.sending(m, d, now)).map(m => readingText(m, METRICS[m].of(d))).join(' · ') : '';
+    if (el.textContent !== said) el.textContent = said;
+  });
+  document.querySelectorAll('#srcList .src-val').forEach(el => {
+    const d = find(el.dataset.key), m = el.dataset.metric, said = d && Sensors.sending(m, d, now) ? readingText(m, METRICS[m].of(d)) : '—';
+    if (el.textContent !== said) el.textContent = said;
+  });
+}
+// For each reading two or more devices give: taken in order or as their average, and in order which device leads
+function renderSources() {
+  const box = $('#srcBox'), list = $('#srcList');
+  if (!box || !list) return;
+  const shown = Object.keys(METRICS).filter(m => Sensors.ranked(m).length > 1);
+  box.classList.toggle('hidden', !shown.length); list.innerHTML = '';
+  shown.forEach(metric => {
+    const src = Sensors.source(metric), devs = Sensors.ranked(metric), word = READING_WORD[metric]();
+    const row = document.createElement('div'); row.className = 'src';
+    row.innerHTML = '<div class="src-head"><label></label><select></select></div><ol class="src-devs"></ol>';
+    const label = row.querySelector('label'), sel = row.querySelector('select'), ol = row.querySelector('ol');
+    sel.id = 'src-' + metric; label.htmlFor = sel.id; label.textContent = word[0].toUpperCase() + word.slice(1);
+    [['order', t('src.order')], ['mean', t('src.mean')]].forEach(([value, text]) => {
+      const o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o);
+    });
+    sel.value = src.mode; sel.onchange = () => Sensors.setSource(metric, { mode: sel.value });
+    devs.forEach((d, i) => {
+      const li = document.createElement('li'), key = devKey(d);
+      li.innerHTML = '<span class="src-name"></span><span class="src-val"></span>';
+      li.querySelector('.src-name').textContent = d.name;
+      Object.assign(li.querySelector('.src-val').dataset, { metric, key });
+      if (src.mode === 'order') [['up', t('src.up'), '↑', i - 1], ['down', t('src.down'), '↓', i + 1]].forEach(([dir, words, arrow, to]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn src-move'; b.textContent = arrow;
+        b.setAttribute('aria-label', words + ': ' + d.name); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
+        b.onclick = () => {
+          const keys = devs.map(devKey); [keys[i], keys[to]] = [keys[to], keys[i]];
+          // devices not here now keep their places after these
+          Sensors.setSource(metric, { order: [...keys, ...src.order.filter(k => !keys.includes(k))] });
+          const again = document.querySelector('[data-move="' + b.dataset.move + '"]');
+          if (again) (again.disabled ? again.parentElement.querySelector('.src-move:not([disabled])') || again : again).focus();
+        };
+        li.appendChild(b);
+      });
+      ol.appendChild(li);
+    });
+    list.appendChild(row);
+  });
+  showReadings();
+}
+// in a ride, under the power: each device's own where two or more send a reading -- the power, the cadence, the pulse
+function sourcesLine() {
+  const now = performance.now(), short = n => String(n || '').split(/\s+/)[0].slice(0, 10);
+  return ['power', 'cadence', 'hr'].map(m => {
+    const on = Sensors.ranked(m).filter(d => Sensors.sending(m, d, now));
+    return on.length > 1 ? on.map(d => short(d.name) + ' ' + Math.round(METRICS[m].of(d))).join(' · ') + ' ' + READING_UNIT[m]() : '';
+  }).filter(Boolean).join('\n');
+}
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
   Sensors.devs.forEach(d => {
     const li = document.createElement('li'); li.className = 'dev';
     const tags = ROLE_NAMES.filter(r => d.roles.has(r[0])).map(r => '<span class="tag on">' + r[1] + '</span>').join('') + (d.ergRange ? '<span class="tag on">ERG</span>' : '') + (d.roles.has('trainer') && !d.ctrl && d.status === 'online' ? '<span class="tag">' + t('dev.noCtrlTag') + '</span>' : '') || '<span class="tag">' + t('dev.detecting') + '</span>';
-    li.innerHTML = '<div><b></b><br><small></small><div class="tags">' + tags + '</div></div>';
+    li.innerHTML = '<div><b></b><br><small></small><span class="dev-vals"></span><div class="tags">' + tags + '</div></div>';
+    li.querySelector('.dev-vals').dataset.key = devKey(d);
     li.querySelector('b').textContent = d.name; li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
     const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = t('dev.disconnect'); btn.onclick = () => Sensors.remove(d);
     btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.name); // which device, for a screen reader: the words first
@@ -441,6 +509,7 @@ function renderDevs() {
     });
     ul.appendChild(li);
   });
+  renderSources();
   // a browser without Bluetooth for sites has nothing to connect, by hand or on its own: no box to tick
   const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported()); }
 }
