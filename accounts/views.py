@@ -60,6 +60,19 @@ def signin_providers() -> list[tuple[str, str]]:
 SIGNIN_CARD = "signin-methods"
 
 
+def _ways_in(linked: int, password_ready: bool) -> int:
+    # each linked account is a way in of its own, two of one provider too: allauth lets either go while the other stays
+    return linked + (1 if password_ready else 0)
+
+
+def signin_method_count(user) -> int:
+    """How many ways into the account there are, as the profile's card counts them, without naming the accounts:
+    the setup hint asks it on the site's pages, where naming each costs a lookup of its provider."""
+    from allauth.socialaccount.models import SocialAccount
+
+    return _ways_in(SocialAccount.objects.filter(user=user).count(), user.can_sign_in_with_password())
+
+
 def signin_methods(user) -> dict:
     """State of every way this account can be signed in to (issue #237).
 
@@ -89,8 +102,7 @@ def signin_methods(user) -> dict:
         providers.append(
             {"id": pid, "name": name, "connected": bool(accounts), "accounts": accounts, "connect_params": connect}
         )
-    # each linked account is a way in of its own, two of one provider too: allauth lets either go while the other stays
-    method_count = len(linked) + (1 if password_ready else 0)
+    method_count = _ways_in(len(linked), password_ready)
     return {
         "has_email": has_email,
         "has_password": has_password,
