@@ -106,7 +106,7 @@
         what a member needs in order to know what happens if they lose access to one of them -- and whose
         each linked account is, connects a provider and disconnects one on the spot (the maintainer,
         2026-12-03: a member linked someone else's Strava and could not see it).{% endcomment %}
-        <div class="card mb-4" id="signin-methods">
+        <div class="card mb-4" id="{{ signin_methods.card }}">
             <div class="card-header">{% trans "Sign-in methods" %}</div>
             <div class="card-body">
                 <p class="mb-3 small text-muted">
@@ -136,7 +136,6 @@
                         {% endif %}
                     </div>
 
-                    {% url 'account_profile' as profile_url %}
                     {% for provider in signin_methods.providers %}
                     {% for account in provider.accounts %}
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2">
@@ -163,7 +162,7 @@
                             <strong>{{ provider.name }}</strong>
                             <div class="small text-muted">{% trans "Not connected." %}</div>
                         </div>
-                        {% provider_login_url provider.id process="connect" next=profile_url|add:"#signin-methods" auth_params=provider.connect_params as connect_url %}
+                        {% provider_login_url provider.id process="connect" next=signin_methods.back auth_params=provider.connect_params as connect_url %}
                         <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
                     </div>
                     {% endfor %}

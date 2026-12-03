@@ -56,6 +56,10 @@ def signin_providers() -> list[tuple[str, str]]:
     return result
 
 
+#: the profile's sign-in methods card, where connecting and disconnecting a provider come back to
+SIGNIN_CARD = "signin-methods"
+
+
 def signin_methods(user) -> dict:
     """State of every way this account can be signed in to (issue #237).
 
@@ -95,6 +99,8 @@ def signin_methods(user) -> dict:
         "method_count": method_count,
         # Disconnecting the only remaining method would lock the member out of their own account.
         "can_disconnect": method_count > 1,
+        "card": SIGNIN_CARD,
+        "back": f"{reverse('account_profile')}#{SIGNIN_CARD}",
     }
 
 
@@ -690,7 +696,7 @@ class SigninDisconnectView(LoginRequiredMixin, View):
             for errors in form.errors.values():
                 for error in errors:
                     messages.error(request, error)
-        return redirect(reverse("account_profile") + "#signin-methods")
+        return redirect(f"{reverse('account_profile')}#{SIGNIN_CARD}")
 
 
 class DismissHintView(LoginRequiredMixin, View):
