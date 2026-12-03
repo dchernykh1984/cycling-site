@@ -145,12 +145,14 @@ function jerseyTex(ch) {
         g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .22, 34);
         break;
       case 'lace': { // a lace of the second colour all over the first; down the front a dark panel, its own lace in grey,
-        // and the team's name on it in two lines (Almaty BroTeam's: "Almaty" over "BroTeam")
+        // and the team's name on it in two lines (Almaty BroTeam's: "Almaty" over "BroTeam"); the name again high on
+        // the back, above a race's number, where the riders behind see it (the maintainer, 2026-12-03)
         lace(g, w, h, hexs(ch.b), 7);
         g.fillStyle = hexs(ch.panel); g.beginPath(); g.moveTo(cx - 62, 0); g.lineTo(cx + 62, 0);
         g.quadraticCurveTo(cx + 70, h * .5, cx + 84, h); g.lineTo(cx - 84, h); g.quadraticCurveTo(cx - 70, h * .5, cx - 62, 0); g.fill();
         g.save(); g.clip(); lace(g, w, h, 'rgba(255,255,255,.07)', 11, cx - 90, cx + 90); g.restore();
-        g.fillStyle = hexs(ch.ink); ch.chestLines.forEach((word, k) => paintWord(g, word, cx, h * (.48 + k * .14), 24));
+        g.fillStyle = hexs(ch.ink); ch.nameLines.forEach((word, k) => paintWord(g, word, cx, h * (.48 + k * .14), 24));
+        for (const x0 of [0, w]) ch.nameLines.forEach((word, k) => paintWord(g, word, x0, h * (.12 + k * .14), 24));
         break;
       }
       case 'stripes': for (let i = 0; i < 4; i++) g.fillRect(0, 32 + i * 56, w, 18); break;

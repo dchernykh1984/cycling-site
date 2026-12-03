@@ -225,11 +225,12 @@ def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(pa
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("figure", ["female", "male"])
-def test_almaty_broteam_s_kit_says_almaty_over_broteam_down_its_front_and_its_lace_dresses_the_rider(
+def test_almaty_broteam_s_kit_says_almaty_over_broteam_front_and_back_and_its_lace_dresses_the_rider(
     page: Page, live_server, figure
 ):
     """(the maintainer, 2026-12-03) Almaty BroTeam's kit, after Dakam's, for women and men alike: red under a darker
-    red lace, the sleeves and the shorts too, and down the front a dark panel saying "Almaty" over "BroTeam"."""
+    red lace, the sleeves and the shorts too, down the front a dark panel saying "Almaty" over "BroTeam", and the name
+    high on the back too, where the other riders see it."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate(f"pickKit('broteam', '{figure}')")
     drawn = page.evaluate(
@@ -240,9 +241,12 @@ def test_almaty_broteam_s_kit_says_almaty_over_broteam_down_its_front_and_its_la
             return [words, !!m.legs[0].thigh.material.map, m.ch.female === true]; }"""
     )
     words, shorts, female = drawn
-    assert [w for w, _, _ in words] == ["Almaty", "BroTeam"], words
-    (_, x1, y1), (_, x2, y2) = words
-    assert x1 == x2 == 256 and y1 < y2, words  # the chest's middle, the first line over the second
+    front = [(w, y) for w, x, y in words if x == 256]  # the chest's middle
+    back = [(w, x, y) for w, x, y in words if x in (0, 512)]  # the spine, at either edge of the canvas
+    assert [w for w, _ in front] == ["Almaty", "BroTeam"] and front[0][1] < front[1][1], words
+    # the name again on the back, where the riders behind see it, above the number a race hangs there (85 px down)
+    assert sorted(w for w, _, _ in back) == ["Almaty", "Almaty", "BroTeam", "BroTeam"], words
+    assert all(y < 85 - 12 for _, _, y in back), words
     assert shorts and female == (figure == "female"), drawn
 
 
@@ -270,6 +274,50 @@ def test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it(page: 
             return hits; }"""
     )
     assert hidden == [], hidden
+
+
+# Kits whose name on the back a race's number covers, from before the rule (the maintainer, 2026-12-03): the list only
+# shrinks. UBT's orange carries "UBT" in the middle of its back, between its flag and its mountains, where the number
+# hangs -- moving it is the maintainer's call.
+_NAME_UNDER_THE_NUMBER = {"ubt"}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_team_s_kit_names_its_team_on_the_back_above_a_race_s_number(page: Page, live_server):
+    """(the maintainer, 2026-12-03) Almaty BroTeam's name was on its chest alone, which the other riders, behind,
+    never see: every team's kit names the team on its back too, high, above the number a race hangs on the middle
+    third of the back (setBib: 60 px either side of the spine, 85 to 171 px down the jersey's canvas). Every word is
+    caught as the canvas draws it, painted through paintWord or not."""
+    _trainer_in_its_menu(page, live_server)
+    found = page.evaluate(
+        """() => { const fill = CanvasRenderingContext2D.prototype.fillText, out = {};
+            let kit = null;
+            CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...rest) {
+                if (kit && this.canvas.width === 512 && this.canvas.height === 256 && text) {
+                    const p = this.getTransform().transformPoint({ x, y });
+                    const px = parseFloat(/(\\d+)px/.exec(this.font)[1]), half = this.measureText(text).width / 2;
+                    (out[kit] = out[kit] || []).push({ text, x: p.x, y: p.y, half, tall: px * .45 });
+                }
+                return fill.call(this, text, x, y, ...rest);
+            };
+            try { Object.keys(KITS).forEach(id => { kit = id; out[id] = []; jerseyTex(kitted(PLAYER_CH, id)); }); }
+            finally { CanvasRenderingContext2D.prototype.fillText = fill; kit = null; }
+            return out; }"""
+    )
+    faults = []
+    for kit, words in found.items():
+        spine = [min(w["x"], 512 - w["x"]) for w in words]  # how far from the spine, round the torso
+        back = [w for w, d in zip(words, spine, strict=True) if d <= 90]
+        above = [w for w in back if w["y"] + w["tall"] < 85]
+        covered = [
+            w["text"]
+            for w, d in zip(words, spine, strict=True)
+            if d - w["half"] < 60 and w["y"] + w["tall"] > 85 and w["y"] - w["tall"] < 171
+        ]
+        if kit not in _NAME_UNDER_THE_NUMBER and (not above or covered):
+            faults.append((kit, [w["text"] for w in above], covered))
+    assert not faults, faults
+    assert set(found) >= _NAME_UNDER_THE_NUMBER
 
 
 # the page signed in as a member whose profile names `team` ('' for none)
