@@ -54,7 +54,16 @@ and CdA x air density from their height, weight and bike, the numbers the ride m
 the share a wake ahead takes), and the scene and the HUD are drawn from the ride's state; what
 happened in the step reaches the page through `rideHooks`. Without a power source -- a smart trainer or a power
 meter -- the power comes from a wheel or cadence sensor by the trainer type the setup page names (fluid, magnetic,
-rollers; a smart one counts as fluid), and the page says the type matters only then. The demo's power runs to
+rollers; a smart one counts as fluid), and the page says the type matters only then. Each reading -- the power,
+the cadence, the pulse and the wheel's speed -- comes from the devices that send it (`Sensors.reading`, the
+maintainer, 2026-12-03): in the member's order, the first that sends it leading and the next taking over once it
+drops out or falls silent (3 s; a pulse of 0 is a strap off the chest), or as the average of all that send it,
+chosen for each reading apart and kept with the member's settings (`settings.sources`). The devices section's
+block "Where the readings come from" shows once two or more devices give a reading: its way, and in order the
+devices with up and down buttons; a new device goes after those ordered, a trainer first for the power as before.
+Each device's own readings show under its name in the list and in the block, and in a ride, in small type under the
+power, wherever two or more send one; the pulse's RR intervals are the leading strap's own. A trainer
+reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
 Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the
 rider and the bots alike, rides in the best wake ahead: the share of the air drag saved follows
