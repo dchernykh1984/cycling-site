@@ -46,6 +46,28 @@ def test_a_power_meter_takes_over_when_the_trainer_drops_out(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+def test_untouched_a_reading_is_taken_as_before_and_set_as_set(page: Page, live_server):
+    """(the maintainer, 2026-12-03) the first device connected, the power from a smart trainer first and the cadence
+    from the first that turns, until the member sets a reading; then as set."""
+    _trainer_in_its_menu(page, live_server)
+    _with(
+        page,
+        [
+            ["Stages L", ["power", "cadence"], {"powerV": 220, "crankRpm": 0}],
+            ["KICKR CORE", ["trainer", "power", "cadence"], {"powerV": 200, "crankRpm": 88}],
+        ],
+    )
+    # the meter connected first, the trainer's power still leads; the meter's cadence 0, the turning one leads
+    assert page.evaluate("fresh(), [Sensors.power(), Sensors.crank()]") == [200, 88]
+    assert page.evaluate("settings.sources") is None
+    # the cadence set in order: the first in it leads, turning or not
+    page.get_by_label("Cadence", exact=True).select_option("mean")
+    page.get_by_label("Cadence", exact=True).select_option("order")
+    assert page.evaluate("fresh(), Sensors.crank()") == 0
+    assert page.evaluate("settings.sources.cadence") == {"mode": "order", "order": []}
+
+
+@pytest.mark.django_db(transaction=True)
 def test_each_reading_is_taken_in_order_or_as_the_average_and_kept(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
