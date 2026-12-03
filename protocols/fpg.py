@@ -22,6 +22,7 @@ from django.utils.translation import gettext, pgettext
 from accounts import roles
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
+from locations.models import Level
 from trainer.models import GroupRide
 
 HEADER = "# FPG Race Info"
@@ -58,6 +59,12 @@ def offered(competition: Competition) -> bool:
 def _one_line(value) -> str:
     # one field a line is the whole format: a line break in a title would start a field of its own
     return " ".join(str(value).split())
+
+
+def _place(competition: Competition) -> str:
+    """Where the event is: its two nearest named places, a hidden stand-in ("Other city") passed by."""
+    names = (competition.place_name(level) for level in (Level.VENUE, Level.CITY, Level.REGION, Level.COUNTRY))
+    return ", ".join([name for name in names if name][:2])
 
 
 def _words(competition: Competition) -> list[tuple[str, str]]:
@@ -97,7 +104,7 @@ def config(competition: Competition, site_url: str, language: str) -> str:
     rides = list(races(competition))
     with translation.override(language):
         name = competition.title
-        place = rides[-1].route_name if rides else ", ".join(competition.place_parts[:2])
+        place = rides[-1].route_name if rides else _place(competition)
         words = _words(competition)
     fields: list[tuple[str, object]] = [
         ("RaceName", name),

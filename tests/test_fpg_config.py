@@ -171,6 +171,9 @@ class RegistrationEventTests(TestCase):
         region = add_location_child(country, name="Almaty region", name_ru="Almaty region")
         city = add_location_child(region, name="Almaty", name_ru="Almaty")
         venue = add_location_child(city, name="Medeu", name_ru="Medeu")
+        # a race over the whole region hangs on its stand-ins, which name nothing
+        anywhere = add_location_child(region, name="Other city", name_ru="Other city", is_hidden=True)
+        self.region_wide = add_location_child(anywhere, name="Other location", name_ru="Other location", is_hidden=True)
         self.event = Competition.objects.create(
             title_en="Medeu hill climb",
             date_start=datetime.date(2027, 5, 9),
@@ -186,6 +189,9 @@ class RegistrationEventTests(TestCase):
         self.assertEqual({fields[key] for key in fpg.SOURCES}, {"Use local data"})
         self.assertEqual((fields["RaceName"], fields["RaceDate"]), ("Medeu hill climb", "09.05.2027"))
         self.assertEqual(fields["RacePlace"], "Medeu, Almaty")
+        Competition.objects.filter(pk=self.event.pk).update(location=self.region_wide)
+        region_wide = Competition.objects.get(pk=self.event.pk)
+        self.assertEqual(_fields(fpg.config(region_wide, "", "en"))["RacePlace"], "Almaty region, Kazakhstan")
         self.assertEqual((fields["HttpUploadToken"], fields["HttpGroupsAction"]), (str(TOKEN), "Upload"))
         # the race's type and its control points are the referee's to set
         self.assertNotIn("RaceType", fields)
