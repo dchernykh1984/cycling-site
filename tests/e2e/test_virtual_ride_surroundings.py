@@ -416,6 +416,43 @@ def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_hairpin_s_chevrons_are_boards_along_the_road_one_for_each_way(page: Page, live_server):
+    """(the maintainer, 2026-12-03) A hairpin's chevrons on the way to the Cosmostation were two boards on one post,
+    each turned to the riders coming its way: a cross. Each is a board along the road on a post of its own, its front to
+    the road on the turn's outside, past the turn's middle as its riders ride, its arrows the way they ride on."""
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof addRails === 'function'")
+    boards = page.evaluate(
+        """() => {
+          if (!scene) { // a browser without 3D (Firefox headless) makes no renderer, which the rails' texture asks
+            scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+          }
+          const r = ROUTES.find(x => x.rails), T = buildTrack(r), grp = new THREE.Group(), o = {};
+          addRails(grp, T, r.width, r.rails, () => -1e9, () => false);
+          return grp.children.filter(c => c.name === 'chevron').map(b => {
+            // the road by it on the way up, the rails' pass: its nearest point about the first pass's
+            const p = b.position, i0 = firstPassAt(T, p.x, p.z); let s = 0, best = Infinity;
+            for (let i = Math.max(0, i0 - 40); i < Math.min(T.N, i0 + 40); i++) {
+              const d = Math.hypot(T.X[i] - p.x, T.Z[i] - p.z); if (d < best) { best = d; s = T.D[i]; }
+            }
+            sampleAt(T, s, o);
+            const front = new THREE.Vector3(0, 0, 1).applyQuaternion(b.quaternion);
+            const arrows = new THREE.Vector3(1, 0, 0).applyQuaternion(b.quaternion);
+            return { s, x: p.x, z: p.z, across: Math.abs(front.x * o.rx + front.z * o.rz),
+                     toRoad: front.x * (o.x - p.x) + front.z * (o.z - p.z), way: arrows.x * o.tx + arrows.z * o.tz };
+          }).sort((a, b) => a.s - b.s);
+        }"""
+    )
+    assert len(boards) >= 2 and len(boards) % 2 == 0, boards
+    # along the road: its front square to it, toward it
+    assert all(b["across"] > 0.96 and b["toRoad"] > 0 for b in boards), boards
+    # in each turn, the way down's board first, its arrows down the route, then the way up's, theirs up it, apart
+    for down, up in zip(boards[::2], boards[1::2], strict=True):
+        apart = ((up["x"] - down["x"]) ** 2 + (up["z"] - down["z"]) ** 2) ** 0.5
+        assert down["way"] < -0.9 and up["way"] > 0.9 and apart > 4, (down, up)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_road_going_on_ahead_goes_down_only_where_the_route_crosses_over_it(page: Page, live_server):
     # Granfondo's Al-Farabi goes on into its tunnel under the frontage roads' crossing; Medeu's road on past its
     # finish, which the route's nearest point runs on along, went down a cutting 6.5 m deep with it
