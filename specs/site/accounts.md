@@ -324,7 +324,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   and the role request; the slot is reserved before sending and released on failure.
 - **FR-ACC-007**: Strava sign-in requests read-only scope only and keeps no token; of the public profile Strava
   sends it keeps the athlete's id and name only (`SOCIALACCOUNT_KEPT_DATA`, held on every save of a link by
-  `accounts.signals`; links made before were trimmed by migration 0033), as the privacy page says. Sending virtual
+  `accounts.signals`; links made before were trimmed by migration 0033), as the privacy page says. Google's and
+  GitHub's links keep likewise only the identifier there, the name and what the profile's card names and links them
+  by -- Google's address, GitHub's login and page (migration 0034 trimmed the links made before). Sending virtual
   rides to Strava is a separate grant (`read,activity:write`) the member gives from the profile's
   "Virtual rides" card with Strava's own "Connect with Strava" button; its tokens live in
   `trainer.StravaConnection`, sealed with `INTEGRATIONS_ENCRYPTION_KEY` (`trainer.secret_box`), are
