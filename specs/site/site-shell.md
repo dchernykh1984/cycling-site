@@ -162,7 +162,14 @@ looped), above My records on a phone, which leaves it no room beside: its volume
 as their height is -- 0, silent, for a new one, a kept one sounding from the page's first touch --, the music
 plays while the setup page is on screen and its volume is above 0 -- from the first touch of the slider, as a browser
 lets a page sound -- and stops for a ride; a browser that refuses to play it stays silent, and on an
-iPhone, whose volume a page cannot set, the slider only turns it on and off. It offers a member who
+iPhone, whose volume a page cannot set, the slider only turns it on and off. A ride has music of its own (the
+maintainer, 2026-12-03; the menu's song for now, a playlist of its own later), from its countdown to its results, at a
+volume of its own (`rideMusicVol`), kept the same way and 0 for a new member: its slider is in the pause, over the line
+"The ride and the menu each keep their own music volume.". The two sliders are drawn alike -- a speaker, the word of
+their place, "Menu" or "Ride", and the slider, named "Menu: music volume" and "Ride: music volume" -- so a volume that
+differs between the menu and a ride reads as two settings, not one that jumps. The pause's three buttons keep one row
+on a 360 px phone in every language (a modal's card wider there and its buttons' words at 13 px; "Back to the menu"
+was cut off at its edge) and take two rows on a 320 px one. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to the profile's Strava card to manage it (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
