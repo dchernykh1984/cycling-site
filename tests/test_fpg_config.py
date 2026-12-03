@@ -22,8 +22,8 @@ from trainer.models import GroupRide
 TOKEN = uuid.UUID("12345678-1234-5678-1234-567812345678")
 #: the hints under the button: a virtual race's, and another event's
 VIRTUAL_HINT = (
-    "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list "
-    "and the times from the site and publishes its protocols here."
+    "For the virtual race: open it in the latest FinishProtocolGenerator with Load Race Info from file. It reads the "
+    "start list and the times from the site and publishes its protocols here."
 )
 LOCAL_HINT = (
     "Open it in the latest FinishProtocolGenerator with Load Race Info from file: the event's name and date, the "

@@ -336,7 +336,7 @@
       token (protocols.fpg; the maintainer, 2026-12-03).{% endcomment %}
       <div class="mt-2">
         <a class="btn btn-outline-secondary btn-sm" href="{% url 'competition_fpg_config' competition.pk %}" download>{% trans "Download the FinishProtocolGenerator config" %}</a>
-        <div class="text-muted small mt-1">{% if fpg_reads_site %}{% trans "For the virtual race: open it in FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here." %}{% else %}{% trans "Open it in the latest FinishProtocolGenerator with Load Race Info from file: the event's name and date, the token, the options and the column headers in this page's language. It reads the data files from your computer and publishes the protocols here." %}{% endif %}</div>
+        <div class="text-muted small mt-1">{% if fpg_reads_site %}{% trans "For the virtual race: open it in the latest FinishProtocolGenerator with Load Race Info from file. It reads the start list and the times from the site and publishes its protocols here." %}{% else %}{% trans "Open it in the latest FinishProtocolGenerator with Load Race Info from file: the event's name and date, the token, the options and the column headers in this page's language. It reads the data files from your computer and publishes the protocols here." %}{% endif %}</div>
       </div>
       {% endif %}
       {% else %}
