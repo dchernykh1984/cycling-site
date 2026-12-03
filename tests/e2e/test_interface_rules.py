@@ -630,7 +630,12 @@ def test_a_link_opens_its_own_period_whatever_was_picked_before(page: Page, live
     import datetime
 
     _open(page, live_server, "desktop", "ru", tab)
-    page.locator("[data-period-kind=week]").click()
+    week = page.locator("[data-period-kind=week]")
+    if tab == "list":  # the list sends its form with the period: WebKit's goto below cut that navigation short
+        with page.expect_navigation():
+            week.click()
+    else:
+        week.click()
     page.wait_for_load_state("networkidle")
     first = (datetime.date.today().replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
     last = (first + datetime.timedelta(days=32)).replace(day=1) - datetime.timedelta(days=1)
