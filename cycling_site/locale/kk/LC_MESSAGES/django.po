@@ -2567,20 +2567,8 @@ msgid "<strong>Account data.</strong> When you register we store your email addr
 msgstr "<strong>Тіркелгі деректері.</strong> Тіркелген кезде біз сіздің электрондық пошта мекенжайыңызды және құпиясөздің криптографиялық хэшін сақтаймыз (құпиясөздің өзі ешқашан сақталмайды). Қаласаңыз, атыңызды, туған күніңізді, жынысыңызды, қалаңызды, командаңызды, Strava профиліне сілтемені, сондай-ақ таңдаулы спорт түрлері мен локацияларды — формалар автоматты толтырылуы үшін — және спорттық жетістіктеріңізді, мысалы, разряд немесе санатты қоса аласыз."
 
 #: home/templates/home/privacy_page.html:19
-msgid ""
-"<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of"
-" these buttons, we receive only your identifier with that service and your "
-"name, which we use to create or sign in to your account. From Strava we "
-"receive your athlete identifier and name only: we do not request access to "
-"your activities, routes, segments or any training data, and we never see "
-"them."
-msgstr ""
-"<strong>Google, GitHub немесе Strava арқылы кіру.</strong> Осы түймелердің "
-"бірін пайдалансаңыз, біз тек сол қызметтегі идентификаторыңызды және "
-"атыңызды аламыз — оларды тіркелгі жасау немесе оған кіру үшін қолданамыз. "
-"Strava-дан біз тек спортшы идентификаторы мен атын аламыз: жаттығуларыңызға,"
-" бағыттарыңызға, сегменттеріңізге және кез келген жаттығу деректеріне қол "
-"жеткізуді сұрамаймыз және оларды ешқашан көрмейміз."
+msgid "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, we receive only your identifier with that service and your name, which we use to create or sign in to your account. Strava sends us your public profile, of which we keep your athlete identifier and name only: we do not request access to your activities, routes, segments or any training data, and we never see them."
+msgstr "<strong>Google, GitHub немесе Strava арқылы кіру.</strong> Осы түймелердің бірін пайдалансаңыз, біз тек сол қызметтегі идентификаторыңызды және атыңызды аламыз — оларды тіркелгі жасау немесе оған кіру үшін қолданамыз. Strava бізге жария профиліңізді жібереді, одан біз тек спортшы идентификаторы мен атын сақтаймыз: жаттығуларыңызға, бағыттарыңызға, сегменттеріңізге және кез келген жаттығу деректеріне қол жеткізуді сұрамаймыз және оларды ешқашан көрмейміз."
 
 #: home/templates/home/privacy_page.html:20
 msgid ""

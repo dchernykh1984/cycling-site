@@ -6,6 +6,8 @@ from allauth.socialaccount.models import SocialAccount
 from django.db import connection as db
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
+from django.utils.translation import gettext
+from django.utils.translation import override as translation_override
 
 from accounts.models import User
 
@@ -50,6 +52,19 @@ class KeptOnSaveTests(TestCase):
         account = SocialAccount.objects.create(user=_member("c"), provider="google", uid="g", extra_data=answer)
         account.refresh_from_db()
         self.assertEqual(account.extra_data, answer)
+
+    def test_the_privacy_page_says_what_is_kept(self):
+        with translation_override("ru"):
+            said = gettext(
+                "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, we "
+                "receive only your identifier with that service and your name, which we use to create or sign in to "
+                "your account. Strava sends us your public profile, of which we keep your athlete identifier and name "
+                "only: we do not request access to your activities, routes, segments or any training data, and we "
+                "never see them."
+            )
+        self.assertIn("Strava", said)
+        self.assertNotIn("Sign-in through", said)  # translated, not the English fallback
+        self.assertContains(self.client.get("/ru/privacy/"), said, html=True)
 
 
 class TrimmingMigrationTests(TransactionTestCase):
