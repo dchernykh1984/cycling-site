@@ -1,6 +1,8 @@
 from allauth.account.signals import email_confirmed
+from allauth.socialaccount.models import SocialAccount
+from django.conf import settings
 from django.contrib.auth.models import Group
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from accounts.models import User
@@ -38,3 +40,12 @@ def _sync_user_group(user: User) -> None:
     if target_group_name and target_group_name not in current_managed:
         group, _ = Group.objects.get_or_create(name=target_group_name)
         user.groups.add(group)
+
+
+@receiver(pre_save, sender=SocialAccount)
+def keep_only_what_the_privacy_page_names(sender, instance, **kwargs):
+    """A linked account keeps only the fields ``SOCIALACCOUNT_KEPT_DATA`` names of what its provider sent: allauth
+    writes the provider's whole answer on linking and again at every sign-in, and each of those is a save."""
+    kept = settings.SOCIALACCOUNT_KEPT_DATA.get(instance.provider)
+    if kept is not None:
+        instance.extra_data = {key: value for key, value in (instance.extra_data or {}).items() if key in kept}
