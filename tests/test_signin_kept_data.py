@@ -91,11 +91,12 @@ class KeptOnSaveTests(TestCase):
     def test_the_privacy_page_says_what_is_kept(self):
         with translation_override("ru"):
             said = gettext(
-                "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, we "
-                "receive only your identifier with that service and your name, which we use to create or sign in to "
-                "your account. Strava sends us your public profile, of which we keep your athlete identifier and name "
-                "only: we do not request access to your activities, routes, segments or any training data, and we "
-                "never see them."
+                "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, the "
+                "service sends us its profile of you, of which we keep only your identifier with it and your name -- "
+                "from Google also your email address, from GitHub also your login and the address of your profile "
+                "there -- to create or sign in to your account and to show in your profile which account is linked. "
+                "From Strava we keep your athlete identifier and name only: we do not request access to your "
+                "activities, routes, segments or any training data, and we never see them."
             )
         self.assertIn("Strava", said)
         self.assertNotIn("Sign-in through", said)  # translated, not the English fallback

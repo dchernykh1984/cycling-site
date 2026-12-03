@@ -70,6 +70,12 @@ SENT_THERE = [
     "the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never "
     "show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your "
     "profile deletes the key.",
+    "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, the service sends "
+    "us its profile of you, of which we keep only your identifier with it and your name -- from Google also your "
+    "email address, from GitHub also your login and the address of your profile there -- to create or sign in to "
+    "your account and to show in your profile which account is linked. From Strava we keep your athlete "
+    "identifier and name only: we do not request access to your activities, routes, segments or any training "
+    "data, and we never see them.",
 ]
 
 
