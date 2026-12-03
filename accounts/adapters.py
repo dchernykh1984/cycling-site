@@ -205,7 +205,9 @@ def linked_account(account) -> dict:
         extra = account.extra_data or {}
         named = " ".join(part for part in (extra.get("firstname"), extra.get("lastname")) if part)
         label = named or extra.get("name") or label
-    return {"pk": account.pk, "label": label, "url": shown.get_profile_url() or ""}
+    url = shown.get_profile_url() or ""
+    # the address comes in the provider's answer: a link only to a web page, never to a script or another scheme
+    return {"pk": account.pk, "label": label, "url": url if url.startswith("https://") else ""}
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
