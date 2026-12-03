@@ -2046,6 +2046,12 @@ class LinkedAccountTests(TestCase):
         shown = linked_account(self._account("strava", id=5))
         self.assertEqual((shown["label"], shown["url"]), ("Strava", "https://www.strava.com/athletes/5"))
 
+    def test_a_page_address_that_is_no_web_page_is_not_linked(self):
+        from accounts.adapters import linked_account
+
+        shown = linked_account(self._account("github", login="other", html_url="javascript:alert(1)"))
+        self.assertEqual((shown["label"], shown["url"]), ("other", ""))
+
     def test_google_and_github_keep_allauth_s_own_word(self):
         from accounts.adapters import linked_account
 
