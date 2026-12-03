@@ -42,7 +42,8 @@ function frame(now) {
   // stopped, or is not yet off, a flat road instead of that power (ErgRest)
   const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
   const w = riding && rideMode === 'plan' && settings.erg !== false ? Work.target() : null, rest = w != null && Trainer.canErg() && ErgRest.off;
-  Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest ? null : w);
+  if (riding) ErgMatch.update(clockT); // how the trainer's power stands to the ride's, for ERG by the ride's power
+  Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest || w == null ? null : ErgMatch.told(w));
   MP.lastInp = inp;
   // the riders drawn apart on the road, the physics left as it is (js/pack.js); the bots' and the others' models
   drawRidersApart(frozen ? 0 : dt, phase === 'countdown');

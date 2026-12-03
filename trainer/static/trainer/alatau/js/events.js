@@ -69,6 +69,8 @@ $('#plStartF').onchange = e => shiftPlan(+e.target.value - settings.plan.steps[0
 $('#plStartR').onchange = e => shiftPlan(0, +e.target.value - settings.plan.steps[0].r);
 $('#plAdd').onclick = () => { const st = settings.plan.steps, l = st[st.length - 1]; st.push({ f: l.f, r: Math.min(bikeR().length, l.r + 1), cad: l.cad, min: l.min }); savePlan(); renderPlanEditor(); };
 $('#plTpl').onclick = () => { const d = defaultPlan(); settings.plan.steps = d.steps; savePlan(); renderPlanEditor(); };
+// what ERG holds: the trainer's own power, or the ride's leading one (ErgMatch), kept with the settings
+$('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').value; saveSettings(); Trainer.last = -10; });
 // ERG on or off for the rest of the workout: the trainer holds the power, or follows the grade while the rider holds it
 $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettings(); Trainer.last = -10; updateModeUI(); toast(settings.erg ? t('erg.on') : t('erg.off'), 3); };
 $('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; $('#pauseM').classList.remove('hidden'); } };

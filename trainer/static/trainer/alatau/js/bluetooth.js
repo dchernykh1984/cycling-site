@@ -357,7 +357,8 @@ const Sensors = {
   },
   sending(metric, d, now = performance.now()) {
     const m = METRICS[metric];
-    return d.status === 'online' && now - d.at[m.at] <= m.stale && !(m.zeroIsSilence && !(m.of(d) > 0));
+    // a device with no reading's time yet (a stand-in for one, too) sends nothing
+    return d.status === 'online' && !!d.at && now - d.at[m.at] <= m.stale && !(m.zeroIsSilence && !(m.of(d) > 0));
   },
   // a reading: null with no device to give it -- the ride's mode goes by that --, 0 while none of them sends it
   reading(metric) {
@@ -416,6 +417,28 @@ const Trainer = {
   // has no control point to give (a bike that only sends its data, its resistance set by hand)
   trouble() { const d = Sensors.trainer(); if (!d || d.status !== 'online' || !d.cpt) return null; return !d.ctrl ? 'control' : d.refused ? 'refused' : null; },
   canErg() { const d = Sensors.trainer(); return !!(d && d.ctrl && d.ergRange); }
+};
+// ERG by the ride's power (settings.ergBy 'lead'; the maintainer, 2026-12-03): a trainer holds a power by its own
+// measure, so it is told the target scaled by how its measure stands to the ride's -- a power meter's, as the member chose
+// the power (Sensors.reading) -- and the ride's power holds the target instead. Both averaged over ERG_MATCH_S, a crank
+// meter's jumps are smoothed out (the maintainer saw a Stages crank jump a lot); only while both read ERG_MATCH_FLOOR_W
+// and more, the rider pedalling; the scale kept within ERG_MATCH_MIN..MAX against a meter gone wrong. The trainer's own
+// the leading power, the scale is 1: ERG as before.
+const ERG_MATCH_S = 10, ERG_MATCH_FLOOR_W = 50, ERG_MATCH_MIN = 0.7, ERG_MATCH_MAX = 1.3;
+const ErgMatch = {
+  samples: [], k: 1,
+  reset() { this.samples = []; this.k = 1; },
+  // this frame's two powers at t seconds, while the ride is under way
+  update(t) {
+    const d = Sensors.trainer(), lead = Sensors.power();
+    if (!d || lead == null || !Sensors.sending('power', d) || d.powerV < ERG_MATCH_FLOOR_W || lead < ERG_MATCH_FLOOR_W) return;
+    this.samples.push([t, d.powerV, lead]);
+    while (t - this.samples[0][0] > ERG_MATCH_S) this.samples.shift();
+    const own = this.samples.reduce((sum, x) => sum + x[1], 0), led = this.samples.reduce((sum, x) => sum + x[2], 0);
+    this.k = clamp(own / led, ERG_MATCH_MIN, ERG_MATCH_MAX);
+  },
+  // the power the trainer is told for a target: the target itself, or scaled to the ride's power
+  told(w) { return settings.ergBy === 'lead' ? Math.round(w * this.k) : w; }
 };
 function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 // "Write HRV" on and the strap sends no RR intervals: said under the box while it lasts, and once in a ride
