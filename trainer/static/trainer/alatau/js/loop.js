@@ -21,7 +21,8 @@ Object.assign(rideHooks, {
       : l.side === 'right' ? t('sight.right', { name }) : t('sight.left', { name });
     const at = Math.max(clockT, lapSaidAt + LAP_SAID_S, sightSaidTo), said = () => toast(text, SIGHT_SAID_S);
     sightSaidTo = at + SIGHT_SAID_S;
-    if (at > clockT) setTimeout(said, (at - clockT) * 1000); else said();
+    // one still waiting when the ride ends is not said over its results
+    if (at > clockT) setTimeout(() => { if (phase === 'race') said(); }, (at - clockT) * 1000); else said();
   },
   finish: () => finishRace(),
   coolEnd: () => endCoolDown(),

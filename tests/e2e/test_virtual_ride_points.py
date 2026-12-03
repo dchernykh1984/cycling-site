@@ -612,3 +612,12 @@ def test_sights_told_together_are_said_one_after_another(page: Page, live_server
             return [waits, said]; }"""
     )
     assert waits == [2500, 7000] and len(set(said)) == 2, (waits, said)
+    # one still waiting when the ride is over is not said over its results
+    late = page.evaluate(
+        """() => { const said = [], was = [toast, setTimeout]; let later = null;
+            toast = text => said.push(text); setTimeout = f => { later = f; };
+            try { phase = 'race'; rideHooks.sight({ said: 'ahead', name: 'X' }); phase = 'done'; later(); }
+            finally { [toast, setTimeout] = was; phase = 'menu'; }
+            return said; }"""
+    )
+    assert late == []
