@@ -35,7 +35,8 @@ In `tests/e2e/test_virtual_ride_kits.py`:
 - `_KITS` and `_TEAMS` give the count and the order.
 - `test_every_team_s_kit_names_its_team_on_the_back_above_a_race_s_number` catches every word as the canvas draws
   it, painted through `paintWord` or not. `_NAME_UNDER_THE_NUMBER` lists the kits that broke the rule before it came
-  in; the list only shrinks.
+  in; the list only shrinks, and is empty since UBT's orange moved its flag down to where the number hangs
+  (2026-12-03): a new kit never goes in it.
 - `test_no_team_s_word_on_the_back_hangs_where_a_race_s_number_covers_it` checks that no word sits under the number.
 - `test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is` checks a woman's chest colour.
 - A kit's own test names what its photos asked for (Almaty BroTeam's: "Almaty" over "BroTeam", front and back).
