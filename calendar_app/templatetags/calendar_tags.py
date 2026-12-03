@@ -114,3 +114,19 @@ def picked_uploads(context):
             "waiting": _("Wait until the files finish uploading, then save."),
         },
     }
+
+
+@register.simple_tag
+def kept_file(field, file) -> dict:
+    """A file the event keeps from before, said under its field as a file uploaded on the page is (_kept_file.html):
+    its name linked to it and its size in MB; with the name of what a save sends to take it away, and whether a
+    save sent back with a mistake had it taken away already."""
+    name = file.name.rsplit("/", 1)[-1]
+    clear = field.field.widget.clear_checkbox_name(field.html_name)
+    return {
+        "name": name,
+        "link": format_html('<a href="{}" target="_blank" rel="noopener">{}</a>', file.url, name),
+        "size": files.size(file.name) / files.MB,
+        "clear": clear,
+        "cleared": bool(field.form.is_bound and field.form.data.get(clear)),
+    }

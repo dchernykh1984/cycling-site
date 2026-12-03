@@ -3,7 +3,7 @@
 EVENT_FILE_MAX_MB -- Cloudflare in front of the site refuses a request over 100 MB with a bare page -- and for a
 participant, one past the event's or the day's cap (_files_room.html gives what is kept and uploaded). A file goes
 the moment it is picked (_upload_on_pick.html), which asks form.uploadRefusal() first; the save asks again, since a
-material's box unticked after a pick takes room back. The server says the same of whatever comes past this
+material or a kept file brought back with "Undo" after a pick takes room back. The server says the same of whatever comes past this
 (calendar_app.forms, POST /api/v1/uploads/).{% endcomment %}
 {% blocktrans with size=form.max_file_mb asvar one %}File size must not exceed {{ size }} MB.{% endblocktrans %}
 <div class="alert alert-danger d-none" id="files-together" role="alert" data-max-mb="{{ form.max_file_mb }}" data-one="{{ one }}"></div>
@@ -24,6 +24,11 @@ material's box unticked after a pick takes room back. The server says the same o
     var hidden = form.querySelector('input[type="hidden"][name="' + name + '__upload"]');
     return hidden && hidden.value ? Number(hidden.dataset.size || 0) : 0;
   }
+  // a file the event keeps, taken away on the page (_kept_file.html): the save drops it
+  function cleared(name) {
+    var clear = form.querySelector('input[name="' + name + '-clear"]');
+    return Boolean(clear && clear.value);
+  }
   function pickedTotal() {
     var sum = 0;
     form.querySelectorAll('input[type="hidden"][name$="__upload"]').forEach(function (hidden) {
@@ -39,15 +44,15 @@ material's box unticked after a pick takes room back. The server says the same o
     var freed = 0;
     Object.keys(room.kept).forEach(function (field) {
       var input = form.querySelector('input[type="file"][name="' + field + '"]');
-      if ((input && input.files.length) || picked(field)) freed += room.kept[field];
+      if ((input && input.files.length) || picked(field) || cleared(field)) freed += room.kept[field];
     });
     form.querySelectorAll('.material-row').forEach(function (row) {
       var id = row.querySelector('input[name$="-id"]');
       if (!id || !(id.value in room.materials)) return;
       var gone = row.querySelector('input[name$="-DELETE"]'), file = row.querySelector('input[type="file"]');
       var link = row.querySelector('input[name$="-url"]');
-      var replaced = file && (file.files.length || picked(file.name));
-      if ((gone && gone.checked) || replaced || (link && link.value.trim())) freed += room.materials[id.value];
+      var replaced = file && (file.files.length || picked(file.name) || cleared(file.name));
+      if ((gone && gone.value) || replaced || (link && link.value.trim())) freed += room.materials[id.value];
     });
     return freed;
   }

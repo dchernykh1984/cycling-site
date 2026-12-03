@@ -130,10 +130,8 @@
         {{ form.url_announcement }}
         {% if form.url_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.url_announcement.errors %}{{ e }}{% endfor %}</div>{% endif %}
         <div class="form-text">{% trans "or upload file" %}</div>
-        {% if competition.file_announcement %}
-        <div class="mb-1 small">{% trans "Current file" %}: <a href="{{ competition.file_announcement.url }}" target="_blank">{% trans "Download" %}</a></div>
-        {% endif %}
         {{ form.file_announcement }}
+        {% include "calendar_app/_kept_file.html" with field=form.file_announcement file=competition.file_announcement %}
         {% if form.file_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.file_announcement.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
 
@@ -143,10 +141,8 @@
         {% if form.url_route.errors %}<div class="text-danger small mt-1">{% for e in form.url_route.errors %}{{ e }}{% endfor %}</div>{% endif %}
         {# Not "or": the route's link and file are both offered, and only the file draws the track. #}
         <div class="form-text" id="route-file-hint">{% trans "and the track file, from which the map draws the track" %}</div>
-        {% if competition.file_route %}
-        <div class="mb-1 small">{% trans "Current file" %}: <a href="{{ competition.file_route.url }}" target="_blank">{% trans "Download" %}</a></div>
-        {% endif %}
         {{ form.file_route }}
+        {% include "calendar_app/_kept_file.html" with field=form.file_route file=competition.file_route %}
         {% if form.file_route.errors %}<div class="text-danger small mt-1">{% for e in form.file_route.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
 
@@ -155,10 +151,8 @@
         {{ form.url_regulations }}
         {% if form.url_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.url_regulations.errors %}{{ e }}{% endfor %}</div>{% endif %}
         <div class="form-text">{% trans "or upload file" %}</div>
-        {% if competition.file_regulations %}
-        <div class="mb-1 small">{% trans "Current file" %}: <a href="{{ competition.file_regulations.url }}" target="_blank">{% trans "Download" %}</a></div>
-        {% endif %}
         {{ form.file_regulations }}
+        {% include "calendar_app/_kept_file.html" with field=form.file_regulations file=competition.file_regulations %}
         {% if form.file_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.file_regulations.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
 
@@ -167,10 +161,8 @@
         {{ form.url_results }}
         {% if form.url_results.errors %}<div class="text-danger small mt-1">{% for e in form.url_results.errors %}{{ e }}{% endfor %}</div>{% endif %}
         <div class="form-text">{% trans "or upload file" %}</div>
-        {% if competition.file_results %}
-        <div class="mb-1 small">{% trans "Current file" %}: <a href="{{ competition.file_results.url }}" target="_blank">{% trans "Download" %}</a></div>
-        {% endif %}
         {{ form.file_results }}
+        {% include "calendar_app/_kept_file.html" with field=form.file_results file=competition.file_results %}
         {% if form.file_results.errors %}<div class="text-danger small mt-1">{% for e in form.file_results.errors %}{{ e }}{% endfor %}</div>{% endif %}
       </div>
 
@@ -202,34 +194,33 @@
       {% endif %}
       <div id="materials-container">
         {% for material_form in material_formset %}
-        <div class="row g-2 align-items-start mb-2 material-row">
+        {% comment %}A saved row goes as a row added on the page does, with its "x" (the maintainer, 2026-12-03): the
+        button sets its hidden DELETE, which the server acts on, and the row says so with an "Undo" until the save; a
+        row only on this page is dropped outright (can_delete_extra=False).{% endcomment %}
+        <div class="row g-2 align-items-start mb-2 material-row{% if material_form.DELETE.value %} material-gone{% endif %}">
           {{ material_form.id }}
-          <div class="col-md-4">
+          {% if material_form.instance.pk %}{{ material_form.DELETE }}{% endif %}
+          <div class="col-md-4 material-field">
             {{ material_form.title }}
             {% if material_form.title.errors %}<div class="text-danger small mt-1">{% for e in material_form.title.errors %}{{ e }}{% endfor %}</div>{% endif %}
           </div>
-          <div class="col-md-6">
+          <div class="col-md-6 material-field">
             {{ material_form.url }}
             {% if material_form.url.errors %}<div class="text-danger small mt-1">{% for e in material_form.url.errors %}{{ e }}{% endfor %}</div>{% endif %}
-            {% if material_form.instance.file %}<div class="small mt-1">{% trans "Current file" %}: <a href="{{ material_form.instance.file.url }}" target="_blank">{% trans "Download" %}</a></div>{% endif %}
             {{ material_form.file }}
+            {% include "calendar_app/_kept_file.html" with field=material_form.file file=material_form.instance.file %}
             {% if material_form.file.errors %}<div class="text-danger small mt-1">{% for e in material_form.file.errors %}{{ e }}{% endfor %}</div>{% endif %}
           </div>
-          <div class="col-md-2">
-            {% comment %}
-            A saved row is removed by ticking its delete box, which the server acts on; a row that
-            only exists on this page has no box (can_delete_extra=False) and is dropped outright.
-            {% endcomment %}
-            {% if material_form.instance.pk %}
-            <div class="form-check mt-2">
-              {{ material_form.DELETE }}
-              <label class="form-check-label small" for="{{ material_form.DELETE.id_for_label }}">{% trans "Remove" %}</label>
-            </div>
-            {% else %}
+          <div class="col-md-2 material-field">
             <button type="button" class="btn btn-outline-danger btn-sm clear-material-btn"
                     title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}">&times;</button>
-            {% endif %}
           </div>
+          {% if material_form.instance.pk %}
+          <div class="col-12 small upload-line material-goes" aria-live="polite">
+            {% blocktrans with name=material_form.instance.title %}"{{ name }}" will be removed when you save.{% endblocktrans %}
+            <button type="button" class="btn btn-link btn-sm p-0 material-undo">{% trans "Undo" %}<span class="visually-hidden"> {{ material_form.instance.title }}</span></button>
+          </div>
+          {% endif %}
         </div>
         {% endfor %}
       </div>
@@ -347,10 +338,18 @@ if (regEnabled && regCollapse) {
   });
   // A row that has never been saved is dropped from the page outright. TOTAL_FORMS deliberately
   // stays where it is: the server builds a form per index and one with nothing posted for it is an
-  // untouched row, which it ignores. Saved rows are not removed this way -- they carry a delete box.
+  // untouched row, which it ignores. A saved row's "x" sets its hidden DELETE instead, which the save carries
+  // out; the row says so, with an "Undo", until then.
   container.addEventListener('click', function(ev) {
-    const btn = ev.target.closest('.clear-material-btn');
-    if (btn) btn.closest('.material-row').remove();
+    const btn = ev.target.closest('.clear-material-btn, .material-undo');
+    if (!btn) return;
+    const row = btn.closest('.material-row'), gone = row.querySelector('input[name$="-DELETE"]');
+    if (!gone) { row.remove(); return; }
+    const removing = btn.classList.contains('clear-material-btn');
+    gone.value = removing ? 'on' : '';
+    row.classList.toggle('material-gone', removing);
+    row.querySelector(removing ? '.material-undo' : '.clear-material-btn').focus();
+    if (btn.form && btn.form.roomChanged) btn.form.roomChanged();
   });
 })();
 </script>

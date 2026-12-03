@@ -33,7 +33,7 @@ before. Included inside the form, before _files_together.html, whose checks it r
   }
   function line(input) {
     var hidden = holder(input), found = hidden.nextElementSibling;
-    if (!found || !found.classList.contains('upload-line')) {
+    if (!found || !found.classList.contains('upload-line') || found.classList.contains('kept-file')) {
       found = document.createElement('div'); found.className = 'upload-line small mt-1';
       // a screen reader hears how the file went, not every step of its progress (aria-busy meanwhile)
       found.setAttribute('aria-live', 'polite');
@@ -41,6 +41,26 @@ before. Included inside the form, before _files_together.html, whose checks it r
     }
     return found;
   }
+  // the field's file kept from before (_kept_file.html): out of sight while a file picked for the field takes its
+  // place -- no longer taken away, which the save could not do with a new file at once -- and back when that one goes
+  function kept(input, shown) {
+    var said = form.querySelector('.kept-file[data-field="' + input.name + '"]');
+    if (!said) return;
+    said.classList.toggle('d-none', !shown);
+    if (shown) return;
+    said.classList.remove('kept-gone');
+    form.querySelector('input[name="' + input.name + '-clear"]').value = '';
+  }
+  // its "Remove" leaves it to the save, which drops it; its "Undo" keeps it again
+  form.addEventListener('click', function (event) {
+    var button = event.target.closest('.kept-remove, .kept-undo');
+    if (!button) return;
+    var said = button.closest('.kept-file'), removing = button.classList.contains('kept-remove');
+    form.querySelector('input[name="' + said.dataset.field + '-clear"]').value = removing ? 'on' : '';
+    said.classList.toggle('kept-gone', removing);
+    said.querySelector(removing ? '.kept-undo' : '.kept-remove').focus();
+    if (form.roomChanged) form.roomChanged();
+  });
   // the field's upload leaves the site: taken back, or replaced by another file picked
   function forget(input) {
     var hidden = holder(input);
@@ -55,10 +75,11 @@ before. Included inside the form, before _files_together.html, whose checks it r
   function uploaded(input, id, name, size) {
     var hidden = holder(input), row = line(input), remove = document.createElement('button');
     hidden.value = id; hidden.dataset.size = size; hidden.dataset.name = name; input.value = '';
+    kept(input, false);
     row.classList.remove('text-danger');
     row.textContent = fill(words.uploaded, { name: name, size: mb(size) }) + ' ';
     remove.type = 'button'; remove.className = 'btn btn-link btn-sm p-0'; remove.textContent = words.remove;
-    remove.addEventListener('click', function () { forget(input); row.textContent = ''; });
+    remove.addEventListener('click', function () { forget(input); row.textContent = ''; kept(input, true); });
     row.appendChild(remove);
   }
   function upload(input, file) {

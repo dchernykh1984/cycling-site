@@ -43,8 +43,12 @@ def forget_on_commit(names) -> None:
 
 
 def replaced(comp, cleaned) -> list[str]:
-    """The event's files the form's uploads take the place of."""
-    return [getattr(comp, field).name for field in UPLOADS if cleaned.get(field) and getattr(comp, field)]
+    """The event's files the form's uploads take the place of, and those it takes away (``False``)."""
+    return [
+        getattr(comp, field).name
+        for field in UPLOADS
+        if (cleaned.get(field) or cleaned.get(field) is False) and getattr(comp, field)
+    ]
 
 
 def delete_event(comp) -> None:
@@ -76,6 +80,8 @@ def _kept_after(comp, cleaned, formset) -> int:
     total = 0
     for field in UPLOADS:
         upload = cleaned.get(field)
+        if upload is False:  # taken away
+            continue
         total += upload.size if upload else size(getattr(comp, field).name) if comp else 0
     if comp is None:
         return total

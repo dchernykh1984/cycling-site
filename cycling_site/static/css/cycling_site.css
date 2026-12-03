@@ -653,6 +653,11 @@ main .event-photo-preview img { object-fit: contain; }
     min-width: 2.75rem; min-height: 2.75rem;
     display: inline-flex; align-items: center; justify-content: center;
 }
+/* a kept file's line (_kept_file.html) says its name and "Remove", or once removed what the save does and "Undo";
+   a saved material's row (edit.html) its fields, or once removed the same */
+.kept-file:not(.kept-gone) .kept-goes, .kept-file:not(.kept-gone) .kept-undo,
+.kept-file.kept-gone .kept-said, .kept-file.kept-gone .kept-remove,
+.material-row:not(.material-gone) > .material-goes, .material-row.material-gone > .material-field { display: none; }
 /* The favorites count under an event's star takes no width of its own and overflows the star evenly,
    so a click that gives it another digit moves neither the star nor the title beside it. */
 .favorite-count-line { width: 0; display: flex; justify-content: center; white-space: nowrap; }

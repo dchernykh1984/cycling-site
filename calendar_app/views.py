@@ -1122,7 +1122,8 @@ _UPLOADS = event_files.UPLOADS
 
 
 def _fill_from_form(comp, cd) -> None:
-    """Copy the event form's ``cleaned_data`` into ``comp``; an upload left empty keeps its file."""
+    """Copy the event form's ``cleaned_data`` into ``comp``; an upload left empty keeps its file, one taken away
+    drops it."""
     comp.title_ru = cd["title_ru"]
     for name in _TEXT_FIELDS:
         setattr(comp, name, cd.get(name, ""))
@@ -1131,6 +1132,8 @@ def _fill_from_form(comp, cd) -> None:
     for name in _UPLOADS:
         if cd.get(name):
             setattr(comp, name, cd[name])
+        elif cd.get(name) is False:  # its kept file taken away on the page (forms.RemovableFileInput)
+            setattr(comp, name, "")
 
 
 def _competition_or_403(request, pk, may=can_manage_or_own) -> Competition:

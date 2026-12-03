@@ -6307,3 +6307,8 @@ msgstr "Бұл сіздің жалғыз кіру тәсіліңіз: оны а�
 #, python-format
 msgid "%(service)s is connected: %(name)s. If this is not your account, disconnect it and sign out of %(service)s before connecting again."
 msgstr "%(service)s тіркелгісі қосылды: %(name)s. Егер ол сіздікі болмаса, оны ажыратып, қайта қоспас бұрын %(service)s сайтында одан шығыңыз."
+
+#: calendar_app/templates/calendar_app/_kept_file.html
+#, python-format
+msgid "\"%(name)s\" will be removed when you save."
+msgstr "«%(name)s» сақтаған кезде жойылады."
