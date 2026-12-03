@@ -12,7 +12,7 @@ Object.assign(rideHooks, {
   backToStart: () => { cam.cinit = false; cam.init = false; },
   lap: n => { lapSaidAt = clockT; toast(t('hud.lapToast', { n }), LAP_SAID_S); },
   // a sight by the line is said once the lap's number has been: said at once, it took its place before anyone read it
-  sight: l => { const said = () => toast(l.said === 'here' ? t('sight.here', { name: l.name }) : l.said === 'mountains' ? t('sight.mountains', { name: l.name }) : l.side === 'right' ? t('sight.right', { name: l.name }) : t('sight.left', { name: l.name }), 4.5), wait = LAP_SAID_S - (clockT - lapSaidAt); if (wait > 0) setTimeout(said, wait * 1000); else said(); },
+  sight: l => { const said = () => toast(l.said === 'ahead' ? t('sight.ahead', { name: l.name }) : l.said === 'mountains' ? t('sight.mountains', { name: l.name }) : l.side === 'right' ? t('sight.right', { name: l.name }) : t('sight.left', { name: l.name }), 4.5), wait = LAP_SAID_S - (clockT - lapSaidAt); if (wait > 0) setTimeout(said, wait * 1000); else said(); },
   finish: () => finishRace(),
   coolEnd: () => endCoolDown(),
   routeEnd: () => finishFree(),

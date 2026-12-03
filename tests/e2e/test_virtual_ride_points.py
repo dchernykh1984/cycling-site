@@ -540,9 +540,9 @@ def test_checkpoints_are_a_race_s_alone(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_place_on_the_road_itself_is_told_as_here(page: Page, live_server):
+def test_a_place_on_the_road_itself_is_told_as_ahead(page: Page, live_server):
     """(the maintainer, 2026-11-30) Kommunalnik, its bridges on the road to the Cosmostation, stands on no side of the
-    road: told "Here", and the Ayusai visitor centre among its houses on the side it stands."""
+    road: told as ahead, and the Ayusai visitor centre among its houses on the side it stands."""
     _trainer_in_its_menu(page, live_server, lang="ru")
     told = page.evaluate(
         """() => { const T = buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')), said = [], was = toast;
@@ -554,6 +554,6 @@ def test_a_place_on_the_road_itself_is_told_as_here(page: Page, live_server):
     kommunalnik, ayusai = page.evaluate(
         "['kommunalnik', 'ayusai-visitor-centre'].map(id => LANDMARKS.find(l => l.id === id).name)"
     )
-    assert page.evaluate("name => t('sight.here', { name })", kommunalnik) in told, told
+    assert page.evaluate("name => t('sight.ahead', { name })", kommunalnik) in told, told
     centre = [text for text in told if ayusai in text]
-    assert centre and centre[0] != page.evaluate("name => t('sight.here', { name })", ayusai), told
+    assert centre and centre[0] != page.evaluate("name => t('sight.ahead', { name })", ayusai), told

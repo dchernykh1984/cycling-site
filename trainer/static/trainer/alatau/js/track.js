@@ -234,8 +234,9 @@ function nearLandmarks(T) {
     // toward them: on Granfondo's out-and-back past Flow Park, left one way and right the other, the side it was
     // told on was not the side the rider saw it on
     const range = lm.told === 'mountains' && (T.route.mountains || mapOf(T.route).mountains);
-    // one on the road itself -- a place known by its name, its bridges there (objects/place.js) -- is told as here
-    const said = dist < (T.route.width || 6) / 2 ? 'here'
+    // one on the road itself -- a place known by its name, its bridges there (objects/place.js) -- is told as ahead, and
+    // so is one "told": "ahead", a U-turn's sign: the turn, not the side its sign stands on
+    const said = dist < (T.route.width || 6) / 2 || lm.told === 'ahead' ? 'ahead'
       : range && range.south != null && Math.abs(o.tz) < SIGHT_ACROSS && q.z > o.z ? 'mountains' : side;
     out.push(Object.assign({}, lm, { x: q.x, z: q.z, s: T.D[bi], side, said, dist }));
   });
