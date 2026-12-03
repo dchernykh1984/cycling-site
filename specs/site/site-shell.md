@@ -60,7 +60,9 @@ maintainer, 2026-12-03): in the member's order, the first that sends it leading 
 drops out or falls silent (3 s; a pulse of 0 is a strap off the chest), or as the average of all that send it,
 chosen for each reading apart and kept with the member's settings (`settings.sources`). The devices section's
 block "Where the readings come from" shows once two or more devices give a reading: its way, and in order the
-devices with up and down buttons; a new device goes after those ordered, a trainer first for the power as before.
+devices with up and down buttons; a new device goes after those ordered. A reading the member has not set is taken
+as before: from the first device connected, the power from a smart trainer first and the cadence from the first device
+that turns -- only now a device that dropped out or fell silent is passed over.
 Each device's own readings show under its name in the list and in the block, and in a ride, in small type under the
 power, wherever two or more send one; the pulse's RR intervals are the leading strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
