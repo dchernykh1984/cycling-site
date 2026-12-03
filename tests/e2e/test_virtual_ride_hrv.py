@@ -40,7 +40,9 @@ def test_the_hrv_box_is_kept_and_the_strap_s_rr_intervals_go_with_the_ride(page:
     # second
     left = page.evaluate(
         """() => {
+            // shaped as a device: online, its pulse just sent (Sensors.sending)
             const strap = { hrV: 70, rrQ: [700, 710], roles: new Set(['hr']), status: 'online' };
+            strap.at = { h: performance.now() };
             const live = Sensors.live; Sensors.live = role => role === 'hr' ? [strap] : [];
             frame(performance.now() + 16);
             Sensors.live = live;

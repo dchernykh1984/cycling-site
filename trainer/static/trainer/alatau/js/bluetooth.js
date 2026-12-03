@@ -218,6 +218,18 @@ class BLEDev {
   disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} }
 }
 const SERVICES = [UUID.ftms, UUID.cp, UUID.csc, UUID.hr];
+// The readings a ride takes from its devices, each from the devices that send it (the maintainer, 2026-12-03: a power
+// meter went unused once the trainer dropped out): in the member's order -- the first that sends it leads, the next
+// takes over when it drops out -- or the average of all that send it, as the member chose (settings.sources). A device
+// sends a reading while it is online and its last came within `stale` ms; a strap that reads 0 is not on a chest.
+const METRICS = {
+  power: { role: 'power', at: 'p', stale: 3000, of: d => d.powerV },
+  cadence: { role: 'cadence', at: 'c', stale: 3000, of: d => d.crankRpm },
+  hr: { role: 'hr', at: 'h', stale: 5000, of: d => d.hrV, zeroIsSilence: true },
+  speed: { role: 'speed', at: 'w', stale: 2500, of: d => d.wheelRpm }
+};
+// a device as the member's order names it: by its name, the same on every computer, else the id this browser gave it
+const devKey = d => (d.dev && d.dev.name) || (d.dev && d.dev.id) || d.name;
 // an error as the browser named it -- "NetworkError: Connection attempt failed." -- to show and to search for
 const errWords = e => !e ? '' : (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || String(e));
 // how long remembered devices have to come in by themselves before the page says how the browser finds them
@@ -322,15 +334,45 @@ const Sensors = {
   // устройство, которое переподключается, остаётся источником данных (с нулями), чтобы заезд не переключался в демо-режим
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
   trainer() { return this.live('trainer')[0] || null; },
-  power() { const d = this.live('trainer')[0] || this.live('power')[0]; return d ? d.powerV : null; },
-  wheel() { const d = this.live('speed')[0]; return d ? d.wheelRpm : null; },
-  crank() { const l = this.live('cadence'); if (!l.length) return null; const fresh = l.find(d => d.crankRpm > 0); return (fresh || l[0]).crankRpm; },
-  hr() { const d = this.live('hr').find(d => d.hrV > 0); return d ? d.hrV : null; },
+  // how a reading is taken: { mode: 'order' | 'mean', order: [devKey, ...] }, the member's (settings.sources)
+  source(metric) {
+    const s = (settings.sources || {})[metric] || {};
+    return { mode: s.mode === 'mean' ? 'mean' : 'order', order: Array.isArray(s.order) ? s.order : [] };
+  },
+  setSource(metric, change) {
+    settings.sources = { ...(settings.sources || {}), [metric]: { ...this.source(metric), ...change } };
+    saveSettings(); renderDevs();
+  },
+  // the devices that give a reading, in the member's order; those it names not yet after them in the order they were
+  // connected -- a trainer before them for the power, as the power was taken before
+  ranked(metric) {
+    const { order } = this.source(metric), devs = this.live(METRICS[metric].role);
+    const rank = d => { const i = order.indexOf(devKey(d)); return i >= 0 ? i : order.length + (metric === 'power' && !d.roles.has('trainer') ? 1 : 0); };
+    return devs.map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(x => x[0]);
+  },
+  sending(metric, d, now = performance.now()) {
+    const m = METRICS[metric];
+    return d.status === 'online' && now - d.at[m.at] <= m.stale && !(m.zeroIsSilence && !(m.of(d) > 0));
+  },
+  // a reading: null with no device to give it -- the ride's mode goes by that --, 0 while none of them sends it
+  reading(metric) {
+    const all = this.ranked(metric);
+    if (!all.length) return null;
+    const m = METRICS[metric], now = performance.now(), on = all.filter(d => this.sending(metric, d, now));
+    if (!on.length) return 0;
+    return this.source(metric).mode === 'mean' ? on.reduce((sum, d) => sum + m.of(d), 0) / on.length : m.of(on[0]);
+  },
+  power() { return this.reading('power'); },
+  wheel() { return this.reading('speed'); },
+  crank() { return this.reading('cadence'); },
+  hr() { const v = this.reading('hr'); return v ? Math.round(v) : null; },
+  // the strap the pulse leads from, which the RR intervals come from too: they are a strap's own, never an average
+  leadHR() { return this.ranked('hr').find(d => this.sending('hr', d)) || null; },
   // the RR intervals the strap sent since the last call, ms: one strap's, the one the pulse is read from
-  takeRR() { const d = this.live('hr').find(d => d.hrV > 0) || this.live('hr')[0]; if (!d) return []; const rr = d.rrQ; d.rrQ = []; return rr; },
+  takeRR() { const d = this.leadHR() || this.live('hr')[0]; if (!d) return []; const rr = d.rrQ; d.rrQ = []; return rr; },
   // the strap the pulse is read from has sent it NO_RR_MS and more without an RR interval in the last NO_RR_MS
   rrMissing() {
-    const d = this.live('hr').find(d => d.hrV > 0), now = performance.now();
+    const d = this.leadHR(), now = performance.now();
     return !!d && d.hrFrom != null && now - d.hrFrom >= NO_RR_MS && !(d.rrAt != null && now - d.rrAt < NO_RR_MS);
   },
   mode() { if (this.power() != null) return 'power'; if (this.wheel() != null) return 'speed'; if (this.crank() != null) return 'cadence'; return 'demo'; },
