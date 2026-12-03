@@ -106,15 +106,18 @@ def _give_id(text: str, english: str) -> str:
 
 
 def _set_points(text: str, route: str, points: list[dict]) -> str:
-    """The route's points written just after its id, in place of any it had."""
+    """The route's points written just after its id, in place of any it had wherever its entry has them: one
+    turn_on_road.py wrote further on stayed, and the entry's later points were the ones read (Medeu, 2026-12-03)."""
     key = '{"id": ' + json.dumps(route) + ", "
     at = text.find(key)
     if at < 0:
         raise SystemExit(f"no route {route!r}")
     rest = at + len(key)
-    old = re.match(r'"points": \[[^\]]*\], ', text[rest:])
-    if old:
-        text = text[:rest] + text[rest + old.end() :]
+    _, end = json.JSONDecoder().raw_decode(text, at)
+    entry = text[rest:end]
+    while old := re.search(r'"points": \[[^\]]*\],\s*|,\s*"points": \[[^\]]*\]', entry):
+        entry = entry[: old.start()] + entry[old.end() :]
+    text = text[:rest] + entry + text[end:]
     if not points:
         return text
     return text[:rest] + '"points": ' + json.dumps(points, ensure_ascii=False) + ", " + text[rest:]
