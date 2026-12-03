@@ -125,6 +125,7 @@ const HEAVY_SCENERY = 800, heavyRoute = r => (r.buildings || []).length + (r.roa
 // страница 2: заезд
 function startRace() {
   $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
+  ErgMatch.reset(); // each ride measures its trainer against its power anew
   readSettings();
   rideMode = groupRide ? 'race' : settings.mode;
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
