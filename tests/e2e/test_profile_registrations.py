@@ -80,8 +80,9 @@ def _make_reg(competition, user, **kwargs):
 
 
 def _go_profile(page, live_server):
+    # loaded is enough: each check waits for what it looks for, and network idle once never came in 60 s in Firefox on
+    # CI (PR #575's run), the page done
     page.goto(f"{live_server.url}{PROFILE_PATH}")
-    page.wait_for_load_state("networkidle")
 
 
 def _fire_gender_change(page, value="M"):
