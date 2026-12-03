@@ -313,8 +313,8 @@ includes rider height/mass -- from 70 cm and 10 kg, so a child rides too -- and 
 default. The rider wears UBT's orange kit unless they choose another (the maintainer, 2026-11-29): "Choose a kit" under
 the preview -- or a tap on the preview -- opens a picture of each: the teams' first, in the maintainer's order
 (2026-11-30) -- UBT's white and orange, Alatau Racing Team, RideBikes, Sundaybike, Dakam, then Almaty BroTeam
-(2026-12-03: red under a darker red lace, "Almaty" over "BroTeam" down a dark front) -- each as its riders' photos
-show it, with the team's name and no sponsor's logo, then each bot's twelve, named by their patterns, all different: a
+(2026-12-03: red under a darker red lace, "Almaty" over "BroTeam" down a dark front and high on the back) -- each as
+its riders' photos show it, with the team's name on the back above a race's number (UBT's orange still has its under it, the maintainer's call) and no sponsor's logo, then each bot's twelve, named by their patterns, all different: a
 profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says neither --
 a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A kit is a
 jersey, helmet, shoes and bike, and where a team's has them long sleeves, socks and words on the shorts; the rider's own
@@ -356,7 +356,8 @@ its rider rides on to cool down: "Race over - cool-down" stays on the screen, th
 and a race its event holds links its page there for the results of past races and the rest of it
 (`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before -- unless
 its finish of its own comes before the route's end: it then cools down the same way as far as that end, where the ride
-is over and its results come back (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu). A lap's
+is over and its results come back (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu, then a route
+from one place to another; its tests ride Medeu's way up alone since Medeu is ridden up and back). A lap's
 number is read before a sight by the line, which waits for it. The riders are drawn apart, the physics left as it was
 -- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their
 own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike
@@ -488,14 +489,17 @@ road is drawn once, each way in its own lane, and a route that ends where it sta
 under one arch for both (moved with the start, below); turned round on its road at its start as at its far end -- from edge to edge, its
 curvature easing in and out, the road going on past each turn as OpenStreetMap has it and drawn as the route's
 own -- it is a loop ridden lap after lap, a race finishing on its way back past its line, before the turn at its
-start (Kyrbaltabay-Tuganbay; `scripts/virtual_ride/turn_on_road.py`). Where its road ends, it turns round a circle
+start (Kyrbaltabay-Tuganbay, and the climb to Medeu since 2026-12-03, the maintainer's word: up and back as the
+Cosmostation; `scripts/virtual_ride/turn_on_road.py`, then `densify.py` for a route whose points lay hundreds of metres
+apart, its samples 4 m apart again). Where its road ends, it turns round a circle
 of asphalt instead, bearing right into it and round it to the left, no road going on past it (the Cosmostation's
 top; `tests/test_virtual_ride_maps.py`). A dual carriageway the route turns back on goes on ahead past the turn,
 each half drawn as the route's own road -- down a cutting between walls where it goes under the route, the land open
 over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
 near turn; `scripts/virtual_ride/narrow.py`). A route from one place to another stops at its finish, its road going on past it
-as the route's own (Medeu's serpentine on to Shymbulak; `scripts/virtual_ride/road_past_finish.py`). A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
+as the route's own (`scripts/virtual_ride/road_past_finish.py`) -- Medeu's serpentine on to Shymbulak, which goes on
+past its top turn now that Medeu is ridden up and back. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
 them, and not drawn over that ground; within 400 m of that ground's edge the ground comes to
 the relief's own surface, on the triangles the relief is drawn as, so they meet there within a metre. A map without one raises a range instead, which runs 150 km either
