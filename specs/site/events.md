@@ -16,7 +16,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
 `tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`,
-`test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`,
+`test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`, `test_kept_files.py` (unit and e2e),
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
 `test_map_links_menu.py`, `test_route_track.py`
 **Related**: [calendar](calendar.md), [registrations](registrations.md), [protocols](protocols.md), [ratings](ratings.md) (the organizer's rating beside an event, and what its participants think),
@@ -114,7 +114,13 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    materials (named links or files in order -- a file of up to `EVENT_FILE_MAX_MB` (100) of the documents' kinds or a
    track's, uploaded in place of the row's link, and deleted from the disk once its row is removed or
    given another file or a link; rows half filled are refused without losing the rest of the edit;
-   script URLs refused). A file the media disk has no room for -- it keeps `MEDIA_DISK_RESERVE_MB` free
+   script URLs refused). A file kept from before -- the announcement's, the route's, the regulations', the
+   results' and a material's -- is said under its field as an upload is, "Uploaded: its name (linked), its
+   size", with the same "Remove"; the save drops it (`<field>-clear`, `forms.RemovableFileInput`, `_kept_file.html`)
+   and until then "Undo" brings it back, a file picked for the field takes its place, and a material's file removed
+   wants a link or another file. A saved material goes by its "x", as a row added on the page does: its hidden
+   `DELETE` is set and the row says "will be removed when you save" with "Undo" (the maintainer, 2026-12-03: no box
+   to tick). The link preview's image is shown as a picture and has no "Remove". A file the media disk has no room for -- it keeps `MEDIA_DISK_RESERVE_MB` free
    whatever is uploaded (operations.md) -- is refused on the form, the event's own files and poster too; the
    files of one save are counted together, and a save with no file is never refused for want of room.
 2. **Given** a manager, **Then** they may hide an event (taken down: visible to admins in listings
