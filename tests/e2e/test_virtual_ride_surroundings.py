@@ -3,6 +3,8 @@ roads it meets lie under its own road where they cross it, a bridge over it clea
 tunnel's roof clears the road under it, a dual carriageway's barrier stands between its halves, power lines stand
 off the road and hang high over it, and a rider on a route that carries its line rides it within the road."""
 
+import itertools
+
 import pytest
 from playwright.sync_api import Page
 
@@ -416,40 +418,72 @@ def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_hairpin_s_chevrons_are_boards_along_the_road_one_for_each_way(page: Page, live_server):
-    """(the maintainer, 2026-12-03) A hairpin's chevrons on the way to the Cosmostation were two boards on one post,
-    each turned to the riders coming its way: a cross. Each is a board along the road on a post of its own, its front to
-    the road on the turn's outside, past the turn's middle as its riders ride, its arrows the way they ride on."""
+def test_a_hairpin_s_chevrons_stand_as_the_traffic_rules_place_them(page: Page, live_server):
+    """(the maintainer, 2026-12-03) The chevrons on the way to the Cosmostation, signs 1.34.1 and 1.34.2, stand as GOST
+    R 52289-2019 places them (5.2.36, 5.1.5, 5.1.7): for the riders coming each way, on the curve's outside, at least
+    four, at most 20 m apart, 1.5 to 2.0 m up, their nearest edge 0.5 to 2.5 m off the road, their fronts to those
+    riders and their arrows the way they turn -- not two on one post as a cross."""
     page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof addRails === 'function'")
-    boards = page.evaluate(
+    sets = page.evaluate(
         """() => {
           if (!scene) { // a browser without 3D (Firefox headless) makes no renderer, which the rails' texture asks
             scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
           }
-          const r = ROUTES.find(x => x.rails), T = buildTrack(r), grp = new THREE.Group(), o = {};
+          const r = ROUTES.find(x => x.rails), T = buildTrack(r), grp = new THREE.Group(), o = {}, e = {};
           addRails(grp, T, r.width, r.rails, () => -1e9, () => false);
-          return grp.children.filter(c => c.name === 'chevron').map(b => {
-            // the road by it on the way up, the rails' pass: its nearest point about the first pass's
-            const p = b.position, i0 = firstPassAt(T, p.x, p.z); let s = 0, best = Infinity;
+          const head = s => { sampleAt(T, s, e); return Math.atan2(e.tx, e.tz); };
+          // the road by a point on the way up, the rails' pass: its nearest point about the first pass's, to a tenth of
+          // a metre along it -- the route's points a few metres apart, the road 10 % steep there
+          const road = (x, z) => {
+            const i0 = firstPassAt(T, x, z); let s = 0, best = Infinity;
             for (let i = Math.max(0, i0 - 40); i < Math.min(T.N, i0 + 40); i++) {
-              const d = Math.hypot(T.X[i] - p.x, T.Z[i] - p.z); if (d < best) { best = d; s = T.D[i]; }
+              const d = Math.hypot(T.X[i] - x, T.Z[i] - z); if (d < best) { best = d; s = T.D[i]; }
             }
-            sampleAt(T, s, o);
+            let at = s; best = Infinity;
+            for (let d = -8; d <= 8; d += .1) {
+              sampleAt(T, s + d, e); const g = Math.hypot(e.x - x, e.z - z); if (g < best) { best = g; at = s + d; }
+            }
+            return sampleAt(T, at, {});
+          };
+          const sets = {};
+          grp.children.filter(c => c.name === 'chevron').forEach(b => {
+            const { way, from, leave } = b.userData, p = b.position, q = road(p.x, p.z);
+            sampleAt(T, from, o); const ax = o.tx * way, az = o.tz * way; // the way its riders come
+            sampleAt(T, leave, o); const lx = o.x, lz = o.z;             // where they leave the curve
+            // a growing heading turns left, and a left turn's outside is on the right (+r) as the route runs
+            const lo = Math.min(from, leave), hi = Math.max(from, leave);
+            const turn = ((head(hi) - head(lo) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
             const front = new THREE.Vector3(0, 0, 1).applyQuaternion(b.quaternion);
             const arrows = new THREE.Vector3(1, 0, 0).applyQuaternion(b.quaternion);
-            return { s, x: p.x, z: p.z, across: Math.abs(front.x * o.rx + front.z * o.rz),
-                     toRoad: front.x * (o.x - p.x) + front.z * (o.z - p.z), way: arrows.x * o.tx + arrows.z * o.tz };
-          }).sort((a, b) => a.s - b.s);
+            const edges = [-.8, .8].map(d => {
+              const c = new THREE.Vector3(d, 0, 0).applyQuaternion(b.quaternion).add(p);
+              return routeGap(T, c.x, c.z) - r.width / 2;
+            });
+            (sets[Math.round(from) + ':' + way] = sets[Math.round(from) + ':' + way] || []).push({
+              x: p.x, z: p.z, way,
+              outside: ((p.x - q.x) * q.rx + (p.z - q.z) * q.rz) * Math.sign(turn),
+              foot: p.y - .3 - q.y, near: Math.min(...edges),
+              facing: front.x * ax + front.z * az, onward: arrows.x * (lx - p.x) + arrows.z * (lz - p.z),
+            });
+          });
+          return Object.values(sets);
         }"""
     )
-    assert len(boards) >= 2 and len(boards) % 2 == 0, boards
-    # along the road: its front square to it, toward it
-    assert all(b["across"] > 0.96 and b["toRoad"] > 0 for b in boards), boards
-    # in each turn, the way down's board first, its arrows down the route, then the way up's, theirs up it, apart
-    for down, up in zip(boards[::2], boards[1::2], strict=True):
-        apart = ((up["x"] - down["x"]) ** 2 + (up["z"] - down["z"]) ** 2) ** 0.5
-        assert down["way"] < -0.9 and up["way"] > 0.9 and apart > 4, (down, up)
+    assert len(sets) >= 2 and len(sets) % 2 == 0, sets
+    for signs in sets:
+        assert len(signs) >= 4, signs
+        gaps = [((b["x"] - a["x"]) ** 2 + (b["z"] - a["z"]) ** 2) ** 0.5 for a, b in itertools.pairwise(signs)]
+        assert max(gaps) <= 20, gaps
+        for sign in signs:
+            assert sign["outside"] > 0, sign
+            assert 1.5 <= sign["foot"] <= 2.0 and 0.5 <= sign["near"] <= 2.5, sign
+            assert sign["facing"] < -0.99 and sign["onward"] > 0, sign
+    # each way's own: never two on one spot
+    spots = [(b["x"], b["z"]) for signs in sets for b in signs]
+    assert all(
+        ((x1 - x2) ** 2 + (z1 - z2) ** 2) ** 0.5 > 1 for i, (x1, z1) in enumerate(spots) for x2, z2 in spots[i + 1 :]
+    )
 
 
 @pytest.mark.django_db(transaction=True)
