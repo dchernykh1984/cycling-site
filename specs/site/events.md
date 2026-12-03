@@ -128,12 +128,19 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 3. **Given** a manager or the event's author, **Then** they see its upload token and may regenerate
    or delete it; the timing apps use it to send results (see [API](api.md)). From there they arrange
    the event's protocols in sections, each with the number the generators are set to
-   ([protocols](protocols.md), issue #452). An event with a virtual race (a race tied to it, not cancelled) and a
-   token offers beside the token, to the same people, "Download the FinishProtocolGenerator config": the race-info
-   file FinishProtocolGenerator loads (`trainer/fpg.py`, its key=value format), set to read the start list, the groups'
-   starts, the finishes and the race's control points from the site with the token, to publish its groups' and
-   overall protocols here (HTML and data), the event's name in the page's language, its day, the race's route as the
-   place (the maintainer, 2026-12-03).
+   ([protocols](protocols.md), issue #452). An event with a token that takes its riders' entries here (registration
+   on, or on once) or has a virtual race (a race tied to it, not cancelled) offers beside the token, to an
+   organizer or above among those who see it (`accounts.roles.TIMING_CONFIG`; a participant who wrote the event sees
+   the token, not this), "Download the FinishProtocolGenerator config": the race-info file FinishProtocolGenerator loads
+   (`protocols/fpg.py`, its key=value format; the maintainer, 2026-12-03). It carries only what is plain: the event's
+   name in the page's language, its day and place (a virtual race's route); the site's address and the token, the
+   groups' and overall protocols published here live (HTML and data, the page's language); the options every race
+   takes -- DNF, DNS and DSQ counted and printed, no minimal lap time, no time limit, the protocol refreshed every
+   30 seconds, the laps' difference not checked; and the Race Info and Columns tabs' words in the page's language,
+   the additional info column named as the registration form names it. The race type, the files and which columns
+   show are left to the referee: a key the file leaves out keeps what the program has on screen. The data files
+   are read from the referee's own disk; a virtual race's start list, starts, finishes and control points from the
+   site with the token. The column headers and the laps' check need the latest FinishProtocolGenerator.
 4. **Given** someone who may edit or moderate an event, **Then** its page shows how a link to it
    looks in a chat: the title and the preview text in the page's language, or the date and the
    place when that language has none (issue #318). Nobody else sees the block; the line itself

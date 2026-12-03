@@ -38,9 +38,9 @@ and protocols with the event's upload token. The API has no language prefix.
    date-and-place fallback in those languages (issue #318). `GET /competitions/{id}/ics` reads the
    event's calendar file, the one its page offers, in the language asked for (`lang`, the site's
    default otherwise; another answers 422), to whoever may read the event (issue #398).
-   `GET /competitions/{id}/fpg-config` reads the FinishProtocolGenerator config of the event's virtual race, the one
-   its page offers beside the token, in the language asked for (`lang`): to those who see the token (403 for others,
-   401 signed out), 404 for an event without a token or a virtual race.
+   `GET /competitions/{id}/fpg-config` reads the event's FinishProtocolGenerator config, the one its page offers
+   beside the token, in the language asked for (`lang`): to an organizer or above who sees the token (403 for
+   others, 401 signed out), 404 for an event without a token, or with neither registration here nor a virtual race.
    `GET /competitions/{id}/track` reads the track the event's route file draws on its map, as a
    GeoJSON feature (a MultiLineString, longitude first) with the file's address, to whoever may
    read the event; an event whose route file draws nothing, or that has none, answers 404.
