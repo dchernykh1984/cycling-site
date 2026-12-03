@@ -40,6 +40,7 @@ urlpatterns = [
         name="competition_regenerate_token",
     ),
     path("<int:pk>/token/delete/", views.DeleteUploadTokenView.as_view(), name="competition_delete_token"),
+    path("<int:pk>/fpg-config/", views.FpgConfigView.as_view(), name="competition_fpg_config"),
     path(
         "<int:competition_pk>/comments/add/",
         views.AddCompetitionCommentView.as_view(),
