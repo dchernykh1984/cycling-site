@@ -74,7 +74,9 @@ def _strava_row(page: Page):
 
 
 def _connect(page: Page) -> None:
-    _strava_row(page).get_by_role("link", name="Connect Strava").click()
+    # pressed rather than tapped: back on the card by its #anchor, WebKit is still scrolling to it, and a tap meanwhile
+    # lands nowhere (the iPhone job, 2026-12-03)
+    _strava_row(page).get_by_role("link", name="Connect Strava").press("Enter")
     # allauth's page before it leaves for Strava; its address has no language prefix, so its words are the site's own
     # language's, and its button is found by its form
     page.wait_for_url("**/accounts/strava/login/**")
@@ -99,7 +101,8 @@ def test_someone_else_s_strava_is_named_taken_back_in_one_tap_and_strava_asked_e
         link = _strava_row(page).get_by_role("link", name="Other Rider")
         expect(link).to_have_attribute("href", "https://www.strava.com/athletes/777")
         assert list(SocialAccount.objects.filter(user=member).values_list("uid", flat=True)) == ["777"]
-        _strava_row(page).get_by_role("button", name="Disconnect Strava").click()  # no page of radio buttons
+        # no page of radio buttons; pressed, as the link above is
+        _strava_row(page).get_by_role("button", name="Disconnect Strava").press("Enter")
         page.wait_for_url("**/accounts/profile/#signin-methods")
         expect(_strava_row(page)).to_contain_text("Not connected.")
         assert not SocialAccount.objects.filter(user=member).exists()
