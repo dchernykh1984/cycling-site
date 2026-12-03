@@ -606,9 +606,11 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
 }
 // A mountain road's guardrail from rails.from to rails.to (each [latitude, longitude], on the route's first pass), on
 // a side whose land falls away RAIL_DROP_M within RAIL_LOOK_M of its edge: a beam in black and white on posts on the
-// shoulder; and at a turn tighter than RAIL_TURN_DEG in 40 m, red and white chevrons on its outside, one to the riders
-// coming each way -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's photograph has it
-const RAIL_DROP_M = 2.5, RAIL_LOOK_M = 6, RAIL_OFF_M = .7, RAIL_POST_M = 4, RAIL_TURN_DEG = 100;
+// shoulder; and at a turn tighter than RAIL_TURN_DEG in 40 m, red and white chevrons on its outside, a board along the
+// road for the riders going each way -- the road from Big Almaty Lake up to the Cosmostation, as the maintainer's
+// photograph has it; two on one post, each turned to the riders coming its way, stood as a cross (the maintainer,
+// 2026-12-03)
+const RAIL_DROP_M = 2.5, RAIL_LOOK_M = 6, RAIL_OFF_M = .7, RAIL_POST_M = 4, RAIL_TURN_DEG = 100, CHEVRON_PAST_M = 3;
 function addRails(grp, T, W, rails, ground, onRoad) {
   const firstPass = p => { const q = proj(p[0], p[1], T.origin); return T.D[firstPassAt(T, q.x, q.z)]; };
   const s0 = firstPass(rails.from), s1 = firstPass(rails.to), o = {};
@@ -643,28 +645,30 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     posts.forEach((p, i) => { M.makeTranslation(p.x, p.y + .35, p.z); im.setMatrixAt(i, M); });
     im.name = 'railPosts'; grp.add(im);
   }
-  // chevrons on the outside of the tight turns, a board to the riders coming each way
+  // chevrons on the outside of the tight turns, a board along the road for each way
   const chev = canvasTex(256, 96, (c, w, h) => {
     c.fillStyle = '#d23a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff';
     for (let k = 0; k < 3; k++) { const x = 40 + k * 72; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 34, h / 2); c.lineTo(x, h - 10); c.lineTo(x + 18, h - 10); c.lineTo(x + 52, h / 2); c.lineTo(x + 18, 10); c.fill(); }
   });
-  const a = {}, b = {}, way = (p, q) => Math.atan2(q.x - p.x, q.z - p.z);
+  const a = {}, b = {}, c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = new THREE.MeshBasicMaterial({ map: chev });
   let last = -Infinity;
   for (let s = s0 + 20; s <= s1 - 20; s += 4) {
-    sampleAt(T, s - 20, a); sampleAt(T, s + 20, b); sampleAt(T, s, o);
+    sampleAt(T, s - 20, a); sampleAt(T, s + 20, b);
     const turn = ((Math.atan2(b.tx, b.tz) - Math.atan2(a.tx, a.tz) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
     if (Math.abs(turn) * 180 / Math.PI < RAIL_TURN_DEG || s - last < 60) continue;
     last = s;
-    // a growing heading turns left (from facing +z to +x): its outside is on the right
-    const out = turn > 0 ? 1 : -1, x = o.x + o.rx * (W / 2 + 1.2) * out, z = o.z + o.rz * (W / 2 + 1.2) * out;
-    [[a, turn > 0], [b, turn < 0]].forEach(([from, left]) => {
-      const grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 });
-      const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, .05), [grey, grey, grey, grey, new THREE.MeshBasicMaterial({ map: chev }), grey]);
-      // its front to the riders coming from there, its arrows the way the road bends for them
-      board.position.set(x, o.y + 1.5, z); board.rotation.order = 'YXZ'; board.rotation.y = way({ x, z }, from); board.rotation.z = left ? Math.PI : 0;
-      grp.add(board);
+    // a growing heading turns left (from facing +z to +x): its outside is on the right. Each way's board stands
+    // CHEVRON_PAST_M past the turn's middle as its riders ride, where they look coming round it
+    const out = turn > 0 ? 1 : -1;
+    [[CHEVRON_PAST_M, turn > 0], [-CHEVRON_PAST_M, turn < 0]].forEach(([d, left]) => {
+      sampleAt(T, s + d, c);
+      const x = c.x + c.rx * (W / 2 + 1.2) * out, z = c.z + c.rz * (W / 2 + 1.2) * out;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, .05), [grey, grey, grey, grey, face, grey]);
+      // along the road, its front to it, its arrows the way its riders ride on
+      board.position.set(x, c.y + 1.5, z); board.rotation.order = 'YXZ'; board.rotation.y = Math.atan2(-c.rx * out, -c.rz * out);
+      board.rotation.z = left ? Math.PI : 0; board.name = 'chevron'; grp.add(board);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, .08), new THREE.MeshLambertMaterial({ color: 0x8d9296 })); post.position.set(x, c.y + .6, z); grp.add(post);
     });
-    const post = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.6, .08), new THREE.MeshLambertMaterial({ color: 0x8d9296 })); post.position.set(x, o.y + .6, z); grp.add(post);
   }
 }
 // Traffic lights where the route's road has them: a pole each side beyond the edge, its lights turned to the riders
