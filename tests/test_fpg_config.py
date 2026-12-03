@@ -221,6 +221,15 @@ class PageTests(FpgConfigTestCase):
         self.assertIn("no-store", answer["Cache-Control"])
         self.assertIn(f"HttpUploadToken={TOKEN}", answer.content.decode())
 
+    def test_a_participant_who_wrote_the_event_sees_the_token_but_gets_no_config(self):
+        author = _member("fpg-participant", User.Role.PARTICIPANT)
+        Competition.objects.filter(pk=self.event.pk).update(submitted_by=author)
+        self.client.force_login(author)
+        page = self.client.get(reverse("competition_detail", args=[self.event.pk]))
+        self.assertContains(page, str(TOKEN))
+        self.assertNotContains(page, reverse("competition_fpg_config", args=[self.event.pk]))
+        self.assertEqual(self.client.get(reverse("competition_fpg_config", args=[self.event.pk])).status_code, 403)
+
     def test_others_neither_see_nor_get_it(self):
         self.client.force_login(_member("fpg-stranger", User.Role.PARTICIPANT))
         page = self.client.get(reverse("competition_detail", args=[self.event.pk]))
