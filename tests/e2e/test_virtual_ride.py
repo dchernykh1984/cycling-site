@@ -427,9 +427,11 @@ def test_every_tree_house_and_sight_stands_in_the_ground(page: Page, live_server
             buildWorld(r);
             const out = [], kids = scenery.children;
             const land = kids.find(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.vertexColors);
+            // the ground as drawn: the land, or a road's bank over it
+            const ground = [land, kids.find(o => o.name === 'fills')].filter(Boolean);
             const at = (x, z) => {
               ray.set(new THREE.Vector3(x, 1e5, z), down);
-              const hit = ray.intersectObject(land, false)[0];
+              const hit = ray.intersectObjects(ground, false)[0];
               return hit ? hit.point.y : null;
             };
             const high = (what, base, x, z) => {
@@ -481,6 +483,38 @@ def test_every_tree_house_and_sight_stands_in_the_ground(page: Page, live_server
         }"""
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_tree_is_buried_in_a_road_s_bank(page: Page, live_server):
+    """(the maintainer, 2026-12-03) Trees planted on the land where a road's bank lay over it stood in the bank: up to
+    26 m deep on the Cosmostation's serpentines, up to 2 m by the city's roads. One there stands on the bank, its trunk
+    a little way into it as into the land."""
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    buried = page.evaluate(
+        """() => {
+          if (!scene) { // a browser without 3D still builds the scene
+            scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+          }
+          const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), m = new THREE.Matrix4();
+          const p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
+          return ['kosmostantsiya', 'center'].flatMap(id => {
+            buildWorld(ROUTES.find(r => r.id === id));
+            const kids = scenery.children, fills = kids.find(o => o.name === 'fills');
+            const trunks = kids.find(o => o.isInstancedMesh && o.name === 'trunks'), out = [];
+            for (let i = 0; i < trunks.count; i++) {
+              trunks.getMatrixAt(i, m); m.decompose(p, q, k);
+              if (routeGap(world.T, p.x, p.z) > world.T.route.width / 2 + 90) continue; // past any bank
+              ray.set(new THREE.Vector3(p.x, 1e5, p.z), down);
+              const hit = ray.intersectObject(fills, false)[0], deep = hit ? hit.point.y - p.y - ROOT_M : 0;
+              if (deep > .01) out.push(id + ': ' + deep.toFixed(2) + ' m into a bank');
+            }
+            return out;
+          });
+        }"""
+    )
+    assert not buried, buried
 
 
 @pytest.mark.django_db(transaction=True)
