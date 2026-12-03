@@ -52,6 +52,8 @@ EVENTS = {
     "edit another's event":         "403     403   403       403       200     200     200",
     "another's protocol sections":  "302     403   403       403       200     200     200",
     "edit own event: organizer's":  "-       n     n         y         y       y       y",
+    # its FinishProtocolGenerator config, the token in it (protocols.fpg)
+    "own event: timing config":     "-       403   403       200       200     200     200",
     # manages a public event, reviews and opens a pending one, sees and lists a hidden one
     "event visibility":             "nnnnn   nnnnn nnnnn     nyynn     yyyyy   yyyyy   yyyyy",
     "moderation banner":            "n       n     n         y         y       y       y",
@@ -67,6 +69,7 @@ EVENTS_API = {
     "another's protocol sections":  "401     404   404       404       200     200     200",
     # read by its managers and the people it lets in, as its protocol pages are
     "invite-only protocols":        "404     404   404       404       200     200     200",
+    "own event: timing config":     "-       403   403       200       200     200     200",
     # a race with protocols in the virtual ride (specs/495-virtual-race): its event's organizer, or an admin for any
     "race for own event":           "401     403   403       201       201     201     201",
     "race for another's event":     "401     403   403       403       201     201     201",
@@ -236,6 +239,14 @@ def edit_own_event(site, v):
     return _yn(page.context["is_organizer_plus"]) if page.status_code == 200 else str(page.status_code)
 
 
+def own_timing_config(site, v):
+    if not v.user.is_authenticated:
+        return "-"
+    event = v.own_event(site)
+    Competition.objects.filter(pk=event.pk).update(registration_enabled=True)
+    return str(v.browser.get(f"/en/calendar/{event.pk}/fpg-config/").status_code)
+
+
 def event_visibility(site, v):
     listed = listed_for(Competition.objects.filter(pk=site.hidden.pk), v.user).exists()
     return _yn(
@@ -292,6 +303,14 @@ def api_pending_event(site, v):
 def api_others_protocol_sections(site, v):
     url = f"/api/v1/protocols/competitions/{site.public.pk}/sections"
     return str(v.program.get(url, **v.headers).status_code)
+
+
+def api_own_timing_config(site, v):
+    if not v.user.is_authenticated:
+        return "-"
+    event = v.own_event(site)
+    Competition.objects.filter(pk=event.pk).update(registration_enabled=True)
+    return str(v.program.get(f"/api/v1/competitions/{event.pk}/fpg-config", **v.headers).status_code)
 
 
 def api_invite_only_protocols(site, v):
@@ -572,6 +591,7 @@ class RoleMatrixTests(TestCase):
                 "edit another's event": edit_others_event,
                 "another's protocol sections": others_protocol_sections,
                 "edit own event: organizer's": edit_own_event,
+                "own event: timing config": own_timing_config,
                 "event visibility": event_visibility,
                 "moderation banner": moderation_banner,
             },
@@ -587,6 +607,7 @@ class RoleMatrixTests(TestCase):
                 "another's pending event": api_pending_event,
                 "another's protocol sections": api_others_protocol_sections,
                 "invite-only protocols": api_invite_only_protocols,
+                "own event: timing config": api_own_timing_config,
                 "race for own event": api_race_for("own"),
                 "race for another's event": api_race_for("another's"),
             },

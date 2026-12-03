@@ -12,13 +12,16 @@ The race-info file FinishProtocolGeneratorPython loads ("Load Race Info from fil
 What it leaves out -- the race type and the modes, the files, which columns show -- keeps what FinishProtocolGenerator
 has on screen: the referee sets it. The data files are read from the referee's own disk; a virtual race's from the
 site, where the race writes them (trainer.race). The column headers and the laps' check need the latest
-FinishProtocolGenerator, an older one passes them by. The file holds the token, so only those who see the token get it.
+FinishProtocolGenerator, an older one passes them by. The file holds the token: it goes to an organizer or above who
+sees the token.
 """
 
 from django.utils import translation
 from django.utils.translation import gettext, pgettext
 
+from accounts import roles
 from calendar_app.models import Competition
+from calendar_app.visibility import can_manage_or_own
 from trainer.models import GroupRide
 
 HEADER = "# FPG Race Info"
@@ -37,6 +40,12 @@ SOURCES = ("StartListSource", "GroupTimesSource", "FinishTimesSource", "RemotePo
 def races(competition: Competition):
     """The event's virtual races: those tied to it and not cancelled, the first to start first."""
     return competition.virtual_races.filter(kind=GroupRide.Kind.RACE, cancelled=False).order_by("start_at", "pk")
+
+
+def may_download(user, competition: Competition) -> bool:
+    """Whether ``user`` gets the event's config: an organizer or above who holds its token (the maintainer,
+    2026-12-03) -- a participant who wrote the event holds the token but not this."""
+    return roles.at_least(user, roles.TIMING_CONFIG) and can_manage_or_own(user, competition)
 
 
 def offered(competition: Competition) -> bool:

@@ -518,12 +518,12 @@ def competition_fpg_config(
     lang: str = Query(settings.LANGUAGE_CODE, pattern="^(" + "|".join(code for code, _ in settings.LANGUAGES) + ")$"),
 ):
     """What "Download the FinishProtocolGenerator config" on the event's page gives (protocols.fpg), its words in the
-    language asked for: to those who see the event's timing token; 404 for an event with no token, or with neither
-    registration on the site nor a virtual race."""
+    language asked for: to an organizer or above who sees the event's timing token; 404 for an event with no token, or
+    with neither registration on the site nor a virtual race."""
     competition = _get_or_404(competition_id)
     _require_visible_or_404(request.auth, competition)
-    if not can_manage_or_own(request.auth, competition):
-        raise HttpError(HTTPStatus.FORBIDDEN, "Only those who manage the event get its timing config")
+    if not fpg.may_download(request.auth, competition):
+        raise HttpError(HTTPStatus.FORBIDDEN, "Only an organizer or above who manages the event gets its timing config")
     if not fpg.offered(competition):
         raise HttpError(
             HTTPStatus.NOT_FOUND, "This event has no timing token, or neither registration here nor a virtual race"
