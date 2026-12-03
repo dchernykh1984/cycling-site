@@ -30,7 +30,27 @@ _WHERE = """() => { const a = world.arches, at = s => sampleAt(world.T, s, {});
              controls: (a.controls || []).map(g => g.visible) }; }"""
 
 
+# A route from one place to another with sights along it: the maps' one was Medeu, ridden up and back since (the
+# maintainer, 2026-12-03), so such a route is tried on Medeu's way up alone, added for the test
+ONE_WAY = "medeu-up"
+_ONE_WAY = """() => {
+  if (ROUTES.some(r => r.id === 'medeu-up')) return;
+  const r = ROUTES.find(x => x.id === 'medeu'), lane = r.pts[0][3];
+  const up = r.pts.findIndex(p => p[3] !== lane) - 1; // up to where its rider leaves the lane for the top turn
+  ROUTES.push(Object.assign({}, r, { id: 'medeu-up', loop: false, pts: r.pts.slice(0, up + 1),
+    points: r.points.filter(p => p.way === 'there').map(p => ({ id: p.id, m: p.m })),
+    roads: r.roads.filter(x => !x.onward), bridges: (r.bridges || []).filter(([, b]) => b <= up),
+    streets: r.streets.filter(([i]) => i <= up) }));
+}"""
+
+
+def one_way(page: Page) -> None:
+    page.evaluate(_ONE_WAY)
+
+
 def _choose(page: Page, route: str, *, start: str = "begin", start_point: str = "", start_km: str = "", **finish):
+    if route == ONE_WAY:
+        one_way(page)
     page.evaluate(f"pickRoute('{route}')")
     page.select_option("#startFrom", start)
     if start_point:
@@ -51,6 +71,8 @@ def _ride(page: Page, mode: str) -> dict:
 
 
 def _point(page: Page, route: str, key: str) -> int:
+    if route == ONE_WAY:
+        one_way(page)
     return page.evaluate(f"routePoints(ROUTES.find(r => r.id === '{route}')).find(p => p.key === '{key}').m")
 
 
@@ -95,11 +117,11 @@ def test_a_route_without_points_offers_no_sight_to_start_or_finish_at(page: Page
 @pytest.mark.django_db(transaction=True)
 def test_a_race_from_one_place_to_another_finishes_at_the_sight_chosen_under_its_own_arch(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    lift = _point(page, "medeu", "medeu-shymbulak-cable-car")
-    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    lift = _point(page, ONE_WAY, "medeu-shymbulak-cable-car")
+    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
     expect(page.locator("#finishHint")).to_have_text(
         page.evaluate(
-            "t('finish.atPoint', { place: pointWords(routePoints(ROUTES.find(r => r.id === 'medeu'))"
+            "t('finish.atPoint', { place: pointWords(routePoints(ROUTES.find(r => r.id === 'medeu-up'))"
             f".find(p => p.key === 'medeu-shymbulak-cable-car')), ride: kmWords({lift}) }})"
         )
     )
@@ -136,7 +158,7 @@ def test_a_free_ride_rides_on_past_its_finish_s_arch(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_a_finish_not_past_the_start_from_one_place_to_another_is_the_route_s_end(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", start="km", start_km="4", at="km", km="3")
+    _choose(page, ONE_WAY, start="km", start_km="4", at="km", km="3")
     expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
     where = _ride(page, "race")
     assert where["finishM"] is None and where["finishArch"] is None, where
@@ -189,11 +211,11 @@ def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathe
 def test_only_the_points_of_the_stretch_ridden_are_offered_as_checkpoints(page: Page, live_server):
     """(the maintainer, 2026-11-30) From the Medeu cable car to the top, the Royal Tulip far below was offered."""
     _trainer_in_its_menu(page, live_server)
-    _choose(page, "medeu", start="point", start_point="medeu-shymbulak-cable-car")
+    _choose(page, ONE_WAY, start="point", start_point="medeu-shymbulak-cable-car")
     expect(page.locator("#routeControls")).to_be_hidden()
     # from the beginning to the cable car: the points on the way, not the cable car, the finish
-    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
-    on_the_way = [_point(page, "medeu", key) for key in ("royal-tulip-hotel", "turn-to-butakovka", "mosaic-art-panel")]
+    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
+    on_the_way = [_point(page, ONE_WAY, key) for key in ("royal-tulip-hotel", "turn-to-butakovka", "mosaic-art-panel")]
     assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == on_the_way
 
 
@@ -307,8 +329,8 @@ def test_a_checkpoint_ticked_that_the_start_has_passed_is_kept_ticked_but_neithe
     """(the maintainer, 2026-11-30) The tick stays for the start moved back; the ride from past it has no arch there and
     times nobody at it."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    hotel = _point(page, "medeu", "royal-tulip-hotel")
-    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    hotel = _point(page, ONE_WAY, "royal-tulip-hotel")
+    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
     page.locator("#routeControlList input").first.check()
     page.select_option("#startFrom", "km")
     page.fill("#startKm", "5")
@@ -326,12 +348,12 @@ def test_a_checkpoint_ticked_that_the_start_has_passed_is_kept_ticked_but_neithe
 def test_a_checkpoint_off_the_stretch_ridden_from_one_place_to_another_is_left_out(page: Page, live_server):
     """Behind the start or past the finish, it would stand there never ridden through."""
     _trainer_in_its_menu(page, live_server)
-    tulip, lift = _point(page, "medeu", "royal-tulip-hotel"), _point(page, "medeu", "medeu-shymbulak-cable-car")
+    tulip, lift = _point(page, ONE_WAY, "royal-tulip-hotel"), _point(page, ONE_WAY, "medeu-shymbulak-cable-car")
     page.evaluate(
         """([tulip, lift]) => { const at = Date.now() + 500;
             groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'race', race: { mode: 'group' },
                 startM: tulip + 600, finishM: null, controls: [tulip, lift] };
-            routeSel = 'medeu'; startRace(); }""",
+            routeSel = 'medeu-up'; startRace(); }""",
         [tulip, lift],
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -353,7 +375,7 @@ def test_a_start_at_a_sight_with_a_finish_kilometre_before_it_from_one_place_to_
 ):
     """(the maintainer, 2026-11-30) However each is chosen, the start comes before the finish on such a route."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", start="point", start_point="medeu-shymbulak-cable-car", at="km", km="5")
+    _choose(page, ONE_WAY, start="point", start_point="medeu-shymbulak-cable-car", at="km", km="5")
     expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
     where = _ride(page, "race")
     assert where["finishM"] is None and where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
@@ -427,9 +449,9 @@ def test_from_one_place_to_another_a_finish_is_chosen_strictly_after_the_start_a
     """(the maintainer, 2026-11-30) On the Medeu climb from the Royal Tulip, the Royal Tulip was offered as the finish
     too, and the cable car as a checkpoint past the finish the ride did not have."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    tulip, turn = _point(page, "medeu", "royal-tulip-hotel"), _point(page, "medeu", "turn-to-butakovka")
+    tulip, turn = _point(page, ONE_WAY, "royal-tulip-hotel"), _point(page, ONE_WAY, "turn-to-butakovka")
     # the finish chosen at the hotel first, the start moved to it after
-    _choose(page, "medeu", at="point", point="royal-tulip-hotel")
+    _choose(page, ONE_WAY, at="point", point="royal-tulip-hotel")
     page.select_option("#startFrom", "point")
     page.select_option("#startPoint", "royal-tulip-hotel")
     finishes = page.locator("#finishPoint option").evaluate_all("os => os.map(o => o.value)")
@@ -447,8 +469,8 @@ def test_a_finish_given_way_to_the_next_point_stays_there_when_the_start_moves_b
     the start moved to the hotel; the start moved back to the route's beginning brought the Royal Tulip back as the
     finish, unasked."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    turn = _point(page, "medeu", "turn-to-butakovka")
-    _choose(page, "medeu", at="point", point="royal-tulip-hotel")
+    turn = _point(page, ONE_WAY, "turn-to-butakovka")
+    _choose(page, ONE_WAY, at="point", point="royal-tulip-hotel")
     page.select_option("#startFrom", "point")
     page.select_option("#startPoint", "royal-tulip-hotel")
     expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
@@ -463,7 +485,7 @@ def test_a_finish_point_the_start_reaches_gives_way_to_the_next_or_the_end_which
     """(the maintainer, 2026-11-30) A finish still past the start stays; one the start reaches moves to the next point,
     or with none to the route's end, which the start moved back leaves where it is."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
     page.select_option("#startFrom", "point")
     page.select_option("#startPoint", "royal-tulip-hotel")
     expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")  # past the hotel still: kept
@@ -480,7 +502,7 @@ def test_a_start_where_the_last_ride_ended_moves_a_finish_it_has_reached_as_a_st
     page: Page, live_server
 ):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", start="last", at="point", point="royal-tulip-hotel")
+    _choose(page, ONE_WAY, start="last", at="point", point="royal-tulip-hotel")
     _ride(page, "race")
     page.evaluate("() => { me.s = world.S00 + 5000; me.stats.dist = 5000; startMenu(); }")  # past the hotel
     expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")  # the first point past 5 km
@@ -493,7 +515,7 @@ def test_a_finish_kilometre_the_start_reaches_moves_to_the_next_whole_one_or_the
     """(the maintainer, 2026-11-30) A finish kilometre the start reaches moves to the next whole kilometre past it, or
     past the route's end to its end; a finish typed never moves the start."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", start="km", start_km="2", at="km", km="3")
+    _choose(page, ONE_WAY, start="km", start_km="2", at="km", km="3")
     page.fill("#startKm", "3.2")
     expect(page.locator("#finishKm")).to_have_value("4")
     page.fill("#startKm", "1")
@@ -511,9 +533,9 @@ def test_a_finish_kilometre_the_start_reaches_moves_to_the_next_whole_one_or_the
 @pytest.mark.django_db(transaction=True)
 def test_from_one_place_to_another_a_finish_kilometre_at_the_start_is_not_after_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, "medeu", start="km", start_km="3.2", at="km", km="3.2")
+    _choose(page, ONE_WAY, start="km", start_km="3.2", at="km", km="3.2")
     expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
-    _choose(page, "medeu", start="km", start_km="3.2", at="km", km="3.3")
+    _choose(page, ONE_WAY, start="km", start_km="3.2", at="km", km="3.3")
     expect(page.locator("#finishHint")).not_to_have_text(page.evaluate("t('finish.early')"))
 
 
@@ -522,9 +544,9 @@ def test_checkpoints_are_a_race_s_alone(page: Page, live_server):
     """(the maintainer, 2026-11-30) The route block offered checkpoints to a free ride: a free ride, a ride together
     and a workout time nobody, so only a race offers them, times its rider at them and hosts a race with them."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    hotel = _point(page, "medeu", "royal-tulip-hotel")
+    hotel = _point(page, ONE_WAY, "royal-tulip-hotel")
     page.click("#modeSeg [data-mode='race']")
-    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car")
+    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
     expect(page.locator("#routeControls")).to_be_visible()
     page.locator("#routeControlList input").first.check()
     for mode in ("free", "plan"):

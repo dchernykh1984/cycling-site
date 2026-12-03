@@ -4,6 +4,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_points import one_way
 
 # a ride or a race gathered on the page, its start a moment away
 _GATHERED = """([kind, route, event]) => {
@@ -98,9 +99,10 @@ def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end
     """(the maintainer, 2026-11-30) A race with bots up to Medeu, finished at the mosaic, stopped there: the road goes
     on to the top, so its rider rides on to cool down as on a loop, and the ride is over at the route's end."""
     _trainer_in_its_menu(page, live_server)
+    one_way(page)  # Medeu's way up alone: Medeu is ridden up and back
     page.evaluate(
-        """() => { pickRoute('medeu'); settings.finish = { at: 'point' };
-            settings.finishPoint = Object.assign({}, settings.finishPoint, { medeu: 'mosaic-art-panel' });
+        """() => { pickRoute('medeu-up'); settings.finish = { at: 'point' };
+            settings.finishPoint = Object.assign({}, settings.finishPoint, { 'medeu-up': 'mosaic-art-panel' });
             settings.mode = 'race'; settings.bots = 2; startRace(); }"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -130,12 +132,13 @@ def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end
 def test_a_ride_together_from_one_place_to_another_is_over_at_its_own_finish(page: Page, live_server):
     """A ride together is no race: past a finish of its own before the route's end it has no "Race over" cool-down."""
     _trainer_in_its_menu(page, live_server)
+    one_way(page)  # Medeu's way up alone: Medeu is ridden up and back
     page.evaluate(
-        """() => { const at = Date.now() + 500, r = ROUTES.find(x => x.id === 'medeu');
+        """() => { const at = Date.now() + 500, r = ROUTES.find(x => x.id === 'medeu-up');
             const mosaic = routePoints(r).find(p => p.key === 'mosaic-art-panel').m;
             groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'ride', race: null, startM: 0,
                 finishM: mosaic, controls: [] };
-            routeSel = 'medeu'; startRace(); }"""
+            routeSel = 'medeu-up'; startRace(); }"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
     over = page.evaluate(
