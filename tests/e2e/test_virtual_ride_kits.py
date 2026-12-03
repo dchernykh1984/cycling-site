@@ -234,7 +234,7 @@ def test_almaty_broteam_s_kit_says_almaty_over_broteam_down_its_front_and_its_la
     page.evaluate(f"pickKit('broteam', '{figure}')")
     drawn = page.evaluate(
         """() => { const words = [], paint = paintWord;
-            paintWord = (g, word, x, y) => { words.push([word, x, y]); paint(g, word, x, y); };
+            paintWord = (g, word, x, y, ...rest) => { words.push([word, x, y]); paint(g, word, x, y, ...rest); };
             try { jerseyTex(kitted(PLAYER_CH, 'broteam')); } finally { paintWord = paint; }
             const m = prev.model;
             return [words, !!m.legs[0].thigh.material.map, m.ch.female === true]; }"""
