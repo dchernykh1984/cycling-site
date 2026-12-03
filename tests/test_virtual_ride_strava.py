@@ -386,6 +386,35 @@ class StravaGrantTests(TestCase):
         said = [str(message) for message in get_messages(back.wsgi_request)]
         self.assertTrue(said and "(Anna R)" in said[-1], said)  # whose account it is, said at once
 
+    @mock.patch("trainer.strava.requests.post")
+    def test_an_athlete_another_member_s_rides_go_to_is_not_connected_again(self, post):
+        # the maintainer, 2026-12-03: a member connected someone else's Strava, signed in on strava.com in their browser
+        _connect(_user("owner"))  # athlete 7
+        later = int((timezone.now() + timedelta(hours=6)).timestamp())
+        post.return_value = _answer(
+            200, {"access_token": "a", "refresh_token": "r", "expires_at": later, "athlete": {"id": 7}}
+        )
+        state = self.start()["state"][0]
+        back = self.client.get(
+            reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": "read,activity:write"}
+        )
+        self.assertFalse(StravaConnection.objects.filter(user=self.user).exists())
+        self.assertEqual(StravaConnection.objects.count(), 1)  # the other member's grant untouched
+        self.assertEqual(post.call_count, 1)  # the code traded, nothing revoked: that would end theirs
+        said = [message for message in get_messages(back.wsgi_request)]
+        self.assertEqual([m.level_tag for m in said], ["error"])
+
+    @mock.patch("trainer.strava.requests.post")
+    def test_no_connection_from_a_stranger_s_answer_or_without_the_upload_permission(self, post):
+        self.start()
+        self.client.get(
+            reverse("virtual_ride_strava_callback"), {"state": "forged", "code": "c", "scope": "read,activity:write"}
+        )
+        state = self.start()["state"][0]
+        self.client.get(reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": "read"})
+        post.assert_not_called()
+        self.assertFalse(StravaConnection.objects.exists())
+
     def test_a_return_address_off_the_site_is_ignored(self):
         self.start(next="https://evil.example/")
         self.assertTrue(self.client.session["virtual_ride_strava"]["next"].startswith(reverse("account_profile")))

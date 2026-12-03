@@ -94,6 +94,15 @@ def strava_callback(request):
         return redirect(back)
     try:
         connection = strava.connect(request.user, request.GET.get("code", ""), granted)
+    except strava.AthleteTakenError:
+        messages.error(
+            request,
+            _(
+                "This Strava account already gets another member's rides. If it is not yours, sign out of it on "
+                "strava.com and connect again."
+            ),
+        )
+        return redirect(back)
     except strava.StravaError:
         messages.error(request, _("Strava could not be reached. Try connecting again later."))
         return redirect(back)
