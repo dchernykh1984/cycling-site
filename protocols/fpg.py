@@ -3,11 +3,11 @@
 The race-info file FinishProtocolGeneratorPython loads ("Load Race Info from file...", its key=value format under
 "# FPG Race Info"). It carries only what is plain without asking the referee:
 
-- Race Info: the event's name, day and place, and the protocol's words in the member's language;
+- Race Info: the event's name, day and place, and the protocol's words in the page's language (the API's `lang`);
 - HTTP: the site's address and the event's token, the protocols published here as the race goes;
 - Options as the maintainer set them for every race: DNF, DNS and DSQ counted and printed, no minimal lap time and no
   time limit, the protocol refreshed every 30 seconds, the laps' difference not checked;
-- Columns: their headers in the member's language.
+- Columns: their headers in the same language.
 
 What it leaves out -- the race type and the modes, the files, which columns show -- keeps what FinishProtocolGenerator
 has on screen: the referee sets it. The data files are read from the referee's own disk; a virtual race's from the
