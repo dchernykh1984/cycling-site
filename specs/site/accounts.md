@@ -14,7 +14,7 @@ menu-cabinet-desktop-deploy-schedule on 2026-11-22
 **Tests**: `accounts/tests.py`, `tests/test_role_request.py`, `tests/test_user_display.py`, `tests/test_profile_name.py`,
 `tests/test_menu_profile_link.py`, `tests/e2e/test_menu_profile.py`,
 `tests/test_oauth_callback.py`, `tests/test_save_filter_preferences.py`, `tests/test_skin_choice.py`,
-`tests/e2e/test_api_token_profile.py`, `tests/e2e/test_profile_preferences.py`,
+`tests/e2e/test_api_token_profile.py`, `tests/e2e/test_profile_preferences.py`, `tests/e2e/test_signin_connect.py`,
 `tests/e2e/test_theme_choice.py`, `tests/test_virtual_ride_api.py`, `tests/test_virtual_ride_intervals.py`,
 `tests/test_virtual_ride_workouts.py`, `tests/e2e/test_virtual_ride_workouts.py`,
 `tests/test_managing.py`, `tests/test_managing_api.py`, `tests/e2e/test_managing.py`, `tests/test_signing_out.py`,
@@ -88,11 +88,20 @@ once; confirming the address unlocks everything that writes.
 ### Story 3 -- Sign-in methods (P2)
 
 1. **Given** a member opens the profile, **Then** a card lists e-mail/password and every
-   configured provider (in settings order), each connected or not, linking to the connections
-   page; a member with a password is offered "change", one without "set", one without an address
-   is asked to add one first.
+   configured provider (in settings order), each connected or not; a member with a password is
+   offered "change", one without "set", one without an address is asked to add one first.
+   A linked account is named -- allauth's own word for it (Google's address, GitHub's login), a
+   Strava athlete's first and last name -- with a link to its page at the provider, and a
+   "Disconnect" button of its own takes it back on the spot (allauth's form and checks, without its
+   page of radio buttons). A provider not connected is connected straight from the card, back to it
+   afterwards, with a line saying that the account signed in on the provider's site in this browser
+   is the one linked; Strava is asked to show its page every time (`approval_prompt=force`,
+   `SOCIALACCOUNT_CONNECT_AUTH_PARAMS`), since its default sends an athlete who allowed the site
+   before straight back -- someone else's too -- unseen. The message after connecting names the
+   account and the way back, in the language of the page it returns to (the maintainer,
+   2026-12-03: a member linked someone else's Strava, removed it and got it again each time).
 2. **Given** a member tries to disconnect their last way in, **Then** it is refused: a password
-   counts only together with an e-mail address.
+   counts only together with an e-mail address. The card says so in words in place of the button.
 3. **Given** a provider callback, **Then** the address sent to and received from the provider has
    no language prefix, whatever language the sign-in started from.
 4. **Given** a member signs in on a page in one language without a page to return to,
@@ -315,7 +324,12 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   "Virtual rides" card with Strava's own "Connect with Strava" button; its tokens live in
   `trainer.StravaConnection`, sealed with `INTEGRATIONS_ENCRYPTION_KEY` (`trainer.secret_box`), are
   refreshed when they expire, and are revoked at Strava and deleted when the member disconnects it there
-  or through the API, or their account is deleted. Without the key uploading is not offered (a startup
+  or through the API, or their account is deleted. Revoking sends this grant's refresh token to
+  `/oauth/revoke`, which ends it and its access tokens; Strava's `/oauth/deauthorize`, used before, ended every
+  grant the application held for the athlete (another program's on the same application too) and is retired on
+  2027-06-01. The card names the athlete the rides go to, with a link to their Strava page, and the message after
+  connecting names them too; an athlete whose Strava already gets another member's rides is refused, with nothing
+  kept and nothing revoked (the two would refresh one grant from under each other). Without the key uploading is not offered (a startup
   warning names a Strava application left without it); a grant the key cannot open is dropped as one
   Strava refused, and the member connects again. Connecting asks Strava for everything the site does with it at
   once -- `read,activity:write,activity:read_all`, the last for the trainer's live segments -- from either button,
@@ -436,6 +450,7 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 ## API gaps
 
 - Editing the profile (names, gender, birth date, team, city, Strava link).
+- The sign-in methods: which providers are linked, whose accounts they are, and disconnecting one.
 - Asking for another role and writing to the owners.
 - **Exception**: signing up -- the privacy question at a provider's first sign-in included --,
   signing in, confirming the address, changing it, connecting sign-in providers,
