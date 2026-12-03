@@ -586,6 +586,18 @@ def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_sid
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_sight_behind_a_route_s_start_is_not_on_its_way(page: Page, live_server):
+    """The Al-Farabi sprint told of the Esentai Tower at its start, behind the rider, who never passes it; Granfondo,
+    which passes it, still tells of it."""
+    _trainer_in_its_menu(page, live_server)
+    on = page.evaluate(
+        """() => ['farabi', 'granfondo'].map(id => nearLandmarks(buildTrack(ROUTES.find(r => r.id === id)))
+            .some(l => l.id === 'esentai-tower'))"""
+    )
+    assert on == [False, True]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_sights_told_together_are_said_one_after_another(page: Page, live_server):
     """Nurly Tau and the Almaty Museum of Arts are told together on the Central loop, before Al-Farabi's tunnel: the
     second took the first's place at once. Each is said in turn, after the lap's number."""

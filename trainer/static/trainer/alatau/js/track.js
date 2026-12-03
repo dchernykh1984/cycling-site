@@ -228,6 +228,9 @@ function nearLandmarks(T) {
     for (let i = 0; i < bi; i++) if (Math.hypot(T.X[i] - q.x, T.Z[i] - q.z) <= Math.sqrt(best) + FIRST_PASS_M) { bi = i; break; }
     // a sight is shown within its reach of the route: its own, else 14 km for one seen from afar, else 1.3 km
     const dist = Math.sqrt(best); if (dist > (lm.reach || (lm.far ? 14000 : 1300))) return;
+    // one nearest a route's first point, behind its start line, is never ridden past (the Al-Farabi sprint's Esentai
+    // Tower was told at its start, behind the rider): not on its way, as it is no point of it (route_points.py)
+    if (!T.loop && T.D[bi] < COURSE_S0) return;
     out.push(Object.assign({}, lm, { x: q.x, z: q.z, dist }, sightPass(T, lm, q, dist, T.D[bi])));
   });
   return out;
