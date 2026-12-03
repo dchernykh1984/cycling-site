@@ -399,10 +399,12 @@ river or a lake, those within 150 m of the route planted first, up to 60 % of th
 forest from where its steep climb begins past the small descent, 19.75 km on, up to the Alpen Rose, as the maintainer
 knows it), its traffic
 lights (always green for its riders), a mountain road's guardrails from one place to another (black and white, over
-the drops, none across a road meeting it) with chevrons at its hairpins -- on the turn's outside a board along the
-road for each way, past the turn's middle as its riders ride, its arrows the way they ride on; two on one post, each
-turned to the riders coming its way, stood as a cross (the maintainer, 2026-12-03;
-`tests/e2e/test_virtual_ride_surroundings.py`) --, and the way and the finish
+the drops, none across a road meeting it) with chevrons at its hairpins, signs 1.34.1 and 1.34.2 as GOST R
+52289-2019 places them (5.2.36, 5.1.5, 5.1.7; the maintainer, 2026-12-03): for the riders coming each way, on the
+half of the curve's outside their lane runs on into, at least four, at most 20 m apart, 1.5 to 2.0 m up, their
+nearest edge 0.5 to 2.5 m off the road, their fronts to those riders and their arrows the way they turn -- two on one
+post, each turned to its riders, stood as a cross (`tests/e2e/test_virtual_ride_surroundings.py`) --, and the way
+and the finish
 an event on it is written round (`event`); and the
 sights along them, each the object it is built from, a name, a place and the room it takes -- a route
 passes its own map's sights only. Every name is in ru, kk and en. The page lists each map's file, a
