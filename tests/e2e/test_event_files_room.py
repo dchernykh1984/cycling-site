@@ -77,7 +77,9 @@ def test_a_material_removed_makes_room_on_the_page_too(page: Page, live_server, 
     material = CompetitionMaterial.objects.create(competition=event, title="Old")
     material.file.save("old.pdf", ContentFile(b"%PDF-1.4 " + b"0" * (PART - 9)))
     _open(page, live_server, event)
-    page.locator("input[name$='-DELETE']").first.check()
+    page.locator(".material-row").first.get_by_role(
+        "button", name="Remove", exact=True
+    ).click()  # its "x", as a new row's
     page.set_input_files("#id_file_regulations", _pdf("rules.pdf"))
     expect(upload_line(page, "file_regulations")).to_contain_text("Uploaded: rules.pdf")
     _save(page)

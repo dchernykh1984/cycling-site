@@ -1,0 +1,13 @@
+{% load i18n calendar_tags %}{% comment %}A file the event keeps from before, under its field (the maintainer,
+2026-12-03): said as a file uploaded on this page is -- "Uploaded: its name, its size" -- with the same "Remove", which
+the save carries out (``<field>-clear``, forms.RemovableFileInput); until then "Undo" brings it back. A file picked for
+the field takes its place and hides it (_upload_on_pick.html). ``field`` is the bound file field, ``file`` the file it
+keeps.{% endcomment %}{% if file %}{% kept_file field file as kept %}
+<input type="hidden" name="{{ kept.clear }}" value="{% if kept.cleared %}on{% endif %}">
+<div class="upload-line kept-file small mt-1{% if kept.cleared %} kept-gone{% endif %}" data-field="{{ field.html_name }}" aria-live="polite">
+  <span class="kept-said">{% blocktrans with name=kept.link size=kept.size|floatformat:1 %}Uploaded: {{ name }}, {{ size }} MB{% endblocktrans %}</span>
+  <button type="button" class="btn btn-link btn-sm p-0 kept-remove">{% trans "Remove" %}<span class="visually-hidden"> {{ kept.name }}</span></button>
+  <span class="kept-goes">{% blocktrans with name=kept.name %}"{{ name }}" will be removed when you save.{% endblocktrans %}</span>
+  <button type="button" class="btn btn-link btn-sm p-0 kept-undo">{% trans "Undo" %}<span class="visually-hidden"> {{ kept.name }}</span></button>
+</div>
+{% endif %}

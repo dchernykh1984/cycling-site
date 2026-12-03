@@ -82,6 +82,14 @@ def too_large() -> str:
     return _("File size must not exceed %(size)s MB.") % {"size": event_file_max_mb()}
 
 
+class RemovableFileInput(forms.ClearableFileInput):
+    """A file field whose kept file the page takes away (the "Remove" under it, _kept_file.html; the maintainer,
+    2026-12-03): ``<name>-clear`` sent on, with no new file, reads as "none", Django's own way. Drawn as the plain
+    file input: the page says the kept file itself, as it says a file uploaded as it was picked."""
+
+    template_name = "django/forms/widgets/file.html"
+
+
 def validate_document(f, also: frozenset[str] = frozenset()):
     """A file the event keeps for its readers: at most EVENT_FILE_MAX_MB, of a kind a reader's phone opens."""
     if not f:
@@ -196,14 +204,14 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
     )
     url_announcement = _url_field()
-    file_announcement = forms.FileField(required=False, widget=forms.FileInput(attrs={"class": "form-control"}))
+    file_announcement = forms.FileField(required=False, widget=RemovableFileInput(attrs={"class": "form-control"}))
     url_registration = _url_field()
     url_route = _url_field()
-    file_route = forms.FileField(required=False, widget=forms.FileInput(attrs={"class": "form-control"}))
+    file_route = forms.FileField(required=False, widget=RemovableFileInput(attrs={"class": "form-control"}))
     url_regulations = _url_field()
-    file_regulations = forms.FileField(required=False, widget=forms.FileInput(attrs={"class": "form-control"}))
+    file_regulations = forms.FileField(required=False, widget=RemovableFileInput(attrs={"class": "form-control"}))
     url_results = _url_field()
-    file_results = forms.FileField(required=False, widget=forms.FileInput(attrs={"class": "form-control"}))
+    file_results = forms.FileField(required=False, widget=RemovableFileInput(attrs={"class": "form-control"}))
     # The picture a chat shows when somebody pastes a link to this event. Optional; without one the
     # page falls back to the site mark.
     preview_image = forms.ImageField(
@@ -460,8 +468,9 @@ class CompetitionMaterialForm(forms.ModelForm):
     """One row of the coverage list: what it is called, and the link or the file it opens.
 
     A name and one of the two are required; a half-filled row is the one mistake this form can make. A file
-    uploaded takes the place of the row's link, and a link given without a new file that of its kept file:
-    ``dropped`` names the file the row lets go, deleted once the row is saved.
+    uploaded takes the place of the row's link, and a link given without a new file that of its kept file; a kept
+    file taken away ("Remove" under it) leaves the row wanting a link or another file. ``dropped`` names the file
+    the row lets go, deleted once the row is saved.
     """
 
     dropped = ""
@@ -481,7 +490,7 @@ class CompetitionMaterialForm(forms.ModelForm):
                 attrs={"class": "form-control", "placeholder": _MATERIAL_NAME, "aria-label": _MATERIAL_NAME}
             ),
             "url": forms.URLInput(attrs={"class": "form-control", "placeholder": _("Link"), "aria-label": _("Link")}),
-            "file": forms.FileInput(attrs={"class": "form-control mt-1", "aria-label": _("File")}),
+            "file": RemovableFileInput(attrs={"class": "form-control mt-1", "aria-label": _("File")}),
         }
 
     def clean_file(self):
@@ -502,7 +511,7 @@ class CompetitionMaterialForm(forms.ModelForm):
             cleaned["url"] = ""
         elif cleaned.get("url"):
             cleaned["file"] = False  # a FileField's way to say "none": None would keep the old file
-        elif not kept and "url" not in self.errors and "file" not in self.errors:
+        elif (not kept or cleaned.get("file") is False) and "url" not in self.errors and "file" not in self.errors:
             self.add_error("url", _("Add a link or a file to this material."))
         if kept and getattr(cleaned.get("file"), "name", "") != kept:
             self.dropped = kept
@@ -510,17 +519,18 @@ class CompetitionMaterialForm(forms.ModelForm):
 
 
 class BaseCompetitionMaterialFormSet(forms.BaseInlineFormSet):
-    """Adds the one thing the factory cannot: Bootstrap's class on the delete box.
+    """Adds the one thing the factory cannot: a saved row's ``DELETE`` as a hidden field, which the row's "x" sets
+    -- the same button a row added on the page has (the maintainer, 2026-12-03: no box ticked to delete).
 
     ``DELETE`` is added by the formset itself, after the form class has had its say, so its widget
-    is the plain unstyled checkbox unless it is reached here.
+    is the plain checkbox unless it is reached here.
     """
 
     def add_fields(self, form, index):
         super().add_fields(form, index)
         delete_field = form.fields.get("DELETE")
         if delete_field is not None:
-            delete_field.widget.attrs["class"] = "form-check-input"
+            delete_field.widget = forms.HiddenInput()
 
 
 # ``extra=1`` leaves one blank row waiting on the edit page, so adding the first link needs no

@@ -6316,3 +6316,8 @@ msgstr "Это ваш единственный способ входа: чтоб
 #, python-format
 msgid "%(service)s is connected: %(name)s. If this is not your account, disconnect it and sign out of %(service)s before connecting again."
 msgstr "Подключён аккаунт %(service)s: %(name)s. Если он не ваш, отвяжите его и выйдите из него на сайте %(service)s, прежде чем подключать снова."
+
+#: calendar_app/templates/calendar_app/_kept_file.html
+#, python-format
+msgid "\"%(name)s\" will be removed when you save."
+msgstr "«%(name)s» удалится при сохранении."
