@@ -1,7 +1,8 @@
 """The FinishProtocolGenerator config of an event with registration on the site (protocols.fpg; the maintainer,
-2026-12-03): beside the event's timing token, to those who see the token, on the page and through the API. It names the
-event, sets the options every race takes and the column headers in the member's language, and publishes the protocols
-here; a virtual race's reads its timing from the site, another event's data files stay on the referee's disk."""
+2026-12-03): beside the event's timing token, to an organizer or above who sees the token, on the page and through the
+API. It names the event, sets the options every race takes and the column headers in the page's language, and
+publishes the protocols here; a virtual race's reads its timing from the site, another event's data files stay on the
+referee's disk."""
 
 import datetime
 import uuid
