@@ -31,6 +31,17 @@ let teamRuler = null;
 const teamFits = name => { teamRuler = teamRuler || document.createElement('canvas').getContext('2d'); return fitTeam(teamRuler, name)[0] === name; };
 // how light a colour is, 0 to 1: the team's letters go dark on a light jersey and light on a dark one
 const lightness = c => (.299 * (c >> 16 & 255) + .587 * (c >> 8 & 255) + .114 * (c & 255)) / 255;
+// a lace of flowers and curls in `col` over a w x h canvas, the same each time for a seed (Almaty BroTeam's kit, red
+// on red); `from`..`to` across, where it is drawn
+function lace(g, w, h, col, seed, from = 0, to = w) {
+  const r = rng(seed), n = Math.round((to - from) * h / 900);
+  g.fillStyle = g.strokeStyle = col; g.lineWidth = 2;
+  for (let i = 0; i < n; i++) {
+    const x = from + r() * (to - from), y = r() * h, s = 4 + r() * 6, a0 = r() * 6.283;
+    for (let k = 0; k < 5; k++) { const a = a0 + k * 1.2566; g.beginPath(); g.ellipse(x + Math.cos(a) * s, y + Math.sin(a) * s, s * .7, s * .32, a, 0, 7); g.fill(); }
+    g.beginPath(); g.arc(x + s * 2.2, y - s, s * 1.1, a0, a0 + 3.6); g.stroke();
+  }
+}
 function jerseyTex(ch) {
   const t = canvasTex(512, 256, (g, w, h) => {
     const cx = w / 2; // центр холста = грудь (смещение текстуры ниже)
@@ -133,6 +144,15 @@ function jerseyTex(ch) {
         for (let y = h * .16; y < h * .62; y += 7) g.fillRect(0, y, w, 7 * (1 - (y - h * .16) / (h * .46)));
         g.fillStyle = hexs(ch.ink); for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .22, 34);
         break;
+      case 'lace': { // a lace of the second colour all over the first; down the front a dark panel, its own lace in grey,
+        // and the team's name on it in two lines (Almaty BroTeam's: "Almaty" over "BroTeam")
+        lace(g, w, h, hexs(ch.b), 7);
+        g.fillStyle = hexs(ch.panel); g.beginPath(); g.moveTo(cx - 62, 0); g.lineTo(cx + 62, 0);
+        g.quadraticCurveTo(cx + 70, h * .5, cx + 84, h); g.lineTo(cx - 84, h); g.quadraticCurveTo(cx - 70, h * .5, cx - 62, 0); g.fill();
+        g.save(); g.clip(); lace(g, w, h, 'rgba(255,255,255,.07)', 11, cx - 90, cx + 90); g.restore();
+        g.fillStyle = hexs(ch.ink); ch.chestLines.forEach((word, k) => paintWord(g, word, cx, h * (.48 + k * .14), 24));
+        break;
+      }
       case 'stripes': for (let i = 0; i < 4; i++) g.fillRect(0, 32 + i * 56, w, 18); break;
       case 'hoops': g.fillRect(0, h * .4, w, h * .22); break;
       case 'split': g.fillRect(0, 0, w / 2, h); break;
@@ -170,14 +190,17 @@ function ramHorn(g, x, y, s, col) {
 function sleeveTex(ch) {
   return canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = hexs(ch.a); g.fillRect(0, 0, w, h);
+    if (ch.lace) lace(g, w, h, hexs(ch.b), 3);
     g.fillStyle = hexs(ch.cuff); g.fillRect(0, 0, w, h * .26);
     if (ch.orn) { ramHorn(g, w * .25, h * .62, .55, hexs(ch.orn)); ramHorn(g, w * .75, h * .62, .55, hexs(ch.orn)); }
   });
 }
-// the shorts' legs, the knee at the top: a band at the hem, two stripes across, a word down the outside of either leg
+// the shorts' legs, the knee at the top: a band at the hem, two stripes across, a word down the outside of either leg,
+// or a lace all over
 function legTex(ch) {
   return canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = hexs(ch.bib); g.fillRect(0, 0, w, h);
+    if (ch.lace) lace(g, w, h, hexs(ch.b), 5);
     if (ch.legStripe) { g.fillStyle = hexs(ch.legStripe); g.save(); g.translate(w / 2, h * .42); g.rotate(-.5); g.fillRect(-w, -9, 2 * w, 7); g.fillRect(-w, 4, 2 * w, 4); g.restore(); }
     if (ch.legBand) { g.fillStyle = hexs(ch.legBand); g.fillRect(0, 0, w, h * .2); }
     if (ch.legText) for (const x of [w * .25, w * .75]) {
@@ -202,7 +225,7 @@ function makeRider(ch) {
   const mFrame = L(ch.bike), mDark = L(0x1c1f23), mTire = L(0x151618), mRim = L(ch.rim || 0xb9bec4), mSkin = L(ch.skin), mBib = L(ch.bib || 0x16191d), mHelm = L(ch.helmet), mShoe = L(ch.shoe), mSleeve = ch.sleeveTex ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch) }) : L(ch.sleeve || ch.a), mBody = L(ch.a), mBust = ch.bust ? L(ch.bust) : mBody;
   // a long sleeve down to the glove, the shorts' legs and the socks where the kit has them
   const mForearm = ch.longSleeve ? L(ch.sleeve || ch.a) : mSkin, mShin = ch.sock ? new THREE.MeshLambertMaterial({ map: shinTex(ch) }) : mSkin;
-  const mThigh = ch.legBand || ch.legStripe || ch.legText ? new THREE.MeshLambertMaterial({ map: legTex(ch) }) : mBib;
+  const mThigh = ch.legBand || ch.legStripe || ch.legText || ch.lace ? new THREE.MeshLambertMaterial({ map: legTex(ch) }) : mBib;
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
   const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
