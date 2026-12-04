@@ -780,6 +780,35 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_s_line_runs_on_smoothly_where_the_road_parts_into_lanes(page: Page, live_server):
+    # the road's lane was read off the sample nearest by an even spacing the samples do not have -- up a slope they lie
+    # evenly along the curve -- up to 1.5 samples off on Medeu: its rider jumped 22 cm sideways within 10 cm where a
+    # lane parts (review, 2026-12-04). Every 10 cm along each route with lanes, under 6 cm sideways: a lane leaving the
+    # route's line as two carriageways part fast drifts 3 cm
+    _trainer_in_its_menu(page, live_server)
+    found = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+          const T = buildTrack(r);
+          if (!T.lane || !T.lane.includes(1) || !T.line) return [];
+          world = { T };
+          const keep = keepLane(r.width), o = {}, out = ['seen:' + r.id];
+          let prev = null;
+          for (let s = 0; s < T.L; s += .1) {
+            sampleAt(T, s, o);
+            const lat = laneOf({ lane: keep, s }, o, s);
+            if (prev != null && Math.abs(lat - prev) > .06)
+              out.push(r.id + ': ' + Math.abs(lat - prev).toFixed(2) + ' m sideways at ' + s.toFixed(1) + ' m');
+            prev = lat;
+          }
+          return out;
+        })"""
+    )
+    assert any(line.startswith("seen:") for line in found), "no route has a lane split off"
+    faults = [line for line in found if not line.startswith("seen:")]
+    assert not faults, faults[:12]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_barrier_stands_beside_a_lane_split_off_onto_its_own_carriageway(page: Page, live_server):
     # Medeu's carriageways, one lane each way (the maintainer, 2026-12-04): concrete barriers stood on the grass
     # between them, round the island at the rink like blocks in the middle of the road. None by such a lane
