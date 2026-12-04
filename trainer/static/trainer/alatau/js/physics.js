@@ -11,7 +11,7 @@ const PHYS = { g: 9.81, CdA: .32, Crr: .005, bike: 8.5 };
 // ride's steps hold steady far past it. Cut at 108 km/h since the trainer's first version, made for fun on a home
 // trainer, 5000 W in a tailwind of 30 m/s rode as fast as without it, where the drag gives 190 km/h; on a descent or
 // behind a lorry riders pass 108 km/h too (the maintainer, 2026-12-04)
-const MAX_SPEED_MS = 500 / 3.6;
+const MAX_SPEED_KMH = 500, MAX_SPEED_MS = MAX_SPEED_KMH / 3.6; // the site takes a ride's speeds up to it (api)
 // The air's density at a height in metres above the sea, kg/m3, by the International Standard Atmosphere (ISO 2533):
 // 1.225 at the sea at 15 C, the air cooling 6.5 C a kilometre up to 11 km
 function airDensity(h) { return 1.225 * Math.pow(1 - .0065 * clamp(h || 0, -500, 11000) / 288.15, 4.25588); }

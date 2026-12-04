@@ -286,6 +286,24 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertInHTML(f'<div class="text-muted">{few}</div>', self.client_a.get(url).content.decode())
 
 
+class FastRideTests(MemberClientMixin, TestCase):
+    def setUp(self):
+        self.user = _user("fast")
+        self.client_f = self.member(self.user)
+
+    def test_a_ride_past_150_km_h_is_saved_with_its_speeds_up_to_the_trainer_s_500(self):
+        # (review, 2026-12-04) in a strong tailwind 5000 W gives 190 km/h, and the ride was saved at 150 km/h at most,
+        # its average at 120, its track at 40 m/s
+        point = [0, 43.2402, 76.929, 832, 0, 52.8, 2500, 90, 140]
+        fast = self.post(self.client_f, "/rides", _ride(avg_speed_kmh=160, max_speed_kmh=190, track=[point]))
+        self.assertEqual(fast.status_code, 201, fast.content)
+        ride = VirtualRide.objects.get()
+        self.assertEqual((ride.avg_speed_kmh, ride.max_speed_kmh, ride.track.points[0][5]), (160, 190, 52.8))
+        for too_fast in ({"max_speed_kmh": 501}, {"avg_speed_kmh": 501}, {"track": [[*point[:5], 140, *point[6:]]]}):
+            with self.subTest(**{k: str(v) for k, v in too_fast.items()}):
+                self.assertEqual(self.post(self.client_f, "/rides", _ride(**too_fast)).status_code, 422)
+
+
 class GroupRaceTests(MemberClientMixin, TestCase):
     def setUp(self):
         self.host, self.guest = _user("anna"), _user("boris")
