@@ -348,7 +348,8 @@ the preview -- or a tap on the preview -- opens a picture of each: the teams' fi
 (2026-11-30) -- UBT's white and orange, Alatau Racing Team, RideBikes, Sundaybike, Dakam, then Almaty BroTeam
 (2026-12-03: red under a darker red lace, "Almaty" over "BroTeam" down a dark front and high on the back) -- each as
 its riders' photos show it, with the team's name on the back above a race's number (UBT's orange's flag moved down to where the number hangs, its
-name up where the flag was) and no sponsor's logo, then each bot's twelve, named by their patterns, all different: a
+name up where the flag was; the white kit carries the same flag there, the maintainer, 2026-12-04) and no sponsor's
+logo, then each bot's twelve, named by their patterns, all different: a
 profile that says a woman offers them on a woman's figure, one that says a man on a man's, and one that says neither --
 a guest too -- both lists, the figure then chosen with the kit and sent to the others beside, who draw it. A kit is a
 jersey, helmet, shoes and bike, and where a team's has them long sleeves, socks and words on the shorts; the rider's own
