@@ -81,6 +81,8 @@ def test_a_race_on_a_loop_is_over_at_its_line_and_its_rider_rides_on_to_cool_dow
     page.click("#btnPause")
     expect(page.locator("#pauseHint")).to_have_text(page.evaluate("t('pause.cool')"))
     expect(page.locator("#btnFinish")).to_be_hidden()
+    # its result kept already: leaving takes the rider back to the menu, nothing lost
+    expect(page.locator("#btnQuit")).to_have_text(page.evaluate("t('pause.menu')"))
 
 
 @pytest.mark.django_db(transaction=True)

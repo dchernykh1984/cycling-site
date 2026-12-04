@@ -185,7 +185,11 @@ volume of its own (`rideMusicVol`), kept the same way and 0 for a new member: it
 their place, "Menu" or "Ride", and the slider, named "Menu: music volume" and "Ride: music volume" -- so a volume that
 differs between the menu and a ride reads as two settings, not one that jumps. The pause's three buttons keep one row
 on a 360 px phone in every language (a modal's card wider there and its buttons' words at 13 px; "Back to the menu"
-was cut off at its edge) and take two rows on a 320 px one. It offers a member who
+was cut off at its edge) and take two rows on a 320 px one. Their words say what each does (the maintainer,
+2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so): "Finish and save" ends a ride
+without a finish of its own -- a free ride, a workout, a ride together on a loop -- and saves it, offered once
+something is ridden (not on its start line; a free ride under a minute is not kept, which the pause says); "Leave
+unsaved" leaves keeping nothing; a race over, its result kept, the rider cooling down, "Back to the menu". It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to the profile's Strava card to manage it (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
@@ -356,7 +360,7 @@ have one word for both), and her figure -- in the menu's preview and on the road
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
 bust and a long ponytail; the women among the bots ride the same figure, and a race's results call a woman so
 (`js/riders.js`, `tests/test_virtual_ride_female.py`, `tests/e2e/test_virtual_ride_female.py`). A ride together on a loop has no finish: its riders lap it as long as they
-like, each lap said as in a free ride and nothing ending it, and each ends it from the pause menu ("End the ride"), saved then with its
+like, each lap said as in a free ride and nothing ending it, and each ends it from the pause menu ("Finish and save"), saved then with its
 whole distance; on a route from one place to another it is over at the finish. A race on a loop -- alone with bots,
 gathered, or a race with protocols at its category's laps -- is over at its line, its result kept and saved then, and
 its rider rides on to cool down: "Race over - cool-down" stays on the screen, the results step aside with "Cool down",
