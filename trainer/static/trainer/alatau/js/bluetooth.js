@@ -537,13 +537,17 @@ function sourcesLine() {
   }).filter(Boolean).join('\n');
 }
 // The search for the remembered devices not connected (Sensors.missing), wherever the member is: the menu, the pause
-// and the ride's own buttons -- the menu and the pause say which devices and how the search finds them
+// and the ride's own buttons -- the menu and the pause say which devices and how the search finds them: the ones the
+// page keeps trying come in by themselves while the chooser searches, the others are chosen in it (auto-connect off,
+// or a browser that lists no devices for the site)
 function renderFind() {
   const away = Sensors.missing(), names = away.map(s => s.name || t('dev.unnamed')).join(', ');
+  const tried = away.every(s => Sensors.devs.some(d => d.dev.id === s.id));
+  const words = tried ? t('dev.findWhat', { names }) : t('dev.findPick', { names });
   [['#findBox', '#findWhat'], ['#pauseFind', '#pauseFindWhat']].forEach(([box, what]) => {
     const b = $(box); if (!b) return;
     b.classList.toggle('hidden', !away.length);
-    if (away.length) $(what).textContent = t('dev.findWhat', { names });
+    if (away.length) $(what).textContent = words;
   });
   const hud = $('#hudFind'); if (hud) hud.classList.toggle('hidden', !away.length);
 }
