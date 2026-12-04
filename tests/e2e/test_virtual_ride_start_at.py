@@ -287,3 +287,35 @@ def test_a_page_closed_in_the_middle_of_a_ride_keeps_where_it_was(page: Page, li
         "() => { phase = 'race'; me.stats.dist = 1000; me.s = world.S00 + 1111; dispatchEvent(new Event('pagehide')); }"
     )
     assert page.evaluate("JSON.parse(localStorage.getItem('alatau:settings')).resume.center") == 1111
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_started_at_the_u_turn_has_its_arch_across_the_road_at_its_middle(page: Page, live_server):
+    # (the maintainer, 2026-12-04) started at Kyrbaltabay's U-turn, the start's arch stood askew: at the turn's line,
+    # which leaves the road's middle there for the rider's turn from edge to edge. It stands across the road going on
+    # past the turn, at its middle
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('kyrbaltabay-tuganbay')")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "u-turn")
+    _ride_from(page)
+    arch = page.evaluate(
+        """() => {
+          const a = world.arches, g = [a.both, a.start].find(x => x && x.visible), T = world.T;
+          const ax = Math.sin(g.rotation.y), az = Math.cos(g.rotation.y), o = sampleAt(T, world.S0 + 8, {});
+          let best = null;
+          T.route.roads.filter(r => r.onward).forEach(r => {
+            const q = r.pts.map(p => xzOf(T, p));
+            for (let j = 0; j + 1 < q.length; j++) {
+              const dx = q[j + 1].x - q[j].x, dz = q[j + 1].z - q[j].z, L = Math.hypot(dx, dz);
+              const f = ((g.position.x - q[j].x) * dx + (g.position.z - q[j].z) * dz) / (L * L);
+              if (f < 0 || f > 1) continue;
+              const d = Math.hypot(g.position.x - q[j].x - dx * f, g.position.z - q[j].z - dz * f);
+              if (!best || d < best.d) best = { d, along: Math.abs(ax * dx + az * dz) / L };
+            }
+          });
+          return { off: best.d, along: best.along, line: Math.hypot(o.x - g.position.x, o.z - g.position.z) };
+        }"""
+    )
+    # the turn's line a metre and more off the road's middle there, the arch on the middle, facing along the road
+    assert arch["line"] > 1 and arch["off"] < 0.2 and arch["along"] > 0.999, arch
