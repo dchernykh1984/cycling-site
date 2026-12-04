@@ -142,6 +142,14 @@ class ManyPlacesTests(_Member):
         self.assertContains(page, "Town 1, Town 2, Town 3, Town 4, Town 5 and 24 more")
         self.assertNotContains(page, "Town 6")
 
+    def test_the_profile_names_a_discipline_of_several_directions_once(self):
+        # (review, 2026-12-04) the filter keeps "Relay" under every direction it is in: it was named once for each
+        track = DisciplineCategory.objects.create(name_ru="Track", order=2)
+        twin = Discipline.objects.create(name_ru="Criterium", category=track, order=1)
+        self.user.preferred_disciplines.set([self.crit, twin])
+        page = self.client.get(in_language(reverse("account_profile"), "en"))
+        self.assertContains(page, "Criterium", count=1)
+
 
 class PlacesLimitTests(_Member):
     """(the maintainer, 2026-12-04) "limit how many boxes can be ticked, and say so plainly": a filter shows events for
