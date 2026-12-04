@@ -44,6 +44,9 @@ function replaceSettings(kept, marks) {
   routeSel = ROUTES.some(r => r.id === settings.route) ? settings.route : ROUTES[0].id; store.set('route', routeSel);
   // the rider on the road as well as in the preview: at the height, and on the bike, the copy brings
   fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); setPlayerChar(settings.char); renderStartSum();
+  // and its view, on the setup page: V went on from the one before, its first press changing nothing (review,
+  // 2026-12-04). A ride under way keeps its own
+  if (typeof phase !== 'undefined' && phase === 'menu') setView(settings.view, true);
 }
 // the account's copy, saved later than this browser's
 function takeSettings(kept, savedAt) {
