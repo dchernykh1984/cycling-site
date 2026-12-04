@@ -119,6 +119,7 @@ const TEXT_EN = {
     "dev.connect": "Connect a device",
     "dev.find": "Find devices",
     "dev.findWhat": "Waiting to connect: {names}. The browser finds devices only while it searches for them: wake the sensors (put the heart rate strap on, turn the pedals), press “Find devices” and close the chooser once they connect.",
+    "dev.findPick": "Waiting to connect: {names}. Wake the sensors (put the heart rate strap on, turn the pedals), press “Find devices” and choose the device in the chooser.",
     "dev.unnamed": "Device",
     "dev.connecting": "connecting",
     "dev.online": "connected",

@@ -3129,6 +3129,8 @@ def test_where_the_browser_cannot_reopen_a_device_the_search_lists_the_remembere
     _trainer_in_its_menu(page, live_server)
     page.evaluate("takeTime(9000)")
     expect(page.locator("#findBox")).to_be_visible()
+    # chosen in the chooser, not waited for: the page is not trying it
+    expect(page.locator("#findWhat")).to_have_text(page.evaluate("t('dev.findPick', { names: 'HRM Pro' })"))
     page.click("#btnFind")
     expect(page.locator("#devList li small")).to_have_text("connected")
     assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
