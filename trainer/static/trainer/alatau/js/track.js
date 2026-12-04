@@ -262,7 +262,7 @@ function laneLines(T) {
     }
   }
   // and over the way, round a lane and as it parts from the other's: the mean of the line RIDE_EASE samples either side,
-  // twice -- it went from the road's right lane to its own lane's in 12 m where Medeu's island parts, as the road
+  // RIDE_PASSES times -- it went from the road's right lane to its own lane's in 12 m where Medeu's island parts, as the road
   // turned 40 degrees, and the rider turned 23 degrees a metre (review, 2026-12-04)
   // -- each pass kept within the road where it is, as laneOf keeps the rider: held there after, the line bent where its
   // mean ran past a lane's edge
