@@ -102,12 +102,13 @@ def test_russian_says_how_far_was_ridden_with_no_proekhano():
 
 
 def test_the_kazakh_catalogue_names_a_region_and_an_event_one_way():
-    # A region is "aimaq" everywhere, never "olke" or "onir"; an event is "is-shara", and "oqiga" (a
-    # happening) is kept only where the English speaks of stories or moments.
+    # A region is "aimaq" everywhere, never "olke", "onir" or the oblast's "oblys"; an event is "is-shara", and
+    # "oqiga" (a happening) is kept only where the English speaks of stories or moments.
     olke, onir = _word(0x04E9, 0x043B, 0x043A, 0x0435), _word(0x04E9, 0x04A3, 0x0456, 0x0440)
+    oblys = _word(0x043E, 0x0431, 0x043B, 0x044B, 0x0441)
     happening = _word(0x043E, 0x049B, 0x0438, 0x0493, 0x0430)
     entries = _entries("kk")
-    assert [msgid for msgid, msgstr in entries if olke in msgstr.lower() or onir in msgstr.lower()] == []
+    assert [msgid for msgid, msgstr in entries if any(w in msgstr.lower() for w in (olke, onir, oblys))] == []
     assert sorted(msgid for msgid, msgstr in entries if happening in msgstr.lower()) == [
         "Announcements, results and stories from the Universal Bicycle Team calendar.",
         "our events & moments",
