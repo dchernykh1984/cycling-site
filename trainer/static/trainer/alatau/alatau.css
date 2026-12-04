@@ -1,6 +1,6 @@
 :root{
   --bg:#E9EDF1; --panel:#FBFCFD; --ink:#15202B; --muted:#56657A; --line:#D3DAE2; --soft:#EEF2F6;
-  --apple:#C3323B; --apple-ink:#FFFFFF; --amber:#E5A23A; --amber-ink:#1B1406; --poplar:#4C7C55; --glacier:#3D7BB6;
+  --apple:#C3323B; --apple-ink:#FFFFFF; --warn-ink:var(--apple); --amber:#E5A23A; --amber-ink:#1B1406; --poplar:#4C7C55; --glacier:#3D7BB6;
   --hud:rgba(11,17,24,.58); --hud-ink:#F3F6F9; --hud-dim:#A9B6C4;
   --display:'Unbounded','Golos Text',system-ui,sans-serif;
   --body:'Golos Text',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -10,9 +10,9 @@
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ --bg:#0E151D; --panel:#141E29; --ink:#E7ECF1; --muted:#93A2B3; --line:#263646; --soft:#1B2734; color-scheme:dark; }
+  :root:not([data-theme="light"]){ --bg:#0E151D; --panel:#141E29; --ink:#E7ECF1; --muted:#93A2B3; --line:#263646; --soft:#1B2734; --warn-ink:#FF9A90; color-scheme:dark; }
 }
-:root[data-theme="dark"]{ --bg:#0E151D; --panel:#141E29; --ink:#E7ECF1; --muted:#93A2B3; --line:#263646; --soft:#1B2734; color-scheme:dark; }
+:root[data-theme="dark"]{ --bg:#0E151D; --panel:#141E29; --ink:#E7ECF1; --muted:#93A2B3; --line:#263646; --soft:#1B2734; --warn-ink:#FF9A90; color-scheme:dark; }
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 html,body{margin:0;height:100%;overflow:hidden;background:#0B1118}
 body{font-family:var(--body);color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -88,7 +88,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .char b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .char small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap}
 .hint{color:var(--muted);font-size:13px;line-height:1.5;margin:8px 0 0}
-.hint.warn{color:var(--apple)}
+.hint.warn{color:var(--warn-ink)} /* a warning's words: the apple red, lighter on the dark panel to be read (4.5:1) */
 /* what a service has not allowed, where the member asks for it: a box on the warning colour, dark ink on it */
 .hint.alert{background:var(--amber);color:var(--amber-ink);font-weight:600;padding:8px 10px;border-radius:10px}
 .hint.alert a{color:inherit}
