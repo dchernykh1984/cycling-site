@@ -278,23 +278,23 @@ const Sensors = {
     let dev;
     try { dev = await navigator.bluetooth.requestDevice(options); } catch (e) {
       if (e.name === 'NotFoundError') return; // окно выбора закрыто
-      btHint(e.name === 'SecurityError' ? t('bt.blocked') : t('bt.pickFailed', { msg: e.message }), true); return;
+      btSay(e.name === 'SecurityError' ? t('bt.blocked') : t('bt.pickFailed', { msg: e.message }), true); return;
     }
     await this.open(dev);
   },
   // quiet: opened with the page, so a device still asleep is tried again until it wakes, not given up on
   async open(dev, quiet) {
     const known = this.devs.find(d => d.dev.id === dev.id);
-    if (known) { if (known.status !== 'online') known.wakeUp(); else if (!quiet) btHint(t('bt.already')); return; }
+    if (known) { if (known.status !== 'online') known.wakeUp(); else if (!quiet) btSay(t('bt.already')); return; }
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
     try {
       await d.connect(); this.remember(d);
-      btHint(d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
+      btSay(d.roles.has('trainer') ? (d.ctrl ? t('bt.trainerCtrl') : t('bt.trainerNoCtrl')) : d.roles.has('hr') && d.roles.size === 1 ? t('bt.hrOk') : t('bt.connected', { name: d.name }));
     } catch (e) {
       console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
       if (quiet) { d.err = errWords(e); d.onDisc(); return; }
       this.devs = this.devs.filter(x => x !== d); this.changed();
-      btHint(t('bt.failed') + ' ' + t('bt.why', { msg: errWords(e) }), true);
+      btSay(t('bt.failed') + ' ' + t('bt.why', { msg: errWords(e) }), true);
     }
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
@@ -470,6 +470,9 @@ function showNoRR() {
   if (missing && phase === 'race' && me && !me.noRRSaid && raceT >= NO_RR_SAY_S) { me.noRRSaid = true; toast(t('bt.noRRRide'), 6); }
 }
 function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
+// a device's news where the member is: the devices' hint in the menu, and in a ride -- its search from the ride's
+// button or the pause -- said on the screen too, the menu hidden then
+function btSay(words, warn) { btHint(words, warn); if (phase === 'race' || phase === 'countdown') toast(words, 4); }
 // a reading's word and unit, as the page writes them
 const READING_WORD = { power: () => t('role.power'), cadence: () => t('role.cadence'), hr: () => t('role.hr'), speed: () => t('role.speed') };
 const READING_UNIT = { power: () => t('u.w'), cadence: () => t('u.rpm'), hr: () => t('u.bpm'), speed: () => t('u.kmh') };

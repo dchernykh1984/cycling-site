@@ -3108,6 +3108,21 @@ def test_a_device_woken_once_the_ride_has_begun_is_found_from_the_ride_and_its_p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_on_the_screen(page: Page, live_server):
+    # the devices' hint is the menu's, hidden in a ride: a search from the ride's button said nothing (review,
+    # 2026-12-04)
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}]}
+    page.add_init_script(_bluetooth(reopens=False, stored=stored, refuses="link"))
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("takeTime(9000)")
+    page.click("#hudFind")
+    said = page.evaluate("t('bt.failed') + ' ' + t('bt.why', { msg: 'NetworkError: Connection attempt failed.' })")
+    expect(page.locator("#toast")).to_have_text(said)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_device_the_rider_disconnected_is_not_searched_for(page: Page, live_server):
     stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
     page.add_init_script(_bluetooth(reopens=True, stored=stored))
