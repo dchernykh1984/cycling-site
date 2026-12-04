@@ -59,7 +59,9 @@ SECURE_HSTS_PRELOAD = True
 # same prod settings deploy unchanged on both hosts. Both connections require SSL.
 if os.environ.get("DATABASE_URL"):
     DATABASES = {
-        "default": dj_database_url.config(conn_max_age=DATABASE_CONN_MAX_AGE, ssl_require=True),
+        "default": dj_database_url.config(
+            conn_max_age=DATABASE_CONN_MAX_AGE, conn_health_checks=DATABASE_CONN_HEALTH_CHECKS, ssl_require=True
+        ),
     }
 else:
     # CodeRed Cloud: https://www.codered.cloud/docs/django/environment/
@@ -71,6 +73,7 @@ else:
             "PASSWORD": os.environ["DB_PASSWORD"],
             "HOST": os.environ["DB_HOST"],
             "CONN_MAX_AGE": DATABASE_CONN_MAX_AGE,
+            "CONN_HEALTH_CHECKS": DATABASE_CONN_HEALTH_CHECKS,
             "OPTIONS": {
                 "client_encoding": "UTF8",
                 "sslmode": "require",
