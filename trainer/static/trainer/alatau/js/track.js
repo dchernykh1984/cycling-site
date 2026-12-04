@@ -264,16 +264,25 @@ function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
   return T.half[sampleOf(T, s)];
 }
-function sampleOf(T, s) {
-  if (T.loop) s = ((s % T.L) + T.L) % T.L;
-  return clamp(Math.round(s / (T.L / (T.N - 1))), 0, T.N - 1);
+// the samples either side of s and how far between them: found along the route's ground (T.D), as sampleAt finds them
+// -- the samples lie evenly along the curve up and down its slopes, not along the ground, and taken as even a sample
+// came up to 1.5 samples off on Medeu, its rider jumping 22 cm sideways where a lane parts
+function sampleBetween(T, s) {
+  if (T.loop) s = ((s % T.L) + T.L) % T.L; else s = clamp(s, 0, T.L);
+  let lo = 0, hi = T.N - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
+  return { lo, hi, f: clamp((s - T.D[lo]) / ((T.D[hi] - T.D[lo]) || 1), 0, 1) };
 }
+// the sample nearest s
+function sampleOf(T, s) { const b = sampleBetween(T, s); return b.f < .5 ? b.lo : b.hi; }
 // where the road is at s, metres right of the route's line: its left edge (lo) and its right (hi) -- both right of the
-// line on a lane split off beside the other way's, on the road they share -- and whether it is such a lane (above)
+// line on a lane split off beside the other way's, on the road they share -- and whether it is such a lane (above);
+// between two samples, the road between theirs
 function roadSpan(T, s) {
   if (!T.half) return { lo: -T.route.width / 2, hi: T.route.width / 2, lane: false };
-  const i = sampleOf(T, s), m = T.mid ? T.mid[i] : 0;
-  return { lo: m - T.half[i], hi: m + T.half[i], lane: !!T.lane && T.lane[i] === 1 };
+  const { lo, hi, f } = sampleBetween(T, s), at = A => A ? A[lo] + (A[hi] - A[lo]) * f : 0;
+  const m = at(T.mid), h = at(T.half);
+  return { lo: m - h, hi: m + h, lane: !!T.lane && T.lane[f < .5 ? lo : hi] === 1 };
 }
 // how far from the route's line the road's edge is on side k (0 its left, 1 its right) at sample i
 function edgeOn(T, k, i) {
