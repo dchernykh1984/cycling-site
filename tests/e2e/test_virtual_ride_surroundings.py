@@ -889,8 +889,8 @@ def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page:
         out.push('seen:' + r.id);
         const side = kids.filter(m => m.name === 'onward shoulders' || m.name === 'shoulders');
         const ray = new THREE.Raycaster(), onward = (r.roads || []).filter(x => x.onward);
-        const byAhead = alongAhead(T, onward);
-        const other = roadsNear(T, (r.roads || []).filter(x => !x.onward && !byAhead(x)));
+        const byOnward = alongOnward(T, onward);
+        const other = roadsNear(T, (r.roads || []).filter(x => !x.onward && !byOnward(x)));
         const down = new THREE.Vector3(0, -1, 0), wide = ['gorge', 'steppe', 'racetrack'].includes(r.scenery) ? 2.5 : 5;
         for (const l of T.onwardLines) {
           let all = 0, bare = 0;
@@ -930,6 +930,36 @@ def test_a_road_going_on_past_a_turn_climbs_and_falls_as_a_road_does(page: Page,
           if (grade > ONWARD_GRADE + 1e-6) {
             out.push(r.id + ': a road going on ' + Math.round(grade * 100) + '% at ' + Math.round(l.cum[i]) + ' m');
             break;
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Page, live_server):
+    # the road going on past Kyrbaltabay's start, straightened under its turn, left its street's own OpenStreetMap piece
+    # beside it for 50 m, 1-2.3 m out and 10 cm lower, its shoulder dropped for it (review, 2026-12-04). Over its first
+    # 200 m, every 4 m, half a metre past either edge: another road there for 20 m at most, as where one meets it at a
+    # slant (one of Dostyk's, 7 m wide, for 12 m)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const roads = kids.filter(m => m.name === 'roads');
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        for (const l of T.onwardLines) for (const k of [-1, 1]) {
+          let run = 0;
+          for (let i = 2; i + 1 < l.q.length && l.cum[i] < 200; i++) {
+            if (l.cut[i]) { run = 0; continue; }
+            const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, off = k * (l.r.w / 2 + .5);
+            const x = l.q[i].x - (b.z - a.z) / L * off, z = l.q[i].z + (b.x - a.x) / L * off;
+            ray.set(new THREE.Vector3(x, l.ys[i] + 30, z), down);
+            run = ray.intersectObjects(roads).length ? run + 1 : 0;
+            if (run > 5) { out.push(r.id + ': a road along one going on, at ' + Math.round(l.cum[i]) + ' m'); break; }
           }
         }
         """,

@@ -379,10 +379,12 @@ function addOnwardRoads(G, T, W, roads, ground, roadMat) {
   const m = new THREE.Mesh(g, roadMat); m.name = 'onward'; G.add(m);
   meshOf(G, WP, WI, new THREE.MeshLambertMaterial({ color: 0xc2beb4, side: THREE.DoubleSide }), 'onward cuttings');
 }
-// A road round the route, or one under it, that runs along a road going on ahead (roads_ahead.py): drawn by it, its
-// OpenStreetMap way as grey pieces over and under it is left out
-function alongAhead(T, roads) {
-  const lines = roads.filter(r => r.ahead).map(r => ({ w: r.w, q: along(r.pts.map(p => xzOf(T, p)), 4) }));
+// A road round the route, or one under it, that runs along a road going on past a turn, as drawn: drawn by it, its
+// OpenStreetMap way as grey pieces over and under it is left out -- Dostyk's own along the avenue going on past
+// Medeu's start, and Kyrbaltabay's street along its road straightened under its start's turn, 1-2.3 m out beside it
+// (review, 2026-12-04)
+function alongOnward(T, roads) {
+  const lines = roads.map(r => ({ w: r.w, q: onwardUnder(T, T.route.width, r).q }));
   return r => {
     if (!lines.length) return false;
     const q = along(r.pts.map(p => xzOf(T, p)), 5);
