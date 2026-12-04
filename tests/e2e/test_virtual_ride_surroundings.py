@@ -834,6 +834,40 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_round_a_turn_on_the_road_rides_on_its_road(page: Page, live_server):
+    # the road going on past a turn is the road ridden round it, the route's own giving way to it: eased from where it
+    # began, it climbed off the turn laid level, and the rider rode up to 24 cm under its asphalt round Medeu's turn at
+    # the bottom, 12 cm round the Cosmostation's (review, 2026-12-04). Every metre round each turn, the rider in their
+    # lane within 4 cm of the road drawn under them
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const onward = (r.roads || []).filter(x => x.onward);
+        if (!onward.length) return;
+        out.push('seen:' + r.id);
+        const cov = onwardCover(T, onward, W), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        const names = ['road', 'onward', 'turning circle', 'shoulders', 'onward shoulders'];
+        const road = kids.filter(m => names.includes(m.name));
+        for (let i = 0; i < T.N; i++) {
+          if (!cov[i]) continue;
+          for (let s = T.D[i] - 2; s < T.D[i] + 2; s++) {
+            const o = riderPos({ lane: keepLane(W) }, {}, ((s % T.L) + T.L) % T.L);
+            ray.set(new THREE.Vector3(o.px, o.py + 20, o.pz), down);
+            const hit = ray.intersectObjects(road)[0];
+            if (!hit || Math.abs(o.py - hit.point.y) > .04) {
+              const off = hit ? Math.round((o.py - hit.point.y) * 100) + ' cm off ' + hit.object.name : 'off the road';
+              out.push(r.id + ': the rider ' + off + ' at ' + Math.round(s) + ' m');
+              return;
+            }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page: Page, live_server):
     # the route's shoulders and banks ended square at a turn on the road, and the road going on lay bare beside the
     # land: Medeu's start stood on a pedestal (the maintainer, 2026-12-04). Over its first 200 m, every 8 m, a shoulder
