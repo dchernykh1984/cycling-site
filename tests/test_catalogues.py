@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
-from tests.test_profile_name import SENT_THERE
+from tests.test_profile_name import SENT_THERE, SENT_THERE_COUNTED
 
 LOCALES = [Path(root) for root in settings.LOCALE_PATHS]
 CYRILLIC = re.compile(f"[{chr(0x0400)}-{chr(0x04FF)}]")
@@ -27,8 +27,9 @@ TAG = re.compile(r"</?(\w+)")
 
 
 def _joined(block: str, key: str) -> str | None:
-    found = re.search(rf'^{key} ((?:".*"\n?)+)', block, re.M)
-    return "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', found.group(1))) if found else None
+    # a plural entry's forms (msgstr[0], msgstr[1]) too, a line each: unread, a word they misspelt went unseen
+    found = re.findall(rf'^{key}(?:\[\d+\])? ((?:".*"\n?)+)', block, re.M)
+    return "\n".join("".join(re.findall(r'"((?:[^"\\]|\\.)*)"', part)) for part in found) if found else None
 
 
 def _entries(language: str) -> list[tuple[str, str]]:
@@ -73,8 +74,9 @@ def test_a_translation_keeps_its_placeholders_and_tags(language):
     lost = [
         msgid
         for msgid, msgstr in _entries(language)
-        if sorted(PLACEHOLDER.findall(msgid)) != sorted(PLACEHOLDER.findall(msgstr))
-        or sorted(TAG.findall(msgid)) != sorted(TAG.findall(msgstr))
+        for form in msgstr.split("\n")  # a plural entry's forms, each whole
+        if sorted(PLACEHOLDER.findall(msgid)) != sorted(PLACEHOLDER.findall(form))
+        or sorted(TAG.findall(msgid)) != sorted(TAG.findall(form))
     ]
     assert lost == []
 
@@ -126,6 +128,7 @@ def test_the_kazakh_catalogue_names_an_account_a_profile_and_a_comment_one_way()
     entries = _entries("kk")
     for word in (akkaunt, eseptik, tusinikteme):
         assert [msgid for msgid, msgstr in entries if word in msgstr.lower()] == [], word
-    assert {msgid for msgid, msgstr in entries if kabinet in msgstr.lower()} == {"Profile", *SENT_THERE}
+    sent_there = {"Profile", *SENT_THERE, *(singular for singular, _ in SENT_THERE_COUNTED)}
+    assert {msgid for msgid, msgstr in entries if kabinet in msgstr.lower()} == sent_there
     assert [msgid for msgid, msgstr in entries if re.search(r"\be-mail\b", msgstr, re.I)] == []
     assert anons in dict(entries)["Announcement"].lower()

@@ -7,7 +7,7 @@ itself the member's cabinet, and every hint that sends a member there names it a
 
 import pytest
 from django.utils import translation
-from django.utils.translation import gettext, pgettext
+from django.utils.translation import gettext, ngettext, pgettext
 
 # The page's name: a context of its own keeps a package's own "Profile" (Wagtail's admin has one) apart
 PAGE = ("a member's own page", "Profile")
@@ -79,12 +79,28 @@ SENT_THERE = [
 ]
 
 
+# The same, said with a count (ngettext): its singular and plural
+SENT_THERE_COUNTED = [
+    (
+        "Your saved filter has more than %(count)s place: the calendar opens on every place. Narrow it in your "
+        "profile.",
+        "Your saved filter has more than %(count)s places: the calendar opens on every place. Narrow it in your "
+        "profile.",
+    ),
+]
+
+
 @pytest.mark.parametrize("language", ["ru", "kk", "en"])
 def test_a_hint_that_sends_a_member_to_the_profile_names_it_as_the_menu_does(language):
     with translation.override(language):
         name = pgettext(*PAGE).split()[-1].lower()
-        for hint in SENT_THERE:
-            text = gettext(hint)
+        said = [(hint, gettext(hint)) for hint in SENT_THERE]
+        said += [
+            (singular if n == 1 else plural, ngettext(singular, plural, n))
+            for singular, plural in SENT_THERE_COUNTED
+            for n in (1, 2, 5)
+        ]
+        for hint, text in said:
             assert text != hint or language == "en", f"no {language} translation: {hint}"
             assert name in text.lower(), f"{language}: {text}"
 
