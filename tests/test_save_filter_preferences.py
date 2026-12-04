@@ -210,6 +210,15 @@ class PlacesLimitTests(_Member):
         page = self.client.get(visit.url)
         self.assertContains(page, f"Your saved filter has more than {MAX_FILTER_PLACES} places")
 
+    def test_a_page_opened_on_every_place_in_their_stead_leaves_them_saved_until_its_places_change(self):
+        # (review, 2026-12-04) with "always save" on, the first change of any filter there saved its places -- none
+        self.user.preferred_locations.set(self.towns)
+        held = "var placesHeld = true;"
+        self.assertContains(self.client.get(reverse("calendar_list"), {"reset": "1"}), held)
+        self.assertNotContains(self.client.get(reverse("calendar_list"), {"location": self.towns[0].pk}), held)
+        self.user.preferred_locations.set(self.towns[:MAX_FILTER_PLACES])
+        self.assertNotContains(self.client.get(reverse("calendar_list"), {"reset": "1"}), held)
+
 
 class FilterButtonTests(_Member):
     PAGES = ("calendar", "calendar_list", "calendar_map")

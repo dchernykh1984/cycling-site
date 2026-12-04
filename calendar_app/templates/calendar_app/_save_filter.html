@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n calendar_tags %}
 {% comment %}Save the filter into the member's preferences (issue #322): a button, or -- when the member
 ticked "always save" in the profile -- on every change, and then the button is not shown.
 
@@ -11,12 +11,17 @@ cut off with the page.{% endcomment %}
 <div class="col-auto">
   <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="save-filter-btn"
           data-saved-label="{% trans 'Saved to your preferences' %}">{% trans "Save filter to my preferences" %}</button>
+  <div class="small text-danger mt-1" id="save-filter-error" role="status"></div>
 </div>
 {% endif %}
 <script>
 (function () {
   var url = '{% url "account_save_filters" %}';
   var csrf = '{{ csrf_token }}';
+  // The member's saved places past the limit, kept before it came in: the page opened on every place, and saved from
+  // here before the place filter was changed, they were lost -- with "always save" on, at the first change of any
+  // filter (review, 2026-12-04). They stay saved then; a reset still clears them.
+  var placesHeld = {% saved_places_held as held %}{{ held|yesno:"true,false" }};
 
   // ``empty`` saves the filters this page has as cleared, without reading the widgets.
   window.saveFilterToPreferences = function (empty) {
@@ -30,7 +35,7 @@ cut off with the page.{% endcomment %}
       scope.push('direction');
       if (!empty) window.applyDirectionParams(params, 'discipline_category');
     }
-    if (window.getLocationFilterIds) {
+    if (window.getLocationFilterIds && (empty || !placesHeld || window.placeFilterChanged)) {
       scope.push('location');
       if (!empty) window.appendIdsParam(params, 'location', window.getLocationFilterIds());
     }
@@ -47,9 +52,13 @@ cut off with the page.{% endcomment %}
   var btn = document.getElementById('save-filter-btn');
   var idleLabel = btn ? btn.textContent : '';
   if (btn) {
+    var said = document.getElementById('save-filter-error');
     btn.addEventListener('click', function () {
+      said.textContent = '';
       window.saveFilterToPreferences().then(function (r) {
-        if (r.ok) { btn.textContent = btn.dataset.savedLabel; btn.disabled = true; }
+        if (r.ok) { btn.textContent = btn.dataset.savedLabel; btn.disabled = true; return; }
+        // refused -- past the places limit (calendar_app.place_filter) -- in the site's words
+        r.json().then(function (answer) { said.textContent = answer.error || ''; }).catch(function () {});
       });
     });
   }

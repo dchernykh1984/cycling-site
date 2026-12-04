@@ -99,7 +99,10 @@ document.addEventListener('DOMContentLoaded', function () {
     collapseWholeLevels: true,
     limit: JSON.parse(document.getElementById('filter-places-limit').textContent),
     labels: { all: '{% trans "All" %}', selected: '{% trans "selected" %}', search: '{% trans "Search..." %}' },
-    onChange: function () { if (window.onCalendarFilterChange) window.onCalendarFilterChange(); }
+    onChange: function () {
+      window.placeFilterChanged = true; // the reader's places now, to be saved (_save_filter.html)
+      if (window.onCalendarFilterChange) window.onCalendarFilterChange();
+    }
   });
   // Every ticked level travels, so a second country stays ticked after a region of the first is
   // picked; the server shows the deepest of them.

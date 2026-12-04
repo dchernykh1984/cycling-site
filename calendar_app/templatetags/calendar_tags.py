@@ -21,6 +21,21 @@ def filter_places_limit() -> dict:
     return {"max": MAX_FILTER_PLACES, "text": too_many_text()}
 
 
+@register.simple_tag(takes_context=True)
+def saved_places_held(context) -> bool:
+    """Whether the page opened on every place in place of the reader's saved places -- past the places limit, kept
+    before it came in (DefaultFilterRedirectMixin): saving from it leaves them alone then, unless the place filter is
+    changed there. A page whose address names places saves those."""
+    from calendar_app.place_filter import MAX_FILTER_PLACES, place_filter
+
+    request = context["request"]
+    if not request.user.is_authenticated or any(request.GET.getlist("location")):
+        return False
+    saved = list(request.user.preferred_locations.values_list("pk", flat=True))
+    # a filter shows at most the places it names: the tree is read only for a long one
+    return len(saved) > MAX_FILTER_PLACES and place_filter(saved, request.user).too_many
+
+
 @register.simple_tag
 def cascade_context():
     """What the shared checkbox cascade (``_filter_multiselect_js.html``) needs from the server: its
