@@ -809,6 +809,31 @@ def test_a_lane_split_off_is_marked_as_the_half_of_the_road_it_leaves(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_server):
+    # Kyrbaltabay's road going on past its start ran 2.8 m off the route's line, as OpenStreetMap's way does there, and
+    # the turn laid on the route's road stuck out of it, the route's own road drawn in pieces round it (the maintainer,
+    # 2026-12-04): the road going on begins on the route's middle, straight under the whole turn. No point of a turn
+    # off it between two that lie on it
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const onward = (r.roads || []).filter(x => x.onward && !x.ahead);
+        if (!onward.length) return;
+        out.push('seen:' + r.id);
+        const cov = onwardCover(T, onward, W), near = (i, d) => [1, 2, 3, 4].some(k => cov[i + d * k]);
+        for (let i = 0; i < T.N; i++) {
+          if (!cov[i] && near(i, -1) && near(i, 1)) {
+            out.push(r.id + ': its turn off the road at ' + Math.round(T.D[i]) + ' m');
+            return;
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_lane_split_off_keeps_its_outer_shoulder_over_the_road_ridden_again(page: Page, live_server):
     # over the road the earlier way drew whole, the later lane's outer shoulder went with the road ridden again, and the
     # earlier way's road stops at its middle there: grass at the asphalt's edge for 10-30 m at each of Medeu's forks
