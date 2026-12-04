@@ -555,6 +555,7 @@ function showFind(box, what, away) {
   if (away.length && $(what).textContent !== words) $(what).textContent = words; // each second: written only as it changes
 }
 function renderFind() {
+  if (!$('#hudFind')) return; // a page without the trainer's own (the tests' blank one)
   const away = Sensors.missing();
   showFind('#findBox', '#findWhat', away);
   $('#hudFind').classList.toggle('hidden', !away.length);
@@ -564,7 +565,7 @@ function renderFind() {
   else if (!$('#pauseFind').classList.contains('hidden') && !Sensors.missing(Infinity).length) $('#pauseFind').style.visibility = 'hidden';
 }
 // the pause as it opens: every remembered device not connected now, its 8 s over or not -- the member stopped to look
-function pauseFind() { showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity)); }
+function pauseFind() { if ($('#pauseFind')) showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity)); }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
   Sensors.devs.forEach(d => {
