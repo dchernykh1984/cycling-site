@@ -120,7 +120,8 @@ to one view still opens that view (`calendar_app/last_view.py`, `tests/test_last
    places past the 4 KB request line the server accepts (the maintainer, 2026-12-04). A saved
    filter past the places limit, kept before the limit came in, opens on every place and says so;
    saving from such a page leaves those places saved until its place filter is changed there
-   (`saved_places_held`), and a save the site refuses says why under the button.
+   (`saved_places_held`). A save past the limit keeps the saved places, saves the other filters and
+   says why: under the button, or in the filter's row with "always save" on.
    A place filter shows events for at most 100 places below the countries, a whole region or
    country counting as one: a tick past it is taken back and the menu it was made in says so.
 7. **Given** a guest -- not signed in, not a crawler or a link preview -- opens the calendar, the

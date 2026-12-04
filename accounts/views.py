@@ -792,13 +792,9 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
         def chosen(name):
             return _parse_int_ids(request.POST.getlist(name))
 
-        places = None
-        if "location" in scope:
-            places = filter_to_save(chosen("location"), user)
-            if places is None:
-                # past the limit nothing is saved: the page's picker takes such a tick back and says so
-                return JsonResponse({"saved": False, "error": too_many_text()}, status=HTTPStatus.BAD_REQUEST)
-
+        # Places past the limit are not saved, the saved ones kept; the other filters are -- with "always save" on they
+        # went with every change, all of them held back by the places of an old link (review, 2026-12-05).
+        places = filter_to_save(chosen("location"), user) if "location" in scope else None
         if "event_type" in scope:
             user.preferred_event_types.set(EventType.objects.filter(pk__in=chosen("event_type")))
         if "direction" in scope:
@@ -807,6 +803,9 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
         if places is not None:
             # as the filter sends them, a level whole under the one above left out (calendar_app.place_filter)
             user.preferred_locations.set(places.sent)
+        elif "location" in scope:
+            # the page's picker takes such a tick back and says so; the page says this
+            return JsonResponse({"saved": False, "error": too_many_text()}, status=HTTPStatus.BAD_REQUEST)
         return JsonResponse({"saved": True})
 
 

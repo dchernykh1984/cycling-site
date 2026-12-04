@@ -163,7 +163,7 @@ class PlacesLimitTests(_Member):
     def ids(self, n):
         return [town.pk for town in self.towns[:n]]
 
-    def test_the_filter_s_button_saves_up_to_the_limit_and_nothing_past_it(self):
+    def test_places_past_the_limit_are_not_saved_and_the_other_filters_are(self):
         self.assertEqual(self.save(["location"], location=self.ids(MAX_FILTER_PLACES)).json(), {"saved": True})
         past = self.save(
             ["location", "event_type"], location=self.ids(MAX_FILTER_PLACES + 1), event_type=[self.race.pk]
@@ -171,7 +171,8 @@ class PlacesLimitTests(_Member):
         self.assertEqual(past.status_code, 400)
         self.assertEqual(past.json()["saved"], False)
         self.assertEqual(self.user.preferred_locations.count(), MAX_FILTER_PLACES)
-        self.assertFalse(self.user.preferred_event_types.exists())  # nothing of it
+        # (review, 2026-12-05) with "always save" on they went with every change, held back by an old link's places
+        self.assertEqual(list(self.user.preferred_event_types.all()), [self.race])
 
     def test_the_profile_says_so_and_keeps_what_was_saved(self):
         self.user.preferred_locations.set(self.towns[:3])
