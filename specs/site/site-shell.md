@@ -97,10 +97,16 @@ Connect opens it again without the chooser where the browser lists the site's de
 (`navigator.bluetooth.getDevices`, in Chrome behind `chrome://flags/#enable-web-bluetooth-new-permissions-backend`),
 and elsewhere opens the chooser with that device alone in it. With "Connect automatically" on, the
 page opens every remembered device it may as it starts and tries each until it wakes; where the
-browser does not allow it, the box says which flag turns it on; where devices it may open have not come in
-within a few seconds -- a browser that has not searched since it started cannot reach them, Chrome on a Mac
-among them -- the page says to press Connect a device and close the chooser once they connect: its search
-finds them (`tests/e2e/test_virtual_ride.py`).
+browser does not allow it, the box says which flag turns it on. A remembered device not connected for 8 s -- one the
+page keeps trying and cannot reach, one it waits for, but none the member disconnected on this visit -- is searched
+for with "Find devices", wherever the member is: under the devices in the menu and on the pause, each saying which
+devices it waits for and how the search finds them, and among the ride's own buttons, the first of them so the others
+stay where they are (the maintainer, 2026-12-04: the trainer came in as the page opened, the strap put on and the
+pedals turned afterwards never did). A browser that has not searched since a device woke cannot reach it -- Chrome on
+a Mac reaches a device only while it searches, and a page searches only through the chooser: the search opens the
+chooser with those devices alone in it, the ones the page keeps trying come in by themselves as it finds them, and
+the member closes it; where the browser lists no devices for the site, the one chosen in it connects
+(`tests/e2e/test_virtual_ride.py`).
 A device that would not connect, or connect again after its link dropped, says what the browser answered, as
 the browser names it ("NetworkError: Connection attempt failed."): after the "found but would not connect" hint;
 in its row, "reconnecting" followed by the last try's answer; once in a ride, after the first try that failed; and in
