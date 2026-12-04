@@ -152,6 +152,16 @@ class ProfileEditForm(forms.ModelForm):
             "autosave_filters": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
+    def clean_preferred_locations(self):
+        """The places as the calendar's filter sends them: a level whole under the one above it says no more and is
+        left out (calendar_app.place_filter), so the profile lists them shortly and the calendar opens on a short
+        address -- a few hundred places kept whole stretched the profile and broke the calendar (2026-12-04)."""
+        from calendar_app.place_filter import sent_places
+        from locations.models import Location
+
+        places = self.cleaned_data.get("preferred_locations") or []
+        return Location.objects.filter(pk__in=sent_places([place.pk for place in places], self.instance))
+
 
 def role_ladder(user) -> list[dict]:
     """Every role the site has, weakest first, with the reader's own marked.
@@ -277,6 +287,27 @@ def _virtual_context(request, form=None):
     }
 
 
+# The profile names this many of a member's preferred places or sports, and counts the rest: a few hundred places,
+# one after another, stretched it far down the page (the maintainer, 2026-12-04)
+PREFERENCES_NAMED = 5
+
+
+def _named(names) -> dict:
+    """The first PREFERENCES_NAMED of ``names`` and how many more there are."""
+    return {"names": names[:PREFERENCES_NAMED], "more": max(0, len(names) - PREFERENCES_NAMED)}
+
+
+def _preferences_shown(user) -> dict:
+    """What the profile says of the member's saved filter: the directions and disciplines, and the places the
+    calendar shows events for -- the deepest level of what the filter sends (calendar_app.place_filter), not every level
+    ticked."""
+    from calendar_app.place_filter import shown_places
+
+    places = shown_places(user.preferred_locations.values_list("pk", flat=True), user)
+    sports = [d.name for d in user.preferred_directions.all()] + [d.name for d in user.preferred_disciplines.all()]
+    return {"preferred_places": _named([place.name for place in places]), "preferred_sports": _named(sports)}
+
+
 class ProfileView(TemplateView):
     template_name = "accounts/profile.html"
 
@@ -290,6 +321,7 @@ class ProfileView(TemplateView):
         )
         context["email_confirmation_required_message"] = EMAIL_CONFIRMATION_REQUIRED_MESSAGE
         context["signin_methods"] = signin_methods(user)
+        context.update(_preferences_shown(user))
         # allauth drops an unconfirmed address -- a guest's -- as soon as another is asked for, and
         # user.email goes empty until that one is confirmed: the one asked for is shown meanwhile
         waiting = EmailAddress.objects.filter(user=user, verified=False).order_by("pk")
@@ -745,6 +777,7 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
 
     def post(self, request):
         from calendar_app.models import Discipline, DisciplineCategory, EventType
+        from calendar_app.place_filter import sent_places
         from calendar_app.views import _parse_int_ids
         from locations.models import Location
 
@@ -760,7 +793,8 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
             user.preferred_directions.set(DisciplineCategory.objects.filter(pk__in=chosen("discipline_category")))
             user.preferred_disciplines.set(Discipline.objects.filter(pk__in=chosen("discipline")))
         if "location" in scope:
-            user.preferred_locations.set(Location.objects.filter(pk__in=chosen("location"), is_deleted=False))
+            # as the filter sends them, a level whole under the one above left out (calendar_app.place_filter)
+            user.preferred_locations.set(Location.objects.filter(pk__in=sent_places(chosen("location"), user)))
         return JsonResponse({"saved": True})
 
 

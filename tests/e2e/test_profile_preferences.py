@@ -69,3 +69,22 @@ def test_a_preferred_venue_is_typed_in_without_its_city_and_comes_back_alone(pag
     page.goto(f"{live_server.url}/ru/accounts/profile/edit/")
     expect(page.locator("#pl-btn-4")).to_contain_text("Velodrome")
     expect(page.locator("#pl-btn-3 .mf-text")).to_have_class(re.compile(r"\btext-muted\b"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_region_of_a_country_ticked_is_saved_as_the_country(page: Page, live_server, location_tree):
+    """(the maintainer, 2026-12-04) "All" under a few countries kept every city of them: the profile listed a few
+    hundred places and the calendar opened on an address too long to be served. A level whole under the one above
+    says no more, and is saved as that one, as the calendar's filter sends it."""
+    member = _member()
+    kz = location_tree["kz"]
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/ru/accounts/profile/edit/")
+    page.locator("#pl-btn-1").click()
+    page.locator(f"#pl-menu-1 input.mf-item[value='{kz.pk}']").check()
+    page.locator("#pl-btn-2").click()
+    page.locator("#pl-menu-2 input.mf-all").check()
+    page.locator("form button[type=submit].btn-primary").click()
+
+    expect(page).to_have_url(f"{live_server.url}/ru/accounts/profile/")
+    assert list(member.preferred_locations.values_list("pk", flat=True)) == [kz.pk]
