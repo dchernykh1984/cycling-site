@@ -183,9 +183,9 @@ function addRoads(G, T, W, roads, ground, decks = []) {
   return meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'roads');
 }
 // The route's own road going on past where the route turns back on it -- a road marked "onward", on from where the turn
-// begins: as wide as the route's road and marked as it is (the shoulders the route's road has where it is ridden one
-// way only, it has none: ridden there and back, its road is all it takes); level with the route where it leaves it,
-// then on the land as the route's road lies over it, the ground drawn ROAD_OVER_LAND_M under it (terrainH)
+// begins: as wide as the route's road and marked as it is, with its shoulders and banks (addOnwardShoulders,
+// addFills); level with the route over the turn (onwardProfile), then on the land as the route's road lies over it,
+// the ground drawn ROAD_OVER_LAND_M under it (terrainH, onwardLand)
 // it begins ONWARD_LEAD_M before the turn, a centimetre under the route's own road, which gives way to it from there
 // (scripts/virtual_ride/turn_on_road.py): the route's road ends where its points do, up to 4 m apart, and left a gap
 const ROAD_OVER_LAND_M = 1.2, ONWARD_BLEND_M = 60, ONWARD_LEAD_M = 6;
@@ -241,12 +241,36 @@ function onwardUnder(T, W, r) {
   const floor = q.map(p => Math.min(Infinity, ...crossings.map(c => c.y - UNDER_DEPTH_M + Math.max(0, Math.hypot(p.x - c.x, p.z - c.z) - r.w / 2 - W / 2 - 4) * UNDER_GRADE)));
   return { q, cum, floor };
 }
-// A road going on past a turn as drawn: its points, and its heights from the route's where it begins down to the land
-// over ONWARD_BLEND_M -- and down its cutting where it goes under the route (onwardUnder). `ground`: the land as the
-// route alone shapes it (terrainH before T.onwardLines), which the land by the road then follows (onwardLand)
+// The route's height across from (x, z): on its line between its nearest sample and the one either side, and how far
+// off (d) and where along it (s) that is
+function routeAcross(T, x, z) {
+  const n = routeNearest(T, x, z), i = sampleOf(T, n.s), o = {};
+  let best = null;
+  for (const j of [i - 1, i]) {
+    if (j < 0 || j + 1 >= T.N) continue;
+    const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], f = clamp(((x - T.X[j]) * dx + (z - T.Z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const d = Math.hypot(T.X[j] + dx * f - x, T.Z[j] + dz * f - z);
+    if (!best || d < best.d) best = { d, s: T.D[j] + (T.D[j + 1] - T.D[j]) * f };
+  }
+  return best ? { ...best, y: sampleAt(T, best.s, o).y } : n;
+}
+// A road going on past a turn as drawn: its points, and its heights -- the route's own wherever the route lies on it,
+// from where it begins to the turn's far end, the rider's road there; past it to the land over ONWARD_BLEND_M -- and
+// down its cutting where it goes under the route (onwardUnder). Eased away from where it began, it climbed off the turn
+// laid level, and the rider rode up to 24 cm under its asphalt round Medeu's turn at the bottom, 12 cm round the
+// Cosmostation's (review, 2026-12-04). `ground`: the land as the route alone shapes it (terrainH before
+// T.onwardLines), which the land by the road then follows (onwardLand)
 function onwardProfile(T, W, r, ground) {
-  const { q, cum, floor } = onwardUnder(T, W, r), from = routeNearest(T, q[0].x, q[0].z).y;
-  const ys = q.map((p, i) => { const k = clamp(cum[i] / ONWARD_BLEND_M, 0, 1); return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k)); });
+  const { q, cum, floor } = onwardUnder(T, W, r), s0 = routeNearest(T, q[0].x, q[0].z).s;
+  const apart = s => { const d = Math.abs(s - s0); return T.loop ? Math.min(d, T.L - d) : d; };
+  const own = q.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < W / 2 && apart(n.s) <= ONWARD_OWN_TURN_M ? n.y : null; });
+  const last = own.reduce((k, y, i) => (y != null ? i : k), 0);
+  let from = own[0] ?? routeNearest(T, q[0].x, q[0].z).y;
+  const ys = q.map((p, i) => {
+    if (i <= last) { if (own[i] != null) from = own[i]; return Math.min(floor[i], from); }
+    const k = clamp((cum[i] - cum[last]) / ONWARD_BLEND_M, 0, 1);
+    return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k));
+  });
   // down its own cutting: its floor under the land. A road the route crosses has a floor at every point, rising away
   // from the crossing, and Granfondo's Al-Farabi lost its shoulders and the land's shape by it for 430 m (review,
   // 2026-12-04)
