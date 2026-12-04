@@ -115,3 +115,25 @@ def test_a_tick_past_the_places_limit_is_taken_back_and_the_menu_says_so(page: P
     expect(page.locator("#pl-menu-3 .mf-limit")).to_have_text(
         f"At most {MAX_FILTER_PLACES} places: pick their region or country instead."
     )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_filter_saved_past_the_places_limit_can_be_narrowed(page: Page, live_server, location_tree):
+    """(review, 2026-12-04) a filter saved past the limit before it came in, taken back whole, sprang back from every
+    untick: one that takes places off goes through, one that adds is taken back."""
+    from calendar_app.place_filter import MAX_FILTER_PLACES
+
+    member = _member()
+    region = location_tree["region"]
+    towns = [region.add_child(name=f"Town {k}", name_ru=f"Town {k}") for k in range(MAX_FILTER_PLACES + 3)]
+    member.preferred_locations.set(towns[: MAX_FILTER_PLACES + 2])
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/accounts/profile/edit/")
+    page.locator("#pl-btn-3").click()
+    first = page.locator(f"#pl-menu-3 input.mf-item[value='{towns[0].pk}']")
+    first.click()
+    expect(first).not_to_be_checked()
+    page.locator("#pl-menu-3 .mf-search").fill(f"Town {MAX_FILTER_PLACES + 2}")
+    added = page.locator(f"#pl-menu-3 input.mf-item[value='{towns[MAX_FILTER_PLACES + 2].pk}']")
+    added.click()
+    expect(added).not_to_be_checked()

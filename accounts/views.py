@@ -156,11 +156,15 @@ class ProfileEditForm(forms.ModelForm):
         """The places as the calendar's filter sends them: a level whole under the one above it says no more and is
         left out (calendar_app.place_filter), so the profile lists them shortly and the calendar opens on a short
         address -- a few hundred places kept whole stretched the profile and broke the calendar (2026-12-04)."""
-        from calendar_app.place_filter import place_filter, too_many_text
+        from calendar_app.place_filter import place_filter, place_rows, too_many_text
         from locations.models import Location
 
-        places = place_filter([place.pk for place in self.cleaned_data.get("preferred_locations") or []], self.instance)
-        if places.too_many:
+        rows = place_rows(self.instance)
+        chosen = [place.pk for place in self.cleaned_data.get("preferred_locations") or []]
+        places = place_filter(chosen, self.instance, rows)
+        if places.grows_past_limit(
+            place_filter(self.instance.preferred_locations.values_list("pk", flat=True), self.instance, rows)
+        ):
             raise forms.ValidationError(too_many_text())
         return Location.objects.filter(pk__in=places.sent)
 
@@ -779,7 +783,7 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
 
     def post(self, request):
         from calendar_app.models import Discipline, DisciplineCategory, EventType
-        from calendar_app.place_filter import place_filter, too_many_text
+        from calendar_app.place_filter import place_filter, place_rows, too_many_text
         from calendar_app.views import _parse_int_ids
 
         user = request.user
@@ -789,8 +793,11 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
             return _parse_int_ids(request.POST.getlist(name))
 
         # past the limit nothing is saved: the page's picker takes such a tick back and says so (place_filter)
-        places = place_filter(chosen("location"), user) if "location" in scope else None
-        if places is not None and places.too_many:
+        rows = place_rows(user) if "location" in scope else None
+        places = place_filter(chosen("location"), user, rows) if rows is not None else None
+        if places is not None and places.grows_past_limit(
+            place_filter(user.preferred_locations.values_list("pk", flat=True), user, rows)
+        ):
             return JsonResponse({"saved": False, "error": too_many_text()}, status=HTTPStatus.BAD_REQUEST)
 
         if "event_type" in scope:

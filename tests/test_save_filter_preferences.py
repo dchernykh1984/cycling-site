@@ -185,6 +185,21 @@ class PlacesLimitTests(_Member):
         ]
         self.assertEqual(self.save(["location"], location=[c.pk for c in countries]).json(), {"saved": True})
 
+    def test_a_filter_saved_past_the_limit_can_be_narrowed_and_holds_no_other_change_back(self):
+        # (review, 2026-12-04) refused whole, a filter saved past the limit before it came in could not be narrowed,
+        # and every profile save -- a name, a team -- failed with it
+        self.user.preferred_locations.set(self.towns)
+        edit = in_language(reverse("account_profile_edit"), "en")
+        self.client.post(edit, {"first_name": "Anna", "preferred_locations": self.ids(102)})
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.first_name, self.user.preferred_locations.count()), ("Anna", 102))
+        self.client.post(edit, {"first_name": "Anna", "preferred_locations": self.ids(101)})
+        self.assertEqual(self.user.preferred_locations.count(), 101)  # narrowed, still past the limit
+        self.assertEqual(self.save(["location"], location=self.ids(MAX_FILTER_PLACES + 1)).json(), {"saved": True})
+        refused = self.save(["location"], location=self.ids(102))  # past it, and more than saved
+        self.assertEqual(refused.status_code, 400)
+        self.assertEqual(self.user.preferred_locations.count(), MAX_FILTER_PLACES + 1)
+
     def test_a_filter_saved_past_the_limit_before_it_came_in_opens_on_every_place_and_says_so(self):
         self.user.preferred_locations.set(self.towns)
         self.user.preferred_event_types.set([self.race])
