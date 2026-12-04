@@ -299,8 +299,10 @@ function buildWorld(route) {
       i => (lane(i) || lane(i + 1)) && !onOnward(i) && !onOnward(i + 1)).name = 'road';
   }
   // what lies beside the road on each side: as wide as the land the route leaves -- half the strip between a dual
-  // carriageway's two halves -- broken where a road round it meets it
-  const room = roomBeside(T, W), onRoad = roadsNear(T, route.roads), o2 = {};
+  // carriageway's two halves -- broken where a road round it meets it, as drawn: not where a road going on draws over
+  // its OpenStreetMap way's pieces, which left gaps by Medeu's start with no road in them (review, 2026-12-04)
+  const byOnward = alongOnward(T, onward), drawn = (route.roads || []).filter(x => x.onward || !byOnward(x));
+  const room = roomBeside(T, W), onRoad = roadsNear(T, drawn), o2 = {};
   const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
@@ -315,9 +317,8 @@ function buildWorld(route) {
   const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1); };
   ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, null, shoulder(0)).name = 'shoulders';
   ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1)).name = 'shoulders';
-  // the roads drawn round it (no road ahead draws over): Dostyk's own pieces under the avenue going on took its shoulders
-  const byAhead = alongAhead(T, onward);
-  addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, roadsNear(T, (route.roads || []).filter(x => !x.onward && !byAhead(x))), onOnward);
+  // the roads drawn round it: Dostyk's own pieces under the avenue going on took its shoulders
+  addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, roadsNear(T, drawn.filter(x => !x.onward)), onOnward);
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
@@ -337,10 +338,10 @@ function buildWorld(route) {
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
-  if (route.roads) addRoads(grp, T, W, route.roads.filter(r => !r.onward && !byAhead(r)), ground, decks);
+  if (route.roads) addRoads(grp, T, W, drawn.filter(r => !r.onward), ground, decks);
   if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   if (decks.length) addOverpasses(grp, T, W, decks, ground);
-  if (route.under) addUnderpasses(grp, T, W, route.under.filter(u => !byAhead(u)), ground);
+  if (route.under) addUnderpasses(grp, T, W, route.under.filter(u => !byOnward(u)), ground);
   if (route.bridges || route.tunnels) addRouteStructures(grp, T, W, ground);
   if (route.lines) addLines(grp, T, route.lines, ground);
   if (route.water) addWater(grp, T, route.water, ground);
