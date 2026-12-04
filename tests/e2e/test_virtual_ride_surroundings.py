@@ -1015,6 +1015,41 @@ def test_a_road_going_on_past_a_turn_lays_its_shoulder_over_no_other_one(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_going_on_past_a_turn_has_no_gap_between_its_edge_and_its_bank(page: Page, live_server):
+    # where its shoulder was left out, for a road meeting it or another road going on, its bank still began a shoulder
+    # out, and a dark gap showed between it and the asphalt (review, 2026-12-04). Over the first 400 m, a quarter of a
+    # metre past either edge: its shoulder, its bank or a road, not the land under the road; one in fifty at most
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const names = ['onward shoulders', 'fills', 'roads', 'road', 'onward', 'land'];
+        const look = kids.filter(m => names.includes(m.name));
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        for (const l of T.onwardLines) {
+          let all = 0, gap = 0;
+          for (let i = 1; i + 1 < l.q.length && l.cum[i] < 400; i++) {
+            if (l.cut[i]) continue;
+            const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+            for (const k of [-1, 1]) {
+              const off = k * (l.r.w / 2 + .25);
+              const x = l.q[i].x - (b.z - a.z) / L * off, z = l.q[i].z + (b.x - a.x) / L * off;
+              ray.set(new THREE.Vector3(x, l.ys[i] + 30, z), down);
+              const hit = ray.intersectObjects(look)[0];
+              all++;
+              if (!hit || (hit.object.name === 'land' && hit.point.y < l.ys[i] - .3)) gap++;
+            }
+          }
+          if (gap > all / 50) out.push(r.id + ': a gap beside a road going on at ' + gap + ' of ' + all + ' points');
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_road_runs_along_a_road_going_on_past_a_turn_beside_its_edge(page: Page, live_server):
     # the road going on past Kyrbaltabay's start, straightened under its turn, left its street's own OpenStreetMap piece
     # beside it for 50 m, 1-2.3 m out and 10 cm lower, its shoulder dropped for it (review, 2026-12-04). Over its first
