@@ -3261,6 +3261,11 @@ def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_where_it_i
     page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("takeTime(9000)")
+    # how long the ride's words are shown, each as it is said
+    page.evaluate(
+        """() => { window.toasts = []; const show = toast;
+            toast = (words, s) => { toasts.push([words, s]); show(words, s); }; }"""
+    )
     if button == "#btnFindPause":
         page.click("#btnPause")
     page.click(button)
@@ -3269,6 +3274,8 @@ def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_where_it_i
         expect(page.locator("#toast")).to_have_text(said)
         expect(page.locator("#toast")).to_have_class(re.compile(r"\bshow\b"))
         expect(page.locator("#pauseM")).to_be_hidden()
+        # some thirty words, and why: shown as long as the ride's other long words, not 4 s (review, 2026-12-04)
+        assert [s for words, s in page.evaluate("toasts") if words == said] == [8]
         return
     expect(page.locator("#pauseFindWhat")).to_have_text(said)
     # in the pause's card, in sight: nothing lies over the middle of its words
@@ -3277,6 +3284,28 @@ def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_where_it_i
                    const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
                    return !!top && (top === e || e.contains(top)); }"""
     )
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("others", [[], [{"id": "pm-1", "name": "Assioma"}]])
+def test_a_search_from_the_pause_says_what_it_found_in_its_card(page: Page, live_server, others: list):
+    # a device found was said in red while another was still not connected, and not at all once none was: the box had
+    # emptied (review, 2026-12-04)
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}, *others]}
+    page.add_init_script(_bluetooth(reopens=False, stored=stored))
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnPause")
+    page.click("#btnFindPause")
+    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('bt.hrOk')"))
+    expect(page.locator("#pauseFindWhat")).to_be_visible()
+    expect(page.locator("#pauseFindWhat")).not_to_have_class(re.compile(r"\bwarn\b"))
+    search = expect(page.locator("#btnFindPause"))
+    if others:  # still one to search for
+        search.to_be_visible()
+    else:  # none left: the search goes, the words stay
+        search.to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)

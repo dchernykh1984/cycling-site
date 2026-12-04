@@ -475,12 +475,13 @@ function showNoRR() {
 function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
 // a device's news where the member is: the devices' hint in the menu, and in a ride -- its search from the ride's
 // button or the pause -- said on the screen too, the menu hidden then: on the pause in its card, which covers the
-// ride's own words (review, 2026-12-04)
+// ride's own words (review, 2026-12-04) -- red there for a warning only, and seen once every device is in and its box
+// has emptied; on the screen, a failure and why for as long as it takes to read them
 function btSay(words, warn) {
   btHint(words, warn);
   const pause = $('#pauseM'), said = $('#pauseFindWhat');
-  if (pause && said && !pause.classList.contains('hidden')) said.textContent = words;
-  else if (phase === 'race' || phase === 'countdown') toast(words, 4);
+  if (pause && said && !pause.classList.contains('hidden')) { said.textContent = words; said.classList.toggle('warn', !!warn); said.style.visibility = 'visible'; }
+  else if (phase === 'race' || phase === 'countdown') toast(words, warn ? 8 : 4);
 }
 // a reading's word and unit, as the page writes them
 const READING_WORD = { power: () => t('role.power'), cadence: () => t('role.cadence'), hr: () => t('role.hr'), speed: () => t('role.speed') };
@@ -577,7 +578,12 @@ function renderFind() {
   else if (!$('#pauseFind').classList.contains('hidden') && !Sensors.missing(Infinity).length) $('#pauseFind').style.visibility = 'hidden';
 }
 // the pause as it opens: every remembered device not connected now, its 8 s over or not -- the member stopped to look
-function pauseFind() { if ($('#pauseFind')) { $('#pauseFind').style.visibility = ''; showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity)); } }
+// its words a warning again, a search's news (btSay) gone with the pause before
+function pauseFind() {
+  const said = $('#pauseFindWhat'); if (!said) return;
+  $('#pauseFind').style.visibility = ''; said.style.visibility = ''; said.classList.add('warn');
+  showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity));
+}
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
   Sensors.devs.forEach(d => {
