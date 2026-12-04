@@ -3135,27 +3135,37 @@ def test_where_the_browser_cannot_reopen_a_device_the_search_lists_the_remembere
     expect(page.locator("#findBox")).to_be_hidden()
 
 
+# where the ride's buttons, its profile and its figures stand, to tell that none of them moved -- ERG among them, as a
+# workout's power steps on a trainer that holds them show it (shown here, the page hides it again as devices change)
+_RIDE_PLACES = """() => { $('#btnErg').classList.remove('hidden');
+  return ['#profile', '#btnView', '#btnPhoto', '#btnErg', '#btnPause', '.tbar', '.pbox', '#avgLine'].map(s => {
+      const r = document.querySelector(s).getBoundingClientRect();
+      return [s, Math.round(r.left), Math.round(r.top), Math.round(r.width)];
+    }); }"""
+
+
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
-def test_the_search_among_the_ride_s_buttons_fits_a_phone_and_moves_none_of_them(page: Page, live_server, lang: str):
-    page.set_viewport_size({"width": 360, "height": 740})
+@pytest.mark.parametrize(("lang", "width"), [("kk", 360), ("ru", 336), ("kk", 296), ("en", 296)])
+def test_the_ride_s_search_fits_a_phone_and_moves_nothing_else(page: Page, live_server, lang: str, width: int):
+    # among the ride's buttons it took the profile's room, down to none with ERG showing, and pushed Pause off a 296 px
+    # frame in Kazakh (review, 2026-12-04): under the ride's figures it moves none of them
+    page.set_viewport_size({"width": width, "height": 740})
     _riding_without_the_strap(page, live_server, lang, waited=False)
     expect(page.locator("#hudFind")).to_be_hidden()
-    before = page.evaluate("['#btnView', '#btnPhoto', '#btnPause'].map(s => $(s).getBoundingClientRect().left)")
+    before = page.evaluate(_RIDE_PLACES)
     page.evaluate("takeTime(9000)")
     expect(page.locator("#hudFind")).to_be_visible()
+    assert page.evaluate(_RIDE_PLACES) == before
     fit = page.evaluate(
         """() => {
-          const b = $('#hudFind'), r = b.getBoundingClientRect(), line = parseFloat(getComputedStyle(b).lineHeight);
-          const words = document.createRange(); words.selectNodeContents(b);
+          $('#btnErg').classList.remove('hidden');
+          const b = $('#hudFind'), r = b.getBoundingClientRect();
           return { inside: b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1,
-                   lines: Math.round(words.getBoundingClientRect().height / line),
-                   onScreen: r.left >= 0 && r.right <= innerWidth, tall: r.height };
+                   onScreen: r.left >= 0 && r.right <= innerWidth, tall: r.height,
+                   pause: $('#btnPause').getBoundingClientRect().right <= innerWidth };
         }"""
     )
-    assert fit["inside"] and fit["lines"] <= 2 and fit["onScreen"] and fit["tall"] >= 44, fit
-    after = page.evaluate("['#btnView', '#btnPhoto', '#btnPause'].map(s => $(s).getBoundingClientRect().left)")
-    assert after == before, (before, after)
+    assert fit["inside"] and fit["onScreen"] and fit["tall"] >= 44 and fit["pause"], fit
 
 
 @pytest.mark.django_db(transaction=True)
