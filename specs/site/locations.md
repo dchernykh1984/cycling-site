@@ -66,7 +66,8 @@ places, and lets managers maintain the tree.
    table with edit/hide/delete actions that keep the filter -- on a phone its names break and its
    buttons wrap rather than pushing the page sideways -- and an edit link in marker popups. The
    filter is the calendar's place filter: a venue is typed into its own field straight away, without
-   its country, region and city picked first ([calendar](calendar.md), Story 2).
+   its country, region and city picked first ([calendar](calendar.md), Story 2), and a tick past its
+   limit of 100 places is taken back (Story 6 there): the form sends a parameter a place.
 4. **Given** a place drawn at an ancestor's marker -- a city's catch-all, a venue or a city without a
    point of its own -- **Then** the marker's popup lists it under its own name, with the places
    between the two when it lies deeper ("Other location (Town)"): the catch-all first, then the
