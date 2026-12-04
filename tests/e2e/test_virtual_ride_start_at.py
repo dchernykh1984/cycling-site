@@ -346,3 +346,25 @@ def test_a_ride_started_on_a_carriageway_has_its_arch_over_that_carriageway(page
     assert arch["lane"] == 1, arch
     left, right = arch["posts"]
     assert left == pytest.approx(arch["lo"] - 1, abs=0.1) and right == pytest.approx(arch["hi"] + 1, abs=0.1), arch
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_started_where_its_route_crosses_over_a_road_going_on_keeps_its_arch_on_its_own_road(
+    page: Page, live_server
+):
+    # Granfondo's U-turn crosses over Al-Farabi, the avenue going on below in its cutting: the arch took the avenue for
+    # the route's road, turned 77 degrees, a post in the rider's way (review, 2026-12-04). It stands across the route
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('granfondo')")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "u-turn-on-al-farabi-avenue")
+    _ride_from(page)
+    arch = page.evaluate(
+        """() => {
+          const a = world.arches, g = [a.both, a.start].find(x => x && x.visible);
+          const o = sampleAt(world.T, world.S0 + 8, {});
+          return { off: Math.hypot(g.position.x - o.x, g.position.z - o.z),
+                   along: Math.abs(Math.sin(g.rotation.y) * o.tx + Math.cos(g.rotation.y) * o.tz) };
+        }"""
+    )
+    assert arch["off"] < 0.01 and arch["along"] > 0.999, arch

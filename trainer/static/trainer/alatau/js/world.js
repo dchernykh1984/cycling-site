@@ -250,6 +250,7 @@ function buildWorld(route) {
   // where the route turns back on its road, it is drawn as the road going on past the turn (addOnwardRoads), not as
   // the route's own line, which leaves the road's middle for the rider's lane there
   const onward = (route.roads || []).filter(r => r.onward), covered = onwardCover(T, onward, W), onOnward = i => covered[i] === 1;
+  T.onwardOn = covered; // the arches' too (landmarks.js archAt)
   // a few points inside a turn the road on past it leaves uncovered, where OpenStreetMap's way bends off the route's
   // road (Kyrbaltabay's start): the route's own road there and over the stretch either side of them, or its rider rode
   // 4 m over the land (the maintainer, 2026-12-01)

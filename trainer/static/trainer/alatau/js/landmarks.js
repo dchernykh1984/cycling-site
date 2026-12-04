@@ -61,9 +61,13 @@ const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
 // and stood a post on the other's island
 const ARCH_OFF_M = .5, ARCH_ASKEW = Math.cos(10 * Math.PI / 180);
 function archAt(T, s) {
-  const o = sampleAt(T, s, {});
+  const o = sampleAt(T, s, {}), onward = (T.route.roads || []).filter(r => r.onward);
+  // only where the route rides that road (onwardCover): within an onward road's width on the map the route may be
+  // crossing over it -- Granfondo's U-turn start stood its arch turned 77 degrees, a post in the rider's way (review,
+  // 2026-12-04)
+  if (onward.length && !T.onwardOn) T.onwardOn = onwardCover(T, onward, T.route.width);
   let best = null;
-  (T.route.roads || []).filter(r => r.onward).forEach(r => {
+  if (onward.length && T.onwardOn[sampleOf(T, s)]) onward.forEach(r => {
     const q = r.pts.map(p => xzOf(T, p));
     for (let j = 0; j + 1 < q.length; j++) {
       const a = q[j], b = q[j + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, f = ((o.x - a.x) * dx + (o.z - a.z) * dz) / (L * L);
