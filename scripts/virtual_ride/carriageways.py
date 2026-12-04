@@ -48,7 +48,7 @@ BULB_R_M = 5.0  # the circle a turn goes round: a car's turning circle
 BEND_R_M = 6.0  # the bends off the line into it and out of it
 PAST_M = 2.0  # the circle's middle so far past the junction
 CORNER_R_M = 12.0
-STEP_M = 10.0
+STEP_M = 2.0  # a side's points: as close as a corner's, no long side beside short arcs (a kink where they met)
 ARC_STEP_M = 1.0
 SAME_NODE_M = 0.3
 APART_M = 0.6  # no two points closer: the page takes two within half a metre for a knot
@@ -57,6 +57,8 @@ COVERED = 0.6  # ... over this share of its length: the route's own road now
 CIRCLE_MARGIN_M = 0.5  # the circle's asphalt past the road's edge ridden round it
 NEAR_LO_M, NEAR_HI_M = 20.0, 80.0  # the way back this near the way there at its height, this far its own
 NEAR_ON = 10  # ... over the new stretches and this many points of the road either side, eased over them
+JOIN_M = 15.0  # the old route's points a new stretch leaves and rejoins stand at least this far from its node: nearer,
+# its corner there could only be rounded to a few metres -- Medeu's island turned 40 degrees in 5 m (review, 2026-12-04)
 
 src = Path(map_path).read_text(encoding="utf-8")
 data = json.loads(src[src.index("addMap(") + 7 : src.rindex(")")])
@@ -258,6 +260,20 @@ def nearest(p, lo, hi):
     return min(range(lo, hi), key=lambda i: dist(xy(pts[i]), p))
 
 
+def back_from(i, node):
+    """The last of the old route's points at or before ``i`` JOIN_M or more from ``node``."""
+    while i > 1 and dist(xy(pts[i]), node) < JOIN_M:
+        i -= 1
+    return i
+
+
+def on_from(i, node):
+    """The first of the old route's points at or after ``i`` JOIN_M or more from ``node``."""
+    while i < len(pts) - 2 and dist(xy(pts[i]), node) < JOIN_M:
+        i += 1
+    return i
+
+
 turn = spec["turn"]
 t_from, t_to = xy(turn["from"]), xy(turn["to"])
 i_from = nearest(t_from, 0, mid)
@@ -271,11 +287,13 @@ round_it, centre = bulb((jx, jy), (ax / la, ay / la), down[0][:2])
 turn_w = width_of(turn["up"][-1])
 turn_y = height_at((jx, jy))
 # the way there to the turn's start, the turn, and down onto the way back: corners rounded where it leaves and rejoins
-lead_in = rounded([(*xy(pts[i_from - 2]), None), (*xy(pts[i_from - 1]), None), *up])[1:]
+k_in = back_from(i_from - 1, up[0])  # the old route's last point clear of the node the way up leaves from
+lead_in = rounded([(*xy(pts[k_in - 1]), None), (*xy(pts[k_in]), None), *up])[1:]
 # the way up's points before the bulb begins, along the way up from its junction
 ahead = (round_it[0][0] - jx) * ax / la + (round_it[0][1] - jy) * ay / la
 lead_in = [p for p in lead_in if (p[0] - jx) * ax / la + (p[1] - jy) * ay / la < ahead - 0.5]
-lead_out = rounded([*down, (*xy(pts[j_to + 1]), None), (*xy(pts[j_to + 2]), None)])[:-1]
+k_out = on_from(j_to + 1, down[-1])  # and its first clear of the node the way down rejoins it at
+lead_out = rounded([*down, (*xy(pts[k_out]), None), (*xy(pts[k_out + 1]), None)])[:-1]
 new_pts, tags = [], []  # each new point's way: its width
 fresh = []  # the way back's new points: the side roads under them are the route's own now
 for p in lead_in:
@@ -287,7 +305,7 @@ for x, y in round_it:
     fresh.append((x, y))
 lead_out = [p for p in lead_out if dist(p, round_it[-1]) >= 1]
 for p, y in zip(
-    lead_out, heights([round_it[-1], *lead_out, xy(pts[j_to + 2])], [turn_y, pts[j_to + 2][2]]), strict=True
+    lead_out, heights([round_it[-1], *lead_out, xy(pts[k_out + 1])], [turn_y, pts[k_out + 1][2]]), strict=True
 ):
     new_pts.append([*ll(p[0], p[1]), y, lane_at(p)])
     tags.append(p[2])
@@ -296,7 +314,7 @@ for p, y in zip(
 old_to_new = {}
 out: list[list] = []
 out_tags: list[int | None] = []
-for i in range(i_from - 1):
+for i in range(k_in):
     old_to_new[i] = len(out)
     out.append(pts[i])
     out_tags.append(None)
@@ -310,23 +328,24 @@ for s in spec.get("splits", []):
     f, t = xy(s["from"]), xy(s["to"])
     a, b = nearest(f, j_to + 1, len(pts)), nearest(t, j_to + 1, len(pts))
     line = walk(s["down"], f, t)
-    ends = [(*xy(pts[a - 2]), None), (*xy(pts[a - 1]), None)], [(*xy(pts[b + 1]), None), (*xy(pts[b + 2]), None)]
+    a, b = back_from(a - 1, line[0]), on_from(b + 1, line[-1])  # the corners, clear of the nodes (JOIN_M)
+    ends = [(*xy(pts[a - 1]), None), (*xy(pts[a]), None)], [(*xy(pts[b]), None), (*xy(pts[b + 1]), None)]
     cuts.append((a, b, rounded([*ends[0], *line, *ends[1]])[1:-1], s))
 cuts.sort()
-i = j_to + 2
+i = k_out + 1
 for a, b, line, _s in cuts:
-    while i < a - 1:
+    while i < a:
         old_to_new[i] = len(out)
         out.append(pts[i])
         out_tags.append(None)
         i += 1
-    old = [pts[k][2] for k in range(a - 2, b + 3)], [xy(pts[k]) for k in range(a - 2, b + 3)]
+    old = [pts[k][2] for k in range(a - 1, b + 2)], [xy(pts[k]) for k in range(a - 1, b + 2)]
     back_new.append((len(out), len(out) + len(line)))
-    for p, y in zip(line, heights([xy(pts[a - 2]), *line, xy(pts[b + 2])], *old), strict=True):
+    for p, y in zip(line, heights([xy(pts[a - 1]), *line, xy(pts[b + 1])], *old), strict=True):
         out.append([*ll(p[0], p[1]), y, lane_at(p)])
         out_tags.append(p[2])
         fresh.append(p[:2])
-    i = b + 2
+    i = b + 1
 while i < len(pts):
     old_to_new[i] = len(out)
     out.append(pts[i])
