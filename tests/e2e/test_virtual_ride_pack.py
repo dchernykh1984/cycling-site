@@ -1,6 +1,8 @@
 """Riders drawn apart: a start's grid in the order they came in, a pass drawn out to the side, a thousand on the road
 on their own half of it -- and the physics left as it was."""
 
+import itertools
+
 import pytest
 from playwright.sync_api import Page
 
@@ -188,10 +190,37 @@ def test_a_lane_drawn_where_the_road_narrows_stays_on_it(page: Page, live_server
     _trainer_in_its_menu(page, live_server)
     kept = page.evaluate(
         """() => {
-            const T = { route: { width: 14 }, loop: false, L: 100, N: 3, half: [7, 2, 7] };
+            const T = { route: { width: 14 }, loop: false, L: 100, N: 3, D: [0, 50, 100], half: [7, 2, 7] };
             return [onTheRoad(T, 0, 6), onTheRoad(T, 50, 6), onTheRoad(T, 50, .1), onTheRoad(T, 50, 1)];
         }"""
     )
     edge, centre = page.evaluate("[PACK.edge, PACK.centre]")
     # wide: as packed; narrow, 2 m a side: within its edge, right of its middle
     assert kept == [6, 2 - edge, centre, 1], kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bunch_on_a_carriageway_lane_rides_on_that_lane_side_by_side(page: Page, live_server):
+    # Medeu's one-lane carriageways (2026-12-04): the packing held its lanes where the road has its edges, and laneOf
+    # moved them by the line's shift after -- the riders were drawn 1.35 m left of their line, on the island's side, all
+    # in one another (review). On a lane apart, each drawn lane on that lane, the rider's own on its line, the others
+    # apart
+    _trainer_in_its_menu(page, live_server)
+    drawn = page.evaluate(
+        """() => {
+          const T = buildTrack(ROUTES.find(r => r.id === 'medeu')); world = { T };
+          const lanes = packLanes(T).slice(0, 4), out = [];
+          for (let i = 0; i < T.N; i += 25) {
+            if (!T.lane[i] || T.mid[i] !== 0) continue;  // a lane on its own carriageway
+            const s = T.D[i], o = sampleAt(T, s, {}), sp = roadSpan(T, s);
+            const at = lanes.map(l => laneOf({ lane: onTheRoad(T, s, l) }, o, s));
+            out.push({ s, line: o.line, lo: sp.lo, hi: sp.hi, at });
+          }
+          return out;
+        }"""
+    )
+    assert drawn, "Medeu has no lane apart"
+    for p in drawn:
+        assert p["at"][0] == pytest.approx(p["line"], abs=0.01), p
+        assert all(p["lo"] + 0.59 <= x <= p["hi"] - 0.59 for x in p["at"]), p
+        assert min(abs(a - b) for a, b in itertools.combinations(p["at"], 2)) > 0.3, p
