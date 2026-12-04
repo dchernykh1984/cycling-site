@@ -261,11 +261,16 @@ WSGI_APPLICATION = "cycling_site.wsgi.application"
 
 # Seconds a database connection is kept for the next request; prod.py reads it too.
 DATABASE_CONN_MAX_AGE = 600
+# A kept connection is tried before a request reuses it, and opened again if the database dropped it: the night the
+# deploy's update_index took the database down (2026-12-03), the next visitor's page on each worker was a 500,
+# "connection already closed". prod.py reads it too.
+DATABASE_CONN_HEALTH_CHECKS = True
 
 DATABASES = {
     "default": dj_database_url.config(
         default="postgres://localhost/cycling_site_dev",
         conn_max_age=DATABASE_CONN_MAX_AGE,
+        conn_health_checks=DATABASE_CONN_HEALTH_CHECKS,
     ),
 }
 
