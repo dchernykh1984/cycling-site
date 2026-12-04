@@ -792,6 +792,23 @@ def test_only_a_route_with_a_lane_split_off_carries_lanes(page: Page, live_serve
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_lane_split_off_is_marked_as_the_half_of_the_road_it_leaves(page: Page, live_server):
+    # drawn as a one-lane road, its wheel band and edge line stood elsewhere than the half of the road it leaves: the
+    # markings broke off and stepped at each of Medeu's ten lane ends (review, 2026-12-04). On its left, an edge line
+    _trainer_in_its_menu(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const lane = laneTexture().image, road = roadTexture(2, false).image, w = lane.width, h = lane.height;
+          const a = lane.getContext('2d').getImageData(8, 0, w - 8, h).data;
+          const b = road.getContext('2d').getImageData(w + 8, 0, w - 8, h).data;
+          return { same: a.length === b.length && a.every((v, i) => v === b[i]),
+                   left: [...lane.getContext('2d').getImageData(5, 10, 1, 1).data.slice(0, 3)] };
+        }"""
+    )
+    assert seen == {"same": True, "left": [233, 233, 226]}, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_s_line_runs_on_smoothly_where_the_road_parts_into_lanes(page: Page, live_server):
     # the road's lane was read off the sample nearest by an even spacing the samples do not have -- up a slope they lie
     # evenly along the curve -- up to 1.5 samples off on Medeu: its rider jumped 22 cm sideways within 10 cm where a

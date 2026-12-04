@@ -82,6 +82,17 @@ function roadTexture(lanes, oneway) {
     for (let k = 1; k < per; k++) { const x1 = w / 2 * k / per, x2 = w - x1; g.fillRect(x1 - 2, 0, 4, h * .4); g.fillRect(x2 - 2, 0, 4, h * .4); }
   });
 }
+// a lane split off onto its own carriageway: the right half of the two-way road it leaves, its wheel band and edge line
+// where that half has them -- a one-lane road's stood elsewhere, and the markings broke off and stepped at each of
+// Medeu's ten lane ends (review, 2026-12-04) --, and on its left the same edge line in place of the centre line's half
+function laneTexture() {
+  const road = roadTexture(2, false).image;
+  return canvasTex(road.width / 2, road.height, (g, w, h) => {
+    g.drawImage(road, w, 0, w, h, 0, 0, w, h);
+    g.fillStyle = '#3a3c3f'; g.fillRect(0, 0, 4, h);
+    g.fillStyle = '#e9e9e2'; g.fillRect(4, 0, 4, h);
+  });
+}
 let buildingMat, treeMat, osmMat;
 function makeMaterials() {
   buildingMat = new THREE.MeshLambertMaterial({ color: 0xffffff });

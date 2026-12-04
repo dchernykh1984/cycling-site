@@ -269,7 +269,7 @@ function buildWorld(route) {
   // a lane split off, from the sample before it to the one after it, over the road ridden again too: the road the
   // earlier way drew whole ends at its first sample, under the two lanes
   if (T.lane) {
-    const tex = roadTexture(1, true); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+    const tex = laneTexture(); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
     const at = i => T.laneMid[i] || 0;
     ribbon(i => at(i) - T.laneW[i] / 2 - T.laneSeam[i], i => at(i) + T.laneW[i] / 2, ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, null,
       i => (lane(i) || lane(i + 1)) && !onOnward(i) && !onOnward(i + 1)).name = 'road';
