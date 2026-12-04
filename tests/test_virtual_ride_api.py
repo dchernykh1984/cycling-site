@@ -614,6 +614,16 @@ class RidingTogetherTests(MemberClientMixin, TestCase):
                     self.client_b.post(f"{API}/presence", body, content_type="application/json").status_code, 422
                 )
 
+    def test_a_rider_faster_than_144_km_h_is_still_seen_by_the_others(self):
+        # (review, 2026-12-04) the trainer lets a rider go 500 km/h -- in a strong tailwind 5000 W gives 190 km/h --,
+        # and a presence past 40 m/s was refused: its rider stood still on the others' pages
+        self.ride(self.client_b, speed_ms=53.1)
+        self.assertEqual([r["speed_ms"] for r in self.ride(self.client_a)["riders"]], [53.1])
+        self.ride(self.client_b, speed_ms=round(500 / 3.6, 2))
+        self.assertEqual([r["speed_ms"] for r in self.ride(self.client_a)["riders"]], [138.89])
+        body = {"status": "ride", "route": "center", "mode": "free", "speed_ms": 140}
+        self.assertEqual(self.client_b.post(f"{API}/presence", body, content_type="application/json").status_code, 422)
+
     def test_a_different_route_or_a_solo_race_shows_nobody(self):
         self.ride(self.client_b, route="medeu")
         self.assertEqual(self.ride(self.client_a)["riders"], [])
