@@ -3148,6 +3148,27 @@ def test_the_pause_says_which_devices_are_not_connected_and_its_buttons_never_mo
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("lang", "size"), [("kk", {"width": 844, "height": 390}), ("en", {"width": 667, "height": 375})]
+)
+def test_the_pause_s_search_leaves_its_buttons_in_sight_on_a_phone_held_sideways(page: Page, live_server, lang, size):
+    # above the pause's buttons the search pushed them below its card on a phone held sideways (review, 2026-12-04):
+    # under them, Resume is in sight, the card not scrolled
+    page.set_viewport_size(size)
+    _riding_without_the_strap(page, live_server, lang)
+    page.click("#btnPause")
+    expect(page.locator("#pauseFind")).to_be_visible()
+    seen = page.evaluate(
+        """() => {
+          const card = $('#pauseM .card').getBoundingClientRect(), b = $('#btnResume').getBoundingClientRect();
+          return { inCard: b.top >= card.top && b.bottom <= card.bottom,
+                   onScreen: b.top >= 0 && b.bottom <= innerHeight, scrolled: $('#pauseM .card').scrollTop };
+        }"""
+    )
+    assert seen == {"inCard": True, "onScreen": True, "scrolled": 0}, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_on_the_screen(page: Page, live_server):
     # the devices' hint is the menu's, hidden in a ride: a search from the ride's button said nothing (review,
     # 2026-12-04)
