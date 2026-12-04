@@ -258,16 +258,31 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   ended square, and the road going on lay bare on the land: Medeu's start stood on a pedestal; at Kyrbaltabay's start
   OpenStreetMap's way ran 2.8 m off the route's line, so the turn stuck out of the road going on in pieces; up Medeu's
   serpentine, the road's height easing away from the route's, the hillside ran over it (the maintainer, 2026-12-04).
-  The page draws a road going on past a turn as the route's own (`js/surroundings.js`): from the route's middle,
-  straight along it under the whole turn before it joins its way (`onLine`), with the route's shoulders and banks from
-  their edge (`addOnwardShoulders`, `addFills`), the land under it as under the route's road, cut into a hill and
-  filled under it (`onwardLand`, `sinkUnderOnward`). `test_a_turn_on_the_road_lies_on_the_road_going_on_past_it`,
-  `test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road` and
+  The page draws a road going on past a turn as the route's own (`js/surroundings.js`): on its way where the turn
+  lies on it -- lay a turn along the road's bends, as `carriageways.py` lays Medeu's top: laid straight, its round
+  stood 11 m off the serpentine, which bends 50 degrees in 40 m --, else from the route's middle, straight along it under
+  the whole turn before it joins its way (`onLine`, `turnOnWay`); at the route's own height round the turn, then to the
+  land no steeper than 12% (`onwardProfile`); with the route's shoulders, no wider than half the strip to another road
+  going on, and banks from their edge or the asphalt's (`addOnwardShoulders`, `addFills`); the land under it as under
+  the route's road, cut into a hill and filled under it (`onwardLand`, `sinkUnderOnward`); a street's own
+  OpenStreetMap pieces along it left out (`alongOnward`). A turn beside a lane keeps its own rider's line, not eased
+  into the lanes' (`laneLines`). `test_a_turn_on_the_road_lies_on_the_road_going_on_past_it`,
+  `test_a_rider_round_a_turn_on_the_road_rides_on_its_road`,
+  `test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road`,
+  `test_a_road_going_on_past_a_turn_climbs_and_falls_as_a_road_does` and
   `test_no_land_lies_over_a_road_going_on_past_a_turn` find them.
+- **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
+  the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
+  shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth the shelf is left out and the bank
+  starts at the road's edge, under the road meeting it (`mouthsOf`, `addFills`); a road round the route keeps the
+  slope across it, raised only where a fold of the land rises over it (`addRoads`).
+  `test_a_road_meeting_the_route_is_not_hidden_under_its_bank` and
+  `test_the_roads_round_the_route_keep_to_the_land_across_a_slope` find them.
 - **An arch askew at a turn.** A ride started at Kyrbaltabay's U-turn stood its arch at the turn's line, which leaves
   the road's middle for the rider's turn from edge to edge: one post on the road, the other past its edge (the
   maintainer, 2026-12-04). Where the route turns round on a road going on past the turn, an arch stands across that
-  road at its middle, and on a carriageway over its own lane -- started at Medeu's rink, it spanned the whole road from
+  road at its middle as drawn -- not its way's, 3 m off under Kyrbaltabay's start --, and on a carriageway over its own
+  lane -- started at Medeu's rink, it spanned the whole road from
   one carriageway with a post on the island --, each post pushed out past any road it would stand on, the other way's
   lane where the two touch or part (`js/landmarks.js` archAt).
 - **Water in the air.** A gorge's river ran flat along its bed, its points 6 m apart: where a bank lay lower than the
