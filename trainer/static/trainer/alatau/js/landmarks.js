@@ -68,7 +68,9 @@ function archAt(T, s) {
   if (onward.length && !T.onwardOn) T.onwardOn = onwardCover(T, onward, T.route.width);
   let best = null;
   if (onward.length && T.onwardOn[sampleOf(T, s)]) onward.forEach(r => {
-    const q = r.pts.map(p => xzOf(T, p));
+    // the road as drawn: under the turn at Kyrbaltabay's start, 3 m off its way, an arch there stood a post in the
+    // rider's lane (review, 2026-12-04)
+    const q = ((T.onwardLines || []).find(l => l.r === r) || onwardUnder(T, T.route.width, r)).q;
     for (let j = 0; j + 1 < q.length; j++) {
       const a = q[j], b = q[j + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, f = ((o.x - a.x) * dx + (o.z - a.z) * dz) / (L * L);
       if (f < 0 || f > 1) continue; // past either end of that road: not on it

@@ -305,7 +305,7 @@ def test_a_ride_started_at_the_u_turn_has_its_arch_across_the_road_at_its_middle
           const ax = Math.sin(g.rotation.y), az = Math.cos(g.rotation.y), o = sampleAt(T, world.S0 + 8, {});
           let best = null;
           T.route.roads.filter(r => r.onward).forEach(r => {
-            const q = r.pts.map(p => xzOf(T, p));
+            const q = onwardUnder(T, T.route.width, r).q; // the road as drawn
             for (let j = 0; j + 1 < q.length; j++) {
               const dx = q[j + 1].x - q[j].x, dz = q[j + 1].z - q[j].z, L = Math.hypot(dx, dz);
               const f = ((g.position.x - q[j].x) * dx + (g.position.z - q[j].z) * dz) / (L * L);
@@ -319,6 +319,35 @@ def test_a_ride_started_at_the_u_turn_has_its_arch_across_the_road_at_its_middle
     )
     # the turn's line a metre and more off the road's middle there, the arch on the middle, facing along the road
     assert arch["line"] > 1 and arch["off"] < 0.2 and arch["along"] > 0.999, arch
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_arch_inside_a_turn_on_the_road_stands_at_the_middle_of_the_road_as_drawn(page: Page, live_server):
+    # the road going on past Kyrbaltabay's start runs straight under its turn, 3 m off its OpenStreetMap way, and an
+    # arch inside the turn, at the way's middle, stood a post in the rider's lane (review, 2026-12-04). Every 2 m of
+    # each turn on the road: the arch's middle on the road's as drawn, within ARCH_OFF_M (the route's line there)
+    _trainer_in_its_menu(page, live_server)
+    found = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+          const onward = (r.roads || []).filter(x => x.onward && !x.ahead);
+          if (!onward.length) return [];
+          const T = buildTrack(r), out = ['seen:' + r.id], lines = onward.map(x => onwardUnder(T, r.width, x).q);
+          const cov = onwardCover(T, onward, r.width);
+          for (let s = 0; s < T.L; s += 2) {
+            if (!cov[sampleOf(T, s)]) continue;
+            const a = archAt(T, s), to = q => q.slice(1).map((p, j) => segDist(a.x, a.z, q[j].x, q[j].z, p.x, p.z));
+            const off = Math.min(...lines.flatMap(to));
+            if (off > ARCH_OFF_M + .01) {
+              out.push(r.id + ': an arch ' + off.toFixed(1) + ' m off at ' + Math.round(s));
+              break;
+            }
+          }
+          return out;
+        })"""
+    )
+    assert any(line.startswith("seen:") for line in found), "no route turns round on the road"
+    faults = [line for line in found if not line.startswith("seen:")]
+    assert not faults, faults
 
 
 @pytest.mark.django_db(transaction=True)
