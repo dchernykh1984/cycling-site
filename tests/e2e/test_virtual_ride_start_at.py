@@ -322,6 +322,35 @@ def test_a_ride_started_at_the_u_turn_has_its_arch_across_the_road_at_its_middle
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_arch_on_a_lane_split_off_stands_a_post_on_either_way_s_asphalt(page: Page, live_server):
+    # an arch over its own lane alone stood a post on the other way's asphalt where the two touch or part, about 290 m
+    # of Medeu, a start at 8.3 or 12.6 km among them (review, 2026-12-04). Every 5 m along its lanes, the inner face
+    # and the middle of each post off the road
+    _trainer_in_its_menu(page, live_server)
+    found = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+          const T = buildTrack(r);
+          if (!T.lane || !T.lane.includes(1)) return [];
+          world = { T };
+          const out = ['seen:' + r.id];
+          for (let s = 0; s < T.L; s += 5) {
+            if (!T.lane[sampleOf(T, s)]) continue;
+            const a = archAt(T, s);
+            for (const k of [-1, 1]) for (const d of [.6, 1]) {
+              const at = k * (a.w / 2 + d);
+              if (!onRoadOf(T, a.x + a.rx * at, a.z + a.rz * at)) continue;
+              out.push(r.id + ': a post on the road at ' + s + ' m'); break;
+            }
+          }
+          return out;
+        })"""
+    )
+    assert any(line.startswith("seen:") for line in found), "no route has a lane split off"
+    faults = [line for line in found if not line.startswith("seen:")]
+    assert not faults, faults[:10]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_started_on_a_carriageway_has_its_arch_over_that_carriageway(page: Page, live_server):
     # (the maintainer, 2026-12-04) started at Medeu's rink, on the carriageway down from the island, the start's arch
     # spanned the route's whole width from the carriageway's line and stood a post on the island beside it: it spans
