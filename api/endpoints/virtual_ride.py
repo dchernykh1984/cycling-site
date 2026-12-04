@@ -6,6 +6,7 @@ their session; API clients use the personal Bearer token like everywhere else in
 
 import contextlib
 import json
+import math
 from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
 from typing import Annotated, Any
@@ -57,6 +58,11 @@ MAX_CONTROLS = 10
 _MAX_HISTORY = 100
 # The trainer page's settings, as JSON: a long own plan is a few kilobytes
 _MAX_SETTINGS = 64 * 1024
+# The fastest the trainer lets a rider go (js/physics.js MAX_SPEED_MS), the speed the page sends rounded up to the whole
+# metre a second: cut at 30 m/s since the trainer's first version, the page never sent more, and past 40 m/s now a
+# rider's presence was refused and they stood still on every other member's page (review, 2026-12-04)
+MAX_SPEED_KMH = 500
+_MAX_SPEED_MS = math.ceil(MAX_SPEED_KMH / 3.6)
 # One point a second for six hours; each point is
 # [t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm] within these bounds.
 _MAX_TRACK = 6 * 3600
@@ -489,7 +495,7 @@ class PresenceIn(Schema):
     mode: VirtualRide.Kind = VirtualRide.Kind.RACE
     group_id: int | None = None
     distance_m: float = Field(0, ge=-1000, le=1_000_000)
-    speed_ms: float = Field(0, ge=0, le=40)
+    speed_ms: float = Field(0, ge=0, le=_MAX_SPEED_MS)
     cadence_rpm: int = Field(0, ge=0, le=250)
     power_w: int = Field(0, ge=0, le=3000)
     lane_m: float = Field(2, ge=0, le=15)
