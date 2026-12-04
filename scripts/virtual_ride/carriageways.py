@@ -361,7 +361,10 @@ for x, y, line in turn_pts:
 for p, y in zip(
     lead_out, heights([turn_pts[-1][:2], *lead_out, xy(pts[k_out + 1])], [turn_y, pts[k_out + 1][2]]), strict=True
 ):
-    new_pts.append([*ll(p[0], p[1]), y, lane_at(p)])
+    # on the road at the tip, before its carriageway parts: its right lane, as the turn's last points ride -- the old
+    # route's nearest point there was its circle's, its line 0 (review, 2026-12-04)
+    at_tip = p[2] is None and dist(p[:2], (jx, jy)) < JOIN_M
+    new_pts.append([*ll(p[0], p[1]), y, lane_of(entry["width"]) if at_tip else lane_at(p)])
     tags.append(p[2])
     fresh.append(p[:2])
 
