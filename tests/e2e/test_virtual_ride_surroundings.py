@@ -821,6 +821,13 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
         const onward = (r.roads || []).filter(x => x.onward && !x.ahead);
         if (!onward.length) return;
         out.push('seen:' + r.id);
+        // and the road as it runs, within half of it of its way: straightened along the route under a turn laid along
+        // its bends, Medeu's serpentine left its way by 26 m (review, 2026-12-04)
+        for (const x of onward) {
+          const way = along(x.pts.map(p => xzOf(T, p)), 4), q = onwardUnder(T, W, x).q;
+          const off = Math.max(...q.map((p, i) => Math.hypot(p.x - way[i].x, p.z - way[i].z)));
+          if (off > W / 2) out.push(r.id + ': a road going on ' + Math.round(off) + ' m off its way');
+        }
         const cov = onwardCover(T, onward, W), near = (i, d) => [1, 2, 3, 4].some(k => cov[i + d * k]);
         for (let i = 0; i < T.N; i++) {
           if (!cov[i] && near(i, -1) && near(i, 1)) {
