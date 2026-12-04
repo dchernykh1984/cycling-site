@@ -264,7 +264,9 @@ const Sensors = {
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && typeof s.id === 'string').slice(0, 8);
     this.auto = store.get(this.key('btAuto'), false) === true;
     this.since = performance.now(); this.left.clear();
-    renderDevs(); this.autoConnect();
+    // the menu's search with the devices as they are listed, named as the page tries them or not: with the box off it
+    // came on the next second's look, moving what is below it (review, 2026-12-04)
+    renderDevs(); this.autoConnect().then(() => renderFind());
     // the search is offered FIND_AFTER_MS after a device went: checked each second, not only when a device changes
     if (!this.ticker) this.ticker = setInterval(() => renderFind(), 1000);
   },
