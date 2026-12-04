@@ -805,9 +805,9 @@ def test_no_barrier_stands_beside_a_lane_split_off_onto_its_own_carriageway(page
 def test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step(page: Page, live_server):
     # (the maintainer, 2026-12-04) where Medeu's road parts into its carriageways, one lane each way, it narrowed on a
     # curve into crooked pieces, its markings sticking out, and the two lanes stood up to a metre apart in height. Each
-    # is a lane of the road: across it, over the last 6 m of its whole width and the first 2 m of its lanes, asphalt
-    # every half metre, flat from edge to edge; and where the two lanes run side by side, one height either side of
-    # the line between them
+    # is a lane of the road: across it, over the last 5.5 m of its whole width and the first 2.5 m of its lanes, asphalt
+    # every half metre, with no step between two of its points side by side; and where the two lanes run side by
+    # side, one height either side of the line between them
     faults = _faults(
         page,
         live_server,
@@ -824,16 +824,20 @@ def test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step(page: Pag
           if (T.lane[a] || T.again[a] || !(T.lane[a - 1] || T.lane[a + 1])) continue;
           out.push('seen:' + r.id);
           const dir = T.lane[a + 1] ? 1 : -1; // toward its lanes
-          for (let along = -6; along <= 2; along++) {
+          // half a metre off its samples: a ray straight down the seam between two of its quads finds neither
+          for (let along = -5.5; along <= 2.5; along++) {
             const ys = [], where = along + ' m from where it parts at ' + Math.round(T.D[a]) + ' m';
             sampleAt(T, T.D[a] + along * dir, o);
-            for (let off = -(W / 2 - .3); off <= W / 2 - .3 + 1e-6; off += .5) {
+            // half a metre in from each edge: a lane turning onto the road cuts its outer corner by a few tens of
+            // centimetres between its samples 4 m apart
+            for (let off = -(W / 2 - .5); off <= W / 2 - .5 + 1e-6; off += .5) {
               const y = top(o.x + o.rx * off, o.z + o.rz * off, o.y);
               if (y == null) { out.push(r.id + ': no road ' + off.toFixed(1) + ' m from its middle, ' + where); break; }
               ys.push(y);
             }
-            const step = ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
-            if (step > .05) out.push(r.id + ': a step of ' + step.toFixed(2) + ' m across it, ' + where);
+            // a lane at an angle up a slope leans across the line measured; a step is between two points side by side
+            const step = Math.max(0, ...ys.slice(1).map((y, k) => Math.abs(y - ys[k])));
+            if (step > .03) out.push(r.id + ': a step of ' + step.toFixed(2) + ' m across it, ' + where);
           }
         }
         // side by side -- its inner edge within a quarter lane of its line, the other way's line within 3 m: at the
