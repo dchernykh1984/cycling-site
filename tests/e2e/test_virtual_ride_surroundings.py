@@ -1041,8 +1041,11 @@ def test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step(page: Pag
           const h = ray.intersectObjects(road)[0];
           return h ? h.point.y : null;
         };
+        // where the route's road gives way to the one on past a turn, its line leaves the road's middle for the turn:
+        // that road has its own checks (a turn on the road lies on it)
+        const given = onwardCover(T, (r.roads || []).filter(x => x.onward), W);
         for (let a = 1; a + 1 < T.N; a++) {
-          if (T.lane[a] || T.again[a] || !(T.lane[a - 1] || T.lane[a + 1])) continue;
+          if (T.lane[a] || T.again[a] || given[a] || !(T.lane[a - 1] || T.lane[a + 1])) continue;
           out.push('seen:' + r.id);
           const dir = T.lane[a + 1] ? 1 : -1; // toward its lanes
           // half a metre off its samples: a ray straight down the seam between two of its quads finds neither

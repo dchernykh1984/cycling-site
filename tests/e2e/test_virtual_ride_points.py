@@ -35,10 +35,8 @@ _WHERE = """() => { const a = world.arches, at = s => sampleAt(world.T, s, {});
 ONE_WAY = "medeu-up"
 _ONE_WAY = """() => {
   if (ROUTES.some(r => r.id === 'medeu-up')) return;
-  const r = ROUTES.find(x => x.id === 'medeu'), O = mapOf(r).origin, [lat, lon, round] = r.circles[0];
-  const c = proj(lat, lon, O);
-  const inside = p => { const q = proj(p[0], p[1], O); return Math.hypot(q.x - c.x, q.z - c.z) < round; };
-  const up = r.pts.findIndex(inside) - 1; // up to the circle it turns round at the top
+  const r = ROUTES.find(x => x.id === 'medeu'), T = buildTrack(r), turn = turnPoints(T)[0];
+  const up = T.ptS.findIndex(s => s >= turn) - 1; // up to where it turns round at the top, on the road past the island
   ROUTES.push(Object.assign({}, r, { id: 'medeu-up', loop: false, pts: r.pts.slice(0, up + 1), circles: [],
     points: r.points.filter(p => p.way === 'there').map(p => ({ id: p.id, m: p.m })),
     roads: r.roads.filter(x => !x.onward), bridges: (r.bridges || []).filter(([, b]) => b <= up),

@@ -313,25 +313,34 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(all(p[3] <= width / 2 - 1.5 for p in route["pts"][i0 : i1 + 1]))
         self.assertEqual(len([r for r in route["roads"] if r.get("ahead")]), 4)
 
-    def test_medeu_comes_down_its_other_carriageways_and_turns_round_the_island_at_the_rink(self):
+    def test_medeu_turns_round_on_the_two_lane_road_where_its_carriageways_come_together(self):
+        # (the maintainer, 2026-12-04) at the top, where Medeu's carriageways come together at the island's tip, the
+        # road goes on as one, a lane each way, as before they parted, and the route turns round on it: round a circle
+        # at the junction it read as a pedestal, the serpentine running into the hill. Past the turn the serpentine
+        # goes on up to Shymbulak as the route's own road, of its width and lanes
+        route, top = _medeu_top()
+        self.assertNotIn("circles", route)
+        self.assertTrue(4 < top["apart"](top["serpentine"]["pts"][0], top["junction"]) < 8)  # 6 m before its turn
+        self.assertTrue(25 < top["ahead"](route["pts"][top["turn"]]) < 45)  # on the road past the tip
+        self.assertEqual(route["pts"][top["turn"]][3], 0)  # round from edge to edge, its rider on the route's line
+        # past the tip a road of two lanes: no point of the turn on a carriageway of one -- from where it leaves the
+        # road's middle, 12 m on
+        past = [i for i in top["near"] if top["ahead"](route["pts"][i]) > 14]
+        self.assertTrue(past)
+        self.assertFalse([i for i in past if any(a <= i <= b for a, b, _, _ in route["narrow"])])
+        length = sum(top["apart"](a, b) for a, b in itertools.pairwise(top["serpentine"]["pts"]))
+        serpentine = top["serpentine"]
+        self.assertEqual((serpentine["lanes"], serpentine["w"], length > 1000), (route["lanes"], route["width"], True))
+
+    def test_medeu_comes_down_its_other_carriageways(self):
         # (the maintainer, 2026-12-03) Medeu is ridden up and back as the Cosmostation is. Where OpenStreetMap draws
         # its road as two one-way carriageways -- below the mosaic, below the cable car, round the traffic island at the
-        # rink -- it goes down the other one, as traffic does (scripts/virtual_ride/carriageways.py). At the top it
-        # turns round the island's tip through the junction by the serpentine's gate, the junction's asphalt a circle;
-        # past it the serpentine goes on up to Shymbulak as the route's own road, not pieces of a side road cut off
-        route = next(r for r in _routes() if r["id"] == "medeu")
+        # rink -- it goes down the other one, as traffic does (scripts/virtual_ride/carriageways.py)
+        route, top = _medeu_top()
         self.assertTrue(route["loop"])
         self.assertNotIn("extend", route)  # a valley past a finish, which a loop has not
-        kx = 111320 * math.cos(math.radians(route["pts"][0][0]))
-
-        def apart(a, b):
-            return math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195)
-
-        (circle,) = route["circles"]
-        junction = [43.1585628, 77.057879]  # where the way up ends, by the serpentine's gate
-        self.assertLess(apart(circle, junction), 15)
-        turn = min(range(len(route["pts"])), key=lambda i: apart(route["pts"][i], circle))
-        there, back = route["pts"][:turn], route["pts"][turn:]
+        apart, kx, dostyk = top["apart"], top["kx"], top["dostyk"]
+        there, back = route["pts"][: top["turn"]], route["pts"][top["turn"] :]
         # each carriageway's middle node, OpenStreetMap's ways 1414575689/90, 437949895/171504557, 238131937/38
         for up, down in (
             ([43.1590415, 77.0584845], [43.1591219, 77.0586139]),
@@ -341,15 +350,6 @@ class MapsTests(SimpleTestCase):
             near = [round(min(apart(p, q) for p in way)) for way in (there, back) for q in (up, down)]
             self.assertLess(max(near[0], near[3]), 3, near)  # up the one, down the other
             self.assertGreater(min(near[1], near[2]), 4, near)
-        # round the circle, its asphalt out past the road's edge ridden round it
-        self.assertAlmostEqual(min(apart(p, circle) for p in route["pts"]), 5, delta=1)
-        self.assertGreater(circle[2], 5 + route["width"] / 4)  # the circle round which a lane half the road wide turns
-        onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], junction))
-        self.assertEqual(len(onward), 2)  # one past each turn
-        serpentine, dostyk = onward
-        self.assertLess(apart(serpentine["pts"][0], junction), 3)  # it begins at the junction
-        length = sum(apart(a, b) for a, b in itertools.pairwise(serpentine["pts"]))
-        self.assertEqual((serpentine["lanes"], serpentine["w"] < route["width"], length > 1000), (2, True, True))
         # (the maintainer, 2026-12-04) at the start the route turns round on Dostyk Avenue, which goes on into the
         # distance as Kyrbaltabay's road does -- not a road ending in a block past the turn
         self.assertLess(apart(dostyk["pts"][0], route["pts"][0]), 10)
@@ -377,7 +377,7 @@ class MapsTests(SimpleTestCase):
 
         checked = 0
         for i0, i1, _, _ in route["narrow"]:
-            for p in route["pts"][max(i0, turn) : i1 + 1]:
+            for p in route["pts"][max(i0, top["turn"]) : i1 + 1]:
                 d, y = beside(p)
                 if d < 6:
                     self.assertAlmostEqual(p[2], y, delta=0.05, msg=p)
@@ -459,6 +459,30 @@ class ObjectsTests(SimpleTestCase):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)
         self.assertLessEqual(used, {path.stem for path in trainer_page.local_files() if path.parent == OBJECTS})
+
+
+def _medeu_top():
+    """Medeu, and its top: the island's tip where its carriageways come together, the road going on past it up the
+    serpentine (onward roads nearest the tip first), how far along that road a point lies, and the turn's far point."""
+    route = next(r for r in _routes() if r["id"] == "medeu")
+    kx = 111320 * math.cos(math.radians(route["pts"][0][0]))
+
+    def apart(a, b):
+        return math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 111195)
+
+    junction = [43.1585628, 77.057879]  # the island's tip, where the way up ends, by the serpentine's gate
+    onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], junction))
+    serpentine, dostyk = onward
+    ux, uy = (serpentine["pts"][0][1] - junction[1]) * kx, (serpentine["pts"][0][0] - junction[0]) * 111195
+    n = math.hypot(ux, uy)
+
+    def ahead(p):
+        return ((p[1] - junction[1]) * kx * ux + (p[0] - junction[0]) * 111195 * uy) / n
+
+    near = [i for i, p in enumerate(route["pts"]) if apart(p, junction) < 60]
+    turn = max(near, key=lambda i: ahead(route["pts"][i]))
+    top = {"kx": kx, "apart": apart, "junction": junction, "serpentine": serpentine, "dostyk": dostyk}
+    return route, {**top, "ahead": ahead, "near": near, "turn": turn}
 
 
 class NarrowStretchTests(SimpleTestCase):
