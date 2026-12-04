@@ -3253,6 +3253,16 @@ def test_a_search_from_the_pause_moves_none_of_its_buttons_and_names_the_devices
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_ride_s_search_reads_over_the_lightest_sky(page: Page, live_server):
+    # on the HUD's own panel its words read 4.3:1 over a white sky (review, 2026-12-04): the scene is drawn on a canvas
+    # no contrast reading sees, so a white page stands under the see-through pill for it
+    _riding_without_the_strap(page, live_server)
+    expect(page.locator("#hudFind")).to_be_visible()
+    page.evaluate("() => { document.documentElement.style.background = document.body.style.background = '#fff'; }")
+    assert contrast.legibility(page.locator("#hudFind")) >= 4.5
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
     ("lang", "size"),
     [
