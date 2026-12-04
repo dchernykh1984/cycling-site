@@ -351,6 +351,21 @@ def test_no_arch_on_a_lane_split_off_stands_a_post_on_either_way_s_asphalt(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_checkpoint_kept_by_its_metre_finds_its_point_a_few_metres_off(page: Page, live_server):
+    # Medeu's points laid again moved its cable car from 11854 to 11850 m: matched exactly, a member's tick was dropped
+    # and a ride's checkpoint named by its kilometre (review, 2026-12-04)
+    _trainer_in_its_menu(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const r = ROUTES.find(r => r.id === 'medeu'), pts = routePoints(r), p = pts[Math.floor(pts.length / 2)];
+          settings.controls = { medeu: [p.m + 4] };
+          return { near: (pointNear(r, p.m + 4) || {}).m === p.m, kept: ownControls(r, 0, null).includes(p.m) };
+        }"""
+    )
+    assert seen == {"near": True, "kept": True}, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_started_on_a_carriageway_has_its_arch_over_that_carriageway(page: Page, live_server):
     # (the maintainer, 2026-12-04) started at Medeu's rink, on the carriageway down from the island, the start's arch
     # spanned the route's whole width from the carriageway's line and stood a post on the island beside it: it spans

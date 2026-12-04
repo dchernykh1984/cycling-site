@@ -263,7 +263,7 @@ function mpRace(when) {
 // whose riders start apart, time alone. In an event's race the crossing goes to its timing with the turns'
 // (raceCrossings).
 function controlPassed(i, s, ago) {
-  const m = world.controls[i], p = routePoints(world.route).find(x => x.m === m);
+  const m = world.controls[i], p = pointNear(world.route, m);
   const name = p ? p.name.charAt(0).toUpperCase() + p.name.slice(1) : kmWords(m), time = fmtTime(Math.max(0, raceT - ago));
   const together = groupRide ? groupRide.kind === 'race' && !(groupRide.race && groupRide.race.mode === 'itt') : rideMode === 'race' && bots.length > 0;
   if (!together) { toast(t('toast.control', { name, time }), 4); return; }
@@ -328,7 +328,7 @@ function eventWords(lang, r, g, at) {
   v.way = fillIn(r.event.way[lang], v); v.finish = r.event.finish[lang];
   // a finish of the host's own, at a sight or a kilometre, and the checkpoints: named in the event's language
   const km = m => (m / 1000).toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const sight = m => { const p = routePoints(r).find(x => x.m === m); return p && p.names ? p.names[lang] || p.name : null; };
+  const sight = m => { const p = pointNear(r, m); return p && p.names ? p.names[lang] || p.name : null; };
   if (g.finish_m != null) v.finish = sight(g.finish_m) ? t('ev.finishAt', { place: sight(g.finish_m), km: km(g.finish_m) }, lang) : t('ev.finishKm', { km: km(g.finish_m) }, lang);
   if ((g.controls || []).length) v.finish += t('ev.controls', { list: g.controls.map(m => sight(m) || km(m)).join(', ') }, lang);
   if ((g.kind || 'race') === 'race') {

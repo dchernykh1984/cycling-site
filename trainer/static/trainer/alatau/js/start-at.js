@@ -208,7 +208,17 @@ function controlChoices(r, startM, finishM) {
 // the ticked ones a ride of the member's own on route r is timed at, in their order along the route, ten at most
 function ownControls(r, startM, finishM) {
   const offered = new Set(controlChoices(r, startM, finishM).map(p => p.m));
-  return [...new Set(((settings.controls || {})[r.id] || []).filter(m => offered.has(m)))].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
+  const kept = ((settings.controls || {})[r.id] || []).map(m => (pointNear(r, m) || {}).m).filter(m => offered.has(m));
+  return [...new Set(kept)].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
+}
+// the route's point a checkpoint kept by its metre names: the nearest within CONTROL_NEAR_M -- a map built again moves a
+// point a few metres (Medeu's cable car from 11854 to 11850 m), and matched exactly a member's tick was dropped and a
+// ride's checkpoint named by its kilometre, unseen (review, 2026-12-04)
+const CONTROL_NEAR_M = 10;
+function pointNear(r, m) {
+  let best = null;
+  for (const p of routePoints(r)) if (Math.abs(p.m - m) <= CONTROL_NEAR_M && (!best || Math.abs(p.m - m) < Math.abs(best.m - m))) best = p;
+  return best;
 }
 // A race's alone (the maintainer, 2026-11-30): a free ride and a workout time nobody, so offer none -- a linked ride's are
 // its host's
