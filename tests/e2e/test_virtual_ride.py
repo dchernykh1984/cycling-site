@@ -2423,6 +2423,13 @@ def test_the_view_chosen_last_in_a_ride_is_the_one_the_setup_page_and_the_next_r
     page.click("#btnView")  # first person to the near camera
     kept = "[viewMode, settings.view, JSON.parse(localStorage.getItem('alatau:settings')).view]"
     assert page.evaluate(kept) == ["near", "near", "near"]
+    # back on the setup page its select says so, and another setting changed there keeps it (review, 2026-12-04: the
+    # page reads the select whole, and one left on first person set the view back)
+    page.evaluate("startMenu()")
+    expect(page.locator("#view")).to_have_value("near")
+    page.fill("#mass", "74")
+    page.dispatch_event("#mass", "change")
+    assert page.evaluate(kept) == ["near", "near", "near"]
     page.reload()
     page.evaluate("drawFrame(16)")
     page.wait_for_function("typeof phase !== 'undefined' && phase === 'menu'")
