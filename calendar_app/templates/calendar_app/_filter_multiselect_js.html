@@ -18,7 +18,7 @@ config:
                        // nearest level above it that has a choice
   collapseWholeLevels: bool  // filters only: a fully ticked level yields its parent's ids instead
   limit:         {max, text}  // places only: a tick that would take effective() past max places below the
-                              // top level is taken back, and the menu it was made in says text
+                              // top level, and more than it had, is taken back, and the menu says text
   labels:        {all: "...", selected: "...", search: "..."}
   onChange():    called after every user-driven selection change
 returns {effective(), effectivePks(), chosenPks(), levelPks(depth), select(chains)}:
@@ -190,15 +190,23 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
     m.indeterminate = sel > 0 && sel < total;
   }
 
+  // the places below the top level the filter shows events for
+  function placesCount() {
+    var e = effective();
+    return e.depth > 1 ? e.pks.length : 0;
+  }
   function snapshot() {
-    var s = {};
-    for (var k = 1; k <= N; k++) s[k] = new Set(selected[k]);
+    var s = { count: LIMIT ? placesCount() : 0, sets: {} };
+    for (var k = 1; k <= N; k++) s.sets[k] = new Set(selected[k]);
     return s;
   }
-  function pastLimit() {
+  // Past the limit and more places than before: one that takes places off goes through, so a filter already past
+  // it -- saved before the limit came in -- can be narrowed; held at the limit, no box sprang back off (review,
+  // 2026-12-04)
+  function pastLimit(before) {
     if (!LIMIT) return false;
-    var e = effective();
-    return e.depth > 1 && e.pks.length > LIMIT.max;
+    var now = placesCount();
+    return now > LIMIT.max && now > before.count;
   }
   // The limit's words at the top of menu d, under its search box: where the tick was made, nothing else moves
   function sayLimit(d) {
@@ -215,8 +223,8 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
   // before: the selection as it was, which a change past the limit goes back to
   function notifyChange(d, before) {
     rebuildFrom(d + 1);
-    if (before && pastLimit()) {
-      for (var k = 1; k <= N; k++) selected[k] = before[k];
+    if (before && pastLimit(before)) {
+      for (var k = 1; k <= N; k++) selected[k] = before.sets[k];
       menu[d].querySelectorAll('input.mf-item').forEach(function (cb) { cb.checked = selected[d].has(cb.value); });
       updateMaster(d, currentGroups[d]);
       rebuildFrom(d + 1);

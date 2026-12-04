@@ -31,19 +31,36 @@ class PlaceFilter:
     depth: int  # the shown places'
 
     @property
+    def count(self) -> int:
+        """The places below the countries it shows events for."""
+        return len(self.shown) if self.depth > 1 else 0
+
+    @property
     def too_many(self) -> bool:
         """Past MAX_FILTER_PLACES places below the countries."""
-        return self.depth > 1 and len(self.shown) > MAX_FILTER_PLACES
+        return self.count > MAX_FILTER_PLACES
+
+    def grows_past_limit(self, saved: "PlaceFilter") -> bool:
+        """Past the limit with more places than the ``saved`` filter: one that takes places off is kept, so a filter
+        saved past the limit before it came in can be narrowed -- refused, it held every other change of the profile
+        back with it (review, 2026-12-04)."""
+        return self.too_many and self.count > saved.count
 
 
-def place_filter(ids, user=None) -> PlaceFilter:
-    """The place filter of ``ids`` as the picker sends it: the places of each level ``user`` sees, but a level below
-    the countries whose every place offered under the nearest level above it with a choice is among them."""
-    rows = list(
+def place_rows(user=None) -> list[tuple]:
+    """The place tree ``user`` sees, as place_filter reads it: (pk, depth, path, is_hidden) of each place."""
+    return list(
         Location.objects.filter(is_deleted=False)
         .filter(places_seen_by(user))
         .values_list("pk", "depth", "path", "is_hidden")
     )
+
+
+def place_filter(ids, user=None, rows=None) -> PlaceFilter:
+    """The place filter of ``ids`` as the picker sends it: the places of each level ``user`` sees, but a level below
+    the countries whose every place offered under the nearest level above it with a choice is among them. ``rows``:
+    the tree (place_rows), read once for two filters."""
+    rows = place_rows(user) if rows is None else rows
     wanted = {int(pk) for pk in ids}
     chosen = {depth: [row for row in rows if row[1] == depth and row[0] in wanted] for depth in DEPTHS}
     sent: list[tuple[int, int]] = []
