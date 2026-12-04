@@ -240,16 +240,62 @@ function onwardUnder(T, W, r) {
   return { q, cum, floor };
 }
 // A road going on past a turn as drawn: its points, and its heights from the route's where it begins down to the land
-// over ONWARD_BLEND_M -- and down its cutting where it goes under the route (onwardUnder)
+// over ONWARD_BLEND_M -- and down its cutting where it goes under the route (onwardUnder). `ground`: the land as the
+// route alone shapes it (terrainH before T.onwardLines), which the land by the road then follows (onwardLand)
 function onwardProfile(T, W, r, ground) {
   const { q, cum, floor } = onwardUnder(T, W, r), from = routeNearest(T, q[0].x, q[0].z).y;
   const ys = q.map((p, i) => { const k = clamp(cum[i] / ONWARD_BLEND_M, 0, 1); return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k)); });
   return { q, cum, floor, ys };
 }
+// Each road going on past a turn with its profile, worked out before the land (buildWorld), and the box round it the
+// land by it takes its shape within
+function onwardLines(T, W, roads, land) {
+  return roads.map(r => {
+    const l = { r, ...onwardProfile(T, W, r, land) }, reach = r.w / 2 + ONWARD_LAND_FROM_M + ONWARD_LAND_OVER_M;
+    l.box = [Math.min(...l.q.map(p => p.x)) - reach, Math.max(...l.q.map(p => p.x)) + reach, Math.min(...l.q.map(p => p.z)) - reach, Math.max(...l.q.map(p => p.z)) + reach];
+    return l;
+  });
+}
+// The land by a road going on past a turn lies under it as the land by the route's own road does, ROAD_OVER_LAND_M
+// below its shoulders' edge and coming back to its own over ONWARD_LAND_OVER_M: the land shaped by the route alone ran
+// over a road climbing on past a turn, where its height eases away from the route's -- Medeu's serpentine went into the
+// hillside (the maintainer, 2026-12-04). Not down its own cutting, where the land keeps its line up to its walls
+const ONWARD_LAND_FROM_M = 6, ONWARD_LAND_OVER_M = 40;
+function onwardLand(T, x, z, h, n) {
+  let best = null;
+  for (const l of T.onwardLines) {
+    if (x < l.box[0] || x > l.box[1] || z < l.box[2] || z > l.box[3]) continue;
+    for (let i = 0; i < l.q.length; i++) { const d = Math.hypot(l.q[i].x - x, l.q[i].z - z); if (!best || d < best.d) best = { d, l, i }; }
+  }
+  if (!best || best.d >= n.d || best.l.floor[best.i] !== Infinity) return h;
+  const t = clamp((best.d - best.l.r.w / 2 - ONWARD_LAND_FROM_M) / ONWARD_LAND_OVER_M, 0, 1), k = t * t * (3 - 2 * t);
+  const under = best.l.ys[best.i] - ROAD_OVER_LAND_M;
+  return under + (h - under) * k;
+}
+// Its shoulders, as wide and as high as the route's road has them: the route's ended square at the turn and the road
+// going on lay bare beside the land -- Medeu's start stood on a pedestal (the maintainer, 2026-12-04). None down its
+// own cutting, over another road (onOther), nor over the route's road where that is drawn (not given way at the turn)
+function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
+  const P = [], I = [], W = T.route.width;
+  const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 && !onOnward(sampleOf(T, n.s)); };
+  lines.forEach(l => [-1, 1].forEach(side => {
+    let prev = null;
+    l.q.forEach((p, i) => {
+      const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const rx = -(b.z - a.z) / L * side, rz = (b.x - a.x) / L * side, h = l.r.w / 2, mx = p.x + rx * (h + wide / 2), mz = p.z + rz * (h + wide / 2);
+      const skip = l.floor[i] !== Infinity || onOther(mx, mz, 0) || overRoute(mx, mz);
+      const v = P.length / 3, y = l.ys[i] + lift + .01; // a centimetre over the route's own where the two meet
+      P.push(p.x + rx * h, y, p.z + rz * h, p.x + rx * (h + wide), y, p.z + rz * (h + wide));
+      if (prev && !skip && !prev.skip) I.push(...(side > 0 ? [prev.v, prev.v + 1, v, prev.v + 1, v + 1, v] : [prev.v + 1, prev.v, v + 1, prev.v, v, v + 1]));
+      prev = { v, skip };
+    });
+  }));
+  meshOf(G, P, I, mat, 'onward shoulders');
+}
 function addOnwardRoads(G, T, W, roads, ground, roadMat) {
   const P = [], U = [], I = [], WP = [], WI = [];
   roads.forEach(r => {
-    const { q, cum, floor, ys } = onwardProfile(T, W, r, ground);
+    const { q, cum, floor, ys } = (T.onwardLines || []).find(l => l.r === r) || onwardProfile(T, W, r, ground);
     // its cutting's walls, from its floor to a parapet over the land -- under the route's road, to that road's deck
     for (const k of [-1, 1]) {
       let wall = [];

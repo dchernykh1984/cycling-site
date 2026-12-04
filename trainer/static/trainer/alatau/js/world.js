@@ -56,7 +56,11 @@ const SNOW_FROM_M = 3000, SNOW_WHOLE_M = 3200;
 // the way to the Cosmostation, as the maintainer remembers it
 const ROCK_FROM_M = 2600, ROCK_WHOLE_M = 2800;
 function terrainH(T, x, z, near) {
-  const n = near || nearest(T, x, z); let h = n.y - 1.2; // near: the route's nearest point, when the caller has it
+  const n = near || nearest(T, x, z), h = routeLand(T, x, z, n);
+  return T.onwardLines && T.onwardLines.length ? onwardLand(T, x, z, h, n) : h; // and by a road going on past a turn
+}
+function routeLand(T, x, z, n) {
+  let h = n.y - 1.2; // n: the route's nearest point
   // round a tunnel and its ramps the land keeps the ground line up to their walls: the road goes down into a cutting,
   // the ground does not; inside the walls the land is left out (landMaterial)
   const cut = T.route.tunnels ? cutGround(T, n.s) : null;
@@ -111,6 +115,21 @@ function surfaceOf(P, I) {
 // The ground under the road and beside it, wide metres across, kept 10 cm below them: between the grid's vertices,
 // tens of metres apart, the ground is a plane, and one leaning on a gorge's wall rose over the road (Medeu's, by up to
 // 4 m). Where it does, its three vertices go down together as far as it rose; a tunnel's cutting is left as it is.
+// the land under a road going on past a turn, and its shoulders, sunk as under the route's own (sinkUnderRoad)
+function sinkUnderOnward(lines, pos, x0, z0, x1, z1, nx, nz, side) {
+  const w = nx + 1, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz);
+  for (const l of lines) l.q.forEach((p, i) => {
+    if (l.floor[i] !== Infinity) return; // down its own cutting, between its walls
+    const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
+    for (let off = -(l.r.w / 2 + side); off <= l.r.w / 2 + side + 1e-6; off += 1) {
+      const x = p.x + rx * off, z = p.z + rz * off, over = drawn(x, z) - (l.ys[i] - .1);
+      if (over <= 0) continue;
+      const fx = clamp((x - x0) / (x1 - x0) * nx, 0, nx - 1e-6), fz = clamp((z - z0) / (z1 - z0) * nz, 0, nz - 1e-6);
+      const ix = Math.floor(fx), iz = Math.floor(fz), first = fx - ix + fz - iz <= 1;
+      for (const [c, d] of first ? [[ix, iz], [ix, iz + 1], [ix + 1, iz]] : [[ix + 1, iz + 1], [ix, iz + 1], [ix + 1, iz]]) pos.setY(c + w * d, pos.getY(c + w * d) - over);
+    }
+  });
+}
 function sinkUnderRoad(T, pos, x0, z0, x1, z1, nx, nz, wide) {
   const w = nx + 1, o = {}, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz);
   for (let s = 0; s <= T.L; s += 2) {
@@ -196,6 +215,10 @@ function buildWorld(route) {
   const shapes = lms.map(lm => SHAPES[lm.type] && SHAPES[lm.type](lm, T)).filter(Boolean); // sights the land takes the shape of
   const cGrass = new THREE.Color(0x7c8a58), cDust = new THREE.Color(0x9a9684), cForest = new THREE.Color(0x3c5536), cRock = new THREE.Color(0x837a6c), cSnow = new THREE.Color(0xeef2f5), tmp = new THREE.Color();
   const cDry = new THREE.Color(0xa49b67), cMeadow = new THREE.Color(0x8b8e58); // the steppe: dry grass, and greener hollows
+  // a road going on past a turn, its line and heights worked out on the land the route alone shapes, before the land
+  // takes its shape by it as by the route's own road (onwardLand)
+  T.onwardLines = null;
+  T.onwardLines = onwardLines(T, W, (route.roads || []).filter(x => x.onward), (x, z) => terrainH(T, x, z));
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i), n = nearest(T, x, z);
     let h = edgeLand(T, x, z, terrainH(T, x, z, n), x0, x1, z0, z1);
@@ -208,6 +231,7 @@ function buildWorld(route) {
     cols[i * 3] = tmp.r; cols[i * 3 + 1] = tmp.g; cols[i * 3 + 2] = tmp.b;
   }
   sinkUnderRoad(T, pos, x0, z0, x1, z1, nx, nz, W + 2 * (gorge || steppe ? 2.5 : 5));
+  sinkUnderOnward(T.onwardLines, pos, x0, z0, x1, z1, nx, nz, gorge || steppe ? 2.5 : 5);
   lms.forEach(lm => { const pad = PADS[lm.type] && PADS[lm.type](lm, T); if (pad) sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad); });
   turningCircles(T, route).forEach(c => sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, { ring: c.ring, margin: 1, y: c.y - .1 }));
   if (gorge && route.water) carveRivers(T, route.water, pos, x0, z0, x1, z1, nx, nz, W + 2 * 2.5);
@@ -291,6 +315,9 @@ function buildWorld(route) {
   const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1); };
   ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, null, shoulder(0)).name = 'shoulders';
   ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1)).name = 'shoulders';
+  // the roads drawn round it (no road ahead draws over): Dostyk's own pieces under the avenue going on took its shoulders
+  const byAhead = alongAhead(T, onward);
+  addOnwardShoulders(grp, T, T.onwardLines, sideWide, sideLift, sideMat, roadsNear(T, (route.roads || []).filter(x => !x.onward && !byAhead(x))), onOnward);
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
@@ -306,11 +333,10 @@ function buildWorld(route) {
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
-    { edge, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route) });
+    { edge, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route), side: sideWide });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
-  const byAhead = alongAhead(T, onward);
   if (route.roads) addRoads(grp, T, W, route.roads.filter(r => !r.onward && !byAhead(r)), ground, decks);
   if (onward.length) addOnwardRoads(grp, T, W, onward, ground, roadMat);
   if (decks.length) addOverpasses(grp, T, W, decks, ground);
@@ -491,7 +517,7 @@ function circleMat() {
 // keeps the land as it is (buildWorld's).
 const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3;
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
-  const { edge: edgeAt, shelf, lift, room, palette, onward, circles } = scenery;
+  const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide } = scenery;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
@@ -594,15 +620,18 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     }
   }
   // the road going on past a turn and the circle a road ends in: a bank under their edges too, where they stand over the
-  // land -- the Cosmostation's circle at its top and the road on past its turn at its start stood over it
+  // land -- the Cosmostation's circle at its top and the road on past its turn at its start stood over it. The road's
+  // from its shoulders' edge, at their height, as the route's own road's: from the asphalt's edge, under the route's
+  // shoulders, it showed as a step where the route's ended at the turn (the maintainer, 2026-12-04)
   const runs = lines => { let cur = []; lines.forEach(l => { if (l) cur.push(l); else { strip(cur); cur = []; } }); strip(cur); };
+  const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 + .5 && !onOnward(sampleOf(T, n.s)); };
   for (const r of onward) {
-    const { q, floor, ys } = onwardProfile(T, W, r, ground);
+    const { q, floor, ys } = (T.onwardLines || []).find(l => l.r === r) || onwardProfile(T, W, r, ground);
     for (const side of [-1, 1]) runs(q.map((p, i) => {
       if (floor[i] < ground(p.x, p.z) - .3) return null; // down its own cutting, between its walls
-      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * r.w / 2, z = p.z + nz * r.w / 2, top = ys[i] + .05 - BANK_UNDER_M;
-      if (routeGap(T, x, z) < W / 2 + .5) return null; // under the route's own road, which has its own banks there
+      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, out = r.w / 2 + (sideWide || 0);
+      const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * out, z = p.z + nz * out, top = ys[i] + (sideWide ? lift : .05) - BANK_UNDER_M;
+      if (overRoute(x, z)) return null; // over the route's own road where that is drawn, which has its own banks there
       return ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
     }));
   }
