@@ -3051,7 +3051,8 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     """They connected only once the rider pressed Connect a device: Chrome reaches a device only after it searched. The
     page offers that search for them by name once they have had their time to come in (the maintainer, 2026-12-04)."""
     stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
-    page.clock.install()
+    opened = datetime.datetime(2026, 12, 4, 9, 0, tzinfo=datetime.UTC)
+    page.clock.install(time=opened)
     page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False))
     _trainer_in_its_menu(page, live_server)
     # the first try as the page opened says why too, before any try again
@@ -3068,7 +3069,9 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     page.clock.run_for(1100)
     expect(page.locator("#findWhat")).to_have_class(re.compile(r"\bwarn\b"))
     assert page.evaluate("JSON.stringify($('#btAuto').getBoundingClientRect())") == below
-    # the chooser searches for it alone, the rider closes it, and the page connects the monitor at once
+    # the chooser searches for it alone, the rider closes it, and the page connects the monitor at once: its own tries
+    # stopped from here, only the search's wakes it
+    page.clock.pause_at(opened + datetime.timedelta(minutes=1))
     page.click("#btnFind")
     expect(page.locator("#devList li small")).to_have_text("connected")
     assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
