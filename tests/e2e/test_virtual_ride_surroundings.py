@@ -834,6 +834,74 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page: Page, live_server):
+    # the route's shoulders and banks ended square at a turn on the road, and the road going on lay bare beside the
+    # land: Medeu's start stood on a pedestal (the maintainer, 2026-12-04). Over its first 200 m, every 8 m, a shoulder
+    # either side but where another road meets it, as the route's own road has (nine of Dostyk's 56 points)
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const side = kids.filter(m => m.name === 'onward shoulders' || m.name === 'shoulders');
+        const ray = new THREE.Raycaster(), onward = (r.roads || []).filter(x => x.onward);
+        const byAhead = alongAhead(T, onward);
+        const other = roadsNear(T, (r.roads || []).filter(x => !x.onward && !byAhead(x)));
+        const down = new THREE.Vector3(0, -1, 0), wide = ['gorge', 'steppe', 'racetrack'].includes(r.scenery) ? 2.5 : 5;
+        for (const l of T.onwardLines) {
+          let all = 0, bare = 0;
+          for (let i = 1; i + 1 < l.q.length && l.cum[i] < 200; i += 2) {
+            if (l.floor[i] !== Infinity) continue;
+            const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+            const rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
+            for (const k of [-1, 1]) {
+              const off = k * (l.r.w / 2 + wide / 2), x = l.q[i].x + rx * off, z = l.q[i].z + rz * off;
+              if (other(x, z, 0)) continue;
+              all++;
+              ray.set(new THREE.Vector3(x, l.ys[i] + 5, z), down);
+              if (!ray.intersectObjects(side).length) bare++;
+            }
+          }
+          if (bare > all / 10) out.push(r.id + ': no shoulder at ' + bare + ' of ' + all + ' points going on');
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_land_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
+    # the road going on past Medeu's top turn climbs the serpentine: its height easing away from the route's, the
+    # hillside ran over it, and the road went into the hill (the maintainer, 2026-12-04). Over its first 300 m, its
+    # middle and both sides seen from above every 4 m: the road, not the land
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        const land = kids.filter(m => m.name === 'land'), road = kids.filter(m => m.name === 'onward');
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        for (const l of T.onwardLines) for (let i = 1; i + 1 < l.q.length && l.cum[i] < 300; i++) {
+          if (l.floor[i] !== Infinity) continue;
+          const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+          const rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
+          for (const off of [-l.r.w / 2 + .3, 0, l.r.w / 2 - .3]) {
+            ray.set(new THREE.Vector3(l.q[i].x + rx * off, l.ys[i] + 50, l.q[i].z + rz * off), down);
+            const hit = ray.intersectObjects([...land, ...road])[0];
+            if (hit && hit.object.name === 'land') {
+              out.push(r.id + ': land over a road going on, ' + Math.round(l.cum[i]) + ' m along it');
+              return;
+            }
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_lane_split_off_keeps_its_outer_shoulder_over_the_road_ridden_again(page: Page, live_server):
     # over the road the earlier way drew whole, the later lane's outer shoulder went with the road ridden again, and the
     # earlier way's road stops at its middle there: grass at the asphalt's edge for 10-30 m at each of Medeu's forks
