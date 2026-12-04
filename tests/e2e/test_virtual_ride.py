@@ -3079,6 +3079,18 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     expect(page.locator("#findBox")).to_be_hidden()
 
 
+@pytest.mark.django_db(transaction=True)
+def test_the_menu_offers_the_search_as_its_devices_are_listed(page: Page, live_server):
+    # with "Connect automatically" off the box came on the page's next look, a second later, moving what is below it
+    # (review, 2026-12-04): it comes with the list -- the page's looks each second held back here
+    page.add_init_script("window.setInterval = () => 0")
+    page.add_init_script(_bluetooth(reopens=True, stored={"devices": [{"id": "hr-1", "name": "HRM Pro"}]}))
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li")).to_have_count(1)
+    expect(page.locator("#findBox")).to_be_visible()
+    expect(page.locator("#findWhat")).to_have_text(page.evaluate("t('dev.findPick', { names: 'HRM Pro' })"))
+
+
 def _riding_without_the_strap(page: Page, live_server, lang: str = "en", waited: bool = True) -> None:
     """A free ride begun with the heart rate monitor remembered and out of the browser's reach, its time to come in
     by itself over where `waited`."""
