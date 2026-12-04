@@ -16,12 +16,34 @@ cut off with the page.{% endcomment %}
 {% endif %}
 <script>
 (function () {
+  var here = document.currentScript;
   var url = '{% url "account_save_filters" %}';
   var csrf = '{{ csrf_token }}';
   // The member's saved places past the limit, kept before it came in: the page opened on every place, and saved from
   // here before the place filter was changed, they were lost -- with "always save" on, at the first change of any
   // filter (review, 2026-12-04). They stay saved then; a reset still clears them.
   var placesHeld = {% saved_places_held as held %}{{ held|yesno:"true,false" }};
+
+  // A save past the places limit keeps the saved places and says why, in the site's words: under the button, or --
+  // with "always save" on, no button -- in the filter's row (review, 2026-12-05).
+  function sayWhy(r) {
+    var said = document.getElementById('save-filter-error');
+    if (r.ok) {
+      if (said) said.textContent = '';
+      return r;
+    }
+    r.json().then(function (answer) {
+      if (!said) {
+        said = document.createElement('div');
+        said.id = 'save-filter-error';
+        said.className = 'col-12 small text-danger';
+        said.setAttribute('role', 'alert');
+        here.parentNode.insertBefore(said, here);
+      }
+      said.textContent = answer.error || '';
+    }).catch(function () {});
+    return r;
+  }
 
   // ``empty`` saves the filters this page has as cleared, without reading the widgets.
   window.saveFilterToPreferences = function (empty) {
@@ -46,19 +68,15 @@ cut off with the page.{% endcomment %}
       headers: {'X-CSRFToken': csrf},
       credentials: 'same-origin',
       keepalive: true
-    });
+    }).then(sayWhy);
   };
 
   var btn = document.getElementById('save-filter-btn');
   var idleLabel = btn ? btn.textContent : '';
   if (btn) {
-    var said = document.getElementById('save-filter-error');
     btn.addEventListener('click', function () {
-      said.textContent = '';
       window.saveFilterToPreferences().then(function (r) {
-        if (r.ok) { btn.textContent = btn.dataset.savedLabel; btn.disabled = true; return; }
-        // refused -- past the places limit (calendar_app.place_filter) -- in the site's words
-        r.json().then(function (answer) { said.textContent = answer.error || ''; }).catch(function () {});
+        if (r.ok) { btn.textContent = btn.dataset.savedLabel; btn.disabled = true; }
       });
     });
   }

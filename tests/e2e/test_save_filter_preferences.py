@@ -160,3 +160,24 @@ def test_the_button_says_why_the_site_refuses_a_filter_past_the_places_limit(pag
     with translation.override("en"):
         expect(page.locator("#save-filter-error")).to_have_text(too_many_text())
     expect(page.locator("#save-filter-btn")).to_be_enabled()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_with_always_save_a_link_past_the_places_limit_saves_the_rest_and_says_why(
+    page: Page, live_server, race_event_type, location_tree
+):
+    """(review, 2026-12-05) a link past the places limit, made before it came in: every change there was refused
+    whole, and nothing said so."""
+    race = race_event_type
+    member = _member(autosave_filters=True)
+    ids = ",".join(str(town.pk) for town in _towns(location_tree))
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/calendar/?location={ids}")
+    page.wait_for_load_state("load")
+    open_filter_panel(page)
+    page.locator("#et-btn-1").click()
+    page.locator(f"#et-menu-1 input.mf-item[value='{race.pk}']").check()
+    with translation.override("en"):
+        expect(page.locator("#save-filter-error")).to_have_text(too_many_text())
+    assert _saved_types(member) == {race.pk}
+    assert not member.preferred_locations.exists()
