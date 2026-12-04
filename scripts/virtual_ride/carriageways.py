@@ -12,12 +12,12 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
   node nearest "to"; one way alone, or the last of "turn"'s "up", as its one-way traffic goes, to its end
 - the far turn: the way there leaves its points at "from", a node of "up"'s first way, and rides "up" to its end -- the
   island's tip, where the two carriageways come together and the road goes on as one, two lanes, a lane each way --;
-  there it turns round on that road as turn_on_road.py turns a route round on its own: on along its middle
-  TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, round from edge to edge, and back to the tip (the maintainer,
-  2026-12-04: a two-lane road where the carriageways meet, as before they parted -- the circle round the junction read
-  as a pedestal, the road on up the serpentine running into the hill). Then "down" to "to", a node the way there
-  passed, and the way back as it was; the road going on past the turn (turn_on_road.py's "onward", up the serpentine)
-  begins ONWARD_LEAD_M before its turn, the route's width and lanes
+  there it turns round on that road as turn_on_road.py turns a route round on its own, laid along the road's way as it
+  bends: on along its middle TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, round from edge to edge, and back to
+  the tip (the maintainer, 2026-12-04: a two-lane road where the carriageways meet, as before they parted -- the
+  circle round the junction read as a pedestal, the road on up the serpentine running into the hill). Then "down" to
+  "to", a node the way there passed, and the way back as it was; the road going on past the turn (turn_on_road.py's
+  "onward", up the serpentine) begins ONWARD_LEAD_M before its turn, the route's width and lanes
 - a split: the way back leaves its points at "from" -- the upper end of the two carriageways --, rides "down" and comes
   back onto them at "to"; the way there keeps its points on "up"
 - corners: a new stretch's corners rounded to CORNER_R_M at most, as far as half its sides allow, points every STEP_M
@@ -56,7 +56,6 @@ TURN_STEP_M = 2.5  # the points' spacing there
 TURN_RAMP_M = 2.0  # the turn's curvature eases in and out over this, so the rider never swings round at once
 TURN_POINT_M = 1.0  # the points' spacing round the turn itself
 ONWARD_LEAD_M = 6.0  # the road going on begins so far before the turn (js/surroundings.js)
-TURN_AIM_M = 6.0  # the turn laid along the road's way over its first metres past the tip: the way up runs on into it
 CORNER_R_M = 12.0
 STEP_M = 2.0  # a side's points: as close as a corner's, no long side beside short arcs (a kink where they met)
 ARC_STEP_M = 1.0
@@ -226,20 +225,22 @@ def along_line(line, metres):
     return (bx + (bx - ax) / n * left, by + (by - ay) / n * left), len(line)
 
 
-def turn_past(j, line):
-    """The turn round on the road going on past the island's tip ``j`` along ``line`` (from the tip): on along its
-    middle TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, the rider's line coming to the middle, round from edge to
-    edge, and back the same way to the tip, laid straight along the road's way at the tip -- [(x, y, the rider's
-    line)]: the two ways meet there, each lane its half of the road, as they part at a split's lower end."""
+def turn_past(line):
+    """The turn round on the road going on past the island's tip along ``line`` (from the tip): on along its middle
+    TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, the rider's line coming to the middle, round from edge to edge,
+    and back the same way to the tip, laid along the road's way as it bends -- [(x, y, the rider's line)]: the two ways
+    meet there, each lane its half of the road, as they part at a split's lower end."""
     edge, lane, shape = entry["width"] / 2 - 0.6, lane_of(entry["width"]), round_turn(entry["width"] / 2 - 0.6)
-    # along the road's own way at the tip, as the way up runs into it: laid along the chord of the serpentine's bend,
-    # the turn met the way up at a corner, and the road going on, straightened along the route, left its edge 1.5 m out
-    far, _ = along_line(line, TURN_AIM_M)
-    ux, uy = (far[0] - j[0]) / dist(far, j), (far[1] - j[1]) / dist(far, j)
-    rx, ry = uy, -ux  # the right of the way there
 
+    # ``along`` metres along the way, ``aside`` to the right of it, as the way runs a metre either side: the serpentine
+    # bends 50 degrees in its first 40 m, and laid straight along its first metres, the turn's round lay up to 11 m
+    # off the road's middle (review, 2026-12-04)
     def at(along, aside, line_):
-        return (j[0] + ux * along + rx * aside, j[1] + uy * along + ry * aside, line_)
+        (px, py), _ = along_line(line, along)
+        (ax, ay), _ = along_line(line, max(0.0, along - 1))
+        (bx, by), _ = along_line(line, along + 1)
+        n = math.hypot(bx - ax, by - ay) or 1
+        return (px + (by - ay) / n * aside, py - (bx - ax) / n * aside, line_)
 
     n, shift, into = round(TURN_BEGIN_M / TURN_STEP_M), round(TURN_SHIFT_M / TURN_STEP_M), TURN_BEGIN_M + TURN_SHIFT_M
     out = [at(TURN_BEGIN_M * k / n, 0, lane) for k in range(1, n + 1)]
@@ -335,7 +336,7 @@ if on_road is None:
 on_q = [xy(p) for p in on_road["pts"]]
 on_k = min(range(len(on_q)), key=lambda i: dist(on_q[i], (jx, jy)))
 beyond = [(jx, jy), *on_q[on_k + 1 :]]
-round_it = turn_past((jx, jy), beyond)
+round_it = turn_past(beyond)
 turn_y = height_at((jx, jy))
 # the way there to the turn's start, the turn, and down onto the way back: corners rounded where it leaves and rejoins
 k_in = back_from(i_from - 1, up[0])  # the old route's last point clear of the node the way up leaves from

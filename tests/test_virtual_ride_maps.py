@@ -323,6 +323,12 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(4 < top["apart"](top["serpentine"]["pts"][0], top["junction"]) < 8)  # 6 m before its turn
         self.assertTrue(25 < top["ahead"](route["pts"][top["turn"]]) < 45)  # on the road past the tip
         self.assertEqual(route["pts"][top["turn"]][3], 0)  # round from edge to edge, its rider on the route's line
+        # on the road as it bends, every point past the tip within half the road of its way: laid straight along its
+        # first metres, the turn's round lay up to 11 m off its middle, the serpentine bending 50 degrees in 40 m
+        # (review, 2026-12-04)
+        way = [top["junction"], *top["serpentine"]["pts"]]
+        turn = [route["pts"][i] for i in top["near"] if top["ahead"](route["pts"][i]) >= 0]
+        self.assertLess(max(_off_way(p, way, top["kx"]) for p in turn), route["width"] / 2)
         # past the tip a road of two lanes: no point of the turn on a carriageway of one -- from where it leaves the
         # road's middle, 12 m on
         past = [i for i in top["near"] if top["ahead"](route["pts"][i]) > 14]
@@ -470,6 +476,18 @@ class ObjectsTests(SimpleTestCase):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)
         self.assertLessEqual(used, {path.stem for path in trainer_page.local_files() if path.parent == OBJECTS})
+
+
+def _off_way(p, way, kx):
+    """How far the point p is from the line through the points of way, in metres ([lat, lon] each, kx metres a degree
+    of longitude)."""
+    (px, py), best = (p[1] * kx, p[0] * 111195), math.inf
+    for a, b in itertools.pairwise(way):
+        (ax, ay), (bx, by) = (a[1] * kx, a[0] * 111195), (b[1] * kx, b[0] * 111195)
+        dx, dy = bx - ax, by - ay
+        f = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy or 1)))
+        best = min(best, math.hypot(ax + dx * f - px, ay + dy * f - py))
+    return best
 
 
 def _medeu_top():
