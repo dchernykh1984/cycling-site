@@ -137,10 +137,12 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     const toJoin = i => Math.min(joins[0] ? cum[i] : Infinity, joins[1] ? cum[cum.length - 1] - cum[i] : Infinity);
     // the land under a point of the road and ROAD_CREASE_M either way along it: a stretch between two points crossing
     // a fold of the land drawn -- its planes tens of metres wide -- went under it, by up to 6 m on Medeu's slopes
+    // -- and at its edges: across a slope the land's plane rose over the road's upper edge, by 0.64 m on Medeu's, once
+    // the land's lattice moved 6 m with the route's turn at the top (2026-12-04)
     const onLand = (p, i) => {
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      const dx = (b.x - a.x) / L * ROAD_CREASE_M, dz = (b.z - a.z) / L * ROAD_CREASE_M;
-      return Math.max(...[-1, -.5, 0, .5, 1].map(k => ground(p.x + dx * k, p.z + dz * k)));
+      const dx = (b.x - a.x) / L * ROAD_CREASE_M, dz = (b.z - a.z) / L * ROAD_CREASE_M, nx = -(b.z - a.z) / L * r.w / 2, nz = (b.x - a.x) / L * r.w / 2;
+      return Math.max(...[-1, -.5, 0, .5, 1].map(k => ground(p.x + dx * k, p.z + dz * k)), ground(p.x + nx, p.z + nz), ground(p.x - nx, p.z - nz));
     };
     const height = (p, i) => {
       const n = routeNearest(T, p.x, p.z), land = onLand(p, i) + lift, g = Math.max(land, up ? up[i] : -Infinity);
