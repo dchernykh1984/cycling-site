@@ -875,7 +875,9 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
 def test_a_road_meeting_the_route_is_not_hidden_under_its_bank(page: Page, live_server):
     # the bank's shelf at the shoulder's height hid the first metres of every road meeting Medeu below its start: a gap
     # in its shoulders with no road in it (the maintainer, 2026-12-04). Each road ending at the route, seen from above
-    # 1.5 and 3 m past the route's edge at its mouth: the road, not the bank
+    # 1.5 and 3 m past the route's edge at its mouth: the road, not the bank; and the route's shoulder 12 m either side
+    # of it, where one is drawn, on its shelf -- the shelf left out under it hung it 1-1.5 m over the bank (review,
+    # 2026-12-04)
     faults = _faults(
         page,
         live_server,
@@ -883,9 +885,26 @@ def test_a_road_meeting_the_route_is_not_hidden_under_its_bank(page: Page, live_
         const fills = kids.filter(m => m.name === 'fills'), roads = kids.filter(m => m.name === 'roads');
         if (!fills.length || !roads.length) return;
         out.push('seen:' + r.id);
-        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = {};
         const byOnward = alongOnward(T, (r.roads || []).filter(x => x.onward));
-        let all = 0, hid = 0;
+        const sides = kids.filter(m => m.name === 'shoulders'), room = roomBeside(T, W);
+        const most = ['gorge', 'steppe', 'racetrack'].includes(r.scenery) ? 2.5 : 5;
+        let all = 0, hid = 0, hung = 0;
+        // the route's shoulder at sample i on the side of (x, z): over its bank more than 0.4 m under it, its shelf
+        // left out (where the land itself lies under a shoulder, as by a dip in it, no bank was drawn before either)
+        const hangs = (i, x, z) => {
+          sampleAt(T, T.D[i], o);
+          const k = (x - o.x) * o.rx + (z - o.z) * o.rz > 0 ? 1 : 0, side = k ? 1 : -1;
+          const shelf = clamp(room[k][i] / 2, 0, most), edge = edgeOn(T, k, i);
+          return [.3, .6, .9].some(f => {
+            const e = edge + shelf * f;
+            ray.set(new THREE.Vector3(o.x + o.rx * e * side, o.y + 30, o.z + o.rz * e * side), down);
+            const hits = ray.intersectObjects([...sides, ...fills, ...roads]);
+            if (!hits.length || hits[0].object.name !== 'shoulders') return false;
+            const under = hits.find(h => h.object.name !== 'shoulders');
+            return !!under && hits[0].point.y - under.point.y > .4;
+          });
+        };
         for (const x of (r.roads || []).filter(x => !x.onward && !byOnward(x))) {
           const q = along(x.pts.map(p => xzOf(T, p)), 1);
           for (const line of [q, [...q].reverse()]) {
@@ -898,6 +917,10 @@ def test_a_road_meeting_the_route_is_not_hidden_under_its_bank(page: Page, live_
               ray.set(new THREE.Vector3(p.x, routeNearest(T, p.x, p.z).y + 30, p.z), down);
               const hit = ray.intersectObjects([...fills, ...roads])[0];
               if (hit && hit.object.name === 'fills') hid++;
+              if (past === 1.5) {
+                const i = sampleOf(T, routeNearest(T, p.x, p.z).s);
+                for (let j = Math.max(0, i - 3); j <= Math.min(T.N - 1, i + 3); j++) if (hangs(j, p.x, p.z)) hung++;
+              }
             }
           }
         }
@@ -905,6 +928,7 @@ def test_a_road_meeting_the_route_is_not_hidden_under_its_bank(page: Page, live_
         // pass under the bank's slope from the one to the next (one of Old Town's; on main, 157 of the Central loop's
         // 163)
         if (hid > all / 50) out.push(r.id + ': a road meeting it under its bank, ' + hid + ' of ' + all + ' places');
+        if (hung) out.push(r.id + ': its shoulder over no shelf by a road meeting it, ' + hung + ' samples');
         """,
     )
     assert not faults, faults
