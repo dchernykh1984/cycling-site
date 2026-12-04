@@ -3108,6 +3108,30 @@ def test_a_device_woken_once_the_ride_has_begun_is_found_from_the_ride_and_its_p
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [{"width": 1280, "height": 800}, {"width": 360, "height": 740}])
+def test_the_ride_s_search_and_banners_lie_over_none_of_the_ride_s_figures(page: Page, live_server, size):
+    # the search under the ride's figures lay under a time trial's and a cool-down's banners, which stood at a fixed
+    # height (review, 2026-12-04): all three follow one another in the figures' column
+    page.set_viewport_size(size)
+    _riding_without_the_strap(page, live_server)
+    expect(page.locator("#hudFind")).to_be_visible()
+    page.evaluate("['#coolBanner', '#ghostBanner'].forEach(s => $(s).classList.remove('hidden'))")
+    hits = page.evaluate(
+        """() => {
+          const boxes = ['#hudTop .tbar', '#hudTop .prow', '#avgLine', '#coolBanner', '#ghostBanner', '#hudFind']
+            .map(s => [s, document.querySelector(s).getBoundingClientRect()]), out = [];
+          for (const [i, [a, p]] of boxes.entries()) for (const [b, q] of boxes.slice(i + 1)) {
+            const wide = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+            const high = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+            if (wide > 1 && high > 1) out.push(a + ' / ' + b);
+          }
+          return out;
+        }"""
+    )
+    assert hits == [], hits
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_pause_says_which_devices_are_not_connected_and_its_buttons_never_move(page: Page, live_server):
     # the member stopped to look: the devices not connected now, their 8 s over or not. The box neither comes nor goes
     # while the pause is open -- its buttons below shifted as it did (review, 2026-12-04): once the device is in, the
