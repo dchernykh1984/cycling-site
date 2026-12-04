@@ -208,20 +208,19 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
     var now = placesCount();
     return now > LIMIT.max && now > before.count;
   }
-  // The limit's words at the top of menu d, under its search box: where the tick was made, nothing else moves
-  function sayLimit(d) {
+  // The limit's words right under the row ticked in menu d (row): at the top of a menu scrolled far down they went
+  // unseen, the box springing back with no words (review, 2026-12-04)
+  function sayLimit(d, row) {
     var said = menu[d].querySelector('.mf-limit');
-    if (!said) {
-      said = document.createElement('li');
-      said.className = 'mf-limit px-2 py-1 small text-danger';
-      said.setAttribute('role', 'alert');
-      var search = menu[d].querySelector('.mf-search-row');
-      menu[d].insertBefore(said, search ? search.nextSibling : menu[d].firstChild);
-    }
+    if (said) said.remove();
+    said = document.createElement('li');
+    said.className = 'mf-limit px-2 py-1 small text-danger';
+    said.setAttribute('role', 'alert');
     said.textContent = LIMIT.text;
+    menu[d].insertBefore(said, row && row.parentNode === menu[d] ? row.nextSibling : menu[d].firstChild);
   }
-  // before: the selection as it was, which a change past the limit goes back to
-  function notifyChange(d, before) {
+  // before: the selection as it was, which a change past the limit goes back to; row: the one it was made in
+  function notifyChange(d, before, row) {
     rebuildFrom(d + 1);
     if (before && pastLimit(before)) {
       for (var k = 1; k <= N; k++) selected[k] = before.sets[k];
@@ -229,7 +228,7 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
       updateMaster(d, currentGroups[d]);
       rebuildFrom(d + 1);
       setLabel(d);
-      sayLimit(d);
+      sayLimit(d, row);
       return;
     }
     var said = menu[d].querySelector('.mf-limit');
@@ -252,7 +251,7 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
       var before = snapshot();
       if (cb.checked) selected[d].add(val); else selected[d].delete(val);
       updateMaster(d, currentGroups[d]);
-      notifyChange(d, before);
+      notifyChange(d, before, li);
     });
     var span = document.createElement('span'); span.textContent = g.name;
     lab.appendChild(cb); lab.appendChild(span); li.appendChild(lab);
@@ -320,7 +319,7 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
         if (mCb.checked) groups.forEach(function (g) { selected[d].add(g.pks.join(',')); });
         menu[d].querySelectorAll('input.mf-item').forEach(function (cb) { cb.checked = mCb.checked; });
         mCb.indeterminate = false;
-        notifyChange(d, before);
+        notifyChange(d, before, mLi);
       });
       var mSpan = document.createElement('span'); mSpan.textContent = ALL_LABEL;
       mLab.appendChild(mCb); mLab.appendChild(mSpan); mLi.appendChild(mLab); menu[d].appendChild(mLi);

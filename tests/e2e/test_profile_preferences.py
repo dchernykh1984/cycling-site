@@ -108,13 +108,15 @@ def test_a_tick_past_the_places_limit_is_taken_back_and_the_menu_says_so(page: P
     page.locator(f"#pl-menu-2 input.mf-item[value='{region.pk}']").check()
     page.locator("#pl-btn-3").click()
     page.locator("#pl-menu-3 input.mf-all").check()
-    town = page.locator(f"#pl-menu-3 input.mf-item[value='{towns[0].pk}']")
+    # the last town, at the foot of the menu scrolled down to it: the words right under it (review, 2026-12-04: at
+    # the top of the menu they went unseen)
+    town = page.locator(f"#pl-menu-3 input.mf-item[value='{towns[-1].pk}']")
     town.click()  # to untick it: the page ticks it back
 
     expect(town).to_be_checked()
-    expect(page.locator("#pl-menu-3 .mf-limit")).to_have_text(
-        f"At most {MAX_FILTER_PLACES} places: pick their region or country instead."
-    )
+    said = page.locator(f"#pl-menu-3 li:has(input[value='{towns[-1].pk}']) + li.mf-limit")
+    expect(said).to_have_text(f"At most {MAX_FILTER_PLACES} places: pick their region or country instead.")
+    expect(said).to_be_in_viewport()
 
 
 @pytest.mark.django_db(transaction=True)
