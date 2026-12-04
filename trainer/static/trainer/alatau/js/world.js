@@ -647,15 +647,17 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   // the road going on past a turn and the circle a road ends in: a bank under their edges too, where they stand over the
   // land -- the Cosmostation's circle at its top and the road on past its turn at its start stood over it. The road's
   // from its shoulders' edge, at their height, as the route's own road's: from the asphalt's edge, under the route's
-  // shoulders, it showed as a step where the route's ended at the turn (the maintainer, 2026-12-04)
+  // shoulders, it showed as a step where the route's ended at the turn (the maintainer, 2026-12-04). Where no shoulder
+  // is drawn, from the asphalt's edge: a bank a shoulder out left a dark gap beside the road (review, 2026-12-04)
   const runs = lines => { let cur = []; lines.forEach(l => { if (l) cur.push(l); else { strip(cur); cur = []; } }); strip(cur); };
   const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 + .5 && !onOnward(sampleOf(T, n.s)); };
   for (const r of onward) {
-    const { q, floor, ys } = (T.onwardLines || []).find(l => l.r === r) || onwardProfile(T, W, r, ground);
-    for (const side of [-1, 1]) runs(q.map((p, i) => {
+    const line = (T.onwardLines || []).find(l => l.r === r), { q, floor, ys } = line || onwardProfile(T, W, r, ground);
+    for (const [k, side] of [[0, -1], [1, 1]]) runs(q.map((p, i) => {
       if (floor[i] < ground(p.x, p.z) - .3) return null; // down its own cutting, between its walls
-      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, out = r.w / 2 + (sideWide || 0);
-      const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * out, z = p.z + nz * out, top = ys[i] + (sideWide ? lift : .05) - BANK_UNDER_M;
+      const wide = line && line.sides ? line.sides[k][i] : sideWide || 0;
+      const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, out = r.w / 2 + wide;
+      const nx = -(b.z - a.z) / L * side, nz = (b.x - a.x) / L * side, x = p.x + nx * out, z = p.z + nz * out, top = ys[i] + (wide ? lift : .05) - BANK_UNDER_M;
       if (overRoute(x, z)) return null; // over the route's own road where that is drawn, which has its own banks there
       return ground(x + nx * .5, z + nz * .5) < top - BANK_MIN_M ? slopeOut(x, z, top, nx, nz) : null;
     }));
