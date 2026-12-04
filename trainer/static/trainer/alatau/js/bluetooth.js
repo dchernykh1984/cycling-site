@@ -211,7 +211,7 @@ class BLEDev {
       this.wake = null;
       if (this.manual) break;
       this.retries++;
-      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; toast(t('dev.back', { name: this.name })); break; } catch (e) {
+      try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; btSay(t('dev.back', { name: this.name })); break; } catch (e) {
         // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
         this.err = errWords(e); Sensors.changed(); console.warn('[trainer] ' + this.name + ' did not connect again: ' + this.err);
         if (this.retries === 1 && phase === 'race') toast(t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
@@ -482,9 +482,13 @@ function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classLis
 function btSay(words, warn) {
   btHint(words, warn);
   const pause = $('#pauseM'), said = $('#pauseFindWhat');
-  if (pause && said && !pause.classList.contains('hidden')) { said.textContent = words; said.classList.toggle('warn', !!warn); }
-  else if (phase === 'race' || phase === 'countdown') toast(words, warn ? 8 : 4);
+  if (pause && said && !pause.classList.contains('hidden')) {
+    said.textContent = words; said.classList.toggle('warn', !!warn); pauseNewsUntil = performance.now() + PAUSE_NEWS_MS;
+  } else if (phase === 'race' || phase === 'countdown') toast(words, warn ? 8 : 4);
 }
+// a device's news on the pause, read before the names of the devices still out take its place again
+let pauseNewsUntil = 0;
+const PAUSE_NEWS_MS = 6000;
 // a reading's word and unit, as the page writes them
 const READING_WORD = { power: () => t('role.power'), cadence: () => t('role.cadence'), hr: () => t('role.hr'), speed: () => t('role.speed') };
 const READING_UNIT = { power: () => t('u.w'), cadence: () => t('u.rpm'), hr: () => t('u.bpm'), speed: () => t('u.kmh') };
@@ -575,17 +579,26 @@ function renderFind() {
   showFind('#findBox', '#findWhat', Sensors.missing(Infinity));
   $('#findWhat').classList.toggle('warn', away.length > 0);
   $('#hudFind').classList.toggle('hidden', !away.length);
-  // the pause's box, under its buttons: kept as the pause opened while it is open (pauseFind) -- the card stands in the
-  // screen's middle, and a box coming or going moved the buttons too; once those devices are all in, empty in its room
-  if ($('#pauseM').classList.contains('hidden')) showFind('#pauseFind', '#pauseFindWhat', away);
-  else if (!$('#pauseFind').classList.contains('hidden') && !Sensors.missing(Infinity, true).length) $('#pauseFind').style.visibility = 'hidden';
+  // the pause's box, under its buttons, in the room it took as the pause opened (pauseFind): the card stands in the
+  // screen's middle, and a box coming or going, or its words growing, moved its buttons -- 49 px, a second tap on the
+  // search landing on Resume or Leave without saving (review, 2026-12-04). In it, each second, the devices still out --
+  // a device's news first (btSay) --, and the search gone once none is
+  if ($('#pauseM').classList.contains('hidden')) { showFind('#pauseFind', '#pauseFindWhat', away); return; }
+  if ($('#pauseFind').classList.contains('hidden')) return;
+  const out = Sensors.missing(Infinity, true), said = $('#pauseFindWhat');
+  $('#btnFindPause').style.visibility = out.length ? '' : 'hidden';
+  if (!out.length || performance.now() < pauseNewsUntil) return;
+  const words = findWords(out);
+  if (said.textContent !== words) said.textContent = words;
+  said.classList.add('warn');
 }
-// the pause as it opens: every device the page keeps trying and has not connected now, its 8 s over or not -- the
-// member stopped to look; its words a warning again, a search's news (btSay) gone with the pause before
+// the pause as it opens, shown: every device the page keeps trying and has not connected now, its 8 s over or not --
+// the member stopped to look --, its words a warning again, and the box's room kept until the pause closes
 function pauseFind() {
-  const said = $('#pauseFindWhat'); if (!said) return;
-  $('#pauseFind').style.visibility = ''; said.classList.add('warn');
+  const box = $('#pauseFind'), said = $('#pauseFindWhat'); if (!said) return;
+  box.style.height = ''; $('#btnFindPause').style.visibility = ''; said.classList.add('warn'); pauseNewsUntil = 0;
   showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity, true));
+  if (!box.classList.contains('hidden')) box.style.height = box.offsetHeight + 'px';
 }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';

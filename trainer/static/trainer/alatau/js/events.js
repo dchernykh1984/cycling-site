@@ -87,7 +87,7 @@ function pauseButtons() {
   quit.dataset.t = me.cooling ? 'pause.menu' : 'pause.quit';
   quit.textContent = me.cooling ? t('pause.menu') : t('pause.quit');
 }
-$('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); pauseFind(); $('#pauseM').classList.remove('hidden'); } };
+$('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); } };
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
 $('#btnFinish').onclick = () => {
   $('#pauseM').classList.add('hidden'); paused = false;
@@ -123,7 +123,7 @@ window.addEventListener('keydown', e => {
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && phase === 'race' && !groupRide) { paused = true; pauseFind(); $('#pauseM').classList.remove('hidden'); }
+  if (document.hidden && phase === 'race' && !groupRide) { paused = true; $('#pauseM').classList.remove('hidden'); pauseFind(); }
   if (!document.hidden) {
     // после возврата на страницу проверяем связь: браузер мог тихо разорвать её, пока экран был выключен
     Sensors.devs.forEach(d => { if (!d.manual && !d.reconnecting && !(d.dev.gatt && d.dev.gatt.connected)) d.onDisc(); });
