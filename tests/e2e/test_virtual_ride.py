@@ -2816,15 +2816,21 @@ def test_the_countdown_does_not_count_the_time_the_course_took_to_build(page: Pa
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_heart_rate_reads_on_one_line_like_the_cadence(page: Page, live_server):
+def test_the_heart_rate_s_unit_stands_as_the_cadence_s(page: Page, live_server):
+    """(2026-11-05) the heart rate's unit stood under its figure, the cadence's beside its own. Each reading on a plate
+    of its own (2026-12-05), a unit stands beside its figure on a computer and under it on a phone or a tablet, where
+    the plates share the column -- the pulse's as the cadence's."""
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { Sensors.hr = () => 142; settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")  # the HUD is drawn every tenth of a second
-    beats, unit = (page.locator(s).bounding_box() for s in ("#vHR", "#uHR"))
-    assert beats and unit
-    # the unit beside the figure, not under it
-    assert unit["x"] >= beats["x"] + beats["width"] and unit["y"] < beats["y"] + beats["height"], (beats, unit)
+    beside = []
+    for figure, unit in (("#vHR", "#uHR"), ("#vCad", "#cadBox .rv span")):
+        f, u = page.locator(figure).bounding_box(), page.locator(unit).bounding_box()
+        assert f and u
+        beside.append(u["x"] >= f["x"] + f["width"] and u["y"] < f["y"] + f["height"])
+    assert beside[0] == beside[1], beside
+    assert beside[0] == (page.evaluate("innerWidth") > 980), beside
     # the figure in the HUD's own ink, readable over a light sky; the zone's colour is the heart's
     ink, figure, heart = page.evaluate(
         """() => [getComputedStyle(document.querySelector('#hudTop')).color,
