@@ -112,10 +112,13 @@ function narrowHalves(T, r) {
   if (!r.narrow) return null;
   const out = new Float32Array(T.N).fill(r.width / 2), zones = [];
   T.halfLanes = new Uint8Array(T.N).fill(r.lanes);
-  T.mid = new Float32Array(T.N); T.lane = new Uint8Array(T.N);
-  // a lane's place at each of its samples and the one either side of it, where its ribbon begins and ends, and how far
-  // its inner edge runs over the other way's lane beside it
-  T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
+  // a route with a lane split off: its lanes (T.lane), where each lies (T.mid), and, at each of its samples and the one
+  // either side of it, where its ribbon begins and ends and how far its inner edge runs over the other way's lane --
+  // none on a route whose narrower stretches are all roads of their own (Granfondo's)
+  if (r.narrow.some(n => n[3] === 1)) {
+    T.mid = new Float32Array(T.N); T.lane = new Uint8Array(T.N);
+    T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
+  }
   r.narrow.forEach(([i0, i1, w, lanes]) => {
     const s0 = T.ptS[i0], s1 = T.ptS[i1];
     if (lanes === 1) {
@@ -150,7 +153,7 @@ function narrowHalves(T, r) {
     T.laneMid[i] = l.mid; T.laneW[i] = w; T.laneSeam[i] = l.seam;
     if (l.y != null) seamY.set(i, l.y);
   });
-  for (let i = 0; i < T.N; i++) if (T.lane[i]) T.mid[i] = T.laneMid[i];
+  if (T.lane) for (let i = 0; i < T.N; i++) if (T.lane[i]) T.mid[i] = T.laneMid[i];
   if (zones.length) { laneHeights(T, zones, seamY); laneLines(T); }
   return out;
 }

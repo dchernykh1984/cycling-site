@@ -780,6 +780,18 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_only_a_route_with_a_lane_split_off_carries_lanes(page: Page, live_server):
+    # Granfondo's narrower stretches are roads of their own: it carried an empty set of lanes, drew an empty lane
+    # ribbon and counted as checked by the lanes' tests (review, 2026-12-04)
+    _trainer_in_its_menu(page, live_server)
+    carried = page.evaluate(
+        "() => ROUTES.filter(r => r.narrow).map(r => [r.id, !!buildTrack(r).lane, r.narrow.some(n => n[3] === 1)])"
+    )
+    assert carried and all(lanes == one_lane for _, lanes, one_lane in carried), carried
+    assert any(lanes for _, lanes, _ in carried), carried
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_s_line_runs_on_smoothly_where_the_road_parts_into_lanes(page: Page, live_server):
     # the road's lane was read off the sample nearest by an even spacing the samples do not have -- up a slope they lie
     # evenly along the curve -- up to 1.5 samples off on Medeu: its rider jumped 22 cm sideways within 10 cm where a
