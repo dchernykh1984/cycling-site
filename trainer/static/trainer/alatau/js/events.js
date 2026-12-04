@@ -125,6 +125,9 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     // после возврата на страницу проверяем связь: браузер мог тихо разорвать её, пока экран был выключен
     Sensors.devs.forEach(d => { if (!d.manual && !d.reconnecting && !(d.dev.gatt && d.dev.gatt.connected)) d.onDisc(); });
+    // the pause, unseen while the page was hidden, names the devices not connected now, the ones lost meanwhile too:
+    // opened as the page hid, it named none (review, 2026-12-04)
+    if (!$('#pauseM').classList.contains('hidden')) pauseFind();
     if (phase === 'race' || phase === 'countdown') { try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} }
   }
 });
