@@ -6,6 +6,9 @@ python -I narrow.py map.js route_id '[{"from": [lat, lon], "to": [lat, lon], "wi
 - each stretch: from the route's point nearest ``from`` to the one nearest ``to`` after it, written as the route's
   "narrow" ([[point, point, width, lanes]]; js/track.js eases the road's width to it over 20 m), the riders' line
   there kept to its right lane (js/track.js keepLane: 1.5 m in from its edge, 3.2 m from its middle at most)
+- two lanes or more: the page takes a stretch of one lane for a carriageway's lane split off (js/track.js
+  narrowHalves, carriageways.py writes them), drawn beside any other way of the route within a lane of it -- a one-lane
+  bridge on a road ridden out and back would be two lanes side by side (review, 2026-12-04)
 - a stretch a later run leaves out is the route's width again, but its riders' line stays as this run kept it: build
   the route again (finish.py) to have the source's line back
 """
@@ -32,6 +35,8 @@ def nearest(p, after=0):
 
 stretches = []
 for s in spec:
+    if s["lanes"] < 2:
+        raise SystemExit(f"{s}: one lane is a carriageway's lane split off, carriageways.py's to write")
     i0 = nearest(s["from"])
     i1 = nearest(s["to"], i0)
     lane = min(3.2, s["width"] / 2 - 1.5)

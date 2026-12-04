@@ -2,9 +2,15 @@
 their sights are built from, a file each in objects/, shared by every map. The page lists them all."""
 
 import itertools
+import json
 import math
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 from numbers import Real
+from pathlib import Path
 
 from django.test import SimpleTestCase
 
@@ -453,3 +459,23 @@ class ObjectsTests(SimpleTestCase):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)
         self.assertLessEqual(used, {path.stem for path in trainer_page.local_files() if path.parent == OBJECTS})
+
+
+class NarrowStretchTests(SimpleTestCase):
+    def test_a_stretch_of_one_lane_is_refused(self):
+        # the page draws a stretch of one lane as a carriageway's lane split off, beside any other way of the route
+        # within a lane of it (review, 2026-12-04): carriageways.py writes those
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "map.js"
+            shutil.copy(trainer_page.MAPS / "almaty" / "map.js", copy)
+            before = copy.read_bytes()
+            spec = [{"from": [43.2, 76.9], "to": [43.21, 76.91], "width": 4.5, "lanes": 1}]
+            run = subprocess.run(
+                [sys.executable, "-I", "scripts/virtual_ride/narrow.py", str(copy), "medeu", json.dumps(spec)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn("one lane", run.stderr)
+            self.assertEqual(copy.read_bytes(), before)
