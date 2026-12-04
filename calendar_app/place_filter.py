@@ -40,29 +40,26 @@ class PlaceFilter:
         """Past MAX_FILTER_PLACES places below the countries."""
         return self.count > MAX_FILTER_PLACES
 
-    def grows_past_limit(self, saved: "PlaceFilter") -> bool:
-        """Past the limit with more places than the ``saved`` filter: one that takes places off is kept, so a filter
-        saved past the limit before it came in can be narrowed -- refused, it held every other change of the profile
-        back with it (review, 2026-12-04)."""
-        return self.too_many and self.count > saved.count
+
+def place_rows(user=None, pks=None) -> list[tuple]:
+    """The places ``user`` sees, as place_filter reads them: (pk, depth, path, is_hidden) of each -- of ``pks``
+    alone, when given."""
+    places = Location.objects.filter(is_deleted=False).filter(places_seen_by(user))
+    if pks is not None:
+        places = places.filter(pk__in=pks)
+    return list(places.values_list("pk", "depth", "path", "is_hidden"))
 
 
-def place_rows(user=None) -> list[tuple]:
-    """The place tree ``user`` sees, as place_filter reads it: (pk, depth, path, is_hidden) of each place."""
-    return list(
-        Location.objects.filter(is_deleted=False)
-        .filter(places_seen_by(user))
-        .values_list("pk", "depth", "path", "is_hidden")
-    )
-
-
-def place_filter(ids, user=None, rows=None) -> PlaceFilter:
+def place_filter(ids, user=None) -> PlaceFilter:
     """The place filter of ``ids`` as the picker sends it: the places of each level ``user`` sees, but a level below
-    the countries whose every place offered under the nearest level above it with a choice is among them. ``rows``:
-    the tree (place_rows), read once for two filters."""
-    rows = place_rows(user) if rows is None else rows
+    the countries whose every place offered under the nearest level above it with a choice is among them. The whole
+    tree is read only where a level may be whole, under another level chosen (review, 2026-12-04)."""
     wanted = {int(pk) for pk in ids}
-    chosen = {depth: [row for row in rows if row[1] == depth and row[0] in wanted] for depth in DEPTHS}
+    if not wanted:
+        return PlaceFilter([], [], 0)
+    picked = place_rows(user, wanted)
+    chosen = {depth: [row for row in picked if row[1] == depth] for depth in DEPTHS}
+    rows = place_rows(user) if sum(1 for depth in DEPTHS if chosen[depth]) > 1 else []
     sent: list[tuple[int, int]] = []
     for depth in DEPTHS:
         if chosen[depth] and not (depth > 1 and _whole(depth, chosen, rows)):
@@ -90,6 +87,19 @@ def _whole(depth, chosen, rows) -> bool:
         and not (depth == VENUE_DEPTH and row[3] and above != CITY_DEPTH)
     }
     return bool(offered) and offered <= {row[0] for row in chosen[depth]}
+
+
+def filter_to_save(ids, user) -> PlaceFilter | None:
+    """The place filter of ``ids`` a member saves (place_filter), or None past the limit with more places than the
+    one they have saved: one that takes places off is kept, so a filter saved past the limit before it came in can be
+    narrowed -- refused, it held every other change of the profile back with it (review, 2026-12-04)."""
+    places = place_filter(ids, user)
+    if (
+        places.too_many
+        and places.count > place_filter(user.preferred_locations.values_list("pk", flat=True), user).count
+    ):
+        return None
+    return places
 
 
 def shown_places(ids, user=None) -> list[Location]:

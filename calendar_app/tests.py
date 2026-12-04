@@ -3740,6 +3740,28 @@ class DefaultFilterRedirectTests(TestCase):
         self.assertLess(len(f"GET {resp.url} HTTP/1.1"), 4094)
         self.assertNotIn("location=", resp.url.split("location=", 1)[1])  # one parameter for them all
 
+    def test_every_place_is_read_only_where_a_level_may_be_whole(self):
+        # (review, 2026-12-04) every fresh visit read every place there is, a member's with no places saved too
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from calendar_app.views import _user_filter_default_params
+
+        region = self.country.add_child(name_ru="Region")
+
+        def tree_reads():
+            with CaptureQueriesContext(connection) as ctx:
+                _user_filter_default_params(self.user)
+            # places read with their place in the tree, not picked out by their ids
+            selected = [q["sql"] for q in ctx.captured_queries if '"is_hidden"' in q["sql"].split(" FROM ")[0]]
+            return [sql for sql in selected if " IN (" not in sql]
+
+        self.assertEqual(tree_reads(), [])  # no places saved
+        self.user.preferred_locations.set([region])
+        self.assertEqual(tree_reads(), [])  # one level: its own places alone
+        self.user.preferred_locations.set([self.country, region])
+        self.assertEqual(len(tree_reads()), 1)  # is the region all the country offers?
+
 
 class ReportCompetitionViewTests(TestCase):
     """A confirmed user can flag a public event; it surfaces for admins without being hidden (#233)."""
