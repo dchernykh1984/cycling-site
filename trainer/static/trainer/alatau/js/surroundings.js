@@ -137,12 +137,18 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     const toJoin = i => Math.min(joins[0] ? cum[i] : Infinity, joins[1] ? cum[cum.length - 1] - cum[i] : Infinity);
     // the land under a point of the road and ROAD_CREASE_M either way along it: a stretch between two points crossing
     // a fold of the land drawn -- its planes tens of metres wide -- went under it, by up to 6 m on Medeu's slopes
-    // -- and at its edges: across a slope the land's plane rose over the road's upper edge, by 0.64 m on Medeu's, once
-    // the land's lattice moved 6 m with the route's turn at the top (2026-12-04)
+    // -- and across it (p an edge's point, as band lays it; the other edge across its middle): where a fold of the land
+    // rises over the line between its edges, the road raised by as much, still tilted as the land is. Across a slope the
+    // land's plane rose over the road's middle, by 0.64 m on Medeu's, once the land's lattice moved 6 m with the route's
+    // turn at the top (2026-12-04); and the land half a road past its edge held the lower edge 1-2 m over the land drawn
+    // (review, 2026-12-04)
     const onLand = (p, i) => {
       const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      const dx = (b.x - a.x) / L * ROAD_CREASE_M, dz = (b.z - a.z) / L * ROAD_CREASE_M, nx = -(b.z - a.z) / L * r.w / 2, nz = (b.x - a.x) / L * r.w / 2;
-      return Math.max(...[-1, -.5, 0, .5, 1].map(k => ground(p.x + dx * k, p.z + dz * k)), ground(p.x + nx, p.z + nz), ground(p.x - nx, p.z - nz));
+      const dx = (b.x - a.x) / L * ROAD_CREASE_M, dz = (b.z - a.z) / L * ROAD_CREASE_M, o = { x: 2 * q[i].x - p.x, z: 2 * q[i].z - p.z };
+      const at = e => Math.max(...[-1, -.5, 0, .5, 1].map(k => ground(e.x + dx * k, e.z + dz * k))), own = at(p), far = at(o);
+      let over = 0;
+      for (const t of [.25, .5, .75]) over = Math.max(over, ground(p.x + (o.x - p.x) * t, p.z + (o.z - p.z) * t) - own - (far - own) * t);
+      return own + over;
     };
     const height = (p, i) => {
       const n = routeNearest(T, p.x, p.z), land = onLand(p, i) + lift, g = Math.max(land, up ? up[i] : -Infinity);

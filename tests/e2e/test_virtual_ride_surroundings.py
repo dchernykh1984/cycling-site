@@ -130,6 +130,37 @@ def test_the_roads_round_the_route_lie_on_the_land_not_under_it(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_roads_round_the_route_keep_to_the_land_across_a_slope(page: Page, live_server):
+    # held up to the land half a road past its upper edge, a road across a slope hung its lower edge 1-2 m over the land
+    # drawn, at 351 of Medeu's points (review, 2026-12-04): it keeps the slope across, raised only where a fold of the
+    # land rises over it. Every point of the roads 25 m and more from the route -- on a route with no bridge over it,
+    # whose roads climb onto its decks --, a metre over the land at most, at one point in a hundred
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const land = kids.find(m => m.isMesh && m.geometry.type === 'PlaneGeometry' && m.material.vertexColors);
+        const roads = kids.find(m => m.isMesh && m.name === 'roads');
+        if (!roads || r.over) return;
+        out.push('seen:' + r.id);
+        const g = land.geometry; g.computeBoundingBox();
+        const b = g.boundingBox, drawn = groundOf(g.attributes.position, b.min.x, b.min.z, b.max.x, b.max.z,
+          g.parameters.widthSegments, g.parameters.heightSegments);
+        const p = roads.geometry.attributes.position;
+        let all = 0, high = 0;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), z = p.getZ(i);
+          if (routeGap(T, x, z) < W / 2 + 25) continue;
+          all++;
+          if (p.getY(i) - drawn(x, z) > 1) high++;
+        }
+        if (high > all / 100) out.push(r.id + ': ' + high + ' of ' + all + ' points over 1 m over the land');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_bridge_over_the_route_clears_its_road_and_stands_beside_it(page: Page, live_server):
     faults = _faults(
         page,
