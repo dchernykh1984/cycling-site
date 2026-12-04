@@ -273,8 +273,9 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   `test_no_land_lies_over_a_road_going_on_past_a_turn` find them.
 - **A road's mouth under the route's bank.** The bank's shelf beside the route's road, at its shoulder's height, hid
   the first metres of every road meeting the route -- 157 of the Central loop's 163 -- and showed as gaps in Medeu's
-  shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth the shelf is left out and the bank
-  starts at the road's edge, under the road meeting it (`mouthsOf`, `addFills`); a road round the route keeps the
+  shoulders with no road in them (the maintainer, 2026-12-04). At a road's mouth, from where the road leaves the
+  route's own, the shelf is left out and the bank starts at the road's edge, under the road meeting it, the shoulder
+  left out there and a sample either side (`mouthsOf`, `addFills`); a road round the route keeps the
   slope across it, raised only where a fold of the land rises over it (`addRoads`).
   `test_a_road_meeting_the_route_is_not_hidden_under_its_bank` and
   `test_the_roads_round_the_route_keep_to_the_land_across_a_slope` find them.
