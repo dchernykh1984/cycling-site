@@ -2,19 +2,23 @@
 the route turns back across the median or leaves it for a side road -- Granfondo 2026's Al-Farabi, which went on as
 pieces of grey road, so that its turns read as loops:
 
-python -I roads_ahead.py map.js osm.json route_id '[{"from": [lat, lon], "toward": [lat, lon], "highway": kind}, ...]'
+python -I roads_ahead.py map.js osm.json route_id \
+    '[{"from": [lat, lon], "toward": [lat, lon], "highway": kind, "m": metres}, ...]'
 
 - each road: from the OpenStreetMap way nearest ``from`` that runs toward ``toward`` (either way along it: a one-way
   carriageway coming toward the turn is drawn back from it), of the OpenStreetMap class ``highway`` where given -- a
   side road leaving the avenue from the same point, as the frontage road Granfondo leaves it for at its near turn,
-  is not it --, AHEAD_M on along it and the ways that go on from its
-  end with its name and class, the straightest where there are several
+  is not it --, AHEAD_M on along it (``m`` where given: Medeu's Dostyk Avenue on 1500 m past the turn at its start, the
+  road going off into the distance as Kyrbaltabay's does -- the maintainer, 2026-12-04) and the ways that go on from
+  its end with its name and class, the straightest where there are several
 - written as the route's roads marked "onward" and "ahead", of the route's width and lanes (js/surroundings.js draws
-  them as its own road); the ones a run before wrote are replaced
+  them as its own road); the ones a run before wrote are replaced, and so is an onward road one of them runs over its
+  whole length (turn_on_road.py's, where its way ended a few metres past the turn)
 
 osm.json: extract_boxes.py's ways, [{"t": "w", "id", "tags", "ll": [[lat, lon], ...]}].
 """
 
+import itertools
 import json
 import math
 import sys
@@ -23,6 +27,7 @@ from pathlib import Path
 map_path, osm_path, rid, spec = sys.argv[1], sys.argv[2], sys.argv[3], json.loads(sys.argv[4])
 AHEAD_M = 600.0  # a block or two in a city, as far as the road shows ahead
 SAME_NODE_M = 0.5
+SAME_ROAD_M = 3.0  # an onward road this near a new one all along is that road
 
 src = Path(map_path).read_text(encoding="utf-8")
 data = json.loads(src[src.index("addMap(") + 7 : src.rindex(")")])
@@ -88,13 +93,13 @@ def next_way(road, name, kind, line):
     return min(options, key=lambda o: o[0])[1:] if options else None
 
 
-def ahead(start, toward, highway=None):
-    """The road from the way nearest ``start`` toward ``toward``, AHEAD_M along it and on into the ways after it."""
+def ahead(start, toward, highway=None, length=AHEAD_M):
+    """The road from the way nearest ``start`` toward ``toward``, ``length`` along it and on into the ways after it."""
     k, i, g, forward = nearest_way(start, toward, highway)
     name, kind, line = ways[k]
     (sx, sy), (ex, ey) = line[i], line[i + 1]
     road = [(sx + (ex - sx) * g, sy + (ey - sy) * g)]
-    rest, left = (line[i + 1 :] if forward else line[i::-1]), AHEAD_M
+    rest, left = (line[i + 1 :] if forward else line[i::-1]), length
     while left > 0:
         for px, py in rest:
             qx, qy = road[-1]
@@ -114,8 +119,28 @@ def ahead(start, toward, highway=None):
     return {"w": entry["width"], "pts": pts, "lanes": entry["lanes"], "onward": True, "ahead": True}
 
 
-roads = [r for r in entry.get("roads", []) if not r.get("ahead")]
-entry["roads"] = [*roads, *(ahead(s["from"], s["toward"], s.get("highway")) for s in spec)]
+def runs_over(road, new):
+    """Whether every point of ``road`` lies within SAME_ROAD_M of ``new``'s line."""
+    line = [xy(p) for p in new["pts"]]
+
+    def gap(p):
+        best = math.inf
+        for (ax, ay), (bx, by) in itertools.pairwise(line):
+            dx, dy = bx - ax, by - ay
+            f = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy or 1)))
+            best = min(best, math.hypot(ax + dx * f - p[0], ay + dy * f - p[1]))
+        return best
+
+    return all(gap(xy(p)) < SAME_ROAD_M for p in road["pts"])
+
+
+new_roads = [ahead(s["from"], s["toward"], s.get("highway"), s.get("m", AHEAD_M)) for s in spec]
+roads = [
+    r
+    for r in entry.get("roads", [])
+    if not r.get("ahead") and not (r.get("onward") and any(runs_over(r, n) for n in new_roads))
+]
+entry["roads"] = [*roads, *new_roads]
 print(f"{rid}: {len(spec)} roads ahead, {len(entry['roads'])} roads", file=sys.stderr)
 
 
