@@ -3762,6 +3762,20 @@ class DefaultFilterRedirectTests(TestCase):
         self.user.preferred_locations.set([self.country, region])
         self.assertEqual(len(tree_reads()), 1)  # is the region all the country offers?
 
+    def test_a_place_of_the_member_s_own_under_review_keeps_no_level_from_folding(self):
+        # (review, 2026-12-05) the pickers offer the public places alone: a city the member proposed, still under
+        # review, kept the region's cities they had all ticked from folding into the country
+        region = self.country.add_child(name_ru="Region")
+        cities = [region.add_child(name_ru=f"City {k}") for k in range(3)]
+        proposed = region.add_child(name_ru="Proposed")
+        LocationProposal.objects.create(
+            location=proposed, submitted_by=self.user, status=LocationProposal.Status.PENDING_APPROVAL
+        )
+        self.user.preferred_locations.set([self.country, region, *cities])
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("calendar"))
+        self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk})
+
 
 class ReportCompetitionViewTests(TestCase):
     """A confirmed user can flag a public event; it surfaces for admins without being hidden (#233)."""
