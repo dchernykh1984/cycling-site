@@ -6396,3 +6396,19 @@ msgid_plural "and %(count)s more"
 msgstr[0] "и ещё %(count)s"
 msgstr[1] "и ещё %(count)s"
 msgstr[2] "и ещё %(count)s"
+
+#: calendar_app/place_filter.py
+#, python-format
+msgid "At most %(count)s place: pick its region or country instead."
+msgid_plural "At most %(count)s places: pick their region or country instead."
+msgstr[0] "Не больше %(count)s места: выберите вместо него область или страну."
+msgstr[1] "Не больше %(count)s мест: выберите вместо них область или страну."
+msgstr[2] "Не больше %(count)s мест: выберите вместо них область или страну."
+
+#: calendar_app/place_filter.py
+#, python-format
+msgid "Your saved filter has more than %(count)s place: the calendar opens on every place. Narrow it in your profile."
+msgid_plural "Your saved filter has more than %(count)s places: the calendar opens on every place. Narrow it in your profile."
+msgstr[0] "В сохранённом фильтре больше %(count)s места: календарь открыт по всем местам. Сократите их в личном кабинете."
+msgstr[1] "В сохранённом фильтре больше %(count)s мест: календарь открыт по всем местам. Сократите их в личном кабинете."
+msgstr[2] "В сохранённом фильтре больше %(count)s мест: календарь открыт по всем местам. Сократите их в личном кабинете."

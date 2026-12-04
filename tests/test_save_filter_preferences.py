@@ -12,6 +12,7 @@ from django.urls import reverse
 
 from accounts.models import User
 from calendar_app.models import Discipline, DisciplineCategory, EventType
+from calendar_app.place_filter import MAX_FILTER_PLACES
 from locations.models import add_location_child
 from tests.language_urls import in_language
 
@@ -141,6 +142,58 @@ class ManyPlacesTests(_Member):
         page = self.client.get(in_language(reverse("account_profile"), "en"))
         self.assertContains(page, "Town 1, Town 2, Town 3, Town 4, Town 5 and 24 more")
         self.assertNotContains(page, "Town 6")
+
+
+class PlacesLimitTests(_Member):
+    """(the maintainer, 2026-12-04) "limit how many boxes can be ticked, and say so plainly": a filter shows events for
+    at most MAX_FILTER_PLACES places below the countries, a whole region or country counting as one."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.towns = [add_location_child(cls.almaty, name=f"Town {k}", name_ru=f"Town {k}") for k in range(102)]
+
+    def ids(self, n):
+        return [town.pk for town in self.towns[:n]]
+
+    def test_the_filter_s_button_saves_up_to_the_limit_and_nothing_past_it(self):
+        self.assertEqual(self.save(["location"], location=self.ids(MAX_FILTER_PLACES)).json(), {"saved": True})
+        past = self.save(
+            ["location", "event_type"], location=self.ids(MAX_FILTER_PLACES + 1), event_type=[self.race.pk]
+        )
+        self.assertEqual(past.status_code, 400)
+        self.assertEqual(past.json()["saved"], False)
+        self.assertEqual(self.user.preferred_locations.count(), MAX_FILTER_PLACES)
+        self.assertFalse(self.user.preferred_event_types.exists())  # nothing of it
+
+    def test_the_profile_says_so_and_keeps_what_was_saved(self):
+        self.user.preferred_locations.set(self.towns[:3])
+        page = self.client.post(
+            in_language(reverse("account_profile_edit"), "en"),
+            {"preferred_locations": self.ids(MAX_FILTER_PLACES + 1)},
+        )
+        self.assertContains(page, f"At most {MAX_FILTER_PLACES} places: pick their region or country instead.")
+        self.assertEqual(self.user.preferred_locations.count(), 3)
+
+    def test_every_town_of_a_region_counts_as_the_region(self):
+        self.save(["location"], location=[self.almaty.pk, *self.ids(102)])
+        self.assertEqual(list(self.user.preferred_locations.all()), [self.almaty])
+
+    def test_the_countries_never_count(self):
+        countries = [
+            add_location_child(None, name=f"Land {k}", name_ru=f"Land {k}") for k in range(MAX_FILTER_PLACES + 1)
+        ]
+        self.assertEqual(self.save(["location"], location=[c.pk for c in countries]).json(), {"saved": True})
+
+    def test_a_filter_saved_past_the_limit_before_it_came_in_opens_on_every_place_and_says_so(self):
+        self.user.preferred_locations.set(self.towns)
+        self.user.preferred_event_types.set([self.race])
+        visit = self.client.get(in_language(reverse("calendar_list"), "en"))
+        self.assertEqual(visit.status_code, 302)
+        self.assertNotIn("location=", visit.url)  # its places left out, its event types kept
+        self.assertIn(f"event_type={self.race.pk}", visit.url)
+        page = self.client.get(visit.url)
+        self.assertContains(page, f"Your saved filter has more than {MAX_FILTER_PLACES} places")
 
 
 class FilterButtonTests(_Member):

@@ -88,3 +88,30 @@ def test_every_region_of_a_country_ticked_is_saved_as_the_country(page: Page, li
 
     expect(page).to_have_url(f"{live_server.url}/ru/accounts/profile/")
     assert list(member.preferred_locations.values_list("pk", flat=True)) == [kz.pk]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_tick_past_the_places_limit_is_taken_back_and_the_menu_says_so(page: Page, live_server, location_tree):
+    """(the maintainer, 2026-12-04) "limit how many boxes can be ticked, and say so plainly": every town of a region
+    ticked counts as the region, and one taken off it leaves 101 towns, past the limit -- the box stays ticked, the
+    menu it was unticked in says why, and nothing else on the page moves."""
+    from calendar_app.place_filter import MAX_FILTER_PLACES
+
+    member = _member()
+    region = location_tree["region"]
+    towns = [region.add_child(name=f"Town {k}", name_ru=f"Town {k}") for k in range(MAX_FILTER_PLACES + 2)]
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/accounts/profile/edit/")
+    page.locator("#pl-btn-1").click()
+    page.locator(f"#pl-menu-1 input.mf-item[value='{location_tree['kz'].pk}']").check()
+    page.locator("#pl-btn-2").click()
+    page.locator(f"#pl-menu-2 input.mf-item[value='{region.pk}']").check()
+    page.locator("#pl-btn-3").click()
+    page.locator("#pl-menu-3 input.mf-all").check()
+    town = page.locator(f"#pl-menu-3 input.mf-item[value='{towns[0].pk}']")
+    town.click()  # to untick it: the page ticks it back
+
+    expect(town).to_be_checked()
+    expect(page.locator("#pl-menu-3 .mf-limit")).to_have_text(
+        f"At most {MAX_FILTER_PLACES} places: pick their region or country instead."
+    )

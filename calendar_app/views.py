@@ -86,7 +86,7 @@ from .models import (
     DisciplineCategory,
     EventType,
 )
-from .place_filter import sent_places
+from .place_filter import place_filter, too_many_saved_text
 from .seo import sports_event
 from .tracks import route_track
 from .visibility import (
@@ -324,8 +324,9 @@ class ModeratorRequiredMixin(LoginRequiredMixin):
         return super().dispatch(request, *args, **kwargs)
 
 
-def _user_filter_default_params(user) -> list:
-    """(param, ids) pairs reproducing the user's saved calendar-filter preferences (issue #229).
+def _user_filter_default_params(user) -> tuple[list, bool]:
+    """(param, ids) pairs reproducing the user's saved calendar-filter preferences (issue #229), and whether their
+    places were past the limit and left out (calendar_app.place_filter), kept before it came in.
 
     Directions go as ``discipline_category`` and disciplines as ``discipline`` -- the same names the
     filter widgets restore from -- so the redirect below reconstructs exactly the saved selection.
@@ -335,7 +336,7 @@ def _user_filter_default_params(user) -> list:
     maintainer, 2026-12-04).
     """
     if not user.is_authenticated:
-        return []
+        return [], False
     # The direction filter merges same-name disciplines across categories into one checkbox (e.g.
     # "Relay" lives under 11 directions), so a saved discipline stands in for all its same-name
     # siblings. Expand to that merged group (matching a name in any locale), so the redirect
@@ -348,14 +349,15 @@ def _user_filter_default_params(user) -> list:
         else Discipline.objects.none()
     )
     discipline_ids = list(merged.order_by("pk").values_list("pk", flat=True))
-    places = sent_places(user.preferred_locations.values_list("pk", flat=True), user)
+    places = place_filter(user.preferred_locations.values_list("pk", flat=True), user)
     pairs = [
         ("discipline_category", user.preferred_directions.order_by("pk").values_list("pk", flat=True)),
         ("discipline", discipline_ids),
-        ("location", places),
+        # past the limit, kept before it came in, it opens on every place, which the mixin says
+        ("location", [] if places.too_many else places.sent),
         ("event_type", user.preferred_event_types.order_by("pk").values_list("pk", flat=True)),
     ]
-    return [(name, ",".join(map(str, ids))) for name, ids in pairs if ids]
+    return [(name, ",".join(map(str, ids))) for name, ids in pairs if ids], places.too_many
 
 
 class DefaultFilterRedirectMixin:
@@ -370,7 +372,9 @@ class DefaultFilterRedirectMixin:
 
     def get(self, request, *args, **kwargs):
         if not request.GET:
-            pairs = _user_filter_default_params(request.user)
+            pairs, too_many = _user_filter_default_params(request.user)
+            if too_many:
+                messages.warning(request, too_many_saved_text())
             if pairs:
                 return redirect(f"{request.path}?{query_string(pairs, safe=',')}")
             region = guest_region(request)
