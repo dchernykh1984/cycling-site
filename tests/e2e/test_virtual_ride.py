@@ -3140,13 +3140,16 @@ def test_a_device_the_rider_disconnected_is_not_searched_for(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
-def test_where_the_browser_cannot_reopen_a_device_the_search_lists_the_remembered_ones_to_choose(
-    page: Page, live_server
-):
-    # a browser that gives the site no remembered devices (getDevices) connects none by itself: the search's chooser
-    # lists them, and the one chosen connects
-    page.add_init_script(_bluetooth(reopens=False, stored={"devices": [{"id": "hr-1", "name": "HRM Pro"}]}))
+@pytest.mark.parametrize(("reopens", "auto"), [(False, True), (True, False)])
+def test_a_device_the_page_is_not_trying_is_chosen_in_the_search(page: Page, live_server, reopens: bool, auto: bool):
+    # a browser that gives the site no remembered devices (getDevices: Chrome without its flag) connects none by
+    # itself, nor does a page with "Connect automatically" off: the search's chooser lists them, and the one chosen
+    # connects
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": auto}
+    page.add_init_script(_bluetooth(reopens=reopens, stored=stored))
     _trainer_in_its_menu(page, live_server)
+    if auto:  # the box says which flag would let the page open it by itself, beside the search
+        expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.autoBlocked')"))
     page.evaluate("takeTime(9000)")
     expect(page.locator("#findBox")).to_be_visible()
     # chosen in the chooser, not waited for: the page is not trying it
