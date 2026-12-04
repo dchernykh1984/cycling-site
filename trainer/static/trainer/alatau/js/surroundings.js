@@ -552,8 +552,10 @@ function roomBeside(T, W) {
       const tl = Math.hypot(T.X[k2] - T.X[k1], T.Z[k2] - T.Z[k1]) || 1;
       if (back <= gap || Math.abs(dx * o.tx + dz * o.tz) > 3) continue;
       if (Math.abs(((T.X[k2] - T.X[k1]) * o.tx + (T.Z[k2] - T.Z[k1]) * o.tz) / tl) < .9) continue; // crossing, not alongside
-      // the land between the two roads' edges: a narrower stretch's own (T.half), else the route's width
-      const lat = dx * o.rx + dz * o.rz, side = lat > 0 ? 1 : 0, free = Math.abs(lat) - (T.half ? T.half[i] + T.half[j] : W);
+      // the land between the two roads' edges: a narrower stretch's own (T.half, a lane split off on its side), else the
+      // route's width; the other stretch's edge on its side towards this one
+      const lat = dx * o.rx + dz * o.rz, side = lat > 0 ? 1 : 0, facing = (T.X[i] - T.X[j]) * -T.TZ[j] + (T.Z[i] - T.Z[j]) * T.TX[j] > 0 ? 1 : 0;
+      const free = Math.abs(lat) - (T.half ? edgeOn(T, side, i) + edgeOn(T, facing, j) : W);
       if (Math.abs(lat) < W / 2) continue; // its own road ridden back the other way: no neighbour, its shoulders stay
       if (free < room[side][i]) { room[side][i] = free; first[side][i] = T.D[i] < T.D[j] ? 1 : 0; }
     }
@@ -583,9 +585,10 @@ function addMedianBarriers(G, T, W, room) {
     const flush = () => { if (run.length > 1) wallOf(P, I, run, .4); run = []; };
     for (let i = 0; i < T.N; i += 2) {
       const free = room[k][i];
-      if (!(free >= .5 && free < 4) || !room.first[k][i] || T.again[i] || turning(i)) { flush(); continue; }
+      // none beside a lane split off: its own carriageway's island (the maintainer, 2026-12-04: "blocks in the middle")
+      if (!(free >= .5 && free < 4) || !room.first[k][i] || T.again[i] || turning(i) || (T.lane && T.lane[i])) { flush(); continue; }
       sampleAt(T, T.D[i], o);
-      const off = (k ? 1 : -1) * ((T.half ? T.half[i] : W / 2) + free / 2);
+      const off = (k ? 1 : -1) * (edgeOn(T, k, i) + free / 2);
       run.push({ x: o.x + o.rx * off, z: o.z + o.rz * off, y0: o.y - .2, y1: o.y + .85 });
     }
     flush();

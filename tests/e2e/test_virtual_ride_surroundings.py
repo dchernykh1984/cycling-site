@@ -780,27 +780,78 @@ def test_no_tree_stands_in_a_river_or_a_lake(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_no_barrier_stands_on_the_grass_between_two_narrow_carriageways(page: Page, live_server):
-    # Medeu's two carriageways below the mosaic, a lane each with 7 m of grass between at their middle: measured from
-    # the route's own width, the strip between them came under 4 m and a concrete barrier stood down it (2026-12-03).
-    # Where they come within 4 m of each other further on, one stands, as on any narrow median
+def test_no_barrier_stands_beside_a_lane_split_off_onto_its_own_carriageway(page: Page, live_server):
+    # Medeu's carriageways, one lane each way (the maintainer, 2026-12-04): concrete barriers stood on the grass
+    # between them, round the island at the rink like blocks in the middle of the road. None by such a lane
     faults = _faults(
         page,
         live_server,
         """
-        if (r.id !== 'medeu') return;
+        if (!T.lane) return;
         out.push('seen:' + r.id);
-        const median = kids.find(m => m.name === 'median'), c = proj(43.17357, 77.02451, T.origin);
-        const pos = median ? median.geometry.attributes.position : { count: 0 }, v = new THREE.Vector3();
+        const median = kids.find(m => m.name === 'median'), v = new THREE.Vector3();
+        const pos = median ? median.geometry.attributes.position : { count: 0 };
         for (let i = 0; i < pos.count; i++) {
           v.fromBufferAttribute(pos, i);
-          if (Math.hypot(v.x - c.x, v.z - c.z) < 60) {
-            out.push(r.id + ': a barrier between its carriageways'); return;
-          }
+          const s = routeNearest(T, v.x, v.z).s;
+          if (T.lane[sampleOf(T, s)]) { out.push(r.id + ': a barrier by its lane at ' + Math.round(s) + ' m'); return; }
         }
         """,
     )
     assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step(page: Page, live_server):
+    # (the maintainer, 2026-12-04) where Medeu's road parts into its carriageways, one lane each way, it narrowed on a
+    # curve into crooked pieces, its markings sticking out, and the two lanes stood up to a metre apart in height. Each
+    # is a lane of the road: across it, over the last 6 m of its whole width and the first 2 m of its lanes, asphalt
+    # every half metre, flat from edge to edge; and where the two lanes run side by side, one height either side of
+    # the line between them
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.lane) return;
+        const road = kids.filter(m => m.name === 'road' || m.name === 'onward'), ray = new THREE.Raycaster();
+        const down = new THREE.Vector3(0, -1, 0), o = {};
+        const top = (x, z, y) => {
+          ray.set(new THREE.Vector3(x, y + 5, z), down);
+          const h = ray.intersectObjects(road)[0];
+          return h ? h.point.y : null;
+        };
+        for (let a = 1; a + 1 < T.N; a++) {
+          if (T.lane[a] || T.again[a] || !(T.lane[a - 1] || T.lane[a + 1])) continue;
+          out.push('seen:' + r.id);
+          const dir = T.lane[a + 1] ? 1 : -1; // toward its lanes
+          for (let along = -6; along <= 2; along++) {
+            const ys = [], where = along + ' m from where it parts at ' + Math.round(T.D[a]) + ' m';
+            sampleAt(T, T.D[a] + along * dir, o);
+            for (let off = -(W / 2 - .3); off <= W / 2 - .3 + 1e-6; off += .5) {
+              const y = top(o.x + o.rx * off, o.z + o.rz * off, o.y);
+              if (y == null) { out.push(r.id + ': no road ' + off.toFixed(1) + ' m from its middle, ' + where); break; }
+              ys.push(y);
+            }
+            const step = ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+            if (step > .05) out.push(r.id + ': a step of ' + step.toFixed(2) + ' m across it, ' + where);
+          }
+        }
+        // side by side -- its inner edge within a quarter lane of its line, the other way's line within 3 m: at the
+        // island's tip, where the two part at an angle, the land shows a metre or two before that -- either side of a
+        // lane's inner edge
+        for (let i = 0; i < T.N; i += 2) {
+          if (!T.lane[i] || T.mid[i] < T.laneW[i] / 4) continue;
+          sampleAt(T, T.D[i], o);
+          const edge = T.mid[i] - T.half[i], at = d => [o.x + o.rx * (edge + d), o.z + o.rz * (edge + d)];
+          const own = top(...at(.3), o.y), theirs = top(...at(-.3), o.y);
+          const at2 = ' at ' + Math.round(T.D[i]) + ' m';
+          if (own == null || theirs == null) out.push(r.id + ': no road beside the inner edge of its lane' + at2);
+          const apart = own == null || theirs == null ? 0 : Math.abs(own - theirs);
+          if (apart > .05) out.push(r.id + ': its lanes apart in height by ' + apart.toFixed(2) + at2);
+        }
+        """,
+    )
+    assert not faults, faults[:12]
 
 
 @pytest.mark.django_db(transaction=True)
