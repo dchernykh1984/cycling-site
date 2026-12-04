@@ -1,0 +1,3 @@
+{% load i18n %}{% comment %}
+A few names of a member's preferences, the rest counted: {"names": [...], "more": n} (accounts.views._named).
+{% endcomment %}{{ named.names|join:", " }}{% if named.more %} {% blocktrans count count=named.more %}and {{ count }} more{% plural %}and {{ count }} more{% endblocktrans %}{% endif %}

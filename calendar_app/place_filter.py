@@ -48,3 +48,10 @@ def _whole(depth, chosen, rows) -> bool:
         and not (depth == VENUE_DEPTH and row[3] and above != CITY_DEPTH)
     }
     return bool(offered) and offered <= {row[0] for row in chosen[depth]}
+
+
+def shown_places(ids, user=None) -> list[Location]:
+    """The places a filter of ``ids`` shows events for: the deepest level of what it sends, in the tree's order."""
+    nodes = list(Location.objects.filter(pk__in=sent_places(ids, user)).order_by("path"))
+    deepest = max((node.depth for node in nodes), default=0)
+    return [node for node in nodes if node.depth == deepest]

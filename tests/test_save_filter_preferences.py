@@ -13,6 +13,7 @@ from django.urls import reverse
 from accounts.models import User
 from calendar_app.models import Discipline, DisciplineCategory, EventType
 from locations.models import add_location_child
+from tests.language_urls import in_language
 
 SAVE = reverse("account_save_filters")
 
@@ -85,7 +86,8 @@ class SaveEndpointTests(_Member):
                 discipline=[self.crit.pk],
                 location=[self.almaty.pk],
             )
-        self.assertLessEqual(len(ctx.captured_queries), 15, [q["sql"] for q in ctx.captured_queries])
+        # 16 with the place tree read once, to leave out a level whole under the one above (calendar_app.place_filter)
+        self.assertLessEqual(len(ctx.captured_queries), 16, [q["sql"] for q in ctx.captured_queries])
 
 
 class FreshVisitTests(_Member):
@@ -111,6 +113,34 @@ class ProfileTests(_Member):
         self.user.refresh_from_db()
         self.assertEqual(list(self.user.preferred_event_types.all()), [self.race])
         self.assertTrue(self.user.autosave_filters)
+
+
+class ManyPlacesTests(_Member):
+    """(the maintainer, 2026-12-04) a member who ticked every city of a few regions kept them all: the profile listed a
+    few hundred places one after another, and the calendar opened on an address too long to be served."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.country = cls.almaty.get_parent()
+        cls.towns = [add_location_child(cls.almaty, name=f"Town {k}", name_ru=f"Town {k}") for k in range(30)]
+
+    def every_level(self):
+        return [self.country.pk, self.almaty.pk, *(town.pk for town in self.towns)]
+
+    def test_the_filter_s_button_saves_a_level_whole_under_the_one_above_as_that_one(self):
+        self.save(["location"], location=self.every_level())
+        self.assertEqual(list(self.user.preferred_locations.all()), [self.country])
+
+    def test_the_profile_saves_them_so_too(self):
+        self.client.post(reverse("account_profile_edit"), {"preferred_locations": self.every_level()})
+        self.assertEqual(list(self.user.preferred_locations.all()), [self.country])
+
+    def test_the_profile_names_five_of_the_places_and_counts_the_rest(self):
+        self.user.preferred_locations.set(self.towns[1:])  # all but one: the towns are the filter
+        page = self.client.get(in_language(reverse("account_profile"), "en"))
+        self.assertContains(page, "Town 1, Town 2, Town 3, Town 4, Town 5 and 24 more")
+        self.assertNotContains(page, "Town 6")
 
 
 class FilterButtonTests(_Member):
