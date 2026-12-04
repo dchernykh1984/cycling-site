@@ -52,10 +52,13 @@ function addLandmark(grp, lm, T, ground, land) {
 }
 // an arch over the road at s: its posts `size.h` metres tall, its banner `size.band` deep -- a checkpoint's smaller
 const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
-// Where an arch at s stands and the way it faces: across the route's road at its line -- and where the route turns
-// round on a road going on past the turn (its roads marked "onward") and leaves that road's middle for the turn's line,
-// across that road at its middle, facing the way the route runs: a ride started at Kyrbaltabay's U-turn stood its arch
-// askew over the turn's line, which crosses the road from edge to edge (the maintainer, 2026-12-04)
+// Where an arch at s stands, the way it faces and how wide a road it spans: across the route's road at its line -- and
+// where the route turns round on a road going on past the turn (its roads marked "onward") and leaves that road's
+// middle for the turn's line, across that road at its middle, facing the way the route runs: a ride started at
+// Kyrbaltabay's U-turn stood its arch askew over the turn's line, which crosses the road from edge to edge (the
+// maintainer, 2026-12-04). On a lane split off onto its own carriageway, over that lane -- over the two where it still
+// leans on the other way's --: started at Medeu's rink, its arch spanned the route's whole width from one carriageway
+// and stood a post on the other's island
 const ARCH_OFF_M = .5, ARCH_ASKEW = Math.cos(10 * Math.PI / 180);
 function archAt(T, s) {
   const o = sampleAt(T, s, {});
@@ -66,20 +69,46 @@ function archAt(T, s) {
       const a = q[j], b = q[j + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, f = ((o.x - a.x) * dx + (o.z - a.z) * dz) / (L * L);
       if (f < 0 || f > 1) continue; // past either end of that road: not on it
       const x = a.x + dx * f, z = a.z + dz * f, d = Math.hypot(o.x - x, o.z - z);
-      if (d < r.w / 2 && (!best || d < best.d)) best = { d, x, z, tx: dx / L, tz: dz / L };
+      if (d < r.w / 2 && (!best || d < best.d)) best = { d, x, z, tx: dx / L, tz: dz / L, w: r.w };
     }
   });
-  if (!best || (best.d < ARCH_OFF_M && Math.abs(best.tx * o.tx + best.tz * o.tz) > ARCH_ASKEW)) return o;
-  const k = best.tx * o.tx + best.tz * o.tz < 0 ? -1 : 1;
-  return { x: best.x, y: o.y, z: best.z, tx: best.tx * k, tz: best.tz * k };
+  if (best && !(best.d < ARCH_OFF_M && Math.abs(best.tx * o.tx + best.tz * o.tz) > ARCH_ASKEW)) {
+    const k = best.tx * o.tx + best.tz * o.tz < 0 ? -1 : 1;
+    return { x: best.x, y: o.y, z: best.z, tx: best.tx * k, tz: best.tz * k, w: best.w };
+  }
+  const i = sampleOf(T, s);
+  if (!T.lane || !T.lane[i]) return { ...o, w: T.route.width };
+  const lw = T.laneW[i], both = T.mid[i] > lw / 4, off = both ? T.mid[i] - lw / 2 : T.mid[i];
+  return { ...o, x: o.x + o.rx * off, z: o.z + o.rz * off, w: both ? 2 * lw : lw };
 }
-function addArch(grp, T, s, text, W, size = ARCH) {
-  const o = archAt(T, s), g = new THREE.Group(), red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
-  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (W / 2 + 1), size.h / 2, 0); g.add(p); });
-  const tex = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#C3323B'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = '700 76px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 4); });
-  const ban = new THREE.Mesh(new THREE.BoxGeometry(W + 3, size.band, .5), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+// an arch's posts and its banner over a road w wide, its words their own shape: the banner's canvas as long for its
+// height as the banner, the type smaller where they would not fit between the posts
+function archParts(g, w) {
+  const { text, size } = g.userData;
+  g.children.slice().forEach(m => { g.remove(m); m.geometry.dispose(); [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
+  const red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
+  [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + 1), size.h / 2, 0); g.add(p); });
+  const tex = canvasTex(Math.round(clamp(128 * (w + 3) / size.band, 256, 2048)), 128, (c, cw, ch) => {
+    c.fillStyle = '#C3323B'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fff';
+    c.font = '700 76px Unbounded, sans-serif';
+    // within the posts' inner faces, w + 1.2 m of the banner's w + 3: on a lane's arch its words ran on behind them
+    const fit = Math.min(1, cw * (w + 1.2) / (w + 3) / c.measureText(text).width);
+    c.font = '700 ' + Math.floor(76 * fit) + 'px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 4);
+  });
+  const ban = new THREE.Mesh(new THREE.BoxGeometry(w + 3, size.band, .5), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
   ban.position.y = size.h - .3; g.add(ban);
-  g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); grp.add(g);
+  g.userData.w = w;
+}
+// an arch at s, as wide as the road it spans there (archAt)
+function putArch(g, T, s) {
+  const o = archAt(T, s);
+  if (g.userData.w !== o.w) archParts(g, o.w);
+  g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz);
+}
+function addArch(grp, T, s, text, size = ARCH) {
+  const g = new THREE.Group();
+  g.userData = { text, size, w: null };
+  putArch(g, T, s); grp.add(g);
   return g;
 }
 // The arches where this ride starts and finishes (the maintainer, 2026-11-29): the start's moved to its line, never left
@@ -91,12 +120,12 @@ function placeArches(w) {
   // a loop's finish at its start's own place (SAME_PLACE_M, either way) shares its arch: two would stand in one another
   const apart = s => Math.min(((s - w.S0) % T.L + T.L) % T.L, ((w.S0 - s) % T.L + T.L) % T.L);
   const fin = own != null && T.loop && apart(own) < SAME_PLACE_M ? null : own;
-  const put = (g, s) => { const o = archAt(T, s); g.position.set(o.x, o.y, o.z); g.rotation.y = Math.atan2(o.tx, o.tz); g.visible = true; };
+  const put = (g, s) => { putArch(g, T, s); g.visible = true; };
   placeControls(w);
   if (!T.loop && !w.back) { put(a.start, at); put(a.finish, fin ?? w.FIN1); return; }
   if (fin == null && (T.loop || w.S0 === w.S00)) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
   a.both.visible = false;
-  if (!a.start) { a.start = addArch(scenery, T, at, t('arch.start'), w.route.width); a.finish = addArch(scenery, T, w.FIN1, t('arch.finish'), w.route.width); }
+  if (!a.start) { a.start = addArch(scenery, T, at, t('arch.start')); a.finish = addArch(scenery, T, w.FIN1, t('arch.finish')); }
   put(a.start, at); put(a.finish, fin ?? w.FIN1);
 }
 // The ride's checkpoints (a ride or race together's, its host's; w.controls, metres past the start line): a small arch
@@ -107,5 +136,5 @@ function placeControls(w) {
     scenery.remove(g);
     g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   });
-  a.controls = (w.controls || []).map(m => addArch(scenery, w.T, w.S00 + m, t('arch.control'), w.route.width, CONTROL_ARCH));
+  a.controls = (w.controls || []).map(m => addArch(scenery, w.T, w.S00 + m, t('arch.control'), CONTROL_ARCH));
 }

@@ -392,8 +392,8 @@ function buildWorld(route) {
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
   lms.forEach(lm => addLandmark(grp, lm, T, ground, land));
   // --- старт и финиш ---
-  course.arches = T.loop || course.back ? { both: addArch(grp, T, S0 + 8, t('arch.both'), W) }
-    : { start: addArch(grp, T, S0 + 8, t('arch.start'), W), finish: addArch(grp, T, FIN, t('arch.finish'), W) };
+  course.arches = T.loop || course.back ? { both: addArch(grp, T, S0 + 8, t('arch.both')) }
+    : { start: addArch(grp, T, S0 + 8, t('arch.start')), finish: addArch(grp, T, FIN, t('arch.finish')) };
 
   scene.add(grp); scenery = grp;
   world = course; // only once its scenery stands: a build that failed half way leaves nothing to ride
