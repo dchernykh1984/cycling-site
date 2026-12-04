@@ -249,6 +249,11 @@ function laneHeights(T, zones, seamY) {
 const LANE_LINE_M = 15;
 function laneLines(T) {
   if (!T.line) return;
+  // a turn on the road beside a lane -- Medeu's at its top, where its carriageways come together -- keeps the line its
+  // points give: the route there runs from the road's middle out to its edge and round, and a line off the right lane
+  // is the turn's own. Taken into the mean of the lanes' lines either side, it came to 1.5 m all round the turn, and the
+  // rider rode 5.6 m off the road's middle, on its shoulder (review, 2026-12-04): neither eased nor counted in a mean
+  const held = T.held = turnHeld(T);
   for (let i = 0; i < T.N; i++) if (T.lane[i]) T.line[i] = T.mid[i] + keepLane(T.laneW[i]);
   for (let i = 0; i < T.N; i++) {
     if (!T.lane[i]) continue;
@@ -257,7 +262,7 @@ function laneLines(T) {
       for (let j = i + d; j >= 0 && j < T.N && !T.lane[j]; j += d) {
         const k = 1 - Math.abs(T.D[j] - T.D[i]) / LANE_LINE_M;
         if (k <= 0) break;
-        T.line[j] += (T.line[i] - T.line[j]) * k * k * (3 - 2 * k);
+        if (!held[j]) T.line[j] += (T.line[i] - T.line[j]) * k * k * (3 - 2 * k);
       }
     }
   }
@@ -286,12 +291,51 @@ function laneLines(T) {
   for (let pass = 0; pass < RIDE_PASSES; pass++) {
     const was = Float32Array.from(T.line);
     for (let i = 0; i < T.N; i++) {
-      if (!near[i]) continue;
-      let sum = 0;
-      for (let k = -RIDE_EASE; k <= RIDE_EASE; k++) sum += was[at(i + k)];
+      if (!near[i] || held[i]) continue;
+      // a turn's line counts as its end nearest, so the line runs on into it: its own, from the road's middle to its edge
+      // and round, pulled a rider off their lane before it, and its end left a step after it (review, 2026-12-04)
+      let sum = was[i];
+      for (const d of [-1, 1]) {
+        let end = null;
+        for (let k = 1; k <= RIDE_EASE; k++) { const j = at(i + d * k); if (end == null && held[j]) end = was[j]; sum += end ?? was[j]; }
+      }
       T.line[i] = clamp(sum / (2 * RIDE_EASE + 1), lo[i], hi[i]);
     }
   }
+  // and on into a turn's line over LANE_LINE_M, as into a lane's: the mean ended half a metre short of it
+  for (let i = 0; i < T.N; i++) {
+    if (!held[i]) continue;
+    for (const d of [-1, 1]) {
+      if (held[i + d] || i + d < 0 || i + d >= T.N) continue;
+      for (let j = i + d; j >= 0 && j < T.N && !held[j]; j += d) {
+        const k = 1 - Math.abs(T.D[j] - T.D[i]) / LANE_LINE_M;
+        if (k <= 0) break;
+        T.line[j] = clamp(T.line[j] + (T.line[i] - T.line[j]) * k * k * (3 - 2 * k), lo[j], hi[j]);
+      }
+    }
+  }
+}
+// The samples of a turn on the road whose line is the turn's own: the run of them off the right lane round a place
+// where the route's way turns round between TURN_HELD_K samples before and after (as turnPoints finds a turn) -- the
+// lanes' own lines ease into theirs on roads that run on. The whole run: from its start, where the way had not yet
+// turned so far, it was eased, and the rider swung 21 degrees a metre into the turn (review, 2026-12-04)
+const TURN_HELD_K = 15, TURN_HELD_ON_M = 20;
+function turnHeld(T) {
+  const out = new Uint8Array(T.N), keep = keepLane(T.route.width), off = i => !T.lane[i] && Math.abs(T.line[i] - keep) > .05;
+  const way = i => Math.atan2(T.Z[i + 1] - T.Z[i], T.X[i + 1] - T.X[i]);
+  for (let i = TURN_HELD_K; i + TURN_HELD_K + 1 < T.N; i++) {
+    if (out[i] || !off(i)) continue;
+    if (Math.abs(((way(i + TURN_HELD_K) - way(i - TURN_HELD_K) + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) < Math.PI * .8) continue;
+    // and on along the road's middle to a lane within TURN_HELD_ON_M: the turn's own line from where its lane ends
+    let a = i, b = i;
+    while (a > 0 && off(a - 1)) a--;
+    while (b + 1 < T.N && off(b + 1)) b++;
+    let a2 = a, b2 = b;
+    while (a2 > 0 && !T.lane[a2 - 1] && T.D[a] - T.D[a2 - 1] <= TURN_HELD_ON_M) a2--;
+    while (b2 + 1 < T.N && !T.lane[b2 + 1] && T.D[b2 + 1] - T.D[b] <= TURN_HELD_ON_M) b2++;
+    for (let j = a2 > 0 && T.lane[a2 - 1] ? a2 : a; j <= (b2 + 1 < T.N && T.lane[b2 + 1] ? b2 : b); j++) out[j] = 1;
+  }
+  return out;
 }
 const RIDE_EASE = 5, RIDE_REACH = 10, RIDE_PASSES = 4, BOUND_EASE = 2;
 // the road's half width where a rider is
