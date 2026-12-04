@@ -837,8 +837,9 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
 def test_a_rider_round_a_turn_on_the_road_rides_on_its_road(page: Page, live_server):
     # the road going on past a turn is the road ridden round it, the route's own giving way to it: eased from where it
     # began, it climbed off the turn laid level, and the rider rode up to 24 cm under its asphalt round Medeu's turn at
-    # the bottom, 12 cm round the Cosmostation's (review, 2026-12-04). Every metre round each turn, the rider in their
-    # lane within 4 cm of the road drawn under them
+    # the bottom, 12 cm round the Cosmostation's; round Medeu's at the top, beside its lanes, the lanes' line eased into
+    # the turn's put the rider on its shoulder (review, 2026-12-04). Every metre round each turn, the rider in their
+    # lane on its asphalt, within 4 cm of it
     faults = _faults(
         page,
         live_server,
@@ -848,14 +849,14 @@ def test_a_rider_round_a_turn_on_the_road_rides_on_its_road(page: Page, live_ser
         out.push('seen:' + r.id);
         const cov = onwardCover(T, onward, W), ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
         const names = ['road', 'onward', 'turning circle', 'shoulders', 'onward shoulders'];
-        const road = kids.filter(m => names.includes(m.name));
+        const road = kids.filter(m => names.includes(m.name)), asphalt = names.slice(0, 3);
         for (let i = 0; i < T.N; i++) {
           if (!cov[i]) continue;
           for (let s = T.D[i] - 2; s < T.D[i] + 2; s++) {
             const o = riderPos({ lane: keepLane(W) }, {}, ((s % T.L) + T.L) % T.L);
             ray.set(new THREE.Vector3(o.px, o.py + 20, o.pz), down);
             const hit = ray.intersectObjects(road)[0];
-            if (!hit || Math.abs(o.py - hit.point.y) > .04) {
+            if (!hit || !asphalt.includes(hit.object.name) || Math.abs(o.py - hit.point.y) > .04) {
               const off = hit ? Math.round((o.py - hit.point.y) * 100) + ' cm off ' + hit.object.name : 'off the road';
               out.push(r.id + ': the rider ' + off + ' at ' + Math.round(s) + ' m');
               return;
@@ -1001,6 +1002,7 @@ def test_a_rider_turns_into_a_lane_no_sharper_than_the_road_turns(page: Page, li
     # where Medeu's island parts its road the route's line turned 40 degrees in 5 m, and its rider, moving from the
     # road's right lane to their own as it did, turned 52 degrees a metre where the road turned 14 (review,
     # 2026-12-04). Within 60 m of a lane split off, the rider's way turns at most 4 degrees a metre more than the road's
+    # -- but round a turn on the road there (T.held), whose line is its own, as every turn on the road keeps it
     _trainer_in_its_menu(page, live_server)
     found = page.evaluate(
         """() => ROUTES.flatMap(r => {
@@ -1023,7 +1025,8 @@ def test_a_rider_turns_into_a_lane_no_sharper_than_the_road_turns(page: Page, li
           };
           let worst = 0, at = 0;
           for (let s = 1; s < T.L - 1; s += .5) {
-            if (!near[sampleOf(T, s)]) continue;
+            const b = sampleBetween(T, s);
+            if (!near[b.lo] || T.held[b.lo] || T.held[b.hi]) continue;
             const more = rate(rider, s) - rate(road, s);
             if (more > worst) { worst = more; at = s; }
           }
