@@ -475,7 +475,8 @@ finished", takes the ride on from there with nothing changed on it. Each route k
 takes none past the route's limit: one typed further becomes the limit, and one kept from before starts there too, a loop's 100 m short of its line, a route's from
 one place to another 500 m short of its finish, and the line under it says why there is no further; the one kilometre
 every route once shared goes to the route chosen when the page first opens on it. A line under it says where the start
-is, and a route ridden to its finish last time starts from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start: a loop's
+is, and a route ridden to its finish last time starts from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start -- across the road at its
+middle where the route turns round on it, as at Kyrbaltabay's U-turn (2026-12-04) --: a loop's
 one arch of both goes with it, a route from one place to another keeps its finish's, and one out and back started
 further on gets an arch of its own for its start and its finish. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
@@ -526,11 +527,14 @@ as the Cosmostation; `scripts/virtual_ride/turn_on_road.py`, then `densify.py` f
 metres apart, its samples 4 m apart again). Where its road ends, it turns round a circle
 of asphalt instead, bearing right into it and round it to the left, no road going on past it (the Cosmostation's
 top; `tests/test_virtual_ride_maps.py`). Where OpenStreetMap draws its road as two one-way carriageways, a route out
-and back comes back down the other one, as traffic goes, each at its own width and lanes, and turns round where
-traffic does: the climb to Medeu comes down its own carriageways below the mosaic, below the cable car and round the
-island at the rink, and turns round the island's tip through the junction by the serpentine's gate, bearing right
-and round to the left, the junction's asphalt a circle (the maintainer, 2026-12-03:
-`scripts/virtual_ride/carriageways.py`). A dual carriageway the route turns back on goes on ahead past the turn,
+and back comes back down the other one, as traffic goes, and turns round where traffic does: the climb to Medeu
+comes down its own carriageways below the mosaic, below the cable car and round the island at the rink, and turns
+round the island's tip through the junction by the serpentine's gate, bearing right and round to the left, the
+junction's asphalt a circle (the maintainer, 2026-12-03: `scripts/virtual_ride/carriageways.py`). Each carriageway is
+one lane of the road, half its width: where the road parts, its two lanes go on, touching at its middle and keeping
+to its edges, and part as the carriageways do, at one height side by side, with no barrier between them (the
+maintainer, 2026-12-04: one lane each way, a neat fork; a `narrow` stretch of one lane). At its start Medeu turns round
+on Dostyk Avenue, which goes on 1.5 km past the turn (`roads_ahead.py`). A dual carriageway the route turns back on goes on ahead past the turn,
 each half drawn as the route's own road -- down a cutting between walls where it goes under the route, the land open
 over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its

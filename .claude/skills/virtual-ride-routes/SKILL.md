@@ -233,9 +233,27 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   went down the way up, and it turned round on a 9 m road at 3.9 m -- the road's inner edge folded over itself, the
   track's 4 m points drew the turn in three strokes, and the carriageway down stood beside it as a stub of side road
   (the maintainer, 2026-12-03). Match the way down to OpenStreetMap's `oneway` as well as the way up:
-  `carriageways.py` puts the way back on the other carriageway with each one's own width and lanes, and turns round
-  where traffic does -- through the junction round the island's tip, its asphalt a circle. A median is measured from
-  the carriageways' own edges, not the route's width: a lane each with grass between got a concrete barrier.
+  `carriageways.py` puts the way back on the other carriageway and turns round where traffic does -- through the
+  junction round the island's tip, its asphalt a circle. A median is measured from the carriageways' own edges, not
+  the route's width.
+- **A road parting in crooked pieces.** Medeu's carriageways, each its own width from OpenStreetMap's lanes (3.8 m,
+  7.1 m), narrowed the road on a curve 20 m either side, its markings stuck out of the narrowing, one lane both ways
+  turned into two each way, concrete barriers stood between them like blocks, and the two lanes side by side stood up to
+  a metre apart in height (the maintainer, 2026-12-04: "one lane each way, a neat fork"). Each carriageway is one lane
+  of the road (a `narrow` stretch of one lane, half the route's width): the page draws it as that lane, beside the
+  other way's while the two run within a lane of each other and on its own apart, the later way's at the earlier's
+  height there (`js/track.js` narrowHalves), with no barrier by it; `carriageways.py` gives the way back the way
+  there's heights within 10 m of it. `test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step` finds a
+  hole or a step where a road parts.
+- **A road ending in a block past a turn.** Medeu turned round at its start on Dostyk Avenue, and the road on past the
+  turn was 31 m of it: `turn_on_road.py` follows the one OpenStreetMap way the route rides there, and the city splits
+  an avenue into a way between each two crossings. The road stood on its shelf over the land, ending square, the side
+  roads round it at ground level (the maintainer, 2026-12-04: "a pedestal"). `roads_ahead.py` with `"m"` carries a road
+  on through the ways after it of the same name and class: Dostyk 1.5 km on, as Kyrbaltabay's goes into the distance.
+- **An arch askew at a turn.** A ride started at Kyrbaltabay's U-turn stood its arch at the turn's line, which leaves
+  the road's middle for the rider's turn from edge to edge: one post on the road, the other past its edge (the
+  maintainer, 2026-12-04). Where the route turns round on a road going on past the turn, an arch stands across that
+  road at its middle (`js/landmarks.js` archAt).
 - **Water in the air.** A gorge's river ran flat along its bed, its points 6 m apart: where a bank lay lower than the
   bed, or the land dipped between two points, its edge hung up to 3.6 m in the air and its dark underside showed
   (Medeu, the Cosmostation). Its edges lie on the land at points every 2 m;
