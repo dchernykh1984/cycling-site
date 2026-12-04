@@ -229,8 +229,9 @@ function buildWorld(route) {
   under.rotation.x = -Math.PI / 2; under.position.y = rel ? Math.min(T.minY - 30, reliefLow(rel) - 100) : T.minY - 30; grp.add(under);
 
   // --- дорога, тротуары ---
-  // offsets right of the middle, a number or one per point (null: nothing there)
-  const ribbon = (off0, off1, dy, mat, uvScale, skip) => {
+  // offsets right of the middle, a number or one per point (null: nothing there); `own` (a sample's quad to the next)
+  // in place of the rules for road ridden again and `skip`: a lane split off is drawn over the road the earlier way drew
+  const ribbon = (off0, off1, dy, mat, uvScale, skip, own) => {
     const N = T.N, P = new Float32Array(N * 6), U = new Float32Array(N * 4), I = [];
     const o = {}, a0 = typeof off0 === 'function' ? off0 : () => off0, a1 = typeof off1 === 'function' ? off1 : () => off1;
     for (let i = 0; i < N; i++) {
@@ -239,7 +240,7 @@ function buildWorld(route) {
       const y = o.y + dy + .01 * T.over[i], f0 = a0(i), f1 = a1(i);
       P.set([o.x + o.rx * f0, y, o.z + o.rz * f0, o.x + o.rx * f1, y, o.z + o.rz * f1], i * 6);
       U.set([0, T.D[i] / uvScale, 1, T.D[i] / uvScale], i * 4);
-      if (i < N - 1 && !(T.again[i] && T.again[i + 1]) && !(skip && (skip(i) || skip(i + 1)))) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      if (i < N - 1 && (own ? own(i) : !(T.again[i] && T.again[i + 1]) && !(skip && (skip(i) || skip(i + 1))))) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); grp.add(m); return m;
@@ -255,28 +256,37 @@ function buildWorld(route) {
   const TURN_GAP = 4, gap = i => !onOnward(i) && [-1, 1].every(d => { for (let k = 1; k <= TURN_GAP; k++) if (onOnward(i + d * k)) return true; return false; });
   const yields = i => onOnward(i) && !gap(i - 1) && !gap(i + 1); // the route's road gives way to the one on past the turn
   // a stretch on a narrower road (T.half): its own width, marked for its own lanes, the switch half way through its ease
-  const narrowest = T.half ? Math.min(...T.half) : W / 2, half = i => T.half ? T.half[i] : W / 2, thin = i => T.half != null && T.half[i] < (W / 2 + narrowest) / 2;
-  ribbon(i => -half(i), half, ROAD_LIFT_M, roadMat, 9, i => yields(i) || (thin(i) && thin(i - 1))).name = 'road';
+  const narrowest = T.half ? Math.min(...T.half) : W / 2, edge = (k, i) => edgeOn(T, k, i), thin = i => T.half != null && T.half[i] < (W / 2 + narrowest) / 2;
+  const lane = i => T.lane != null && T.lane[i] === 1;
+  ribbon(i => -edge(0, i), i => edge(1, i), ROAD_LIFT_M, roadMat, 9, i => yields(i) || (thin(i) && thin(i - 1)) || lane(i)).name = 'road';
   // each narrow stretch marked for its own lanes
-  new Set(route.narrow ? route.narrow.map(n => n[3]) : []).forEach(lanes => {
+  new Set(route.narrow ? route.narrow.filter(n => n[3] > 1).map(n => n[3]) : []).forEach(lanes => {
     const tex = roadTexture(lanes, route.oneway); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
-    const mine = i => thin(i) && T.halfLanes[i] === lanes;
-    ribbon(i => -half(i), half, ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, i => onOnward(i) || (!mine(i) && !mine(i - 1))).name = 'road';
+    const mine = i => thin(i) && !lane(i) && T.halfLanes[i] === lanes;
+    ribbon(i => -edge(0, i), i => edge(1, i), ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, i => onOnward(i) || (!mine(i) && !mine(i - 1))).name = 'road';
   });
+  // a lane split off, from the sample before it to the one after it, over the road ridden again too: the road the
+  // earlier way drew whole ends at its first sample, under the two lanes
+  if (T.lane) {
+    const tex = roadTexture(1, true); tex.wrapS = THREE.ClampToEdgeWrapping; tex.wrapT = THREE.RepeatWrapping;
+    const at = i => T.laneMid[i] || 0;
+    ribbon(i => at(i) - T.laneW[i] / 2 - T.laneSeam[i], i => at(i) + T.laneW[i] / 2, ROAD_LIFT_M, new THREE.MeshLambertMaterial({ map: tex }), 9, null,
+      i => (lane(i) || lane(i + 1)) && !onOnward(i) && !onOnward(i + 1)).name = 'road';
+  }
   // what lies beside the road on each side: as wide as the land the route leaves -- half the strip between a dual
   // carriageway's two halves -- broken where a road round it meets it
   const room = roomBeside(T, W), onRoad = roadsNear(T, route.roads), o2 = {};
   const sideOf = (k, wide) => i => clamp(room[k][i] / 2, 0, wide);
   // none where the land between is under a metre, where a road meets the route, or over another stretch's road
   const mouth = (k, wide) => i => {
-    sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (half(i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
+    sampleAt(T, T.D[i], o2); const off = (k ? 1 : -1) * (edge(k, i) + sideOf(k, wide)(i) * .5), x = o2.x + o2.rx * off, z = o2.z + o2.rz * off;
     return onOnward(i) || room[k][i] < 1 || onRoad(x, z, 0) || onRoadOf(T, x, z);
   };
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
   const sideMat = new THREE.MeshLambertMaterial({ color: town ? 0xa7a59c : 0x8b8574 });
-  ribbon(i => -half(i) - sideOf(0, sideWide)(i), i => -half(i), sideLift, sideMat, 1, mouth(0, sideWide)).name = 'shoulders';
-  ribbon(half, i => half(i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, mouth(1, sideWide)).name = 'shoulders';
+  ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, mouth(0, sideWide)).name = 'shoulders';
+  ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, mouth(1, sideWide)).name = 'shoulders';
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {
@@ -292,7 +302,7 @@ function buildWorld(route) {
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
-    { half, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route) });
+    { edge, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route) });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
@@ -477,7 +487,7 @@ function circleMat() {
 // keeps the land as it is (buildWorld's).
 const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3;
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
-  const { half, shelf, lift, room, palette, onward, circles } = scenery;
+  const { edge: edgeAt, shelf, lift, room, palette, onward, circles } = scenery;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
@@ -500,7 +510,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       const s = T.D[i];
       sampleAt(T, s, o);
       // the shelf from the road's edge to its shoulder's, just under the shoulder where one is drawn on it
-      const edge = half(i), from = edge + shelf(k, i), top = o.y + lift - BANK_UNDER_M;
+      const edge = edgeAt(k, i), from = edge + shelf(k, i), top = o.y + lift - BANK_UNDER_M;
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
       if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
@@ -520,7 +530,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
                 // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
                 // there, steeper than FILL_SLOPE -- it lay over the shoulder and the road of the stretch below on the
                 // Cosmostation's serpentines (the maintainer, 2026-12-02)
-                const keep = halfAt(T, n.s) + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - BANK_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
+                const sp = roadSpan(T, n.s), keep = Math.max(-sp.lo, sp.hi) + shelfAt(n.s, q.x, q.z) + KEEP_CLEAR_M, bank = g2 => n.y + lift - BANK_UNDER_M - Math.max(0, g2 - keep) / FILL_SLOPE;
                 const theirs = bank(gap);
                 // reached them at once, the step before is the last one clear of them
                 if (gap < keep && !last && step) last = { ...step, theirs: bank(routeGap(T, step.x, step.z)) };
@@ -561,7 +571,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   if (!T.loop) for (const [i, dir] of [[0, -1], [T.N - 1, 1]]) {
     if (onOnward(i)) continue; // the road goes on past the turn there, drawn as its own (Medeu's finish)
     sampleAt(T, T.D[i], o);
-    const h = half(i), road = o.y + ROAD_LIFT_M - BANK_UNDER_M, ux = o.tx * dir, uz = o.tz * dir, at = off => [o.x + o.rx * off, o.z + o.rz * off];
+    const h = edgeAt(1, i), road = o.y + ROAD_LIFT_M - BANK_UNDER_M, ux = o.tx * dir, uz = o.tz * dir, at = off => [o.x + o.rx * off, o.z + o.rz * off];
     if (ground(o.x + ux, o.z + uz) >= road - BANK_MIN_M) continue;
     // a line a metre or so apart across the road, from edge to edge: a road's half width is seldom whole metres
     const across = [], n = Math.ceil(2 * h);

@@ -97,29 +97,144 @@ function ridden(X, Z, D, L, loop, W) {
 }
 // A stretch on a narrower road than the route's (narrow.py's "narrow", [[point, point, width, lanes]] -- Granfondo
 // 2026's frontage roads and their crossing over Al-Farabi at its near turn): the road's half width at each sample,
-// eased over NARROW_EASE_M at each end, and its lanes (T.halfLanes); null for a route with none
-const NARROW_EASE_M = 20;
+// eased over NARROW_EASE_M at each end, and its lanes (T.halfLanes); null for a route with none.
+// A stretch of one lane is a lane of the road split off onto a carriageway of its own -- Medeu's below the cable car
+// and round the island at the rink, one lane each way (the maintainer, 2026-12-04): its road is that lane (T.lane),
+// T.mid metres right of its line -- beside the other way's lane while the two run within a lane of each other, on the
+// road they share the lanes either side of its middle, and on its own carriageway apart --, with no easing: the two
+// lanes part where the road does. Where the later of the two ways comes off the road the earlier one drew whole, or
+// back onto it, its lane runs LANE_ON_M over that road, so the earlier's road ends under the two lanes
+const NARROW_EASE_M = 20, LANE_ON_M = 8;
+// a later way's lane runs this far over the earlier's beside it: the two meet at the earlier's samples, 4 m apart, and
+// the straight edges between them parted by a few centimetres where the lanes bend apart
+const LANE_SEAM_M = .15;
 function narrowHalves(T, r) {
   if (!r.narrow) return null;
-  const out = new Float32Array(T.N).fill(r.width / 2);
+  const out = new Float32Array(T.N).fill(r.width / 2), zones = [];
   T.halfLanes = new Uint8Array(T.N).fill(r.lanes);
+  T.mid = new Float32Array(T.N); T.lane = new Uint8Array(T.N);
+  // a lane's place at each of its samples and the one either side of it, where its ribbon begins and ends, and how far
+  // its inner edge runs over the other way's lane beside it
+  T.laneMid = new Float32Array(T.N).fill(NaN); T.laneW = new Float32Array(T.N); T.laneSeam = new Float32Array(T.N);
   r.narrow.forEach(([i0, i1, w, lanes]) => {
     const s0 = T.ptS[i0], s1 = T.ptS[i1];
+    if (lanes === 1) {
+      const zone = [];
+      for (let i = 0; i < T.N; i++) if (T.D[i] >= s0 && T.D[i] <= s1) zone.push(i);
+      if (!zone.length) return;
+      // on over the road the earlier way drew where this one rides it again
+      const first = zone[0], last = zone[zone.length - 1];
+      for (let i = first - 1; i >= 0 && T.again[i] && T.D[i] >= s0 - LANE_ON_M; i--) zone.push(i);
+      for (let i = last + 1; i < T.N && T.again[i] && T.D[i] <= s1 + LANE_ON_M; i++) zone.push(i);
+      zone.forEach(i => { out[i] = w / 2; T.halfLanes[i] = 1; T.lane[i] = 1; });
+      laneHeights(T, zone, w);
+      zones.push([zone, w]);
+      return;
+    }
     for (let i = 0; i < T.N; i++) {
       const s = T.D[i], k = s < s0 ? (s0 - s) / NARROW_EASE_M : s > s1 ? (s - s1) / NARROW_EASE_M : 0, h = w / 2 + (r.width - w) / 2 * k * k * (3 - 2 * k);
       if (k < 1 && h < out[i]) { out[i] = h; T.halfLanes[i] = lanes; }
     }
   });
+  // the lanes' places: the earlier way's first, then the later's against them
+  const todo = new Map();
+  zones.forEach(([zone, w]) => zone.forEach(i => [i - 1, i, i + 1].forEach(j => { if (j >= 0 && j < T.N && !todo.has(j)) todo.set(j, w); })));
+  // the later way's lane against the earlier's wherever the two run within two lanes: its own measure of how far apart
+  // they are, at its own samples, parted the edges by up to a metre where the two bend apart fast
+  const others = new Map(), later = (i, w) => others.get(i).earlier && others.get(i).d < 2 * w;
+  todo.forEach((w, i) => others.set(i, otherWay(T, i)));
+  todo.forEach((w, i) => { if (!later(i, w)) { T.laneMid[i] = laneMidAt(others.get(i), w); T.laneW[i] = w; } });
+  todo.forEach((w, i) => { if (later(i, w)) { T.laneMid[i] = laneBeside(T, i, others.get(i), w); T.laneW[i] = w; T.laneSeam[i] = LANE_SEAM_M; } });
+  for (let i = 0; i < T.N; i++) if (T.lane[i]) T.mid[i] = T.laneMid[i];
   return out;
 }
+// the other way's line nearest sample i -- the route more than two road widths along from it --: how far (d), how far
+// right of i's line (lat), its height there (y), whether it was ridden before i (earlier), and where on it (sample j
+// and f of the way to the next)
+function otherWay(T, i) {
+  routeGap(T, T.X[i], T.Z[i]); // lays the route's grid
+  const gap = 2 * T.route.width + 20, rx = -T.TZ[i], rz = T.TX[i], cx = Math.floor(T.X[i] / ROUTE_CELL), cz = Math.floor(T.Z[i] / ROUTE_CELL);
+  const o = { d: Infinity, lat: 0, y: 0, earlier: false, j: -1, f: 0 };
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
+    let back = Math.abs(T.D[i] - T.D[j]); if (T.loop) back = Math.min(back, T.L - back);
+    if (back <= gap || j + 1 >= T.N) continue;
+    const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], f = clamp(((T.X[i] - T.X[j]) * dx + (T.Z[i] - T.Z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const px = T.X[j] + dx * f - T.X[i], pz = T.Z[j] + dz * f - T.Z[i], d = Math.hypot(px, pz);
+    if (d < o.d) { o.d = d; o.lat = px * rx + pz * rz; o.y = T.Y[j] + (T.Y[j + 1] - T.Y[j]) * f; o.earlier = j < i; o.j = j; o.f = f; }
+  }
+  return o;
+}
+// how far right of its line the earlier way's lane w wide lies, o the other way (otherWay): against the later way's
+// line where that runs within a lane of it, else on its own line. Where the two lanes touch, the line between them is
+// the earlier way's own where they leave the road it drew whole -- its middle, so both lanes keep to its edges -- and
+// moves towards half way between the two ways as they part (d/w of the way there at d apart); with the other way on
+// its right, the lane keeps right
+function laneMidAt(o, w) {
+  if (o.d >= w) return 0;
+  if (o.lat >= 0) return w / 2;
+  return w / 2 - o.d * o.d / (2 * w);
+}
+// how far right of its line the later way's lane lies at sample i, beside the earlier's: its inner edge on the
+// earlier lane's own, where that runs at its samples either side -- each way's samples 4 m apart where the other's are,
+// two edges worked out each at its own parted by up to a metre where the two lanes bend apart fast (the island at
+// Medeu's rink). The earlier way on the road it draws whole has its middle there
+function laneBeside(T, i, o, w) {
+  const edge = j => {
+    const m = Number.isNaN(T.laneMid[j]) ? w / 2 : T.laneMid[j], k = m - w / 2;
+    return { x: T.X[j] - T.TZ[j] * k, z: T.Z[j] + T.TX[j] * k };
+  };
+  const a = edge(o.j), b = edge(o.j + 1), x = a.x + (b.x - a.x) * o.f, z = a.z + (b.z - a.z) * o.f;
+  // up to a lane right of its line: on the road they share, the later way's line wanders a little either side of the
+  // earlier's, and held to its own right half its lane stopped short of the road's edge
+  return clamp((x - T.X[i]) * -T.TZ[i] + (z - T.Z[i]) * T.TX[i] + w / 2, 0, w);
+}
+// a lane beside the earlier way's at that way's height, and eased back to its own within another lane's width: their
+// profiles, each smoothed along its own way, stood up to 30 cm apart where the two lanes touch (Medeu's carriageways)
+// -- and on along the road LANE_EASE samples either side, so its grade takes no step
+const LANE_EASE = 10;
+function laneHeights(T, zone, w) {
+  const lo = Math.min(...zone), hi = Math.max(...zone);
+  for (let i = Math.max(0, lo - LANE_EASE); i <= Math.min(T.N - 1, hi + LANE_EASE); i++) {
+    const o = otherWay(T, i), k = clamp((2 * w - o.d) / w, 0, 1) * (1 - Math.max(lo - i, i - hi, 0) / LANE_EASE);
+    if (o.earlier && k > 0) T.Y[i] += (o.y - T.Y[i]) * k;
+  }
+}
 // the road's half width where a rider is
-// whether (x, z) lies on the route's own road: within the half width of the stretch nearest it -- a narrower stretch's
-// own (T.half), Medeu's one-lane carriageways' (2026-12-03), else the route's
-function onRoadOf(T, x, z) { return routeGap(T, x, z) < halfAt(T, routeNearest(T, x, z).s) - .1; }
 function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
+  return T.half[sampleOf(T, s)];
+}
+function sampleOf(T, s) {
   if (T.loop) s = ((s % T.L) + T.L) % T.L;
-  return T.half[clamp(Math.round(s / (T.L / (T.N - 1))), 0, T.N - 1)];
+  return clamp(Math.round(s / (T.L / (T.N - 1))), 0, T.N - 1);
+}
+// where the road is at s, metres right of the route's line: its left edge (lo) and its right (hi) -- both right of the
+// line on a lane split off beside the other way's, on the road they share -- and whether it is such a lane (above)
+function roadSpan(T, s) {
+  if (!T.half) return { lo: -T.route.width / 2, hi: T.route.width / 2, lane: false };
+  const i = sampleOf(T, s), m = T.mid[i];
+  return { lo: m - T.half[i], hi: m + T.half[i], lane: T.lane[i] === 1 };
+}
+// how far from the route's line the road's edge is on side k (0 its left, 1 its right) at sample i
+function edgeOn(T, k, i) {
+  if (!T.half) return T.route.width / 2;
+  return k ? T.half[i] + T.mid[i] : T.half[i] - T.mid[i];
+}
+// whether (x, z) lies on the route's own road: within the half width of the stretch nearest it -- a narrower stretch's
+// own (T.half), else the route's --, or between the edges of a lane split off near it, either way's: the nearest of its
+// samples may be the other way's, the lane it lies on a few metres off
+function onRoadOf(T, x, z) {
+  const n = routeNearest(T, x, z);
+  if (!T.lane) return routeGap(T, x, z) < halfAt(T, n.s) - .1;
+  const near = sampleOf(T, n.s);
+  if (!T.lane[near] && n.d < T.half[near] - .1) return true;
+  const cx = Math.floor(x / ROUTE_CELL), cz = Math.floor(z / ROUTE_CELL);
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
+    if (!T.lane[j]) continue;
+    const dx = x - T.X[j], dz = z - T.Z[j], along = dx * T.TX[j] + dz * T.TZ[j], lat = -dx * T.TZ[j] + dz * T.TX[j];
+    if (Math.abs(along) <= 2.5 && lat > T.mid[j] - T.half[j] + .1 && lat < T.mid[j] + T.half[j] - .1) return true;
+  }
+  return false;
 }
 // the route at s metres; before the start of a route that is not a loop, the way it starts drawn on back -- where a
 // big field's back rows stand behind its start line (js/pack.js): no rider's own metres are ever below its start
@@ -187,8 +302,11 @@ const keepLane = W => Math.min(3.2, W / 2 - 1.5);
 // the right lane, all within the road's edges
 function laneOf(R, o, s = R.s) {
   if (o.line == null) return R.lane;
-  const W = world.T.route.width, h = halfAt(world.T, s || 0); // the road's width where o is, not where the rider is
-  return clamp(o.line + R.lane - keepLane(W), -h + .6, h - .6);
+  const W = world.T.route.width, sp = roadSpan(world.T, s || 0); // the road where o is, not where the rider is
+  // on a lane split off, its own right lane: 3 m right of the road's middle where it runs beside the other way's, as
+  // on the road before it
+  const line = sp.lane ? (sp.lo + sp.hi) / 2 + keepLane(sp.hi - sp.lo) : o.line;
+  return clamp(line + R.lane - keepLane(W), sp.lo + .6, sp.hi - .6);
 }
 // The road is drawn ROAD_LIFT_M over the route's own heights, and a stretch over road drawn before a centimetre more for
 // each one under it (world.js's ribbons): a rider stands on the road as drawn -- on the route's own line their tyres

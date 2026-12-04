@@ -60,8 +60,8 @@ function packRiders(riders, lanes) {
 // a drawn lane kept on the road where the rider is drawn: a route narrower there than its width at the start -- a
 // lane, a bridge -- holds its riders within its own edges, clear of its middle on a two-way road
 function onTheRoad(T, s, lane) {
-  const h = halfAt(T, s), inner = T.route.oneway ? -h + PACK.edge : Math.min(PACK.centre, h - PACK.edge);
-  return clamp(lane, inner, Math.max(inner, h - PACK.edge));
+  const { lo, hi, lane: own } = roadSpan(T, s), inner = T.route.oneway || own ? lo + PACK.edge : Math.min(PACK.centre, hi - PACK.edge);
+  return clamp(lane, inner, Math.max(inner, hi - PACK.edge));
 }
 // Each frame: the riders' drawn places eased towards where the packing puts them -- at once before the start, while
 // they stand -- and the nearest of them shown
