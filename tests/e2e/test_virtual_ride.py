@@ -3263,6 +3263,29 @@ def test_the_ride_s_search_reads_over_the_lightest_sky(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [{"width": 375, "height": 667}, {"width": 360, "height": 640}])
+def test_on_a_phone_held_upright_a_segment_s_window_lies_over_no_search(page: Page, live_server, size):
+    # a Strava segment's window, drawn after the figures' column, lay over the search on a phone held upright,
+    # "...evices" of it in sight (review, 2026-12-04): which is drawn on top, read where the two meet
+    page.set_viewport_size(size)
+    _riding_without_the_strap(page, live_server)
+    expect(page.locator("#hudFind")).to_be_visible()
+    seen = page.evaluate(
+        """() => {
+          $('#hud').classList.add('seg-on');
+          const w = $('#segBox');
+          w.classList.remove('hidden'); w.style.height = '260px'; w.style.pointerEvents = 'auto';
+          const b = $('#hudFind'), r = b.getBoundingClientRect(), q = w.getBoundingClientRect();
+          const meet = r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
+          const top = document.elementFromPoint((Math.max(r.left, q.left) + Math.min(r.right, q.right)) / 2,
+                                                (Math.max(r.top, q.top) + Math.min(r.bottom, q.bottom)) / 2);
+          return { meet, search: !!top && (top === b || b.contains(top)) };
+        }"""
+    )
+    assert seen == {"meet": True, "search": True}, seen
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
     ("lang", "size"),
     [
