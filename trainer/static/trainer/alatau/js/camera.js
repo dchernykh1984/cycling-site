@@ -56,6 +56,9 @@ function updateCamera(dt, cad, speed) {
 function setView(v, quiet) {
   viewMode = VIEWS.includes(v) ? v : 'chase'; cam.cinit = false; cam.init = false;
   $('#btnView').setAttribute('aria-label', VIEW_WORDS[nextView(viewMode)]()); // what a press turns to
+  // the view chosen last, in a ride or on the setup page, is the one the next ride starts in: switched in a ride, it
+  // was forgotten, the next one starting in the setup page's (the maintainer, 2026-12-04)
+  if (settings.view !== viewMode) { settings.view = viewMode; $('#view').value = viewMode; saveSettings(); }
   if (!quiet) toast(VIEW_WORDS[viewMode]());
 }
 function setPhotoCam(mode) {

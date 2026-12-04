@@ -2391,6 +2391,26 @@ def test_the_pause_says_which_button_saves_the_ride_and_which_leaves_it_unsaved(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_view_chosen_last_in_a_ride_is_the_one_the_setup_page_and_the_next_ride_start_in(page: Page, live_server):
+    """(the maintainer, 2026-12-04) a camera switched in a ride was forgotten: the next ride began in the setup page's
+    view. The one chosen last, in a ride or on the setup page, is kept, a reload too."""
+    _trainer_in_its_menu(page, live_server)
+    page.select_option("#view", "fpv")
+    page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnView")  # first person to the near camera
+    kept = "[viewMode, settings.view, JSON.parse(localStorage.getItem('alatau:settings')).view]"
+    assert page.evaluate(kept) == ["near", "near", "near"]
+    page.reload()
+    page.evaluate("drawFrame(16)")
+    page.wait_for_function("typeof phase !== 'undefined' && phase === 'menu'")
+    expect(page.locator("#view")).to_have_value("near")
+    page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate("viewMode") == "near"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_view_cycles_first_person_near_far_and_the_near_camera_is_half_as_far(page: Page, live_server):
     """(the maintainer, 2026-12-03) a camera close behind between first person and the far one: the button and V go
     first person, near, far and round again, and the near camera is half as far from the rider's middle."""
