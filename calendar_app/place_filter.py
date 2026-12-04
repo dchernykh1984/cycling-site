@@ -71,11 +71,6 @@ def place_filter(ids, user=None, rows=None) -> PlaceFilter:
     return PlaceFilter([pk for pk, _ in sent], [pk for pk, depth in sent if depth == deepest], deepest)
 
 
-def sent_places(ids, user=None) -> list[int]:
-    """The places a filter of ``ids`` sends (place_filter)."""
-    return place_filter(ids, user).sent
-
-
 def _whole(depth, chosen, rows) -> bool:
     """Whether every place the picker offers at ``depth`` is chosen (its ``isWholeLevel``): the places under those
     chosen at the nearest level above with any -- a city's hidden catch-all venue under its own city alone. A level
