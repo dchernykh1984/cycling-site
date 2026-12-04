@@ -3124,7 +3124,12 @@ def test_a_device_woken_once_the_ride_has_begun_is_found_from_the_ride_and_its_p
     page.wait_for_function("Sensors.devs.some(d => d.status === 'online')", polling=100)
     assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
     expect(page.locator("#hudFind")).to_be_hidden()
-    expect(page.locator("#pauseFind")).to_be_hidden()
+    if button == "#hudFind":
+        expect(page.locator("#pauseFind")).to_be_hidden()
+        return
+    # on the pause, in its card: the device in, the search gone (review, 2026-12-04)
+    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('dev.back', { name: 'HRM Pro' })"))
+    expect(page.locator("#btnFindPause")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -3193,7 +3198,10 @@ def test_the_pause_says_which_devices_are_not_connected_and_its_buttons_never_mo
     resume = page.evaluate("JSON.stringify($('#btnResume').getBoundingClientRect())")
     page.evaluate("found = true; Sensors.devs.forEach(d => d.wakeUp())")  # the strap comes in by itself
     page.wait_for_function("Sensors.devs.some(d => d.status === 'online')", polling=100)
-    expect(page.locator("#pauseFind")).to_be_hidden()
+    # said in the card, not under it, the search gone, the box in its room (review, 2026-12-04)
+    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('dev.back', { name: 'HRM Pro' })"))
+    expect(page.locator("#pauseFindWhat")).not_to_have_class(re.compile(r"\bwarn\b"))
+    expect(page.locator("#btnFindPause")).to_be_hidden()
     assert page.evaluate("JSON.stringify($('#btnResume').getBoundingClientRect())") == resume
 
 
@@ -3217,6 +3225,31 @@ def test_a_pause_opened_as_the_page_hid_names_the_devices_lost_meanwhile(page: P
     page.evaluate(shown, False)
     expect(page.locator("#pauseFind")).to_be_visible()
     expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_search_from_the_pause_moves_none_of_its_buttons_and_names_the_devices_still_out(page: Page, live_server):
+    # a search's news in the pause's card, longer or shorter than the names it took the place of, moved its buttons 20
+    # to 49 px: a second tap on the search landed on Resume, or on Leave without saving (review, 2026-12-04). Its news
+    # read, the box names the devices still out again
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
+    page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False, refuses="chooser"))
+    page.set_viewport_size({"width": 360, "height": 740})
+    _trainer_in_its_menu(page, live_server, "ru")
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("takeTime(9000)")
+    page.click("#btnPause")
+    waiting = page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })")
+    expect(page.locator("#pauseFindWhat")).to_have_text(waiting)
+    places = "JSON.stringify(['#btnResume', '#btnQuit'].map(s => $(s).getBoundingClientRect()))"
+    before = page.evaluate(places)
+    page.click("#btnFindPause")
+    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('bt.blocked')"))
+    assert page.evaluate(places) == before
+    page.evaluate("takeTime(7000)")
+    expect(page.locator("#pauseFindWhat")).to_have_text(waiting)
+    assert page.evaluate(places) == before
 
 
 @pytest.mark.django_db(transaction=True)
