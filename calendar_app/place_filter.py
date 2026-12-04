@@ -52,14 +52,16 @@ def place_rows(user=None, pks=None) -> list[tuple]:
 
 def place_filter(ids, user=None) -> PlaceFilter:
     """The place filter of ``ids`` as the picker sends it: the places of each level ``user`` sees, but a level below
-    the countries whose every place offered under the nearest level above it with a choice is among them. The whole
+    the countries whose every place offered under the nearest level above it with a choice is among them. The pickers
+    offer the public places (calendar_app.views._get_locations_data, read for everybody alike): a member's own place
+    still under review, among them, kept a level they had ticked whole from folding (review, 2026-12-05). The whole
     tree is read only where a level may be whole, under another level chosen (review, 2026-12-04)."""
     wanted = {int(pk) for pk in ids}
     if not wanted:
         return PlaceFilter([], [], 0)
     picked = place_rows(user, wanted)
     chosen = {depth: [row for row in picked if row[1] == depth] for depth in DEPTHS}
-    rows = place_rows(user) if sum(1 for depth in DEPTHS if chosen[depth]) > 1 else []
+    rows = place_rows() if sum(1 for depth in DEPTHS if chosen[depth]) > 1 else []
     sent: list[tuple[int, int]] = []
     for depth in DEPTHS:
         if chosen[depth] and not (depth > 1 and _whole(depth, chosen, rows)):
