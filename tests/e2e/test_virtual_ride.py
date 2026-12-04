@@ -4,6 +4,7 @@ import datetime
 import json
 import math
 import re
+from typing import Literal
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
@@ -3135,6 +3136,19 @@ def test_the_ride_s_search_and_banners_lie_over_none_of_the_ride_s_figures(page:
         }"""
     )
     assert hits == [], hits
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_search_s_warning_reads_on_the_pause_in_either_scheme(
+    page: Page, live_server, scheme: Literal["light", "dark"]
+):
+    # its red words read 3.08:1 on the dark panel, where words of 13 px ask 4.5:1 (review, 2026-12-04)
+    page.emulate_media(color_scheme=scheme)
+    _riding_without_the_strap(page, live_server)
+    page.click("#btnPause")
+    expect(page.locator("#pauseFindWhat")).to_be_visible()
+    assert contrast.legibility(page.locator("#pauseFindWhat")) >= 4.5
 
 
 @pytest.mark.django_db(transaction=True)
