@@ -809,6 +809,46 @@ def test_a_rider_s_line_runs_on_smoothly_where_the_road_parts_into_lanes(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_turns_into_a_lane_no_sharper_than_the_road_turns(page: Page, live_server):
+    # where Medeu's island parts its road the route's line turned 40 degrees in 5 m, and its rider, moving from the
+    # road's right lane to their own as it did, turned 52 degrees a metre where the road turned 14 (review,
+    # 2026-12-04). Within 60 m of a lane split off, the rider's way turns at most 4 degrees a metre more than the road's
+    _trainer_in_its_menu(page, live_server)
+    found = page.evaluate(
+        """() => ROUTES.flatMap(r => {
+          const T = buildTrack(r);
+          if (!T.lane || !T.lane.includes(1) || !T.line) return [];
+          world = { T };
+          const keep = keepLane(r.width), out = ['seen:' + r.id], near = new Uint8Array(T.N);
+          for (let i = 0; i < T.N; i++) {
+            if (T.lane[i]) for (let j = Math.max(0, i - 15); j <= Math.min(T.N - 1, i + 15); j++) near[j] = 1;
+          }
+          const rider = s => {
+            const o = sampleAt(T, s, {}), l = laneOf({ lane: keep, s }, o, s);
+            return [o.x + o.rx * l, o.z + o.rz * l];
+          };
+          const road = s => { const o = sampleAt(T, s, {}); return [o.x, o.z]; };
+          const rate = (f, s) => {
+            const h = x => { const a = f(x - .25), c = f(x + .25); return Math.atan2(c[1] - a[1], c[0] - a[0]); };
+            let d = Math.abs(h(s + .25) - h(s - .25)); if (d > Math.PI) d = 2 * Math.PI - d;
+            return d * 180 / Math.PI / .5;
+          };
+          let worst = 0, at = 0;
+          for (let s = 1; s < T.L - 1; s += .5) {
+            if (!near[sampleOf(T, s)]) continue;
+            const more = rate(rider, s) - rate(road, s);
+            if (more > worst) { worst = more; at = s; }
+          }
+          if (worst > 4) out.push(r.id + ': ' + worst.toFixed(1) + ' deg/m over the road at ' + Math.round(at) + ' m');
+          return out;
+        })"""
+    )
+    assert any(line.startswith("seen:") for line in found), "no route has a lane split off"
+    faults = [line for line in found if not line.startswith("seen:")]
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_barrier_stands_beside_a_lane_split_off_onto_its_own_carriageway(page: Page, live_server):
     # Medeu's carriageways, one lane each way (the maintainer, 2026-12-04): concrete barriers stood on the grass
     # between them, round the island at the rink like blocks in the middle of the road. None by such a lane

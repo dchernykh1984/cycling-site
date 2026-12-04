@@ -258,7 +258,25 @@ function laneLines(T) {
       }
     }
   }
+  // and over the way, round a lane and as it parts from the other's: the mean of the line RIDE_EASE samples either side,
+  // twice -- it went from the road's right lane to its own lane's in 12 m where Medeu's island parts, as the road
+  // turned 40 degrees, and the rider turned 23 degrees a metre (review, 2026-12-04)
+  // -- each pass kept within the road where it is, as laneOf keeps the rider: held there after, the line bent where its
+  // mean ran past a lane's edge
+  const near = new Uint8Array(T.N), at = j => clamp(j, 0, T.N - 1), W = T.route.width;
+  for (let i = 0; i < T.N; i++) if (T.lane[i]) for (let j = Math.max(0, i - RIDE_REACH); j <= Math.min(T.N - 1, i + RIDE_REACH); j++) near[j] = 1;
+  const edge = (i, k) => T.lane[i] ? T.mid[i] + (k ? 1 : -1) * T.laneW[i] / 2 : (k ? 1 : -1) * W / 2;
+  for (let pass = 0; pass < RIDE_PASSES; pass++) {
+    const was = Float32Array.from(T.line);
+    for (let i = 0; i < T.N; i++) {
+      if (!near[i]) continue;
+      let sum = 0;
+      for (let k = -RIDE_EASE; k <= RIDE_EASE; k++) sum += was[at(i + k)];
+      T.line[i] = clamp(sum / (2 * RIDE_EASE + 1), edge(i, 0) + .6, edge(i, 1) - .6);
+    }
+  }
 }
+const RIDE_EASE = 5, RIDE_REACH = 10, RIDE_PASSES = 4;
 // the road's half width where a rider is
 function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
