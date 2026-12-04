@@ -353,19 +353,29 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .target .t2 span{font-size:12px;color:var(--hud-dim)}
 .target .tb{height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:6px;overflow:hidden}
 .target .tb i{display:block;height:100%;width:0;background:#F2C14E}
-.pbox{display:flex;align-items:center;gap:16px;padding:6px 18px 6px 20px;border-radius:14px}
-.pbox .pw{display:flex;align-items:baseline}
-.pbox .pw b{font-family:var(--display);font-weight:700;font-size:66px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.pbox .pw span{font-size:13px;color:var(--hud-dim);margin-left:5px;white-space:nowrap}
-.pbox .side{display:grid;gap:4px;white-space:nowrap}
-.pbox .side b{font-family:var(--display);font-weight:500;font-size:21px;font-variant-numeric:tabular-nums;transition:color .3s}
-.pbox .side span{font-size:11px;color:var(--hud-dim);margin-left:4px}
+/* the readings, a plate each: the power large, the cadence and the pulse beside it; under each, where two or more
+   devices give it, each device's own -- white, in a size read at a glance: a small dim line beside the power went
+   unseen in a ride (the maintainer, 2026-12-05) */
+.reads{display:flex;gap:8px;align-items:stretch}
+.pbox,.rbox{display:flex;flex-direction:column;justify-content:center;border-radius:14px;min-width:0}
+.pbox{padding:6px 18px 6px 20px}
+.rbox{padding:6px 14px}
+.rv{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
+.rv b{font-family:var(--display);line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+.pbox .rv b{font-weight:700;font-size:66px;letter-spacing:-.02em}
+.rbox .rv b{font-weight:600;font-size:34px}
+.rv span{font-size:12px;color:var(--hud-dim);margin-left:5px}
 /* the zone's colour on the heart alone: as text on the panel over a light sky it falls to 1.5:1, the figure stays white */
-.pbox .hr b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
-/* the cadence against the step's target; bold, it reads as large text, 3:1 even on the panel over a light sky */
-.pbox .side b.act-ok,.pbox .side b.act-near,.pbox .side b.act-off{font-weight:700}
+.hr .rv b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
+/* a reading against the step's target; bold, it reads as large text, 3:1 even on the panel over a light sky */
+.rv b.act-ok,.rv b.act-near,.rv b.act-off{font-weight:700}
 .act-ok{color:#8FD19E}.act-near{color:#F2C14E}.act-off{color:#FF9A90}
-.srcline{font-size:12px;color:var(--hud-dim);white-space:pre-line;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px rgba(0,0,0,.7)} /* each device's own under the power */
+/* each device's own under a line, its name short (shortNames) and cut short past ten letters rather than the plate
+   widened */
+.srcs{list-style:none;margin:5px 0 0;padding:4px 0 0;border-top:1px solid rgba(243,246,249,.18);display:grid;gap:2px;font-size:14px;line-height:1.2;min-width:0}
+.srcs li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
+.srcs span{color:rgba(243,246,249,.86);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:10em}
+.srcs b{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .avg{font-family:var(--display);font-weight:700;font-size:19px;text-shadow:0 2px 10px rgba(0,0,0,.7);min-height:1em;text-align:center}
 #hudTR{display:grid;gap:8px;justify-items:end}
 /* the map and the grade are one card: a coloured grade strip over the map */
@@ -404,13 +414,20 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 @media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} }
 @media (max-width:980px){
   #hudTop{width:min(540px,calc(100% - 448px))}
-  .tbar b{font-size:20px} .pbox .pw b{font-size:50px} .target .t2 b{font-size:28px}
+  .tbar b{font-size:20px} .pbox .rv b{font-size:50px} .rbox .rv b{font-size:28px} .target .t2 b{font-size:28px}
+  /* the plates share the column between the plan's list and the map, a unit under its figure as in the row above
+     them on a phone: three side by side ran under the list and into the map on a tablet */
+  .prow,.reads{width:100%} .pbox{flex:1.35 1 0} .rbox{flex:1 1 0} .pbox,.rbox{padding:4px 8px}
+  .srcs{font-size:12.5px} .srcs li{gap:6px}
+  .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
+  .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
   #planList{width:200px}
 }
 @media (max-height:520px){
   #hudTop{gap:5px;top:calc(env(safe-area-inset-top,0px) + 6px)}
   .tbar{padding:5px 10px 9px} .tbar b{font-size:17px} .tbar span{font-size:10px}
-  .pbox{padding:3px 12px} .pbox .pw b{font-size:38px} .pbox .side b{font-size:16px}
+  .pbox,.rbox{padding:3px 12px} .pbox .rv b{font-size:38px} .rbox .rv b{font-size:22px} .srcs{font-size:12px;margin-top:3px;padding-top:3px}
+  .prow,.reads{width:auto} .pbox,.rbox{flex:0 0 auto}
   .target{padding:5px 10px;min-width:130px} .target .t2 b{font-size:24px} .target .t3{display:none}
   .avg{font-size:14px}
   #hudTop{width:min(470px,calc(100% - 390px));min-width:250px}
@@ -463,8 +480,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .tbar b{font-size:19px}
   .tbar span{font-size:10px;max-width:100%}
   .prow{flex-direction:column;align-items:stretch;width:100%;gap:6px}
-  .pbox{justify-content:center;padding:4px 14px}
-  .pbox .pw b{font-size:52px}
+  .reads{gap:6px}
+  .pbox .rv b{font-size:44px} .rbox .rv b{font-size:26px}
+  .srcs{font-size:12px}
   .target{order:2;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 10px;padding:7px 12px;min-width:0}
   .target .t1{flex:1 1 100%}
   .target .t2{margin:2px 0 0}
@@ -480,6 +498,15 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 250px);font-size:18px;max-width:92%}
   #profile{height:52px}
 }
+
+/* the narrowest phones: a four-figure power inside its plate, and a strap's name beside its pulse */
+@media (max-width:360px) and (orientation:portrait){
+  .pbox{flex-grow:1} .pbox,.rbox{padding:4px 6px}
+  .pbox .rv b{font-size:36px} .rbox .rv b{font-size:24px}
+  .srcs{font-size:11.5px} .srcs li{gap:4px}
+}
+/* the trainer's frame on a 320 px phone, the site page's margins round it: 296 px */
+@media (max-width:320px) and (orientation:portrait){ .pbox,.rbox{padding:4px 5px} .srcs{font-size:11px} }
 
 /* last, so that no rule above brings an animation back for a reader who asked for less motion */
 @media (prefers-reduced-motion: reduce){ #grade, .rprog i{transition:none} }

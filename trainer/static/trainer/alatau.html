@@ -229,14 +229,23 @@
         <div class="t3" id="tSub"></div>
         <div class="tb" aria-hidden="true"><i id="tProg"></i></div>
       </div>
-      <div class="panel pbox">
-        <div class="pw"><b id="vPower">0</b><span id="uPower" data-t="u.w"></span></div>
-        <div class="side">
-          <div class="hr hidden" id="hrBox"><b id="vHR">—</b><span id="uHR" data-t="u.bpm"></span></div>
-          <div><b id="vCad">—</b><span data-t="u.rpm"></span></div>
+      <!-- the readings, a plate each: the one the ride takes large, and under it, where two or more devices give it,
+           each device's own, in the member's order -- a device fallen silent keeps its place with a dash, so that the
+           order never changes under the eye (the maintainer, 2026-12-05) -->
+      <div class="reads">
+        <div class="panel pbox">
+          <div class="rv"><b id="vPower">0</b><span id="uPower" data-t="u.w"></span></div>
+          <ul class="srcs hidden" id="srcPower"></ul>
+        </div>
+        <div class="panel rbox" id="cadBox">
+          <div class="rv"><b id="vCad">—</b><span data-t="u.rpm"></span></div>
+          <ul class="srcs hidden" id="srcCadence"></ul>
+        </div>
+        <div class="panel rbox hr hidden" id="hrBox">
+          <div class="rv"><b id="vHR">—</b><span id="uHR" data-t="u.bpm"></span></div>
+          <ul class="srcs hidden" id="srcHr"></ul>
         </div>
       </div>
-      <div class="srcline hidden" id="srcLine"></div>
     </div>
     <div class="avg" id="avgLine"></div>
     <!-- under the ride's figures, in their column, so none of them lies over another however many show -->

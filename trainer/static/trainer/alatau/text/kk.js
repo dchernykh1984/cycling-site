@@ -232,7 +232,7 @@ const TEXT_KK = {
     "hud.avgPower": "Орташа қуат: {w} Вт",
     "hud.avgCad": "Қадамның орташа каденсі: {c} айн/мин",
     "hud.near": "Жақын маңда",
-    "hud.hrZone": "соқ/мин, {z}-аймақ",
+    "hud.hrZone": "соқ/мин, {z}-\u2060аймақ",
     "hud.lapToast": "{n}-шеңбер",
     "map.north": "С",
     "sight.right": "Қозғалыс бағыты бойынша оң жақта: {name}",

@@ -63,8 +63,13 @@ block "Where the readings come from" shows once two or more devices give a readi
 devices with up and down buttons; a new device goes after those ordered. A reading the member has not set is taken
 as before: from the first device connected, the power from a smart trainer first and the cadence from the first device
 that turns -- only now a device that dropped out or fell silent is passed over.
-Each device's own readings show under its name in the list and in the block, and in a ride, in small type under the
-power, wherever two or more send one; the pulse's RR intervals are the leading strap's own. A trainer
+Each device's own readings show under its name in the list and in the block. In a ride every reading has a plate of
+its own -- the power large, the cadence and the pulse beside it -- with the reading it takes large and, where two or
+more devices give it, each device's own under it in the member's order, named as shortly as tells it from the others
+("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye
+(the maintainer, 2026-12-05: a small grey line beside the power went unseen, and the cadence had none). On a phone and
+a tablet the plates share the column's width, a unit under its figure. The pulse's RR intervals are the leading
+strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
 Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the

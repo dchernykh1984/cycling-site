@@ -232,7 +232,7 @@ const TEXT_RU = {
     "hud.avgPower": "Средняя мощность: {w} Вт",
     "hud.avgCad": "Средний каденс шага: {c} об/мин",
     "hud.near": "Рядом",
-    "hud.hrZone": "уд/мин, зона {z}",
+    "hud.hrZone": "уд/мин, зона\u00a0{z}",
     "hud.lapToast": "Круг {n}",
     "map.north": "С",
     "sight.right": "Справа по ходу движения: {name}",

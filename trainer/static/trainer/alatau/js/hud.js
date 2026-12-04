@@ -60,6 +60,15 @@ function drawMini() {
     g.font = '700 22px Golos Text, sans-serif'; g.textAlign = 'center'; g.fillText(Math.round(rideWind.ms) + ' ' + t('u.ms'), cx, cy + r + 30); g.textAlign = 'start';
   }
 }
+// a reading's devices on its plate, each its own (sourcesOf): written only as they change, the HUD drawn ten times a
+// second
+function showSources(sel, metric) {
+  const el = $(sel), rows = sourcesOf(metric), said = JSON.stringify(rows);
+  if (el.dataset.said === said) return;
+  el.dataset.said = said;
+  el.innerHTML = rows.map(([name, v]) => '<li><span>' + escapeHTML(name) + '</span><b>' + v + '</b></li>').join('');
+  el.classList.toggle('hidden', !rows.length);
+}
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
@@ -76,12 +85,11 @@ function updateHUD(inp, grade) {
   $('#vTime').textContent = fmtTime(raceT);
   const prog = rideMode === 'plan' && Work.total() ? Work.t / Work.total() : once ? done / span : (st.dist % span) / span;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
-  // the power, big, with the heart rate and the cadence beside it
+  // each reading on a plate of its own: the power large, the cadence and the heart rate beside it
   $('#vPower').textContent = Math.round(inp.P);
   $('#vCad').textContent = inp.cad != null && inp.cad > 0 ? Math.round(inp.cad) : (inp.mode === 'speed' ? '—' : '0');
   if (rideMode !== 'plan') { $('#vCad').className = ''; $('#vPower').className = ''; } // against a target in a plan only
-  const each = sourcesLine(), sl = $('#srcLine'); // each device's own, where two or more send a reading
-  if (sl.textContent !== each) { sl.textContent = each; sl.classList.toggle('hidden', !each); }
+  showSources('#srcPower', 'power'); showSources('#srcCadence', 'cadence'); showSources('#srcHr', 'hr');
   const hr = Sensors.hr(), hb = $('#hrBox'); hb.classList.toggle('hidden', hr == null);
   if (hr != null) { const z = hrZone(hr); $('#vHR').textContent = hr; $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   // the grade strip over the map
