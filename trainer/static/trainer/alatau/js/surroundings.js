@@ -330,24 +330,36 @@ function onwardLand(T, x, z, h, n) {
 }
 // Its shoulders, as wide and as high as the route's road has them: the route's ended square at the turn and the road
 // going on lay bare beside the land -- Medeu's start stood on a pedestal (the maintainer, 2026-12-04). None down its
-// own cutting, over another road (onOther), nor over the route's road where that is drawn (not given way at the turn)
+// own cutting, over another road (onOther), nor over the route's road where that is drawn (not given way at the turn);
+// by another road going on, half the strip between the two at most -- Granfondo's carriageways of Al-Farabi, 3 m
+// apart, each had its 5 m laid over the other's lane (review, 2026-12-04). Each side's width at each point, 0 where
+// none is drawn, goes to l.sides (its banks start there, addFills)
 function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
   const P = [], I = [], W = T.route.width;
   const overRoute = (x, z) => { const n = routeNearest(T, x, z); return n.d < W / 2 && !onOnward(sampleOf(T, n.s)); };
-  lines.forEach(l => [-1, 1].forEach(side => {
-    let prev = null;
-    l.q.forEach((p, i) => {
-      const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      const rx = -(b.z - a.z) / L * side, rz = (b.x - a.x) / L * side, h = l.r.w / 2, mx = p.x + rx * (h + wide / 2), mz = p.z + rz * (h + wide / 2);
-      const skip = l.cut[i] || onOther(mx, mz, 0) || overRoute(mx, mz);
-      const v = P.length / 3, y = l.ys[i] + lift + .01; // a centimetre over the route's own where the two meet
-      P.push(p.x + rx * h, y, p.z + rz * h, p.x + rx * (h + wide), y, p.z + rz * (h + wide));
-      if (prev && !skip && !prev.skip) I.push(...(side > 0 ? [prev.v, prev.v + 1, v, prev.v + 1, v + 1, v] : [prev.v + 1, prev.v, v + 1, prev.v, v, v + 1]));
-      prev = { v, skip };
+  lines.forEach(l => {
+    const others = roadsNear(T, lines.filter(m => m !== l).map(m => ({ w: m.r.w, q: m.q })));
+    l.sides = [new Float32Array(l.q.length), new Float32Array(l.q.length)];
+    [-1, 1].forEach((side, k) => {
+      let prev = null;
+      l.q.forEach((p, i) => {
+        const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const rx = -(b.z - a.z) / L * side, rz = (b.x - a.x) / L * side, h = l.r.w / 2;
+        let room = Infinity;
+        for (let d = .5; d <= 2 * wide && room === Infinity; d += .5) if (others(p.x + rx * (h + d), p.z + rz * (h + d), 0)) room = d;
+        const w = Math.min(wide, room / 2), mx = p.x + rx * (h + w / 2), mz = p.z + rz * (h + w / 2);
+        const skip = w < SHOULDER_LEAST_M || l.cut[i] || onOther(mx, mz, 0) || overRoute(mx, mz);
+        const v = P.length / 3, y = l.ys[i] + lift + .01; // a centimetre over the route's own where the two meet
+        P.push(p.x + rx * h, y, p.z + rz * h, p.x + rx * (h + w), y, p.z + rz * (h + w));
+        if (prev && !skip && !prev.skip) I.push(...(side > 0 ? [prev.v, prev.v + 1, v, prev.v + 1, v + 1, v] : [prev.v + 1, prev.v, v + 1, prev.v, v, v + 1]));
+        l.sides[k][i] = skip ? 0 : w;
+        prev = { v, skip };
+      });
     });
-  }));
+  });
   meshOf(G, P, I, mat, 'onward shoulders');
 }
+const SHOULDER_LEAST_M = .25;
 function addOnwardRoads(G, T, W, roads, ground, roadMat) {
   const P = [], U = [], I = [], WP = [], WI = [];
   roads.forEach(r => {
