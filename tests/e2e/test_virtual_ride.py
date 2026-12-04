@@ -2969,7 +2969,7 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, re
     has behind its permissions flag. What the chooser was asked is in `chooserAsked`. Not `found`, the browser has
     not searched since it started, as Chrome on a Mac: the monitor is out of its reach until the chooser searches,
     and the rider closes the chooser. `refuses` "link": the monitor never takes a connection; "services": it takes
-    one and shows none of its services."""
+    one and shows none of its services; "chooser": the browser opens no chooser for the site."""
     preset = "".join(
         f"localStorage.setItem('alatau:{k}', {json.dumps(json.dumps(v))});" for k, v in (stored or {}).items()
     )
@@ -2992,6 +2992,7 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, re
         window.hrm = hrm; window.chooserAsked = []; window.found = FOUND;
         const bluetooth = { requestDevice: async options => {
             chooserAsked.push(options);
+            if (REFUSES === 'chooser') throw new DOMException('Bluetooth is not allowed here.', 'SecurityError');
             if (window.found) return hrm;
             window.found = true; throw new DOMException('User cancelled the requestDevice() chooser.', 'NotFoundError');
         } };
@@ -3250,13 +3251,11 @@ def test_the_pause_s_search_leaves_its_buttons_in_sight_on_a_phone_held_sideways
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("button", ["#hudFind", "#btnFindPause"])
-def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_where_it_is_seen(
-    page: Page, live_server, button: str
-):
+def test_a_search_from_the_ride_the_browser_refuses_says_so_where_it_is_seen(page: Page, live_server, button: str):
     # the devices' hint is the menu's, hidden in a ride: a search from the ride said nothing, and from the pause it said
     # it under the pause's card (review, 2026-12-04)
-    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}]}
-    page.add_init_script(_bluetooth(reopens=False, stored=stored, refuses="link"))
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
+    page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False, refuses="chooser"))
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -3269,15 +3268,16 @@ def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_where_it_i
     if button == "#btnFindPause":
         page.click("#btnPause")
     page.click(button)
-    said = page.evaluate("t('bt.failed') + ' ' + t('bt.why', { msg: 'NetworkError: Connection attempt failed.' })")
+    said = page.evaluate("t('bt.blocked')")
     if button == "#hudFind":  # the ride's words, shown, no card over them
         expect(page.locator("#toast")).to_have_text(said)
         expect(page.locator("#toast")).to_have_class(re.compile(r"\bshow\b"))
         expect(page.locator("#pauseM")).to_be_hidden()
-        # some thirty words, and why: shown as long as the ride's other long words, not 4 s (review, 2026-12-04)
+        # a failure, and why: shown as long as the ride's other long words, not 4 s (review, 2026-12-04)
         assert [s for words, s in page.evaluate("toasts") if words == said] == [8]
         return
     expect(page.locator("#pauseFindWhat")).to_have_text(said)
+    expect(page.locator("#pauseFindWhat")).to_have_class(re.compile(r"\bwarn\b"))
     # in the pause's card, in sight: nothing lies over the middle of its words
     assert page.evaluate(
         """() => { const e = $('#pauseFindWhat'), r = e.getBoundingClientRect();
@@ -3287,25 +3287,27 @@ def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_where_it_i
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("others", [[], [{"id": "pm-1", "name": "Assioma"}]])
-def test_a_search_from_the_pause_says_what_it_found_in_its_card(page: Page, live_server, others: list):
-    # a device found was said in red while another was still not connected, and not at all once none was: the box had
-    # emptied (review, 2026-12-04)
-    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}, *others]}
+def test_with_the_box_off_a_ride_offers_the_search_only_for_a_device_it_lost(page: Page, live_server):
+    # a remembered device not used today -- a second bike's meter, "Connect automatically" off -- was offered under the
+    # ride's figures and on every pause for the whole ride (the maintainer, 2026-12-04): in the menu only; one connected
+    # on this visit and lost is searched for from the ride too
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}]}
     page.add_init_script(_bluetooth(reopens=False, stored=stored))
     _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#findBox")).to_be_visible()
     page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("takeTime(9000)")
+    page.wait_for_timeout(1500)  # the page looks again each second
+    expect(page.locator("#hudFind")).to_be_hidden()
     page.click("#btnPause")
-    page.click("#btnFindPause")
-    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('bt.hrOk')"))
-    expect(page.locator("#pauseFindWhat")).to_be_visible()
-    expect(page.locator("#pauseFindWhat")).not_to_have_class(re.compile(r"\bwarn\b"))
-    search = expect(page.locator("#btnFindPause"))
-    if others:  # still one to search for
-        search.to_be_visible()
-    else:  # none left: the search goes, the words stay
-        search.to_be_hidden()
+    expect(page.locator("#pauseFind")).to_be_hidden()
+    page.click("#btnResume")
+    # connected on the way, then out of the browser's reach
+    page.evaluate("Sensors.reopen(Sensors.saved[0])")
+    page.wait_for_function("Sensors.devs.some(d => d.status === 'online')", polling=100)
+    page.evaluate("found = false; Sensors.devs[0].onDisc(); takeTime(9000)")
+    expect(page.locator("#hudFind")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
