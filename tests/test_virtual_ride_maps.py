@@ -337,7 +337,7 @@ class MapsTests(SimpleTestCase):
             self.assertGreater(min(near[1], near[2]), 4, near)
         # round the circle, its asphalt out past the road's edge ridden round it
         self.assertAlmostEqual(min(apart(p, circle) for p in route["pts"]), 5, delta=1)
-        self.assertGreater(circle[2], 5 + 3.8 / 2)
+        self.assertGreater(circle[2], 5 + route["width"] / 4)  # the circle round which a lane half the road wide turns
         onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], junction))
         self.assertEqual(len(onward), 2)  # one past each turn
         serpentine, dostyk = onward
