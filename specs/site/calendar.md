@@ -119,8 +119,8 @@ to one view still opens that view (`calendar_app/last_view.py`, `tests/test_last
    (`calendar_app/place_filter.py`): one parameter per saved place put a member's few hundred
    places past the 4 KB request line the server accepts (the maintainer, 2026-12-04). A saved
    filter past the places limit, kept before the limit came in, opens on every place and says so;
-   saving from such a page leaves those places saved until its place filter is changed there
-   (`saved_places_held`). A save past the limit keeps the saved places, saves the other filters and
+   saving from such a page leaves those places saved until its place filter is changed there or the
+   page is reset (`saved_places_held`). A save past the limit keeps the saved places, saves the other filters and
    says why: under the button, or in the filter's row with "always save" on.
    A place filter shows events for at most 100 places below the countries, a whole region or
    country counting as one: a tick past it is taken back and the menu it was made in says so.

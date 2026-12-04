@@ -222,10 +222,12 @@ class PlacesLimitTests(_Member):
         # (review, 2026-12-04) with "always save" on, the first change of any filter there saved its places -- none
         self.user.preferred_locations.set(self.towns)
         held = "var placesHeld = true;"
-        self.assertContains(self.client.get(reverse("calendar_list"), {"reset": "1"}), held)
+        self.assertContains(self.client.get(reverse("calendar_list"), {"event_type": self.race.pk}), held)
         self.assertNotContains(self.client.get(reverse("calendar_list"), {"location": self.towns[0].pk}), held)
-        self.user.preferred_locations.set(self.towns[:MAX_FILTER_PLACES])
+        # reset by the reader, it saves them cleared, as "always save" does (review, 2026-12-05)
         self.assertNotContains(self.client.get(reverse("calendar_list"), {"reset": "1"}), held)
+        self.user.preferred_locations.set(self.towns[:MAX_FILTER_PLACES])
+        self.assertNotContains(self.client.get(reverse("calendar_list"), {"event_type": self.race.pk}), held)
 
     def test_the_map_with_no_place_filter_asks_nothing_of_the_saved_places(self):
         # (review, 2026-12-05) every map page read them, a page with no place filter to hold them for
