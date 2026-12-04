@@ -227,6 +227,12 @@ class PlacesLimitTests(_Member):
         self.user.preferred_locations.set(self.towns[:MAX_FILTER_PLACES])
         self.assertNotContains(self.client.get(reverse("calendar_list"), {"reset": "1"}), held)
 
+    def test_the_map_with_no_place_filter_asks_nothing_of_the_saved_places(self):
+        # (review, 2026-12-05) every map page read them, a page with no place filter to hold them for
+        self.user.preferred_locations.set(self.towns)
+        page = self.client.get(reverse("calendar_map"), {"event_type": self.race.pk})
+        self.assertContains(page, "var placesHeld = false;")
+
 
 class FilterButtonTests(_Member):
     PAGES = ("calendar", "calendar_list", "calendar_map")

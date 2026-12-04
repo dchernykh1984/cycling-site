@@ -22,7 +22,8 @@ cut off with the page.{% endcomment %}
   // The member's saved places past the limit, kept before it came in: the page opened on every place, and saved from
   // here before the place filter was changed, they were lost -- with "always save" on, at the first change of any
   // filter (review, 2026-12-04). They stay saved then; a reset still clears them.
-  var placesHeld = {% saved_places_held as held %}{{ held|yesno:"true,false" }};
+  // The map has no place filter (no_place_filter), and nothing there to hold: it is not asked.
+  var placesHeld = {% if no_place_filter %}false{% else %}{% saved_places_held as held %}{{ held|yesno:"true,false" }}{% endif %};
 
   // A save past the places limit keeps the saved places and says why, in the site's words: under the button, or --
   // with "always save" on, no button -- in the filter's row (review, 2026-12-05).
