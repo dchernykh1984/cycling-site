@@ -201,6 +201,21 @@ def test_a_woman_s_figure_wears_a_team_s_jersey_colour_where_its_bust_is(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_ubt_s_white_kit_carries_kazakhstan_s_flag_on_the_back_where_its_orange_one_does(page: Page, live_server):
+    """(the maintainer, 2026-12-04) the white kit as the orange: the country's flag on the back, where a race's number
+    hangs -- the same pixels on both, its sky-blue field either side of the spine and its sun on the spine."""
+    _trainer_in_its_menu(page, live_server)
+    flags = page.evaluate(
+        """() => ['ubt', 'ubtwhite'].map(id => {
+            const g = jerseyTex(kitted(PLAYER_CH, id)).image.getContext('2d');
+            const at = (x, y) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)];
+            return [at(14, 120), at(497, 120), at(1, 128), at(510, 128)]; })"""
+    )
+    sky, sun = [0, 175, 202], [255, 210, 31]
+    assert flags[0] == flags[1] == [sky, sky, sun, sun], flags
+
+
+@pytest.mark.django_db(transaction=True)
 def test_ubt_s_white_kit_says_ubt_on_the_back_where_the_camera_behind_sees_it(page: Page, live_server):
     """(the maintainer, 2026-11-30) The name on the chest alone was never seen from the saddle's camera; in the
     middle of the back a race's number would hide it.
