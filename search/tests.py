@@ -71,6 +71,21 @@ class IndexedTextTests(TestCase):
         found = get_search_backend().search("supercompensation", KnowledgeArticle.objects.all())
         self.assertEqual(list(found), [art])
 
+    def test_the_deploy_s_update_index_keeps_an_article_s_words_and_leaves_its_megabyte_picture_out(self):
+        # Render's pre-deploy runs update_index over every article: a megabyte of picture in each one's text dropped
+        # the database's connection (2026-12-03). What it stores of one is its words, a few bytes
+        from django.contrib.contenttypes.models import ContentType
+        from django.core.management import call_command
+        from wagtail.search.models import IndexEntry
+
+        picture = '<img src="data:image/webp;base64,' + "A" * 1_000_000 + '" width="10" height="10">'
+        art = KnowledgeArticle.objects.create(title="Seminar", locale="ru", body=f"<p>Supercompensation</p>{picture}")
+        call_command("update_index", verbosity=0)
+        entry = IndexEntry.objects.get(
+            content_type=ContentType.objects.get_for_model(KnowledgeArticle), object_id=str(art.pk)
+        )
+        self.assertEqual(entry.body_text, "Supercompensation")
+
     def test_a_news_item_s_words_in_its_three_languages_are_indexed_without_its_pictures(self):
         from news.models import NewsArticle
 
