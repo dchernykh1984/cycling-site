@@ -3639,6 +3639,13 @@ class RejectFormAsteriskTests(TestCase):
         self.assertContains(resp, "Rejection reason *")
 
 
+def _query_ids(url, name) -> set[int]:
+    """The ids an address carries under ``name``, each value one id or several comma-joined."""
+    from urllib.parse import parse_qs, urlsplit
+
+    return {int(pk) for value in parse_qs(urlsplit(url).query).get(name, []) for pk in value.split(",")}
+
+
 class DefaultFilterRedirectTests(TestCase):
     """Opening the calendar/list/map fresh applies the user's saved preferences (issue #229)."""
 
@@ -3662,8 +3669,8 @@ class DefaultFilterRedirectTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("calendar"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(f"discipline_category={self.cat.pk}", resp.url)
-        self.assertIn(f"location={self.country.pk}", resp.url)
+        self.assertEqual(_query_ids(resp.url, "discipline_category"), {self.cat.pk})
+        self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk})
 
     def test_an_explicit_query_string_is_left_untouched(self):
         self.user.preferred_directions.add(self.cat)
@@ -3678,7 +3685,7 @@ class DefaultFilterRedirectTests(TestCase):
         for name in ("calendar_list", "calendar_map"):
             resp = self.client.get(reverse(name))
             self.assertEqual(resp.status_code, 302, name)
-            self.assertIn(f"discipline_category={self.cat.pk}", resp.url)
+            self.assertEqual(_query_ids(resp.url, "discipline_category"), {self.cat.pk})
 
     def test_reset_marker_escapes_the_default_redirect(self):
         # The list "Reset" link carries ?reset=1 so a user with saved prefs can reach the
@@ -3699,9 +3706,8 @@ class DefaultFilterRedirectTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("calendar"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(f"discipline_category={cat2.pk}", resp.url)  # ticked, though the disciplines win
-        self.assertIn(f"discipline={road_itt.pk}", resp.url)
-        self.assertIn(f"discipline={mtb_itt.pk}", resp.url)
+        self.assertEqual(_query_ids(resp.url, "discipline_category"), {cat2.pk})  # ticked, though the disciplines win
+        self.assertEqual(_query_ids(resp.url, "discipline"), {road_itt.pk, mtb_itt.pk})
 
     def test_a_direction_goes_along_with_its_discipline_which_wins(self):
         # The saved direction travels so the page shows it ticked, exactly as a hand-picked filter
@@ -3712,8 +3718,27 @@ class DefaultFilterRedirectTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("calendar"))
         self.assertEqual(resp.status_code, 302)
-        self.assertIn(f"discipline_category={self.cat.pk}", resp.url)
-        self.assertIn(f"discipline={disc.pk}", resp.url)
+        self.assertEqual(_query_ids(resp.url, "discipline_category"), {self.cat.pk})
+        self.assertEqual(_query_ids(resp.url, "discipline"), {disc.pk})
+
+    def test_hundreds_of_saved_places_open_the_calendar_within_the_request_line_the_server_accepts(self):
+        # (the maintainer, 2026-12-04) a member who ticked countries, regions and every city of them in the profile
+        # was sent to a 4.6 KB address, one parameter per place: "Request Line is too large (4604 > 4094)" before any
+        # page. The places go as the page's own filter sends them: comma-joined, a level whole under the one above
+        # left out -- both regions of the country say no more than the country, every city of them no more than they
+        regions = [self.country.add_child(name_ru=f"Region {k}") for k in range(2)]
+        cities = [region.add_child(name_ru=f"City {k}") for region in regions for k in range(300)]
+        self.user.preferred_locations.set([self.country, *regions, *cities])
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("calendar"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk})
+        # all but one of the cities: they are the filter, each a few characters
+        self.user.preferred_locations.remove(cities[0])
+        resp = self.client.get(reverse("calendar"))
+        self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk, *(c.pk for c in cities[1:])})
+        self.assertLess(len(f"GET {resp.url} HTTP/1.1"), 4094)
+        self.assertNotIn("location=", resp.url.split("location=", 1)[1])  # one parameter for them all
 
 
 class ReportCompetitionViewTests(TestCase):
