@@ -3058,13 +3058,16 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     expect(page.locator("#devList li small")).to_have_text(
         "reconnecting, the browser said: NetworkError: Bluetooth Device is no longer in range."
     )
-    # not offered while the page still tries it as it opens
-    page.clock.run_for(1100)
-    expect(page.locator("#findBox")).to_be_hidden()
-    page.evaluate("takeTime(9000)")
-    page.clock.run_for(1100)
+    # offered as the devices are listed, not 8 s later under the member's finger: nothing below it moves then, its
+    # words only turn to a warning (review, 2026-12-04)
     expect(page.locator("#findBox")).to_be_visible()
     expect(page.locator("#findWhat")).to_have_text(page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })"))
+    expect(page.locator("#findWhat")).not_to_have_class(re.compile(r"\bwarn\b"))
+    below = page.evaluate("JSON.stringify($('#btAuto').getBoundingClientRect())")
+    page.evaluate("takeTime(9000)")
+    page.clock.run_for(1100)
+    expect(page.locator("#findWhat")).to_have_class(re.compile(r"\bwarn\b"))
+    assert page.evaluate("JSON.stringify($('#btAuto').getBoundingClientRect())") == below
     # the chooser searches for it alone, the rider closes it, and the page connects the monitor at once
     page.click("#btnFind")
     expect(page.locator("#devList li small")).to_have_text("connected")
