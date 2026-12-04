@@ -457,9 +457,13 @@ Central loop too --, then a slope down to the land -- or, toward another stretch
 ending clear of its road and shoulder and steeper where it must, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
 road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; a route
 from one place to another has one under each end of its road too, rounded at the corners (Al-Farabi's sprint), and the
-road going on past a turn and a turning circle have them under their edges (the Cosmostation's top); a few points inside
-a turn that the road on past it leaves uncovered, where OpenStreetMap's way bends off the route's road (Kyrbaltabay's
-start), keep the route's own road there and over the stretch either side of them, so its rider rides on asphalt; a road
+road going on past a turn has the route's own shoulders and its banks from their edge, and a turning circle a bank
+under its edge (the Cosmostation's top); the land under a road going on past a turn lies under it as under the route's
+road, cut into a hill and filled under it -- up Medeu's serpentine the hillside ran over it (the maintainer,
+2026-12-04); the road going on begins on the route's middle and runs straight along it under the whole turn before it
+joins OpenStreetMap's way, which at Kyrbaltabay's start runs 2.8 m off the route's line; a few points inside a turn
+that a road on past it still leaves uncovered keep the route's own road there and over the stretch either side of
+them, so its rider rides on asphalt; a road
 ridden out and back keeps its shoulders (`tests/e2e/test_virtual_ride_surroundings.py`); a tree planted where a bank lies
 over the land stands on the bank, as trees grow on a fill -- on the land under it, it was buried in it, up to 26 m on
 the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virtual_ride.py`). A rider stands on the road as
@@ -530,8 +534,10 @@ of asphalt instead, bearing right into it and round it to the left, no road goin
 top; `tests/test_virtual_ride_maps.py`). Where OpenStreetMap draws its road as two one-way carriageways, a route out
 and back comes back down the other one, as traffic goes, and turns round where traffic does: the climb to Medeu
 comes down its own carriageways below the mosaic, below the cable car and round the island at the rink, and turns
-round the island's tip through the junction by the serpentine's gate, bearing right and round to the left, the
-junction's asphalt a circle (the maintainer, 2026-12-03: `scripts/virtual_ride/carriageways.py`). Each carriageway is
+round where its carriageways come together at the island's tip by the serpentine's gate and the road goes on as one,
+a lane each way: on that road, from edge to edge as at Kyrbaltabay, the two ways meeting at the tip, the serpentine
+going on past the turn (the maintainer, 2026-12-03 and 2026-12-04: a circle round the junction read as a pedestal;
+`scripts/virtual_ride/carriageways.py`). Each carriageway is
 one lane of the road, half its width: where the road parts, its two lanes go on, touching at its middle and keeping
 to its edges, and part as the carriageways do, at one height side by side, with no barrier between them (the
 maintainer, 2026-12-04: one lane each way, a neat fork; a `narrow` stretch of one lane). At its start Medeu turns round

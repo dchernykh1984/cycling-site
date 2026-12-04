@@ -233,9 +233,11 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   went down the way up, and it turned round on a 9 m road at 3.9 m -- the road's inner edge folded over itself, the
   track's 4 m points drew the turn in three strokes, and the carriageway down stood beside it as a stub of side road
   (the maintainer, 2026-12-03). Match the way down to OpenStreetMap's `oneway` as well as the way up:
-  `carriageways.py` puts the way back on the other carriageway and turns round where traffic does -- through the
-  junction round the island's tip, its asphalt a circle. A median is measured from the carriageways' own edges, not
-  the route's width.
+  `carriageways.py` puts the way back on the other carriageway and turns round where the carriageways come together
+  at the island's tip and the road goes on as one, a lane each way: on that road, as `turn_on_road.py` turns a route,
+  the two ways meeting at the tip. A circle round the junction read as a pedestal, the road on up the serpentine
+  running into the hill (the maintainer, 2026-12-04). A median is measured from the carriageways' own edges, not the
+  route's width.
 - **A road parting in crooked pieces.** Medeu's carriageways, each its own width from OpenStreetMap's lanes (3.8 m,
   7.1 m), narrowed the road on a curve 20 m either side, its markings stuck out of the narrowing, one lane both ways
   turned into two each way, concrete barriers stood between them like blocks, and the two lanes side by side stood up to
@@ -252,6 +254,16 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   an avenue into a way between each two crossings. The road stood on its shelf over the land, ending square, the side
   roads round it at ground level (the maintainer, 2026-12-04: "a pedestal"). `roads_ahead.py` with `"m"` carries a road
   on through the ways after it of the same name and class: Dostyk 1.5 km on, as Kyrbaltabay's goes into the distance.
+- **A turn on the road in pieces, the road going on bare.** Past a turn on the road the route's shoulders and banks
+  ended square, and the road going on lay bare on the land: Medeu's start stood on a pedestal; at Kyrbaltabay's start
+  OpenStreetMap's way ran 2.8 m off the route's line, so the turn stuck out of the road going on in pieces; up Medeu's
+  serpentine, the road's height easing away from the route's, the hillside ran over it (the maintainer, 2026-12-04).
+  The page draws a road going on past a turn as the route's own (`js/surroundings.js`): from the route's middle,
+  straight along it under the whole turn before it joins its way (`onLine`), with the route's shoulders and banks from
+  their edge (`addOnwardShoulders`, `addFills`), the land under it as under the route's road, cut into a hill and
+  filled under it (`onwardLand`, `sinkUnderOnward`). `test_a_turn_on_the_road_lies_on_the_road_going_on_past_it`,
+  `test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road` and
+  `test_no_land_lies_over_a_road_going_on_past_a_turn` find them.
 - **An arch askew at a turn.** A ride started at Kyrbaltabay's U-turn stood its arch at the turn's line, which leaves
   the road's middle for the rider's turn from edge to edge: one post on the road, the other past its edge (the
   maintainer, 2026-12-04). Where the route turns round on a road going on past the turn, an arch stands across that
