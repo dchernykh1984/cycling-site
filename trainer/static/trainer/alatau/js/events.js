@@ -1,6 +1,8 @@
 'use strict';
 /* ---------------- События ---------------- */
 $('#btnConnect').onclick = () => Sensors.add();
+// the search for the remembered devices not connected: in the menu, on the pause and among the ride's buttons
+['#btnFind', '#btnFindPause', '#hudFind'].forEach(id => { $(id).onclick = () => Sensors.find(); });
 $('#btAuto').onchange = e => Sensors.setAuto(e.target.checked);
 // "Write HRV", kept with the settings and so with the account
 $('#hrvOn').addEventListener('change', e => { settings.hrv = e.target.checked; saveSettings(); });
