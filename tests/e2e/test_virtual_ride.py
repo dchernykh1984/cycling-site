@@ -3138,6 +3138,23 @@ def test_the_ride_s_search_and_banners_lie_over_none_of_the_ride_s_figures(page:
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [{"width": 667, "height": 375}, _PHONE_FRAME])
+def test_the_ride_s_banners_take_two_lines_rather_than_be_cut(page: Page, live_server, size):
+    # in the column under the ride's figures, narrower than the screen, a Kazakh cool-down's words were cut on a phone
+    # held sideways (review, 2026-12-04)
+    page.set_viewport_size(size)
+    _riding_without_the_strap(page, live_server, "kk")
+    page.evaluate("['#coolBanner', '#ghostBanner'].forEach(s => $(s).classList.remove('hidden'))")
+    cut = page.evaluate(
+        """() => ['#coolBanner', '#ghostBanner'].filter(s => {
+          const b = $(s), r = b.getBoundingClientRect();
+          return !b.textContent.trim() || b.scrollWidth > b.clientWidth + 1 || r.left < 0 || r.right > innerWidth;
+        })"""
+    )
+    assert cut == [], cut
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_pause_says_which_devices_are_not_connected_and_its_buttons_never_move(page: Page, live_server):
     # the member stopped to look: the devices not connected now, their 8 s over or not. The box neither comes nor goes
     # while the pause is open -- its buttons below shifted as it did (review, 2026-12-04): once the device is in, the
