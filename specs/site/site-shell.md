@@ -102,11 +102,14 @@ keeps trying and cannot reach, one it waits for, but none the member disconnecte
 with "Find devices", wherever the member is (the maintainer, 2026-12-04: the trainer came in as the page opened, the
 strap put on and the pedals turned afterwards never did):
 - under the devices in the menu as they are listed, saying which devices it waits for and how the search finds them,
-  the words a warning once a device has had 8 s to come in by itself -- nothing below moves when they do;
+  the words a warning once a device has had 8 s to come in by itself -- nothing below moves when they do; the box goes
+  once every device it names is in, as the list above it changes then too;
 - under the ride's figures, once a device has had those 8 s, after the cool-down's and the time trial's banners, which
-  follow the figures in their column too, none of them over another;
-- on the pause, under its buttons, with every device not connected as it opens; while it is open its box neither comes
-  nor goes, and what a search from it finds, or why a device would not connect, is said in its card.
+  follow the figures in their column too, none of them over another, their words in two lines rather than cut;
+- on the pause, under its buttons, with every device not connected as it opens, and again as the page comes back from
+  hiding (a pause opened as the page hid names the devices lost meanwhile); while it is open its box neither comes nor
+  goes, the search first in it and the devices' names under it, and what a search from it finds, or why a device would
+  not connect, is said in its card -- red for a failure only, and said even once every device is in.
 A browser that has not searched since a device woke cannot reach it -- Chrome on a Mac reaches a device only while it
 searches, and a page searches only through the chooser: the search opens the chooser with those devices alone in it,
 the ones the page keeps trying come in by themselves as it finds them and the member closes it (the box then says to
