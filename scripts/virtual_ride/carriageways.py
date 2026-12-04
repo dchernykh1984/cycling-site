@@ -22,7 +22,8 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
 - heights: the way up's as the way there's nearest; the turn's at its junction's, and down from there evenly to where
   it rejoins; a split's way down at each point's share of its length as the stretch of the way back it stands in for --
   the two carriageways climb one valley between the same two junctions --; and the way back, its new stretches and
-  NEAR_ON points either side, at the way there's height where it runs within NEAR_LO_M of it, its own past NEAR_HI_M
+  NEAR_ON points either side, at the way there's height where it runs within NEAR_LO_M of it; between two such places
+  the difference runs straight along the way, and past the last one it goes over EASE_M
 - each carriageway one lane of the road -- the route's width over its lanes, whatever OpenStreetMap counts there: one
   lane each way, parting where the road does (the maintainer, 2026-12-04) --, written as the route's "narrow" of one
   lane over the way there's and the way back's alike, its riders' line its right lane (js/track.js keepLane); the
@@ -37,6 +38,7 @@ osm.json: extract_boxes.py's ways, [{"t": "w", "id", "tags", "ll": [[lat, lon], 
 medeu_carriageways.json beside this file, its ways OpenStreetMap's of 2026-12-03.
 """
 
+import bisect
 import itertools
 import json
 import math
@@ -55,7 +57,8 @@ APART_M = 0.6  # no two points closer: the page takes two within half a metre fo
 COVER_M = 2.5  # a side road this far past its half width from the way back's new stretch is under it
 COVERED = 0.6  # ... over this share of its length: the route's own road now
 CIRCLE_MARGIN_M = 0.5  # the circle's asphalt past the road's edge ridden round it
-NEAR_LO_M, NEAR_HI_M = 20.0, 80.0  # the way back this near the way there at its height, this far its own
+NEAR_LO_M = 20.0  # the way back this near the way there at its height
+EASE_M = 60.0  # ... and where they part for good, back to its own over this much of the way
 NEAR_ON = 10  # ... over the new stretches and this many points of the road either side, eased over them
 JOIN_M = 15.0  # the old route's points a new stretch leaves and rejoins stand at least this far from its node: nearer,
 # its corner there could only be rounded to a few metres -- Medeu's island turned 40 degrees in 5 m (review, 2026-12-04)
@@ -374,8 +377,10 @@ def remap(k):
 
 
 # heights where the way back's new stretches run near the way there, and the road either side of them: the way
-# there's within NEAR_LO_M, its own past NEAR_HI_M, blended between -- side by side, the two carriageways' lanes stood
-# up to a metre apart at the island and where they part (the maintainer, 2026-12-04); one road, one height
+# there's within NEAR_LO_M -- side by side, the two carriageways' lanes stood up to a metre apart at the island and
+# where they part (the maintainer, 2026-12-04); one road, one height. Between two such places the difference runs
+# straight along the way: weighed by how far apart the two stood, the way down round the rink's island was held up at
+# a corner of the way up, its nearest, and then fell 17 % (review, 2026-12-04)
 there = [xy(q) for q in out[:there_end]]
 
 
@@ -392,12 +397,31 @@ def there_height(p):
 
 
 for lo, hi in back_new:
-    for k in range(max(there_end, lo - NEAR_ON), min(len(out), hi + NEAR_ON)):
+    ks = range(max(there_end, lo - NEAR_ON), min(len(out), hi + NEAR_ON))
+    gone: dict[int, float] = {}  # how far along the way each point is
+    apart: dict[int, float] = {}  # the difference where the two run side by side
+    for k in ks:
+        gone[k] = gone[k - 1] + math.dist(xy(out[k - 1]), xy(out[k])) if k - 1 in gone else 0.0
         d, y = there_height(xy(out[k]))
+        if d < NEAR_LO_M:
+            apart[k] = y - out[k][2]
+    near = sorted(apart)
+    for k in ks:
+        i = bisect.bisect_left(near, k)
+        a, b = (near[i - 1] if i else None), (near[i] if i < len(near) else None)
+        if k in apart:
+            off = apart[k]
+        elif a is not None and b is not None:
+            off = apart[a] + (apart[b] - apart[a]) * (gone[k] - gone[a]) / ((gone[b] - gone[a]) or 1)
+        elif a is not None:
+            off = apart[a] * max(0.0, 1 - (gone[k] - gone[a]) / EASE_M)
+        elif b is not None:
+            off = apart[b] * max(0.0, 1 - (gone[b] - gone[k]) / EASE_M)
+        else:
+            off = 0.0
         along = 1 - max(lo - k, k - hi + 1, 0) / NEAR_ON
-        w = along * max(0.0, min(1.0, (NEAR_HI_M - d) / (NEAR_HI_M - NEAR_LO_M)))
-        if w > 0:
-            out[k] = [*out[k][:2], round(out[k][2] + (y - out[k][2]) * w, 2), *out[k][3:]]
+        if off and along > 0:
+            out[k] = [*out[k][:2], round(out[k][2] + off * along, 2), *out[k][3:]]
 
 # narrow stretches: runs of points on one width
 narrow, k = [], 0
