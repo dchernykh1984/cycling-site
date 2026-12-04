@@ -36,7 +36,8 @@ ONE_WAY = "medeu-up"
 _ONE_WAY = """() => {
   if (ROUTES.some(r => r.id === 'medeu-up')) return;
   const r = ROUTES.find(x => x.id === 'medeu'), T = buildTrack(r), turn = turnPoints(T)[0];
-  const up = T.ptS.findIndex(s => s >= turn) - 1; // up to where it turns round at the top, on the road past the island
+  // up to the island's tip, where its carriageway up ends and it would turn round: its last lane of one before the turn
+  const up = Math.max(...r.narrow.filter(([, b, , n]) => n === 1 && T.ptS[b] < turn).map(([, b]) => b));
   ROUTES.push(Object.assign({}, r, { id: 'medeu-up', loop: false, pts: r.pts.slice(0, up + 1), circles: [],
     points: r.points.filter(p => p.way === 'there').map(p => ({ id: p.id, m: p.m })),
     roads: r.roads.filter(x => !x.onward), bridges: (r.bridges || []).filter(([, b]) => b <= up),
