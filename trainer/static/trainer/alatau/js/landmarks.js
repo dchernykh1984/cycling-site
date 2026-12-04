@@ -59,7 +59,7 @@ const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
 // maintainer, 2026-12-04). On a lane split off onto its own carriageway, over that lane -- over the two where it still
 // leans on the other way's --: started at Medeu's rink, its arch spanned the route's whole width from one carriageway
 // and stood a post on the other's island
-const ARCH_OFF_M = .5, ARCH_ASKEW = Math.cos(10 * Math.PI / 180);
+const ARCH_OFF_M = .5, ARCH_ASKEW = Math.cos(10 * Math.PI / 180), ARCH_PUSH_M = .5, ARCH_PUSH_N = 12; // posts 6 m out at most
 function archAt(T, s) {
   const o = sampleAt(T, s, {}), onward = (T.route.roads || []).filter(r => r.onward);
   // only where the route rides that road (onwardCover): within an onward road's width on the map the route may be
@@ -82,8 +82,15 @@ function archAt(T, s) {
   }
   const i = sampleOf(T, s);
   if (!T.lane || !T.lane[i]) return { ...o, w: T.route.width };
-  const lw = T.laneW[i], both = T.mid[i] > lw / 4, off = both ? T.mid[i] - lw / 2 : T.mid[i];
-  return { ...o, x: o.x + o.rx * off, z: o.z + o.rz * off, w: both ? 2 * lw : lw };
+  // over its own lane, each post pushed out past any road it would stand on -- the other way's lane where the two touch,
+  // part or cross its line askew: over its own lane alone a post stood on the other's asphalt, 290 m of Medeu (review,
+  // 2026-12-04)
+  let lo = T.mid[i] - T.laneW[i] / 2, hi = T.mid[i] + T.laneW[i] / 2;
+  const clear = at => [.6, 1, 1.4].every(d => !onRoadOf(T, o.x + o.rx * at(d), o.z + o.rz * at(d)));
+  for (let n = 0; n < ARCH_PUSH_N && !clear(d => lo - d); n++) lo -= ARCH_PUSH_M;
+  for (let n = 0; n < ARCH_PUSH_N && !clear(d => hi + d); n++) hi += ARCH_PUSH_M;
+  const off = (lo + hi) / 2;
+  return { ...o, x: o.x + o.rx * off, z: o.z + o.rz * off, w: hi - lo };
 }
 // an arch's posts and its banner over a road w wide, its words their own shape: the banner's canvas as long for its
 // height as the banner (below), the type smaller where they would not fit between the posts
