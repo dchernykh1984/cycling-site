@@ -915,6 +915,29 @@ def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page:
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_going_on_past_a_turn_climbs_and_falls_as_a_road_does(page: Page, live_server):
+    # eased from the route's height to the land, the serpentine past Medeu's top climbed 29% and Dostyk going on past
+    # its bottom fell 18% (review, 2026-12-04): never steeper than ONWARD_GRADE, but down its own cutting
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.onwardLines || !T.onwardLines.length) return;
+        out.push('seen:' + r.id);
+        for (const l of T.onwardLines) for (let i = 1; i < l.q.length; i++) {
+          if (l.cut[i] || l.cut[i - 1] || l.floor[i] <= l.ys[i]) continue;
+          const grade = Math.abs(l.ys[i] - l.ys[i - 1]) / (l.cum[i] - l.cum[i - 1]);
+          if (grade > ONWARD_GRADE + 1e-6) {
+            out.push(r.id + ': a road going on ' + Math.round(grade * 100) + '% at ' + Math.round(l.cum[i]) + ' m');
+            break;
+          }
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_no_land_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
     # the road going on past Medeu's top turn climbs the serpentine: its height easing away from the route's, the
     # hillside ran over it, and the road went into the hill (the maintainer, 2026-12-04). Over its first 300 m, its

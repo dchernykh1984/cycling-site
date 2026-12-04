@@ -279,18 +279,23 @@ function routeAcross(T, x, z) {
 // from where it begins to the turn's far end, the rider's road there; past it to the land over ONWARD_BLEND_M -- and
 // down its cutting where it goes under the route (onwardUnder). Eased away from where it began, it climbed off the turn
 // laid level, and the rider rode up to 24 cm under its asphalt round Medeu's turn at the bottom, 12 cm round the
-// Cosmostation's (review, 2026-12-04). `ground`: the land as the route alone shapes it (terrainH before
-// T.onwardLines), which the land by the road then follows (onwardLand)
+// Cosmostation's (review, 2026-12-04). Never steeper than ONWARD_GRADE, up or down, where the land is: eased to it, the
+// serpentine past Medeu's top climbed 29% and Dostyk going on past its bottom fell 18% (review, 2026-12-04) -- a
+// mountain road's climb, a guess (no source gives the serpentine's); where the land rises faster, it is cut down to
+// the road (onwardLand). `ground`: the land as the route alone shapes it (terrainH before T.onwardLines), which the
+// land by the road then follows
+const ONWARD_GRADE = .12;
 function onwardProfile(T, W, r, ground) {
   const { q, cum, floor } = onwardUnder(T, W, r), s0 = routeNearest(T, q[0].x, q[0].z).s;
   const apart = s => { const d = Math.abs(s - s0); return T.loop ? Math.min(d, T.L - d) : d; };
   const own = q.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < W / 2 && apart(n.s) <= ONWARD_OWN_TURN_M ? n.y : null; });
   const last = own.reduce((k, y, i) => (y != null ? i : k), 0);
-  let from = own[0] ?? routeNearest(T, q[0].x, q[0].z).y;
+  let from = own[0] ?? routeNearest(T, q[0].x, q[0].z).y, was = null;
   const ys = q.map((p, i) => {
-    if (i <= last) { if (own[i] != null) from = own[i]; return Math.min(floor[i], from); }
-    const k = clamp((cum[i] - cum[last]) / ONWARD_BLEND_M, 0, 1);
-    return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k));
+    if (i <= last) { if (own[i] != null) from = own[i]; was = from; return Math.min(floor[i], from); }
+    const k = clamp((cum[i] - cum[last]) / ONWARD_BLEND_M, 0, 1), step = ONWARD_GRADE * (cum[i] - cum[i - 1]);
+    was = clamp(from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k), was - step, was + step);
+    return Math.min(floor[i], was);
   });
   // down its own cutting: its floor under the land. A road the route crosses has a floor at every point, rising away
   // from the crossing, and Granfondo's Al-Farabi lost its shoulders and the land's shape by it for 430 m (review,
