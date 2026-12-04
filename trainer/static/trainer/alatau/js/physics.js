@@ -7,6 +7,11 @@ const TRAINERS = { // мощность по скорости колеса на �
   rollers: v => 4.0 * v + 0.0006 * v * v * v
 };
 const PHYS = { g: 9.81, CdA: .32, Crr: .005, bike: 8.5 };
+// The fastest a rider goes, a safety net far above any ride: the air's drag holds a rider's speed by itself, and the
+// ride's steps hold steady far past it. Cut at 108 km/h since the trainer's first version, made for fun on a home
+// trainer, 5000 W in a tailwind of 30 m/s rode as fast as without it, where the drag gives 190 km/h; on a descent or
+// behind a lorry riders pass 108 km/h too (the maintainer, 2026-12-04)
+const MAX_SPEED_MS = 500 / 3.6;
 // The air's density at a height in metres above the sea, kg/m3, by the International Standard Atmosphere (ISO 2533):
 // 1.225 at the sea at 15 C, the air cooling 6.5 C a kilometre up to 11 km
 function airDensity(h) { return 1.225 * Math.pow(1 - .0065 * clamp(h || 0, -500, 11000) / 288.15, 4.25588); }
@@ -36,7 +41,7 @@ function stepRider(r, P, grade, dt) {
   const v = Math.max(r.v, .5), va = r.v - (r.tail || 0);
   const F = P / v - .5 * r.rho * r.CdA * (1 - r.draft) * va * Math.abs(va) - (r.Crr || PHYS.Crr) * m * PHYS.g * Math.cos(th) - m * PHYS.g * Math.sin(th);
   r.v = Math.max(0, r.v + F / (m * 1.04) * dt);
-  if (r.v > 30) r.v = 30;
+  if (r.v > MAX_SPEED_MS) r.v = MAX_SPEED_MS;
   return r.v * dt;
 }
 // riding by the gear rather than the power: the speed eases towards the one the gear and cadence give

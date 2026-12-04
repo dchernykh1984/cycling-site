@@ -1037,13 +1037,13 @@ def test_a_rider_settles_where_the_power_meets_the_drag(page: Page):
     assert v == pytest.approx(_settled(rho, 0.3, g), abs=0.01)
 
 
-def _settled(rho: float, cda: float, g: float, tail: float = 0.0) -> float:
-    """The speed at which 200 W meets the drag on the flat: rider and bike of 83 kg, Crr .004, the air dragging by
-    the speed through it -- a wind of ``tail`` m/s behind the rider, ahead when below zero."""
-    lo, hi = 0.0, 30.0
+def _settled(rho: float, cda: float, g: float, tail: float = 0.0, power: float = 200.0) -> float:
+    """The speed at which ``power`` W (200 unless said) meets the drag on the flat: rider and bike of 83 kg, Crr .004,
+    the air dragging by the speed through it -- a wind of ``tail`` m/s behind the rider, ahead when below zero."""
+    lo, hi = 0.0, 150.0
     for _ in range(60):
         mid, air = (lo + hi) / 2, (lo + hi) / 2 - tail
-        lo, hi = (mid, hi) if mid * (rho * cda * air * abs(air) / 2 + 0.004 * 83 * g) < 200 else (lo, mid)
+        lo, hi = (mid, hi) if mid * (rho * cda * air * abs(air) / 2 + 0.004 * 83 * g) < power else (lo, mid)
     return lo
 
 
@@ -1067,6 +1067,28 @@ def test_a_headwind_slows_the_rider_and_a_tailwind_carries_them(page: Page):
     assert still == pytest.approx(_settled(rho, 0.3, g), abs=0.01)
     assert behind == pytest.approx(_settled(rho, 0.3, g, tail=5), abs=0.01)
     assert beside == pytest.approx(still, abs=0.01)
+    assert errors == [], errors
+
+
+def test_a_strong_tailwind_carries_the_rider_past_108_km_h_and_only_500_km_h_holds_them(page: Page):
+    """(the maintainer, 2026-12-04) 5000 W in a tailwind of 30 m/s rode at 108 km/h, as without it: the speed was cut
+    there since the trainer's first version. The drag holds a rider by itself; a safety net stays, at 500 km/h."""
+    errors = _ride_alone(page)
+    speeds, rho, g = page.evaluate(
+        """() => {
+            const inp = { P: 5000, cad: 85, mode: 'power', direct: false };
+            const speeds = [[30, 240], [200, 30]].map(([ms, secs]) => {
+                rideWind = { ms, from: 180 }; me.v = 0; me.s = world.S0;
+                for (let i = 1; i <= secs * 60; i++) stepRide(1 / 60, inp, i / 60);
+                return me.v;
+            });
+            return [speeds, me.rho, PHYS.g];
+        }"""
+    )
+    strong, gale = speeds
+    assert strong == pytest.approx(_settled(rho, 0.3, g, tail=30, power=5000), abs=0.01)
+    assert strong * 3.6 > 150, strong
+    assert gale * 3.6 == pytest.approx(500), gale
     assert errors == [], errors
 
 

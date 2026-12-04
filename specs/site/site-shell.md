@@ -229,7 +229,9 @@ a ride together, a group race, a time trial; a race alone by its route and place
 ride from further on started at (`tests/e2e/test_virtual_ride_kinds.py`). The mode's box "Wind" sets a wind -- the bearing it blows from, one of
 eight, and its speed, 1-30 m/s, the most a smart trainer can be told -- kept with the other settings (in the
 browser, and with a member's account): the air drags each rider by their speed through it, the wind's share along
-their way (the side wind is left out), a smart trainer is told the wind against the rider, the HUD says it is
+their way (the side wind is left out) -- a tailwind faster than the rider pushes, and only a safety net of 500 km/h
+holds a rider's speed beyond what the drag allows (the maintainer, 2026-12-04: cut at 108 km/h, 5000 W in a tailwind of
+30 m/s rode as without it) --, a smart trainer is told the wind against the rider, the HUD says it is
 ahead, behind or beside them and the minimap, north up, shows it as an arrow the way it blows with its speed, and the start's
 summary names it. A ride with wind is saved with it and marked so; it counts for peak power, the rider's own, but
 sets no route record or top speed. In a group race every member rides in its host's wind, kept with the race and
