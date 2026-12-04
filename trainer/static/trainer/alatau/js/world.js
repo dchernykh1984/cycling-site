@@ -119,7 +119,7 @@ function surfaceOf(P, I) {
 function sinkUnderOnward(lines, pos, x0, z0, x1, z1, nx, nz, side) {
   const w = nx + 1, drawn = groundOf(pos, x0, z0, x1, z1, nx, nz);
   for (const l of lines) l.q.forEach((p, i) => {
-    if (l.floor[i] !== Infinity) return; // down its own cutting, between its walls
+    if (l.cut[i]) return; // down its own cutting, between its walls
     const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1, rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
     for (let off = -(l.r.w / 2 + side); off <= l.r.w / 2 + side + 1e-6; off += 1) {
       const x = p.x + rx * off, z = p.z + rz * off, over = drawn(x, z) - (l.ys[i] - .1);
