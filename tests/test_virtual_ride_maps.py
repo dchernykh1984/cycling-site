@@ -328,6 +328,17 @@ class MapsTests(SimpleTestCase):
         past = [i for i in top["near"] if top["ahead"](route["pts"][i]) > 14]
         self.assertTrue(past)
         self.assertFalse([i for i in past if any(a <= i <= b for a, b, _, _ in route["narrow"])])
+        # back along the road's middle and off it at the tip in its right lane: the way back's points at the tip took
+        # the old route's line there, its circle's 0 (review, 2026-12-04)
+        back = [
+            i
+            for i in top["near"]
+            if i > top["turn"]
+            and top["ahead"](route["pts"][i]) < 12
+            and not any(a <= i <= b for a, b, _, _ in route["narrow"])
+        ]
+        self.assertTrue(back)
+        self.assertEqual({route["pts"][i][3] for i in back}, {min(3.2, route["width"] / 2 - 1.5)})
         length = sum(top["apart"](a, b) for a, b in itertools.pairwise(top["serpentine"]["pts"]))
         serpentine = top["serpentine"]
         self.assertEqual((serpentine["lanes"], serpentine["w"], length > 1000), (route["lanes"], route["width"], True))
