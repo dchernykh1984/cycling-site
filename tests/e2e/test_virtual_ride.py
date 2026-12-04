@@ -3108,6 +3108,22 @@ def test_a_device_woken_once_the_ride_has_begun_is_found_from_the_ride_and_its_p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_pause_says_which_devices_are_not_connected_and_its_buttons_never_move(page: Page, live_server):
+    # the member stopped to look: the devices not connected now, their 8 s over or not. The box neither comes nor goes
+    # while the pause is open -- its buttons below shifted as it did (review, 2026-12-04): once the device is in, the
+    # box is empty in its room
+    _riding_without_the_strap(page, live_server, waited=False)
+    page.click("#btnPause")
+    expect(page.locator("#pauseFind")).to_be_visible()
+    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })"))
+    resume = page.evaluate("JSON.stringify($('#btnResume').getBoundingClientRect())")
+    page.evaluate("found = true; Sensors.devs.forEach(d => d.wakeUp())")  # the strap comes in by itself
+    page.wait_for_function("Sensors.devs.some(d => d.status === 'online')", polling=100)
+    expect(page.locator("#pauseFind")).to_be_hidden()
+    assert page.evaluate("JSON.stringify($('#btnResume').getBoundingClientRect())") == resume
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_device_chosen_from_the_ride_that_will_not_connect_says_why_on_the_screen(page: Page, live_server):
     # the devices' hint is the menu's, hidden in a ride: a search from the ride's button said nothing (review,
     # 2026-12-04)
