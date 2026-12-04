@@ -73,14 +73,22 @@ $('#plTpl').onclick = () => { const d = defaultPlan(); settings.plan.steps = d.s
 $('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').value; saveSettings(); Trainer.last = -10; });
 // ERG on or off for the rest of the workout: the trainer holds the power, or follows the grade while the rider holds it
 $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettings(); Trainer.last = -10; updateModeUI(); toast(settings.erg ? t('erg.on') : t('erg.off'), 3); };
-$('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; $('#pauseM').classList.remove('hidden'); } };
+// What the pause offers, said as it is (the maintainer, 2026-12-04: "Back to the menu" kept nothing, and nothing said so):
+// to finish a ride without a finish of its own and save it, once something is ridden -- on its start line there is
+// nothing to keep --, and to leave it without saving, or, its race over and its result kept, back to the menu
+function pauseButtons() {
+  const own = rideMode === 'free' || rideMode === 'plan' || (world && world.endless && me.finishT == null);
+  $('#btnFinish').classList.toggle('hidden', !(own && phase === 'race' && !me.cooling));
+  const quit = $('#btnQuit');
+  quit.dataset.t = me.cooling ? 'pause.menu' : 'pause.quit';
+  quit.textContent = me.cooling ? t('pause.menu') : t('pause.quit');
+}
+$('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); } };
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
 $('#btnFinish').onclick = () => {
   $('#pauseM').classList.add('hidden'); paused = false;
   if (rideMode === 'free') finishFree();
   else if (rideMode === 'plan' && phase === 'race') finishWorkout();
-  // a workout still waiting for the pedals has nothing ridden to keep: ending it leaves, as Quit does
-  else if (rideMode === 'plan' && phase === 'countdown') $('#btnQuit').click();
   // a ride together on a loop ends when its rider ends it, saved then
   else if (world && world.endless && phase === 'race' && me.finishT == null) { me.finishT = raceT; finishRace(); }
 };
