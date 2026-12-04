@@ -68,6 +68,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .dev-vals{display:block;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums} /* its own readings */
 /* the readings' block: each reading two or more devices give, how it is taken, and in order which device leads */
 .srcbox{margin-top:12px}.srcbox h3{font-size:15px;margin:0 0 4px}
+.findbox{margin-top:10px}.findbox .hint{margin:0 0 8px} /* the devices to search for, then the search */
 .src{margin-top:10px}.src .src-head{margin:0}.src-head label{font-weight:600;color:var(--ink)} /* a reading's name heads its devices */
 .src-devs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
 .src-devs li{display:flex;align-items:center;gap:6px;font-size:14px}
@@ -214,6 +215,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .ib svg{width:22px;height:22px}
 .ib.erg{font:700 13px/1 var(--display);letter-spacing:.02em}
 .ib.erg[aria-pressed="true"]{background:#2E7D4F;color:#fff} /* on: the trainer holds the power */
+/* the search for the remembered devices not connected: its words in two lines at most, as wide as they need */
+.ib.find{width:auto;max-width:132px;padding:0 12px;font:700 12px/1.2 var(--display);text-align:center;overflow-wrap:normal}
 #demo{right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 88px);padding:10px 12px;pointer-events:auto;width:220px;font-size:13px}
 #demo input{width:100%;accent-color:var(--apple)}
 #demo .row{display:flex;justify-content:space-between;align-items:baseline}

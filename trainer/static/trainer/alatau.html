@@ -140,6 +140,12 @@
           <div>
     <button class="btn" id="btnConnect" type="button" data-t="dev.connect"></button>
     <ul class="devlist" id="devList"></ul>
+    <!-- the remembered devices not connected, and the search that finds them (Sensors.find): Chrome on a Mac reaches a
+         device only while it searches -->
+    <div class="findbox hidden" id="findBox">
+      <p class="hint warn" id="findWhat"></p>
+      <button class="btn" id="btnFind" type="button" data-t="dev.find"></button>
+    </div>
     <!-- where each reading comes from, once two or more devices give it: in order or their average (settings.sources) -->
     <div class="srcbox hidden" id="srcBox">
       <h3 data-t="src.title"></h3>
@@ -255,6 +261,8 @@
   <div class="hud" id="hudB">
     <canvas id="profile" class="panel" data-t-label="a11y.profile"></canvas>
     <div class="ctrls">
+      <!-- first, so the others stay where they are when it shows -->
+      <button class="ib find hidden" id="hudFind" type="button" data-t="dev.find"></button>
       <button class="ib" id="btnView" type="button" data-t-label="view.toNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
       <button class="ib" id="btnPhoto" type="button" data-t-label="photo.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="ib erg hidden" id="btnErg" type="button" aria-pressed="true" data-t-label="erg.label">ERG</button>
@@ -288,6 +296,10 @@
          drawn as the menu's, named for its place -->
     <label class="vol ride-vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span data-t="music.ride"></span><input type="range" id="rideMusicVol" min="0" max="100" step="5" value="0" data-t-label="music.rideName"></label>
     <p class="hint ride-vol-hint" data-t="music.apart"></p>
+    <div class="findbox hidden" id="pauseFind">
+      <p class="hint warn" id="pauseFindWhat"></p>
+      <button class="btn" id="btnFindPause" type="button" data-t="dev.find"></button>
+    </div>
     <div class="row2"><button class="btn" id="btnResume" type="button" data-t="pause.resume"></button><button class="btn hidden" id="btnFinish" type="button" data-t="pause.finish"></button><button class="btn" id="btnQuit" type="button" data-t="pause.quit"></button></div>
   </div>
 </div>

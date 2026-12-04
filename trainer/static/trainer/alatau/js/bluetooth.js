@@ -51,6 +51,7 @@ const ROLE_NAMES = [['speed', t('role.speed')], ['cadence', t('role.cadence')], 
 class BLEDev {
   constructor(dev) {
     this.dev = dev; this.name = dev.name || t('dev.unnamed'); this.roles = new Set(); this.status = 'connecting'; this.retries = 0; this.ls = new WeakSet();
+    this.offSince = performance.now(); // since when it has not been online: the search for it is offered after FIND_AFTER_MS
     this.rrQ = []; this.wheelRpm = 0; this.crankRpm = 0; this.hrV = 0; this.powerV = 0; this.at = { w: 0, c: 0, h: 0, p: 0 };
     this.pw = null; this.pc = null; this.ctrl = false; this.busy = false; this.hasFtms = false; this.ergRange = null;
     // cpt: the FTMS control point, once a connection found one; a bike that only sends its data never has one, its
@@ -93,7 +94,7 @@ class BLEDev {
     if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
     if (!ftms && !cp && !csc && !hr) throw this.svcErr || new Error('no supported services');
     if (!this._d) { this._d = () => this.onDisc(); this.dev.addEventListener('gattserverdisconnected', this._d); }
-    this.status = 'online'; this.retries = 0; this.err = ''; Sensors.changed();
+    this.status = 'online'; this.retries = 0; this.err = ''; this.offSince = null; Sensors.left.delete(this.dev.id); Sensors.changed();
   }
   // Whether the trainer holds a power itself (ERG): the second field of its Fitness Machine Feature (0x2ACC)
   // has bit 3, Power Target Setting, and then it reports the watts it can hold (Supported Power Range, 0x2AD8)
@@ -201,10 +202,12 @@ class BLEDev {
   async onDisc() {
     this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
-    this.reconnecting = true; this.status = 'reconnecting'; Sensors.changed();
+    this.reconnecting = true; this.status = 'reconnecting'; if (this.offSince == null) this.offSince = performance.now(); Sensors.changed();
     if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5);
     while (!this.manual) {
-      await new Promise(r => setTimeout(r, Math.min(1000 + this.retries * 1000, 5000)));
+      // the next try at once when the member has just searched (wakeUp): the browser reaches the device now
+      await new Promise(r => { this.wake = r; setTimeout(r, Math.min(1000 + this.retries * 1000, 5000)); });
+      this.wake = null;
       if (this.manual) break;
       this.retries++;
       try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; toast(t('dev.back', { name: this.name })); break; } catch (e) {
@@ -215,6 +218,7 @@ class BLEDev {
     }
     this.reconnecting = false;
   }
+  wakeUp() { if (this.wake) { this.retries = 0; this.wake(); } }
   disconnect() { this.manual = true; try { this.dev.gatt.disconnect(); } catch (e) {} }
 }
 const SERVICES = [UUID.ftms, UUID.cp, UUID.csc, UUID.hr];
@@ -233,8 +237,8 @@ const METRICS = {
 const devKey = d => (d.dev && d.dev.name) || (d.dev && d.dev.id) || d.name;
 // an error as the browser named it -- "NetworkError: Connection attempt failed." -- to show and to search for
 const errWords = e => !e ? '' : (e.name && e.name !== 'Error' ? e.name + ': ' : '') + (e.message || String(e));
-// how long remembered devices have to come in by themselves before the page says how the browser finds them
-const AUTO_SEARCH_HINT_MS = 8000;
+// how long a remembered device has to come in by itself before the page offers to search for it (Sensors.missing)
+const FIND_AFTER_MS = 8000;
 const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalServices: SERVICES };
 // Devices once connected are remembered by the id the browser gives them for this site and by their name.
 // A page opens a remembered device without the chooser only where the browser lists the devices the site was
@@ -243,6 +247,8 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
+  // since when the page has known this rider's devices; the ids of those the member disconnected on this visit
+  since: performance.now(), left: new Set(),
   // Each rider's devices and auto-connect box apart in this browser: a member's by their id, a guest's by none -- another
   // member signing in here neither sees nor connects them (the maintainer, 2026-11-29)
   key(k) { return this.rider == null ? k : k + ':' + this.rider; },
@@ -257,7 +263,10 @@ const Sensors = {
     const kept = store.get(this.key('devices'), []);
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && typeof s.id === 'string').slice(0, 8);
     this.auto = store.get(this.key('btAuto'), false) === true;
+    this.since = performance.now(); this.left.clear();
     renderDevs(); this.autoConnect();
+    // the search is offered FIND_AFTER_MS after a device went: checked each second, not only when a device changes
+    if (!this.ticker) this.ticker = setInterval(() => renderFind(), 1000);
   },
   supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
   canReopen() { return !!(navigator.bluetooth && navigator.bluetooth.getDevices); },
@@ -275,7 +284,8 @@ const Sensors = {
   },
   // quiet: opened with the page, so a device still asleep is tried again until it wakes, not given up on
   async open(dev, quiet) {
-    if (this.devs.some(d => d.dev.id === dev.id)) { if (!quiet) btHint(t('bt.already')); return; }
+    const known = this.devs.find(d => d.dev.id === dev.id);
+    if (known) { if (known.status !== 'online') known.wakeUp(); else if (!quiet) btHint(t('bt.already')); return; }
     const d = new BLEDev(dev); this.devs.push(d); this.changed();
     try {
       await d.connect(); this.remember(d);
@@ -317,20 +327,37 @@ const Sensors = {
     if (!this.canReopen()) { btHint(t('bt.autoBlocked'), true); return; }
     let permitted = [];
     try { permitted = await navigator.bluetooth.getDevices(); } catch (e) { return; }
-    const opened = [];
     for (const entry of this.saved) {
       const dev = permitted.find(x => x.id === entry.id);
       if (!dev) continue;
       if (dev.watchAdvertisements) dev.watchAdvertisements().catch(() => {}); // so the browser looks for it while it sleeps
-      opened.push(dev.id); this.open(dev, true);
+      this.open(dev, true);
     }
-    // A browser that has not searched since it started cannot reach a device yet (Chrome on a Mac hears no device until
-    // its chooser searches, and a page cannot search without it): the chooser's search finds them, and they connect
-    if (opened.length) setTimeout(() => {
-      if (this.devs.some(d => opened.includes(d.dev.id) && d.status !== 'online')) { btHint(t('bt.autoSearch'), true); this.searchHint = opened; }
-    }, AUTO_SEARCH_HINT_MS);
   },
-  remove(d) { d.disconnect(); this.devs = this.devs.filter(x => x !== d); this.changed(); },
+  // The remembered devices not connected for FIND_AFTER_MS and more -- the ones the page keeps trying and cannot reach,
+  // and the ones it waits for -- but none the member disconnected on this visit, nor any where the browser has no
+  // Bluetooth for sites: the ones to search for
+  missing(now = performance.now()) {
+    if (!this.supported()) return [];
+    return this.saved.filter(s => {
+      if (this.left.has(s.id)) return false;
+      const d = this.devs.find(x => x.dev.id === s.id || (s.name && x.dev.name === s.name));
+      if (d && d.status === 'online') return false;
+      return now - (d ? d.offSince : this.since) >= FIND_AFTER_MS;
+    });
+  },
+  // The member's search for them (the maintainer, 2026-12-04): Chrome on a Mac reaches a device only while it searches,
+  // and a page searches only through the chooser -- the trainer awake as the page opened came in, the strap put on and
+  // the pedals turned afterwards never did. The chooser lists those devices alone: the ones the page keeps trying come in
+  // by themselves as the browser finds them, the chooser then closed; another is chosen in it. Then each one still
+  // trying tries at once, the browser having just searched
+  async find() {
+    if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
+    const sought = this.missing(Infinity), names = sought.map(s => s.name).filter(Boolean);
+    await this.pick(sought.length && names.length === sought.length ? { filters: names.map(name => ({ name })), optionalServices: SERVICES } : ANY_SENSOR);
+    this.devs.forEach(d => { if (d.status !== 'online') d.wakeUp(); });
+  },
+  remove(d) { d.disconnect(); this.left.add(d.dev.id); this.devs = this.devs.filter(x => x !== d); this.changed(); },
   tick(now) { this.devs.forEach(d => d.tick(now)); },
   // устройство, которое переподключается, остаётся источником данных (с нулями), чтобы заезд не переключался в демо-режим
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
@@ -384,14 +411,7 @@ const Sensors = {
     return !!d && d.hrFrom != null && now - d.hrFrom >= NO_RR_MS && !(d.rrAt != null && now - d.rrAt < NO_RR_MS);
   },
   mode() { if (this.power() != null) return 'power'; if (this.wheel() != null) return 'speed'; if (this.crank() != null) return 'cadence'; return 'demo'; },
-  changed() {
-    // the hint to search gives way to the usual one once the devices it was about are all in, unless another said more
-    if (this.searchHint && !this.devs.some(d => this.searchHint.includes(d.dev.id) && d.status !== 'online')) {
-      if ($('#btHint').textContent === t('bt.autoSearch')) btHint(t('bt.default'), false);
-      this.searchHint = null;
-    }
-    renderDevs(); updateModeUI();
-  }
+  changed() { renderDevs(); renderFind(); updateModeUI(); }
 };
 // Управление сопротивлением: шлём уклон маршрута не чаще раза в секунду и только при изменении (и раз в 5 с без него);
 // сопротивление самого гонщика уходит вместе с каждым уклоном. Power to hold (watts, a workout's step with ERG
@@ -515,6 +535,17 @@ function sourcesLine() {
     const on = Sensors.ranked(m).filter(d => Sensors.sending(m, d, now));
     return on.length > 1 ? on.map(d => short(d.name) + ' ' + Math.round(METRICS[m].of(d))).join(' · ') + ' ' + READING_UNIT[m]() : '';
   }).filter(Boolean).join('\n');
+}
+// The search for the remembered devices not connected (Sensors.missing), wherever the member is: the menu, the pause
+// and the ride's own buttons -- the menu and the pause say which devices and how the search finds them
+function renderFind() {
+  const away = Sensors.missing(), names = away.map(s => s.name || t('dev.unnamed')).join(', ');
+  [['#findBox', '#findWhat'], ['#pauseFind', '#pauseFindWhat']].forEach(([box, what]) => {
+    const b = $(box); if (!b) return;
+    b.classList.toggle('hidden', !away.length);
+    if (away.length) $(what).textContent = t('dev.findWhat', { names });
+  });
+  const hud = $('#hudFind'); if (hud) hud.classList.toggle('hidden', !away.length);
 }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';

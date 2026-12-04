@@ -3048,7 +3048,8 @@ def test_with_the_box_on_remembered_devices_connect_as_the_page_opens(page: Page
 
 @pytest.mark.django_db(transaction=True)
 def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_chooser_searches(page: Page, live_server):
-    """They connected only once the rider pressed Connect a device: Chrome reaches a device only after it searched."""
+    """They connected only once the rider pressed Connect a device: Chrome reaches a device only after it searched. The
+    page offers that search for them by name once they have had their time to come in (the maintainer, 2026-12-04)."""
     stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
     page.clock.install()
     page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False))
@@ -3057,17 +3058,104 @@ def test_remembered_devices_the_browser_has_not_found_yet_come_in_once_its_choos
     expect(page.locator("#devList li small")).to_have_text(
         "reconnecting, the browser said: NetworkError: Bluetooth Device is no longer in range."
     )
-    page.clock.run_for(9000)
-    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.autoSearch')"))
-    # each try's failure as the browser named it, for diagnosis
-    expect(page.locator("#devList li small")).to_have_text(
-        "reconnecting, the browser said: NetworkError: Bluetooth Device is no longer in range."
-    )
-    # the chooser searches, the rider closes it, and the page connects the monitor by itself; the hint has done its job
-    page.click("#btnConnect")
-    page.clock.run_for(6000)
-    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('bt.default')"))
+    # not offered while the page still tries it as it opens
+    page.clock.run_for(1100)
+    expect(page.locator("#findBox")).to_be_hidden()
+    page.evaluate("takeTime(9000)")
+    page.clock.run_for(1100)
+    expect(page.locator("#findBox")).to_be_visible()
+    expect(page.locator("#findWhat")).to_have_text(page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })"))
+    # the chooser searches for it alone, the rider closes it, and the page connects the monitor at once
+    page.click("#btnFind")
     expect(page.locator("#devList li small")).to_have_text("connected")
+    assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
+    expect(page.locator("#findBox")).to_be_hidden()
+
+
+def _riding_without_the_strap(page: Page, live_server, lang: str = "en", waited: bool = True) -> None:
+    """A free ride begun with the heart rate monitor remembered and out of the browser's reach, its time to come in
+    by itself over where `waited`."""
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
+    page.add_init_script(_bluetooth(reopens=True, stored=stored, found=False))
+    _trainer_in_its_menu(page, live_server, lang)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    if waited:
+        page.evaluate("takeTime(9000)")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("button", ["#hudFind", "#btnFindPause"])
+def test_a_device_woken_once_the_ride_has_begun_is_found_from_the_ride_and_its_pause(
+    page: Page, live_server, button: str
+):
+    # (the maintainer, 2026-12-04) the trainer came in as the page opened; the strap put on and the pedals turned once
+    # the ride had begun never did -- Chrome on a Mac reaches a device only while it searches, and a page searches only
+    # through the chooser. Among the ride's buttons and on its pause, the search for them
+    _riding_without_the_strap(page, live_server)
+    expect(page.locator("#hudFind")).to_be_visible()
+    expect(page.locator("#hudFind")).to_have_text("Find devices")
+    page.click("#btnPause")
+    expect(page.locator("#pauseFind")).to_be_visible()
+    expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })"))
+    if button == "#hudFind":
+        page.click("#btnResume")
+    page.click(button)
+    page.wait_for_function("Sensors.devs.some(d => d.status === 'online')", polling=100)
+    assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
+    expect(page.locator("#hudFind")).to_be_hidden()
+    expect(page.locator("#pauseFind")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_device_the_rider_disconnected_is_not_searched_for(page: Page, live_server):
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
+    page.add_init_script(_bluetooth(reopens=True, stored=stored))
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li small")).to_have_text("connected")
+    page.get_by_role("button", name="Disconnect: HRM Pro", exact=True).click()
+    page.evaluate("takeTime(9000)")
+    page.wait_for_timeout(1500)  # the page looks again each second
+    expect(page.locator("#findBox")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_where_the_browser_cannot_reopen_a_device_the_search_lists_the_remembered_ones_to_choose(
+    page: Page, live_server
+):
+    # a browser that gives the site no remembered devices (getDevices) connects none by itself: the search's chooser
+    # lists them, and the one chosen connects
+    page.add_init_script(_bluetooth(reopens=False, stored={"devices": [{"id": "hr-1", "name": "HRM Pro"}]}))
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("takeTime(9000)")
+    expect(page.locator("#findBox")).to_be_visible()
+    page.click("#btnFind")
+    expect(page.locator("#devList li small")).to_have_text("connected")
+    assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
+    expect(page.locator("#findBox")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_search_among_the_ride_s_buttons_fits_a_phone_and_moves_none_of_them(page: Page, live_server, lang: str):
+    page.set_viewport_size({"width": 360, "height": 740})
+    _riding_without_the_strap(page, live_server, lang, waited=False)
+    expect(page.locator("#hudFind")).to_be_hidden()
+    before = page.evaluate("['#btnView', '#btnPhoto', '#btnPause'].map(s => $(s).getBoundingClientRect().left)")
+    page.evaluate("takeTime(9000)")
+    expect(page.locator("#hudFind")).to_be_visible()
+    fit = page.evaluate(
+        """() => {
+          const b = $('#hudFind'), r = b.getBoundingClientRect(), line = parseFloat(getComputedStyle(b).lineHeight);
+          const words = document.createRange(); words.selectNodeContents(b);
+          return { inside: b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1,
+                   lines: Math.round(words.getBoundingClientRect().height / line),
+                   onScreen: r.left >= 0 && r.right <= innerWidth, tall: r.height };
+        }"""
+    )
+    assert fit["inside"] and fit["lines"] <= 2 and fit["onScreen"] and fit["tall"] >= 44, fit
+    after = page.evaluate("['#btnView', '#btnPhoto', '#btnPause'].map(s => $(s).getBoundingClientRect().left)")
+    assert after == before, (before, after)
 
 
 @pytest.mark.django_db(transaction=True)
