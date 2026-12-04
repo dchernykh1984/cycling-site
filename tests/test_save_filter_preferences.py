@@ -87,8 +87,7 @@ class SaveEndpointTests(_Member):
                 discipline=[self.crit.pk],
                 location=[self.almaty.pk],
             )
-        # 16 with the place tree read once, to leave out a level whole under the one above (calendar_app.place_filter)
-        self.assertLessEqual(len(ctx.captured_queries), 16, [q["sql"] for q in ctx.captured_queries])
+        self.assertLessEqual(len(ctx.captured_queries), 15, [q["sql"] for q in ctx.captured_queries])
 
 
 class FreshVisitTests(_Member):
