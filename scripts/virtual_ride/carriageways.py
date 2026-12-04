@@ -32,8 +32,7 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
   lane over the way there's and the way back's alike, its riders' line its right lane (js/track.js keepLane); the
   page lays each such lane beside the other way's where the two run close (js/track.js narrowHalves)
 - the side roads the way back now rides are the route's own and no longer drawn apart -- a slip road or a bay
-  alongside it too, its edge on the route's road --; the road on past the far turn
-  (turn_on_road.py's "onward") begins at its junction
+  alongside it too, its edge on the route's road --
 - the route's fields that count its points ("streets", "bridges", "narrow") follow their points; its "points" are
   route_points.py's to write again
 
