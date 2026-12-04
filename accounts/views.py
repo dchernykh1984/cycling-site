@@ -309,6 +309,8 @@ def _preferences_shown(user) -> dict:
 
     places = shown_places(user.preferred_locations.values_list("pk", flat=True), user)
     sports = [d.name for d in user.preferred_directions.all()] + [d.name for d in user.preferred_disciplines.all()]
+    # each name once: the filter keeps a discipline of one name under every direction it is in ("Relay" in 11)
+    sports = list(dict.fromkeys(sports))
     return {"preferred_places": _named([place.name for place in places]), "preferred_sports": _named(sports)}
 
 
