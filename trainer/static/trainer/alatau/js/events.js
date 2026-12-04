@@ -1,8 +1,10 @@
 'use strict';
 /* ---------------- События ---------------- */
 $('#btnConnect').onclick = () => Sensors.add();
-// the search for the remembered devices not connected: in the menu, on the pause and under the ride's figures
-['#btnFind', '#btnFindPause', '#hudFind'].forEach(id => { $(id).onclick = () => Sensors.find(); });
+// the search for the remembered devices not connected: in the menu every one, on the pause and under the ride's
+// figures the ones the page keeps trying
+$('#btnFind').onclick = () => Sensors.find();
+['#btnFindPause', '#hudFind'].forEach(id => { $(id).onclick = () => Sensors.find(true); });
 $('#btAuto').onchange = e => Sensors.setAuto(e.target.checked);
 // "Write HRV", kept with the settings and so with the account
 $('#hrvOn').addEventListener('change', e => { settings.hrv = e.target.checked; saveSettings(); });

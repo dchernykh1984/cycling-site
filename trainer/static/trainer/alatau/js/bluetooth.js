@@ -341,13 +341,15 @@ const Sensors = {
   },
   // The remembered devices not connected for FIND_AFTER_MS and more -- the ones the page keeps trying and cannot reach,
   // and the ones it waits for -- but none the member disconnected on this visit, nor any where the browser has no
-  // Bluetooth for sites: the ones to search for
-  missing(now = performance.now()) {
+  // Bluetooth for sites: the ones to search for. `tried`: only the ones the page keeps trying -- "Connect automatically"
+  // on, or lost on this visit --, as a ride and its pause offer them; one not tried today, a second bike's meter with the
+  // box off, only in the menu (the maintainer, 2026-12-04)
+  missing(now = performance.now(), tried = false) {
     if (!this.supported()) return [];
     return this.saved.filter(s => {
       if (this.left.has(s.id)) return false;
       const d = this.devs.find(x => x.dev.id === s.id || (s.name && x.dev.name === s.name));
-      if (d && d.status === 'online') return false;
+      if (d ? d.status === 'online' : tried) return false;
       return now - (d ? d.offSince : this.since) >= FIND_AFTER_MS;
     });
   },
@@ -356,9 +358,9 @@ const Sensors = {
   // the pedals turned afterwards never did. The chooser lists those devices alone: the ones the page keeps trying come in
   // by themselves as the browser finds them, the chooser then closed; another is chosen in it. Then each one still
   // trying tries at once, the browser having just searched
-  async find() {
+  async find(tried) {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
-    const sought = this.missing(Infinity), names = sought.map(s => s.name).filter(Boolean);
+    const sought = this.missing(Infinity, tried), names = sought.map(s => s.name).filter(Boolean);
     await this.pick(sought.length && names.length === sought.length ? { filters: names.map(name => ({ name })), optionalServices: SERVICES } : ANY_SENSOR);
     this.devs.forEach(d => { if (d.status !== 'online') d.wakeUp(); });
   },
@@ -475,12 +477,12 @@ function showNoRR() {
 function btHint(t, warn) { const h = $('#btHint'); h.textContent = t; h.classList.toggle('warn', !!warn); }
 // a device's news where the member is: the devices' hint in the menu, and in a ride -- its search from the ride's
 // button or the pause -- said on the screen too, the menu hidden then: on the pause in its card, which covers the
-// ride's own words (review, 2026-12-04) -- red there for a warning only, and seen once every device is in and its box
-// has emptied; on the screen, a failure and why for as long as it takes to read them
+// ride's own words (review, 2026-12-04) -- red there for a warning only; on the screen, a failure and why for as long
+// as it takes to read them
 function btSay(words, warn) {
   btHint(words, warn);
   const pause = $('#pauseM'), said = $('#pauseFindWhat');
-  if (pause && said && !pause.classList.contains('hidden')) { said.textContent = words; said.classList.toggle('warn', !!warn); said.style.visibility = 'visible'; }
+  if (pause && said && !pause.classList.contains('hidden')) { said.textContent = words; said.classList.toggle('warn', !!warn); }
   else if (phase === 'race' || phase === 'countdown') toast(words, warn ? 8 : 4);
 }
 // a reading's word and unit, as the page writes them
@@ -566,23 +568,24 @@ function showFind(box, what, away) {
 }
 function renderFind() {
   if (!$('#hudFind')) return; // a page without the trainer's own (the tests' blank one)
-  const away = Sensors.missing();
-  // the menu's box from the moment the devices are listed, as they are, not 8 s later under the member's finger -- a tap
-  // meant for the box below it opened the chooser (review, 2026-12-04); its words turn red once those 8 s are over
+  const away = Sensors.missing(performance.now(), true); // the ones the page keeps trying: a ride's and its pause's
+  // the menu's box, every remembered device not connected, from the moment the devices are listed, not 8 s later under
+  // the member's finger -- a tap meant for the box below it opened the chooser (review, 2026-12-04); its words turn red
+  // once one the page keeps trying has had those 8 s
   showFind('#findBox', '#findWhat', Sensors.missing(Infinity));
   $('#findWhat').classList.toggle('warn', away.length > 0);
   $('#hudFind').classList.toggle('hidden', !away.length);
   // the pause's box, under its buttons: kept as the pause opened while it is open (pauseFind) -- the card stands in the
   // screen's middle, and a box coming or going moved the buttons too; once those devices are all in, empty in its room
   if ($('#pauseM').classList.contains('hidden')) showFind('#pauseFind', '#pauseFindWhat', away);
-  else if (!$('#pauseFind').classList.contains('hidden') && !Sensors.missing(Infinity).length) $('#pauseFind').style.visibility = 'hidden';
+  else if (!$('#pauseFind').classList.contains('hidden') && !Sensors.missing(Infinity, true).length) $('#pauseFind').style.visibility = 'hidden';
 }
-// the pause as it opens: every remembered device not connected now, its 8 s over or not -- the member stopped to look
-// its words a warning again, a search's news (btSay) gone with the pause before
+// the pause as it opens: every device the page keeps trying and has not connected now, its 8 s over or not -- the
+// member stopped to look; its words a warning again, a search's news (btSay) gone with the pause before
 function pauseFind() {
   const said = $('#pauseFindWhat'); if (!said) return;
-  $('#pauseFind').style.visibility = ''; said.style.visibility = ''; said.classList.add('warn');
-  showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity));
+  $('#pauseFind').style.visibility = ''; said.classList.add('warn');
+  showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity, true));
 }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
