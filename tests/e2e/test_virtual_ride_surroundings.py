@@ -841,6 +841,45 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_road_meeting_the_route_is_not_hidden_under_its_bank(page: Page, live_server):
+    # the bank's shelf at the shoulder's height hid the first metres of every road meeting Medeu below its start: a gap
+    # in its shoulders with no road in it (the maintainer, 2026-12-04). Each road ending at the route, seen from above
+    # 1.5 and 3 m past the route's edge at its mouth: the road, not the bank
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const fills = kids.filter(m => m.name === 'fills'), roads = kids.filter(m => m.name === 'roads');
+        if (!fills.length || !roads.length) return;
+        out.push('seen:' + r.id);
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
+        const byOnward = alongOnward(T, (r.roads || []).filter(x => x.onward));
+        let all = 0, hid = 0;
+        for (const x of (r.roads || []).filter(x => !x.onward && !byOnward(x))) {
+          const q = along(x.pts.map(p => xzOf(T, p)), 1);
+          for (const line of [q, [...q].reverse()]) {
+            if (routeNearest(T, line[0].x, line[0].z).d > W / 2 + 1) continue; // not ending on the route
+            for (const past of [1.5, 3]) {
+              // at its mouth: a street running on beside the route keeps the shelf under it (mouthsOf)
+              const k = line.findIndex(p => routeGap(T, p.x, p.z) >= W / 2 + past), p = line[k];
+              if (k < 0 || k > MOUTH_ALONG_M || routeGap(T, p.x, p.z) > W / 2 + past + 1) continue;
+              all++;
+              ray.set(new THREE.Vector3(p.x, routeNearest(T, p.x, p.z).y + 30, p.z), down);
+              const hit = ray.intersectObjects([...fills, ...roads])[0];
+              if (hit && hit.object.name === 'fills') hid++;
+            }
+          }
+        }
+        // one in fifty at most: a narrow road meeting the route at a slant between two of its samples, 4 m apart, can
+        // pass under the bank's slope from the one to the next (one of Old Town's; on main, 157 of the Central loop's
+        // 163)
+        if (hid > all / 50) out.push(r.id + ': a road meeting it under its bank, ' + hid + ' of ' + all + ' places');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_round_a_turn_on_the_road_rides_on_its_road(page: Page, live_server):
     # the road going on past a turn is the road ridden round it, the route's own giving way to it: eased from where it
     # began, it climbed off the turn laid level, and the rider rode up to 24 cm under its asphalt round Medeu's turn at
