@@ -3177,23 +3177,32 @@ def test_a_pause_opened_as_the_page_hid_names_the_devices_lost_meanwhile(page: P
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
-    ("lang", "size"), [("kk", {"width": 844, "height": 390}), ("en", {"width": 667, "height": 375})]
+    ("lang", "size"),
+    [
+        ("kk", {"width": 844, "height": 390}),
+        ("en", {"width": 667, "height": 375}),
+        ("kk", {"width": 667, "height": 375}),
+    ],
 )
 def test_the_pause_s_search_leaves_its_buttons_in_sight_on_a_phone_held_sideways(page: Page, live_server, lang, size):
-    # above the pause's buttons the search pushed them below its card on a phone held sideways (review, 2026-12-04):
-    # under them, Resume is in sight, the card not scrolled
+    # above the pause's buttons the search pushed them below its card on a phone held sideways, and under its words
+    # its own button lay there, 5 px of it in sight (review, 2026-12-04): Resume and the search in sight, the card
+    # not scrolled
     page.set_viewport_size(size)
     _riding_without_the_strap(page, live_server, lang)
     page.click("#btnPause")
     expect(page.locator("#pauseFind")).to_be_visible()
     seen = page.evaluate(
         """() => {
-          const card = $('#pauseM .card').getBoundingClientRect(), b = $('#btnResume').getBoundingClientRect();
-          return { inCard: b.top >= card.top && b.bottom <= card.bottom,
-                   onScreen: b.top >= 0 && b.bottom <= innerHeight, scrolled: $('#pauseM .card').scrollTop };
+          const card = $('#pauseM .card').getBoundingClientRect(), seen = { scrolled: $('#pauseM .card').scrollTop };
+          for (const s of ['#btnResume', '#btnFindPause']) {
+            const b = $(s).getBoundingClientRect();
+            seen[s] = b.top >= card.top && b.bottom <= card.bottom && b.top >= 0 && b.bottom <= innerHeight;
+          }
+          return seen;
         }"""
     )
-    assert seen == {"inCard": True, "onScreen": True, "scrolled": 0}, seen
+    assert seen == {"scrolled": 0, "#btnResume": True, "#btnFindPause": True}, seen
 
 
 @pytest.mark.django_db(transaction=True)
