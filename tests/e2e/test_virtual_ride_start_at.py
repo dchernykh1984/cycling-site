@@ -218,7 +218,7 @@ def test_a_route_out_and_back_started_further_on_gets_a_start_and_a_finish_of_it
             const near = (g, s) => {
                 const o = sampleAt(T, s, {}); return Math.hypot(g.position.x - o.x, g.position.z - o.z) < 1;
             };
-            const w = { arches: { both: addArch(scenery, T, world.S00 + 8, 'both', world.route.width) }, T, back: true,
+            const w = { arches: { both: addArch(scenery, T, world.S00 + 8, 'both') }, T, back: true,
                         S00: world.S00, S0: world.S00 + 1000, FIN1: world.FIN1, route: world.route };
             placeArches(w);
             const moved = [w.arches.both.visible, w.arches.start.visible && near(w.arches.start, w.S0 + 8),
@@ -319,3 +319,30 @@ def test_a_ride_started_at_the_u_turn_has_its_arch_across_the_road_at_its_middle
     )
     # the turn's line a metre and more off the road's middle there, the arch on the middle, facing along the road
     assert arch["line"] > 1 and arch["off"] < 0.2 and arch["along"] > 0.999, arch
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_started_on_a_carriageway_has_its_arch_over_that_carriageway(page: Page, live_server):
+    # (the maintainer, 2026-12-04) started at Medeu's rink, on the carriageway down from the island, the start's arch
+    # spanned the route's whole width from the carriageway's line and stood a post on the island beside it: it spans
+    # its own lane, posts a metre past each edge
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("pickRoute('medeu')")
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "medeu-high-mountain-skating-rink")
+    _ride_from(page)
+    arch = page.evaluate(
+        """() => {
+          const a = world.arches, g = [a.both, a.start].find(x => x && x.visible), T = world.T;
+          const i = sampleOf(T, world.S0 + 8), o = sampleAt(T, world.S0 + 8, {});
+          g.updateWorldMatrix(true, true);
+          const posts = g.children.filter(c => !Array.isArray(c.material))
+            .map(c => c.localToWorld(new THREE.Vector3()));
+          const lat = p => (p.x - o.x) * o.rx + (p.z - o.z) * o.rz;
+          return { lane: T.lane[i], lo: T.mid[i] - T.half[i], hi: T.mid[i] + T.half[i],
+                   posts: posts.map(lat).sort((x, y) => x - y) };
+        }"""
+    )
+    assert arch["lane"] == 1, arch
+    left, right = arch["posts"]
+    assert left == pytest.approx(arch["lo"] - 1, abs=0.1) and right == pytest.approx(arch["hi"] + 1, abs=0.1), arch
