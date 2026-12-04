@@ -247,7 +247,11 @@ function onwardUnder(T, W, r) {
 function onwardProfile(T, W, r, ground) {
   const { q, cum, floor } = onwardUnder(T, W, r), from = routeNearest(T, q[0].x, q[0].z).y;
   const ys = q.map((p, i) => { const k = clamp(cum[i] / ONWARD_BLEND_M, 0, 1); return Math.min(floor[i], from + (ground(p.x, p.z) + ROAD_OVER_LAND_M - from) * k * k * (3 - 2 * k)); });
-  return { q, cum, floor, ys };
+  // down its own cutting: its floor under the land. A road the route crosses has a floor at every point, rising away
+  // from the crossing, and Granfondo's Al-Farabi lost its shoulders and the land's shape by it for 430 m (review,
+  // 2026-12-04)
+  const cut = q.map((p, i) => floor[i] < ground(p.x, p.z) - .3);
+  return { q, cum, floor, ys, cut };
 }
 // Each road going on past a turn with its profile, worked out before the land (buildWorld), and the box round it the
 // land by it takes its shape within
@@ -269,7 +273,7 @@ function onwardLand(T, x, z, h, n) {
     if (x < l.box[0] || x > l.box[1] || z < l.box[2] || z > l.box[3]) continue;
     for (let i = 0; i < l.q.length; i++) { const d = Math.hypot(l.q[i].x - x, l.q[i].z - z); if (!best || d < best.d) best = { d, l, i }; }
   }
-  if (!best || best.d >= n.d || best.l.floor[best.i] !== Infinity) return h;
+  if (!best || best.d >= n.d || best.l.cut[best.i]) return h;
   const t = clamp((best.d - best.l.r.w / 2 - ONWARD_LAND_FROM_M) / ONWARD_LAND_OVER_M, 0, 1), k = t * t * (3 - 2 * t);
   const under = best.l.ys[best.i] - ROAD_OVER_LAND_M;
   return under + (h - under) * k;
@@ -285,7 +289,7 @@ function addOnwardShoulders(G, T, lines, wide, lift, mat, onOther, onOnward) {
     l.q.forEach((p, i) => {
       const a = l.q[Math.max(0, i - 1)], b = l.q[Math.min(l.q.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
       const rx = -(b.z - a.z) / L * side, rz = (b.x - a.x) / L * side, h = l.r.w / 2, mx = p.x + rx * (h + wide / 2), mz = p.z + rz * (h + wide / 2);
-      const skip = l.floor[i] !== Infinity || onOther(mx, mz, 0) || overRoute(mx, mz);
+      const skip = l.cut[i] || onOther(mx, mz, 0) || overRoute(mx, mz);
       const v = P.length / 3, y = l.ys[i] + lift + .01; // a centimetre over the route's own where the two meet
       P.push(p.x + rx * h, y, p.z + rz * h, p.x + rx * (h + wide), y, p.z + rz * (h + wide));
       if (prev && !skip && !prev.skip) I.push(...(side > 0 ? [prev.v, prev.v + 1, v, prev.v + 1, v + 1, v] : [prev.v + 1, prev.v, v + 1, prev.v, v, v + 1]));

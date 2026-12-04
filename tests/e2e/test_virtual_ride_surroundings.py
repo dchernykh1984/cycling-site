@@ -837,7 +837,8 @@ def test_a_turn_on_the_road_lies_on_the_road_going_on_past_it(page: Page, live_s
 def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page: Page, live_server):
     # the route's shoulders and banks ended square at a turn on the road, and the road going on lay bare beside the
     # land: Medeu's start stood on a pedestal (the maintainer, 2026-12-04). Over its first 200 m, every 8 m, a shoulder
-    # either side but where another road meets it, as the route's own road has (nine of Dostyk's 56 points)
+    # either side but where another road meets it, as the route's own road has (nine of Dostyk's 56 points), or where
+    # the route's own road is drawn (Granfondo's frontage road beside Al-Farabi going on)
     faults = _faults(
         page,
         live_server,
@@ -852,12 +853,13 @@ def test_a_road_going_on_past_a_turn_has_the_shoulders_of_the_route_s_road(page:
         for (const l of T.onwardLines) {
           let all = 0, bare = 0;
           for (let i = 1; i + 1 < l.q.length && l.cum[i] < 200; i += 2) {
-            if (l.floor[i] !== Infinity) continue;
+            if (l.cut[i]) continue;
             const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
             const rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
             for (const k of [-1, 1]) {
               const off = k * (l.r.w / 2 + wide / 2), x = l.q[i].x + rx * off, z = l.q[i].z + rz * off;
-              if (other(x, z, 0)) continue;
+              const n = routeNearest(T, x, z); // the route's own road there, where it is drawn
+              if (other(x, z, 0) || (n.d < W / 2 && !T.onwardOn[sampleOf(T, n.s)])) continue;
               all++;
               ray.set(new THREE.Vector3(x, l.ys[i] + 5, z), down);
               if (!ray.intersectObjects(side).length) bare++;
@@ -884,7 +886,7 @@ def test_no_land_lies_over_a_road_going_on_past_a_turn(page: Page, live_server):
         const land = kids.filter(m => m.name === 'land'), road = kids.filter(m => m.name === 'onward');
         const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0);
         for (const l of T.onwardLines) for (let i = 1; i + 1 < l.q.length && l.cum[i] < 300; i++) {
-          if (l.floor[i] !== Infinity) continue;
+          if (l.cut[i]) continue;
           const a = l.q[i - 1], b = l.q[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
           const rx = -(b.z - a.z) / L, rz = (b.x - a.x) / L;
           for (const off of [-l.r.w / 2 + .3, 0, l.r.w / 2 - .3]) {
