@@ -21,7 +21,8 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
   on its sides and every ARC_STEP_M round a corner
 - heights: the way up's as the way there's nearest; the turn's at its junction's, and down from there evenly to where
   it rejoins; a split's way down at each point's share of its length as the stretch of the way back it stands in for --
-  the two carriageways climb one valley between the same two junctions
+  the two carriageways climb one valley between the same two junctions --; and the way back, its new stretches and
+  NEAR_ON points either side, at the way there's height where it runs within NEAR_LO_M of it, its own past NEAR_HI_M
 - each carriageway one lane of the road -- the route's width over its lanes, whatever OpenStreetMap counts there: one
   lane each way, parting where the road does (the maintainer, 2026-12-04) --, written as the route's "narrow" of one
   lane over the way there's and the way back's alike, its riders' line its right lane (js/track.js keepLane); the
