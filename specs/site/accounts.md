@@ -158,7 +158,11 @@ once; confirming the address unlocks everything that writes.
 ### Story 6 -- Defaults, skin and API (P3)
 
 1. **Given** a member saves preferred locations, directions/disciplines and event types, **Then**
-   the calendar, list and map open with them; clearing a picker clears that preference.
+   the calendar, list and map open with them; clearing a picker clears that preference. The places
+   are kept as the calendar's filter sends them, a level whole under the one above left out, at
+   most 100 below the countries (the form says so past it), and the profile names five of the
+   places and five of the sports and counts the rest (the maintainer, 2026-12-04: a few hundred
+   places stretched the profile and broke the calendar).
 2. **Given** "always save the filter" is on, **Then** a filter changed on a calendar page is saved
    as the preference straight away instead of offering a save button, and "Reset" saves the cleared
    filter before the page leaves (three seconds at most), so the old one cannot stay behind.
