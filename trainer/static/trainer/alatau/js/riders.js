@@ -10,6 +10,12 @@ function paintWord(g, word, x, y, px, turn = 0, { outline = '', face = KIT_FONT,
   if (outline) { g.strokeStyle = outline; g.lineWidth = px * .18; g.lineJoin = 'round'; g.strokeText(word || '', 0, 0); }
   g.fillText(word || '', 0, 0); g.restore();
 }
+// Kazakhstan's flag on the back of UBT's kits, orange and white, its sky-blue field and its sun across the spine at x0:
+// where a race's number hangs, the team's name above it, which the riders behind read (the maintainer, 2026-12-03:
+// better the country's flag hidden in a race than the team's name; 2026-12-04: the white kit's where the orange's is)
+function kzFlag(g, x0) {
+  g.save(); g.fillStyle = '#00AFCA'; g.fillRect(x0 - 26, 112, 52, 32); g.fillStyle = '#FFD21F'; g.beginPath(); g.arc(x0, 128, 8, 0, 7); g.fill(); g.restore();
+}
 // a member's team on the back of a bot's kit, in the site's narrower text face, as large as it fits across the back --
 // 180 px of the 512 round the torso, the part seen from behind -- down to 24 px, the smallest still read from the
 // saddle behind; a name too long even then loses its last words, or a single word its last letters, with no mark of it
@@ -83,9 +89,7 @@ function jerseyTex(ch) {
           g.beginPath(); g.moveTo(cx - 150, y + 4); g.lineTo(cx - 40, y); g.lineTo(cx - 40, y + 9); g.lineTo(cx - 150, y + 13); g.closePath(); g.fill();
           g.beginPath(); g.moveTo(cx + 150, y + 4); g.lineTo(cx + 40, y); g.lineTo(cx + 40, y + 9); g.lineTo(cx + 150, y + 13); g.closePath(); g.fill(); }
         for (const x0 of [0, w]) { // спина — края холста
-          // the flag where a race's number hangs, the team's name above it, where the riders behind read it (the maintainer,
-          // 2026-12-03: better the country's flag hidden in a race than the team's name)
-          g.fillStyle = '#00AFCA'; g.fillRect(x0 - 26, 112, 52, 32); g.fillStyle = '#FFD21F'; g.beginPath(); g.arc(x0, 128, 8, 0, 7); g.fill();
+          kzFlag(g, x0);
           g.fillStyle = hexs(ch.b); g.beginPath(); g.moveTo(x0 - 90, h - 26); g.lineTo(x0 - 50, h - 70); g.lineTo(x0 - 30, h - 50); g.lineTo(x0, h - 92); g.lineTo(x0 + 34, h - 48); g.lineTo(x0 + 52, h - 64); g.lineTo(x0 + 90, h - 26); g.closePath(); g.fill();
           g.fillStyle = hexs(ch.a); g.beginPath(); g.moveTo(x0 - 8, h - 80); g.lineTo(x0, h - 92); g.lineTo(x0 + 9, h - 79); g.lineTo(x0 + 2, h - 84); g.closePath(); g.fill();
           if (ch.backText) { // надпись на спине (шов холста проходит по центру спины), над номером гонки
@@ -98,9 +102,10 @@ function jerseyTex(ch) {
       // top the collar, the rider's left to the right of the middle. A word on the back stays above its upper third,
       // where a race's number hangs (setBib)
       case 'word': // a word across the chest and the ram's horns on the left of it, and the word on the back where the
-        // camera behind sees it, in the second colour (UBT's white kit)
+        // camera behind sees it, in the second colour, the country's flag under it where the orange kit has it (UBT's
+        // white kit)
         paintWord(g, ch.chestText, cx, h * .5, 60); ramHorn(g, cx + 96, h * .25, .6, hexs(ch.b));
-        for (const x0 of [0, w]) paintWord(g, ch.backText, x0, h * .2, 46);
+        for (const x0 of [0, w]) { paintWord(g, ch.backText, x0, h * .2, 46); kzFlag(g, x0); }
         break;
       case 'panels': { // a front of fine stripes; the sides and the back in the second colour from below the collar,
         // two stripes of the accent across the back and the team's name on either side; a sun on the right of the chest
