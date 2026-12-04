@@ -5,10 +5,12 @@ import re
 import time
 
 import pytest
+from django.utils import translation
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
+from calendar_app.place_filter import MAX_FILTER_PLACES, too_many_text
 from tests.e2e.conftest import inject_session, open_filter_panel
 from tests.e2e.contrast import legibility
 
@@ -119,3 +121,42 @@ def test_with_always_save_reset_clears_the_filter_even_when_the_save_is_slow(pag
     while member.preferred_event_types.exists() and time.monotonic() < deadline:
         time.sleep(0.2)
     assert not member.preferred_event_types.exists()
+
+
+def _towns(location_tree):
+    """Places past the places limit: towns of one region, the region itself not whole."""
+    region = location_tree["region"]
+    return [region.add_child(name=f"Town {k}", name_ru=f"Town {k}") for k in range(MAX_FILTER_PLACES + 2)]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_with_always_save_places_saved_past_the_limit_outlive_a_change_of_another_filter(
+    page: Page, live_server, race_event_type, location_tree
+):
+    """(review, 2026-12-04) a filter saved past the places limit before it came in opens the calendar on every place:
+    the first change of any filter there saved its places -- none -- over the member's."""
+    race = race_event_type
+    member = _member(autosave_filters=True)
+    member.preferred_locations.set(_towns(location_tree))
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/ru/calendar/")
+    page.wait_for_load_state("load")
+    open_filter_panel(page)
+    page.locator("#et-btn-1").click()
+    page.locator(f"#et-menu-1 input.mf-item[value='{race.pk}']").check()
+    assert _saved_types(member) == {race.pk}
+    assert member.preferred_locations.count() == MAX_FILTER_PLACES + 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_button_says_why_the_site_refuses_a_filter_past_the_places_limit(page: Page, live_server, location_tree):
+    """(review, 2026-12-04) a link past the places limit, made before it came in, opens the page; saving it was refused
+    without a word."""
+    ids = ",".join(str(town.pk) for town in _towns(location_tree))
+    inject_session(page, live_server, _member())
+    page.goto(f"{live_server.url}/en/calendar/list/?location={ids}")
+    open_filter_panel(page)
+    page.locator("#save-filter-btn").click()
+    with translation.override("en"):
+        expect(page.locator("#save-filter-error")).to_have_text(too_many_text())
+    expect(page.locator("#save-filter-btn")).to_be_enabled()
