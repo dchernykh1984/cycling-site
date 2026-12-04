@@ -3297,6 +3297,26 @@ def test_a_device_the_rider_disconnected_is_not_searched_for(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_device_disconnected_while_a_try_brought_it_back_is_not_searched_for(page: Page, live_server):
+    # the member disconnected the strap while a try to bring it back was under way: the try came in all the same, and
+    # the search offered the strap again (review, 2026-12-04)
+    stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
+    page.add_init_script(_bluetooth(reopens=True, stored=stored))
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li small")).to_have_text("connected")
+    page.evaluate(
+        """() => { const connect = hrm.gatt.connect, strap = window.strap = Sensors.devs[0];
+            hrm.gatt.connect = () => new Promise(r => { window.release = () => r(connect()); });
+            strap.onDisc(); strap.wakeUp(); }"""
+    )
+    page.wait_for_function("typeof release === 'function'", polling=100)
+    page.get_by_role("button", name="Disconnect: HRM Pro", exact=True).click()
+    page.evaluate("release()")
+    page.wait_for_function("strap.status === 'online'", polling=100)
+    expect(page.locator("#findBox")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(("reopens", "auto"), [(False, True), (True, False)])
 def test_a_device_the_page_is_not_trying_is_chosen_in_the_search(page: Page, live_server, reopens: bool, auto: bool):
     # a browser that gives the site no remembered devices (getDevices: Chrome without its flag) connects none by
