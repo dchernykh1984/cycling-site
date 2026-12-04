@@ -286,8 +286,11 @@ function buildWorld(route) {
   // a city's pavements, else gravel: beside the route's road and the road going on past its turns
   const town = !gorge && !steppe, sideWide = town ? 5 : 2.5, sideLift = town ? .18 : .02;
   const sideMat = new THREE.MeshLambertMaterial({ color: town ? 0xa7a59c : 0x8b8574 });
-  ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, mouth(0, sideWide)).name = 'shoulders';
-  ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, mouth(1, sideWide)).name = 'shoulders';
+  // a lane split off has its own over the road ridden again too: the earlier way's road stops at its middle there, and
+  // the later lane's outer shoulder was missing for 10-30 m at each of Medeu's forks (review, 2026-12-04)
+  const shoulder = k => { const m = mouth(k, sideWide); return i => (T.lane && (T.lane[i] || T.lane[i + 1]) || !(T.again[i] && T.again[i + 1])) && !m(i) && !m(i + 1); };
+  ribbon(i => -edge(0, i) - sideOf(0, sideWide)(i), i => -edge(0, i), sideLift, sideMat, 1, null, shoulder(0)).name = 'shoulders';
+  ribbon(i => edge(1, i), i => edge(1, i) + sideOf(1, sideWide)(i), sideLift, sideMat, 1, null, shoulder(1)).name = 'shoulders';
   addMedianBarriers(grp, T, W, room);
   // a turning circle where the road ends: its asphalt over the road ridden round it, which there crosses itself
   turningCircles(T, route).forEach(c => {

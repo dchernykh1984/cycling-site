@@ -809,6 +809,36 @@ def test_a_lane_split_off_is_marked_as_the_half_of_the_road_it_leaves(page: Page
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_lane_split_off_keeps_its_outer_shoulder_over_the_road_ridden_again(page: Page, live_server):
+    # over the road the earlier way drew whole, the later lane's outer shoulder went with the road ridden again, and the
+    # earlier way's road stops at its middle there: grass at the asphalt's edge for 10-30 m at each of Medeu's forks
+    # (review, 2026-12-04). Half a metre past the later lane's outer edge, between its samples, a shoulder
+    faults = _faults(
+        page,
+        live_server,
+        """
+        if (!T.lane) return;
+        const side = kids.filter(m => m.name === 'shoulders'), ray = new THREE.Raycaster();
+        const down = new THREE.Vector3(0, -1, 0), o = {};
+        let all = 0, bare = [];
+        for (let i = 0; i + 1 < T.N; i++) {
+          if (!T.lane[i] || !T.lane[i + 1] || !T.again[i] || !T.again[i + 1]) continue;
+          const s = (T.D[i] + T.D[i + 1]) / 2, off = roadSpan(T, s).hi + .5;
+          sampleAt(T, s, o); all++;
+          ray.set(new THREE.Vector3(o.x + o.rx * off, o.y + 5, o.z + o.rz * off), down);
+          if (!ray.intersectObjects(side).length) bare.push(Math.round(s));
+        }
+        if (all) out.push('seen:' + r.id);
+        // a road meeting the lane takes its shoulder there, as anywhere
+        if (bare.length > all / 5) {
+          out.push(r.id + ': no shoulder at ' + bare.length + ' of ' + all + ': ' + bare.slice(0, 8));
+        }
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_s_line_runs_on_smoothly_where_the_road_parts_into_lanes(page: Page, live_server):
     # the road's lane was read off the sample nearest by an even spacing the samples do not have -- up a slope they lie
     # evenly along the curve -- up to 1.5 samples off on Medeu: its rider jumped 22 cm sideways within 10 cm where a
