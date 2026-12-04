@@ -329,9 +329,9 @@ class MapsTests(SimpleTestCase):
         way = [top["junction"], *top["serpentine"]["pts"]]
         turn = [route["pts"][i] for i in top["near"] if top["ahead"](route["pts"][i]) >= 0]
         self.assertLess(max(_off_way(p, way, top["kx"]) for p in turn), route["width"] / 2)
-        # past the tip a road of two lanes: no point of the turn on a carriageway of one -- from where it leaves the
-        # road's middle, 12 m on
-        past = [i for i in top["near"] if top["ahead"](route["pts"][i]) > 14]
+        # past the tip a road of two lanes at once: no point past it on a carriageway of one (review, 2026-12-04: from
+        # 14 m on, a carriageway of one lane run 12 m past the tip passed)
+        past = [i for i in top["near"] if top["ahead"](route["pts"][i]) > 0.5]
         self.assertTrue(past)
         self.assertFalse([i for i in past if any(a <= i <= b for a, b, _, _ in route["narrow"])])
         # back along the road's middle and off it at the tip in its right lane: the way back's points at the tip took
