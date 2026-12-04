@@ -269,17 +269,31 @@ function laneLines(T) {
   const near = new Uint8Array(T.N), at = j => clamp(j, 0, T.N - 1), W = T.route.width;
   for (let i = 0; i < T.N; i++) if (T.lane[i]) for (let j = Math.max(0, i - RIDE_REACH); j <= Math.min(T.N - 1, i + RIDE_REACH); j++) near[j] = 1;
   const edge = (i, k) => T.lane[i] ? T.mid[i] + (k ? 1 : -1) * T.laneW[i] / 2 : (k ? 1 : -1) * W / 2;
+  // -- within bounds eased themselves: the nearest of each edge over BOUND_EASE samples either side, then their mean, so
+  // never past the edge. Held at the edge itself, the line bent where a lane's middle stepped from one sample to the
+  // next as it parted: 4.6 degrees a metre more than the road (review, 2026-12-04)
+  const lo = new Float32Array(T.N), hi = new Float32Array(T.N), lo1 = new Float32Array(T.N), hi1 = new Float32Array(T.N);
+  for (let i = 0; i < T.N; i++) {
+    let a = -Infinity, b = Infinity;
+    for (let k = -BOUND_EASE; k <= BOUND_EASE; k++) { a = Math.max(a, edge(at(i + k), 0) + .6); b = Math.min(b, edge(at(i + k), 1) - .6); }
+    lo1[i] = Math.min(a, (a + b) / 2); hi1[i] = Math.max(b, (a + b) / 2);
+  }
+  for (let i = 0; i < T.N; i++) {
+    let a = 0, b = 0;
+    for (let k = -BOUND_EASE; k <= BOUND_EASE; k++) { a += lo1[at(i + k)]; b += hi1[at(i + k)]; }
+    lo[i] = a / (2 * BOUND_EASE + 1); hi[i] = b / (2 * BOUND_EASE + 1);
+  }
   for (let pass = 0; pass < RIDE_PASSES; pass++) {
     const was = Float32Array.from(T.line);
     for (let i = 0; i < T.N; i++) {
       if (!near[i]) continue;
       let sum = 0;
       for (let k = -RIDE_EASE; k <= RIDE_EASE; k++) sum += was[at(i + k)];
-      T.line[i] = clamp(sum / (2 * RIDE_EASE + 1), edge(i, 0) + .6, edge(i, 1) - .6);
+      T.line[i] = clamp(sum / (2 * RIDE_EASE + 1), lo[i], hi[i]);
     }
   }
 }
-const RIDE_EASE = 5, RIDE_REACH = 10, RIDE_PASSES = 4;
+const RIDE_EASE = 5, RIDE_REACH = 10, RIDE_PASSES = 4, BOUND_EASE = 2;
 // the road's half width where a rider is
 function halfAt(T, s) {
   if (!T.half) return T.route.width / 2;
