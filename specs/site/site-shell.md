@@ -459,9 +459,9 @@ road's edge; none on a bridge, by a road passing under the route or on a sight t
 from one place to another has one under each end of its road too, rounded at the corners (Al-Farabi's sprint), and the
 road going on past a turn has the route's own shoulders, no wider than half the strip to another road going on, and its
 banks from their edge, or the asphalt's where none is drawn, and a turning circle a bank under its edge (the
-Cosmostation's top); at a road's mouth, where a road meets the route, no shelf: the bank starts at the road's edge,
-under the road meeting it -- the shelf hid the first metres of every such road, gaps in Medeu's shoulders (the
-maintainer, 2026-12-04); a road round the route keeps the slope across it, raised only where a fold of the land rises
+Cosmostation's top); at a road's mouth, where a road meets the route, no shelf and no shoulder: the bank starts at the
+road's edge, under the road meeting it -- the shelf hid the first metres of every such road, gaps in Medeu's shoulders
+(the maintainer, 2026-12-04); a road round the route keeps the slope across it, raised only where a fold of the land rises
 over it; the land under a road going on past a turn lies under it as under the route's road, cut into a hill and filled
 under it -- up Medeu's serpentine the hillside ran over it (the maintainer, 2026-12-04); the road going on is at the
 route's own height round the turn, the rider on its asphalt, then goes to the land no steeper than 12%; it keeps its
