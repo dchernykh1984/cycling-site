@@ -10,11 +10,14 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
 
 - each way of a chain is ridden from where the chain reaches it to the node it shares with the next, the last to the
   node nearest "to"; one way alone, or the last of "turn"'s "up", as its one-way traffic goes, to its end
-- the far turn: the way there leaves its points at "from", a node of "up"'s first way, and rides "up" to its end -- a
-  junction --; there it turns round as a car turns round an island's tip: bearing right off its line round BEND_R_M,
-  round a circle of BULB_R_M to the left, and right again onto "down"'s first way, the circle's middle PAST_M past the
-  junction; the circle's asphalt is drawn over the junction (the route's "circles", js/world.js). Then "down" to "to",
-  a node the way there passed, and the way back as it was
+- the far turn: the way there leaves its points at "from", a node of "up"'s first way, and rides "up" to its end -- the
+  island's tip, where the two carriageways come together and the road goes on as one, two lanes, a lane each way --;
+  there it turns round on that road as turn_on_road.py turns a route round on its own: on along its middle
+  TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, round from edge to edge, and back to the tip (the maintainer,
+  2026-12-04: a two-lane road where the carriageways meet, as before they parted -- the circle round the junction read
+  as a pedestal, the road on up the serpentine running into the hill). Then "down" to "to", a node the way there
+  passed, and the way back as it was; the road going on past the turn (turn_on_road.py's "onward", up the serpentine)
+  begins ONWARD_LEAD_M before its turn, the route's width and lanes
 - a split: the way back leaves its points at "from" -- the upper end of the two carriageways --, rides "down" and comes
   back onto them at "to"; the way there keeps its points on "up"
 - corners: a new stretch's corners rounded to CORNER_R_M at most, as far as half its sides allow, points every STEP_M
@@ -46,9 +49,14 @@ import sys
 from pathlib import Path
 
 map_path, osm_path, rid, spec_path = sys.argv[1:5]
-BULB_R_M = 5.0  # the circle a turn goes round: a car's turning circle
-BEND_R_M = 6.0  # the bends off the line into it and out of it
-PAST_M = 2.0  # the circle's middle so far past the junction
+# the far turn on the road going on past the island's tip, laid as turn_on_road.py lays its turns
+TURN_BEGIN_M = 12.0  # on along the road's middle so far past the tip...
+TURN_SHIFT_M = 15.0  # ... then over this to its right edge, the rider's line coming to the middle
+TURN_STEP_M = 2.5  # the points' spacing there
+TURN_RAMP_M = 2.0  # the turn's curvature eases in and out over this, so the rider never swings round at once
+TURN_POINT_M = 1.0  # the points' spacing round the turn itself
+ONWARD_LEAD_M = 6.0  # the road going on begins so far before the turn (js/surroundings.js)
+TURN_AIM_M = 6.0  # the turn laid along the road's way over its first metres past the tip: the way up runs on into it
 CORNER_R_M = 12.0
 STEP_M = 2.0  # a side's points: as close as a corner's, no long side beside short arcs (a kink where they met)
 ARC_STEP_M = 1.0
@@ -56,7 +64,6 @@ SAME_NODE_M = 0.3
 APART_M = 0.6  # no two points closer: the page takes two within half a metre for a knot
 COVER_M = 2.5  # a side road this far past its half width from the way back's new stretch is under it
 COVERED = 0.6  # ... over this share of its length: the route's own road now
-CIRCLE_MARGIN_M = 0.5  # the circle's asphalt past the road's edge ridden round it
 NEAR_LO_M = 20.0  # the way back this near the way there at its height
 EASE_M = 60.0  # ... and where they part for good, back to its own over this much of the way
 NEAR_ON = 10  # ... over the new stretches and this many points of the road either side, eased over them
@@ -176,37 +183,73 @@ def rounded(line):
     return spaced
 
 
-def bulb(j, a, d0):
-    """The turn round at junction ``j`` from heading ``a`` onto the line from ``d0`` the other way: [(x, y)]."""
-    lx, ly = -a[1], a[0]  # left of the way there
-    g = (d0[0] - j[0]) * lx + (d0[1] - j[1]) * ly
-    if g <= 0:
-        raise SystemExit(f"the way down runs {-g:.1f} m right of the way up at the turn, not left")
-    cos_b = (BEND_R_M + g / 2) / (BEND_R_M + BULB_R_M)
-    beta = math.acos(min(1.0, cos_b))
-    lead = (BEND_R_M + BULB_R_M) * math.sin(beta) - PAST_M
-    ax, ay = j[0] - a[0] * lead, j[1] - a[1] * lead
-    out = []
+def round_turn(edge):
+    """The rider's way round a turn on the road, from its right edge heading on to its left edge heading back: its
+    curvature rising over TURN_RAMP_M, held, falling over TURN_RAMP_M, held as long as edge to edge asks -- [(along,
+    aside)] every TURN_POINT_M, aside to the right, from (0, edge); turn_on_road.py's round_the_turn."""
+    ds = 0.005
 
-    def arc(cx, cy, r, a0, sweep):
-        n = max(2, math.ceil(abs(sweep) * r / ARC_STEP_M))
-        first = 1 if out else 0  # where one arc meets the next, its point once
-        out.extend(
-            (cx + r * math.cos(a0 + sweep * k / n), cy + r * math.sin(a0 + sweep * k / n)) for k in range(first, n + 1)
-        )
+    def trace(hold):
+        peak, total, way, along, aside, out = math.pi / (TURN_RAMP_M + hold), 2 * TURN_RAMP_M + hold, 0.0, 0.0, edge, []
+        for k in range(round(total / ds) + 1):
+            s = k * ds
+            if k % round(TURN_POINT_M / ds) == 0:
+                out.append((along, aside))
+            bend = peak * min(1.0, s / TURN_RAMP_M, (total - s) / TURN_RAMP_M)
+            way += bend * ds
+            along += math.cos(way) * ds
+            aside -= math.sin(way) * ds
+        if math.dist(out[-1], (along, aside)) > TURN_POINT_M / 2:  # its end, unless a point stands there already
+            out.append((along, aside))
+        return out
 
-    o1 = (ax - lx * BEND_R_M, ay - ly * BEND_R_M)  # right of the line
-    a1 = math.atan2(ay - o1[1], ax - o1[0])
-    arc(*o1, BEND_R_M, a1, -beta)
-    e = out[-1]
-    ux, uy = (e[0] - o1[0]) / BEND_R_M, (e[1] - o1[1]) / BEND_R_M
-    o2 = (o1[0] + ux * (BEND_R_M + BULB_R_M), o1[1] + uy * (BEND_R_M + BULB_R_M))
-    arc(*o2, BULB_R_M, math.atan2(-uy, -ux), math.pi + 2 * beta)
-    e = out[-1]
-    vx, vy = (e[0] - o2[0]) / BULB_R_M, (e[1] - o2[1]) / BULB_R_M
-    o3 = (e[0] + vx * BEND_R_M, e[1] + vy * BEND_R_M)
-    arc(*o3, BEND_R_M, math.atan2(-vy, -vx), -beta)
-    return out, o2
+    low, high = 0.0, 50.0
+    for _ in range(60):  # the hold that takes it from edge to edge
+        hold = (low + high) / 2
+        low, high = (hold, high) if trace(hold)[-1][1] > -edge else (low, hold)
+    return trace((low + high) / 2)
+
+
+def along_line(line, metres):
+    """The point ``metres`` along ``line`` [(x, y)] from its first, and the index of the first point past it; on
+    straight past its end."""
+    left = metres
+    for i in range(len(line) - 1):
+        step = dist(line[i], line[i + 1])
+        if step >= left:
+            f = left / (step or 1)
+            (ax, ay), (bx, by) = line[i], line[i + 1]
+            return (ax + (bx - ax) * f, ay + (by - ay) * f), i + 1
+        left -= step
+    (ax, ay), (bx, by) = line[-2], line[-1]
+    n = dist(line[-2], line[-1]) or 1
+    return (bx + (bx - ax) / n * left, by + (by - ay) / n * left), len(line)
+
+
+def turn_past(j, line):
+    """The turn round on the road going on past the island's tip ``j`` along ``line`` (from the tip): on along its
+    middle TURN_BEGIN_M, over TURN_SHIFT_M to its right edge, the rider's line coming to the middle, round from edge to
+    edge, and back the same way to the tip, laid straight along the road's way at the tip -- [(x, y, the rider's
+    line)]: the two ways meet there, each lane its half of the road, as they part at a split's lower end."""
+    edge, lane, shape = entry["width"] / 2 - 0.6, lane_of(entry["width"]), round_turn(entry["width"] / 2 - 0.6)
+    # along the road's own way at the tip, as the way up runs into it: laid along the chord of the serpentine's bend,
+    # the turn met the way up at a corner, and the road going on, straightened along the route, left its edge 1.5 m out
+    far, _ = along_line(line, TURN_AIM_M)
+    ux, uy = (far[0] - j[0]) / dist(far, j), (far[1] - j[1]) / dist(far, j)
+    rx, ry = uy, -ux  # the right of the way there
+
+    def at(along, aside, line_):
+        return (j[0] + ux * along + rx * aside, j[1] + uy * along + ry * aside, line_)
+
+    n, shift, into = round(TURN_BEGIN_M / TURN_STEP_M), round(TURN_SHIFT_M / TURN_STEP_M), TURN_BEGIN_M + TURN_SHIFT_M
+    out = [at(TURN_BEGIN_M * k / n, 0, lane) for k in range(1, n + 1)]
+    out += [
+        at(TURN_BEGIN_M + TURN_SHIFT_M * k / shift, edge * k / shift, lane * (1 - k / shift)) for k in range(1, shift)
+    ]
+    out += [at(into + a, aside, 0) for a, aside in shape]
+    out += [at(into - TURN_SHIFT_M * k / shift, -edge * (1 - k / shift), lane * k / shift) for k in range(1, shift + 1)]
+    out += [at(TURN_BEGIN_M * (1 - k / n), 0, lane) for k in range(1, n)]
+    return out
 
 
 # the old route: its way there to its far turn, half way round, and its way back
@@ -284,31 +327,39 @@ j_to = nearest(t_to, mid, len(pts))
 up = walk(turn["up"], t_from)
 down = walk(turn["down"], xy(ways[turn["down"][0]]["ll"][0]), t_to)
 jx, jy = up[-1][:2]
-ax, ay = jx - up[-2][0], jy - up[-2][1]
-la = math.hypot(ax, ay)
-round_it, centre = bulb((jx, jy), (ax / la, ay / la), down[0][:2])
-turn_w = width_of(turn["up"][-1])
+# the road going on past the tip, two lanes up the serpentine: the route's road on past its far turn (turn_on_road.py's
+# "onward"), from the tip
+on_road = next((r for r in entry.get("roads", []) if r.get("onward") and dist(xy(r["pts"][0]), (jx, jy)) < 60), None)
+if on_road is None:
+    raise SystemExit("no road going on past the island's tip to turn round on")
+on_q = [xy(p) for p in on_road["pts"]]
+on_k = min(range(len(on_q)), key=lambda i: dist(on_q[i], (jx, jy)))
+beyond = [(jx, jy), *on_q[on_k + 1 :]]
+round_it = turn_past((jx, jy), beyond)
 turn_y = height_at((jx, jy))
 # the way there to the turn's start, the turn, and down onto the way back: corners rounded where it leaves and rejoins
 k_in = back_from(i_from - 1, up[0])  # the old route's last point clear of the node the way up leaves from
 lead_in = rounded([(*xy(pts[k_in - 1]), None), (*xy(pts[k_in]), None), *up])[1:]
-# the way up's points before the bulb begins, along the way up from its junction
-ahead = (round_it[0][0] - jx) * ax / la + (round_it[0][1] - jy) * ay / la
-lead_in = [p for p in lead_in if (p[0] - jx) * ax / la + (p[1] - jy) * ay / la < ahead - 0.5]
 k_out = on_from(j_to + 1, down[-1])  # and its first clear of the node the way down rejoins it at
-lead_out = rounded([*down, (*xy(pts[k_out]), None), (*xy(pts[k_out + 1]), None)])[:-1]
+# from the tip down its own carriageway, which leaves the road beside the tip -- straight there the way back jumped
+# 7.7 m across, 41 degrees off its way -- from the first of its nodes JOIN_M or more from the tip, a lane parting as at
+# a split's lower end
+turn_pts = round_it
+down_on = [p for p in down if dist(p[:2], (jx, jy)) >= JOIN_M]
+lead_out = rounded(
+    [(*turn_pts[-1][:2], None), (jx, jy, None), *down_on, (*xy(pts[k_out]), None), (*xy(pts[k_out + 1]), None)]
+)[1:-1]
 new_pts, tags = [], []  # each new point's way: its width
 fresh = []  # the way back's new points: the side roads under them are the route's own now
 for p in lead_in:
     new_pts.append([*ll(p[0], p[1]), height_at(p), lane_at(p)])
     tags.append(p[2])
-for x, y in round_it:
-    new_pts.append([*ll(x, y), turn_y, 0])
-    tags.append(turn["up"][-1])
+for x, y, line in turn_pts:
+    new_pts.append([*ll(x, y), turn_y, round(line, 2)])
+    tags.append(None)  # the road going on past the tip: two lanes, the route's own width
     fresh.append((x, y))
-lead_out = [p for p in lead_out if dist(p, round_it[-1]) >= 1]
 for p, y in zip(
-    lead_out, heights([round_it[-1], *lead_out, xy(pts[k_out + 1])], [turn_y, pts[k_out + 1][2]]), strict=True
+    lead_out, heights([turn_pts[-1][:2], *lead_out, xy(pts[k_out + 1])], [turn_y, pts[k_out + 1][2]]), strict=True
 ):
     new_pts.append([*ll(p[0], p[1]), y, lane_at(p)])
     tags.append(p[2])
@@ -322,7 +373,7 @@ for i in range(k_in):
     out.append(pts[i])
     out_tags.append(None)
 there_end = len(out) + len(lead_in)  # the way there's points before it
-back_new = [(there_end + len(round_it), len(out) + len(new_pts))]  # the way back's new stretches
+back_new = [(there_end + len(turn_pts), len(out) + len(new_pts))]  # the way back's new stretches
 out += new_pts
 out_tags += tags
 # the splits on the way back, in the order ridden
@@ -464,17 +515,16 @@ def covered(road):
 
 roads = []
 for road in entry.get("roads", []):
-    if road.get("onward"):
-        q = [xy(p) for p in road["pts"]]
-        if dist(q[0], (jx, jy)) < 60:  # the road on past the far turn: from its junction
-            k = min(range(len(q)), key=lambda i: dist(q[i], (jx, jy)))
-            road = {**road, "pts": road["pts"][k:]}
+    if road is on_road:  # the road on past the far turn: from ONWARD_LEAD_M before its turn, the route's road
+        start, k = along_line(beyond, TURN_BEGIN_M - ONWARD_LEAD_M)
+        road = {**road, "w": entry["width"], "lanes": entry["lanes"], "pts": [ll(*start), *road["pts"][on_k + k :]]}
+        roads.append(road)
+    elif road.get("onward"):
         roads.append(road)
     elif not covered(road):
         roads.append(road)
 dropped = len(entry.get("roads", [])) - len(roads)
 entry["roads"] = roads
-entry["circles"] = [*entry.get("circles", []), [*ll(*centre), round(BULB_R_M + turn_w / 2 + CIRCLE_MARGIN_M, 1)]]
 entry["pts"] = out
 print(
     f"{rid}: {len(pts)} -> {len(out)} points, {len(narrow)} narrow stretches, {dropped} side roads its own now",
