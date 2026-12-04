@@ -647,11 +647,12 @@ function addWater(G, T, water, ground) {
   meshOf(G, P, I, mat, 'water');
 }
 
-// whether (x, z) lies on one of the roads round the route, m metres to spare: no tree or house stands there
+// whether (x, z) lies on one of the roads round the route, m metres to spare: no tree or house stands there. A road
+// is its points ([latitude, longitude]), or its line already in metres (q)
 function roadsNear(T, roads) {
   const cell = 30, g = new Map(), segs = [];
   (roads || []).forEach(r => {
-    const q = r.pts.map(p => xzOf(T, p));
+    const q = r.q || r.pts.map(p => xzOf(T, p));
     for (let i = 0; i + 1 < q.length; i++) {
       const a = q[i], b = q[i + 1], k = segs.push({ a, b, h: r.w / 2 }) - 1;
       for (let x = Math.floor(Math.min(a.x, b.x) / cell) - 1; x <= Math.floor(Math.max(a.x, b.x) / cell) + 1; x++)

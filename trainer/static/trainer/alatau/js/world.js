@@ -334,7 +334,7 @@ function buildWorld(route) {
     : steppe ? { slope: new THREE.Color(0xa49b67).lerp(new THREE.Color(0x9a9684), .5), edge: 0x9a9684 }
     : { slope: new THREE.Color(0x7c8a58).lerp(new THREE.Color(0x9a9684), .7), edge: 0x9a9684 };
   const bankTop = addFills(grp, T, W, ground, (x, z, y) => underNear(x, z, 3) || shapes.some(f => { const v = f(x, z); return v != null && v > y - 1; }), onOnward,
-    { edge, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route), side: sideWide });
+    { edge, shelf: (k, i) => sideOf(k, sideWide)(i), lift: sideLift, room, palette, onward, circles: turningCircles(T, route), side: sideWide, mouths: mouthsOf(T, W, drawn) });
   // the roads round the route, what crosses over it and under it, its own bridges and tunnels, lines and water
   // a bridge over the route first: the roads that lead to it climb onto its deck
   const decks = route.over ? overDecks(T, W, route.over) : [];
@@ -516,9 +516,25 @@ function circleMat() {
 // that meets nothing within FILL_MAX_M ends on the land there. Coloured as the land round it, earthier at the road's
 // edge -- a fill of earth, as big as the land's own slopes, stood out as a wall. None on a bridge, nor where `kept`
 // keeps the land as it is (buildWorld's).
-const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3;
+const FILL_SLOPE = 1.5, FILL_MAX_M = 80, BANK_MIN_M = .15, BANK_UNDER_M = .02, BRIDGE_END_M = 2, KEEP_CLEAR_M = .3, MOUTH_UNDER_M = .07, MOUTH_NEAR_M = .5, MOUTH_OUT_M = 8, MOUTH_ALONG_M = 60;
+// The mouths of the roads round the route that end on it (within half its road and 3 m, as addRoads joins them), as
+// roadsNear takes them: each one from its end out to MOUTH_OUT_M past the route's edge, MOUTH_ALONG_M of it at most --
+// one meeting the route at a slant reaches past the shelf only further along. A street running beside the route keeps
+// the shelf under it, as before: stopped there, a trench 1.2 m deep showed
+function mouthsOf(T, W, roads) {
+  const out = [];
+  roads.filter(x => !x.onward).forEach(x => {
+    const q = along(x.pts.map(p => xzOf(T, p)), 1);
+    for (const line of [q, [...q].reverse()]) {
+      if (routeGap(T, line[0].x, line[0].z) >= W / 2 + 3) continue;
+      const k = line.findIndex(p => routeGap(T, p.x, p.z) > W / 2 + MOUTH_OUT_M);
+      out.push({ w: x.w, q: line.slice(0, Math.min(k < 0 ? line.length : k + 1, MOUTH_ALONG_M + 1)) });
+    }
+  });
+  return roadsNear(T, out);
+}
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
-  const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide } = scenery;
+  const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths } = scenery;
   const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
@@ -540,8 +556,16 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     for (let i = 0; i < T.N; i++) {
       const s = T.D[i];
       sampleAt(T, s, o);
-      // the shelf from the road's edge to its shoulder's, just under the shoulder where one is drawn on it
-      const edge = edgeAt(k, i), from = edge + shelf(k, i), top = o.y + lift - BANK_UNDER_M;
+      // the shelf from the road's edge to its shoulder's, just under the shoulder where one is drawn on it -- but at a
+      // road's mouth, where a road meets the route, none: the bank from the road's edge, under the road meeting it
+      // there (addRoads lays it 5 cm under the route's road). At the shoulder's height, the shelf hid the first metres
+      // of every road meeting Medeu below its start, a gap in its shoulders with no road in it (the maintainer,
+      // 2026-12-04)
+      const edge = edgeAt(k, i), across = d => mouths(o.x + o.rx * d * side, o.z + o.rz * d * side, MOUTH_NEAR_M);
+      let meets = false;
+      for (let d = 0; mouths && !meets && d < shelf(k, i) + 1; d++) meets = across(edge + Math.min(d, shelf(k, i))); // a metre apart
+      const from = meets ? edge : edge + shelf(k, i);
+      const top = meets ? o.y - MOUTH_UNDER_M : o.y + lift - BANK_UNDER_M;
       let fill = null;
       const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side }), r = at(edge), a = at(from), first = at(from + .5);
       if (!onOnward(i) && room[k][i] >= 1 && !onRoadOf(T, a.x, a.z) && !kept(a.x, a.z, top) && !bridges.some(([p, q]) => s >= p && s <= q)) {
