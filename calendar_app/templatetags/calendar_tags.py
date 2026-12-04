@@ -21,15 +21,20 @@ def filter_places_limit() -> dict:
     return {"max": MAX_FILTER_PLACES, "text": too_many_text()}
 
 
+# The Reset link's mark in a calendar page's address (``?reset=1``): the reader cleared the filter themselves
+RESET_MARK = "reset"
+
+
 @register.simple_tag(takes_context=True)
 def saved_places_held(context) -> bool:
     """Whether the page opened on every place in place of the reader's saved places -- past the places limit, kept
     before it came in (DefaultFilterRedirectMixin): saving from it leaves them alone then, unless the place filter is
-    changed there. A page whose address names places saves those."""
+    changed there. A page whose address names places saves those, and a page the reader reset saves it cleared, as
+    "always save" does (review, 2026-12-05)."""
     from calendar_app.place_filter import MAX_FILTER_PLACES, place_filter
 
     request = context["request"]
-    if not request.user.is_authenticated or any(request.GET.getlist("location")):
+    if not request.user.is_authenticated or RESET_MARK in request.GET or any(request.GET.getlist("location")):
         return False
     saved = list(request.user.preferred_locations.values_list("pk", flat=True))
     # a filter shows at most the places it names: the tree is read only for a long one
