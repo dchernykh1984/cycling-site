@@ -198,13 +198,14 @@ const ONWARD_OWN_TURN_M = 80, ONWARD_ACROSS = .7;
 // A road going on past a turn on the road begins on the route's own line and runs straight along it ONWARD_STRAIGHT_M,
 // under the whole turn, then joins its OpenStreetMap way over ONWARD_JOIN_M: Kyrbaltabay's way at its start runs 2.8 m
 // off the route's line, and the turn, laid on the route's road, stuck out of the road going on in pieces (the
-// maintainer, 2026-12-04). A road ahead (roads_ahead.py), where the route turns off it, keeps its way.
+// maintainer, 2026-12-04). A road ahead (roads_ahead.py), where the route turns off it, keeps its way, and so does one
+// whose turn lies on it already (turnOnWay): Medeu's at its top, laid along the serpentine's bends.
 // Its way: the route's own over the ONWARD_AIM_M it runs on along the road's middle toward the turn, from where the road
 // going on begins -- the route's tangent there still bent from the corner it came round onto the road (Medeu's at the
 // island's tip), and the turn stuck out of the straightened road by 1.5 m
 const ONWARD_STRAIGHT_M = 40, ONWARD_JOIN_M = 60, ONWARD_AIM_M = 5;
-function onLine(T, r, q) {
-  if (r.ahead || q.length < 2) return q;
+function onLine(T, W, r, q) {
+  if (r.ahead || q.length < 2 || turnOnWay(T, W, q)) return q;
   const s0 = routeNearest(T, q[0].x, q[0].z).s, a = sampleAt(T, s0, {}), fx = q[1].x - q[0].x, fz = q[1].z - q[0].z;
   const [b, c] = [sampleAt(T, s0 + ONWARD_AIM_M, {}), sampleAt(T, s0 - ONWARD_AIM_M, {})];
   const to = (b.x - a.x) * fx + (b.z - a.z) * fz >= (c.x - a.x) * fx + (c.z - a.z) * fz ? b : c; // the pass toward the turn
@@ -217,8 +218,28 @@ function onLine(T, r, q) {
     return k <= 0 ? p : { ...p, x: p.x + (a.x + ux * cum - p.x) * k, z: p.z + (a.z + uz * cum - p.z) * k };
   });
 }
+// Whether the route's turn lies on a road going on as its way runs, q from where it begins: each of the route's samples
+// within ONWARD_OWN_TURN_M of there and ahead of it within half the road, but ONWARD_ON_WAY_M, of its middle. Straightened
+// along the route, Medeu's serpentine left its way by up to 24 m round its bend, the turn laid along it (review,
+// 2026-12-04)
+const ONWARD_ON_WAY_M = .2;
+function turnOnWay(T, W, q) {
+  const s0 = routeNearest(T, q[0].x, q[0].z).s, reach = q.slice(0, Math.ceil(2 * ONWARD_OWN_TURN_M / 4));
+  for (let i = 0; i < T.N; i++) {
+    let apart = Math.abs(T.D[i] - s0); if (T.loop) apart = Math.min(apart, T.L - apart);
+    if (apart > ONWARD_OWN_TURN_M) continue;
+    let best = Infinity;
+    for (let j = 0, cum = 0; j + 1 < reach.length; j++) {
+      const a = reach[j], b = reach[j + 1], dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz) || 1, f = ((T.X[i] - a.x) * dx + (T.Z[i] - a.z) * dz) / (L * L);
+      if (f >= 0 && f <= 1 && cum + f * L > 0) best = Math.min(best, Math.hypot(T.X[i] - a.x - dx * f, T.Z[i] - a.z - dz * f));
+      cum += L;
+    }
+    if (best < W && best > W / 2 - ONWARD_ON_WAY_M) return false; // off its middle by more than half the road
+  }
+  return true;
+}
 function onwardUnder(T, W, r) {
-  const q = onLine(T, r, along(r.pts.map(p => xzOf(T, p)), 4)), cum = [0], crossings = [], s0 = routeNearest(T, q[0].x, q[0].z).s, o = {};
+  const q = onLine(T, W, r, along(r.pts.map(p => xzOf(T, p)), 4)), cum = [0], crossings = [], s0 = routeNearest(T, q[0].x, q[0].z).s, o = {};
   for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z));
   // the route over it, not the turn it goes on past -- a turn on the road reaches 25 m past where its road leaves it
   // -- nor the road it goes on as past a finish (Medeu's on to Shymbulak, which the route's nearest point runs on along)
