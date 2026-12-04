@@ -548,7 +548,7 @@ function sourcesLine() {
   }).filter(Boolean).join('\n');
 }
 // The search for the remembered devices not connected (Sensors.missing), wherever the member is: the menu, the pause
-// and the ride's own buttons -- the menu and the pause say which devices and how the search finds them: the ones the
+// and under the ride's figures -- the menu and the pause say which devices and how the search finds them: the ones the
 // page keeps trying come in by themselves while the chooser searches, the others are chosen in it (auto-connect off,
 // or a browser that lists no devices for the site)
 function findWords(away) {

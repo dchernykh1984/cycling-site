@@ -3094,7 +3094,7 @@ def test_a_device_woken_once_the_ride_has_begun_is_found_from_the_ride_and_its_p
 ):
     # (the maintainer, 2026-12-04) the trainer came in as the page opened; the strap put on and the pedals turned once
     # the ride had begun never did -- Chrome on a Mac reaches a device only while it searches, and a page searches only
-    # through the chooser. Among the ride's buttons and on its pause, the search for them
+    # through the chooser. Under the ride's figures and on its pause, the search for them
     _riding_without_the_strap(page, live_server)
     expect(page.locator("#hudFind")).to_be_visible()
     expect(page.locator("#hudFind")).to_have_text("Find devices")
