@@ -4,6 +4,7 @@ import json
 import uuid
 from calendar import monthrange
 from enum import StrEnum
+from urllib.parse import urlencode as query_string
 
 from django.conf import settings
 from django.contrib import messages
@@ -85,6 +86,7 @@ from .models import (
     DisciplineCategory,
     EventType,
 )
+from .place_filter import sent_places
 from .seo import sports_event
 from .tracks import route_track
 from .visibility import (
@@ -323,10 +325,14 @@ class ModeratorRequiredMixin(LoginRequiredMixin):
 
 
 def _user_filter_default_params(user) -> list:
-    """(param, id) pairs reproducing the user's saved calendar-filter preferences (issue #229).
+    """(param, ids) pairs reproducing the user's saved calendar-filter preferences (issue #229).
 
     Directions go as ``discipline_category`` and disciplines as ``discipline`` -- the same names the
     filter widgets restore from -- so the redirect below reconstructs exactly the saved selection.
+    Each goes as one comma-joined value, and the places as the page's own place filter sends them
+    (calendar_app.place_filter): one parameter per saved id put a member's few hundred places past the
+    request line the server accepts, "Request Line is too large (4604 > 4094)" before any page (the
+    maintainer, 2026-12-04).
     """
     if not user.is_authenticated:
         return []
@@ -342,11 +348,14 @@ def _user_filter_default_params(user) -> list:
         else Discipline.objects.none()
     )
     discipline_ids = list(merged.order_by("pk").values_list("pk", flat=True))
-    pairs = [("discipline_category", pk) for pk in user.preferred_directions.values_list("pk", flat=True)]
-    pairs += [("discipline", pk) for pk in discipline_ids]
-    pairs += [("location", pk) for pk in user.preferred_locations.values_list("pk", flat=True)]
-    pairs += [("event_type", pk) for pk in user.preferred_event_types.values_list("pk", flat=True)]
-    return pairs
+    places = sent_places(user.preferred_locations.values_list("pk", flat=True), user)
+    pairs = [
+        ("discipline_category", user.preferred_directions.order_by("pk").values_list("pk", flat=True)),
+        ("discipline", discipline_ids),
+        ("location", places),
+        ("event_type", user.preferred_event_types.order_by("pk").values_list("pk", flat=True)),
+    ]
+    return [(name, ",".join(map(str, ids))) for name, ids in pairs if ids]
 
 
 class DefaultFilterRedirectMixin:
@@ -363,7 +372,7 @@ class DefaultFilterRedirectMixin:
         if not request.GET:
             pairs = _user_filter_default_params(request.user)
             if pairs:
-                return redirect(f"{request.path}?{urlencode(pairs)}")
+                return redirect(f"{request.path}?{query_string(pairs, safe=',')}")
             region = guest_region(request)
             if region is not None:
                 response = redirect(f"{request.path}?{urlencode([('location', region.pk)])}")
