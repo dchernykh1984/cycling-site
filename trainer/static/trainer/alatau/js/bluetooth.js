@@ -559,13 +559,13 @@ function renderFind() {
   const away = Sensors.missing();
   showFind('#findBox', '#findWhat', away);
   $('#hudFind').classList.toggle('hidden', !away.length);
-  // the pause's box: kept as the pause opened while it is open (pauseFind), its buttons below never moving -- once those
-  // devices are all in, empty in its room
+  // the pause's box, under its buttons: kept as the pause opened while it is open (pauseFind) -- the card stands in the
+  // screen's middle, and a box coming or going moved the buttons too; once those devices are all in, empty in its room
   if ($('#pauseM').classList.contains('hidden')) showFind('#pauseFind', '#pauseFindWhat', away);
   else if (!$('#pauseFind').classList.contains('hidden') && !Sensors.missing(Infinity).length) $('#pauseFind').style.visibility = 'hidden';
 }
 // the pause as it opens: every remembered device not connected now, its 8 s over or not -- the member stopped to look
-function pauseFind() { if ($('#pauseFind')) showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity)); }
+function pauseFind() { if ($('#pauseFind')) { $('#pauseFind').style.visibility = ''; showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity)); } }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
   Sensors.devs.forEach(d => {
