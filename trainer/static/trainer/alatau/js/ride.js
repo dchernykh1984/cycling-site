@@ -50,7 +50,7 @@ function keepRR(r, rr) { for (const ms of rr || []) if (ms >= 220 && ms <= 2500 
 function trackPoint(inp) {
   const o = riderPos(me, {}), ll = unproj(o.px, o.pz, world.T.origin);
   return [Math.round(raceT * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(o.y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
-    Math.round(clamp(me.v, 0, 40) * 100) / 100, Math.round(clamp(inp.P || 0, 0, 3000)), Math.round(clamp(inp.cad || 0, 0, 250)), Math.round(clamp(inp.hr || 0, 0, 260))];
+    Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, Math.round(clamp(inp.P || 0, 0, 3000)), Math.round(clamp(inp.cad || 0, 0, 250)), Math.round(clamp(inp.hr || 0, 0, 260))];
 }
 /* ---- выполнение плана во время заезда ---- */
 // A step of the own plan is { f, r, cad, min }: a gear and a cadence. A step of a workout from intervals.icu

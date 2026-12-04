@@ -58,9 +58,10 @@ MAX_CONTROLS = 10
 _MAX_HISTORY = 100
 # The trainer page's settings, as JSON: a long own plan is a few kilobytes
 _MAX_SETTINGS = 64 * 1024
-# The fastest the trainer lets a rider go (js/physics.js MAX_SPEED_MS), the speed the page sends rounded up to the whole
-# metre a second: cut at 30 m/s since the trainer's first version, the page never sent more, and past 40 m/s now a
-# rider's presence was refused and they stood still on every other member's page (review, 2026-12-04)
+# The fastest the trainer lets a rider go (js/physics.js MAX_SPEED_KMH), the speed the page sends rounded up to the
+# whole metre a second: cut at 30 m/s since the trainer's first version, the page never sent more, and past 40 m/s now a
+# rider's presence was refused and they stood still on every other member's page; a ride saved, and sent to Strava, at
+# 150 km/h at most, its track at 40 m/s (review, 2026-12-04)
 MAX_SPEED_KMH = 500
 _MAX_SPEED_MS = math.ceil(MAX_SPEED_KMH / 3.6)
 # One point a second for six hours; each point is
@@ -75,7 +76,7 @@ _TRACK_BOUNDS = (
     (-180, 180),
     (-500, 9000),
     (0, 1_000_000),
-    (0, 40),
+    (0, _MAX_SPEED_MS),
     (0, 3000),
     (0, 250),
     (0, 260),
@@ -151,8 +152,8 @@ class RideIn(Schema):
     duration_s: float = Field(..., gt=0, le=24 * 3600)
     distance_m: float = Field(..., ge=0, le=1_000_000)
     elevation_gain_m: float = Field(0, ge=0, le=20_000)
-    avg_speed_kmh: float = Field(0, ge=0, le=120)
-    max_speed_kmh: float = Field(0, ge=0, le=150)
+    avg_speed_kmh: float = Field(0, ge=0, le=MAX_SPEED_KMH)
+    max_speed_kmh: float = Field(0, ge=0, le=MAX_SPEED_KMH)
     avg_power_w: int | None = Field(None, ge=0, le=3000)
     avg_cadence_rpm: int | None = Field(None, ge=0, le=250)
     avg_hr_bpm: int | None = Field(None, ge=0, le=260)
