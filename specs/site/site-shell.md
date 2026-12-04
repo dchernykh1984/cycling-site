@@ -477,7 +477,7 @@ one place to another 500 m short of its finish, and the line under it says why t
 every route once shared goes to the route chosen when the page first opens on it. A line under it says where the start
 is, and a route ridden to its finish last time starts from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start -- across the road at its
 middle where the route turns round on it, as at Kyrbaltabay's U-turn, and over its own lane on a carriageway, as
-at Medeu's rink (2026-12-04) --: a loop's
+at Medeu's rink, its posts pushed out past the other way's lane where the two touch or part (2026-12-04) --: a loop's
 one arch of both goes with it, a route from one place to another keeps its finish's, and one out and back started
 further on gets an arch of its own for its start and its finish. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
