@@ -52,6 +52,34 @@ class SearchViewTests(TestCase):
         self.assertNotIn("DeletedSecret", titles)
 
 
+# a picture kept in an article's text: a data: address, base64 a megabyte long on the site
+_PICTURE = '<img src="data:image/webp;base64,' + "UklGRiQAAABXRUJQVlA4" * 50 + '" width="10" height="10">'
+
+
+class IndexedTextTests(TestCase):
+    """The search indexes an article's and a news item's words, not their markup and pictures: indexed whole, the
+    knowledge base's pictures took the database down on the night deploy's update_index (2026-12-03)."""
+
+    def test_an_article_s_words_are_indexed_without_its_pictures_and_it_is_found_by_them(self):
+        from wagtail.search.backends import get_search_backend
+
+        art = KnowledgeArticle.objects.create(
+            title="Seminar", locale="ru", body=f"<h2>Supercompensation</h2><p>Rest &amp; ride</p>{_PICTURE}"
+        )
+        self.assertEqual(art.search_body(), "Supercompensation Rest & ride")
+        get_search_backend().add(art)
+        found = get_search_backend().search("supercompensation", KnowledgeArticle.objects.all())
+        self.assertEqual(list(found), [art])
+
+    def test_a_news_item_s_words_in_its_three_languages_are_indexed_without_its_pictures(self):
+        from news.models import NewsArticle
+
+        item = NewsArticle(
+            title_ru="News", body_ru=f"<p>Odin</p>{_PICTURE}", body_kk="<p>Bir</p>", body_en="<p>One</p>"
+        )
+        self.assertEqual(item.search_body(), "Odin Bir One")
+
+
 class PlacesInSearchTests(TestCase):
     """A place awaiting review is its proposer's and its moderators' until it is approved (FR-LOC-003)."""
 

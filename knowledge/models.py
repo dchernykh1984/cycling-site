@@ -19,6 +19,7 @@ from cycling_site.articles import visible
 from cycling_site.page_mixins import AsciiSlugMixin, OwnLanguageUrlMixin, live_page_in
 from cycling_site.sanitize import sanitize_rich_text_columns
 from cycling_site.slugs import unique_slug
+from cycling_site.text_search import indexed_text
 
 # Backwards-compatible alias for the shared, site-wide rich-text size cap.
 
@@ -68,7 +69,7 @@ class KnowledgeArticle(index.Indexed, models.Model):
 
     search_fields: ClassVar[list] = [
         index.SearchField("title"),
-        index.SearchField("body"),
+        index.SearchField("search_body"),
         index.FilterField("category"),
         index.FilterField("locale"),
         index.FilterField("is_hidden"),
@@ -95,6 +96,10 @@ class KnowledgeArticle(index.Indexed, models.Model):
 
     def get_absolute_url(self) -> str:
         return f"{knowledge_index_url(self.locale)}{self.slug}/"
+
+    def search_body(self) -> str:
+        """The body's words for the search index: its markup and pictures left out (indexed_text)."""
+        return indexed_text(self.body)
 
     def _slug_unavailable(self, slug: str) -> bool:
         # Reserved slugs would otherwise resolve to the service views under /knowledge/

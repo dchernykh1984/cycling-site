@@ -21,6 +21,7 @@ from wagtail_localize.fields import SynchronizedField
 from cycling_site.page_mixins import AsciiSlugMixin, OwnLanguageUrlMixin
 from cycling_site.sanitize import sanitize_rich_text_columns
 from cycling_site.slugs import unique_slug
+from cycling_site.text_search import indexed_text
 from knowledge.models import ARTICLES_PER_PAGE
 
 # Single source of truth for the slug column width, reused by save() to bound generated slugs.
@@ -192,9 +193,7 @@ class NewsArticle(index.Indexed, models.Model):  # type: ignore[django-manager-m
         index.SearchField("title_ru"),
         index.SearchField("title_kk"),
         index.SearchField("title_en"),
-        index.SearchField("body_ru"),
-        index.SearchField("body_kk"),
-        index.SearchField("body_en"),
+        index.SearchField("search_body"),
         index.FilterField("is_hidden"),
         index.FilterField("is_deleted"),
     ]
@@ -229,6 +228,10 @@ class NewsArticle(index.Indexed, models.Model):  # type: ignore[django-manager-m
 
     def get_absolute_url(self) -> str:
         return reverse("news_article_detail", kwargs={"pk": self.pk})
+
+    def search_body(self) -> str:
+        """The body's words in its three languages for the search index, its markup and pictures left out."""
+        return " ".join(indexed_text(body) for body in (self.body_ru, self.body_kk, self.body_en))
 
     def _forget_hero(self, stored: str) -> None:
         """A hero image given up -- replaced by another or cleared -- leaves the disk once the save is committed

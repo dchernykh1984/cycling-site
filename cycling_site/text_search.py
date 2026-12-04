@@ -5,13 +5,24 @@ script either was typed in.
 
 from __future__ import annotations
 
+import html
 import re
 from functools import lru_cache
 
 from anyascii import anyascii
 
+_TAG = re.compile(r"<[^>]*>")
+
 #: Letters a browser has to fold itself: Latin with diacritics and Cyrillic (Kazakh included).
 _FOLDED_RANGES = ((0x00C0, 0x024F), (0x0400, 0x04FF))
+
+
+def indexed_text(markup: str | None) -> str:
+    """What the site's search reads of a rich text: its words, without its tags and pictures. Indexed whole, an
+    article's pictures kept in its text (data: addresses, a megabyte an article) took the database down on the night
+    deploy's update_index (2026-12-03): 10 MB of the knowledge base's markup is 0.6 MB of words."""
+    # a tag is a space: stripped away, a heading's last word and the next paragraph's first ran together
+    return " ".join(html.unescape(_TAG.sub(" ", markup or "")).split())
 
 
 def search_words(value: str) -> list[str]:
