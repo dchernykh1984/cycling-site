@@ -340,10 +340,43 @@ class MapsTests(SimpleTestCase):
         self.assertGreater(circle[2], 5 + 3.8 / 2)
         onward = sorted((r for r in route["roads"] if r.get("onward")), key=lambda r: apart(r["pts"][0], junction))
         self.assertEqual(len(onward), 2)  # one past each turn
-        serpentine = onward[0]
+        serpentine, dostyk = onward
         self.assertLess(apart(serpentine["pts"][0], junction), 3)  # it begins at the junction
         length = sum(apart(a, b) for a, b in itertools.pairwise(serpentine["pts"]))
         self.assertEqual((serpentine["lanes"], serpentine["w"] < route["width"], length > 1000), (2, True, True))
+        # (the maintainer, 2026-12-04) at the start the route turns round on Dostyk Avenue, which goes on into the
+        # distance as Kyrbaltabay's road does -- not a road ending in a block past the turn
+        self.assertLess(apart(dostyk["pts"][0], route["pts"][0]), 10)
+        self.assertGreater(sum(apart(a, b) for a, b in itertools.pairwise(dostyk["pts"])), 1000)
+        # one lane each way where the road parts: every carriageway a lane of the road, half its width
+        self.assertTrue(route["narrow"])
+        self.assertEqual({(w, lanes) for _, _, w, lanes in route["narrow"]}, {(route["width"] / 2, 1)})
+
+        # and beside the way there, the way back at its height: their lanes side by side stood up to a metre apart
+        def xy(p):
+            return ((p[1] - route["pts"][0][1]) * kx, (p[0] - route["pts"][0][0]) * 111195)
+
+        def beside(p):
+            """How far p is from the way there, and the way there's height where it passes nearest."""
+            best = (math.inf, 0.0)
+            (px, py) = xy(p)
+            for a, b in itertools.pairwise(there):
+                (ax, ay), (bx, by) = xy(a), xy(b)
+                dx, dy = bx - ax, by - ay
+                f = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy or 1)))
+                d = math.hypot(ax + dx * f - px, ay + dy * f - py)
+                if d < best[0]:
+                    best = (d, a[2] + (b[2] - a[2]) * f)
+            return best
+
+        checked = 0
+        for i0, i1, _, _ in route["narrow"]:
+            for p in route["pts"][max(i0, turn) : i1 + 1]:
+                d, y = beside(p)
+                if d < 6:
+                    self.assertAlmostEqual(p[2], y, delta=0.05, msg=p)
+                    checked += 1
+        self.assertGreater(checked, 20)
 
     def test_the_institute_s_figure_eight_never_crosses_itself(self):
         # its loops meet on the Alatau road's two carriageways, each ridden one way on its left one, as the ride it is
