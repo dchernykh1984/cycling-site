@@ -243,7 +243,7 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   of the road (a `narrow` stretch of one lane, half the route's width): the page draws it as that lane, beside the
   other way's while the two run within a lane of each other and on its own apart, the later way's at the earlier's
   height there (`js/track.js` narrowHalves), with no barrier by it; `carriageways.py` gives the way back the way
-  there's heights within 10 m of it. `test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step` finds a
+  there's heights within 20 m of it, eased to its own by 80 m. `test_a_road_parting_into_a_lane_each_way_leaves_no_gap_and_no_step` finds a
   hole or a step where a road parts.
 - **A road ending in a block past a turn.** Medeu turned round at its start on Dostyk Avenue, and the road on past the
   turn was 31 m of it: `turn_on_road.py` follows the one OpenStreetMap way the route rides there, and the city splits
