@@ -563,7 +563,10 @@ function showFind(box, what, away) {
 function renderFind() {
   if (!$('#hudFind')) return; // a page without the trainer's own (the tests' blank one)
   const away = Sensors.missing();
-  showFind('#findBox', '#findWhat', away);
+  // the menu's box from the moment the devices are listed, as they are, not 8 s later under the member's finger -- a tap
+  // meant for the box below it opened the chooser (review, 2026-12-04); its words turn red once those 8 s are over
+  showFind('#findBox', '#findWhat', Sensors.missing(Infinity));
+  $('#findWhat').classList.toggle('warn', away.length > 0);
   $('#hudFind').classList.toggle('hidden', !away.length);
   // the pause's box, under its buttons: kept as the pause opened while it is open (pauseFind) -- the card stands in the
   // screen's middle, and a box coming or going moved the buttons too; once those devices are all in, empty in its room
