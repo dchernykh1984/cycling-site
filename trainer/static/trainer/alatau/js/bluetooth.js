@@ -94,7 +94,8 @@ class BLEDev {
     if (hr) { try { await this.sub(hr, UUID.hrMeas, dv => this.onHR(dv)); this.roles.add('hr'); } catch (e) {} }
     if (!ftms && !cp && !csc && !hr) throw this.svcErr || new Error('no supported services');
     if (!this._d) { this._d = () => this.onDisc(); this.dev.addEventListener('gattserverdisconnected', this._d); }
-    this.status = 'online'; this.retries = 0; this.err = ''; this.offSince = null; Sensors.left.delete(this.dev.id); Sensors.changed();
+    // in, and so searched for again should it go -- unless the member disconnected it while this try was under way
+    this.status = 'online'; this.retries = 0; this.err = ''; this.offSince = null; if (!this.manual) Sensors.left.delete(this.dev.id); Sensors.changed();
   }
   // Whether the trainer holds a power itself (ERG): the second field of its Fitness Machine Feature (0x2ACC)
   // has bit 3, Power Target Setting, and then it reports the watts it can hold (Supported Power Range, 0x2AD8)
