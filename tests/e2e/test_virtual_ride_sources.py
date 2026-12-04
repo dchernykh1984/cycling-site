@@ -1,7 +1,7 @@
 """Where a ride's readings come from when two or more devices give them (the maintainer, 2026-12-03): in the member's
 order -- the first that sends a reading leads, the next takes over when it drops out -- or their average, each reading
 chosen apart and kept with the member's settings; each device's own readings shown in the devices list, the readings'
-block and, where two or more send one, under the power in a ride."""
+block and, in a ride, on each reading's plate under the reading where two or more give it (2026-12-05)."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -144,16 +144,93 @@ def test_the_pulse_and_its_rr_intervals_come_from_the_strap_that_leads(page: Pag
     assert page.evaluate("fresh(), fake['HRM-Pro'].hrV = 140, Sensors.hr()") == 141
 
 
-@pytest.mark.django_db(transaction=True)
-def test_a_ride_shows_each_device_s_own_under_the_power_only_with_two_or_more(page: Page, live_server):
+HR_STRAPS = [
+    ["HRM-Pro:123456", ["hr"], {"hrV": 148}],
+    ["Polar H10 8A1B2C3D", ["hr"], {"hrV": 150}],
+]
+SILENT = "\u2014"  # the dash a device fallen silent shows in its place
+# a plate's devices as the ride shows them, [name, value] a row
+_ROWS = """sel => [...document.querySelectorAll(sel + ' li')]
+    .map(li => [li.querySelector('span').textContent, li.querySelector('b').textContent])"""
+
+
+def _riding(page: Page, live_server, devices, mode: str = "free") -> None:
     _trainer_in_its_menu(page, live_server)
-    _with(page, TRAINER_AND_METER)
-    page.click("#modeSeg [data-mode='free']")
+    _with(page, devices)
+    page.click(f"#modeSeg [data-mode='{mode}']")
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("fresh(), drawFrame(120)")  # the HUD's tenth of a second
-    line = page.locator("#srcLine")
-    expect(line).to_be_visible()
-    expect(line).to_have_text("KICKR 200 \xb7 Stages 220 W\nKICKR 88 \xb7 Stages 90 rpm")
-    page.evaluate("fresh(), fake['Stages L'].status = 'reconnecting', drawFrame(120)")
-    expect(line).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_each_reading_s_plate_lists_its_devices_in_order_and_a_silent_one_keeps_its_place(page: Page, live_server):
+    """(the maintainer, 2026-12-05) each device's own went unseen in a ride, small and grey beside the power, and the
+    cadence's with it; a device fallen silent left the line, the others moving up."""
+    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS)
+    assert page.evaluate(_ROWS, ".pbox #srcPower") == [["KICKR", "200"], ["Stages", "220"]]
+    assert page.evaluate(_ROWS, "#cadBox #srcCadence") == [["KICKR", "88"], ["Stages", "90"]]
+    assert page.evaluate(_ROWS, "#hrBox #srcHr") == [["HRM-Pro", "148"], ["Polar", "150"]]
+    page.evaluate("fresh(), fake['KICKR CORE'].status = 'reconnecting', drawFrame(120)")
+    assert page.evaluate(_ROWS, "#srcPower") == [["KICKR", SILENT], ["Stages", "220"]]
+    assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", SILENT], ["Stages", "90"]]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_reading_one_device_gives_shows_its_figure_alone(page: Page, live_server):
+    _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]])
+    for rows in ("#srcPower", "#srcCadence", "#srcHr"):
+        expect(page.locator(rows)).to_be_hidden()
+    expect(page.locator("#vHR")).to_have_text("148")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    named = "names => shortNames(names)"
+    assert page.evaluate(named, ["Polar H10 8A1B", "Polar Verity Sense", "HRM-Pro:123456"]) == [
+        "Polar H10",
+        "Polar Verity",
+        "HRM-Pro",
+    ]
+    assert page.evaluate(named, ["HRM-Pro:123456", "HRM-Pro:654321"]) == ["HRM-Pro 123456", "HRM-Pro 654321"]
+    assert page.evaluate(named, ["KICKR", "KICKR"]) == ["KICKR", "KICKR"]  # one name for two: as it is
+
+
+# what of the reading plates spills, is cut or lies over another thing on screen
+_PLATES_FIT = """() => {
+  const box = el => el.getBoundingClientRect();
+  const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5
+    && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+  const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const shown = el => el && el.offsetParent !== null;
+  const plates = [...document.querySelectorAll('.reads > .panel')].filter(shown);
+  const others = ['#planList', '.mapcard', '#target'].map(s => document.querySelector(s)).filter(shown);
+  const out = [];
+  plates.forEach(p => {
+    const r = box(p), name = p.id || p.className;
+    if (r.left < 0 || r.right > innerWidth) out.push([name, 'off the screen']);
+    p.querySelectorAll('.rv b, .rv span, .srcs span, .srcs b').forEach(e => {
+      if (!inside(box(e), r)) out.push([name, e.textContent, 'spills']);
+    });
+    others.forEach(o => { if (meet(r, box(o))) out.push([name, o.id || o.className, 'overlaps']); });
+    plates.forEach(q => { if (q !== p && meet(r, box(q))) out.push([name, q.id || q.className, 'overlaps']); });
+  });
+  document.querySelectorAll('.srcs span').forEach(s => {
+    if (shown(s) && s.scrollWidth > s.clientWidth + 1) out.push([s.textContent, 'cut short']);
+  });
+  return out;
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["free", "plan"])
+@pytest.mark.parametrize(
+    ("width", "height"), [(1280, 720), (820, 1180), (393, 852), (320, 640), (296, 700), (852, 393)]
+)
+def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_server, mode, width, height):
+    """Three plates side by side ran under a workout's list and into the map on a tablet, and on a phone the cadence's
+    unit into the pulse's plate (2026-12-05)."""
+    page.set_viewport_size({"width": width, "height": height})
+    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS, mode)
+    assert page.evaluate(_PLATES_FIT) == []

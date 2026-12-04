@@ -549,13 +549,27 @@ function renderSources() {
   });
   showReadings();
 }
-// in a ride, under the power: each device's own where two or more send a reading -- the power, the cadence, the pulse
-function sourcesLine() {
-  const now = performance.now(), short = n => String(n || '').split(/\s+/)[0].slice(0, 10);
-  return ['power', 'cadence', 'hr'].map(m => {
-    const on = Sensors.ranked(m).filter(d => Sensors.sending(m, d, now));
-    return on.length > 1 ? on.map(d => short(d.name) + ' ' + Math.round(METRICS[m].of(d))).join(' · ') + ' ' + READING_UNIT[m]() : '';
-  }).filter(Boolean).join('\n');
+// In a ride, on a reading's plate: each device's own where two or more give it, [name, value], in the member's order
+// (Sensors.ranked) -- a device fallen silent or reconnecting keeps its place with a dash, so that the order never
+// changes under the eye; it used to leave the line, the others moving up (the maintainer, 2026-12-05)
+function sourcesOf(metric, now = performance.now()) {
+  const devs = Sensors.ranked(metric);
+  if (devs.length < 2) return [];
+  const names = shortNames(devs.map(d => d.name));
+  return devs.map((d, i) => [names[i], Sensors.sending(metric, d, now) ? Math.round(METRICS[metric].of(d)) : '—']);
+}
+// devices' names as short as a plate needs: each its first words, as many as tell it from the others -- "KICKR" and
+// "Assioma" for "KICKR CORE 5D9A" and "Assioma Duo 23456", "Polar H10" and "Polar Verity" for two of one maker; a
+// serial number after a colon ("HRM-Pro:123456") is a word of its own
+function shortNames(names) {
+  const words = names.map(n => String(n).split(/[\s:]+/).filter(Boolean));
+  return words.map((w, i) => {
+    for (let k = 1; k < w.length; k++) {
+      const head = w.slice(0, k).join(' ');
+      if (words.every((o, j) => j === i || o.slice(0, k).join(' ') !== head)) return head;
+    }
+    return w.join(' ');
+  });
 }
 // The search for the remembered devices not connected (Sensors.missing), wherever the member is: the menu, the pause
 // and under the ride's figures -- the menu and the pause say which devices and how the search finds them: the ones the
