@@ -2440,6 +2440,17 @@ def test_the_view_chosen_last_in_a_ride_is_the_one_the_setup_page_and_the_next_r
 
 
 @pytest.mark.django_db(transaction=True)
+def test_v_on_the_setup_page_goes_on_from_the_view_another_copy_of_the_settings_brings(page: Page, live_server):
+    """(review, 2026-12-04) a copy of the settings taking the browser's place -- a member's own, after a sign-in --
+    set the setup page's view but not the page's: V went on from the old one, its first press changing nothing."""
+    _trainer_in_its_menu(page, live_server)
+    page.select_option("#view", "chase")
+    page.evaluate("() => { replaceSettings({ ...settings, view: 'fpv' }, {}); document.activeElement.blur(); }")
+    page.keyboard.press("v")
+    assert page.evaluate("[viewMode, settings.view]") == ["near", "near"]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_view_cycles_first_person_near_far_and_the_near_camera_is_half_as_far(page: Page, live_server):
     """(the maintainer, 2026-12-03) a camera close behind between first person and the far one: the button and V go
     first person, near, far and round again, and the near camera is half as far from the rider's middle."""
