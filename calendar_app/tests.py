@@ -3733,10 +3733,10 @@ class DefaultFilterRedirectTests(TestCase):
         resp = self.client.get(reverse("calendar"))
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk})
-        # all but one of the cities: they are the filter, each a few characters
-        self.user.preferred_locations.remove(cities[0])
+        # 99 of the cities, within the places limit (place_filter): they are the filter, each a few characters
+        self.user.preferred_locations.set([self.country, *regions, *cities[:99]])
         resp = self.client.get(reverse("calendar"))
-        self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk, *(c.pk for c in cities[1:])})
+        self.assertEqual(_query_ids(resp.url, "location"), {self.country.pk, *(c.pk for c in cities[:99])})
         self.assertLess(len(f"GET {resp.url} HTTP/1.1"), 4094)
         self.assertNotIn("location=", resp.url.split("location=", 1)[1])  # one parameter for them all
 

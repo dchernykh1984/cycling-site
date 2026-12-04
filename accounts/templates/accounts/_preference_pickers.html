@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n calendar_tags %}
 {% comment %}
 Saved calendar-filter preferences for the profile (issue #229). Reuses the calendar's
 window.MultiSelectCascade factory so the search + checkbox UX matches the filter exactly:
@@ -50,6 +50,8 @@ inputs keep the saved values if JavaScript is off; the JS replaces them on load/
     {% endfor %}
   </div>
   <div id="pref-loc-inputs">{% for id in pref_location_ids %}<input type="hidden" name="preferred_locations" value="{{ id }}">{% endfor %}</div>
+  {% for error in form.preferred_locations.errors %}<div class="text-danger small" data-error-for="preferred_locations">{{ error }}</div>{% endfor %}
+  {% filter_places_limit as places_limit %}{{ places_limit|json_script:"filter-places-limit" }}
 </div>
 
 <div class="mb-4">
@@ -139,7 +141,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // a level with every place under the one above ticked says no more than that one: saved whole, "All" under a
     // few countries kept every city of them, and the calendar opened on an address too long to be served (the
     // maintainer, 2026-12-04)
-    searchable: true, openLevels: true, collapseWholeLevels: true, labels: LABELS, onChange: syncLoc
+    searchable: true, openLevels: true, collapseWholeLevels: true, labels: LABELS, onChange: syncLoc,
+    limit: JSON.parse(document.getElementById('filter-places-limit').textContent)
   });
   // As the calendar's filter sends them: every ticked level, the deepest of which counts.
   function syncLoc() { syncInputs('pref-loc-inputs', 'preferred_locations', loc.chosenPks()); }

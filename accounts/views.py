@@ -156,11 +156,13 @@ class ProfileEditForm(forms.ModelForm):
         """The places as the calendar's filter sends them: a level whole under the one above it says no more and is
         left out (calendar_app.place_filter), so the profile lists them shortly and the calendar opens on a short
         address -- a few hundred places kept whole stretched the profile and broke the calendar (2026-12-04)."""
-        from calendar_app.place_filter import sent_places
+        from calendar_app.place_filter import place_filter, too_many_text
         from locations.models import Location
 
-        places = self.cleaned_data.get("preferred_locations") or []
-        return Location.objects.filter(pk__in=sent_places([place.pk for place in places], self.instance))
+        places = place_filter([place.pk for place in self.cleaned_data.get("preferred_locations") or []], self.instance)
+        if places.too_many:
+            raise forms.ValidationError(too_many_text())
+        return Location.objects.filter(pk__in=places.sent)
 
 
 def role_ladder(user) -> list[dict]:
@@ -777,9 +779,8 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
 
     def post(self, request):
         from calendar_app.models import Discipline, DisciplineCategory, EventType
-        from calendar_app.place_filter import sent_places
+        from calendar_app.place_filter import place_filter, too_many_text
         from calendar_app.views import _parse_int_ids
-        from locations.models import Location
 
         user = request.user
         scope = set(request.POST.get("scope", "").split(","))
@@ -787,14 +788,19 @@ class SaveFilterPreferencesView(LoginRequiredMixin, View):
         def chosen(name):
             return _parse_int_ids(request.POST.getlist(name))
 
+        # past the limit nothing is saved: the page's picker takes such a tick back and says so (place_filter)
+        places = place_filter(chosen("location"), user) if "location" in scope else None
+        if places is not None and places.too_many:
+            return JsonResponse({"saved": False, "error": too_many_text()}, status=HTTPStatus.BAD_REQUEST)
+
         if "event_type" in scope:
             user.preferred_event_types.set(EventType.objects.filter(pk__in=chosen("event_type")))
         if "direction" in scope:
             user.preferred_directions.set(DisciplineCategory.objects.filter(pk__in=chosen("discipline_category")))
             user.preferred_disciplines.set(Discipline.objects.filter(pk__in=chosen("discipline")))
-        if "location" in scope:
+        if places is not None:
             # as the filter sends them, a level whole under the one above left out (calendar_app.place_filter)
-            user.preferred_locations.set(Location.objects.filter(pk__in=sent_places(chosen("location"), user)))
+            user.preferred_locations.set(places.sent)
         return JsonResponse({"saved": True})
 
 

@@ -6386,3 +6386,17 @@ msgid "and %(count)s more"
 msgid_plural "and %(count)s more"
 msgstr[0] "және тағы %(count)s"
 msgstr[1] "және тағы %(count)s"
+
+#: calendar_app/place_filter.py
+#, python-format
+msgid "At most %(count)s place: pick its region or country instead."
+msgid_plural "At most %(count)s places: pick their region or country instead."
+msgstr[0] "Ең көбі %(count)s орын: олардың орнына облысын немесе елін таңдаңыз."
+msgstr[1] "Ең көбі %(count)s орын: олардың орнына облысын немесе елін таңдаңыз."
+
+#: calendar_app/place_filter.py
+#, python-format
+msgid "Your saved filter has more than %(count)s place: the calendar opens on every place. Narrow it in your profile."
+msgid_plural "Your saved filter has more than %(count)s places: the calendar opens on every place. Narrow it in your profile."
+msgstr[0] "Сақталған сүзгіде %(count)s орыннан көп: күнтізбе барлық орындар бойынша ашылды. Оларды жеке кабинетте азайтыңыз."
+msgstr[1] "Сақталған сүзгіде %(count)s орыннан көп: күнтізбе барлық орындар бойынша ашылды. Оларды жеке кабинетте азайтыңыз."

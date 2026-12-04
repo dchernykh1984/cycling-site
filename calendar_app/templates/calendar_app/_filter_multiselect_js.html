@@ -17,6 +17,8 @@ config:
   openLevels:    bool  // a lower level opens before the one above it is chosen, narrowed by the
                        // nearest level above it that has a choice
   collapseWholeLevels: bool  // filters only: a fully ticked level yields its parent's ids instead
+  limit:         {max, text}  // places only: a tick that would take effective() past max places below the
+                              // top level is taken back, and the menu it was made in says text
   labels:        {all: "...", selected: "...", search: "..."}
   onChange():    called after every user-driven selection change
 returns {effective(), effectivePks(), chosenPks(), levelPks(depth), select(chains)}:
@@ -117,6 +119,10 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
   var MORE_LABEL = JSON.parse(document.getElementById('cascade-context').textContent).more;
   var COLLAPSE_WHOLE_LEVELS = !!config.collapseWholeLevels;
   var OPEN_LEVELS = !!config.openLevels;
+  // The most places below the top level a place filter shows events for (calendar_app.place_filter, MAX_FILTER_PLACES):
+  // a tick past it is taken back and the menu it was made in says so -- the maintainer (2026-12-04): limit how many
+  // boxes can be ticked, and say so plainly. A whole region or country ticked counts as one place.
+  var LIMIT = config.limit || null;
   // A menu draws at most this many rows and its search box reaches the rest. A level open before the
   // one above it is chosen lists its whole depth -- every venue there is -- and drawing thousands of
   // rows on every change above it would stall a phone.
@@ -184,8 +190,42 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
     m.indeterminate = sel > 0 && sel < total;
   }
 
-  function notifyChange(d) {
+  function snapshot() {
+    var s = {};
+    for (var k = 1; k <= N; k++) s[k] = new Set(selected[k]);
+    return s;
+  }
+  function pastLimit() {
+    if (!LIMIT) return false;
+    var e = effective();
+    return e.depth > 1 && e.pks.length > LIMIT.max;
+  }
+  // The limit's words at the top of menu d, under its search box: where the tick was made, nothing else moves
+  function sayLimit(d) {
+    var said = menu[d].querySelector('.mf-limit');
+    if (!said) {
+      said = document.createElement('li');
+      said.className = 'mf-limit px-2 py-1 small text-danger';
+      said.setAttribute('role', 'alert');
+      var search = menu[d].querySelector('.mf-search-row');
+      menu[d].insertBefore(said, search ? search.nextSibling : menu[d].firstChild);
+    }
+    said.textContent = LIMIT.text;
+  }
+  // before: the selection as it was, which a change past the limit goes back to
+  function notifyChange(d, before) {
     rebuildFrom(d + 1);
+    if (before && pastLimit()) {
+      for (var k = 1; k <= N; k++) selected[k] = before[k];
+      menu[d].querySelectorAll('input.mf-item').forEach(function (cb) { cb.checked = selected[d].has(cb.value); });
+      updateMaster(d, currentGroups[d]);
+      rebuildFrom(d + 1);
+      setLabel(d);
+      sayLimit(d);
+      return;
+    }
+    var said = menu[d].querySelector('.mf-limit');
+    if (said) said.remove();
     setLabel(d);
     if (config.onChange) config.onChange();
   }
@@ -201,9 +241,10 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
     cb.type = 'checkbox'; cb.className = 'form-check-input mt-0 mf-item'; cb.value = val; cb.dataset.name = g.name;
     cb.checked = selected[d].has(val);
     cb.addEventListener('change', function () {
+      var before = snapshot();
       if (cb.checked) selected[d].add(val); else selected[d].delete(val);
       updateMaster(d, currentGroups[d]);
-      notifyChange(d);
+      notifyChange(d, before);
     });
     var span = document.createElement('span'); span.textContent = g.name;
     lab.appendChild(cb); lab.appendChild(span); li.appendChild(lab);
@@ -266,11 +307,12 @@ window.MultiSelectCascade = window.MultiSelectCascade || function (config) {
       var mCb = document.createElement('input');
       mCb.type = 'checkbox'; mCb.className = 'form-check-input mt-0 mf-all';
       mCb.addEventListener('change', function () {
+        var before = snapshot();
         selected[d].clear();
         if (mCb.checked) groups.forEach(function (g) { selected[d].add(g.pks.join(',')); });
         menu[d].querySelectorAll('input.mf-item').forEach(function (cb) { cb.checked = mCb.checked; });
         mCb.indeterminate = false;
-        notifyChange(d);
+        notifyChange(d, before);
       });
       var mSpan = document.createElement('span'); mSpan.textContent = ALL_LABEL;
       mLab.appendChild(mCb); mLab.appendChild(mSpan); mLi.appendChild(mLab); menu[d].appendChild(mLi);

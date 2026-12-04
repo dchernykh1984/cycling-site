@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n calendar_tags %}
 {% comment %}
 Multi-select location cascade: country -> region -> city -> location, built on the
 generic window.MultiSelectCascade factory (_filter_multiselect_js.html). Every level
@@ -47,6 +47,7 @@ Exposes window.getLocationFilterIds() and calls window.onCalendarFilterChange() 
   </div>
 </div>
 
+{% filter_places_limit as places_limit %}{{ places_limit|json_script:"filter-places-limit" }}
 <script>
 // Until the tree arrives, answer with what the URL already says. The page rewrites the switcher
 // links and the hidden form inputs as soon as it loads, and without this they would be rewritten
@@ -96,6 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // enough (hundreds of regions, over a thousand cities) that spelling it out overruns the
     // request line the server accepts.
     collapseWholeLevels: true,
+    limit: JSON.parse(document.getElementById('filter-places-limit').textContent),
     labels: { all: '{% trans "All" %}', selected: '{% trans "selected" %}', search: '{% trans "Search..." %}' },
     onChange: function () { if (window.onCalendarFilterChange) window.onCalendarFilterChange(); }
   });

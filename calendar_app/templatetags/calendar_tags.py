@@ -14,6 +14,14 @@ register = template.Library()
 
 
 @register.simple_tag
+def filter_places_limit() -> dict:
+    """A place picker's limit and what it says past it (calendar_app.place_filter)."""
+    from calendar_app.place_filter import MAX_FILTER_PLACES, too_many_text
+
+    return {"max": MAX_FILTER_PLACES, "text": too_many_text()}
+
+
+@register.simple_tag
 def cascade_context():
     """What the shared checkbox cascade (``_filter_multiselect_js.html``) needs from the server: its
     words, and the letters its search folds to Latin as the site's other searches do."""
