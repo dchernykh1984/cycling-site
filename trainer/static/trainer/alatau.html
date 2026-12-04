@@ -239,6 +239,9 @@
       <div class="srcline hidden" id="srcLine"></div>
     </div>
     <div class="avg" id="avgLine"></div>
+    <!-- the search for the remembered devices not connected: under the ride's figures, last, so nothing moves when it
+         shows -- among the buttons below it took the profile's room and pushed Pause off a phone's screen -->
+    <button class="find hidden" id="hudFind" type="button" data-t="dev.find"></button>
   </div>
   <!-- top right: one card, the grade over the map; the riders nearby under it -->
   <div class="hud" id="hudTR">
@@ -261,8 +264,6 @@
   <div class="hud" id="hudB">
     <canvas id="profile" class="panel" data-t-label="a11y.profile"></canvas>
     <div class="ctrls">
-      <!-- first, so the others stay where they are when it shows -->
-      <button class="ib find hidden" id="hudFind" type="button" data-t="dev.find"></button>
       <button class="ib" id="btnView" type="button" data-t-label="view.toNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
       <button class="ib" id="btnPhoto" type="button" data-t-label="photo.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="ib erg hidden" id="btnErg" type="button" aria-pressed="true" data-t-label="erg.label">ERG</button>
