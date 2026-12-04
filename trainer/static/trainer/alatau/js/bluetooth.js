@@ -309,6 +309,8 @@ const Sensors = {
   },
   async reopen(entry) {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
+    // wanted again: searched for again too, should it not come in now (a Mac's browser that has not searched since)
+    this.left.delete(entry.id);
     const dev = await this.permitted(entry);
     if (dev) await this.open(dev);
     else await this.pick(entry.name ? { filters: [{ name: entry.name }], optionalServices: SERVICES } : ANY_SENSOR);

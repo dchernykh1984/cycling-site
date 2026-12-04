@@ -3117,6 +3117,11 @@ def test_a_device_the_rider_disconnected_is_not_searched_for(page: Page, live_se
     page.evaluate("takeTime(9000)")
     page.wait_for_timeout(1500)  # the page looks again each second
     expect(page.locator("#findBox")).to_be_hidden()
+    # wanted again, and out of reach this time: searched for again
+    page.evaluate("found = false")
+    page.get_by_role("button", name="Connect: HRM Pro", exact=True).click()
+    page.evaluate("takeTime(9000)")
+    expect(page.locator("#findBox")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
