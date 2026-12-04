@@ -22,11 +22,10 @@ spec.json: {"turn": {"up": [way ids], "from": [lat, lon], "down": [way ids], "to
 - heights: the way up's as the way there's nearest; the turn's at its junction's, and down from there evenly to where
   it rejoins; a split's way down at each point's share of its length as the stretch of the way back it stands in for --
   the two carriageways climb one valley between the same two junctions
-- each carriageway's width from its ways' lanes as surroundings.py has it (3.3 m a lane and 0.5 m), written as the
-  route's "narrow" over the way there's and the way back's alike, its riders' line kept to its right lane
-  (js/track.js keepLane); the turn's as its "up"'s last way's. Where the road narrows or widens (EASE_M either side of a
-  narrower stretch, as js/track.js eases it) its points come every NARROW_STEP_M and the riders' line keeps within the
-  narrowest road LAG_M either side
+- each carriageway one lane of the road -- the route's width over its lanes, whatever OpenStreetMap counts there: one
+  lane each way, parting where the road does (the maintainer, 2026-12-04) --, written as the route's "narrow" of one
+  lane over the way there's and the way back's alike, its riders' line its right lane (js/track.js keepLane); the
+  page lays each such lane beside the other way's where the two run close (js/track.js narrowHalves)
 - the side roads the way back now rides are the route's own and no longer drawn apart -- a slip road or a bay
   alongside it too, its edge on the route's road --; the road on past the far turn
   (turn_on_road.py's "onward") begins at its junction
@@ -55,9 +54,8 @@ APART_M = 0.6  # no two points closer: the page takes two within half a metre fo
 COVER_M = 2.5  # a side road this far past its half width from the way back's new stretch is under it
 COVERED = 0.6  # ... over this share of its length: the route's own road now
 CIRCLE_MARGIN_M = 0.5  # the circle's asphalt past the road's edge ridden round it
-EASE_M = 20.0  # js/track.js NARROW_EASE_M: a narrower stretch's road narrows over this either side of it
-NARROW_STEP_M = 2.0  # the points' spacing there
-LAG_M = 8.0  # the riders' line there kept within the narrowest road so far either side
+NEAR_LO_M, NEAR_HI_M = 20.0, 80.0  # the way back this near the way there at its height, this far its own
+NEAR_ON = 10  # ... over the new stretches and this many points of the road either side, eased over them
 
 src = Path(map_path).read_text(encoding="utf-8")
 data = json.loads(src[src.index("addMap(") + 7 : src.rindex(")")])
@@ -83,14 +81,15 @@ def dist(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
 
 
-def width_of(way_id):
-    lanes = ways[way_id]["tags"].get("lanes", "")
-    return round(int(lanes) * 3.3 + 0.5, 1) if lanes.isdigit() else entry["width"]
+LANE_W = round(entry["width"] / entry.get("lanes", 2), 2)
 
 
-def lanes_of(way_id):
-    lanes = ways[way_id]["tags"].get("lanes", "")
-    return int(lanes) if lanes.isdigit() else entry.get("lanes", 2)
+def width_of(_way_id):
+    return LANE_W
+
+
+def lanes_of(_way_id):
+    return 1
 
 
 def lane_of(width):
@@ -300,6 +299,8 @@ for i in range(i_from - 1):
     old_to_new[i] = len(out)
     out.append(pts[i])
     out_tags.append(None)
+there_end = len(out) + len(lead_in)  # the way there's points before it
+back_new = [(there_end + len(round_it), len(out) + len(new_pts))]  # the way back's new stretches
 out += new_pts
 out_tags += tags
 # the splits on the way back, in the order ridden
@@ -319,6 +320,7 @@ for a, b, line, _s in cuts:
         out_tags.append(None)
         i += 1
     old = [pts[k][2] for k in range(a - 2, b + 3)], [xy(pts[k]) for k in range(a - 2, b + 3)]
+    back_new.append((len(out), len(out) + len(line)))
     for p, y in zip(line, heights([xy(pts[a - 2]), *line, xy(pts[b + 2])], *old), strict=True):
         out.append([*ll(p[0], p[1]), y, lane_at(p)])
         out_tags.append(p[2])
@@ -351,32 +353,31 @@ def remap(k):
     return old_to_new.get(k, len(out) - 1)
 
 
-# points every NARROW_STEP_M where the road narrows or widens, EASE_M either side of a change of width: 10 m apart, the
-# riders' line went straight from one to the next while the road eased on a curve, off its edge and round a kink
-cum = [0.0]
-for a, b in itertools.pairwise(out):
-    cum.append(cum[-1] + dist(xy(a), xy(b)))
+# heights where the way back's new stretches run near the way there, and the road either side of them: the way
+# there's within NEAR_LO_M, its own past NEAR_HI_M, blended between -- side by side, the two carriageways' lanes stood
+# up to a metre apart at the island and where they part (the maintainer, 2026-12-04); one road, one height
+there = [xy(q) for q in out[:there_end]]
 
 
-def width_at(tag):
-    return entry["width"] if tag is None else width_of(tag)
+def there_height(p):
+    best = (math.inf, 0.0)
+    for k in range(len(there) - 1):
+        (ax, ay), (bx, by) = there[k], there[k + 1]
+        dx, dy = bx - ax, by - ay
+        f = max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy or 1)))
+        d = math.hypot(ax + dx * f - p[0], ay + dy * f - p[1])
+        if d < best[0]:
+            best = (d, out[k][2] + (out[k + 1][2] - out[k][2]) * f)
+    return best
 
 
-changes = [(cum[k] + cum[k + 1]) / 2 for k in range(len(out) - 1) if width_at(out_tags[k]) != width_at(out_tags[k + 1])]
-dense: list[list] = []
-dense_tags: list[int | None] = []
-moved = {}
-for k, q in enumerate(out):
-    moved[k] = len(dense)
-    dense.append(q)
-    dense_tags.append(out_tags[k])
-    if k + 1 < len(out) and any(cum[k] < c + EASE_M and cum[k + 1] > c - EASE_M for c in changes):
-        a, b, n = q, out[k + 1], math.ceil((cum[k + 1] - cum[k]) / NARROW_STEP_M)
-        for j in range(1, n):
-            dense.append([round(a[i] + (b[i] - a[i]) * j / n, 6 if i < 2 else 2) for i in range(4)])
-            dense_tags.append(out_tags[k])
-old_to_new = {i: moved[n] for i, n in old_to_new.items()}
-out, out_tags = dense, dense_tags
+for lo, hi in back_new:
+    for k in range(max(there_end, lo - NEAR_ON), min(len(out), hi + NEAR_ON)):
+        d, y = there_height(xy(out[k]))
+        along = 1 - max(lo - k, k - hi + 1, 0) / NEAR_ON
+        w = along * max(0.0, min(1.0, (NEAR_HI_M - d) / (NEAR_HI_M - NEAR_LO_M)))
+        if w > 0:
+            out[k] = [*out[k][:2], round(out[k][2] + (y - out[k][2]) * w, 2), *out[k][3:]]
 
 # narrow stretches: runs of points on one width
 narrow, k = [], 0
@@ -397,32 +398,6 @@ while k < len(out):
     k = e + 1
 old_narrow = [[remap(a), remap(b), w, n] for a, b, w, n in entry.get("narrow", [])]
 entry["narrow"] = sorted(old_narrow + narrow)
-# the riders' line within the road as js/track.js narrows it (narrowHalves: over EASE_M either side of a narrower
-# stretch, a smoothstep): stepped where the lanes changed, it turned them 17 degrees in half a metre and stood them off
-# the road's edge
-cum = [0.0]
-for a, b in itertools.pairwise(out):
-    cum.append(cum[-1] + dist(xy(a), xy(b)))
-halves = []
-for k in range(len(out)):
-    h = entry["width"] / 2
-    for i0, i1, w, _n in entry["narrow"]:
-        f = (cum[i0] - cum[k]) / EASE_M if cum[k] < cum[i0] else (cum[k] - cum[i1]) / EASE_M if cum[k] > cum[i1] else 0
-        if f < 1:
-            h = min(h, w / 2 + (entry["width"] - w) / 2 * f * f * (3 - 2 * f))
-    halves.append(h)
-lo = 0
-for k, q in enumerate(out):
-    # the narrowest within LAG_M either side: the page lays a point on its nearest 4 m sample, the line and the width
-    # a few metres apart there, and it pressed a rider's line wider than the road to the road's edge in steps
-    while cum[k] - cum[lo] > LAG_M:
-        lo += 1
-    hi = k
-    while hi + 1 < len(out) and cum[hi + 1] - cum[k] <= LAG_M:
-        hi += 1
-    h = min(halves[lo : hi + 1])
-    if len(q) > 3 and q[3] > lane_of(2 * h):
-        out[k] = [*q[:3], lane_of(2 * h)]
 if "streets" in entry:
     entry["streets"] = [[remap(k), names] for k, names in entry["streets"]]
 if "bridges" in entry:
