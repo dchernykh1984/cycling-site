@@ -256,7 +256,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   the road's middle for the rider's turn from edge to edge: one post on the road, the other past its edge (the
   maintainer, 2026-12-04). Where the route turns round on a road going on past the turn, an arch stands across that
   road at its middle, and on a carriageway over its own lane -- started at Medeu's rink, it spanned the whole road from
-  one carriageway with a post on the island (`js/landmarks.js` archAt).
+  one carriageway with a post on the island --, each post pushed out past any road it would stand on, the other way's
+  lane where the two touch or part (`js/landmarks.js` archAt).
 - **Water in the air.** A gorge's river ran flat along its bed, its points 6 m apart: where a bank lay lower than the
   bed, or the land dipped between two points, its edge hung up to 3.6 m in the air and its dark underside showed
   (Medeu, the Cosmostation). Its edges lie on the land at points every 2 m;
