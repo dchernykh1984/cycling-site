@@ -202,6 +202,18 @@ class StravaQueueTests(TestCase):
         self.assertTrue(IntervalsConnection.objects.filter(user=self.user).exists())
         self.assertFalse(StravaUpload.objects.exists() or IntervalsUpload.objects.exists())
 
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_move_that_fails_stops_none_of_the_sending(self, call):
+        _connect(self.user)
+        ride = _saved(self.user)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        with (
+            mock.patch("trainer.tracks.move", side_effect=OSError("the disk is gone")),
+            self.assertLogs("trainer.sending", "ERROR"),
+        ):
+            sending.run_once()
+        self.assertEqual(_sent_ids(call), [ride.pk])
+
     def test_a_round_moves_the_tracks_the_database_holds(self):
         ride = _saved(self.user, track=False)
         RideTrack.objects.create(ride=ride, points=_track(), rr=[])

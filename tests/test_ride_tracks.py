@@ -90,6 +90,17 @@ class SavedTrackTests(MemberClientMixin, TestCase):
             self.assertEqual(self.client_m.delete(f"{API}/rides/{ride.pk}").status_code, 204)
         self.assertFalse(path.exists())
 
+    def test_a_track_whose_file_cannot_be_written_stays_in_the_database_and_the_ride_is_saved(self):
+        """A full or missing disk failed the whole save: the ride, its records, a group race's ranking (review,
+        2026-12-06). The track waits in the database for the site to move it."""
+        with mock.patch("trainer.tracks.write", side_effect=OSError("No space left on device")):
+            with self.assertLogs("trainer.tracks", "ERROR"):
+                ride = self.save(track=_points(), rr=RR)
+        row = RideTrack.objects.get(ride=ride)
+        self.assertEqual((row.on_disk, row.points, row.rr), (False, _points(), RR))
+        self.assertEqual(tracks.of(ride), (_points(), RR))
+        self.assertEqual(tracks.move(), 1)
+
     def test_a_file_that_cannot_be_written_leaves_no_part_of_it(self):
         with mock.patch("trainer.tracks.pack", side_effect=OSError("disk")), self.assertRaises(OSError):
             tracks.write(41, _points(3), [])

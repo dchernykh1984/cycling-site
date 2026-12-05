@@ -36,8 +36,10 @@ Django 6 + Wagtail, three locales (ru / kk / en), deployed on Render at universa
   meanwhile. Once that pull request is deployed and the maintainer has had the move checked on production
   (read-only, on their word: every `RideTrack` `on_disk`, its file there), open a pull request whose migration stops
   unless every `RideTrack` is `on_disk` -- Render's pre-deploy has no disk, so it checks the marks, never the files
-  -- and then drops `RideTrack.points` and `RideTrack.rr`; the same pull request removes the database's fallback in
-  `trainer/tracks.read`, `move` and its call, and this item, from `CLAUDE.md` and `AGENTS.md` both.
+  -- and then drops `RideTrack.points` and `RideTrack.rr`; the same pull request removes the database's fallbacks in
+  `trainer/tracks.read` and `trainer/tracks.keep` (a track whose file cannot be written is kept in the database
+  meanwhile: ask the maintainer what it becomes), `move` and its call, and this item, from `CLAUDE.md` and
+  `AGENTS.md` both.
 
 ## Where the details live
 

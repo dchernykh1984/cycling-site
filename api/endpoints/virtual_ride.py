@@ -800,12 +800,13 @@ def save_ride(request, payload: RideIn):
             # Members finishing together take turns, so each ranking sees the rides saved before it.
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
         ride = VirtualRide.objects.create(user=request.auth, group=group, **data)
-        if track:
-            tracks.keep(ride, track, rr)
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)
             ride.refresh_from_db(fields=["place", "field_size"])
+        if track:
+            # last, so a save that fails before it leaves no file behind
+            tracks.keep(ride, track, rr)
     # every service the member connected with its box on gets the ride; demo power is not a ride to show
     with _in_page_language(request):
         to_strava, to_intervals = services.send_saved(ride)
