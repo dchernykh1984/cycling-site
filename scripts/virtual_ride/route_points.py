@@ -6,7 +6,8 @@
 Opens the virtual ride page (the local site's, by default) and, on each route's own track as the page lays it out,
 finds the sights its map has within NEAR_M of the road -- all but those marked "point": false, and of a sight of some
 routes alone ("routes") on those only: where the road passes closest to each -- on a road ridden there and back, once
-each way, labelled "there" and "back" -- in metres past the route's start line, as a ride's start is kept. Writes them
+each way, labelled "there" and "back", or the way there alone for one marked "way": "there" -- in metres past the
+route's start line, as a ride's start is kept. Writes them
 into the maps' files as each route's "points", and an "id" onto each sight they name; the other entries' text stays as
 it is. Rerun after a route or a sight changes: tests/e2e/test_virtual_ride_points.py checks the points still lie where
 the page finds them.
@@ -46,7 +47,10 @@ FIND = """() => {
         const last = kept[kept.length - 1];
         if (last && p.s - last.s < MERGE_M) { if (p.d < last.d) Object.assign(last, p); } else kept.push(p);
       });
-      const at = kept.map(p => Math.round(p.s - COURSE_S0)).filter(m => m >= 0 && m <= end);
+      let at = kept.map(p => Math.round(p.s - COURSE_S0)).filter(m => m >= 0 && m <= end);
+      // a sight of the way there alone, its first pass: the sprint's start and finish on Granfondo's way west, which
+      // its way back passes on the avenue's other side
+      if (lm.way === 'there') at = at.slice(0, 1);
       // the page opened in English (PAGE): a sight's name is its English one, which its id is made of
       at.forEach((m, k) => points.push({ name: lm.name, m, way: at.length === 2 ? (k ? 'back' : 'there') : '' }));
     });
