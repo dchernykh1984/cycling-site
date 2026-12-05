@@ -181,6 +181,22 @@ def test_each_reading_s_plate_lists_its_devices_in_order_and_a_silent_one_keeps_
     assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", SILENT], ["Stages", "90"]]
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_plate_lists_its_devices_in_the_order_the_member_set(page: Page, live_server):
+    """Every other plate test's devices came in the order a ranking gives anyway, the trainer connected first: rows
+    taken in the order connected would have passed them (review, 2026-12-05)."""
+    _riding(page, live_server, TRAINER_AND_METER)
+    page.evaluate("settings.sources = { power: { mode: 'order', order: ['Stages L', 'KICKR CORE'] } }")
+    page.evaluate("fresh(), drawFrame(120)")
+    assert page.evaluate(_ROWS, "#srcPower") == [["Stages", "220"], ["KICKR", "200"]]
+    expect(page.locator("#vPower")).to_have_text("220")  # the pedals lead, as set
+    assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "88"], ["Stages", "90"]]  # the cadence's left as it was
+    # the pedals reconnecting: their row first still, a dash in it, the trainer leading
+    page.evaluate("fake['Stages L'].status = 'reconnecting', fresh(), drawFrame(120)")
+    assert page.evaluate(_ROWS, "#srcPower") == [["Stages", SILENT], ["KICKR", "200"]]
+    expect(page.locator("#vPower")).to_have_text("200")
+
+
 # the pedals stop turning: no new turn from them while their power goes on, the trainer's cadence 0
 _COAST = "fake['KICKR CORE'].crankRpm = 0, fresh(), fake['Stages L'].at.c -= 3500"
 
