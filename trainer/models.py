@@ -201,6 +201,9 @@ class LiveRider(models.Model):
     kit = models.CharField(max_length=16, blank=True, default="")
     figure_female = models.BooleanField(default=False)
     updated_at = models.DateTimeField(default=timezone.now, db_index=True)
+    # when the rider's page read the state it sent, by the site's clock as the page reckons it (live.sample_time): the
+    # others' pages carry the rider on from it; the moment it came from a page that did not say, none before 2026-12
+    sampled_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.user_id} {self.status} {self.route}"
