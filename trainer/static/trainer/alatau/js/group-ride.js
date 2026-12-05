@@ -430,13 +430,16 @@ function mpSyncRemotes() {
       const ch = Object.assign({}, kitted(PLAYER_CH, kit), { size: figureSize(r.height_cm), female: !!r.female, teamName: teamOnBack(kit, r.team) }, kit === KIT_UBT ? { helmet: col, stripe: col } : {});
       b = newRider(r.name || (r.female ? t('mp.riderF') : t('mp.rider')), col, 75, r.distance_m, clamp(r.lane_m || 2, .5, world.route.width / 2 - .8));
       Object.assign(b, { remote: true, uid, ch, seed: 0, wkg: 0, bib: r.bib || '', female: !!r.female, rank: groupRide && groupRide.order && uid in groupRide.order ? groupRide.order[uid] : LATE_RANK });
-      addRiderModel(b, ch); bots.push(b);
+      addRiderModel(b, ch); bots.push(b); b.fresh = true;
       if (mpGhosts()) { b.ghost = true; ghostModel(riderModels.get(b)); }
     }
     // their drag area, for the wake they leave; their category and bib in a race with protocols
     b.CdA = r.cda || PHYS.CdA; b.group = r.group || '';
     if ((r.bib || '') !== (b.bib || '')) { b.bib = r.bib || ''; setBib(riderModels.get(b), b.bib); }
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
+    // drawn on from where they are drawn: the new state's difference fades (mpStepRemote); one new, or far off, is put there
+    const off = b.fresh ? 0 : b.s - mpReckoned(b, nowMs); b.off = Math.abs(off) > MP_SNAP_M ? 0 : off;
+    if (!b.off) b.s = mpReckoned(b, nowMs); b.fresh = false;
     b.lane = clamp(r.lane_m || b.lane, .5, world.route.width / 2 - .8); b.name = r.name || (r.female ? t('mp.riderF') : t('mp.rider'));
     const f = typeof r.finished_s === 'number' ? r.finished_s : null; if (f !== b.finishT) { b.finishT = f; changedFinish = true; }
     const away = !!r.away; if (away !== !!b.away) { b.away = away; awayModel(riderModels.get(b), away); }
@@ -444,9 +447,17 @@ function mpSyncRemotes() {
   // a rider finished meanwhile: the results asked anew -- the riders who saved theirs and left are only there
   if (changedFinish && groupRide && (phase === 'done' || me.cooling) && me.finishT != null && !MP.resultsFor) mpPollResults(groupRide.gid, Date.now() + MP_RESULTS_MS);
 }
-function mpStepRemote(b, dt) {
-  const pred = b.sampleS + b.v * Math.min(2.5, (performance.now() - b.sampleT) / 1000);
-  if (Math.abs(pred - b.s) > 60) b.s = pred; else b.s += (pred - b.s) * (1 - Math.exp(-dt * 4));
+// Where a rider is reckoned to be at the page's time now (ms, as performance.now()): on from their last state at their
+// speed then, for MP_AHEAD_S at most
+const MP_AHEAD_S = 2.5;
+const mpReckoned = (b, now) => b.sampleS + b.v * Math.min(MP_AHEAD_S, Math.max(0, (now - b.sampleT) / 1000));
+// A rider is drawn where they are reckoned to be, with what a new state moved that by fading out -- to a third in
+// MP_FADE_S: put there at once they jerked, and eased towards it they rode a quarter of a second of their speed behind
+// it, metres in a group (tmp/tasks.txt task 7). Further off than MP_SNAP_M, they are put there at once.
+const MP_FADE_S = .5, MP_SNAP_M = 60;
+function mpStepRemote(b, dt, now = performance.now()) {
+  b.off = (b.off || 0) * Math.exp(-dt / MP_FADE_S);
+  b.s = mpReckoned(b, now) + b.off;
 }
 // итоги групповой гонки с сервера: время тех, кто финишировал, и тех, кто ещё едет. A rider past the line cools down
 // before saving their ride (the maintainer, 2026-12-05): their time at the line stands until they save it; the race is

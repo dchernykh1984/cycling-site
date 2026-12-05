@@ -3,6 +3,8 @@ against them): each page says when it read the state it sends, by the site's clo
 answers, and a rider's state is aged from that moment to now -- their way to the site, the site's own time and the
 answer's way back all in it."""
 
+import itertools
+
 import pytest
 from playwright.sync_api import Page
 
@@ -62,3 +64,63 @@ def test_a_rider_s_state_is_aged_to_now_the_answer_s_way_here_counted(page: Page
         }}"""
     )
     assert age == pytest.approx(0.8, abs=0.03)
+
+
+# Boris met at 10 m/s, then the page's frames stepped on by their own time: (steps of 1/60 s, from ms after the
+# meeting) -> his metres past where he was met, each step
+_FOLLOW = """([steps, from]) => {
+    const b = bots.find(x => x.uid === 5), t0 = b.sampleT, at = [];
+    for (let i = 1; i <= steps; i++) { mpStepRemote(b, 1 / 60, t0 + from + i * 1000 / 60); at.push(b.s - b.sampleS); }
+    return at;
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_is_drawn_where_they_are_reckoned_to_be_not_a_quarter_second_of_their_speed_behind(
+    page: Page, live_server
+):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate(f"() => {{ MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes(); }}")
+    ridden = page.evaluate(_FOLLOW, [60, 0])
+    # a second on at 10 m/s: 10 m, not the 7.5 m an easing towards it left him at (2.4 m behind, as the others saw him)
+    assert ridden[-1] == pytest.approx(10, abs=0.01)
+    assert all(b - a == pytest.approx(10 / 60, abs=1e-6) for a, b in itertools.pairwise(ridden))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_state_s_difference_fades_out_instead_of_moving_the_rider_at_once(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate(f"() => {{ MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes(); }}")
+    page.evaluate(_FOLLOW, [60, 0])
+    moved = page.evaluate(
+        f"""() => {{
+            const b = bots.find(x => x.uid === 5), drawn = b.s;
+            // his next state puts him 1.5 m further on than he was reckoned to be
+            MP.riders = [({_BORIS})({{ distance_m: drawn + 1.5 }})]; mpSyncRemotes();
+            return [b.s - drawn, b.off];
+        }}"""
+    )
+    # where he is drawn stays as it was; the difference is what fades
+    assert moved[0] == 0 and moved[1] == pytest.approx(-1.5, abs=0.01), moved
+    ahead = page.evaluate(_FOLLOW, [90, 0])
+    # a frame on he has moved from where he was drawn (1.5 m short of his new metres) his own sixth of a metre and a
+    # sliver of the 1.5 m, not all of it; 1.5 s on, nearly none of it is left
+    assert ahead[0] + 1.5 == pytest.approx(10 / 60 + 1.5 * (1 - 2.718281828 ** (-1 / 30)), abs=0.01), ahead[:3]
+    assert ahead[-1] == pytest.approx(15 - 1.5 * 2.718281828**-3, abs=0.01)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_further_off_than_the_fade_takes_is_put_where_their_state_says(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    put = page.evaluate(
+        f"""() => {{
+            MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes();
+            const b = bots.find(x => x.uid === 5), drawn = b.s;
+            MP.riders = [({_BORIS})({{ distance_m: drawn + MP_SNAP_M + 40 }})]; mpSyncRemotes();
+            return [b.s - drawn, b.off];
+        }}"""
+    )
+    assert put == [pytest.approx(100, abs=0.01), 0], put
