@@ -383,7 +383,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* a figure and a device's value keep the room of their widest -- three figures, the power's devices four -- so that one
    changing its figures (99 W to 100, a cadence to a dash) moves none of the plates by it where they stand as wide as
    what they show: a computer, a phone held sideways (review, 2026-12-05) */
-.pbox .rv b,#cadBox .rv b,.srcs b{text-align:right}
+.pbox .rv b,#cadBox .rv b,#hrBox .rv b,.srcs b{text-align:right}
 /* the room an invisible line of noughts takes, as tall as nothing, in the figure's own font and figures: 3ch, the font's
    own nought, came out a third wider and moved a workout's target over the plates */
 .pbox .rv b::after,#cadBox .rv b::after,.srcs b::after{content:'000';display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
@@ -436,7 +436,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .reads .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
   .reads .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
   /* sharing the column, a plate's width is the column's: no room kept for a value, a name has it */
-  .pbox .rv b,#cadBox .rv b{text-align:center} .pbox .rv b::after,#cadBox .rv b::after,.srcs b::after{display:none}
+  .pbox .rv b,#cadBox .rv b,#hrBox .rv b{text-align:center} .pbox .rv b::after,#cadBox .rv b::after,.srcs b::after{display:none}
 }
 @media (max-width:980px){
   #hudTop{width:min(540px,calc(100% - 448px))}

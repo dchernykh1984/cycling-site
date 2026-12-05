@@ -100,17 +100,22 @@ function forgetPlates() {
   document.querySelectorAll('.reads > .panel').forEach(p => {
     p.style.minWidth = p.style.minHeight = ''; delete p.dataset.w; delete p.dataset.h;
   });
+  ['#vHR', '#uHR'].forEach(s => { $(s).style.minWidth = $(s).style.minHeight = ''; });
 }
 // the pulse's plate at its widest and tallest -- three figures and the longest of its zones' words --, its own words put
-// back
+// back; its figure and its unit keep that room too, or they re-centred in the plate kept: the figure 13 px at 100, the
+// unit 6 px down in Kazakh as its second line went (review, 2026-12-05)
 function widestPulse(hb) {
   const v = $('#vHR'), u = $('#uHR'), was = [v.textContent, u.textContent];
-  let wide = 0, tall = 0; v.textContent = '000';
+  let wide = 0, tall = 0, unitWide = 0, unitTall = 0; v.textContent = '000';
+  const figure = v.getBoundingClientRect().width;
   for (let z = 1; z <= 5; z++) {
     u.textContent = t('hud.hrZone', { z });
-    const r = hb.getBoundingClientRect(); wide = Math.max(wide, r.width); tall = Math.max(tall, r.height);
+    const r = hb.getBoundingClientRect(), q = u.getBoundingClientRect();
+    wide = Math.max(wide, r.width); tall = Math.max(tall, r.height); unitWide = Math.max(unitWide, q.width); unitTall = Math.max(unitTall, q.height);
   }
   v.textContent = was[0]; u.textContent = was[1];
+  v.style.minWidth = figure + 'px'; u.style.minWidth = unitWide + 'px'; u.style.minHeight = unitTall + 'px';
   return [wide, tall];
 }
 function keepPlates() {
