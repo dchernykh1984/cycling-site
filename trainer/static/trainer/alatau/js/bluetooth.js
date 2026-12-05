@@ -560,7 +560,9 @@ function sourcesOf(metric, now = performance.now()) {
 }
 // devices' names as short as a plate needs: each its first words, as many as tell it from the others -- "KICKR" and
 // "Assioma" for "KICKR CORE 5D9A" and "Assioma Duo 23456", "Polar H10" and "Polar Verity" for two of one maker; a
-// serial number after a colon ("HRM-Pro:123456") is a word of its own
+// serial number after a colon ("HRM-Pro:123456") is a word of its own. Two of one model, told apart by their serials
+// alone, keep their maker and what follows the words they share -- "Polar 8A1B2C3D" and "Polar 9C2D3E4F": whole, both
+// read "Polar H..." where a phone's plate cuts them short (review, 2026-12-05)
 function shortNames(names) {
   const words = names.map(n => String(n).split(/[\s:]+/).filter(Boolean));
   return words.map((w, i) => {
@@ -568,7 +570,8 @@ function shortNames(names) {
       const head = w.slice(0, k).join(' ');
       if (words.every((o, j) => j === i || o.slice(0, k).join(' ') !== head)) return head;
     }
-    return w.join(' ');
+    const shared = Math.max(0, ...words.map((o, j) => { let c = 0; while (j !== i && c < w.length && o[c] === w[c]) c++; return c; }));
+    return shared > 1 && shared < w.length ? [w[0], ...w.slice(shared)].join(' ') : w.join(' ');
   });
 }
 // The search for the remembered devices not connected (Sensors.missing), wherever the member is: the menu, the pause

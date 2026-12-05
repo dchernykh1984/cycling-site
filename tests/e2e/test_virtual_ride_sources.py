@@ -201,6 +201,14 @@ def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page
     ]
     assert page.evaluate(named, ["HRM-Pro:123456", "HRM-Pro:654321"]) == ["HRM-Pro 123456", "HRM-Pro 654321"]
     assert page.evaluate(named, ["KICKR", "KICKR"]) == ["KICKR", "KICKR"]  # one name for two: as it is
+    # two of one model, told apart by their serials alone: the maker and the serial, so that the start a phone's plate
+    # shows tells them apart -- whole, both read "Polar H..." there (review, 2026-12-05)
+    assert page.evaluate(named, ["Polar H10 8A1B2C3D", "Polar H10 9C2D3E4F"]) == ["Polar 8A1B2C3D", "Polar 9C2D3E4F"]
+    assert page.evaluate(named, ["Polar H10 8A1B", "Polar H10 9C2D", "Polar Verity Sense"]) == [
+        "Polar 8A1B",
+        "Polar 9C2D",
+        "Polar Verity",
+    ]
 
 
 # where the plates and a workout's target stand, [left, top, right] each, null for one not shown
