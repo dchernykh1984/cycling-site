@@ -209,6 +209,9 @@ def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page
         "Polar 9C2D",
         "Polar Verity",
     ]
+    # a name of blanks or a colon alone: named as a device with none, not left empty (review, 2026-12-05)
+    unnamed = page.evaluate("t('dev.unnamed')")
+    assert page.evaluate(named, [" ", ":", "KICKR"]) == [unnamed, unnamed, "KICKR"]
 
 
 # where the plates and a workout's target stand, [left, top, right] each, null for one not shown
