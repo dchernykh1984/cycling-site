@@ -14,18 +14,19 @@ const ANT_REMEMBERED = 8; // sensors remembered for a rider, as their Bluetooth 
 const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns start again
 // a 16-bit value of a sensor's page, low byte first
 const antWord = (b, i) => b[i] | b[i + 1] << 8;
-// The kinds of sensor the page reads, by their ANT+ device type: the word for one, the readings it gives from the
-// start (a power meter's cadence once it sends one), and how a sensor of it reads its eight bytes
+// The kinds of sensor the page reads, by their ANT+ device type: the word for one, the readings it gives once heard (a
+// power meter's cadence once it sends one), the lines of readings its row in the chooser keeps -- a meter's cadence a
+// dash until it comes, the row never growing a line (review, 2026-12-05) --, and how a sensor of it reads its bytes
 const ANT_KINDS = {
-  120: { word: () => t('ant.kindHR'), roles: ['hr'], read: (d, b, now) => d.beatFrom(b, now) },
-  11: { word: () => t('ant.kindPower'), roles: ['power'], read: (d, b, now) => d.powerFrom(b, now) },
+  120: { word: () => t('ant.kindHR'), roles: ['hr'], shows: ['hr'], read: (d, b, now) => d.beatFrom(b, now) },
+  11: { word: () => t('ant.kindPower'), roles: ['power'], shows: ['power', 'cadence'], read: (d, b, now) => d.powerFrom(b, now) },
   // the combined sensor's page has no page number: the crank's time and count, then the wheel's
   121: {
-    word: () => t('ant.kindSC'), roles: ['speed', 'cadence'],
+    word: () => t('ant.kindSC'), roles: ['speed', 'cadence'], shows: ['speed', 'cadence'],
     read: (d, b, now) => { d.crankFrom(antWord(b, 2), antWord(b, 0), now); d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN); }
   },
-  123: { word: () => t('ant.kindSpeed'), roles: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN) },
-  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now) }
+  123: { word: () => t('ant.kindSpeed'), roles: ['speed'], shows: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN) },
+  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], shows: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now) }
 };
 // a sensor's name: the number every stick hears it by, the same in every language
 const antName = number => 'ANT+ ' + number;
@@ -275,7 +276,7 @@ function renderAnt() {
     if (btn.textContent !== label) { btn.textContent = label; btn.setAttribute('aria-label', label + ': ' + d.name); }
     // its readings a line each, a dash while it is silent: a row keeps its lines as readings come and go (review,
     // 2026-12-05: a row under one that fell silent moved up)
-    const vals = li.querySelector('.dev-vals'), said = Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role))
+    const vals = li.querySelector('.dev-vals'), said = Object.keys(METRICS).filter(m => ANT_KINDS[d.type].shows.includes(m))
       .map(m => { const v = Sensors.own(m, d, now); return v != null ? readingText(m, v) : '— ' + READING_UNIT[m](); }).join('\n');
     if (vals.textContent !== said) vals.textContent = said;
   });
