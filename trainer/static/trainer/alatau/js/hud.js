@@ -199,7 +199,9 @@ function updateHUD(inp, grade) {
   // the layout read once a tick, after its writes -- the plates shown or hidden share the room: the figures fitted to
   // their plates and the plates kept as wide as they have been, then the profile drawn to its width (review,
   // 2026-12-05: read in the middle, it took a layout pass of its own)
-  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); keepPlates();
+  // -- none while the HUD is hidden (a photo without it): measured then, the plates kept nothing and the pulse's widest
+  // was never measured again, its first pulse after the photo moving the plates (review, 2026-12-05)
+  if ($('.pbox').getClientRects().length) { ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); keepPlates(); }
   drawMini(); drawProfile();
   updateTagText();
 }
