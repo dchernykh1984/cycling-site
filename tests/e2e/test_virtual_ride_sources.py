@@ -339,6 +339,28 @@ def test_the_pulse_coming_and_changing_its_figures_moves_no_plate(
         assert page.evaluate(_BOXES) == before, pulse
 
 
+# a plate sharing a row, its figure 120 px wide in a room of 120 px, then 150: [as drawn, as drawn wider]
+_FIGURE_IN_ITS_ROOM = """() => {
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;width:300px';
+  row.innerHTML = '<div class="panel" style="flex:1 1 0"><div style="width:120px"><b style="display:block;width:120px">'
+    + '</b></div></div>';
+  document.body.append(row);
+  const b = row.querySelector('b'); fitFigure(b); const whole = b.style.transform;
+  b.style.width = '150px'; fitFigure(b); const smaller = b.style.transform;
+  row.remove(); return [whole, smaller];
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_figure_as_wide_as_its_room_is_drawn_whole(page: Page, live_server):
+    """A figure filling its room exactly was drawn a hundredth smaller -- every figure on a phone held sideways and in a
+    short window (review, 2026-12-05); one wider is drawn smaller to fit."""
+    _trainer_in_its_menu(page, live_server)
+    whole, smaller = page.evaluate(_FIGURE_IN_ITS_ROOM)
+    assert whole == ""
+    assert smaller.startswith("scale(0.8"), smaller
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
