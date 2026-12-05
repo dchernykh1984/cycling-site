@@ -124,6 +124,12 @@ def keep(user, athlete: dict, access: str, refresh: str, expires_at: datetime, s
     held = StravaConnection.objects.filter(user=user).first()
     if not scope and held is not None and held.athlete_id == athlete_id:
         scope = held.scope  # Strava named nothing it allows: what it allowed this athlete before still holds
+    if held is not None and held.athlete_id != athlete_id:
+        # the uploads still processing went to the athlete before: theirs, as a ride sent there is (the maintainer,
+        # 2026-12-05) -- never asked about with another athlete's grant, nor sent on to them (review, 2026-12-06)
+        StravaUpload.objects.filter(ride__user=user, status=StravaUpload.Status.PROCESSING).update(
+            status=StravaUpload.Status.DONE
+        )
     if held is not None and (held.athlete_id != athlete_id or UPLOADS_SCOPE not in scope.split(",")):
         disconnect(held)
     if UPLOADS_SCOPE not in scope.split(","):

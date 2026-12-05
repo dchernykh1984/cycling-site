@@ -223,6 +223,21 @@ class StravaQueueTests(TestCase):
         sending.run_once()
         self.assertEqual(_sent_ids(call), [never.pk])
 
+    @mock.patch("trainer.strava.requests.post")  # the first account's grant revoked at Strava
+    @mock.patch("trainer.strava.requests.request")
+    def test_an_upload_still_processing_stays_the_first_account_s_when_another_is_connected(self, call, _revoke):
+        """Asked about with the second account's grant, it would come back unknown and go to that account too
+        (review, 2026-12-06)."""
+        _connect(self.user)
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.PROCESSING, upload_id="11")
+        StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=5))
+        with mock.patch("trainer.sending.wake"):
+            strava.keep(self.user, {"id": 8}, "a", "r", timezone.now() + timedelta(hours=6), "read,activity:write")
+        sending.run_once()
+        call.assert_not_called()
+        self.assertEqual(StravaUpload.objects.get().status, StravaUpload.Status.DONE)
+
     @mock.patch("trainer.strava.requests.request")
     def test_a_ride_the_site_cannot_send_is_a_refusal_and_the_round_goes_on(self, call):
         _connect(self.user)
