@@ -2101,7 +2101,7 @@ class LinkedAccountTests(TestCase):
         request.session = {}
         request._messages = FallbackStorage(request)
         account = self._account("strava", id=5, firstname="Other", lastname="Rider")
-        sociallogin = SimpleNamespace(account=account, state={"next": "/kk/accounts/profile/#signin-methods"})
+        sociallogin = SimpleNamespace(account=account, state={"next": "/kk/accounts/profile/#services"})
         with translation.override("ru"):
             AccountAdapter(request).add_message(
                 request, 20, "socialaccount/messages/account_connected.txt", {"sociallogin": sociallogin}

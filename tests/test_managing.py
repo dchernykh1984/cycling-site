@@ -320,10 +320,10 @@ class ProfileSectionTests(TestCase):
         self.assertNotContains(response, 'id="my-managers"')
         self.assertNotContains(response, 'id="managed-members"')
 
-    def test_the_sections_are_one_card_between_the_sign_in_methods_and_the_role(self):
+    def test_the_sections_are_one_card_between_the_connected_services_and_the_role(self):
         page = self.client.get(self.profile).content.decode()
         card = page.index('id="managing"')
-        self.assertLess(page.index('id="signin-methods"'), card)
+        self.assertLess(page.index('id="services"'), card)
         self.assertLess(card, page.index('id="my-managers"'))
         self.assertLess(page.index('id="managed-members"'), page.index('id="role"'))
 
