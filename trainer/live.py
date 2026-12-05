@@ -5,7 +5,7 @@ sending its own state and getting the others back. Nothing here needs a socket s
 cache: the rows live in the database and go stale on their own.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from django.db.models import Q
 from django.utils import timezone
@@ -36,6 +36,23 @@ MAX_AHEAD = timedelta(days=365)
 RACE_GAP = timedelta(hours=1)
 # How many races one host may have waiting: every member's lobby lists them all, every few seconds.
 MAX_WAITING = 10
+# How long before its coming a page may say it read the state it sends (js/group-ride.js): its way to the site and its
+# reckoning of the site's clock. Said further back, or after it came, it is a page whose clock is not set by the
+# site's yet, or set wrong.
+SAMPLE_SLACK = timedelta(seconds=5)
+
+
+def sample_time(at_ms: int | None, now: datetime) -> datetime:
+    """When a rider's page read the state it sends, by the site's clock: the page's own word, Unix milliseconds,
+    within SAMPLE_SLACK before ``now``, the moment it came; else that moment, as before pages said (tmp/tasks.txt
+    task 7: counted from the coming, the others drew a rider the way to the site behind, and jerking with it)."""
+    if at_ms is None:
+        return now
+    try:
+        at = datetime.fromtimestamp(at_ms / 1000, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return now
+    return at if now - SAMPLE_SLACK <= at <= now else now
 
 
 def online(now=None):

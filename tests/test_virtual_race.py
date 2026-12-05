@@ -448,6 +448,19 @@ class TimingTests(RaceTestCase):
         self._ride(anna, group, [{"point": 0, "at_ms": now - 3_600_000}, {"point": 0, "at_ms": now + 60_000}])
         self.assertEqual(self.stream(FinishTimesUpload), [])
 
+    def test_a_crossing_at_no_moment_a_page_could_see_is_refused_not_an_error(self):
+        group = self.make().json()["id"]
+        anna = self.rider("anna", self.women)
+        self.join(anna, group)
+        self._start_now(group)
+        # past the year 2286, and past any date: a hand-made call, which the site turned into a 500
+        for at_ms in (10**13 + 1, 10**20):
+            with self.subTest(at_ms=at_ms):
+                self.assertEqual(self._ride(anna, group, [{"point": 0, "at_ms": at_ms}]).status_code, 422)
+        # as far as the year 2286, it is read, and left out as ahead of now
+        self.assertEqual(self._ride(anna, group, [{"point": 0, "at_ms": 10**13}]).status_code, 200)
+        self.assertEqual(self.stream(FinishTimesUpload), [])
+
     def test_without_the_event_s_token_the_race_writes_nothing_and_never_makes_one(self):
         group = self.make().json()["id"]
         anna = self.rider("anna", self.women)

@@ -344,7 +344,21 @@ that address opens the trainer with the race marked on its card in words and col
 into view, tells a guest to sign in and brings them back to it, and says when the race was cancelled,
 is over or does not exist. During a group race, or a free ride
 on the same route, each page reports its position about once a second and draws the others it sees
-(`trainer/live.py`; rows older than 15 s count as gone); whom it does not see it never drafts. A ride together and
+(`trainer/live.py`; rows older than 15 s count as gone); whom it does not see it never drafts. Each report says when
+its page read it, by the site's clock as the page reckons it from the quickest of its last 20 answers (those an
+answer since shows were taken before the page's clock was set left out; a report sent before its page's first answer,
+or from the menu, says nothing, and the site takes the moment it came), and a rider
+is drawn where their report puts them now, its age running from that moment to the answer being read: their way
+to the site and the answer's way back count, which left out drew them metres behind and jerking with every slow
+answer. What a new report moves them by, from where the one before would have them at that moment, fades out, to a
+third in half a second; more than 60 m, or a rider turning grey or back on the road, is put there at once: eased
+towards it instead, a rider trailed a quarter of a second of their speed. A call the site has not answered in 3 s is
+given up and made again at once, each one given up waiting twice as long for the next, up to 12 s: one never
+answered held back every later call; an answer has the next waited for twice as long as it took, 3 s at least, so
+that a slow site is not asked twice for every answer. A rider whose reports stop coming is carried on at their speed
+for 2.5 s, then slows evenly to a stand 2 s later, not stood still at once
+(tmp/tasks.txt task 7; `tests/test_virtual_ride_sample_time.py`,
+`tests/e2e/test_virtual_ride_riders_smooth.py`). A ride together and
 the free riders on its route see one another; a race's riders see their race alone, and nobody else sees them; in a
 race whose categories ride apart ("Categories ride together" unticked, its gap between them then 0 and not offered)
 each category sees its own alone; a time trial's riders draft nobody, and see the others not at all or, as its host

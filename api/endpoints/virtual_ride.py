@@ -466,7 +466,8 @@ class CrossingIn(Schema):
     """A crossing of the start-finish line (point 0) or a control point (1..N), as the rider's page saw it."""
 
     point: int = Field(..., ge=0, le=race.MAX_POINTS)
-    at_ms: int = Field(..., ge=0)  # the moment, Unix milliseconds
+    # the moment, Unix milliseconds; one past the year 2286 is none a page could see, and past any date an error
+    at_ms: int = Field(..., ge=0, le=10**13)
     last: bool = False  # the finish: point 0 after the rider's last lap
 
 
@@ -503,6 +504,9 @@ class PresenceIn(Schema):
     kit: str = Field("", pattern=r"^[a-z]{0,16}$", max_length=16)
     figure_female: bool = False
     crossings: list[CrossingIn] = Field(default_factory=list, max_length=50)
+    # when the page read the state it sends, Unix milliseconds by the site's clock as the page reckons it from the
+    # answers' server_now: the others' pages carry the rider on from it (trainer.live.sample_time); none, as it came
+    at_ms: int | None = Field(None, ge=0)
 
 
 class OnlineOut(Schema):
@@ -524,6 +528,8 @@ class RiderOut(OnlineOut):
     power_w: int
     lane_m: float
     finished_s: float | None
+    # how long before the answer's server_now the rider's page read this state: their way to the site counted when
+    # their page said when it read it (PresenceIn.at_ms)
     age_s: float
     cda: float = 0.32
     height_cm: int = 178
@@ -1337,6 +1343,7 @@ def presence(request, payload: PresenceIn):
     data = payload.dict()
     group_id = data.pop("group_id")
     crossings = data.pop("crossings")
+    sampled_at = live.sample_time(data.pop("at_ms"), now)
     group = None
     if group_id is not None:
         group = (
@@ -1345,7 +1352,7 @@ def presence(request, payload: PresenceIn):
             .first()
         )
     me_row, _created = LiveRider.objects.update_or_create(
-        user=request.auth, defaults={**data, "group": group, "updated_at": now}
+        user=request.auth, defaults={**data, "group": group, "updated_at": now, "sampled_at": sampled_at}
     )
     if group is not None and data["status"] == LiveRider.Status.RIDE:
         live.mark_ridden(group, now)
@@ -1368,7 +1375,7 @@ def presence(request, payload: PresenceIn):
             power_w=row.power_w,
             lane_m=row.lane_m,
             finished_s=row.finished_s,
-            age_s=max(0.0, (now - row.updated_at).total_seconds()),
+            age_s=max(0.0, (now - (row.sampled_at or row.updated_at)).total_seconds()),
             cda=row.cda,
             height_cm=row.height_cm,
             kit=row.kit,
