@@ -168,16 +168,15 @@ def test_the_stick_listens_to_every_sensor_near_and_the_chooser_lists_them_in_th
     expect(page.locator("#antWait")).to_be_hidden()
     kinds = page.evaluate("[t('ant.kindHR'), t('ant.kindPower'), t('ant.kindSC')]")
     readings = page.evaluate(
-        """() => { const dot = ' ' + String.fromCharCode(183) + ' ';
-            return [readingText('hr', 62), readingText('power', 180) + dot + readingText('cadence', 85),
-                readingText('cadence', 80) + dot + readingText('speed', 120)]; }"""
+        """() => [readingText('hr', 62), readingText('power', 180) + '\\n' + readingText('cadence', 85),
+            readingText('cadence', 80) + '\\n' + readingText('speed', 120)]"""
     )
     for i, (kind, name, said) in enumerate(
         zip(kinds, [f"ANT+ {STRAP}", "ANT+ 12345", "ANT+ 777"], readings, strict=True)
     ):
         expect(rows.nth(i).locator("b")).to_have_text(kind)
         expect(rows.nth(i).locator("small")).to_have_text(name)
-        expect(rows.nth(i).locator(".dev-vals")).to_have_text(said)
+        expect(rows.nth(i).locator(".dev-vals")).to_have_text(said)  # a reading a line
         expect(rows.nth(i).locator("button")).to_have_text(page.evaluate("t('dev.connectSaved')"))
     # none of them is the ride's until the member connects it
     assert page.evaluate("Sensors.devs.length") == 0
@@ -382,6 +381,15 @@ def test_the_chooser_fits_a_narrow_phone_and_nothing_in_it_moves_as_sensors_come
         _hear(page, 120, number, _beat(1, 1024, 0, 60 + number))
     expect(page.locator("#antList li")).to_have_count(7)
     assert page.locator("#btnAntClose").bounding_box() == close
+    # a row keeps its room as its button turns from Connect to Disconnect and as its readings go (review, 2026-12-05:
+    # a kind's name wrapped anew and the rows under it moved 32 px)
+    tops = (
+        "() => [...document.querySelectorAll('#antList li')].map(li => li.offsetTop)"  # the list scrolls: its own room
+    )
+    before = page.evaluate(tops)
+    page.locator("#antList li").nth(2).locator("button").click()
+    page.evaluate("takeTime(6000), Ant.check(performance.now())")
+    assert page.evaluate(tops) == before
     cut = page.evaluate(
         """() => [...document.querySelectorAll('#antM .card *')].filter(e => e.scrollWidth > e.clientWidth + 1
             && getComputedStyle(e).overflowX !== 'auto')
