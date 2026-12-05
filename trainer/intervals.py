@@ -193,7 +193,9 @@ def upload(ride: VirtualRide) -> IntervalsUpload | None:
     failed = IntervalsUpload.Status.FAILED
     made = _take(ride)
     if made is None:
-        return IntervalsUpload.objects.get(ride=ride)  # there already, or on its way from another sender
+        # there already, or on its way from another sender -- or let go meanwhile, intervals.icu asking it to wait: it
+        # waits too (review, 2026-12-06)
+        return IntervalsUpload.objects.filter(ride=ride).first()
     connection = IntervalsConnection.objects.filter(user_id=ride.user_id).first()
     kept = tracks.of(ride)
     if connection is None or kept is None:

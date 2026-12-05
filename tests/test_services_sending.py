@@ -526,6 +526,16 @@ class IntervalsQueueTests(MemberClientMixin, TestCase):
         self.assertEqual(IntervalsUpload.objects.get(ride=cut_off).status, IntervalsUpload.Status.FAILED)
 
     @mock.patch("trainer.intervals.requests.request")
+    def test_a_ride_another_sender_let_go_of_meanwhile_waits_with_the_others(self, call):
+        """Its claim let go between the two looks -- intervals.icu asked the other sender to wait -- the ride raised a
+        server error here (review, 2026-12-06)."""
+        _connected(self.user)
+        ride = _saved(self.user)
+        with mock.patch("trainer.intervals._take", return_value=None):
+            self.assertIsNone(intervals.upload(ride))
+        call.assert_not_called()
+
+    @mock.patch("trainer.intervals.requests.request")
     def test_asked_to_wait_spends_none_of_a_refused_ride_s_tries(self, call):
         """A try was counted before the call: three rounds of "too many requests" gave up a ride intervals.icu never
         refused again (review, 2026-12-06)."""
