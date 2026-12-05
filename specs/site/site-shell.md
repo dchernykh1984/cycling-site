@@ -66,7 +66,8 @@ that turns -- only now a device that dropped out or fell silent is passed over.
 Each device's own readings show under its name in the list and in the block. In a ride every reading has a plate of
 its own -- the power large, the cadence and the pulse beside it -- with the reading it takes large and, where two or
 more devices give it, each device's own under it in the member's order, named as shortly as tells it from the others
-("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye
+("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye --
+pedals that stop turning while they send their power read a cadence of 0, here and in the list and the block --
 (the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
 screen up to 980 px wide a unit stands under its figure and the plates share the column's width -- on a phone held
 sideways each is as wide as it needs; wider, a unit stands beside its figure. The pulse's RR intervals are the leading
