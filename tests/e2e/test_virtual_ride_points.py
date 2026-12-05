@@ -108,6 +108,20 @@ def test_a_ride_starts_at_the_sight_chosen(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_on_granfondo_from_its_sprint_s_start_to_its_finish_is_the_al_farabi_sprint(page: Page, live_server):
+    """(the maintainer, 2026-12-05) The Al-Farabi sprint, from Esentai to Rozybakiev, lies on Granfondo 2026's way west:
+    its start and its finish are Granfondo's points, each offered once -- its way back passes them on the avenue's
+    other side --, and a race between them is the sprint's 3.87 km under its own arches."""
+    _trainer_in_its_menu(page, live_server)
+    offered = page.evaluate("routePoints(ROUTES.find(r => r.id === 'granfondo')).map(p => p.key)")
+    assert offered.count("sprint-start") == 1 and offered.count("sprint-finish") == 1, offered
+    _choose(page, "granfondo", start="point", start_point="sprint-start", at="point", point="sprint-finish")
+    where = _ride(page, "race")
+    assert where["fin"] - where["start"] == pytest.approx(3870, abs=10), where
+    assert where["startArch"] and where["finishArch"], where
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_route_without_points_offers_no_sight_to_start_or_finish_at(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("pickRoute('farabi')")
