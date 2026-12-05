@@ -1,6 +1,8 @@
 import ipaddress
+import json
 import logging
 import threading
+from datetime import datetime
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core.exceptions import ImmediateHttpResponse
@@ -15,6 +17,7 @@ from django.urls import reverse, translate_url
 from django.utils import timezone
 from django.utils.translation import get_language, get_language_from_path, override
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.debug import sensitive_variables
 
 logger = logging.getLogger(__name__)
 # Set once this process has logged where it reads a visitor's address from (once, after each start)
@@ -269,23 +272,47 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         return user
 
 
+# where a new member's grant waits for the sign-up form, sealed (``_seal_for_the_sign_up``)
+_SEALED = "strava_tokens"
+
+
+@sensitive_variables("access", "refresh", "opened")
 def _keep_strava(user, sociallogin):
     """The grant a Strava sign-in or connection brought, kept as the member's Strava connection (trainer.strava.keep):
     with what Strava said it allows, which came on the address it sent the member back to."""
-    from trainer import strava
+    from trainer import secret_box, strava
 
-    token = sociallogin.token
-    if token is None or not strava.available():
+    if not strava.available():
+        return None
+    sealed = sociallogin.state.pop(_SEALED, None)
+    if sealed is not None:
+        opened = secret_box.open_sealed(sealed)
+        if opened is None:
+            return None
+        access, refresh, expires = json.loads(opened)
+        expires_at = datetime.fromisoformat(expires) if expires else timezone.now()
+    elif sociallogin.token is not None:
+        token = sociallogin.token
+        access, refresh, expires_at = token.token, token.token_secret, token.expires_at or timezone.now()
+    else:
         return None
     scope = sociallogin.state.get("strava_scope", "")
-    return strava.keep(
-        user,
-        sociallogin.account.extra_data or {},
-        token.token,
-        token.token_secret,
-        token.expires_at or timezone.now(),
-        scope,
-    )
+    return strava.keep(user, sociallogin.account.extra_data or {}, access, refresh, expires_at, scope)
+
+
+@sensitive_variables()
+def _seal_for_the_sign_up(sociallogin) -> None:
+    """A new member's grant waits for the sign-up form in the session, where allauth keeps the whole sign-in: its tokens
+    wait sealed, as the site keeps them, so the session's row holds nothing that uploads to Strava, and are opened once
+    the account is made (the review of #592)."""
+    from trainer import secret_box
+
+    token = sociallogin.token
+    if token is None or not secret_box.available():
+        return
+    expires = token.expires_at.isoformat() if token.expires_at else ""
+    sociallogin.state[_SEALED] = secret_box.seal(json.dumps([token.token, token.token_secret, expires]))
+    token.token = token.token_secret = ""
 
 
 def _strava_grant(request, sociallogin) -> None:
@@ -299,6 +326,8 @@ def _strava_grant(request, sociallogin) -> None:
     if sociallogin.state.get("process") != AuthProcess.CONNECT:
         if sociallogin.is_existing:
             _keep_strava(sociallogin.user, sociallogin)
+        else:
+            _seal_for_the_sign_up(sociallogin)
         return
     member = request.user
     if sociallogin.is_existing and sociallogin.user != member:
