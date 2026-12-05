@@ -208,7 +208,8 @@ function finishRace() {
   const cool = !world.endless;
   world.result = raceResult();
   const { list, place } = world.result;
-  if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + MP_RESULTS_MS), 2500); }
+  // the group's results asked 2.5 s on, unless they are being asked already: saved at once, or another's finish come
+  if (groupRide) { const gid = groupRide.gid; setTimeout(() => { if (!MP.resultsFor) mpPollResults(gid, Date.now() + MP_RESULTS_MS); }, 2500); }
   if (!cool) { saveRace(1500); return; }
   coolDownOn();
   toast(t('race.over', { t: fmtTime(me.finishT), place: bots.length ? t('res.place', { p: place, n: list.length }) : '' }), RACE_OVER_S);
