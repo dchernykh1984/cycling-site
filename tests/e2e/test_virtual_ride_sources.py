@@ -161,6 +161,8 @@ _ROWS = """sel => [...document.querySelectorAll(sel + ' li')]
 
 def _riding(page: Page, live_server, devices, mode: str = "free", lang: str = "en") -> None:
     _trainer_in_its_menu(page, live_server, lang)
+    # the page's fonts in: a plate measured in a stand-in font, then in its own, has moved (under load they come late)
+    page.wait_for_function("document.fonts.status === 'loaded'", polling=100)
     _with(page, devices)
     page.click(f"#modeSeg [data-mode='{mode}']")
     page.click("#btnStart")
