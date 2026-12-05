@@ -65,14 +65,15 @@ function awayModel(m, on) {
   });
 }
 // A ride or race together kept in this browser every KEEP_RIDE_MS while it is ridden: a page that goes off comes back to
-// it -- its track, power, heart rate and stats carry on, so it goes to Strava as one ride with a pause. The heart's RR
-// intervals go first when the browser's storage is full; then the ride is not kept, and another device starts it anew.
+// it -- its track, power, heart rate and stats carry on, so it goes to Strava as one ride with a pause; a race over at its
+// line, its result there with them, its rider cooling down. The heart's RR intervals go first when the browser's storage
+// is full; then the ride is not kept, and another device starts it anew.
 const KEEP_RIDE_MS = 10000, RESUME_KEY = 'alatau:resume';
 let keptRideAt = 0;
 function mpKeepRide() {
   if (!groupRide || phase !== 'race' || !me || Date.now() - keptRideAt < KEEP_RIDE_MS) return;
   keptRideAt = Date.now();
-  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr };
+  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr, finishT: me.finishT, result: me.finishT != null ? world.result : null };
   try { localStorage.setItem(RESUME_KEY, JSON.stringify(slot)); }
   catch (e) { try { localStorage.setItem(RESUME_KEY, JSON.stringify(Object.assign(slot, { rr: [] }))); } catch (e2) { mpForgetRide(); } }
 }
@@ -84,10 +85,16 @@ function mpResume(s) {
   let kept = null;
   try { kept = JSON.parse(localStorage.getItem(RESUME_KEY)); } catch (e) {}
   const uid = Records.me && Records.me.user_id;
-  if (kept && kept.gid === groupRide.gid && kept.uid === uid && kept.s <= s + 5 && kept.stats) {
+  const ours = !!(kept && kept.gid === groupRide.gid && kept.uid === uid && kept.s <= s + 5 && kept.stats);
+  if (ours) {
     Object.assign(me, { stats: kept.stats, track: kept.track || [], powerLog: kept.powerLog || [], rr: kept.rr || [] });
     me.stats.dist += Math.max(0, s - kept.s);
   } else me.stats.dist = s - world.S0;
+  // over at its line before the page went off (the maintainer, 2026-12-05: the rider cools down before saving it): its
+  // result there, this browser's, else built from the time at the line the site kept -- another device knows no more of
+  // the race -- and the cool-down goes on; finished anew, the race took the time the page came back at
+  const finishT = ours && kept.finishT != null ? kept.finishT : groupRide.resumeFinishedS;
+  if (finishT != null) { me.finishT = finishT; world.result = ours && kept.result ? kept.result : raceResult(); }
   me.s = s;
   // its laps counted as the ride counts them, so none of those behind is said again
   const T = world.T;
@@ -204,7 +211,7 @@ async function mpEnter(g) {
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
-  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null };
+  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null, resumeFinishedS: g.resume_finished_s ?? null };
   routeSel = g.route; renderMenu(); startRace();
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too

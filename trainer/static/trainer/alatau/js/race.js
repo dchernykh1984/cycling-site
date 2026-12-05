@@ -168,6 +168,7 @@ function startRace() {
       : world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0) : world.FIN1;
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     // a ride or race whose page went off in the middle of it: back where its rider last was (mpResume)
+    world.coolSayAt = 0; // a race over and left before its reminder was said has none to say in this one
     if (groupRide && groupRide.resumeM != null && groupRide.resumeM > world.S0) mpResume(groupRide.resumeM);
     stravaShow(null, null); intervalsShow(null, null);
     const planMode = rideMode === 'plan', freeMode = rideMode === 'free';
@@ -185,6 +186,7 @@ function startRace() {
       const ride = groupRide.kind === 'ride', itt = groupRide.race && groupRide.race.mode === 'itt';
       $('#pauseHint').textContent = world.endless ? t('pause.groupRideLoop') : ride ? t('pause.groupRide') : t('pause.group');
       setTimeout(() => toast(me.bib ? t('toast.race', { bib: me.bib }) : ride ? t('toast.groupRide') : itt ? t('toast.groupItt') : t('toast.group'), 4), 300);
+      if (me.finishT != null) coolDownOn(); // back in a race over, its cool-down going on (mpResume)
     }
     $('#btnPhoto').classList.toggle('hidden', !!groupRide);
     raceT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
@@ -211,6 +213,20 @@ const RACE_OVER_S = 6, COOL_SAID_S = 6;
 function finishRace() {
   rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   const cool = !world.endless && !rideTogether() && (world.T.loop || world.FIN < world.FIN1);
+  world.result = raceResult();
+  const { list, place } = world.result;
+  if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + 10 * 60000), 2500); }
+  if (!cool) { saveRace(1500); return; }
+  coolDownOn();
+  toast(t('race.over', { t: fmtTime(me.finishT), place: bots.length ? t('res.place', { p: place, n: list.length }) : '' }), RACE_OVER_S);
+  sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
+  world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
+}
+// the race over at its line and its rider cooling down: what the screen and the pause say
+function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); }
+// The race's result as it stands at its line (me.finishT): the ride to keep, the list and the rider's place in it, the
+// figures shown, and how much of the power log is the race's
+function raceResult() {
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
   const list = raceList(), place = list.findIndex(x => x.me) + 1;
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
@@ -220,13 +236,7 @@ function finishRace() {
   if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
   // its peaks and top pulse the race's too: saved with its cool-down, they took the cool-down's (review, 2026-12-05)
   ride.maxHR = st.maxHR || null;
-  world.result = { ride, list, place, sx, logAtLine: (me.powerLog || []).length };
-  if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + 10 * 60000), 2500); }
-  if (!cool) { saveRace(1500); return; }
-  me.cooling = true; $('#pauseHint').textContent = tr('pause.cool');
-  toast(tr('race.over', { t: fmtTime(t), place: bots.length ? tr('res.place', { p: place, n: list.length }) : '' }), RACE_OVER_S);
-  sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
-  world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
+  return { ride, list, place, sx, logAtLine: (me.powerLog || []).length };
 }
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
