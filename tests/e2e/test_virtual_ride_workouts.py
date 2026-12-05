@@ -228,9 +228,8 @@ def test_without_intervals_icu_the_plan_screen_is_the_own_plan_alone(page: Page)
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, "kk")  # the longest titles, where a box too wide shows first
-    # a wide screen, where the power stands beside the target (on a phone it stands over it); a power meter's watts,
-    # the rider's own -- the demo's "W, demo" and an estimate's, longer, with the cadence's kept room fill the row in
-    # Kazakh, and the target stands over the plates (review, 2026-12-05)
+    # a wide screen, where the target stands over the plates (on a phone under them); a power meter's watts, the
+    # rider's own
     page.set_viewport_size({"width": 1280, "height": 720})
     page.evaluate(
         """() => {
@@ -257,9 +256,13 @@ def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, l
     expect(page.locator("#tTitle")).to_have_text(page.evaluate("t('plan.ergHolds')"))
     expect(page.locator("#tCad")).to_have_text(page.evaluate("t('plan.cadLine', { c: 90 })"))
     page.evaluate("() => { Trainer.held = null; drawFrame(200); }")
-    # with no trainer that holds a power the box is as narrow as the rider's own titles: the power stands beside it
-    tops = page.evaluate("() => ['#target', '.pbox'].map(s => document.querySelector(s).getBoundingClientRect().top)")
-    assert tops[0] == tops[1], tops
+    # the target over the plates on a computer, clear of them, whatever the words: with the power's four figures kept,
+    # beside them it fitted in English alone (the maintainer, 2026-12-05)
+    boxes = page.evaluate(
+        "() => ['#target', '.pbox'].map(s => { const r = document.querySelector(s).getBoundingClientRect();"
+        " return [r.top, r.bottom]; })"
+    )
+    assert boxes[0][1] <= boxes[1][0], boxes
     # with one, the next step asking no cadence (its line left empty), the box keeps its size and the power its place
     # from step to step and when ERG takes the power over -- its longer line moved the power to a row of its own
     places = page.evaluate(
