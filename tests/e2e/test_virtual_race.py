@@ -95,6 +95,26 @@ def test_a_race_reports_each_lap_and_turn_once_and_its_last_lap_as_the_finish(pa
     assert [(p, last) for _, p, last, _ in one_way["got"]] == [(0, True)], one_way
 
 
+@pytest.mark.django_db(transaction=True)
+def test_past_its_finish_a_race_reports_nothing_more_while_its_rider_cools_down(page: Page, live_server):
+    """(the maintainer, 2026-12-05) "Finished -- that's it, no more timing": riding on past the line to cool down, the
+    rider passes the race's turns, its checkpoint and its line again, and none of them goes to its protocol."""
+    _routes(page, live_server)
+    runs = page.evaluate(
+        """() => { MP.offset = 0;
+            world = buildCourse(ROUTES.find(r => r.id === 'granfondo'));
+            const me = { bib: '51', group: 'Women', laps: 1 };
+            groupRide = { gid: 9, race: { mode: 'group', draftBetween: true, me } }; world.controls = [3000];
+            world.FIN = world.S0 + world.T.L - world.finBack;
+            const run = to => { MP.crossings = []; for (let s = world.S0; s < to; s += 7) raceCrossings(s, s + 7, .5);
+                return MP.crossings.map(c => [c.point, c.last]); };
+            return [run(world.FIN + 50), run(world.FIN + 2 * world.T.L)]; }"""
+    )
+    # its two turns, its checkpoint (numbered after them) and its line, the finish -- and two laps more add nothing
+    assert sorted(runs[0]) == [[0, True], [1, False], [2, False], [3, False]], runs
+    assert runs[0][-1] == [0, True] and runs[1] == runs[0], runs
+
+
 _A_RACE = """offset => {
     MP.offset = 0;
     const host = { user_id: 2, name: 'Organizer' };
