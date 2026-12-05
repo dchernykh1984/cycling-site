@@ -72,7 +72,8 @@ cadence of 0, here and in the list and the block --
 (the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
 screen up to 1199 px wide -- a phone held sideways too -- a unit stands under its figure and the plates share the
 column's width; wider, each plate is as wide as it needs, a unit beside its figure. Where a plate is as wide as it needs,
-its figure and its devices' values keep the room of three figures (the power's devices four), so a value changing
+its figure and its devices' values keep the room of three figures (the power's devices four; a sprint's fourth figure
+is drawn smaller into it), so a value changing
 its figures moves none of the plates, and keeps the widest it has been in the ride, so that what narrows -- a strap
 gone quiet -- moves none either; the pulse's keeps its widest from the start, three figures and the longest of its
 zones' words, so that a strap's first pulse, a pulse past 100 or another zone move none. Everywhere a plate keeps its
