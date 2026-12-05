@@ -3257,9 +3257,10 @@ def test_the_pause_says_which_devices_are_not_connected_and_its_buttons_never_mo
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_pause_opened_as_the_page_hid_names_the_devices_lost_meanwhile(page: Page, live_server):
-    # the screen off mid-ride and the strap's link with it: the pause the page opened as it hid named nothing, the
-    # ride's search lay under it, and on a Mac the strap comes back only through a search (review, 2026-12-04)
+def test_the_pause_after_the_page_hid_names_the_devices_lost_meanwhile(page: Page, live_server):
+    # the screen off mid-ride and the strap's link with it, and on a Mac the strap comes back only through a search
+    # (review, 2026-12-04): the ride rides on while hidden (2026-12-05), and the pause its rider opens on the way back
+    # offers the search, naming the strap
     stored = {"devices": [{"id": "hr-1", "name": "HRM Pro"}], "btAuto": True}
     page.add_init_script(_bluetooth(reopens=True, stored=stored))
     _trainer_in_its_menu(page, live_server)
@@ -3270,10 +3271,10 @@ def test_a_pause_opened_as_the_page_hid_names_the_devices_lost_meanwhile(page: P
     shown = """hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
         document.dispatchEvent(new Event('visibilitychange')); }"""
     page.evaluate(shown, True)
-    expect(page.locator("#pauseM")).to_be_visible()
-    expect(page.locator("#pauseFind")).to_be_hidden()
+    expect(page.locator("#pauseM")).to_be_hidden()  # no pause: it rides on
     page.evaluate("found = false")  # out of the browser's reach once the screen was off
     page.evaluate(shown, False)
+    page.click("#btnPause")
     expect(page.locator("#pauseFind")).to_be_visible()
     expect(page.locator("#pauseFindWhat")).to_have_text(page.evaluate("t('dev.findWhat', { names: 'HRM Pro' })"))
 

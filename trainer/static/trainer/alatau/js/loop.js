@@ -32,18 +32,21 @@ Object.assign(rideHooks, {
   planCue: text => toast(text, 6),
   planDone: () => planOver()
 });
-function frame(now) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(MAX_FRAME, (now - last) / 1000); last = now; clockT += dt;
+// The ride's own step, seen or not (tmp/tasks.txt task 2: another app over the screen stopped the ride, its rider 30 s
+// behind the group): its devices read, its road and time ridden, its trainer told the road, its track written. A frame
+// takes it before drawing; a hidden page's ticks take it alone (hiddenTicks). Answers what the drawing needs, or null.
+function rideStep(now) {
+  const gap = Math.max(0, (now - last) / 1000); last = now; clockT += gap;
+  const frozen = paused || photo, dt = Math.min(gap, FROZEN_S);
   Sensors.tick(now);
   // the strap's RR intervals belong to the ride only while it is ridden (readInput takes them then): those of the menu,
   // the countdown and a pause go
   if ((phase !== 'race' || paused || photo) && Sensors.takeRR) Sensors.takeRR();
   showNoRR();
   // на странице настроек 3D-сцену не рисуем; a smart trainer is let go back to a flat road, not left holding a workout's power
-  if (phase === 'menu') { Trainer.update(clockT, 0, me, null); renderPreview(dt); return; }
-  if (!world) return;
-  const T = world.T, frozen = paused || photo, grade = gradeAt(T, me.s);
+  if (phase === 'menu') { Trainer.update(clockT, 0, me, null); return { dt, menu: true }; }
+  if (!world) return null;
+  const T = world.T, grade = gradeAt(T, me.s);
   const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
   // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who
@@ -53,6 +56,31 @@ function frame(now) {
   if (riding) ErgMatch.update(clockT); // how the trainer's power stands to the ride's, for ERG by the ride's power
   Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest || w == null ? null : ErgMatch.told(w));
   MP.lastInp = inp;
+  return { dt, inp, grade, frozen, T };
+}
+// While the page is hidden its frames stop -- another app over a full-screen browser, a window minimised: the ride goes
+// on from a worker's ticks (js/ticker-worker.js), nothing drawn, and the site hears from it as often as before -- a
+// hidden page's own timers come once a minute after five (every ride: the maintainer, 2026-12-05).
+const HIDDEN_TICK_MS = 100, HIDDEN_ASK_MS = 1000;
+let ticker = null;
+function hiddenTicks(on) {
+  if (!ticker && on) {
+    try { ticker = new Worker('alatau/js/ticker-worker.js'); ticker.onmessage = hiddenTick; } catch (e) { return; }
+  }
+  if (ticker) ticker.postMessage(on ? HIDDEN_TICK_MS : 0);
+}
+function hiddenTick() {
+  if (!document.hidden) return;
+  rideStep(performance.now());
+  if (MP.status === 'on' && !MP.busy && Date.now() - (MP.askedAt || 0) > HIDDEN_ASK_MS) mpPoll();
+}
+document.addEventListener('visibilitychange', () => hiddenTicks(document.hidden));
+function frame(now) {
+  requestAnimationFrame(frame);
+  const step = rideStep(now);
+  if (!step) return;
+  if (step.menu) { renderPreview(step.dt); return; }
+  const { inp, grade, frozen, T } = step, dt = step.dt;
   // the riders drawn apart on the road, the physics left as it is (js/pack.js); the bots' and the others' models
   drawRidersApart(frozen ? 0 : dt, phase === 'countdown');
   bots.forEach(b => {

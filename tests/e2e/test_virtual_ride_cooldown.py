@@ -112,22 +112,6 @@ def test_a_race_over_and_left_unsaved_keeps_nothing(page: Page, live_server):
     assert page.evaluate("[phase, Records.data.history.length]") == ["menu", 0]
 
 
-@pytest.mark.django_db(transaction=True)
-def test_a_race_over_and_its_page_hidden_offers_to_save_it_when_back(page: Page, live_server):
-    """The page hidden while its rider cooled down -- another app, a tablet locked -- paused with no button to save the
-    race: "Leave unsaved" alone would have lost it (review, 2026-12-05)."""
-    _trainer_in_its_menu(page, live_server)
-    _riding(page, "race", "center")
-    page.evaluate("() => { groupRide = null; }")  # a race alone, which a hidden page pauses
-    assert page.evaluate(_OVER)[:3] == ["race", True, True]
-    page.evaluate(
-        """() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-            document.dispatchEvent(new Event('visibilitychange')); }"""
-    )
-    expect(page.locator("#pauseM")).to_be_visible()
-    expect(page.locator("#btnFinish")).to_be_visible()
-
-
 # what a saved ride sends to the site, caught: a member signed in, the site's answer a ride with nothing more
 _CATCH_SAVE = """() => { Records.synced = true; globalThis.sent = null;
     Site.post = (url, body) => {
