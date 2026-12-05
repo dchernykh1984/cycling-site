@@ -185,6 +185,7 @@ def test_each_reading_s_plate_lists_its_devices_in_order_and_a_silent_one_keeps_
 def test_a_reading_one_device_gives_shows_its_figure_alone(page: Page, live_server):
     _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]])
     for rows in ("#srcPower", "#srcCadence", "#srcHr"):
+        expect(page.locator(rows)).to_have_count(1)  # there, and hidden: a missing list is hidden too
         expect(page.locator(rows)).to_be_hidden()
     expect(page.locator("#vHR")).to_have_text("148")
 
@@ -232,7 +233,7 @@ def test_a_strap_fallen_silent_keeps_its_plate_with_a_dash_and_moves_no_other(pa
     expect(page.locator("#hrBox")).to_be_hidden()
 
 
-# what of the reading plates spills, is cut or lies over another thing on screen
+# what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
   const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5
@@ -254,7 +255,7 @@ _PLATES_FIT = """() => {
   document.querySelectorAll('.srcs span').forEach(s => {
     if (shown(s) && s.scrollWidth > s.clientWidth + 1) out.push([s.textContent, 'cut short']);
   });
-  return out;
+  return { plates: plates.length, out };
 }"""
 
 
@@ -269,7 +270,7 @@ def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_ser
     (review, 2026-12-05)."""
     page.set_viewport_size({"width": width, "height": height})
     _riding(page, live_server, SPRINT + HR_STRAPS, mode)
-    assert page.evaluate(_PLATES_FIT) == []
+    assert page.evaluate(_PLATES_FIT) == {"plates": 3, "out": []}
 
 
 # a route's best time in My records and the average power under it: [time, average] as drawn, each its box
