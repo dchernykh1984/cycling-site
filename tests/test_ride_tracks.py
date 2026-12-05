@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from django.db import connection
 from django.test import TestCase, override_settings
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
@@ -181,3 +182,41 @@ class MovedTrackTests(TestCase):
         RideTrack.objects.filter(pk=self.track.pk).update(points=None, rr=[])
         with self.assertLogs("trainer.tracks", "ERROR"):
             self.assertIsNone(tracks.of(self.ride))
+
+
+class ReleaseBeforeTests(TestCase):
+    """Render migrates in its pre-deploy while the release before still serves: the columns it does not know keep
+    their defaults in the database, or its rows -- a ride saved, a track, an upload -- were refused (review,
+    2026-12-06)."""
+
+    COLUMNS = frozenset(
+        {
+            ("trainer_ridetrack", "on_disk"),
+            ("trainer_stravaupload", "retries"),
+            ("trainer_intervalsupload", "retries"),
+            ("trainer_virtualride", "language"),
+        }
+    )
+
+    def test_the_new_columns_keep_their_defaults_in_the_database(self):
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT table_name, column_name, column_default FROM information_schema.columns "
+                "WHERE table_name IN %s AND column_name IN %s",
+                [tuple({table for table, _ in self.COLUMNS}), tuple({column for _, column in self.COLUMNS})],
+            )
+            defaults = {(table, column): default for table, column, default in cursor.fetchall()}
+        self.assertEqual(
+            {key: defaults.get(key) is not None for key in self.COLUMNS}, dict.fromkeys(self.COLUMNS, True)
+        )
+
+    def test_a_track_written_as_the_release_before_writes_it_is_taken(self):
+        ride = VirtualRide.objects.create(
+            user=_user("anna"), route="center", duration_s=600, distance_m=5000, power_source="measured"
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO trainer_ridetrack (ride_id, points, rr) VALUES (%s, %s, %s)",
+                [ride.pk, json.dumps(_points(3)), "[]"],
+            )
+        self.assertEqual(tracks.of(ride), (_points(3), []))

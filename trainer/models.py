@@ -59,7 +59,7 @@ class VirtualRide(models.Model):
     finish_m = models.PositiveIntegerField(null=True, blank=True)
     # the language of the page it was saved from: the words it takes to Strava and intervals.icu when the site sends it
     # later, in the background (trainer.sending), as they would have been then -- a profile's own choice still first
-    language = models.CharField(max_length=8, blank=True, default="")
+    language = models.CharField(max_length=8, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ("-finished_at",)
@@ -229,7 +229,9 @@ class RideTrack(models.Model):
     # the RR intervals of the rider's heart, ms, one after another, when their page wrote them ("Write HRV"): a ride
     # that has them goes to Strava and intervals.icu as a FIT file, which has a place for them (trainer.fit)
     rr = models.JSONField(default=list, blank=True)
-    on_disk = models.BooleanField(default=False)
+    # each new column keeps its default in the database too: the release still serving while Render's pre-deploy
+    # migrates writes rows without it (review, 2026-12-06; protocols.Protocol.section did the same)
+    on_disk = models.BooleanField(default=False, db_default=False)
 
     def __str__(self) -> str:
         return f"track of {self.ride_id}"
@@ -292,7 +294,7 @@ class StravaUpload(models.Model):
     error = models.CharField(max_length=300, blank=True, default="")
     # the site's own tries again after a refusal (``trainer.sending``), SERVICES_SEND_RETRIES at most; connecting the
     # service or the member's "Send again" starts them anew
-    retries = models.PositiveSmallIntegerField(default=0)
+    retries = models.PositiveSmallIntegerField(default=0, db_default=0)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
@@ -333,7 +335,7 @@ class IntervalsUpload(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices)
     activity_id = models.CharField(max_length=40, blank=True, default="")
     error = models.CharField(max_length=300, blank=True, default="")
-    retries = models.PositiveSmallIntegerField(default=0)  # as a Strava upload's
+    retries = models.PositiveSmallIntegerField(default=0, db_default=0)  # as a Strava upload's
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
