@@ -263,6 +263,32 @@ def test_a_strap_fallen_silent_keeps_its_plate_with_a_dash_and_moves_no_other(pa
     expect(page.locator("#hrBox")).to_be_hidden()
 
 
+# where the plates stand, unrounded -- half a pixel moved is moved -- null for one not shown
+_PLATES_AT = """() => [...document.querySelectorAll('.reads > .panel')].map(p => {
+  const r = p.getBoundingClientRect();
+  return p.getClientRects().length ? [r.left, r.top, r.right] : null;
+})"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("width", "height"), [(852, 393), (1280, 720)])
+def test_a_value_changing_its_figures_moves_no_plate(page: Page, live_server, width: int, height: int):
+    """Where the plates stand as wide as what they show -- a phone held sideways, a computer -- a device's own value
+    going from two figures to three, to one or to a dash moved the plates beside its own (review, 2026-12-05)."""
+    page.set_viewport_size({"width": width, "height": height})
+    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS)
+    page.evaluate("fake['KICKR CORE'].powerV = 99, fake['Stages L'].crankRpm = 90, fresh(), drawFrame(120)")
+    before = page.evaluate(_PLATES_AT)
+    for change in (
+        "fake['KICKR CORE'].powerV = 100",  # the power's figure and the trainer's row: two figures to three
+        "fake['Stages L'].crankRpm = 105",  # the pedals' cadence: two figures to three
+        "fake['Stages L'].crankRpm = 9",  # to one
+        "fake['Stages L'].status = 'reconnecting'",  # to a dash
+    ):
+        page.evaluate(f"{change}, fresh(), drawFrame(120)")
+        assert page.evaluate(_PLATES_AT) == before, change
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
