@@ -406,6 +406,16 @@ def test_the_two_connect_buttons_share_a_row_on_a_narrow_phone(page: Page, live_
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
     tops = page.evaluate("[$('#btnConnect').getBoundingClientRect().top, $('#btnAnt').getBoundingClientRect().top]")
     assert tops[0] == tops[1], tops
+    # each label inside its frame, in two lines at most (the interface's rule 10; review, 2026-12-05: at 296 px the
+    # Russian ran past its frame and the Kazakh took three lines)
+    fits = page.evaluate(
+        """() => ['#btnConnect', '#btnAnt'].map(id => {
+            const b = $(id), r = document.createRange(); r.selectNodeContents(b);
+            const lines = new Set([...r.getClientRects()].map(x => Math.round(x.top))).size;
+            return [id, b.scrollWidth <= b.clientWidth, lines];
+        })"""
+    )
+    assert all(inside and lines <= 2 for _, inside, lines in fits), fits
 
 
 @pytest.mark.django_db(transaction=True)
