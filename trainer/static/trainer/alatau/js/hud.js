@@ -131,6 +131,16 @@ function keepPlates() {
     if (tall > (+p.dataset.h || 0)) { p.dataset.h = tall; p.style.minHeight = tall + 'px'; }
   });
 }
+// the figures fitted to their plates and the plates kept as wide and tall as they have been -- none while the HUD is
+// hidden (a photo without it): measured then, the plates kept nothing and the pulse's widest was never measured again,
+// its first pulse after the photo moving the plates (review, 2026-12-05)
+function measurePlates() {
+  if (!$('.pbox').getClientRects().length) return;
+  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); keepPlates();
+}
+// a screen turned: the sizes kept are the old layout's -- measured anew at once, not on the HUD's next tick, a tenth of
+// a second of the old sizes, then a snap (review, 2026-12-05)
+addEventListener('resize', () => { forgetPlates(); measurePlates(); });
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
@@ -196,12 +206,9 @@ function updateHUD(inp, grade) {
     }).join('');
   }
   segHUD();
-  // the layout read once a tick, after its writes -- the plates shown or hidden share the room: the figures fitted to
-  // their plates and the plates kept as wide as they have been, then the profile drawn to its width (review,
-  // 2026-12-05: read in the middle, it took a layout pass of its own)
-  // -- none while the HUD is hidden (a photo without it): measured then, the plates kept nothing and the pulse's widest
-  // was never measured again, its first pulse after the photo moving the plates (review, 2026-12-05)
-  if ($('.pbox').getClientRects().length) { ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); keepPlates(); }
+  // the layout read once a tick, after its writes -- the plates shown or hidden share the room -- then the profile drawn
+  // to its width (review, 2026-12-05: read in the middle, it took a layout pass of its own)
+  measurePlates();
   drawMini(); drawProfile();
   updateTagText();
 }
