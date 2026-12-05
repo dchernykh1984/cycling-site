@@ -566,6 +566,7 @@ function sourcesOf(metric, now = performance.now()) {
 function shortNames(names) {
   const words = names.map(n => String(n).split(/[\s:]+/).filter(Boolean));
   return words.map((w, i) => {
+    if (!w.length) return t('dev.unnamed'); // a name of blanks or colons alone: its row named, not empty
     for (let k = 1; k < w.length; k++) {
       const head = w.slice(0, k).join(' ');
       if (words.every((o, j) => j === i || o.slice(0, k).join(' ') !== head)) return head;
