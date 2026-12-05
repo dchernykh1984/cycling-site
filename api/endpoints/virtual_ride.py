@@ -870,8 +870,10 @@ def strava_status(request, ride_id: int):
 
 
 def _intervals_out(upload: IntervalsUpload | services.Queued) -> IntervalsOut:
+    # a ride another sender is sending is on its way, as a queued one is
+    status = services.QUEUED if upload.status == IntervalsUpload.Status.SENDING else upload.status
     return IntervalsOut(
-        status=upload.status, activity_url=upload.activity_url, error=upload.error, resume_at=_resume_at(upload)
+        status=status, activity_url=upload.activity_url, error=upload.error, resume_at=_resume_at(upload)
     )
 
 

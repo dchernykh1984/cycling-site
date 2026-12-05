@@ -437,6 +437,37 @@ class IntervalsQueueTests(MemberClientMixin, TestCase):
         self.assertEqual(IntervalsUpload.objects.get(ride=ride).status, IntervalsUpload.Status.DONE)
 
     @mock.patch("trainer.intervals.requests.request")
+    def test_a_ride_on_its_way_to_intervals_icu_is_not_sent_by_a_second_sender(self, call):
+        """A round and the results' "Send again" sent one ride at once: two activities (review, 2026-12-06)."""
+        _connected(self.user)
+        on_its_way, refused = _saved(self.user), _saved(self.user)
+        IntervalsUpload.objects.create(ride=on_its_way, status=IntervalsUpload.Status.SENDING)
+        IntervalsUpload.objects.create(ride=refused, status=IntervalsUpload.Status.FAILED, error="500")
+        call.side_effect = [_answer(201, {"id": "i1", "activities": [{"id": "i1"}]}), _answer(200)]
+        self.assertEqual(intervals.upload(on_its_way).status, IntervalsUpload.Status.SENDING)
+        self.assertEqual(intervals.upload(refused).status, IntervalsUpload.Status.DONE)
+        self.assertEqual(call.call_count, 2)  # the refused one's upload and its marking, nothing for the other
+        status = self.member(self.user).get(f"{API}/rides/{on_its_way.pk}/intervals").json()["status"]
+        self.assertEqual(status, services.QUEUED)
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_wait_gives_the_ride_back_as_it_was_and_a_cut_off_send_is_sent_again(self, call):
+        _connected(self.user)
+        never, refused, cut_off = _saved(self.user), _saved(self.user), _saved(self.user)
+        IntervalsUpload.objects.create(ride=refused, status=IntervalsUpload.Status.FAILED, error="500", retries=2)
+        IntervalsUpload.objects.create(ride=cut_off, status=IntervalsUpload.Status.SENDING)
+        IntervalsUpload.objects.filter(ride=cut_off).update(updated_at=timezone.now() - timedelta(minutes=2))
+        call.return_value = _answer(429)
+        self.assertIsNone(intervals.upload(never))
+        ServicePause.objects.all().delete()
+        self.assertIsNone(intervals.upload(refused))
+        self.assertFalse(IntervalsUpload.objects.filter(ride=never).exists())
+        kept = IntervalsUpload.objects.get(ride=refused)
+        self.assertEqual((kept.status, kept.retries), (IntervalsUpload.Status.FAILED, 2))
+        sending._settle_intervals()
+        self.assertEqual(IntervalsUpload.objects.get(ride=cut_off).status, IntervalsUpload.Status.FAILED)
+
+    @mock.patch("trainer.intervals.requests.request")
     def test_asked_to_wait_spends_none_of_a_refused_ride_s_tries(self, call):
         """A try was counted before the call: three rounds of "too many requests" gave up a ride intervals.icu never
         refused again (review, 2026-12-06)."""
