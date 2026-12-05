@@ -24,7 +24,11 @@ let stravaFor = null; // the ride the results show: a late answer about an earli
 // answer spends Strava's read limit, which signing in and the live segments share (the maintainer, 2026-12-05)
 const STRAVA_CHECKS_S = [5, 15, 30];
 // a ride that waits for its service: at the time its limits let it go, else within the site's next round of sending
-const clockOf = iso => new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+// another day's -- a day's limit ends at midnight UTC -- with its day (review, 2026-12-06)
+const clockOf = iso => {
+  const at = new Date(iso), time = { hour: '2-digit', minute: '2-digit' };
+  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString(LOCALE, time) : at.toLocaleString(LOCALE, { day: 'numeric', month: 'long', ...time });
+};
 function stravaShow(rideId, s, tries = 0) {
   if (tries === 0) stravaFor = rideId; else if (stravaFor !== rideId) return;
   const el = $('#resStrava');

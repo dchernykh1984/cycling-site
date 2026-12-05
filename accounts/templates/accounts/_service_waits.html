@@ -12,7 +12,7 @@ while something waits and nothing holds it. Set by the page as it is opened: a r
     <div class="small">
         {% if waits.waiting %}<div class="text-muted">{% blocktrans count counter=waits.waiting %}{{ counter }} ride waits to be sent.{% plural %}{{ counter }} rides wait to be sent.{% endblocktrans %}</div>{% endif %}
         {% if waits.failed %}<div class="text-warning-emphasis">{% blocktrans count counter=waits.failed %}{{ counter }} ride could not be sent.{% plural %}{{ counter }} rides could not be sent.{% endblocktrans %}</div>{% endif %}
-        {% if waits.paused_until %}<div class="text-muted">{% blocktrans with time=waits.paused_until|time:"H:i" %}Sending is paused by the service's request limit until {{ time }}.{% endblocktrans %}</div>{% endif %}
+        {% if waits.paused_until %}{% comment %}A pause into another day -- a day's limit ends at midnight UTC -- names its day too (review, 2026-12-06).{% endcomment %}{% now "Ymd" as today %}{% if waits.paused_until|date:"Ymd" == today %}{% firstof waits.paused_until|time:"H:i" as until %}{% else %}{% firstof waits.paused_until|date:"j E H:i" as until %}{% endif %}<div class="text-muted">{% blocktrans with time=until %}Sending is paused by the service's request limit until {{ time }}.{% endblocktrans %}</div>{% endif %}
     </div>
     {% if not waits.paused_until %}
     <form method="post" action="{% url 'virtual_ride_services_resend' service %}">
