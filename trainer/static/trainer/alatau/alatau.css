@@ -296,7 +296,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* a phone: a modal's card wider and its buttons' words smaller, so the pause's three keep one row at 360 px in every
    language -- "Back to the menu" was cut off at the card's edge -- and on the narrowest take two rows rather than cut a
    word (the interface skill's rule 10) */
-@media (max-width:420px){.modal{padding:12px}.modal .card{padding:16px}#antM .row2{bottom:-16px;padding-bottom:16px;margin-bottom:-16px}.row2 .btn{font-size:13px;padding-left:8px;padding-right:8px}}
+@media (max-width:420px){.modal{padding:12px}.modal .card{padding:16px}#antM .row2{bottom:-16px;padding-bottom:16px;margin-bottom:-16px}.row2 .btn,.connect .btn{font-size:13px;padding-left:8px;padding-right:8px}}
 @media (max-width:340px){.row2{flex-wrap:wrap}.row2 .btn{flex:1 1 40%}}
 .strava-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:10px 14px;margin:16px 0 0;max-width:760px}
 /* Strava's brand: the "Connect with Strava" button and the orange "View on Strava" link */
