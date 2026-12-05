@@ -5,6 +5,9 @@
 // step reaches the page through rideHooks.
 let world = null; // the course being ridden (js/track.js)
 let phase = 'loading', bots = [], me = null, raceT = 0, cdT = 0;
+// the ride's paused time, s: its own time (raceT) leaves its pauses out, its track (trackPoint) keeps them, each point at
+// the real time it was ridden (the maintainer, 2026-12-05: a pause in a file sent to Strava moved all before it)
+let pausedT = 0;
 let rideMode = 'race';  // режим текущего заезда: race | plan | free
 let rideWind = null; // the wind of the ride under way, { ms, from }: a group race's, else the rider's own when on
 // what the page does when something happens in the ride: go, lap, sight, finish, planStep, planSoon, planDone
@@ -46,10 +49,20 @@ const MAX_RR = 6 * 3600 * 220 / 60; // and six hours of RR intervals at 220 beat
 // the strap's RR intervals since the last frame (readInput gives them while "Write HRV" is on): those of a heart at 27
 // to 270 beats a minute
 function keepRR(r, rr) { for (const ms of rr || []) if (ms >= 220 && ms <= 2500 && r.rr.length < MAX_RR) r.rr.push(ms); }
-// [t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]: the route's place on the map, not a GPS fix
+// The track as the ride is saved: ending now, on its real time, so a pause or a frozen browser before the save is a stop
+// in it and the files place every point when it was ridden (fit.ridden: the activity ends at its last point); within
+// the site's six hours, the last point moved rather than one more
+function trackToSave() {
+  const tr = me.track, end = tr[tr.length - 1], now = Math.round((raceT + pausedT) * 10) / 10;
+  if (!end || now <= end[0] + 1) return tr;
+  const close = [now, end[1], end[2], end[3], end[4], 0, 0, 0, end[8]];
+  return tr.length < MAX_TRACK ? tr.concat([close]) : tr.slice(0, -1).concat([close]);
+}
+// [t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]: the route's place on the map, not a GPS fix;
+// t_s the ride's real time, its pauses in (pausedT)
 function trackPoint(inp) {
   const o = riderPos(me, {}), ll = unproj(o.px, o.pz, world.T.origin);
-  return [Math.round(raceT * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(o.y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
+  return [Math.round((raceT + pausedT) * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(o.y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
     Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, Math.round(clamp(inp.P || 0, 0, 3000)), Math.round(clamp(inp.cad || 0, 0, 250)), Math.round(clamp(inp.hr || 0, 0, 260))];
 }
 /* ---- выполнение плана во время заезда ---- */

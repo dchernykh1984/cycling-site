@@ -1,9 +1,10 @@
 """Virtual rides sent to Strava as Virtual Ride activities: the grant, the track, the upload, the profile."""
 
 import gzip
+import itertools
 import json
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree as ET
@@ -449,6 +450,26 @@ class StravaFileTests(TestCase):
         self.assertEqual((laps[0][7], laps[0][9]), ([5000], [4000]))  # ms and cm
         ride.refresh_from_db()
         self.assertEqual((ride.duration_s, ride.distance_m), (2, 16))
+
+    def test_a_pause_in_a_ride_s_track_is_a_stop_at_its_real_time_in_its_files(self):
+        """(the maintainer, 2026-12-05) A ride's track keeps the real time, its pauses in (js/ride.js trackPoint), and
+        ends as it is saved: its files place every point when it was ridden -- a pause a stop between two points, the
+        ride's start where it really began -- where a pause left out moved everything before it."""
+        ride = VirtualRide.objects.create(
+            user=_user("anna"), route="center", duration_s=4, distance_m=24, max_speed_kmh=30
+        )
+        track = _track(3)
+        track += [[t + 20, *rest] for t, *rest in _track(5)[3:]]  # twenty seconds paused after the third
+        times = [
+            datetime.fromisoformat(point.findtext(f"{TCX}Time").replace("Z", "+00:00"))
+            for point in ET.fromstring(gzip.decompress(strava.tcx(ride, track))).iter(f"{TCX}Trackpoint")  # noqa: S314
+        ]
+        self.assertEqual([(b - a).total_seconds() for a, b in itertools.pairwise(times)], [1, 1, 21, 1])
+        self.assertEqual(times[-1], ride.finished_at.replace(microsecond=0))  # ends as it was saved
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
+
+        stamps = [fields[253][0] for number, fields in _messages(fit.activity(ride, track, [])) if number == fit.RECORD]
+        self.assertEqual([b - a for a, b in itertools.pairwise(stamps)], [1, 1, 21, 1])
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)

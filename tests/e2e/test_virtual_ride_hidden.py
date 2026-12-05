@@ -1,12 +1,16 @@
 """A ride whose page is hidden or whose browser froze (tmp/tasks.txt tasks 2 and 8; the maintainer, 2026-12-05: every
 ride). Hidden -- another app over a full-screen browser -- it rides on from a worker's ticks, its devices read, its
 track written, the site told where its rider is; a browser frozen whole stands its rider still while the time runs on,
-said on the way back."""
+said on the way back; and a ride's track keeps the real time, its pauses in, so its files place every point when it
+was ridden."""
+
+import itertools
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_cooldown import _CATCH_SAVE
 
 # the page hidden or shown, as the browser says it
 _SHOWN = """hidden => { Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
@@ -76,6 +80,32 @@ def test_a_frozen_browser_stands_its_rider_still_while_the_time_runs_on(page: Pa
     page.evaluate(_FRAMES, 20)  # riding again
     resumed = page.evaluate(f"me.track.find(p => p[0] > {before[3]})[0]")
     assert resumed - before[3] > 90, (before, resumed)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pause_is_in_the_track_at_its_real_time_and_the_track_ends_as_the_ride_is_saved(page: Page, live_server):
+    """A pause left out of a ride's track moved everything before it in the files sent to Strava, as the frozen page did
+    on 5 December (the maintainer, 2026-12-05): the track keeps the real time, a pause a stop in it, and it ends as the
+    ride is saved; the ride's own time leaves its pauses out."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    # five minutes in -- a free ride under a minute is not kept -- on a power meter: a demo's ride sends no track
+    page.evaluate("() => { raceT = 300; readInput = () => ({ P: 200, cad: 85, mode: 'power', hr: 140, rr: [] }); }")
+    page.evaluate(_FRAMES, 30)
+    page.click("#btnPause")
+    page.evaluate("drawFrame(20000)")  # twenty seconds paused
+    page.click("#btnResume")
+    page.evaluate(_FRAMES, 30)
+    page.evaluate(_CATCH_SAVE)
+    page.click("#btnPause")
+    page.evaluate("drawFrame(10000)")  # ten more, then saved
+    page.click("#btnFinish")
+    page.wait_for_function("sent !== null", polling=100)
+    track, ridden = page.evaluate("[sent.track, sent.duration_s]")
+    steps = [b[0] - a[0] for a, b in itertools.pairwise(track)]
+    assert max(steps) == pytest.approx(21, abs=1), steps  # the pause between two of its seconds
+    assert track[-1][0] == pytest.approx(ridden + 30, abs=1.5), (track[-1], ridden)  # the save: its end
+    assert track[-1][5:8] == [0, 0, 0], track[-1]  # stood: no speed, power or cadence
 
 
 @pytest.mark.django_db(transaction=True)

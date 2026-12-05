@@ -187,7 +187,7 @@ function startRace() {
       if (me.finishT != null) coolDownOn(); // back in a race over, its cool-down going on (mpResume)
     }
     $('#btnPhoto').classList.toggle('hidden', !!groupRide);
-    raceT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
+    raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
     playMusic(); // the ride's music, at its own volume, from the countdown
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
