@@ -308,38 +308,58 @@ def _strava_grant(request, sociallogin) -> None:
     linked = SocialAccount.objects.filter(user=member, provider=StravaProvider.id)
     other = linked.exclude(uid=sociallogin.account.uid).first()
     if other is not None:
-        messages.error(
+        _say_on_the_way_back(
             request,
-            _(
-                "Your account is connected to the Strava athlete %(athlete)s. To connect another, disconnect this one "
-                "first."
-            )
-            % {"athlete": linked_account(other)["label"]},
+            sociallogin,
+            messages.ERROR,
+            lambda: (
+                _(
+                    "Your account is connected to the Strava athlete %(athlete)s. To connect another, "
+                    "disconnect this one first."
+                )
+                % {"athlete": linked_account(other)["label"]}
+            ),
         )
         raise ImmediateHttpResponse(redirect(sociallogin.get_redirect_url(request) or reverse("account_profile")))
     connection = _keep_strava(member, sociallogin)
     if strava.UPLOADS_SCOPE not in sociallogin.state["strava_scope"].split(","):
-        messages.warning(
+        _say_on_the_way_back(
             request,
-            _(
+            sociallogin,
+            messages.WARNING,
+            lambda: _(
                 "Strava did not allow uploading activities: the live segments come with the Strava connection "
                 "for your rides, which needs it. Connect again and keep both permissions on."
             ),
         )
     elif connection is None:
-        messages.error(
+        _say_on_the_way_back(
             request,
-            _(
+            sociallogin,
+            messages.ERROR,
+            lambda: _(
                 "This Strava account already gets another member's rides. If it is not yours, sign out of it on "
                 "strava.com and connect again."
             ),
         )
     elif not strava.reads_segments(connection):
-        messages.warning(
+        _say_on_the_way_back(
             request,
-            _(
-                "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
-                "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
-            )
-            % {"athlete": connection.athlete_name or connection.athlete_id},
+            sociallogin,
+            messages.WARNING,
+            lambda: (
+                _(
+                    "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
+                    "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+                )
+                % {"athlete": connection.athlete_name or connection.athlete_id}
+            ),
         )
+
+
+def _say_on_the_way_back(request, sociallogin, level, words) -> None:
+    """A message on Strava's way back, in the language of the page it returns to: the way back's own address has none,
+    and a message is turned into its words when it is stored, at the end of that request -- so here, under that
+    language (the review of #592: a member back on a Kazakh page read Russian)."""
+    with override(get_language_from_path(sociallogin.state.get("next") or "") or get_language()):
+        messages.add_message(request, level, str(words()))

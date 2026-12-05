@@ -537,6 +537,17 @@ class StravaGrantTests(TestCase):
         )
         self.assertIn(said, [str(message) for message in get_messages(back.wsgi_request)])
 
+    def test_what_connecting_says_comes_in_the_language_of_the_page_it_returns_to(self):
+        # the way back's own address has no language (the review of #592: Kazakh page, Russian words)
+        with translation_override("kk"):
+            trainer = reverse("virtual_ride")
+            said = gettext(
+                "Strava did not allow uploading activities: the live segments come with the Strava connection "
+                "for your rides, which needs it. Connect again and keep both permissions on."
+            )
+        back = _connecting(self.client, "read,activity:read_all", next=trainer)
+        self.assertIn(said, [str(message) for message in get_messages(back.wsgi_request)])
+
     @mock.patch("trainer.strava.requests.post")
     def test_uploading_turned_off_on_strava_s_page_drops_the_grant(self, post):
         _linked(self.user)
