@@ -48,6 +48,7 @@ function rideStep(now) {
   if (phase === 'menu') { Trainer.update(clockT, 0, me, null); return { dt, menu: true }; }
   if (!world) return null;
   if (stood) standStill(gap);
+  if (phase === 'race' && frozen) pausedT += gap; // a pause: out of the ride's own time, in its track's
   const T = world.T, grade = gradeAt(T, me.s);
   const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }

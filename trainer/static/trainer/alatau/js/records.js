@@ -54,7 +54,7 @@ const Records = {
       avg_cadence_rpm: num(ride.avgCad, 0, 250), avg_hr_bpm: num(ride.avgHR, 0, 260), max_hr_bpm: ride.maxHR != null ? num(ride.maxHR, 0, 260) : me && me.stats && me.stats.maxHR ? num(me.stats.maxHR, 0, 260) : null,
       power_source: ride.demo ? 'demo' : ride.real ? 'measured' : 'estimated', place: ride.of > 1 ? ride.place : null, field_size: ride.of > 1 ? ride.of : null,
       peak_5s_w: num(peaks.p5, 0, 3000), peak_1m_w: num(peaks.p60, 0, 3000), peak_5m_w: num(peaks.p300, 0, 3000), peak_20m_w: num(peaks.p1200, 0, 3000),
-      track: !ride.demo && me && me.track && me.track.length > 1 ? me.track : null,
+      track: !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
       start_m: Math.round(ride.startM || 0),
