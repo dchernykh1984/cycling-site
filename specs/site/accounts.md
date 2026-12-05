@@ -204,7 +204,7 @@ their consent. Not a role: a link between two accounts (issue #315; the decision
 
 1. **Given** a confirmed member, **Then** the profile shows "Who may manage my registrations and
    photos" and "Whose registrations and photos I manage", in one card ("Managing registrations and
-   photos") between the sign-in methods and the role; nothing names a role.
+   photos") between the card of connected services and the role; nothing names a role.
 2. **Given** "Create link", **Then** the member (the manager) gets a link with a key, valid for 30
    days, with the site's share button; "New link" makes the old one stop working and "Delete link"
    removes it; neither, nor its running out, rejects a request waiting. A link run out says when.
@@ -297,7 +297,7 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 ### Edge Cases
 
 - An unverified member (guest) can open the profile, but sees a minimal cabinet: profile data, the
-  confirmation block, the sign-in methods and the role ladder (without the request button); the
+  confirmation block, the card of connected services and the role ladder (without the request button); the
   contact, appearance, registrations, submitted events, submissions, managing and API sections are
   hidden.
 - The managing sections show each member and each request as a card, every column named beside its
