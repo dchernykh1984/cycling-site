@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
+from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, override_settings
 
@@ -155,6 +156,25 @@ class MovedTrackTests(TestCase):
         with mock.patch("trainer.tracks.write", side_effect=write), self.assertLogs("trainer.tracks", "ERROR"):
             self.assertEqual(tracks.move(), 1)
         self.assertEqual(list(RideTrack.objects.filter(on_disk=True).values_list("ride", flat=True)), [other.pk])
+
+    @override_settings(
+        CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "a"}}
+    )
+    def test_a_disk_that_takes_no_file_mails_once_an_hour_not_once_a_track(self):
+        """Every track, every round, was a letter to the admins: a full disk would spend the mail account's daily
+        allowance the site's own letters need (review, 2026-12-06)."""
+        cache.clear()
+        for _ in range(2):
+            ride = VirtualRide.objects.create(
+                user=self.ride.user, route="center", duration_s=600, distance_m=5000, power_source="measured"
+            )
+            RideTrack.objects.create(ride=ride, points=_points(3), rr=[])
+        with (
+            mock.patch("trainer.tracks.write", side_effect=OSError("No space left on device")),
+            self.assertLogs("trainer.tracks", "WARNING") as seen,
+        ):
+            tracks.move()
+        self.assertEqual(sorted(record.levelname for record in seen.records), ["ERROR", "WARNING", "WARNING"])
 
     def test_a_file_that_reads_back_otherwise_is_not_counted_moved(self):
         other = tracks.pack(_points(5), [])

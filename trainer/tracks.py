@@ -24,6 +24,7 @@ from django.db import transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
+from . import alarms
 from .models import RideTrack, VirtualRide
 
 logger = logging.getLogger(__name__)
@@ -102,7 +103,7 @@ def keep(ride: VirtualRide, points: list, rr: list) -> RideTrack:
     try:
         write(ride.pk, points, rr)
     except OSError:
-        logger.exception("the track of ride %s is kept in the database: its file cannot be written", ride.pk)
+        alarms.report(logger, "track-write", "the track of ride %s stays in the database: no file is written", ride.pk)
         return RideTrack.objects.create(ride=ride, points=points, rr=rr)
     return RideTrack.objects.create(ride=ride, on_disk=True)
 
@@ -115,7 +116,7 @@ def read(track: RideTrack) -> tuple[list, list] | None:
             return unpack(path_of(track.ride_id).read_bytes())
         except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError, AttributeError):
             # missing, cut short, garbled -- the database's copy, while it is kept, stands in (review, 2026-12-06)
-            logger.exception("the track file of ride %s cannot be read", track.ride_id)
+            alarms.report(logger, "track-read", "the track file of ride %s cannot be read", track.ride_id)
     if track.points:
         return track.points, track.rr or []
     return None
@@ -138,10 +139,10 @@ def move() -> int:
             write(track.ride_id, points, rr)
             same = unpack(path.read_bytes()) == (canonical(points), rr)
         except (OSError, EOFError, zlib.error, ValueError):
-            logger.exception("the track of ride %s cannot be moved: it stays in the database", track.ride_id)
+            alarms.report(logger, "track-move", "the track of ride %s cannot be moved: it stays", track.ride_id)
             continue
         if not same:
-            logger.error("the track of ride %s read back otherwise: it stays in the database", track.ride_id)
+            alarms.report(logger, "track-move", "the track of ride %s read back otherwise: it stays", track.ride_id)
             continue
         if not RideTrack.objects.filter(pk=track.pk).update(on_disk=True):
             path.unlink(missing_ok=True)  # its ride was deleted meanwhile: the file goes with it (review, 2026-12-06)

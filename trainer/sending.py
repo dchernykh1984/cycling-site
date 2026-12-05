@@ -20,7 +20,7 @@ from django.db import close_old_connections, connection
 from django.db.models import F
 from django.utils import timezone, translation
 
-from . import intervals, limits, services, strava, tracks
+from . import alarms, intervals, limits, services, strava, tracks
 from .models import IntervalsUpload, StravaUpload
 
 logger = logging.getLogger(__name__)
@@ -83,7 +83,7 @@ def _rounds() -> None:
                 finally:
                     _let_go()
         except Exception:
-            logger.exception("a round of sending rides to their services failed")
+            alarms.report(logger, "round", "a round of sending rides to their services failed")
         finally:
             close_old_connections()
         _wake.wait(settings.SERVICES_SEND_EVERY_S)
@@ -102,7 +102,7 @@ def run_once() -> None:
         try:
             step()
         except Exception:
-            logger.exception("a step of sending rides to their services failed")
+            alarms.report(logger, "round", "a step of sending rides to their services failed")
 
 
 def _send(service: str, upload_model, upload) -> None:
@@ -123,7 +123,7 @@ def _send(service: str, upload_model, upload) -> None:
                 return  # its limits hold the rides back from here: no try spent
         except Exception:
             # a ride the site cannot send at all -- its file cannot be built -- is a refusal, tried as one is
-            logger.exception("ride %s could not be sent to %s", ride.pk, service)
+            alarms.report(logger, f"send-{service}", "ride %s could not be sent to %s", ride.pk, service)
             upload_model.objects.update_or_create(
                 ride=ride, defaults={"status": upload_model.Status.FAILED, "error": "The site could not send the ride"}
             )
