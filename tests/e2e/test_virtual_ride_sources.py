@@ -144,6 +144,11 @@ def test_the_pulse_and_its_rr_intervals_come_from_the_strap_that_leads(page: Pag
     assert page.evaluate("fresh(), fake['HRM-Pro'].hrV = 140, Sensors.hr()") == 141
 
 
+# a sprint: the widest power, four figures, from both
+SPRINT = [
+    ["KICKR CORE", ["trainer", "power", "cadence"], {"powerV": 1999, "crankRpm": 118}],
+    ["Stages L", ["power", "cadence"], {"powerV": 1987, "crankRpm": 120}],
+]
 HR_STRAPS = [
     ["HRM-Pro:123456", ["hr"], {"hrV": 148}],
     ["Polar H10 8A1B2C3D", ["hr"], {"hrV": 150}],
@@ -260,9 +265,10 @@ _PLATES_FIT = """() => {
 )
 def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_server, mode, width, height):
     """Three plates side by side ran under a workout's list and into the map on a tablet, and on a phone the cadence's
-    unit into the pulse's plate (2026-12-05)."""
+    unit into the pulse's plate (2026-12-05); a sprint's four figures past the power's plate on the narrowest phones
+    (review, 2026-12-05)."""
     page.set_viewport_size({"width": width, "height": height})
-    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS, mode)
+    _riding(page, live_server, SPRINT + HR_STRAPS, mode)
     assert page.evaluate(_PLATES_FIT) == []
 
 
