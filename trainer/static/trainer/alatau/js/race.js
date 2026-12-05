@@ -114,7 +114,7 @@ function renderStartSum() {
   el.innerHTML = '<b></b><span></span>'; el.querySelector('b').textContent = r.name;
   const w = mine ? groupWind(mine) : ownWind(), from = mine ? mine.start_m || 0 : resolveStart(r).m; // and from its start
   // to its finish: a linked ride's, else the member's own where a ride of theirs finishes (a workout has none)
-  const to = mine ? mine.finish_m ?? null : settings.mode === 'plan' ? null : resolveFinish(r, from).m;
+  const to = mine ? mine.finish_m ?? null : settings.mode === 'plan' ? null : resolveFinish(r).m;
   const cps = mine ? (mine.controls || []).length : racesControls() ? ownControls(r, from, to).length : 0; // its checkpoints, a race's
   el.querySelector('span').textContent = mode[0].toUpperCase() + mode.slice(1) + ', ' + dev + (Sensors.live('hr').length ? ', ' + t('sum.hr') : '') + ', ' + lc(bikeType().name) + ' ' + fmt1(settings.bikeKg || bikeType().kg) + ' ' + t('u.kg') + (w ? ', ' + windWords(w) : '') + (from ? ', ' + t('sum.startKm', { km: kmWords(from) }) : '') + (to != null ? ', ' + t('sum.finishKm', { km: kmWords(to) }) : '') + (cps ? ', ' + t('sum.controls', { n: cps }) : '') + '.';
   if (heavyRoute(r) && matchMedia('(pointer: coarse)').matches) { const n = document.createElement('small'); n.className = 'heavy'; n.textContent = t('route.heavy'); el.appendChild(n); }
@@ -139,12 +139,9 @@ function startRace() {
     const startM = groupRide ? groupRide.startM || 0 : resolveStart(route).m;
     world.S0 = world.S00 + startM;
     // and where it finishes: a ride or race together at its host's finish, any other where the member chose -- a
-    // workout nowhere; null: the route's own, its end or a loop's line. Its checkpoints, a ride or race together's.
-    world.finishM = groupRide ? groupRide.finishM ?? null : rideMode === 'plan' ? null : resolveFinish(route, startM).m;
-    // on a route from one place to another, those between its start and its finish alone: one behind the start or past
-    // the finish would stand there never ridden through
-    const end = world.finishM ?? world.FIN1 - world.S00;
-    world.controls = (groupRide ? groupRide.controls || [] : rideMode === 'race' ? ownControls(route, startM, world.finishM) : []).filter(m => world.T.loop || (m > startM && m < end));
+    // workout nowhere; null: the lap's line. Its checkpoints, a ride or race together's.
+    world.finishM = groupRide ? groupRide.finishM ?? null : rideMode === 'plan' ? null : resolveFinish(route).m;
+    world.controls = groupRide ? groupRide.controls || [] : rideMode === 'race' ? ownControls(route, startM, world.finishM) : [];
     world.finBack = world.finishM == null ? lineBack(world.T, world.S0) : 0; placeArches(world);
     Segs.prepare(world); // the member's Strava segments on this route, read while the countdown runs
     segSayMissing();
@@ -154,18 +151,19 @@ function startRace() {
     // one not in the list the page had -- come after it -- stands at the back, as the others' pages put them
     me.rank = groupRide && groupRide.order ? (groupRide.order[Records.me && Records.me.user_id] ?? LATE_RANK) : 0;
     const bt = bikeType(); me.CdA = riderAero(settings.height, settings.mass).CdA * bt.aero; me.bike = settings.bikeKg || bt.kg; me.Crr = bt.crr;
-    // a race with protocols: the rider's bib and category, and their category's laps on a loop
+    // a race with protocols: the rider's bib and category, and their category's laps
     const rules = groupRide && groupRide.race, mine = rules && rules.me;
     // a loop turned back at its start finishes a race on its way back, before that turn (lineBack); a free ride or a
     // workout laps it whole
-    const laps = world.T.loop && mine ? mine.laps : 1;
-    // a ride together on a loop has no finish: its riders lap it as long as they like, as in a free ride, and end it
-    // from the pause menu; a race on a loop is over at its laps, and its riders ride on, cooling down (me.cooling)
-    world.endless = !!(groupRide && groupRide.kind === 'ride' && world.T.loop);
-    // a finish of its own ends a race there -- a loop's at its laps' last pass of it; a free ride rides on past its arch
+    const laps = mine ? mine.laps : 1;
+    // a ride together has no finish (the maintainer, 2026-12-05: "just ride as long as you like"): its riders lap it as
+    // long as they like, as in a free ride, and end it from the pause menu; a race is over at its laps, and its riders
+    // ride on, cooling down (me.cooling)
+    world.endless = !!(groupRide && groupRide.kind === 'ride');
+    // a finish of its own ends a race there, at its laps' last pass of it; a free ride rides on past its arch
     world.ownFinish = world.finishM != null && rideMode === 'race' && !world.endless;
-    world.FIN = world.ownFinish ? (world.T.loop ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L : world.S00 + world.finishM)
-      : world.T.loop ? world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0) : world.FIN1;
+    world.FIN = world.ownFinish ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L
+      : world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0);
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     // a ride or race whose page went off in the middle of it: back where its rider last was (mpResume)
     world.coolSayAt = 0; // a race over and left before its reminder was said has none to say in this one
@@ -199,20 +197,15 @@ function startRace() {
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   }, 30);
 }
-// a cool-down from one place to another at the route's end: the ride is over there, saved with it and its results
-// shown, as a free ride's at its route's end
-function endCoolDown() { saveRace(); }
 // how long "the race's finish" and its result are said, and then the reminder to cool down
 const RACE_OVER_S = 6, COOL_SAID_S = 6;
 // The race over at its line (the maintainer, 2026-12-05: its results came at once on a big card and went to Strava,
-// the cool-down after it written nowhere). Where road goes on past the line -- a loop's, a finish of its own before the
-// route's end (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu) -- said large, the race's finish
-// and the result, then a reminder to cool down, the ride going on; saved from the pause with its cool-down, or at the
-// route's end. Where the road ends at the line, saved and its results shown at once, as before. A ride together is no
-// race: on a loop it has no finish, from one place to another it is over at its own.
+// the cool-down after it written nowhere): said large, the race's finish and the result, then a reminder to cool down,
+// the ride going on, saved from the pause with its cool-down. A ride together has no finish: ended from the pause, it
+// is saved then, its results shown at once.
 function finishRace() {
   rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
-  const cool = !world.endless && !rideTogether() && (world.T.loop || world.FIN < world.FIN1);
+  const cool = !world.endless;
   world.result = raceResult();
   const { list, place } = world.result;
   if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + MP_RESULTS_MS), 2500); }

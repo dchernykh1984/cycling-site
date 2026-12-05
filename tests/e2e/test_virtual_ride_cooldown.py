@@ -1,4 +1,4 @@
-"""After the line: a ride together on a loop never ends by itself, and a race on a loop lets its riders cool down."""
+"""After the line: a ride together never ends by itself, and a race lets its riders cool down."""
 
 import re
 
@@ -6,7 +6,6 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
-from tests.e2e.test_virtual_ride_points import one_way
 
 # a ride or a race gathered on the page, its start a moment away
 _GATHERED = """([kind, route, event]) => {
@@ -157,67 +156,23 @@ def test_a_race_s_peaks_and_top_pulse_are_the_race_s_not_its_cool_down_s(page: P
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_race_from_one_place_to_another_is_over_at_its_finish_as_before(page: Page, live_server):
-    """No road past its line: saved there and its results shown, as before."""
+def test_a_ride_together_has_no_finish_its_host_s_own_included(page: Page, live_server):
+    """(the maintainer, 2026-12-05) A coffee ride has no finish -- "just ride as long as you like": past the finish its
+    host gave it the ride goes on, written on, until its rider saves it from the pause."""
     _trainer_in_its_menu(page, live_server)
-    _riding(page, "race", "farabi")
-    over = page.evaluate(_OVER)
-    assert over[:4] == ["done", True, False, 1], over
-    expect(page.locator("#coolBanner")).to_be_hidden()
-    expect(page.locator("#resM")).to_be_visible()
-    expect(page.locator("#resEvent")).to_be_hidden()
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end(page: Page, live_server):
-    """(the maintainer, 2026-11-30) A race with bots up to Medeu, finished at the mosaic, stopped there: the road goes
-    on to the top, so its rider rides on to cool down as on a loop; at the route's end the ride is over, saved with its
-    cool-down, and its results shown."""
-    _trainer_in_its_menu(page, live_server)
-    one_way(page)  # Medeu's way up alone: Medeu is ridden up and back
     page.evaluate(
-        """() => { pickRoute('medeu-up'); settings.finish = { at: 'point' };
-            settings.finishPoint = Object.assign({}, settings.finishPoint, { 'medeu-up': 'mosaic-art-panel' });
-            settings.mode = 'race'; settings.bots = 2; startRace(); }"""
-    )
-    page.wait_for_function("phase === 'countdown'", polling=100)
-    over = page.evaluate(
-        """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10; me.s = world.FIN - .5; drawFrame(200);
-            return [phase, me.finishT != null, !!me.cooling, Records.data.history.length, world.FIN < world.FIN1]; }"""
-    )
-    assert over == ["race", True, True, 0, True], over
-    expect(page.locator("#coolBanner")).to_be_visible()
-    expect(page.locator("#resM")).to_be_hidden()
-    riding = page.evaluate(
-        """() => { const s = me.s; for (let i = 0; i < 5; i++) drawFrame(200);
-            return [me.s > s, phase, Records.data.history.length]; }"""
-    )
-    assert riding == [True, "race", 0], riding
-    ended = page.evaluate("() => { me.s = world.FIN1 - .5; drawFrame(200); return [phase, !!me.cooling]; }")
-    assert ended == ["done", False], ended
-    expect(page.locator("#coolBanner")).to_be_hidden()
-    expect(page.locator("#resM")).to_be_visible()
-    assert page.evaluate("Records.data.history.length") == 1
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_ride_together_from_one_place_to_another_is_over_at_its_own_finish(page: Page, live_server):
-    """A ride together is no race: past a finish of its own before the route's end it has no "Race over" cool-down."""
-    _trainer_in_its_menu(page, live_server)
-    one_way(page)  # Medeu's way up alone: Medeu is ridden up and back
-    page.evaluate(
-        """() => { const at = Date.now() + 500, r = ROUTES.find(x => x.id === 'medeu-up');
-            const mosaic = routePoints(r).find(p => p.key === 'mosaic-art-panel').m;
+        """() => { const at = Date.now() + 500;
             groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'ride', race: null, startM: 0,
-                finishM: mosaic, controls: [] };
-            routeSel = 'medeu-up'; startRace(); }"""
+                finishM: 2000, controls: [] };
+            routeSel = 'center'; startRace(); }"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
-    over = page.evaluate(
-        """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10; me.s = world.FIN - .5; drawFrame(200);
-            return [phase, !!me.cooling, world.FIN < world.FIN1]; }"""
+    past = page.evaluate(
+        """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10;
+            me.s = world.S00 + 2000 - .5; drawFrame(200); me.s = world.S0 + world.T.L - .5; drawFrame(200);
+            return [phase, me.finishT, !!me.cooling, Records.data.history.length, me.track.length > 0]; }"""
     )
-    assert over == ["done", False, True], over
+    assert past == ["race", None, False, 0, True], past
     expect(page.locator("#coolBanner")).to_be_hidden()
 
 

@@ -29,7 +29,7 @@ PAGE = "http://127.0.0.1:8000/static/trainer/alatau.html?lang=en"
 FIND = """() => {
   const NEAR_M = 250, CLOSEST_PLUS_M = 60, MERGE_M = 1000;
   return ROUTES.map(r => {
-    const T = buildTrack(r), { FIN } = courseEnds(T, r), end = T.loop ? T.L : FIN - COURSE_S0;
+    const T = buildTrack(r), end = T.L;
     const points = [];
     const its = lm => lm.city === r.city && lm.point !== false && (!lm.routes || lm.routes.includes(r.id));
     LANDMARKS.filter(its).forEach(lm => {

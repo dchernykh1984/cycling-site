@@ -33,7 +33,7 @@ function drawProfile() {
   const cv = $('#profile'); if (!profBase) return; const g = cv.getContext('2d'), dpr = cv.width / (cv.clientWidth || 1);
   g.clearRect(0, 0, cv.width, cv.height); g.drawImage(profBase, 0, 0);
   const span = world.FIN - world.S0, pr = profScale, o = {};
-  const mark = (R, c, r) => { const rel = R.s - world.S0, f = rideMode !== 'race' && world.T.loop ? (((rel % span) + span) % span) / span : clamp(rel / span, 0, 1), y = sampleAt(world.T, R.s, o).y; const X = f * cv.width, Y = cv.height - 6 * dpr - (y - pr.mn) / pr.rng * (cv.height - 14 * dpr); g.fillStyle = c; g.beginPath(); g.arc(X, Y, r * dpr, 0, 7); g.fill(); };
+  const mark = (R, c, r) => { const rel = R.s - world.S0, f = rideMode !== 'race' ? (((rel % span) + span) % span) / span : clamp(rel / span, 0, 1), y = sampleAt(world.T, R.s, o).y; const X = f * cv.width, Y = cv.height - 6 * dpr - (y - pr.mn) / pr.rng * (cv.height - 14 * dpr); g.fillStyle = c; g.beginPath(); g.arc(X, Y, r * dpr, 0, 7); g.fill(); };
   bots.forEach(b => mark(b, '#' + b.color.toString(16).padStart(6, '0'), 3));
   mark(me, '#ffffff', 6); mark(me, '#C3323B', 4);
 }
@@ -83,7 +83,7 @@ function fitFigure(b) {
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
-  const once = (rideMode === 'race' && !world.endless) || (rideMode === 'free' && !world.T.loop); // a race, or a ride from place to place
+  const once = rideMode === 'race' && !world.endless; // a race, ridden to its finish once
   $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down
   // ...reminded to, once the race's finish and its result have been said (finishRace)
   if (me.cooling && world.coolSayAt && clockT >= world.coolSayAt) { world.coolSayAt = 0; toast(t('race.coolDown'), COOL_SAID_S); }

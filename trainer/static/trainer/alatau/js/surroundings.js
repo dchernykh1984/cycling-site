@@ -232,7 +232,7 @@ const ONWARD_ON_WAY_M = .2;
 function turnOnWay(T, W, q) {
   const s0 = routeNearest(T, q[0].x, q[0].z).s, reach = q.slice(0, Math.ceil(2 * ONWARD_OWN_TURN_M / 4));
   for (let i = 0; i < T.N; i++) {
-    let apart = Math.abs(T.D[i] - s0); if (T.loop) apart = Math.min(apart, T.L - apart);
+    const along = Math.abs(T.D[i] - s0), apart = Math.min(along, T.L - along);
     if (apart > ONWARD_OWN_TURN_M) continue;
     let best = Infinity;
     for (let j = 0, cum = 0; j + 1 < reach.length; j++) {
@@ -249,7 +249,7 @@ function onwardUnder(T, W, r) {
   for (let i = 1; i < q.length; i++) cum.push(cum[i - 1] + Math.hypot(q[i].x - q[i - 1].x, q[i].z - q[i - 1].z));
   // the route over it, not the turn it goes on past -- a turn on the road reaches 25 m past where its road leaves it
   // -- nor the road it goes on as past a finish (Medeu's on to Shymbulak, which the route's nearest point runs on along)
-  const apart = s => { const d = Math.abs(s - s0); return T.loop ? Math.min(d, T.L - d) : d; };
+  const apart = s => { const d = Math.abs(s - s0); return Math.min(d, T.L - d); };
   const over = (p, i) => {
     if (routeGap(T, p.x, p.z) >= W / 2 + .5) return false;
     const n = routeNearest(T, p.x, p.z);
@@ -293,7 +293,7 @@ function routeAcross(T, x, z) {
 const ONWARD_GRADE = .12;
 function onwardProfile(T, W, r, ground) {
   const { q, cum, floor } = onwardUnder(T, W, r), s0 = routeNearest(T, q[0].x, q[0].z).s;
-  const apart = s => { const d = Math.abs(s - s0); return T.loop ? Math.min(d, T.L - d) : d; };
+  const apart = s => { const d = Math.abs(s - s0); return Math.min(d, T.L - d); };
   const own = q.map(p => { const n = routeAcross(T, p.x, p.z); return n.d < W / 2 && apart(n.s) <= ONWARD_OWN_TURN_M ? n.y : null; });
   const last = own.reduce((k, y, i) => (y != null ? i : k), 0);
   let from = own[0] ?? routeNearest(T, q[0].x, q[0].z).y, was = null;
@@ -692,7 +692,7 @@ function roomBeside(T, W) {
     sampleAt(T, T.D[i], o);
     const cx = Math.floor(T.X[i] / ROUTE_CELL), cz = Math.floor(T.Z[i] / ROUTE_CELL);
     for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
-      let back = Math.abs(T.D[i] - T.D[j]); if (T.loop) back = Math.min(back, T.L - back);
+      const along = Math.abs(T.D[i] - T.D[j]), back = Math.min(along, T.L - along);
       const dx = T.X[j] - T.X[i], dz = T.Z[j] - T.Z[i], k2 = Math.min(T.N - 1, j + 1), k1 = k2 - 1;
       const tl = Math.hypot(T.X[k2] - T.X[k1], T.Z[k2] - T.Z[k1]) || 1;
       if (back <= gap || Math.abs(dx * o.tx + dz * o.tz) > 3) continue;
@@ -707,9 +707,9 @@ function roomBeside(T, W) {
   }
   // the narrowest within 8 m either way, then eased over 24 m: a strip's edge runs smooth, and never wider than it is
   const ease = a => {
-    const n = a.length, at = i => a[T.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1)], low = new Float32Array(n), out = new Float32Array(n);
+    const n = a.length, at = i => a[((i % n) + n) % n], low = new Float32Array(n), out = new Float32Array(n);
     for (let i = 0; i < n; i++) { let m = Infinity; for (let k = -2; k <= 2; k++) m = Math.min(m, at(i + k)); low[i] = m; }
-    const lo = i => low[T.loop ? ((i % n) + n) % n : clamp(i, 0, n - 1)];
+    const lo = i => low[((i % n) + n) % n];
     for (let i = 0; i < n; i++) { let sum = 0, c = 0, m = lo(i); for (let k = -3; k <= 3; k++) { const v = lo(i + k); if (Number.isFinite(v)) { sum += v; c++; } } out[i] = Number.isFinite(m) && c ? Math.min(m + 1, sum / c) : m; }
     return out;
   };

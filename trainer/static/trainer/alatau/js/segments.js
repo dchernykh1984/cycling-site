@@ -63,14 +63,14 @@ function segPlaces(T, seg) {
   if (Ls < SEG_MIN_M) return out;
   const gap = (s, p) => { sampleAt(T, s, o); return Math.hypot(o.x - p.x, o.z - p.z); };
   const pass = s0 => {
-    const to = T.loop ? s0 + Ls * 1.5 : Math.min(T.L, s0 + Ls * 1.5); let end = null, endD = SEG_NEAR_M;
+    const to = s0 + Ls * 1.5; let end = null, endD = SEG_NEAR_M;
     for (let s = s0 + Ls * .6; s <= to; s += SEG_STEP_M) { const d = gap(s, B); if (d < endD) { endD = d; end = s; } }
     if (end == null) return;
     const len = end - s0;
     for (let k = 1; k < 20; k++) if (gap(s0 + len * k / 20, segAt(P, Ls * k / 20)) > SEG_LINE_M) return;
-    const at = T.loop ? ((s0 % T.L) + T.L) % T.L : s0;
+    const at = ((s0 % T.L) + T.L) % T.L;
     // a loop's start line may split one pass in two, at its end and at its start
-    if (!out.some(x => Math.abs(x.s0 - at) < SEG_MIN_M || (T.loop && T.L - Math.abs(x.s0 - at) < SEG_MIN_M))) out.push({ s0: at, len });
+    if (!out.some(x => Math.abs(x.s0 - at) < SEG_MIN_M || T.L - Math.abs(x.s0 - at) < SEG_MIN_M)) out.push({ s0: at, len });
   };
   let runS = null, runD = SEG_NEAR_M;
   for (let s = 0; s <= T.L; s += SEG_STEP_M) {
@@ -135,8 +135,8 @@ const Segs = {
     });
   },
   stop() { this.gen++; this.on = []; this.result = null; },
-  // the next start of a segment after the route's metre s: each lap's on a loop
-  next(m, s) { const T = world.T; return T.loop ? m.s0 + (Math.floor((s - m.s0) / T.L) + 1) * T.L : m.s0; },
+  // the next start of a segment after the route's metre s: each lap's
+  next(m, s) { const T = world.T; return m.s0 + (Math.floor((s - m.s0) / T.L) + 1) * T.L; },
   // the rider went from `from` to `to` in dt seconds: their tries on the segments, started, timed and finished
   step(from, to, dt, inp) {
     const ds = to - from;

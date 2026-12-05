@@ -31,7 +31,7 @@ function packLanes(T) {
   for (let x = own + PACK.lat; x <= outer + 1e-6; x += PACK.lat) lanes.push(x);
   return lanes;
 }
-// Where each rider is drawn: riders = [{ r, s, rank }] -- the rider, their metres (on a loop, round it) and the order
+// Where each rider is drawn: riders = [{ r, s, rank }] -- the rider, their metres (round the loop) and the order
 // they came in (the start's grid). The front one first, each on the lane that lets them furthest forward, never closer
 // than a row behind the one drawn last on it. Of lanes as good: not one where they would ride up on a slower rider within
 // PACK.ahead (a rider coming up moves out before, not into, the other's wheel), nor -- for one drawn out -- back in front
@@ -73,7 +73,7 @@ function onTheRoad(T, s, lane) {
 // they stand -- and the nearest of them shown
 const _shown = [], _mine = {}, _theirs = {};
 function drawRidersApart(dt, standing) {
-  const T = world.T, lanes = packLanes(T), at = s => (T.loop ? ((s % T.L) + T.L) % T.L : s);
+  const T = world.T, lanes = packLanes(T), at = s => ((s % T.L) + T.L) % T.L;
   // a time trial's ghosts ride routes of their own: drawn where they are, through anyone
   bots.forEach(b => { if (b.ghost) b.vis = { s: b.s, lane: b.lane, back: 0 }; });
   const all = [me].concat(bots.filter(b => !b.ghost));

@@ -128,21 +128,19 @@ function addArch(grp, T, s, text, size = ARCH) {
   return g;
 }
 // The arches where this ride starts and finishes (the maintainer, 2026-11-29): the start's moved to its line, never left
-// standing at the route's own start as well. A loop's one arch of both goes with it; a route from one place to another
-// keeps its finish's; one out and back started further on gets an arch of its own for each, its finish where it ends.
-// A finish of the ride's own (the maintainer, 2026-11-30; w.finishM, start-at.js) has its arch there, the start its own.
+// standing at the route's own start as well, the one arch of both going with it. A finish of the ride's own (the
+// maintainer, 2026-11-30; w.finishM, start-at.js) has its arch there, the start its own.
 function placeArches(w) {
   const a = w.arches, T = w.T, at = w.S0 + 8, own = w.finishM == null ? null : w.S00 + w.finishM;
-  // a loop's finish at its start's own place (SAME_PLACE_M, either way) shares its arch: two would stand in one another
+  // a finish at its start's own place (SAME_PLACE_M, either way) shares its arch: two would stand in one another
   const apart = s => Math.min(((s - w.S0) % T.L + T.L) % T.L, ((w.S0 - s) % T.L + T.L) % T.L);
-  const fin = own != null && T.loop && apart(own) < SAME_PLACE_M ? null : own;
+  const fin = own != null && apart(own) < SAME_PLACE_M ? null : own;
   const put = (g, s) => { putArch(g, T, s); g.visible = true; };
   placeControls(w);
-  if (!T.loop && !w.back) { put(a.start, at); put(a.finish, fin ?? w.FIN1); return; }
-  if (fin == null && (T.loop || w.S0 === w.S00)) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
+  if (fin == null) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
   a.both.visible = false;
-  if (!a.start) { a.start = addArch(scenery, T, at, t('arch.start')); a.finish = addArch(scenery, T, w.FIN1, t('arch.finish')); }
-  put(a.start, at); put(a.finish, fin ?? w.FIN1);
+  if (!a.start) { a.start = addArch(scenery, T, at, t('arch.start')); a.finish = addArch(scenery, T, fin, t('arch.finish')); }
+  put(a.start, at); put(a.finish, fin);
 }
 // The ride's checkpoints (a ride or race together's, its host's; w.controls, metres past the start line): a small arch
 // each, saying so, built again for each ride

@@ -60,7 +60,7 @@ _CROSSINGS = """([id, laps]) => {
     MP.offset = 0; MP.crossings = [];
     world = buildCourse(ROUTES.find(r => r.id === id));
     groupRide = { gid: 9, race: { mode: 'group', draftBetween: true, me: { bib: '51', group: 'Women', laps } } };
-    if (world.T.loop) world.FIN = world.S0 + laps * world.T.L - world.finBack; // as race.js sets a race's
+    world.FIN = world.S0 + laps * world.T.L - world.finBack; // as race.js sets a race's
     const before = Date.now();
     for (let s = world.S0; s < world.FIN + 50; s += 7) raceCrossings(s, s + 7, .5);
     const after = Date.now(), turns = turnPoints(world.T);
@@ -89,10 +89,6 @@ def test_a_race_reports_each_lap_and_turn_once_and_its_last_lap_as_the_finish(pa
     assert [(p, last) for _, p, last, _ in out_and_back["got"]] == [(1, False), (0, False), (1, False), (0, True)], (
         out_and_back
     )
-    one_way = page.evaluate(_CROSSINGS, ["farabi", 3])
-    # a route from one place to another is ridden once: its finish is its one point (the Al-Farabi sprint; Medeu's is
-    # ridden up and back since 2026-12-03)
-    assert [(p, last) for _, p, last, _ in one_way["got"]] == [(0, True)], one_way
 
 
 @pytest.mark.django_db(transaction=True)

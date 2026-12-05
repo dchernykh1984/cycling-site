@@ -12,7 +12,6 @@ const SIGHT_SAID_S = 4.5;
 let sightSaidTo = -Infinity;
 Object.assign(rideHooks, {
   go: () => updateModeUI(),
-  backToStart: () => { cam.cinit = false; cam.init = false; },
   lap: n => { lapSaidAt = clockT; toast(t('hud.lapToast', { n }), LAP_SAID_S); },
   // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
   // anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
@@ -25,8 +24,6 @@ Object.assign(rideHooks, {
     if (at > clockT) setTimeout(() => { if (phase === 'race') said(); }, (at - clockT) * 1000); else said();
   },
   finish: () => finishRace(),
-  coolEnd: () => endCoolDown(),
-  routeEnd: () => finishFree(),
   crossing: (point, last, ago) => mpCrossing(point, last, ago),
   control: (i, s, ago) => controlPassed(i, s, ago),
   moved: (from, to, dt, inp) => Segs.step(from, to, dt, inp),

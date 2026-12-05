@@ -1,6 +1,6 @@
 """Starting, finishing and being timed at a route's points, the sights it passes (the maintainer, 2026-11-30): a start
-at a sight, a finish at the route's end, a kilometre or a sight -- a race there, a free ride under its arch alone -- and
-a ride or race together's checkpoints, a small arch over each, telling the rider their time and place there."""
+at a sight, a finish at its line, a kilometre or a sight -- a race there, a free ride under its arch alone -- and a
+ride or race together's checkpoints, a small arch over each, telling the rider their time and place there."""
 
 import importlib.util
 from pathlib import Path
@@ -30,29 +30,7 @@ _WHERE = """() => { const a = world.arches, at = s => sampleAt(world.T, s, {});
              controls: (a.controls || []).map(g => g.visible) }; }"""
 
 
-# A route from one place to another with sights along it: the maps' one was Medeu, ridden up and back since (the
-# maintainer, 2026-12-03), so such a route is tried on Medeu's way up alone, added for the test
-ONE_WAY = "medeu-up"
-_ONE_WAY = """() => {
-  if (ROUTES.some(r => r.id === 'medeu-up')) return;
-  const r = ROUTES.find(x => x.id === 'medeu'), T = buildTrack(r), turn = turnPoints(T)[0];
-  // up to the island's tip, where its carriageway up ends and it would turn round: its last lane of one before the turn
-  const up = Math.max(...r.narrow.filter(([, b, , n]) => n === 1 && T.ptS[b] < turn).map(([, b]) => b));
-  ROUTES.push(Object.assign({}, r, { id: 'medeu-up', loop: false, pts: r.pts.slice(0, up + 1), circles: [],
-    points: r.points.filter(p => p.way === 'there').map(p => ({ id: p.id, m: p.m })),
-    roads: r.roads.filter(x => !x.onward), bridges: (r.bridges || []).filter(([, b]) => b <= up),
-    narrow: (r.narrow || []).map(([a, b, w, n]) => [a, Math.min(b, up), w, n]).filter(([a, b]) => a <= b),
-    streets: r.streets.filter(([i]) => i <= up) }));
-}"""
-
-
-def one_way(page: Page) -> None:
-    page.evaluate(_ONE_WAY)
-
-
 def _choose(page: Page, route: str, *, start: str = "begin", start_point: str = "", start_km: str = "", **finish):
-    if route == ONE_WAY:
-        one_way(page)
     page.evaluate(f"pickRoute('{route}')")
     page.select_option("#startFrom", start)
     if start_point:
@@ -73,8 +51,6 @@ def _ride(page: Page, mode: str) -> dict:
 
 
 def _point(page: Page, route: str, key: str) -> int:
-    if route == ONE_WAY:
-        one_way(page)
     return page.evaluate(f"routePoints(ROUTES.find(r => r.id === '{route}')).find(p => p.key === '{key}').m")
 
 
@@ -124,21 +100,21 @@ def test_a_race_on_granfondo_from_its_sprint_s_start_to_its_finish_is_the_al_far
 @pytest.mark.django_db(transaction=True)
 def test_a_route_without_points_offers_no_sight_to_start_or_finish_at(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate("pickRoute('sokol')")
     assert page.evaluate(
         "['#startFrom', '#finishAt'].map(s => document.querySelector(s + ' option[value=\"point\"]').hidden)"
     ) == [True, True]
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_race_from_one_place_to_another_finishes_at_the_sight_chosen_under_its_own_arch(page: Page, live_server):
+def test_a_race_finishes_at_the_sight_chosen_under_its_own_arch(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, lang="ru")
-    lift = _point(page, ONE_WAY, "medeu-shymbulak-cable-car")
-    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
+    lift = _point(page, "medeu", "medeu-shymbulak-cable-car@there")
+    _choose(page, "medeu", at="point", point="medeu-shymbulak-cable-car@there")
     expect(page.locator("#finishHint")).to_have_text(
         page.evaluate(
-            "t('finish.atPoint', { place: pointWords(routePoints(ROUTES.find(r => r.id === 'medeu-up'))"
-            f".find(p => p.key === 'medeu-shymbulak-cable-car')), ride: kmWords({lift}) }})"
+            "t('finish.atPoint', { place: pointWords(routePoints(ROUTES.find(r => r.id === 'medeu'))"
+            f".find(p => p.key === 'medeu-shymbulak-cable-car@there')), ride: kmWords({lift}) }})"
         )
     )
 
@@ -169,16 +145,6 @@ def test_a_free_ride_rides_on_past_its_finish_s_arch(page: Page, live_server):
     where = _ride(page, "free")
     assert where["finishM"] == pytest.approx(2500) and where["finishArch"], where
     assert where["fin"] == pytest.approx(where["L"], abs=0.5), where  # the lap goes on as before
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_finish_not_past_the_start_from_one_place_to_another_is_the_route_s_end(page: Page, live_server):
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, ONE_WAY, start="km", start_km="4", at="km", km="3")
-    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
-    where = _ride(page, "race")
-    assert where["finishM"] is None and where["finishArch"] is None, where
-    assert where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
 
 
 @pytest.mark.django_db(transaction=True)
@@ -221,18 +187,6 @@ def test_the_checkpoints_ticked_in_the_route_block_go_with_the_ride_a_host_gathe
     sent = page.evaluate("mpRace({ start_in_s: 60 })")
     museum = _point(page, "center", "almaty-museum-of-arts")
     assert (sent["finish_m"], sent["controls"]) == (museum, [hotel, lift]), sent
-
-
-@pytest.mark.django_db(transaction=True)
-def test_only_the_points_of_the_stretch_ridden_are_offered_as_checkpoints(page: Page, live_server):
-    """(the maintainer, 2026-11-30) From the Medeu cable car to the top, the Royal Tulip far below was offered."""
-    _trainer_in_its_menu(page, live_server)
-    _choose(page, ONE_WAY, start="point", start_point="medeu-shymbulak-cable-car")
-    expect(page.locator("#routeControls")).to_be_hidden()
-    # from the beginning to the cable car: the points on the way, not the cable car, the finish
-    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
-    on_the_way = [_point(page, ONE_WAY, key) for key in ("royal-tulip-hotel", "turn-to-butakovka", "mosaic-art-panel")]
-    assert page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)") == on_the_way
 
 
 @pytest.mark.django_db(transaction=True)
@@ -339,41 +293,22 @@ def test_a_ride_to_a_finish_of_its_own_sets_no_time_on_its_route(page: Page, liv
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_checkpoint_ticked_that_the_start_has_passed_is_kept_ticked_but_neither_drawn_nor_timed(
-    page: Page, live_server
-):
-    """(the maintainer, 2026-11-30) The tick stays for the start moved back; the ride from past it has no arch there and
-    times nobody at it."""
+def test_a_checkpoint_ticked_at_the_start_s_place_is_kept_ticked_but_neither_drawn_nor_timed(page: Page, live_server):
+    """(the maintainer, 2026-11-30) The tick stays for the start moved away again; the ride from its place has no arch
+    there and times nobody at it."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    hotel = _point(page, ONE_WAY, "royal-tulip-hotel")
-    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
-    page.locator("#routeControlList input").first.check()
-    page.select_option("#startFrom", "km")
-    page.fill("#startKm", "5")
+    hotel = _point(page, "center", "hotel-kazakhstan")
+    _choose(page, "center", at="point", point="almaty-museum-of-arts")
+    page.locator(f"#routeControlList input[value='{hotel}']").check()
+    page.select_option("#startFrom", "point")
+    page.select_option("#startPoint", "hotel-kazakhstan")
     offered = page.locator("#routeControlList input").evaluate_all("bs => bs.map(b => +b.value)")
     assert hotel not in offered, offered
     _ride(page, "race")
     assert page.evaluate("[world.controls, world.arches.controls.length]") == [[], 0]
     page.evaluate("startMenu()")
     page.select_option("#startFrom", "begin")
-    expect(page.locator("#routeControlList input").first).to_be_checked()
-    assert page.locator("#routeControlList input").first.get_attribute("value") == str(hotel)
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_checkpoint_off_the_stretch_ridden_from_one_place_to_another_is_left_out(page: Page, live_server):
-    """Behind the start or past the finish, it would stand there never ridden through."""
-    _trainer_in_its_menu(page, live_server)
-    tulip, lift = _point(page, ONE_WAY, "royal-tulip-hotel"), _point(page, ONE_WAY, "medeu-shymbulak-cable-car")
-    page.evaluate(
-        """([tulip, lift]) => { const at = Date.now() + 500;
-            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'race', race: { mode: 'group' },
-                startM: tulip + 600, finishM: null, controls: [tulip, lift] };
-            routeSel = 'medeu-up'; startRace(); }""",
-        [tulip, lift],
-    )
-    page.wait_for_function("phase === 'countdown'", polling=100)
-    assert page.evaluate("[world.controls, world.arches.controls.length]") == [[lift], 1]
+    expect(page.locator(f"#routeControlList input[value='{hotel}']")).to_be_checked()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -383,18 +318,6 @@ def test_a_finish_kilometre_past_a_loop_s_lap_is_its_line(page: Page, live_serve
     _choose(page, "center", at="km", km=str(round(length / 1000 + 3, 1)))
     expect(page.locator("#finishHint")).to_have_text(page.evaluate(f"t('finish.beyond', {{ len: kmWords({length}) }})"))
     assert _ride(page, "race")["finishM"] is None
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_start_at_a_sight_with_a_finish_kilometre_before_it_from_one_place_to_another_is_the_route_s_end(
-    page: Page, live_server
-):
-    """(the maintainer, 2026-11-30) However each is chosen, the start comes before the finish on such a route."""
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, ONE_WAY, start="point", start_point="medeu-shymbulak-cable-car", at="km", km="5")
-    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
-    where = _ride(page, "race")
-    assert where["finishM"] is None and where["fin"] == pytest.approx(page.evaluate("world.FIN1 - world.S00")), where
 
 
 @pytest.mark.django_db(transaction=True)
@@ -444,13 +367,12 @@ def test_every_route_ridden_there_and_back_has_a_point_at_its_far_turn(page: Pag
     missing = page.evaluate(
         """() => ROUTES.flatMap(r => {
             const T = buildTrack(r), points = routePoints(r), a = {}, b = {};
-            const on = s => T.loop ? ((s % T.L) + T.L) % T.L : s;
             const back = s => {
-                sampleAt(T, on(s - 500), a); sampleAt(T, on(s + 500), b);
+                sampleAt(T, s - 500, a); sampleAt(T, s + 500, b);
                 return Math.hypot(a.x - b.x, a.z - b.z) < 60;
             };
             return turnPoints(T).filter(back).map(s => s - COURSE_S0)
-                .filter(m => !T.loop || Math.min(m, T.L - m) > LINE_BACK_M)
+                .filter(m => Math.min(m, T.L - m) > LINE_BACK_M)
                 .filter(m => !points.some(p => Math.abs(p.m - m) <= 100))
                 .map(m => r.id + ' at ' + Math.round(m) + ' m');
         })"""
@@ -459,110 +381,13 @@ def test_every_route_ridden_there_and_back_has_a_point_at_its_far_turn(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
-def test_from_one_place_to_another_a_finish_is_chosen_strictly_after_the_start_and_checkpoints_between(
-    page: Page, live_server
-):
-    """(the maintainer, 2026-11-30) On the Medeu climb from the Royal Tulip, the Royal Tulip was offered as the finish
-    too, and the cable car as a checkpoint past the finish the ride did not have."""
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    tulip, turn = _point(page, ONE_WAY, "royal-tulip-hotel"), _point(page, ONE_WAY, "turn-to-butakovka")
-    # the finish chosen at the hotel first, the start moved to it after
-    _choose(page, ONE_WAY, at="point", point="royal-tulip-hotel")
-    page.select_option("#startFrom", "point")
-    page.select_option("#startPoint", "royal-tulip-hotel")
-    finishes = page.locator("#finishPoint option").evaluate_all("os => os.map(o => o.value)")
-    # the points after the start alone
-    assert finishes == ["turn-to-butakovka", "mosaic-art-panel", "medeu-shymbulak-cable-car"], finishes
-    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
-    expect(page.locator("#routeControls")).to_be_hidden()  # nothing between the hotel and the turn
-    where = _ride(page, "race")
-    assert (where["start"], where["fin"]) == (pytest.approx(tulip, abs=0.5), pytest.approx(turn, abs=0.5)), where
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_finish_given_way_to_the_next_point_stays_there_when_the_start_moves_back(page: Page, live_server):
-    """(the maintainer, 2026-11-30) The finish at the Royal Tulip gave way to the next point (the cable car then) once
-    the start moved to the hotel; the start moved back to the route's beginning brought the Royal Tulip back as the
-    finish, unasked."""
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    turn = _point(page, ONE_WAY, "turn-to-butakovka")
-    _choose(page, ONE_WAY, at="point", point="royal-tulip-hotel")
-    page.select_option("#startFrom", "point")
-    page.select_option("#startPoint", "royal-tulip-hotel")
-    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
-    page.select_option("#startFrom", "begin")
-    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
-    where = _ride(page, "race")
-    assert (where["start"], where["fin"]) == (pytest.approx(0, abs=0.5), pytest.approx(turn, abs=0.5)), where
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_finish_point_the_start_reaches_gives_way_to_the_next_or_the_end_which_stays(page: Page, live_server):
-    """(the maintainer, 2026-11-30) A finish still past the start stays; one the start reaches moves to the next point,
-    or with none to the route's end, which the start moved back leaves where it is."""
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
-    page.select_option("#startFrom", "point")
-    page.select_option("#startPoint", "royal-tulip-hotel")
-    expect(page.locator("#finishPoint")).to_have_value("medeu-shymbulak-cable-car")  # past the hotel still: kept
-    page.select_option("#startPoint", "medeu-shymbulak-cable-car")
-    expect(page.locator("#finishAt")).to_have_value("end")  # no point past the cable car
-    page.select_option("#startFrom", "begin")
-    expect(page.locator("#finishAt")).to_have_value("end")
-    expect(page.locator("#finishPointField")).to_be_hidden()
-    assert _ride(page, "race")["finishM"] is None
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_start_where_the_last_ride_ended_moves_a_finish_it_has_reached_as_a_start_chosen_does(
-    page: Page, live_server
-):
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, ONE_WAY, start="last", at="point", point="royal-tulip-hotel")
-    _ride(page, "race")
-    page.evaluate("() => { me.s = world.S00 + 5000; me.stats.dist = 5000; startMenu(); }")  # past the hotel
-    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")  # the first point past 5 km
-    page.select_option("#startFrom", "begin")
-    expect(page.locator("#finishPoint")).to_have_value("turn-to-butakovka")
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_finish_kilometre_the_start_reaches_moves_to_the_next_whole_one_or_the_end(page: Page, live_server):
-    """(the maintainer, 2026-11-30) A finish kilometre the start reaches moves to the next whole kilometre past it, or
-    past the route's end to its end; a finish typed never moves the start."""
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, ONE_WAY, start="km", start_km="2", at="km", km="3")
-    page.fill("#startKm", "3.2")
-    expect(page.locator("#finishKm")).to_have_value("4")
-    page.fill("#startKm", "1")
-    expect(page.locator("#finishKm")).to_have_value("4")  # past the start either way: kept
-    page.fill("#finishKm", "0.5")
-    expect(page.locator("#startKm")).to_have_value("1")
-    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
-    page.fill("#startKm", "12.1")  # the next whole kilometre, 13, is past the route's 12.7
-    expect(page.locator("#finishKm")).to_have_value("")
-    page.fill("#startKm", "1")
-    expect(page.locator("#finishKm")).to_have_value("")
-    assert _ride(page, "race")["finishM"] is None
-
-
-@pytest.mark.django_db(transaction=True)
-def test_from_one_place_to_another_a_finish_kilometre_at_the_start_is_not_after_it(page: Page, live_server):
-    _trainer_in_its_menu(page, live_server, lang="ru")
-    _choose(page, ONE_WAY, start="km", start_km="3.2", at="km", km="3.2")
-    expect(page.locator("#finishHint")).to_have_text(page.evaluate("t('finish.early')"))
-    _choose(page, ONE_WAY, start="km", start_km="3.2", at="km", km="3.3")
-    expect(page.locator("#finishHint")).not_to_have_text(page.evaluate("t('finish.early')"))
-
-
-@pytest.mark.django_db(transaction=True)
 def test_checkpoints_are_a_race_s_alone(page: Page, live_server):
     """(the maintainer, 2026-11-30) The route block offered checkpoints to a free ride: a free ride, a ride together
     and a workout time nobody, so only a race offers them, times its rider at them and hosts a race with them."""
     _trainer_in_its_menu(page, live_server, lang="ru")
-    hotel = _point(page, ONE_WAY, "royal-tulip-hotel")
+    hotel = _point(page, "center", "hotel-kazakhstan")
     page.click("#modeSeg [data-mode='race']")
-    _choose(page, ONE_WAY, at="point", point="medeu-shymbulak-cable-car")
+    _choose(page, "center", at="point", point="almaty-museum-of-arts")
     expect(page.locator("#routeControls")).to_be_visible()
     page.locator("#routeControlList input").first.check()
     for mode in ("free", "plan"):
@@ -621,18 +446,6 @@ def test_a_road_ridden_there_and_back_tells_its_sights_both_ways_each_on_its_sid
         "Ahead: the border guards' checkpoint",
         "On the right as you ride: Alpen Rose hotel",
     ], told
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_sight_behind_a_route_s_start_is_not_on_its_way(page: Page, live_server):
-    """The Al-Farabi sprint told of the Esentai Tower at its start, behind the rider, who never passes it; Granfondo,
-    which passes it, still tells of it."""
-    _trainer_in_its_menu(page, live_server)
-    on = page.evaluate(
-        """() => ['farabi', 'granfondo'].map(id => nearLandmarks(buildTrack(ROUTES.find(r => r.id === id)))
-            .some(l => l.id === 'esentai-tower'))"""
-    )
-    assert on == [False, True]
 
 
 @pytest.mark.django_db(transaction=True)

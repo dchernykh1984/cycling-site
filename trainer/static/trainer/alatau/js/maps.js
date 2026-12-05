@@ -6,7 +6,9 @@
 // is laid out in metres east and south of the map's origin, a point among its routes. A map with mountains
 // ({ south: metres }) has a range rising to the south, its foot that far south of the origin or further.
 // A route far from the map's others -- a region's lie tens of kilometres apart -- carries its own origin, a point
-// among its own points, and its own mountains: the map's are then for its other routes.
+// among its own points, and its own mountains: the map's are then for its other routes. Every route is a loop,
+// "loop": true -- ridden round, or out and back along its road, turned round at both ends: no route from one place to
+// another (the maintainer, 2026-12-05).
 // A route's point may carry a fourth value, every point or none: the rider's line, metres right of the road's middle
 // -- the source track's way through a corner it took by the apex, the right lane elsewhere. A one-way carriageway is
 // "oneway": true, its lanes parted by dashes alone.
@@ -39,8 +41,10 @@
 // maintainer, 2026-11-30): the sight's id, metres past the route's start line where the road comes closest to it, and
 // on a road ridden there and back "there" or "back". scripts/virtual_ride/route_points.py writes them, and an id onto
 // each sight they name; a sight marked "point": false is drawn and told of, never a point (a mast by a lap's line), and
-// one with "routes": [ids] is a sight of those routes alone, drawn, told of and a point on them only. A route ridden
-// there and back has a point at its far turn: a sight there, else a sign of its own saying so, of that route alone.
+// one with "routes": [ids] is a sight of those routes alone, drawn, told of and a point on them only, and one with
+// "way": "there" a point of its first pass alone (the sprint's start and finish on Granfondo's way west, which its way
+// back passes on the avenue's other side). A route ridden there and back has a point at its far turn: a sight there,
+// else a sign of its own saying so, of that route alone.
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
