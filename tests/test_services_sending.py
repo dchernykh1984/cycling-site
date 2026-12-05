@@ -12,6 +12,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.formats import date_format
 from django.utils.translation import gettext, ngettext, pgettext
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
@@ -682,6 +683,18 @@ class CardTests(TestCase):
             words = gettext("Sending is paused by the service's request limit until %(time)s.")
         self.assertIn(words % {"time": timezone.localtime(until).strftime("%H:%M")}, html)
         self.assertNotIn(reverse("virtual_ride_services_resend", args=["strava"]), html)
+
+    def test_a_pause_into_another_day_names_its_day(self):
+        """A day's limit ends at midnight UTC: "until 05:00" said nothing of its being the next day (review,
+        2026-12-06)."""
+        _connect(self.user)
+        _saved(self.user)
+        until = timezone.now() + timedelta(days=1)
+        limits.pause(Service.STRAVA, until)
+        with translation.override("ru"):
+            words = gettext("Sending is paused by the service's request limit until %(time)s.")
+            when = date_format(timezone.localtime(until), "j E H:i")
+        self.assertIn(words % {"time": when}, self.card())
 
     def test_send_again_gives_the_refused_their_tries_and_goes_back_to_the_card(self):
         _connect(self.user)

@@ -922,6 +922,11 @@ def test_a_queued_ride_says_when_it_goes_to_strava_and_to_intervals_icu(page: Pa
         }""",
         {"words": _language_block(source), "show": show, "icu": icu},
     )
+    # a pause into another day names its day: a day's limit ends at midnight UTC (review, 2026-12-06)
+    tomorrow = page.evaluate(
+        "[clockOf(new Date(Date.now() + 864e5).toISOString()), new Date(Date.now() + 864e5).getDate()]"
+    )
+    assert str(tomorrow[1]) in tomorrow[0], tomorrow
     at = page.evaluate("clockOf('2026-12-06T05:00:00Z')")
     expect(page.locator("#resStrava")).to_have_text(page.evaluate(f"t('strava.queuedAt', {{ t: '{at}' }})"))
     expect(page.locator("#resIntervals")).to_have_text(page.evaluate("t('intervals.queued')"))
