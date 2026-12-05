@@ -34,7 +34,6 @@ SENT_THERE = [
     "Open your profile",
     "Add yours and those of the people you added without an account in your profile; ask the members you manage "
     "to complete their own profiles.",
-    "Connect the service in your profile first",
     "We keep your data while your account exists. You can edit or clear most of it yourself in your profile "
     "at any time, and you can disconnect a linked Google, GitHub or Strava account from that service's "
     "settings. If you ask us to delete your account, we remove your personal data, including any identifier "
@@ -49,34 +48,32 @@ SENT_THERE = [
     "nothing for you, and the registrations they made stay yours.",
     "<strong>Virtual rides.</strong> When you are signed in, the rides you finish on the virtual ride page "
     "are saved to your profile: the route, time, distance, speed, power, cadence and heart rate -- with the "
-    "intervals between its beats when you turn on Write HRV there --, and the track of your position "
-    "along the route. The settings you choose on that page -- your height, weight and "
-    "maximum heart rate, your bike and trainer, your own plan and the like -- are kept with your profile too, "
-    "so that the page shows them on every device you sign in on. While you are on that page, other signed-in "
-    "members see your "
-    "name, what you are riding and where you are on the route, and, when your profile says you are a woman, a woman "
-    "on the bike. If you connect Strava for your rides, Strava asks you to allow uploading your activities and "
-    "reading them, and you may turn the reading off there; we keep the access Strava gives us and use it to upload "
-    "each ride you finish as a virtual ride. Only if you also turn on Strava live segments there does the same "
-    "access read your starred segments and your own times on them "
-    "while you ride, for your page alone: we keep none of it and read nothing else of your Strava activities. You "
-    "can disconnect Strava in your profile at any time, and we then revoke that access.",
+    "intervals between its beats when you turn on Write HRV there --, and the track of your position along "
+    "the route. The settings you choose on that page -- your height, weight and maximum heart rate, your bike"
+    " and trainer, your own plan and the like -- are kept with your profile too, so that the page shows them "
+    "on every device you sign in on. While you are on that page, other signed-in members see your name, what "
+    "you are riding and where you are on the route, and, when your profile says you are a woman, a woman on "
+    "the bike. If you connect Strava, or sign in with it -- one and the same connection --, Strava asks you "
+    "to allow uploading your activities and reading them, and you may turn either off there; while uploading "
+    "is allowed we keep the access Strava gives us and use it to upload each ride you finish as a virtual "
+    "ride. Only if you also turn on Strava live segments there does the same access read your starred "
+    "segments and your own times on them while you ride, for your page alone: we keep none of it and read "
+    "nothing else of your Strava activities. You can disconnect Strava in your profile at any time: we then "
+    "revoke that access, and Strava no longer signs you in.",
     "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, "
-    "and a connected one gets the rides you finish: Strava while its box is on -- turned off, Strava stays "
-    "connected and gets none --, intervals.icu always. If you "
-    "connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and "
-    "keep it encrypted. We also keep your athlete identifier and name there, to show which account is "
-    "connected. We use the key only from our server: to send your rides there, and, while you "
-    "have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and "
-    "the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never "
-    "show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your "
-    "profile deletes the key.",
-    "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, the service sends "
-    "us its profile of you, of which we keep only your identifier with it and your name -- from Google also your "
-    "email address, from GitHub also your login and the address of your profile there -- to create or sign in to "
-    "your account and to show in your profile which account is linked. From Strava we keep your athlete "
-    "identifier and name only: we do not request access to your activities, routes, segments or any training "
-    "data, and we never see them.",
+    "and a connected one gets the rides you finish. If you connect intervals.icu, you give us your API key "
+    "from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete "
+    "identifier and name there, to show which account is connected. We use the key only from our server: to "
+    "send your rides there, and, while you have the virtual ride open, to read the workouts planned in your "
+    "intervals.icu calendar for today and the next seven days, with the steps and the FTP of the one you "
+    "pick. We keep none of them, and never show the key again. We do not read your intervals.icu activities. "
+    "Disconnecting intervals.icu in your profile deletes the key.",
+    "<strong>Sign-in through Google, GitHub or Strava.</strong> If you use one of these buttons, the service "
+    "sends us its profile of you, of which we keep only your identifier with it and your name -- from Google "
+    "also your email address, from GitHub also your login and the address of your profile there -- to create "
+    "or sign in to your account and to show in your profile which account is linked. From Strava we keep your"
+    " athlete identifier and name; signing in with Strava is also its connection for your virtual rides, "
+    "described under Virtual rides below.",
 ]
 
 

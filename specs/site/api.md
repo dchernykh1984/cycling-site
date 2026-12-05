@@ -126,7 +126,8 @@ and protocols with the event's upload token. The API has no language prefix.
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422
    otherwise), which send it as a FIT file rather than a TCX; with Strava connected, a ride that is not in demo
    mode goes to Strava as a Virtual Ride when it is saved, and the member can send one again, read how its upload
-   went (`/rides/{id}/strava`) and turn Strava off (`DELETE /strava`); `/me` says whether Strava is
+   went (`/rides/{id}/strava`) and disconnect Strava altogether -- signing in with it too, 409 while it is the
+   member's only way in (`DELETE /strava`); `/me` says whether Strava is
    available and connected and where to connect it ([accounts](accounts.md), FR-ACC-007), and whether the member
    allowed the live segments and where to allow them (`strava_segments`, `strava_segments_url`). With that
    permission `GET /strava/segments` lists the member's starred Strava ride segments with what Strava gives of them

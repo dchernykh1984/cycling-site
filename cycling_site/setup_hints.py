@@ -118,7 +118,7 @@ def current_hint(request) -> dict | None:
             f"{reverse('account_profile_edit')}#calendar-defaults",
         ),
         (REGISTRATION_DATA, lambda: _has_registration_data(user), reverse("account_profile_edit")),
-        (SIGNIN_METHODS, lambda: _has_a_second_way_in(user), f"{reverse('account_profile')}#signin-methods"),
+        (SIGNIN_METHODS, lambda: _has_a_second_way_in(user), f"{reverse('account_profile')}#services"),
         (STRAVA, lambda: bool(user.strava_link), f"{reverse('account_profile_edit')}#strava-link"),
     )
     for key, is_done, url in checks:

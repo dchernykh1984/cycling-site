@@ -159,11 +159,11 @@ SOCIALACCOUNT_PROVIDERS = {
     },
     "strava": {
         "EMAIL_AUTHENTICATION": False,
-        # We authenticate only: the athlete id and name we need arrive with the token exchange.
-        # allauth's Strava provider otherwise defaults to "read,activity:read", which would ask
-        # members for access to their activities that we neither read nor want, and would
-        # contradict how this API application is registered with Strava (sign-in only).
-        "SCOPE": ["read"],
+        # One Strava connection does everything the site does with Strava (the maintainer, 2026-12-05): signing in,
+        # uploading the virtual rides and the live segments. Signing in asks for all of it, as connecting does, and
+        # the grant is kept (trainer.strava.keep): a sign-in asking less would leave the rides' grant stale. One
+        # string, as Strava reads its scopes split by commas and allauth joins a list's items with spaces.
+        "SCOPE": ["read,activity:write,activity:read_all"],
         "APP": {
             "client_id": env("STRAVA_CLIENT_ID", default=""),
             "secret": env("STRAVA_CLIENT_SECRET", default=""),

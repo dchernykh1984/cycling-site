@@ -1,13 +1,15 @@
 import re
-import secrets
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 
+from allauth.socialaccount.adapter import get_adapter
+from allauth.socialaccount.providers.base import AuthProcess
+from allauth.socialaccount.providers.strava.provider import StravaProvider
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.utils.crypto import constant_time_compare
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -17,11 +19,8 @@ from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation
 
-from . import intervals, services, strava
-from .models import IntervalsConnection, StravaConnection
-
-# What the Strava round trip keeps in the session: the state it must come back with and where to go after
-_PENDING = "virtual_ride_strava"
+from . import intervals, strava
+from .models import IntervalsConnection
 
 
 @ensure_csrf_cookie
@@ -48,118 +47,27 @@ def virtual_ride(request):
     )
 
 
-def _profile_card() -> str:
-    return reverse("account_profile") + "#virtual-rides"
+def _services_card(service: str) -> str:
+    """The service's row on the profile's card of connected services."""
+    return f"{reverse('account_profile')}#service-{service}"
 
 
 @login_required
 def strava_connect(request):
-    """Send the member to Strava to allow everything the site does with it: uploading their virtual rides
-    (``activity:write``) and reading their starred segments and their own efforts on them for the live segments
-    (``activity:read_all``). Connecting anew -- the profile's button, or the trainer page's link, which still says
-    ``?segments=1`` -- asks for all of it, so a member who connected before a permission was added gets it by
-    connecting again (the maintainer, 2026-11-29). Strava lets the member turn the reading off.
+    """Send the member to Strava, through allauth, to connect it for everything the site does with Strava: signing
+    in, uploading their virtual rides and the live segments -- one connection (the maintainer, 2026-12-05), the grant
+    kept as allauth brings it back (``accounts.adapters``, ``strava.keep``). Strava's page is shown every time, its
+    boxes too (``SOCIALACCOUNT_CONNECT_AUTH_PARAMS``): connecting again is how a member gives a permission added
+    since, and they see whose Strava it is. The trainer page's links come here too, one still saying ``?segments=1``.
     """
-    if needs_email_confirmation(request.user) or not strava.available():
+    if not strava.available():
         raise Http404
     back = request.GET.get("next", "")
     if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
-        back = _profile_card()
-    state = secrets.token_urlsafe(24)
-    request.session[_PENDING] = {"state": state, "next": back}
-    return redirect(strava.authorize_url(request.build_absolute_uri(reverse("virtual_ride_strava_callback")), state))
-
-
-@login_required
-def strava_callback(request):
-    """Strava sends the member back here with a code, or with the reason there is none."""
-    pending = request.session.pop(_PENDING, None) or {}
-    back = pending.get("next") or _profile_card()
-    if not pending.get("state") or not constant_time_compare(request.GET.get("state", ""), pending["state"]):
-        messages.error(request, _("The answer from Strava did not match the request. Try connecting again."))
-        return redirect(_profile_card())
-    if request.GET.get("error"):
-        messages.info(request, _("Strava was not connected: your rides stay on this site."))
-        return redirect(back)
-    granted = request.GET.get("scope", "")
-    if "activity:write" not in granted.split(","):
-        # the live segments ride on the connection for rides: without its upload permission there is neither
-        messages.warning(
-            request,
-            _(
-                "Strava did not allow uploading activities: the live segments come with the Strava connection "
-                "for your rides, which needs it. Connect again and keep both permissions on."
-            ),
-        )
-        return redirect(back)
-    try:
-        connection = strava.connect(request.user, request.GET.get("code", ""), granted)
-    except strava.AthleteTakenError:
-        messages.error(
-            request,
-            _(
-                "This Strava account already gets another member's rides. If it is not yours, sign out of it on "
-                "strava.com and connect again."
-            ),
-        )
-        return redirect(back)
-    except strava.StravaError:
-        messages.error(request, _("Strava could not be reached. Try connecting again later."))
-        return redirect(back)
-    # whose account it is, said at once (the maintainer, 2026-12-03: someone else's was connected unseen)
-    athlete = {"athlete": connection.athlete_name or connection.athlete_id}
-    if not strava.reads_segments(connection):
-        messages.warning(
-            request,
-            _(
-                "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
-                "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
-            )
-            % athlete,
-        )
-    else:
-        messages.success(
-            request,
-            _(
-                "Strava (%(athlete)s) is connected: your rides go there, and your starred segments are on the "
-                "virtual ride."
-            )
-            % athlete,
-        )
-    return redirect(back)
-
-
-@login_required
-@require_POST
-def strava_disconnect(request):
-    connection = StravaConnection.objects.filter(user=request.user).first()
-    if connection is not None:
-        strava.disconnect(connection)
-    messages.success(request, _("Strava is disconnected: rides are no longer sent there."))
-    return redirect(_profile_card())
-
-
-def _services_card() -> str:
-    return reverse("account_profile") + "#virtual-rides-services"
-
-
-_SERVICE_NAMES = {services.STRAVA: "Strava", services.INTERVALS: "intervals.icu"}
-
-
-@login_required
-@require_POST
-def service_sending(request, service):
-    """The profile's box "Send my rides to Strava": off keeps it connected and sends nothing. intervals.icu has none."""
-    if service != services.STRAVA or needs_email_confirmation(request.user):
-        raise Http404
-    on = request.POST.get("send_rides") == "on"
-    if services.set_sending(request.user, service, on):
-        name = {"service": _SERVICE_NAMES[service]}
-        if on:
-            messages.success(request, _("Your rides now go to %(service)s.") % name)
-        else:
-            messages.success(request, _("Your rides no longer go to %(service)s; it stays connected.") % name)
-    return redirect(_services_card())
+        back = _services_card(StravaProvider.id)
+    provider = get_adapter(request).get_provider(request, StravaProvider.id)
+    asked = dict(parse_qsl(settings.SOCIALACCOUNT_CONNECT_AUTH_PARAMS.get(StravaProvider.id, "")))
+    return provider.redirect(request, AuthProcess.CONNECT, next_url=back, auth_params=asked)
 
 
 @sensitive_post_parameters("api_key")
@@ -183,7 +91,7 @@ def intervals_connect(request):
             messages.error(request, _("intervals.icu could not check the key just now. Try connecting again later."))
     else:
         messages.success(request, _("intervals.icu is connected."))
-    return redirect(_services_card())
+    return redirect(_services_card("intervals"))
 
 
 @login_required
@@ -193,4 +101,4 @@ def intervals_disconnect(request):
     if connection is not None:
         intervals.disconnect(connection)
     messages.success(request, _("intervals.icu is disconnected: the key is deleted from this site."))
-    return redirect(_services_card())
+    return redirect(_services_card("intervals"))

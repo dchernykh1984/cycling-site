@@ -22,7 +22,7 @@ from accounts.access import EMAIL_CONFIRMATION_REQUIRED_MESSAGE
 from accounts.adapters import AccountAdapter, SocialAccountAdapter
 from accounts.models import User
 from accounts.signals import ROLE_GROUP_MAP, _sync_user_group
-from accounts.views import signin_methods, signin_providers
+from accounts.views import connected_services, signin_providers
 from accounts.wagtail_hooks import _RoleEnforcedMixin
 from tests.language_urls import in_language
 
@@ -1798,35 +1798,27 @@ class StravaProfileLinkTests(TestCase):
 
 
 class StravaOAuthScopeTests(TestCase):
-    """The site signs people in and nothing more, so it must never ask Strava for activity access.
-
-    allauth's Strava provider defaults to "read,activity:read". Asking for activity access would
-    show members a consent screen requesting their training data that we never read, and would
-    contradict how this API application is registered with Strava (authentication only), so the
-    scope is pinned in settings and guarded here.
-    """
+    """Signing in with Strava asks for everything the site does with Strava, as connecting it does: one connection
+    signs in, uploads the virtual rides and races the live segments (the maintainer, 2026-12-05). A sign-in asking
+    less would leave the rides' grant stale. The scope is pinned in settings and guarded here."""
 
     def _provider(self):
         from allauth.socialaccount.adapter import get_adapter
 
         return get_adapter().get_provider(RequestFactory().get("/"), "strava")
 
-    def test_effective_scope_is_read_only(self):
-        self.assertEqual(self._provider().get_scope(), ["read"])
-
-    def test_no_activity_or_write_scope_is_requested(self):
-        requested = ",".join(self._provider().get_scope())
-        self.assertNotIn("activity", requested)
-        self.assertNotIn("write", requested)
+    def test_signing_in_asks_for_the_rides_and_the_live_segments_too(self):
+        # one string: Strava reads its scopes split by commas, and allauth joins a list's items with spaces
+        self.assertEqual(self._provider().get_scope(), ["read,activity:write,activity:read_all"])
 
     def test_the_provider_default_is_the_one_being_overridden(self):
-        # If a future allauth release stops defaulting to activity:read, this override (and its
-        # comment in settings) can be revisited -- this test is what will tell us.
+        # If a future allauth release changes its default, this override (and its comment in settings) can be
+        # revisited -- this test is what will tell us.
         self.assertIn("activity:read", ",".join(self._provider().get_default_scope()))
 
 
 class SigninMethodsTests(TestCase):
-    """The profile's "Sign-in methods" card (issue #237).
+    """The ways in on the profile's card of connected services (issue #237; one card, the maintainer, 2026-12-05).
 
     allauth already lets one account carry an email/password login plus any number of linked
     providers; these cover the state we compute for that card and the safety rule that a member
@@ -1850,7 +1842,7 @@ class SigninMethodsTests(TestCase):
 
     def test_email_and_password_account_is_ready(self):
         user = make_user(username="pw_user")
-        state = signin_methods(user)
+        state = connected_services(user)
         self.assertTrue(state["has_email"])
         self.assertTrue(state["has_password"])
         self.assertTrue(state["password_ready"])
@@ -1860,7 +1852,7 @@ class SigninMethodsTests(TestCase):
         # Sign-in is by email, so a password alone (a Strava-only signup) cannot be used.
         user = make_user(username="no_email")
         self._strip_email(user)
-        state = signin_methods(user)
+        state = connected_services(user)
         self.assertFalse(state["has_email"])
         self.assertFalse(state["password_ready"])
         self.assertEqual(state["method_count"], 0)
@@ -1870,7 +1862,7 @@ class SigninMethodsTests(TestCase):
         self._strip_email(user)
         self._strip_password(user)
         self._connect(user, "strava")
-        state = signin_methods(user)
+        state = connected_services(user)
         self.assertFalse(state["has_password"])
         self.assertEqual(state["method_count"], 1)
         self.assertFalse(state["can_disconnect"])
@@ -1879,17 +1871,17 @@ class SigninMethodsTests(TestCase):
         user = make_user(username="all_three")
         for i, provider in enumerate(("google", "github", "strava")):
             self._connect(user, provider, uid=str(i))
-        state = signin_methods(user)
-        self.assertTrue(all(p["connected"] for p in state["providers"]))
+        state = connected_services(user)
+        self.assertTrue(all(p["accounts"] for p in state["providers"]))
         # three providers plus the email/password login
         self.assertEqual(state["method_count"], 4)
         self.assertTrue(state["can_disconnect"])
 
     def test_providers_are_listed_even_when_not_connected(self):
         user = make_user(username="none_connected")
-        state = signin_methods(user)
+        state = connected_services(user)
         self.assertEqual([p["id"] for p in state["providers"]], ["google", "github", "strava"])
-        self.assertFalse(any(p["connected"] for p in state["providers"]))
+        self.assertFalse(any(p["accounts"] for p in state["providers"]))
 
     def test_two_accounts_of_one_provider_are_two_ways_in(self):
         # someone else's Strava linked beside one's own: either may go while the other stays, as allauth allows
@@ -1898,7 +1890,7 @@ class SigninMethodsTests(TestCase):
         self._strip_password(user)
         self._connect(user, "strava", uid="1")
         self._connect(user, "strava", uid="2")
-        state = signin_methods(user)
+        state = connected_services(user)
         self.assertEqual(state["method_count"], 2)
         self.assertTrue(state["can_disconnect"])
 
@@ -1911,7 +1903,7 @@ class SigninMethodsTests(TestCase):
         with patch("accounts.adapters.linked_account") as naming:
             counted = signin_method_count(user)
         naming.assert_not_called()  # naming looks each provider up: the hint runs on the site's pages
-        self.assertEqual(counted, signin_methods(user)["method_count"])
+        self.assertEqual(counted, connected_services(user)["method_count"])
         self.assertEqual(counted, 3)
 
     def test_last_remaining_method_cannot_be_disconnected(self):
@@ -1919,10 +1911,10 @@ class SigninMethodsTests(TestCase):
         self._strip_email(user)
         self._strip_password(user)
         self._connect(user, "google")
-        self.assertFalse(signin_methods(user)["can_disconnect"])
+        self.assertFalse(connected_services(user)["can_disconnect"])
         # Adding a second way in unlocks disconnecting the first.
         self._connect(user, "strava", uid="2")
-        self.assertTrue(signin_methods(user)["can_disconnect"])
+        self.assertTrue(connected_services(user)["can_disconnect"])
 
 
 class SigninMethodsCardTests(TestCase):
@@ -1935,7 +1927,7 @@ class SigninMethodsCardTests(TestCase):
     def test_card_is_shown_on_the_profile(self):
         resp = self.client.get(reverse("account_profile"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'id="signin-methods"')
+        self.assertContains(resp, 'id="services"')
 
     def test_card_lists_every_provider(self):
         resp = self.client.get(reverse("account_profile"))
@@ -1953,7 +1945,7 @@ class SigninMethodsCardTests(TestCase):
         self.assertEqual(set(links), {"google", "github", "strava"})
         for query in links.values():
             self.assertEqual(query["process"], ["connect"])
-            self.assertEqual(query["next"], [reverse("account_profile") + "#signin-methods"])
+            self.assertEqual(query["next"], [reverse("account_profile") + "#services"])
         self.assertEqual(links["strava"]["auth_params"], ["approval_prompt=force"])
         self.assertNotIn("auth_params", links["google"])
 
@@ -1973,7 +1965,7 @@ class SigninMethodsCardTests(TestCase):
         page = self.client.get(reverse("account_profile"))
         self.assertContains(page, f'<input type="hidden" name="account" value="{account.pk}">', html=True)
         resp = self.client.post(reverse("account_signin_disconnect"), {"account": account.pk}, follow=True)
-        self.assertRedirects(resp, reverse("account_profile") + "#signin-methods")
+        self.assertRedirects(resp, reverse("account_profile") + "#services")
         self.assertFalse(SocialAccount.objects.filter(pk=account.pk).exists())
         self.assertContains(resp, gettext("Not connected."))
 
@@ -2039,7 +2031,7 @@ class SigninMethodsCardTests(TestCase):
     def test_the_password_sits_beside_the_address_in_the_main_block(self):
         # the maintainer, 2026-12-05: the address and the password are changed in one place, the profile's own block
         page = self.client.get(reverse("account_profile")).content.decode()
-        card = page.index('id="signin-methods"')
+        card = page.index('id="services"')
         for url in (reverse("account_email"), reverse("account_change_password")):
             self.assertLess(page.index(f'href="{url}"'), card, url)
         self.assertNotIn(gettext("Email and password"), page)

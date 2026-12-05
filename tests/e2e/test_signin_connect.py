@@ -1,4 +1,4 @@
-"""Connecting a sign-in provider from the profile, and taking it back (the maintainer, 2026-12-03).
+"""Connecting Strava from the profile's card of connected services, and taking it back (the maintainer, 2026-12-03).
 
 A member connected Strava, got someone else's account -- the one signed in on strava.com in their browser --, removed
 it and connected again, and the same account came back each time: Strava's own default sends an athlete who allowed
@@ -35,8 +35,9 @@ def strava(page: Page, settings):
 
     def answer(route):
         # Playwright does not route the hop of a redirect, so the site's own answer is read and its way to Strava
-        # turned straight back to the site
-        if route.request.method != "POST":
+        # turned straight back to the site: the card's own Strava button goes there at once (one connection, the
+        # maintainer, 2026-12-05), allauth's own page by a form
+        if route.request.method != "POST" and "/virtual-ride/strava/connect/" not in route.request.url:
             route.continue_()
             return
         response = route.fetch(max_redirects=0)
@@ -54,6 +55,7 @@ def strava(page: Page, settings):
         route.fulfill(status=200, headers={**headers, "content-type": "text/html"}, body=page_back)
 
     page.route("**/accounts/strava/login/**", answer)
+    page.route("**/virtual-ride/strava/connect/**", answer)
     page.route("https://www.strava.com/**", lambda route: route.abort())  # nothing reaches the real one
     with (
         mock.patch("allauth.socialaccount.providers.oauth2.client.OAuth2Client.get_access_token", return_value=TOKEN),
@@ -70,18 +72,14 @@ def strava(page: Page, settings):
 
 
 def _strava_row(page: Page):
-    return page.locator("#signin-methods .border-top", has=page.locator("strong", has_text="Strava"))
+    return page.locator("#service-strava")
 
 
 def _connect(page: Page) -> None:
     # pressed rather than tapped: back on the card by its #anchor, WebKit is still scrolling to it, and a tap meanwhile
-    # lands nowhere (the iPhone job, 2026-12-03)
-    _strava_row(page).get_by_role("link", name="Connect Strava").press("Enter")
-    # allauth's page before it leaves for Strava; its address has no language prefix, so its words are the site's own
-    # language's, and its button is found by its form
-    page.wait_for_url("**/accounts/strava/login/**")
-    page.locator("main form[method=post] button[type=submit]").last.click()
-    page.wait_for_url("**/accounts/profile/#signin-methods")
+    # lands nowhere (the iPhone job, 2026-12-03); Strava's own button goes to Strava at once
+    _strava_row(page).get_by_role("link", name="Connect with Strava").press("Enter")
+    page.wait_for_url("**/accounts/profile/#services")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -103,8 +101,10 @@ def test_someone_else_s_strava_is_named_taken_back_in_one_tap_and_strava_asked_e
         assert list(SocialAccount.objects.filter(user=member).values_list("uid", flat=True)) == ["777"]
         # no page of radio buttons; pressed, as the link above is
         _strava_row(page).get_by_role("button", name="Disconnect Strava").press("Enter")
-        page.wait_for_url("**/accounts/profile/#signin-methods")
+        page.wait_for_url("**/accounts/profile/#services")
         expect(_strava_row(page)).to_contain_text("Not connected.")
         assert not SocialAccount.objects.filter(user=member).exists()
-    # Strava showed its page each time, the athlete signed in there named on it: the way out of the loop
+    # Strava showed its page each time, the athlete signed in there named on it: the way out of the loop; and it was
+    # asked for everything the site does with it, the one connection
     assert [query.get("approval_prompt") for query in strava] == [["force"], ["force"]]
+    assert {query["scope"][0] for query in strava} == {"read,activity:write,activity:read_all"}

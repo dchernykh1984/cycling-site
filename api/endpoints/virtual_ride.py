@@ -110,13 +110,12 @@ class MeOut(Schema):
     male: bool = False
     # whether the member may gather a race with a Discord room: the site has a bot, and they are an organizer or up
     discord_rooms: bool = False
-    # Sending rides to Strava: whether the site can, whether this member turned it on, where to turn it on
+    # Strava's one connection -- signing in, the rides sent there, the live segments: whether the site offers it,
+    # whether this member has it, and where to connect it
     strava_available: bool = False
     strava_connected: bool = False
     strava_athlete: str = ""
     strava_connect_url: str = ""
-    # whether the member's box sends their rides there (issue #471)
-    strava_send: bool = False
     # the live segments: whether the member allowed reading their starred segments and their own efforts on them, and
     # where to allow it (Strava's connection again, asking for that too)
     strava_segments: bool = False
@@ -290,10 +289,10 @@ class SavedRideOut(Schema):
 
 
 class ServiceOut(Schema):
+    # a connected service gets every ride the member saves (the maintainer, 2026-12-05)
     available: bool
     connected: bool
     athlete: str = ""
-    send_rides: bool = False
 
 
 class ServicesOut(Schema):
@@ -301,10 +300,6 @@ class ServicesOut(Schema):
     intervals: ServiceOut
     # where a browser starts the Strava round trip; intervals.icu is connected with a key instead
     strava_connect_url: str = ""
-
-
-class SendIn(Schema):
-    send_rides: bool
 
 
 class IntervalsConnectIn(Schema):
@@ -757,7 +752,6 @@ def me(request):
         strava_connected=connection is not None,
         strava_athlete=connection.athlete_name if connection else "",
         strava_connect_url=reverse("virtual_ride_strava_connect") if strava.available() else "",
-        strava_send=sent[services.STRAVA]["send_rides"],
         strava_segments=strava.available() and strava.reads_segments(connection),
         strava_segments_url=reverse("virtual_ride_strava_connect") + "?segments=1" if strava.available() else "",
         intervals_available=sent[services.INTERVALS]["available"],
@@ -896,19 +890,6 @@ def my_services(request):
     return _services_out(request.auth)
 
 
-def _sending(request, service: str, payload: SendIn) -> ServicesOut:
-    if not services.set_sending(request.auth, service, payload.send_rides):
-        raise HttpError(HTTPStatus.CONFLICT, _("Connect the service in your profile first"))
-    return _services_out(request.auth)
-
-
-# One path per service, not "/services/{service}": a pattern would take POST and DELETE on
-# /services/intervals too, and answer them 405
-@router.patch("/services/strava", response=ServicesOut, auth=member_auth, summary="Send my rides to Strava, or not")
-def set_strava_sending(request, payload: SendIn):
-    return _sending(request, services.STRAVA, payload)
-
-
 @router.post(
     "/services/intervals",
     response={HTTPStatus.CREATED: ServicesOut},
@@ -983,12 +964,18 @@ def planned_workout(request, event_id: int = Path(..., ge=1, le=2**31 - 1)):  # 
 
 
 @router.delete(
-    "/strava", response={HTTPStatus.NO_CONTENT: None}, auth=member_auth, summary="Stop sending my rides to Strava"
+    "/strava",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Disconnect my Strava: signing in with it, my rides sent there, the live segments",
 )
 def disconnect_strava(request):
-    connection = StravaConnection.objects.filter(user=request.auth).first()
-    if connection is not None:
-        strava.disconnect(connection)
+    """One connection, disconnected altogether (the maintainer, 2026-12-05): not when it is the member's only way in."""
+    if not strava.forget(request.auth):
+        raise HttpError(
+            HTTPStatus.CONFLICT,
+            _("Add an email address and a password first, otherwise you would have no way to sign in."),
+        )
     return Status(HTTPStatus.NO_CONTENT, None)
 
 

@@ -3,11 +3,15 @@ import logging
 import threading
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from allauth.socialaccount.providers.base import AuthProcess
 from allauth.socialaccount.providers.strava.provider import StravaProvider
 from django.conf import settings
+from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.urls import translate_url
+from django.shortcuts import redirect
+from django.urls import reverse, translate_url
 from django.utils import timezone
 from django.utils.translation import get_language, get_language_from_path, override
 from django.utils.translation import gettext_lazy as _
@@ -238,6 +242,8 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             )
 
     def pre_social_login(self, request, sociallogin):
+        if sociallogin.account.provider == StravaProvider.id:
+            _strava_grant(request, sociallogin)
         # save_user() is only called for new signups; upgrade existing guests here
         if not sociallogin.is_existing:
             return
@@ -258,4 +264,82 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         # its answer, saved right after this, clears the flag.
         user.privacy_consent_pending = True
         user.save(update_fields=["privacy_consent_pending"])
+        if sociallogin.account.provider == StravaProvider.id:
+            _keep_strava(user, sociallogin)
         return user
+
+
+def _keep_strava(user, sociallogin):
+    """The grant a Strava sign-in or connection brought, kept as the member's Strava connection (trainer.strava.keep):
+    with what Strava said it allows, which came on the address it sent the member back to."""
+    from trainer import strava
+
+    token = sociallogin.token
+    if token is None or not strava.available():
+        return None
+    scope = sociallogin.state.get("strava_scope", "")
+    return strava.keep(
+        user,
+        sociallogin.account.extra_data or {},
+        token.token,
+        token.token_secret,
+        token.expires_at or timezone.now(),
+        scope,
+    )
+
+
+def _strava_grant(request, sociallogin) -> None:
+    """A Strava sign-in or connection: one round trip asking for everything the site does with Strava (the
+    maintainer, 2026-12-05), whose grant becomes the member's Strava connection -- a new member's once their account is
+    made (``save_user``). Connecting a second athlete beside the one the member signs in as is refused, and a
+    connection is told what Strava did not allow."""
+    from trainer import strava
+
+    sociallogin.state["strava_scope"] = request.GET.get("scope", "")
+    if sociallogin.state.get("process") != AuthProcess.CONNECT:
+        if sociallogin.is_existing:
+            _keep_strava(sociallogin.user, sociallogin)
+        return
+    member = request.user
+    if sociallogin.is_existing and sociallogin.user != member:
+        return  # another member signs in as this athlete: allauth refuses the connection and says so
+    from allauth.socialaccount.models import SocialAccount
+
+    linked = SocialAccount.objects.filter(user=member, provider=StravaProvider.id)
+    other = linked.exclude(uid=sociallogin.account.uid).first()
+    if other is not None:
+        messages.error(
+            request,
+            _(
+                "Your account is connected to the Strava athlete %(athlete)s. To connect another, disconnect this one "
+                "first."
+            )
+            % {"athlete": linked_account(other)["label"]},
+        )
+        raise ImmediateHttpResponse(redirect(sociallogin.get_redirect_url(request) or reverse("account_profile")))
+    connection = _keep_strava(member, sociallogin)
+    if strava.UPLOADS_SCOPE not in sociallogin.state["strava_scope"].split(","):
+        messages.warning(
+            request,
+            _(
+                "Strava did not allow uploading activities: the live segments come with the Strava connection "
+                "for your rides, which needs it. Connect again and keep both permissions on."
+            ),
+        )
+    elif connection is None:
+        messages.error(
+            request,
+            _(
+                "This Strava account already gets another member's rides. If it is not yours, sign out of it on "
+                "strava.com and connect again."
+            ),
+        )
+    elif not strava.reads_segments(connection):
+        messages.warning(
+            request,
+            _(
+                "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
+                "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
+            )
+            % {"athlete": connection.athlete_name or connection.athlete_id},
+        )

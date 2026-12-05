@@ -95,8 +95,8 @@ class KeptOnSaveTests(TestCase):
                 "service sends us its profile of you, of which we keep only your identifier with it and your name -- "
                 "from Google also your email address, from GitHub also your login and the address of your profile "
                 "there -- to create or sign in to your account and to show in your profile which account is linked. "
-                "From Strava we keep your athlete identifier and name only: we do not request access to your "
-                "activities, routes, segments or any training data, and we never see them."
+                "From Strava we keep your athlete identifier and name; signing in with Strava is also its connection "
+                "for your virtual rides, described under Virtual rides below."
             )
         self.assertIn("Strava", said)
         self.assertNotIn("Sign-in through", said)  # translated, not the English fallback

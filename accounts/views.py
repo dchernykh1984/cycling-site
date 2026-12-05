@@ -56,8 +56,8 @@ def signin_providers() -> list[tuple[str, str]]:
     return result
 
 
-#: the profile's sign-in methods card, where connecting and disconnecting a provider come back to
-SIGNIN_CARD = "signin-methods"
+#: the profile's card of connected services, where connecting and disconnecting one come back to
+SERVICES_CARD = "services"
 
 
 def _ways_in(linked: int, password_ready: bool) -> int:
@@ -73,19 +73,23 @@ def signin_method_count(user) -> int:
     return _ways_in(SocialAccount.objects.filter(user=user).count(), user.can_sign_in_with_password())
 
 
-def signin_methods(user) -> dict:
-    """State of every way this account can be signed in to (issue #237).
+def connected_services(user) -> dict:
+    """The profile's card of connected services -- one place to connect every service the site works with (the
+    maintainer, 2026-12-05) -- and what its main block needs of signing in by password.
 
-    allauth already supports any number of linked providers alongside an email/password login. This
-    feeds the profile's "Sign-in methods" card, which shows what is currently active and whose each
-    linked account is -- the thing a member actually needs to know -- connects a provider straight
-    from it and disconnects one with a button of its own (``SigninDisconnectView``).
-
-    Only structural data is returned; the wording lives in the template so it stays translatable.
+    Each sign-in provider, in settings order, with whose each linked account is (issue #237; the maintainer,
+    2026-12-03: a member linked someone else's Strava unseen). Strava's one connection also sends the member's virtual
+    rides and races their starred segments (``trainer.strava``): a sign-in from before that, which came without it,
+    is told apart (``rides`` False). Then intervals.icu, connected with the member's own key, for a confirmed member
+    where the site offers it. Only structural data is returned; the wording lives in the template so it stays
+    translatable.
     """
     from allauth.socialaccount.models import SocialAccount
+    from allauth.socialaccount.providers.strava.provider import StravaProvider
 
     from accounts.adapters import linked_account
+    from trainer import intervals, strava
+    from trainer.models import IntervalsConnection, StravaConnection
 
     linked = list(SocialAccount.objects.filter(user=user).order_by("pk"))
     has_email = user.has_email_address()
@@ -96,23 +100,33 @@ def signin_methods(user) -> dict:
     password_ready = has_email and has_password
     providers = []
     for pid, name in signin_providers():
-        # whose account each link is (the maintainer, 2026-12-03: a member linked someone else's Strava unseen)
-        accounts = [linked_account(account) for account in linked if account.provider == pid]
-        connect = settings.SOCIALACCOUNT_CONNECT_AUTH_PARAMS.get(pid, "")
         providers.append(
-            {"id": pid, "name": name, "connected": bool(accounts), "accounts": accounts, "connect_params": connect}
+            {
+                "id": pid,
+                "name": name,
+                "accounts": [linked_account(account) for account in linked if account.provider == pid],
+                "connect_params": settings.SOCIALACCOUNT_CONNECT_AUTH_PARAMS.get(pid, ""),
+                "rides": StravaConnection.objects.filter(user=user).exists() if pid == StravaProvider.id else None,
+            }
         )
+    offered = not needs_email_confirmation(user) and intervals.available()
     method_count = _ways_in(len(linked), password_ready)
     return {
         "has_email": has_email,
         "has_password": has_password,
         "password_ready": password_ready,
         "providers": providers,
+        # Strava's own button, the one connection for everything: where the site can keep its tokens
+        "strava_connect": strava.available(),
+        "intervals": {
+            "offered": offered,
+            "connection": IntervalsConnection.objects.filter(user=user).first() if offered else None,
+        },
         "method_count": method_count,
         # Disconnecting the only remaining method would lock the member out of their own account.
         "can_disconnect": method_count > 1,
-        "card": SIGNIN_CARD,
-        "back": f"{reverse('account_profile')}#{SIGNIN_CARD}",
+        "card": SERVICES_CARD,
+        "back": f"{reverse('account_profile')}#{SERVICES_CARD}",
     }
 
 
@@ -326,7 +340,7 @@ class ProfileView(TemplateView):
             or EmailAddress.objects.filter(user=user, verified=True).exists()
         )
         context["email_confirmation_required_message"] = EMAIL_CONFIRMATION_REQUIRED_MESSAGE
-        context["signin_methods"] = signin_methods(user)
+        context["services"] = connected_services(user)
         context.update(_preferences_shown(user))
         # allauth drops an unconfirmed address -- a guest's -- as soon as another is asked for, and
         # user.email goes empty until that one is confirmed: the one asked for is shown meanwhile
@@ -734,7 +748,8 @@ def set_language(request):
 class SigninDisconnectView(LoginRequiredMixin, View):
     """The profile's button that unlinks one sign-in account (the maintainer, 2026-12-03): allauth's own form and
     checks -- the account is the member's, and not their last way in -- without its page of radio buttons, where
-    "Remove" with none picked did nothing and said nothing. Back to the card either way, saying what happened."""
+    "Remove" with none picked did nothing and said nothing. Back to the card either way, saying what happened. A
+    Strava account takes its grant for the rides with it: one connection (``trainer.strava``)."""
 
     def post(self, request):
         from allauth.socialaccount.forms import DisconnectForm
@@ -746,7 +761,7 @@ class SigninDisconnectView(LoginRequiredMixin, View):
             for errors in form.errors.values():
                 for error in errors:
                     messages.error(request, error)
-        return redirect(f"{reverse('account_profile')}#{SIGNIN_CARD}")
+        return redirect(f"{reverse('account_profile')}#{SERVICES_CARD}")
 
 
 class DismissHintView(LoginRequiredMixin, View):

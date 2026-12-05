@@ -415,7 +415,6 @@ const TEXT_KK = {
     "strava.failed": "Заезд Strava-ға жіберілмеді: {msg}",
     "strava.retry": "Қайта жіберу",
     "strava.later": "Strava заездті әлі өңдеп жатыр — Strava-ны сәл кейінірек қараңыз.",
-    "strava.off": "Strava қосылған, бірақ заездтер оған жіберілмейді.",
     "intervals.offer": "intervals.icu-ды өз API кілтіңізбен қосыңыз — заездтер соған жіберіле алады, ал онда жоспарланған жаттығуларды осында өтуге болады.",
     "intervals.connect": "Жеке кабинетте қосу",
     "intervals.on": "Заездтер intervals.icu-ға жіберіледі.",

@@ -415,7 +415,6 @@ const TEXT_RU = {
     "strava.failed": "Заезд не ушёл в Strava: {msg}",
     "strava.retry": "Отправить ещё раз",
     "strava.later": "Strava ещё обрабатывает заезд — загляните в Strava чуть позже.",
-    "strava.off": "Strava подключена, но заезды туда не отправляются.",
     "intervals.offer": "Подключите intervals.icu своим API-ключом — заезды смогут уходить туда, а запланированные там тренировки можно будет проехать здесь.",
     "intervals.connect": "Подключить в личном кабинете",
     "intervals.on": "Заезды уходят в intervals.icu.",

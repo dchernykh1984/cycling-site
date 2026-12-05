@@ -224,12 +224,14 @@ class RideTrack(models.Model):
 
 
 class StravaConnection(models.Model):
-    """A member's permission for the site to upload their virtual rides to Strava (``activity:write``).
+    """A member's Strava connection: one grant for everything the site does with Strava (the maintainer,
+    2026-12-05) -- the sign-in that brought it, uploading their virtual rides (``activity:write``) and their
+    live segments.
 
-    Signing in with Strava asks for ``read`` only and keeps no token; this is a separate grant the
-    member gives on the profile, kept only while they want their rides sent. Turning it off revokes it
-    at Strava and deletes the row (``trainer.strava``). Both tokens are kept sealed
-    (``trainer.secret_box``): a copy of the database or a backup holds nothing that uploads to Strava.
+    Kept as allauth brings a Strava sign-in or connection back (``trainer.strava.keep``), only while it
+    allows uploading; a connected member's rides all go there. Disconnecting Strava revokes it at Strava
+    and deletes the row. Both tokens are kept sealed (``trainer.secret_box``): a copy of the database or a
+    backup holds nothing that uploads to Strava.
     """
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="strava_connection")
@@ -239,8 +241,6 @@ class StravaConnection(models.Model):
     refresh_token = models.TextField()  # sealed
     expires_at = models.DateTimeField()
     connected_at = models.DateTimeField(auto_now_add=True)
-    # the member's box on the profile: off keeps the connection and sends nothing on its own (issue #471)
-    send_rides = models.BooleanField(default=True)
     # what the member allowed at Strava, as its answer named it: uploading, and reading their starred segments and
     # their own efforts on them for the virtual ride's live segments (``activity:read_all``) where they allowed that
     scope = models.CharField(max_length=200, default="read,activity:write")

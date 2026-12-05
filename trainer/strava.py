@@ -1,9 +1,11 @@
 """Sending a member's virtual rides to Strava as Virtual Ride activities.
 
-Signing in with Strava asks for ``read`` only and keeps no token (``specs/site/accounts.md``,
-FR-ACC-007). Uploading needs ``activity:write``: the member grants it separately from the profile, its
-tokens live sealed in ``StravaConnection`` (``trainer.secret_box``) and are refreshed here when they
-expire. Every call goes through ``requests``, which the tests patch -- they never reach Strava.
+One Strava connection does everything the site does with Strava (the maintainer, 2026-12-05): signing in,
+uploading the rides (``activity:write``) and the live segments (``activity:read_all``). Signing in and
+connecting from the profile or the trainer page are one round trip through allauth, asking for all of it;
+the grant it brings is kept here (``keep``), its tokens sealed in ``StravaConnection``
+(``trainer.secret_box``) and refreshed when they expire (``specs/site/accounts.md``, FR-ACC-007). Every
+call goes through ``requests``, which the tests patch -- they never reach Strava.
 """
 
 import gzip
@@ -11,11 +13,11 @@ import re
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 from typing import cast
-from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
 
 import requests
 from allauth.socialaccount.providers.strava.provider import StravaProvider
+from allauth.socialaccount.signals import social_account_removed
 from django.conf import settings
 from django.db.models.signals import pre_delete
 from django.dispatch import receiver
@@ -27,7 +29,6 @@ from . import fit, secret_box
 from .invitation import ride_description, ride_name
 from .models import RideTrack, StravaConnection, StravaUpload, VirtualRide
 
-AUTHORIZE_URL = "https://www.strava.com/oauth/authorize"
 TOKEN_URL = "https://www.strava.com/oauth/token"  # noqa: S105 -- an address, not a secret
 # takes back this grant's own tokens; Strava's older /oauth/deauthorize ended every grant the application holds for the
 # athlete -- another program's on the same application too -- and is retired on 2027-06-01
@@ -37,8 +38,8 @@ STARRED_URL = "https://www.strava.com/api/v3/segments/starred"
 SEGMENT_STREAMS_URL = "https://www.strava.com/api/v3/segments/{}/streams"
 EFFORTS_URL = "https://www.strava.com/api/v3/segment_efforts"
 EFFORT_STREAMS_URL = "https://www.strava.com/api/v3/segment_efforts/{}/streams"
-# "read" keeps the athlete's name in the token answer; "activity:write" is what uploading needs
-SCOPE = "read,activity:write"
+# what uploading needs: a grant without it is kept by nobody, the live segments coming with the rides' connection
+UPLOADS_SCOPE = "activity:write"
 # what the live segments add: the member's own efforts on a segment and their streams (Strava's reference asks
 # "read_all" for an effort's streams); the starred list and a segment's own line need "read" alone
 SEGMENTS_SCOPE = "activity:read_all"
@@ -65,11 +66,6 @@ class StravaError(Exception):
         self.revoked = revoked
 
 
-class AthleteTakenError(StravaError):
-    """The athlete Strava answered for already sends another member's rides (the maintainer, 2026-12-03: a member
-    connected someone else's Strava, the one signed in on strava.com in their browser)."""
-
-
 def _app() -> dict:
     return cast(dict, settings.SOCIALACCOUNT_PROVIDERS[StravaProvider.id]["APP"])
 
@@ -88,21 +84,6 @@ def available() -> bool:
 def reads_segments(connection: StravaConnection | None) -> bool:
     """The member allowed the live segments: their starred segments and their own efforts on them."""
     return connection is not None and SEGMENTS_SCOPE in connection.scope.split(",")
-
-
-def authorize_url(redirect_uri: str, state: str) -> str:
-    """Strava's page asking the member for everything the site does with Strava: uploads and the live segments."""
-    query = {
-        "client_id": _app()["client_id"],
-        "redirect_uri": redirect_uri,
-        "response_type": "code",
-        # always the page with its boxes: connecting again is how a member gives a permission added since, which an
-        # "auto" prompt may skip for a member who allowed the application before
-        "approval_prompt": "force",
-        "scope": f"{SCOPE},{SEGMENTS_SCOPE}",
-        "state": state,
-    }
-    return f"{AUTHORIZE_URL}?{urlencode(query)}"
 
 
 def _when(epoch) -> datetime:
@@ -128,28 +109,54 @@ def _token(**data) -> dict:
     return response.json()
 
 
-@sensitive_variables("code", "data")
-def connect(user, code: str, scope: str = SCOPE) -> StravaConnection:
-    """Trade the code Strava sent back for tokens and keep them for this member, with what Strava said they allowed."""
-    data = _token(code=code, grant_type="authorization_code")
-    athlete = data.get("athlete") or {}
-    if athlete.get("id") and StravaConnection.objects.filter(athlete_id=athlete["id"]).exclude(user=user).exists():
-        # two members holding one athlete's grant would refresh it from under each other (Strava keeps the newest
-        # refresh token only) and either one's disconnect could end the other's; nothing is revoked here either
-        raise AthleteTakenError("Another member's rides go to this athlete")
+@sensitive_variables("access", "refresh")
+def keep(user, athlete: dict, access: str, refresh: str, expires_at: datetime, scope: str) -> StravaConnection | None:
+    """Keep the grant Strava just gave ``user`` -- signing in or connecting, one round trip -- as their Strava
+    connection: its newest tokens, whose rides they are and what Strava said they allowed.
+
+    The athlete they sign in as is theirs (the maintainer, 2026-12-05): another athlete's grant the member held goes,
+    revoked at Strava. A grant that does not allow uploading is kept by nobody -- the connection is the rides', the
+    live segments coming with it -- and one the member held for that athlete goes too: they turned uploading off on
+    Strava's page. None when nothing is kept, uploading not allowed or the athlete's rides already going to another
+    member, whose grant this one would refresh from under them (Strava keeps the newest refresh token only).
+    """
+    athlete_id = int(athlete.get("id") or 0)
+    held = StravaConnection.objects.filter(user=user).first()
+    if held is not None and (held.athlete_id != athlete_id or UPLOADS_SCOPE not in scope.split(",")):
+        disconnect(held)
+    if UPLOADS_SCOPE not in scope.split(","):
+        return None
+    if StravaConnection.objects.filter(athlete_id=athlete_id).exclude(user=user).exists():
+        return None
     name = " ".join(part for part in (athlete.get("firstname"), athlete.get("lastname")) if part)
     connection, _created = StravaConnection.objects.update_or_create(
         user=user,
         defaults={
-            "athlete_id": athlete.get("id") or 0,
+            "athlete_id": athlete_id,
             "athlete_name": name[:120],
-            "access_token": secret_box.seal(data["access_token"]),
-            "refresh_token": secret_box.seal(data["refresh_token"]),
-            "expires_at": _when(data["expires_at"]),
+            "access_token": secret_box.seal(access),
+            "refresh_token": secret_box.seal(refresh),
+            "expires_at": expires_at,
             "scope": scope[:200],
         },
     )
     return connection
+
+
+def forget(user) -> bool:
+    """Disconnect Strava altogether: signing in with it and the grant for the rides, revoked at Strava (the
+    maintainer, 2026-12-05). False, nothing changed, when signing in with Strava is the member's only way in."""
+    from allauth.socialaccount.models import SocialAccount
+
+    links = SocialAccount.objects.filter(user=user)
+    stravas = links.filter(provider=StravaProvider.id)
+    alone = not links.exclude(provider=StravaProvider.id).exists() and not user.can_sign_in_with_password()
+    if stravas.exists() and alone:
+        return False
+    stravas.delete()
+    for connection in StravaConnection.objects.filter(user=user):
+        disconnect(connection)
+    return True
 
 
 @sensitive_variables("access", "refresh", "data")
@@ -172,6 +179,16 @@ def _access_token(connection: StravaConnection) -> str:
 def disconnect(connection: StravaConnection) -> None:
     """Forget the member's grant; ``revoke_at_strava`` takes it back at Strava on the way out."""
     connection.delete()
+
+
+@receiver(social_account_removed)
+def drop_the_grant_with_its_sign_in(sender, request, socialaccount, **kwargs) -> None:
+    """Disconnecting Strava on the profile disconnects it altogether: signing in with an athlete and their grant for
+    the rides are one connection (the maintainer, 2026-12-05)."""
+    if socialaccount.provider != StravaProvider.id or not str(socialaccount.uid).isdecimal():
+        return
+    for connection in StravaConnection.objects.filter(user_id=socialaccount.user_id, athlete_id=int(socialaccount.uid)):
+        disconnect(connection)
 
 
 @receiver(pre_delete, sender=StravaConnection)

@@ -86,12 +86,19 @@ once; confirming the address unlocks everything that writes.
    it, the form waits for it, and the server refuses it in the same words (the coaches through the maintainer,
    2026-11-26: typing into the browser's date field failed for many, and its calendar opened on this month).
 
-### Story 3 -- Sign-in methods (P2)
+### Story 3 -- Sign-in methods and connected services (P2)
 
 1. **Given** a member opens the profile, **Then** its main block offers, beside the address, changing
    it and the password -- "set" for a member without one; a member without an address is asked to add
-   one first (the maintainer, 2026-12-05) --, and a card lists every configured provider (in settings
-   order), each connected or not.
+   one first (the maintainer, 2026-12-05) --, and one card, "Connected services", connects every service
+   the site works with (the maintainer, 2026-12-05: two places to connect them confused members): every
+   configured sign-in provider (in settings order), then intervals.icu for a confirmed member where the
+   site offers it, each connected or not, each with a line saying what connecting it gives -- signing in;
+   Strava's also the virtual rides sent there and the live segments (FR-ACC-007); intervals.icu's the
+   workouts planned there on the virtual ride and the rides sent there (FR-ACC-015). Connecting is one
+   button a service, disconnecting one more, with no settings besides. A Strava sign-in from before its
+   connection took the rides says they are not sent and offers connecting it again. intervals.icu's
+   button opens the field for the member's own API key; the others go to the service's own page.
    A linked account is named -- allauth's own word for it (Google's address, GitHub's login), a
    Strava athlete's first and last name -- with a link to its page at the provider, and a
    "Disconnect" button of its own takes it back on the spot (allauth's form and checks, without its
@@ -177,13 +184,11 @@ once; confirming the address unlocks everything that writes.
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
    but never count, a ride with wind is marked "wind" and sets no best time or top speed, and a ride from further
    on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`).
-6. **Given** the "Virtual rides" card (issue #471), **Then** its "Where your rides go" block lists
-   Strava and intervals.icu, each as the site offers it: connected or not.
-   - Connected Strava carries the box "Send my rides to Strava"; off keeps it connected and sends
-     nothing on its own. Strava connections from before the box were left on.
-   - intervals.icu is connected with the member's own API key and, connected, gets every ride: no box
-     (the maintainer, 2026-12-05) -- the member connects it when and as they need it.
-   - A recent ride links to its activity on each service that has it.
+6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
+   every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
+   connects a service when and as they need it; Strava's boxes, which members of before had all left on,
+   went with intervals.icu's.
+   - A recent ride on the "Virtual rides" card links to its activity on each service that has it.
    - Once intervals.icu is connected, the workouts planned there for today and the next seven days
      are offered on the virtual ride's plan screen and ridden by their power ([site shell](site-shell.md)).
 
@@ -327,33 +332,36 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   redirected to the profile with the confirmation message.
 - **FR-ACC-006**: One mail per member per minute across the confirmation resend, the contact form
   and the role request; the slot is reserved before sending and released on failure.
-- **FR-ACC-007**: Strava sign-in requests read-only scope only and keeps no token; of the public profile Strava
-  sends it keeps the athlete's id and name only (`SOCIALACCOUNT_KEPT_DATA`, held on every save of a link by
-  `accounts.signals`; links made before were trimmed by migration 0033), as the privacy page says. Google's and
-  GitHub's links keep likewise only the identifier there, the name and what the profile's card names and links them
-  by -- Google's address, GitHub's login and page (migration 0034 trimmed the links made before). Sending virtual
-  rides to Strava is a separate grant (`read,activity:write`) the member gives from the profile's
-  "Virtual rides" card with Strava's own "Connect with Strava" button; its tokens live in
-  `trainer.StravaConnection`, sealed with `INTEGRATIONS_ENCRYPTION_KEY` (`trainer.secret_box`), are
-  refreshed when they expire, and are revoked at Strava and deleted when the member disconnects it there
-  or through the API, or their account is deleted. Revoking sends this grant's refresh token to
-  `/oauth/revoke`, which ends it and its access tokens; Strava's `/oauth/deauthorize`, used before, ended every
-  grant the application held for the athlete (another program's on the same application too) and is retired on
-  2027-06-01. The card names the athlete the rides go to, with a link to their Strava page, and the message after
-  connecting names them too; an athlete whose Strava already gets another member's rides is refused, with nothing
-  kept and nothing revoked (the two would refresh one grant from under each other). Without the key uploading is not offered (a startup
-  warning names a Strava application left without it); a grant the key cannot open is dropped as one
-  Strava refused, and the member connects again. Connecting asks Strava for everything the site does with it at
-  once -- `read,activity:write,activity:read_all`, the last for the trainer's live segments -- from either button,
-  the profile's or the trainer page's (which still adds `?segments=1`), on Strava's page of permissions shown every
-  time (`approval_prompt=force`), so a member who connected before a permission was added gets it by connecting
-  again (the maintainer, 2026-11-29). Strava lets the member turn the
-  reading off, and the site keeps the scope Strava answered (`StravaConnection.scope`), saying after connecting
-  what it does not allow: with `activity:read_all` the site reads, for the member's own page only and
-  keeping none of it, their starred segments, each one's line and their own efforts on it; nothing else reads the
-  member's Strava activities. Its box "Send my rides to Strava" (`send_rides`) is on for a new
-  connection; turned off, rides are not sent on their own, though the member can still send one
-  through `POST /api/v1/virtual-ride/rides/{id}/strava`.
+- **FR-ACC-007**: One Strava connection does everything the site does with Strava (the maintainer, 2026-12-05):
+  signing in, uploading the virtual rides and the live segments. Signing in with Strava and connecting it -- the
+  card's own "Connect with Strava" button, or the trainer page's, which still adds `?segments=1` -- are one round
+  trip through allauth asking for all of it at once, `read,activity:write,activity:read_all`; connecting shows
+  Strava's page of permissions every time (`approval_prompt=force`), so a member who connected before a permission
+  was added gets it by connecting again (the maintainer, 2026-11-29). The grant it brings is kept
+  (`trainer.strava.keep`, called by `accounts.adapters` as allauth brings the member back, and for a new member once
+  their account is made): its tokens in `trainer.StravaConnection`, sealed with `INTEGRATIONS_ENCRYPTION_KEY`
+  (`trainer.secret_box`), refreshed when they expire, with the scope Strava answered. The athlete the member signs
+  in as is theirs: a grant for another athlete they held goes, revoked at Strava, and connecting a second athlete
+  beside the linked one is refused with its name, to disconnect first. A grant that does not allow uploading is
+  kept by nobody -- the live segments come with the rides' connection --, and the member who turned uploading off on
+  Strava's page loses the one they held; connecting says what Strava did not allow, a sign-in says nothing. An
+  athlete whose rides already go to another member is not kept again (the two would refresh one grant from under
+  each other), and connecting says so. Disconnecting Strava, on the card or through the API, removes both signing
+  in with it and the grant, revoked at Strava, refused while Strava is the member's only way in (Story 3.2);
+  revoking sends the grant's refresh token to `/oauth/revoke`, which ends it and its access tokens; Strava's
+  `/oauth/deauthorize`, used before, ended every grant the application held for the athlete (another program's on
+  the same application too) and is retired on 2027-06-01. Without the key the site neither keeps a grant nor shows
+  Strava's own button (a startup warning names a Strava application left without it), and Strava signs in alone,
+  through allauth's connect; a grant the key cannot open is dropped as one Strava refused. Of the public profile
+  Strava sends the sign-in keeps the athlete's id and name only (`SOCIALACCOUNT_KEPT_DATA`, held on every save of a
+  link by `accounts.signals`; links made before were trimmed by migration 0033), as the privacy page says. Google's
+  and GitHub's links keep likewise only the identifier there, the name and what the profile's card names and links
+  them by -- Google's address, GitHub's login and page (migration 0034 trimmed the links made before). With
+  `activity:read_all` the site reads, for the member's own page only and keeping none of it, their starred segments,
+  each one's line and their own efforts on it; nothing else reads the member's Strava activities. When the one
+  connection came (trainer migration 0025), a member whose rides went to Strava without signing in with it was
+  given that athlete's sign-in, and a grant for another athlete than the member's sign-in, or for one another
+  member signs in as, was dropped -- none on 2026-12-05.
 - **FR-ACC-008**: The profile lists the member's own submitted events (those needing attention
   first) and their registrations: open entries as cards with approval and payment badges as their
   event requires -- with those of the members they manage, under the member's name -- and every own

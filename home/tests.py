@@ -506,13 +506,15 @@ class LegalPagesTests(TestCase):
             self.assertEqual(reverse("terms_of_use"), "/ru/terms/")
 
     def test_privacy_page_states_what_strava_data_is_used(self):
-        # The Strava submission relies on this page saying we take identity only, never activities.
+        # Strava's review of the site's application reads this page: what the site keeps of Strava and what the one
+        # connection -- signing in, the rides sent there, the live segments (the maintainer, 2026-12-05) -- does.
         # Pin the locale: the source strings are English, and the site defaults to Russian.
         resp = self.client.get(in_language(reverse("privacy_policy"), "en"))
         body = resp.content.decode()
-        self.assertIn("Strava", body)
         self.assertIn("athlete identifier and name", body)
-        self.assertIn("we do not request access to your activities", body)
+        self.assertIn("signing in with Strava is also its connection for your virtual rides", body)
+        self.assertIn("upload each ride you finish as a virtual ride", body)
+        self.assertIn("read nothing else of your Strava activities", body)
 
     def test_privacy_page_says_what_a_member_who_manages_your_registrations_sees(self):
         # Issue #315: a member may let another manage their registrations and race photos; the
