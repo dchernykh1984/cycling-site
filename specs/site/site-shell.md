@@ -75,7 +75,8 @@ column's width; wider, each plate is as wide as it needs, a unit beside its figu
 its figure and its devices' values keep the room of three figures (the power's devices four), so a value changing
 its figures moves none of the plates, and keeps the widest it has been in the ride, so that what narrows -- a strap
 gone quiet -- moves none either; the pulse's keeps its widest from the start, three figures and the longest of its
-zones' words, so that a strap's first pulse, a pulse past 100 or another zone move none. The pulse's RR intervals are the leading strap's own. A trainer
+zones' words, so that a strap's first pulse, a pulse past 100 or another zone move none. Everywhere a plate keeps its
+tallest, the pulse's from the start: in Kazakh the zone's words take two lines where the plates share the column. The pulse's RR intervals are the leading strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
 Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the
@@ -422,9 +423,10 @@ starts with the first power, cadence or turn of the wheel its sensors report; a 
 keep their countdown (`tests/e2e/test_virtual_ride.py`). During a ride the HUD shows, in one row on top, the speed,
 the distance, the metres climbed and the time over a bar of the route (or the plan, or the lap) done; under it the
 readings' plates -- the power, large, the cadence and, while a strap is connected, the heart rate (the zone's colour on
-its heart, the figure white; a dash while the strap is silent or off the chest, the plate as wide as it was) -- and the
-ride's average power; in a cadence plan, from the wait on the line on, the step's target beside the plates where they
-fit beside it -- over them on a computer where they do not and on any screen up to 1199 px wide, a tablet's included,
+its heart, the figure white; a dash while the strap is silent or off the chest, the plate as wide and tall as it
+was) -- and the ride's average power; in a cadence plan, from the wait on the line on, the step's target beside the
+plates where they fit beside it -- over them on a computer where they do not and on any screen up to 1199 px wide, a
+tablet's included,
 under them on a phone held upright --, the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left; on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road

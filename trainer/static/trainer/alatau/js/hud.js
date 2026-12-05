@@ -80,20 +80,28 @@ function fitFigure(b) {
 // On a computer each plate is as wide as what it shows, the row centred: a plate keeps the widest it has been while the
 // same plates and rows show on the same screen in one ride -- the pulse's its widest from the first, so that a strap
 // silent at the start and then sending, a pulse past 100 or another zone's words move none of the others, nor a
-// workout's target (review, 2026-12-05). Where the plates share the column, a plate's width is the column's. The width
-// kept is held as a number: the browser writes a style's back rounded.
+// workout's target (review, 2026-12-05). Where the plates share the column, a plate's width is the column's. Everywhere
+// a plate keeps its tallest too: in Kazakh the zone's words take two lines where the plates share the column and the
+// bare unit of a strap gone quiet one, and what stands under the plates moved up 12 px. Held as numbers: the browser
+// writes a style's back rounded.
 let platesKept = null;
 function forgetPlates() {
   platesKept = null;
-  document.querySelectorAll('.reads > .panel').forEach(p => { p.style.minWidth = ''; delete p.dataset.w; });
+  document.querySelectorAll('.reads > .panel').forEach(p => {
+    p.style.minWidth = p.style.minHeight = ''; delete p.dataset.w; delete p.dataset.h;
+  });
 }
-// the pulse's plate at its widest -- three figures and the longest of its zones' words --, its own words put back
+// the pulse's plate at its widest and tallest -- three figures and the longest of its zones' words --, its own words put
+// back
 function widestPulse(hb) {
   const v = $('#vHR'), u = $('#uHR'), was = [v.textContent, u.textContent];
-  let wide = 0; v.textContent = '000';
-  for (let z = 1; z <= 5; z++) { u.textContent = t('hud.hrZone', { z }); wide = Math.max(wide, hb.getBoundingClientRect().width); }
+  let wide = 0, tall = 0; v.textContent = '000';
+  for (let z = 1; z <= 5; z++) {
+    u.textContent = t('hud.hrZone', { z });
+    const r = hb.getBoundingClientRect(); wide = Math.max(wide, r.width); tall = Math.max(tall, r.height);
+  }
   v.textContent = was[0]; u.textContent = was[1];
-  return wide;
+  return [wide, tall];
 }
 function keepPlates() {
   const plates = [...document.querySelectorAll('.reads > .panel')], shown = p => !p.classList.contains('hidden');
@@ -101,9 +109,11 @@ function keepPlates() {
   const anew = !platesKept || shape.some((v, i) => v !== platesKept[i]);
   if (anew) { forgetPlates(); platesKept = shape; }
   plates.forEach(p => {
-    if (!shown(p) || getComputedStyle(p).flexBasis !== 'auto') return;
-    const wide = Math.max(p.getBoundingClientRect().width, anew && p.id === 'hrBox' ? widestPulse(p) : 0);
-    if (wide > (+p.dataset.w || 0)) { p.dataset.w = wide; p.style.minWidth = wide + 'px'; }
+    if (!shown(p)) return;
+    const r = p.getBoundingClientRect(), [w0, h0] = anew && p.id === 'hrBox' ? widestPulse(p) : [0, 0];
+    const wide = Math.max(r.width, w0), tall = Math.max(r.height, h0);
+    if (getComputedStyle(p).flexBasis === 'auto' && wide > (+p.dataset.w || 0)) { p.dataset.w = wide; p.style.minWidth = wide + 'px'; }
+    if (tall > (+p.dataset.h || 0)) { p.dataset.h = tall; p.style.minHeight = tall + 'px'; }
   });
 }
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
