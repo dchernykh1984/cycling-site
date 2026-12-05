@@ -8,7 +8,9 @@ from pathlib import Path
 from unittest import mock
 
 from django.test import TestCase, override_settings
-from django.utils import timezone
+from django.urls import reverse
+from django.utils import timezone, translation
+from django.utils.translation import gettext, ngettext, pgettext
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_intervals import _connected
@@ -377,3 +379,67 @@ class BackgroundThreadTests(TestCase):
             config["post_worker_init"](None)
         start.assert_called_once()
         self.assertEqual(config["threads"], 4)
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
+class CardTests(TestCase):
+    """The card of connected services says what waits for each, "Send again" beside (the maintainer, 2026-12-05)."""
+
+    def setUp(self):
+        self.user = _user("anna")
+        self.client.force_login(self.user)
+
+    def card(self):
+        return self.client.get(reverse("account_profile")).content.decode()
+
+    @staticmethod
+    def said(singular, plural, count):
+        with translation.override("ru"):  # the page's language: its address names none
+            return ngettext(singular, plural, count) % {"counter": count}
+
+    def test_before_connecting_strava_it_says_how_many_rides_go_there_then(self):
+        _saved(self.user)
+        _saved(self.user)
+        _saved(self.user, track=False)
+        words = self.said(
+            "Connected, it gets %(counter)s ride saved here.", "Connected, it gets %(counter)s rides saved here.", 2
+        )
+        self.assertIn(words, self.card())
+
+    def test_connected_it_says_what_waits_and_what_was_refused_with_send_again(self):
+        _connect(self.user)
+        _saved(self.user)
+        StravaUpload.objects.create(ride=_saved(self.user), status=StravaUpload.Status.FAILED, retries=3)
+        html = self.card()
+        self.assertIn(self.said("%(counter)s ride waits to be sent.", "%(counter)s rides wait to be sent.", 1), html)
+        self.assertIn(self.said("%(counter)s ride could not be sent.", "%(counter)s rides could not be sent.", 1), html)
+        self.assertIn(f'action="{reverse("virtual_ride_services_resend", args=["strava"])}"', html)
+        with translation.override("ru"):
+            self.assertIn(pgettext("rides to a service", "Send again"), html)
+
+    def test_while_the_limit_holds_the_rides_it_says_until_when_and_offers_no_button(self):
+        _connect(self.user)
+        _saved(self.user)
+        until = timezone.now() + timedelta(minutes=7)
+        limits.pause(Service.STRAVA, until)
+        html = self.card()
+        with translation.override("ru"):
+            words = gettext("Sending is paused by the service's request limit until %(time)s.")
+        self.assertIn(words % {"time": timezone.localtime(until).strftime("%H:%M")}, html)
+        self.assertNotIn(reverse("virtual_ride_services_resend", args=["strava"]), html)
+
+    def test_send_again_gives_the_refused_their_tries_and_goes_back_to_the_card(self):
+        _connect(self.user)
+        StravaUpload.objects.create(ride=_saved(self.user), status=StravaUpload.Status.FAILED, retries=3)
+        with mock.patch("trainer.sending.wake") as woken:
+            answer = self.client.post(reverse("virtual_ride_services_resend", args=["strava"]))
+        self.assertRedirects(answer, f"{reverse('account_profile')}#service-strava", fetch_redirect_response=False)
+        self.assertEqual(StravaUpload.objects.get().retries, 0)
+        woken.assert_called_once()
+
+    def test_send_again_without_the_service_says_to_connect_it_and_an_unknown_one_is_not_found(self):
+        answer = self.client.post(reverse("virtual_ride_services_resend", args=["intervals"]), follow=True)
+        with translation.override("ru"):
+            self.assertContains(answer, gettext("Connect the service in your profile first"))
+        self.assertEqual(self.client.post(reverse("virtual_ride_services_resend", args=["garmin"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("virtual_ride_services_resend", args=["strava"])).status_code, 405)

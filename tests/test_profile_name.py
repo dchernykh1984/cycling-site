@@ -30,6 +30,7 @@ SENT_THERE = [
     "A bib for a person without an account you added: their photos will be here and in your profile.",
     "Connect Strava in your profile first",
     "Connect intervals.icu in your profile first",
+    "Connect the service in your profile first",
     "Fill them in your profile",
     "Open your profile",
     "Add yours and those of the people you added without an account in your profile; ask the members you manage "
@@ -61,7 +62,8 @@ SENT_THERE = [
     "nothing else of your Strava activities. You can disconnect Strava in your profile at any time once you "
     "can sign in another way: we then revoke that access, and Strava no longer signs you in.",
     "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, "
-    "and a connected one gets the rides you finish. If you connect intervals.icu, you give us your API key "
+    "and a connected one gets the rides you finish, those finished before you connected it too. If you connect "
+    "intervals.icu, you give us your API key "
     "from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete "
     "identifier and name there, to show which account is connected. We use the key only from our server: to "
     "send your rides there, and, while you have the virtual ride open, to read the workouts planned in your "

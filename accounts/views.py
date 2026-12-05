@@ -90,6 +90,7 @@ def connected_services(user) -> dict:
     from accounts.adapters import linked_account
     from trainer import intervals, strava
     from trainer.models import IntervalsConnection, StravaConnection
+    from trainer.services import sending
 
     linked = list(SocialAccount.objects.filter(user=user).order_by("pk"))
     has_email = user.has_email_address()
@@ -127,6 +128,8 @@ def connected_services(user) -> dict:
             "offered": offered,
             "connection": IntervalsConnection.objects.filter(user=user).first() if offered else None,
         },
+        # what waits for each service: the rides that go there once connected, on their way, refused, held back
+        "sending": sending(user),
         "method_count": method_count,
         # Disconnecting the only remaining method would lock the member out of their own account.
         "can_disconnect": method_count > 1,

@@ -156,6 +156,7 @@
                             {% endif %}
                         </div>
                         {% endfor %}
+                        {% if provider.rides is not None %}{% include "accounts/_service_waits.html" with waits=services.sending.strava service="strava" name=provider.name %}{% endif %}
                         {% if provider.accounts and provider.rides is False and services.strava_connect %}
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
                             <div class="small text-warning-emphasis">{% trans "Your rides are not sent there: connect it again." %}</div>
@@ -191,6 +192,7 @@
                             <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#intervals-connect" aria-expanded="false" aria-controls="intervals-connect">{% trans "Connect" %}<span class="visually-hidden"> intervals.icu</span></button>
                             {% endif %}
                         </div>
+                        {% include "accounts/_service_waits.html" with waits=services.sending.intervals service="intervals" name="intervals.icu" %}
                         {% if not connection %}
                         <form method="post" action="{% url 'virtual_ride_intervals_connect' %}" class="collapse mt-2" id="intervals-connect">
                             {% csrf_token %}

@@ -5624,8 +5624,8 @@ msgid "intervals.icu is not offered on this site"
 msgstr "Бұл сайтта intervals.icu қолжетімсіз"
 
 #: home/templates/home/privacy_page.html:22
-msgid "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, and a connected one gets the rides you finish. If you connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete identifier and name there, to show which account is connected. We use the key only from our server: to send your rides there, and, while you have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your profile deletes the key."
-msgstr "<strong>Strava және intervals.icu.</strong> Әрқайсысы үшін жеке кабинетте оның қосылғаны көрсетіледі, ал қосылған сервис заездтеріңізді алады. intervals.icu-ды қосқанда сіз бізге intervals.icu API кілтіңізді бересіз: біз оны intervals.icu-да тексереміз және шифрланған күйде сақтаймыз. Сондай-ақ қай тіркелгі қосылғанын көрсету үшін intervals.icu-дағы атлет идентификаторыңыз бен атыңызды сақтаймыз. Кілтті тек өз серверімізден пайдаланамыз: заездтеріңізді соған жіберу үшін және виртуалды заезд ашық тұрғанда intervals.icu күнтізбеңізде бүгінге және келесі жеті күнге жоспарланған жаттығуларды, ал таңдалғанының қадамдары мен FTP-ын оқу үшін. Олардың ешқайсысын сақтамаймыз, ал кілтті енді ешқашан көрсетпейміз. intervals.icu-дағы белсенділіктеріңізді біз оқымаймыз. Жеке кабинетте intervals.icu-ды ажырату кілтті жояды."
+msgid "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, and a connected one gets the rides you finish, those finished before you connected it too. If you connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete identifier and name there, to show which account is connected. We use the key only from our server: to send your rides there, and, while you have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your profile deletes the key."
+msgstr "<strong>Strava және intervals.icu.</strong> Әрқайсысы үшін жеке кабинетте оның қосылғаны көрсетіледі, ал қосылған сервис заездтеріңізді, оны қосқанға дейінгілерін де, алады. intervals.icu-ды қосқанда сіз бізге intervals.icu API кілтіңізді бересіз: біз оны intervals.icu-да тексереміз және шифрланған күйде сақтаймыз. Сондай-ақ қай тіркелгі қосылғанын көрсету үшін intervals.icu-дағы атлет идентификаторыңыз бен атыңызды сақтаймыз. Кілтті тек өз серверімізден пайдаланамыз: заездтеріңізді соған жіберу үшін және виртуалды заезд ашық тұрғанда intervals.icu күнтізбеңізде бүгінге және келесі жеті күнге жоспарланған жаттығуларды, ал таңдалғанының қадамдары мен FTP-ын оқу үшін. Олардың ешқайсысын сақтамаймыз, ал кілтті енді ешқашан көрсетпейміз. intervals.icu-дағы белсенділіктеріңізді біз оқымаймыз. Жеке кабинетте intervals.icu-ды ажырату кілтті жояды."
 
 #: trainer/models.py:204
 msgid "On intervals.icu"
@@ -6265,3 +6265,39 @@ msgstr "Strava қосылмады: заездтеріңіз осы сайтта 
 #: accounts/adapters.py
 msgid "Strava could not be reached. Try connecting again later."
 msgstr "Strava-мен байланысу мүмкін болмады. Кейінірек қайта қосып көріңіз."
+
+#: accounts/templates/accounts/_service_waits.html
+msgid "Connected, it gets %(counter)s ride saved here."
+msgid_plural "Connected, it gets %(counter)s rides saved here."
+msgstr[0] "Қосқан кезде оған %(counter)s заезд жіберіледі."
+msgstr[1] "Қосқан кезде оған %(counter)s заезд жіберіледі."
+
+#: accounts/templates/accounts/_service_waits.html
+msgid "%(counter)s ride waits to be sent."
+msgid_plural "%(counter)s rides wait to be sent."
+msgstr[0] "%(counter)s заезд жіберілуін күтуде."
+msgstr[1] "%(counter)s заезд жіберілуін күтуде."
+
+#: accounts/templates/accounts/_service_waits.html
+msgid "%(counter)s ride could not be sent."
+msgid_plural "%(counter)s rides could not be sent."
+msgstr[0] "%(counter)s заездті жіберу мүмкін болмады."
+msgstr[1] "%(counter)s заездті жіберу мүмкін болмады."
+
+#: accounts/templates/accounts/_service_waits.html
+#, python-format
+msgid "Sending is paused by the service's request limit until %(time)s."
+msgstr "Сервистің сұраныстар шегіне байланысты жіберу %(time)s дейін тоқтатылды."
+
+#: accounts/templates/accounts/_service_waits.html
+msgctxt "rides to a service"
+msgid "Send again"
+msgstr "Қайта жіберу"
+
+#: api/endpoints/virtual_ride.py trainer/views.py
+msgid "Connect the service in your profile first"
+msgstr "Алдымен жеке кабинетте сервисті қосыңыз"
+
+#: trainer/views.py
+msgid "Your rides that wait for it are being sent now."
+msgstr "Жіберілуін күткен заездтер қазір жіберілуде."
