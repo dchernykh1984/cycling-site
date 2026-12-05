@@ -330,8 +330,10 @@ def _strava_grant(request, sociallogin) -> None:
             _seal_for_the_sign_up(sociallogin)
         return
     member = request.user
-    if sociallogin.is_existing and sociallogin.user != member:
-        return  # another member signs in as this athlete: allauth refuses the connection and says so
+    if not member.is_authenticated or (sociallogin.is_existing and sociallogin.user != member):
+        # nobody to connect it to (a signed-out visitor's form), or another member signs in as this athlete: allauth
+        # refuses the connection and says so
+        return
     from allauth.socialaccount.models import SocialAccount
 
     linked = SocialAccount.objects.filter(user=member, provider=StravaProvider.id)

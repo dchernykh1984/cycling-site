@@ -557,6 +557,14 @@ class StravaGrantTests(TestCase):
         self.assertFalse(StravaConnection.objects.exists())
         self.assertEqual(post.call_args.args, (strava.REVOKE_URL,))
 
+    def test_a_signed_out_visitor_s_connection_is_refused_not_a_server_error(self):
+        # allauth's own form takes process=connect from anybody (the review of #592: a 500 and a mail each time)
+        self.client.logout()
+        started = self.client.post(in_language("/accounts/strava/login/", "en"), {"process": "connect"})
+        back = _way_back(self.client, started, EVERYTHING)
+        self.assertEqual(back.status_code, 302)
+        self.assertFalse(SocialAccount.objects.exists() or StravaConnection.objects.exists())
+
     def test_a_stranger_s_answer_connects_nothing(self):
         self.client.get(reverse("virtual_ride_strava_connect"))
         with mock.patch.object(SocialAccountAdapter, "get_requests_session", return_value=_StravaAnswers(ATHLETE)):
