@@ -422,7 +422,8 @@ time at the line until they save, and keep the members who saved theirs and left
 number is read before a sight by the line, which waits for it. The riders are drawn apart, the physics left as it was
 -- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their
 own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike
-and a hand (1.9 m) behind one another, a start's riders stand on a grid in rows, the first to come (the order they
+and a hand (1.9 m) behind one another -- 1.9 m of their own lane, longer along the route's line on a bend's inside,
+where a lane shorter than 80 % of the line holds no one (the Central loop's start, 2026-12-05) --, a start's riders stand on a grid in rows, the first to come (the order they
 joined) in front; one coming up on a slower rider is drawn moving out to pass on the left some 3 m before their wheel and
 back in once clear; a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
 nearest named -- near where they stand, not along the route, so on a road ridden there and back a rider on the way

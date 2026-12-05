@@ -164,6 +164,31 @@ def test_a_member_on_the_way_back_meets_the_others_still_on_their_way_out(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("route", ["center", "oldtown"])
+def test_a_big_field_stands_apart_behind_its_start_too_on_a_bend(page: Page, live_server, route):
+    """(tmp/tasks.txt task 14, 2026-12-05) Three hundred riders at the Central loop's start: packed 1.9 m apart along
+    the route's line, the back rows on the lanes 7 m inside the bend before the line stood 0.3 m apart, 48 pairs of
+    them, and where those lanes fold over themselves rows 7 m apart stood in one another. Each lane's rows are a row
+    of its own length apart, and a lane too tight on a bend's inside holds no one."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("route => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = route; startRace(); }", route)
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    tight = page.evaluate(
+        """() => {
+            for (let i = 0; i < 300; i++) { const b = newRider('B' + i, 0x888888, 75, me.s, me.lane);
+                b.ch = charById('aybar'); b.rank = i + 1; addRiderModel(b, b.ch); bots.push(b); }
+            drawFrame(16);
+            const at = [me].concat(bots).map(r => { const o = riderPos(r.vis, {}); return [o.px, o.pz]; });
+            let close = 0;
+            for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++)
+                if (Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) < PACK.lat * .9) close++;
+            return [close, Math.min(...bots.map(b => b.vis.s)) < 0];
+        }"""
+    )
+    assert tight == [0, True], tight
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_lane_drawn_where_the_road_narrows_stays_on_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     kept = page.evaluate(
