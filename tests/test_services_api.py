@@ -40,6 +40,15 @@ class ServicesCardApiTests(MemberClientMixin, TestCase):
         _connect(self.user)
         self.assertTrue(self.client_m.get(SERVICES).json()["providers"][2]["rides"])
 
+    @override_settings(INTEGRATIONS_ENCRYPTION_KEY="")
+    def test_where_the_site_cannot_keep_strava_s_grant_strava_only_signs_in(self):
+        _linked(self.user)
+        self.assertIsNone(self.client_m.get(SERVICES).json()["providers"][2]["rides"])
+        self.client.force_login(self.user)
+        page = self.client.get("/en/accounts/profile/").content.decode()
+        row = page[page.index('id="service-strava"') :]
+        self.assertIn("Sign-in to this site.", row[: row.index("</strong>") + 200])
+
     def test_a_personal_token_reads_it_too(self):
         token = Client(HTTP_AUTHORIZATION=f"Bearer {self.user.api_token}")
         self.assertEqual(token.get(SERVICES).status_code, 200)

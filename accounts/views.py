@@ -106,7 +106,12 @@ def connected_services(user) -> dict:
                 "name": name,
                 "accounts": [linked_account(account) for account in linked if account.provider == pid],
                 "connect_params": settings.SOCIALACCOUNT_CONNECT_AUTH_PARAMS.get(pid, ""),
-                "rides": StravaConnection.objects.filter(user=user).exists() if pid == StravaProvider.id else None,
+                # Strava's rides only where the site keeps its grant; else it signs in alone (FR-ACC-007)
+                "rides": (
+                    StravaConnection.objects.filter(user=user).exists()
+                    if pid == StravaProvider.id and strava.available()
+                    else None
+                ),
             }
         )
     offered = not needs_email_confirmation(user) and intervals.available()
