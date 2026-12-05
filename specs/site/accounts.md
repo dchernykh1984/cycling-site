@@ -204,8 +204,9 @@ once; confirming the address unlocks everything that writes.
      member connected before had, is never sent again: a round checks each ride again before sending it, and an
      upload takes its ride in one statement -- Strava's record turned to processing, intervals.icu's to sending.
      A resend spends a try whatever comes of it, Strava mostly refusing later, in its answer to how the upload
-     went; intervals.icu's asking to wait spends none. Uploads still processing when the member connects another
-     Strava account stay the first account's. A ride goes in the language of the page it was saved on
+     went; intervals.icu's asking to wait spends none. A Strava upload keeps the athlete it went to and is asked
+     about with that athlete's grant only: one still processing when the member comes to another Strava account,
+     however they come to it, stays the first account's. A ride goes in the language of the page it was saved on
      (`VirtualRide.language`; a profile's own choice still first). The queue is the database itself, so the
      nightly restart loses nothing; an upload a restart cut off, one Strava no longer knows and one it said
      nothing of for a day are sent again, Strava naming the copy it has. A round runs under a Postgres lock, so
