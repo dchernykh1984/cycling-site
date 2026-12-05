@@ -22,7 +22,7 @@ from accounts.models import User
 from calendar_app.models import Competition
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
-from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
+from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _linked, _track
 from trainer import intervals, secret_box, views
 from trainer.models import (
     GroupRide,
@@ -30,7 +30,6 @@ from trainer.models import (
     IntervalsConnection,
     IntervalsUpload,
     RideTrack,
-    StravaConnection,
     VirtualRide,
 )
 
@@ -272,20 +271,17 @@ class SendingTests(MemberClientMixin, TestCase):
         self.assertEqual(self.save().json()["intervals"]["status"], "done")
 
     @mock.patch("trainer.intervals.requests.request")  # the one requests.request Strava's calls go through too
-    def test_strava_s_box_off_sends_nothing_there_and_intervals_icu_connected_gets_every_ride(self, call):
-        # intervals.icu has no box (the maintainer, 2026-12-05): the member connects it when and as they need it
+    def test_a_ride_goes_to_every_service_connected(self, call):
+        # no box turns a service's sending off (the maintainer, 2026-12-05): connected, it gets every ride
         _connected(self.user)
-        strava = _connect(self.user)
-        strava.send_rides = False
-        strava.save()
-        call.side_effect = [_answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}), _answer(200)]
-        saved = self.save()
-        self.assertIsNone(saved.json()["strava"])
-        self.assertEqual(saved.json()["intervals"]["status"], "done")
-        self.assertTrue(all("intervals.icu" in c.args[1] for c in call.call_args_list), "nothing went to Strava")
-
-    def test_a_strava_connection_sends_until_its_box_is_turned_off(self):
-        self.assertTrue(_connect(self.user).send_rides)
+        _connect(self.user)
+        call.side_effect = [
+            _answer(201, {"id_str": "991", "status": "Your activity is still being processed."}),
+            _answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}),
+            _answer(200),
+        ]
+        saved = self.save().json()
+        self.assertEqual((saved["strava"]["status"], saved["intervals"]["status"]), ("processing", "done"))
 
     @mock.patch("trainer.intervals.requests.request")
     def test_demo_rides_and_rides_without_a_track_stay_here(self, call):
@@ -417,10 +413,8 @@ class ServicesApiTests(MemberClientMixin, TestCase):
     def test_a_member_reads_where_their_rides_go_and_never_the_key(self):
         _connected(self.user)
         body = self.client_m.get(f"{API}/services").json()
-        self.assertEqual(
-            body["intervals"], {"available": True, "connected": True, "athlete": "Anna R", "send_rides": True}
-        )
-        self.assertEqual(body["strava"], {"available": True, "connected": False, "athlete": "", "send_rides": False})
+        self.assertEqual(body["intervals"], {"available": True, "connected": True, "athlete": "Anna R"})
+        self.assertEqual(body["strava"], {"available": True, "connected": False, "athlete": ""})
         self.assertTrue(body["strava_connect_url"])
         for path in ("/services", "/me"):
             text = self.client_m.get(f"{API}{path}").content.decode()
@@ -434,22 +428,23 @@ class ServicesApiTests(MemberClientMixin, TestCase):
             (me["intervals_available"], me["intervals_connected"], me["intervals_athlete"]), (True, True, "Anna R")
         )
         self.assertNotIn("intervals_send", me)  # no box: connected, it gets every ride
-        self.assertEqual((me["strava_connected"], me["strava_send"]), (False, False))
+        self.assertFalse(me["strava_connected"])
+        self.assertNotIn("strava_send", me)
 
-    def test_strava_s_box_turns_on_and_off_only_when_connected_and_intervals_icu_has_none(self):
-        self.assertEqual(self.patch("/services/strava", {"send_rides": False}).status_code, 409)
+    def test_no_box_turns_a_service_s_sending_off(self):
+        # the maintainer, 2026-12-05: connected, a service gets every ride; disconnecting is the way to stop it
         _connect(self.user)
         _connected(self.user)
-        self.assertFalse(self.patch("/services/strava", {"send_rides": False}).json()["strava"]["send_rides"])
-        self.assertFalse(StravaConnection.objects.get().send_rides)
-        self.assertEqual(self.patch("/services/intervals", {"send_rides": False}).status_code, 405)
+        for service in ("strava", "intervals"):
+            # gone: no such path for Strava, and intervals.icu's takes connecting and disconnecting alone
+            self.assertIn(self.patch(f"/services/{service}", {"send_rides": False}).status_code, (404, 405), service)
 
     @mock.patch("trainer.intervals.requests.request")
     def test_intervals_icu_is_connected_with_a_key_and_disconnected(self, call):
         call.return_value = _answer(200, {"id": "i42", "name": "Anna R"})
         made = self.post(self.client_m, "/services/intervals", {"api_key": KEY})
         self.assertEqual(made.status_code, 201)
-        self.assertEqual(made.json()["intervals"]["send_rides"], True)
+        self.assertTrue(made.json()["intervals"]["connected"])
         self.assertNotIn(KEY, made.content.decode())
         gone = self.client_m.delete(f"{API}/services/intervals")
         self.assertEqual(gone.status_code, 204)
@@ -483,7 +478,6 @@ class ServicesApiTests(MemberClientMixin, TestCase):
     def test_a_guest_reaches_none_of_it(self):
         self.assertEqual(self.client.get(f"{API}/services").status_code, 401)
         for method, path in (
-            ("patch", "/services/strava"),
             ("post", "/services/intervals"),
             ("delete", "/services/intervals"),
         ):
@@ -502,37 +496,26 @@ class ProfileTests(TestCase):
 
     def test_the_card_lists_both_services_with_their_state(self):
         html = self.card()
-        self.assertIn('id="virtual-rides-services"', html)
-        self.assertIn('id="virtual-rides-strava"', html)
+        self.assertIn('id="services"', html)
+        self.assertIn('id="service-strava"', html)
+        self.assertIn('id="service-intervals"', html)
         self.assertIn('id="intervals-key"', html)
         # a password manager would fill the member's own password into a password field
         self.assertNotIn('type="password" name="api_key"', html)
         self.assertIn('name="api_key" id="intervals-key" required maxlength="200" autocomplete="off"', html)
+        _linked(self.user)
         _connect(self.user)
         _connected(self.user)
         html = self.card()
-        self.assertIn('id="send-strava" checked', html)
-        self.assertNotIn('id="send-intervals', html)  # no box: connected, it gets every ride
+        self.assertNotIn('name="send_rides"', html)  # no box: connected, a service gets every ride
         self.assertIn("Anna R", html)
         self.assertNotIn('id="intervals-key"', html)
         self.assertNotIn(KEY, html)
 
     @override_settings(INTEGRATIONS_ENCRYPTION_KEY="")
     def test_without_the_site_key_intervals_icu_is_not_offered(self):
-        self.assertNotIn('id="virtual-rides-intervals"', self.card())
+        self.assertNotIn('id="service-intervals"', self.card())
         self.assertEqual(self.client.post(reverse("virtual_ride_intervals_connect"), {"api_key": KEY}).status_code, 404)
-
-    def test_the_boxes_save_and_say_so(self):
-        _connect(self.user)
-        answer = self.client.post(reverse("virtual_ride_service_sending", args=["strava"]), follow=True)
-        self.assertRedirects(
-            answer, reverse("account_profile") + "#virtual-rides-services", fetch_redirect_response=False
-        )
-        self.assertFalse(StravaConnection.objects.get().send_rides)
-        self.client.post(reverse("virtual_ride_service_sending", args=["strava"]), {"send_rides": "on"})
-        self.assertTrue(StravaConnection.objects.get().send_rides)
-        for other in ("garmin", "intervals"):
-            self.assertEqual(self.client.post(reverse("virtual_ride_service_sending", args=[other])).status_code, 404)
 
     @mock.patch("trainer.intervals.requests.request")
     def test_connecting_and_disconnecting_from_the_profile(self, call):

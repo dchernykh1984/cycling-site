@@ -415,7 +415,6 @@ const TEXT_EN = {
     "strava.failed": "The ride did not reach Strava: {msg}",
     "strava.retry": "Send again",
     "strava.later": "Strava is still processing the ride — look in Strava a little later.",
-    "strava.off": "Strava is connected, but your rides are not sent there.",
     "intervals.offer": "Connect intervals.icu with your API key: your rides can go there, and the workouts planned there can be ridden here.",
     "intervals.connect": "Connect in your profile",
     "intervals.on": "Your rides go to intervals.icu.",

@@ -60,11 +60,11 @@
                 <p class="mb-1 d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
                     <span><strong>{% trans "Email" %}:</strong> {% if user.email %}{{ user.email }}{% elif pending_email %}{{ pending_email }} <span class="text-muted small">{% trans "Waiting for confirmation" %}</span>{% endif %}</span>
                     <span class="d-inline-flex flex-wrap gap-2">
-                        {% if not signin_methods.has_email %}
+                        {% if not services.has_email %}
                         <a href="{% url 'account_email' %}" class="btn btn-sm btn-outline-primary">{% trans "Add email" %}</a>
                         {% else %}
                         <a href="{% url 'account_email' %}" class="btn btn-sm btn-outline-secondary">{% trans "Change email" %}</a>
-                        {% if signin_methods.has_password %}
+                        {% if services.has_password %}
                         <a href="{% url 'account_change_password' %}" class="btn btn-sm btn-outline-secondary">{% trans "Change password" %}</a>
                         {% else %}
                         <a href="{% url 'account_set_password' %}" class="btn btn-sm btn-outline-primary">{% trans "Set password" %}</a>
@@ -72,7 +72,7 @@
                         {% endif %}
                     </span>
                 </p>
-                {% if not signin_methods.has_email %}
+                {% if not services.has_email %}
                 <p class="mb-1 small text-warning">{% trans "No email address, so signing in with a password is not possible yet." %}</p>
                 {% endif %}
                 {% if user.first_name or user.last_name %}
@@ -111,50 +111,102 @@
             </div>
         </div>
 
-        {% comment %}Sign-in methods (issue #237): one account can be entered by e-mail and password
-        and by any of the linked providers at once. The card shows which ones are active right now --
-        what a member needs in order to know what happens if they lose access to one of them -- and whose
-        each linked account is, connects a provider and disconnects one on the spot (the maintainer,
-        2026-12-03: a member linked someone else's Strava and could not see it).{% endcomment %}
-        <div class="card mb-4" id="{{ signin_methods.card }}">
-            <div class="card-header">{% trans "Sign-in methods" %}</div>
+        {% comment %}Connected services (the maintainer, 2026-12-05): one card connects every service the site works with,
+        each saying what connecting it gives -- the sign-in providers (issue #237), Strava's one connection also sending
+        the member's virtual rides and racing their starred segments, intervals.icu with the member's own key -- and
+        whose account is linked (the maintainer, 2026-12-03: a member linked someone else's Strava and could not see
+        it). Strava keeps its own "Connect with Strava" button, as its brand guidelines ask; a sign-in from before its
+        connection took the rides is told to connect it again.{% endcomment %}
+        <div class="card mb-4" id="{{ services.card }}">
+            <div class="card-header">{% trans "Connected services" %}</div>
             <div class="card-body">
                 <p class="mb-3 small text-muted">
-                    {% trans "You can use any of these to sign in to this account. Connect several so that losing one does not lock you out." %}
+                    {% trans "Connect several of those that sign you in, so that losing one does not lock you out." %}
                     {% trans "Connecting a service links the account signed in on its site in this browser: if that is someone else's, sign out of it there first." %}
                 </p>
                 <div class="d-flex flex-column gap-2">
-                    {% for provider in signin_methods.providers %}
-                    {% for account in provider.accounts %}
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2">
+                    {% for provider in services.providers %}
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2" id="service-{{ provider.id }}">
                         <div>
                             <strong>{{ provider.name }}</strong>
+                            <div class="small text-muted">{% if provider.rides is None %}{% trans "Sign-in to this site." %}{% else %}{% trans "Sign-in to this site, your virtual rides sent there and the live segments." %}{% endif %}</div>
+                            {% for account in provider.accounts %}
                             <div class="small text-success">{% trans "Connected:" %}
                                 {% if account.url %}<a href="{{ account.url }}" target="_blank" rel="noopener">{{ account.label }}</a>{% else %}{{ account.label }}{% endif %}
                             </div>
-                            {% if not signin_methods.can_disconnect %}
+                            {% empty %}
+                            <div class="small text-muted">{% trans "Not connected." %}</div>
+                            {% endfor %}
+                            {% if provider.accounts and provider.rides is False and services.strava_connect %}
+                            <div class="small text-warning">{% trans "Your rides are not sent there: connect it again." %}</div>
+                            {% endif %}
+                            {% if provider.accounts and not services.can_disconnect %}
                             <div class="small text-muted">{% trans "This is your only way to sign in: to disconnect it, first add an email address and a password above." %}</div>
                             {% endif %}
                         </div>
-                        {% if signin_methods.can_disconnect %}
-                        <form method="post" action="{% url 'account_signin_disconnect' %}">
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if provider.rides is not None and services.strava_connect %}
+                            {% if not provider.accounts or provider.rides is False %}
+                            <a href="{% url 'virtual_ride_strava_connect' %}?next={{ services.back|urlencode }}" class="social-btn social-btn--strava">
+                                <svg class="social-btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/>
+                                </svg>
+                                <span>Connect with Strava</span>
+                            </a>
+                            {% endif %}
+                            {% elif not provider.accounts %}
+                            {% provider_login_url provider.id process="connect" next=services.back auth_params=provider.connect_params as connect_url %}
+                            <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
+                            {% endif %}
+                            {% if services.can_disconnect %}
+                            {% for account in provider.accounts %}
+                            <form method="post" action="{% url 'account_signin_disconnect' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="account" value="{{ account.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Disconnect" %}<span class="visually-hidden"> {{ provider.name }}: {{ account.label }}</span></button>
+                            </form>
+                            {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if services.intervals.offered %}
+                    {% with connection=services.intervals.connection %}
+                    <div class="border-top pt-2" id="service-intervals">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <strong>intervals.icu</strong>
+                                <div class="small text-muted">{% trans "Your planned workouts on the virtual ride, and your rides sent there." %}</div>
+                                {% if connection %}
+                                <div class="small text-success">{% trans "Connected:" %} {{ connection.athlete_name|default:connection.athlete_id }}</div>
+                                {% else %}
+                                <div class="small text-muted">{% trans "Not connected." %}</div>
+                                {% endif %}
+                            </div>
+                            {% if connection %}
+                            <form method="post" action="{% url 'virtual_ride_intervals_disconnect' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Disconnect" %}<span class="visually-hidden"> intervals.icu</span></button>
+                            </form>
+                            {% else %}
+                            {% comment %}intervals.icu is connected with the member's own API key, not on its own site: the button opens
+                            the field for it (the maintainer, 2026-12-05).{% endcomment %}
+                            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#intervals-connect" aria-expanded="false" aria-controls="intervals-connect">{% trans "Connect" %}<span class="visually-hidden"> intervals.icu</span></button>
+                            {% endif %}
+                        </div>
+                        {% if not connection %}
+                        <form method="post" action="{% url 'virtual_ride_intervals_connect' %}" class="collapse mt-2" id="intervals-connect">
                             {% csrf_token %}
-                            <input type="hidden" name="account" value="{{ account.pk }}">
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Disconnect" %}<span class="visually-hidden"> {{ provider.name }}: {{ account.label }}</span></button>
+                            <p class="small mb-2">{% trans "Connect intervals.icu with your API key: on intervals.icu it is under Settings, Developer Settings. The key is checked with intervals.icu and kept encrypted; this site never shows it again." %}</p>
+                            <label class="form-label small" for="intervals-key">{% trans "intervals.icu API key" %}</label>
+                            {% comment %}A text field, not a password one: a password manager fills its own password into those whatever autocomplete says, and the member's password for this site would go to intervals.icu as a key.{% endcomment %}
+                            <input class="form-control mb-2" type="text" name="api_key" id="intervals-key" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
+                            <button type="submit" class="btn btn-primary">{% trans "Connect intervals.icu" %}</button>
                         </form>
                         {% endif %}
                     </div>
-                    {% empty %}
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2">
-                        <div>
-                            <strong>{{ provider.name }}</strong>
-                            <div class="small text-muted">{% trans "Not connected." %}</div>
-                        </div>
-                        {% provider_login_url provider.id process="connect" next=signin_methods.back auth_params=provider.connect_params as connect_url %}
-                        <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
-                    </div>
-                    {% endfor %}
-                    {% endfor %}
+                    {% endwith %}
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -306,68 +358,6 @@
                 </ul>
                 {% else %}
                 <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
-                {% endif %}
-                {% comment %}Where the rides go (issue #471): each service connected or not, Strava with its box "Send
-                my rides to Strava"; intervals.icu connected gets every ride (the maintainer, 2026-12-05). Sending rides to Strava is a grant of its own (activity:write): signing in with
-                Strava asks for read only. Its button keeps Strava's brand wording, as on the sign-in page, and
-                "View on Strava" is the wording its guidelines require for a link to an activity. intervals.icu
-                is connected with the member's own API key, kept sealed and never shown again.{% endcomment %}
-                {% if virtual_ride.strava_available or virtual_ride.intervals_available %}
-                <div class="border-top pt-3 mt-3" id="virtual-rides-services">
-                    <h3 class="h6">{% trans "Where your rides go" %}</h3>
-                    {% if virtual_ride.strava_available %}
-                    <div class="mb-3" id="virtual-rides-strava">
-                        {% if virtual_ride.strava %}
-                        <p class="small mb-2">{% trans "Strava is connected:" %}
-                            {% with athlete=virtual_ride.strava %}{% if athlete.athlete_url %}<a href="{{ athlete.athlete_url }}" target="_blank" rel="noopener">{{ athlete.athlete_name|default:athlete.athlete_id }}</a>{% else %}{{ athlete.athlete_name }}{% endif %}{% endwith %}
-                        </p>
-                        <form method="post" action="{% url 'virtual_ride_service_sending' 'strava' %}" class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                            {% csrf_token %}
-                            <div class="form-check mb-0">
-                                <input class="form-check-input" type="checkbox" name="send_rides" id="send-strava"{% if virtual_ride.strava.send_rides %} checked{% endif %}>
-                                <label class="form-check-label small" for="send-strava">{% trans "Send my rides to Strava as virtual rides" %}</label>
-                            </div>
-                            <button type="submit" class="btn btn-outline-primary">{% trans "Save for Strava" %}</button>
-                        </form>
-                        <form method="post" action="{% url 'virtual_ride_strava_disconnect' %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-outline-secondary">{% trans "Disconnect Strava" %}</button>
-                        </form>
-                        {% else %}
-                        <p class="small mb-2">{% trans "Connect Strava, and every ride you finish on the virtual ride page goes there as a virtual ride, along the streets of its route. Rides in demo mode stay here." %}
-                            {% trans "Connecting a service links the account signed in on its site in this browser: if that is someone else's, sign out of it there first." %}</p>
-                        <a href="{% url 'virtual_ride_strava_connect' %}" class="social-btn social-btn--strava">
-                            <svg class="social-btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/>
-                            </svg>
-                            <span>Connect with Strava</span>
-                        </a>
-                        {% endif %}
-                    </div>
-                    {% endif %}
-                    {% if virtual_ride.intervals_available %}
-                    <div id="virtual-rides-intervals">
-                        {% with service=virtual_ride.services.intervals %}
-                        {% if service.connected %}
-                        <p class="small mb-2">{% if service.athlete %}{% blocktrans with athlete=service.athlete %}intervals.icu is connected: {{ athlete }}.{% endblocktrans %}{% else %}{% trans "intervals.icu is connected." %}{% endif %}</p>
-                        <form method="post" action="{% url 'virtual_ride_intervals_disconnect' %}">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-outline-secondary">{% trans "Disconnect intervals.icu" %}</button>
-                        </form>
-                        {% else %}
-                        <p class="small mb-2">{% trans "Connect intervals.icu with your API key: on intervals.icu it is under Settings, Developer Settings. The key is checked with intervals.icu and kept encrypted; this site never shows it again." %}</p>
-                        <form method="post" action="{% url 'virtual_ride_intervals_connect' %}">
-                            {% csrf_token %}
-                            <label class="form-label small" for="intervals-key">{% trans "intervals.icu API key" %}</label>
-                            {% comment %}A text field, not a password one: a password manager fills its own password into those whatever autocomplete says, and the member's password for this site would go to intervals.icu as a key.{% endcomment %}
-                            <input class="form-control mb-2" type="text" name="api_key" id="intervals-key" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
-                            <button type="submit" class="btn btn-primary">{% trans "Connect intervals.icu" %}</button>
-                        </form>
-                        {% endif %}
-                        {% endwith %}
-                    </div>
-                    {% endif %}
-                </div>
                 {% endif %}
             </div>
         </div>

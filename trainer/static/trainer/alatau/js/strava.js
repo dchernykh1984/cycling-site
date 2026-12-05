@@ -9,8 +9,8 @@ function renderStravaNote() {
   const text = document.createElement('span'), a = document.createElement('a');
   a.target = '_top';
   if (who.strava_connected) {
-    // the member's box on the profile decides whether rides go there (issue #471)
-    text.textContent = who.strava_send ? t('strava.on') : t('strava.off'); a.href = Records.accountUrl + '#virtual-rides-strava'; a.textContent = t('strava.manage');
+    // a connected member's rides all go there: no box (the maintainer, 2026-12-05)
+    text.textContent = t('strava.on'); a.href = Records.accountUrl + '#service-strava'; a.textContent = t('strava.manage');
   } else {
     a.className = 'strava-btn'; a.innerHTML = STRAVA_LOGO + '<span>Connect with Strava</span>';
     a.href = langPath(who.strava_connect_url) + '?next=' + encodeURIComponent(topPath());
@@ -47,7 +47,7 @@ function renderIntervalsNote() {
   el.classList.toggle('hidden', !on); if (!on) return;
   el.textContent = '';
   const text = document.createElement('span'), a = document.createElement('a');
-  a.target = '_top'; a.href = Records.accountUrl + '#virtual-rides-intervals';
+  a.target = '_top'; a.href = Records.accountUrl + '#service-intervals';
   if (who.intervals_connected) { text.textContent = t('intervals.on'); a.textContent = t('intervals.manage'); }
   else { text.textContent = t('intervals.offer'); a.textContent = t('intervals.connect'); }
   el.append(text, ' ', a);

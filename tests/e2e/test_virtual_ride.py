@@ -669,7 +669,7 @@ def test_the_setup_page_offers_intervals_icu_or_says_where_the_rides_go(page: Pa
     expect(page.locator("#intervalsNote")).to_contain_text(page.evaluate(said))
     link = page.locator("#intervalsNote a")
     expect(link).to_have_text(page.evaluate("t('intervals.manage')" if connected else "t('intervals.connect')"))
-    expect(link).to_have_attribute("href", "/kk/accounts/profile/#virtual-rides-intervals")
+    expect(link).to_have_attribute("href", "/kk/accounts/profile/#service-intervals")
 
 
 def test_the_track_puts_the_rider_back_on_the_map_where_the_route_is(page: Page):
@@ -743,7 +743,10 @@ def test_a_route_passes_the_sights_of_its_own_map_only(page: Page):
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("connected", [False, True])
 def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_server, settings, connected: bool):
-    """Strava and intervals.icu (issue #471): every control answers a tap across 44 px, each button its own name."""
+    """The card of connected services (the maintainer, 2026-12-05): every control answers a tap across 44 px, each
+    button its own name; intervals.icu's button opens the field for the key."""
+    from allauth.socialaccount.models import SocialAccount
+
     from trainer import secret_box
     from trainer.models import IntervalsConnection, StravaConnection
 
@@ -755,9 +758,12 @@ def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_s
         username="e2e_strava", email="e2e_strava@test.local", password="testpass123!", role=User.Role.PARTICIPANT
     )
     if connected:
+        athlete = {"id": 1, "firstname": "Anna", "lastname": "R"}
+        SocialAccount.objects.create(user=member, provider="strava", uid="1", extra_data=athlete)
         StravaConnection.objects.create(
             user=member,
             athlete_id=1,
+            athlete_name="Anna R",
             access_token=secret_box.seal("a"),
             refresh_token=secret_box.seal("r"),
             expires_at="2099-01-01T00:00:00Z",
@@ -766,23 +772,24 @@ def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_s
     inject_session(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 740})
     page.goto(f"{live_server.url}/kk/accounts/profile/")
-    # a link inside a sentence -- the athlete named in "Strava is connected: ..." -- is exempt, as WCAG 2.5.8 has it
-    controls = page.locator(
-        "#virtual-rides-services button, #virtual-rides-services a:not(p a), #virtual-rides-services .form-check, "
-        "#virtual-rides-services .form-control"
-    )
-    assert controls.count() == (6 if connected else 4)
-    if connected:
-        assert page.locator("#virtual-rides-strava p a").count() == 1  # whose Strava, named in the sentence
+    if not connected:
+        page.locator("#service-intervals [data-bs-toggle=collapse]").click()
+        expect(page.locator("#intervals-key")).to_be_visible()
+    # a link inside a line -- the athlete named after "Connected:" -- is exempt, as WCAG 2.5.8 has it
+    controls = page.locator("#services .btn:visible, #services .social-btn:visible, #services .form-control:visible")
+    # Google's and GitHub's buttons, Strava's own or its Disconnect, intervals.icu's, and its field and button once open
+    assert controls.count() == (4 if connected else 6)
     for i in range(controls.count()):
         control = controls.nth(i)
         control.scroll_into_view_if_needed()
         wide, high = control.evaluate(_REACH)
         assert wide >= 44 and high >= 44, (i, wide, high)
     # two buttons that act on different services never share a name (the interface's rule 12)
-    names = [name.strip() for name in page.locator("#virtual-rides-services button").all_inner_texts()]
+    names = page.locator("#services .btn, #services .social-btn").evaluate_all(
+        "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())"
+    )
     assert len(names) == len(set(names)), names
-    # and on the narrowest phone, in the longest words, the block scrolls nothing sideways
+    # and on the narrowest phone, in the longest words, the card scrolls nothing sideways
     page.set_viewport_size({"width": 320, "height": 740})
     wide = page.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
     assert wide[0] <= wide[1], wide

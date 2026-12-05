@@ -226,7 +226,7 @@ something is ridden (not on its start line; a free ride under a minute is not ke
 unsaved" leaves keeping nothing -- a race over and cooled down saved with "Finish and save" too, its cool-down in it, or
 left unsaved. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
-there, with a link to the profile's Strava card to manage it (`tests/e2e/test_virtual_ride.py`);
+there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
 Strava already has is linked to that activity, never sent twice, and after half a minute of
 processing the page says to look in Strava later. A ride sent to Strava or intervals.icu goes under the name of

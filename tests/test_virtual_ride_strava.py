@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree as ET
 
 import requests
+from allauth.socialaccount.models import SocialAccount, SocialLogin, SocialToken
 from cryptography.fernet import Fernet
 from django.conf import settings
 from django.contrib.messages import get_messages
@@ -22,6 +23,7 @@ from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 from django.views.debug import ExceptionReporter
 
+from accounts.adapters import SocialAccountAdapter
 from accounts.models import User
 from calendar_app.models import Competition
 from tests.language_urls import in_language
@@ -68,6 +70,71 @@ def _connect(user, expires_in=timedelta(hours=5)):
 def _tokens(connection):
     connection.refresh_from_db()
     return secret_box.open_sealed(connection.access_token), secret_box.open_sealed(connection.refresh_token)
+
+
+ATHLETE = {"id": 7, "firstname": "Anna", "lastname": "R"}
+# everything the site does with Strava, which signing in and connecting both ask for (the maintainer, 2026-12-05)
+EVERYTHING = "read,activity:write,activity:read_all"
+
+
+def _linked(user, athlete=ATHLETE):
+    """The member signs in with Strava as ``athlete``."""
+    return SocialAccount.objects.create(user=user, provider="strava", uid=str(athlete["id"]), extra_data=athlete)
+
+
+def _json(body):
+    return mock.Mock(
+        status_code=200,
+        headers={"content-type": "application/json"},
+        text=json.dumps(body),
+        content=b"",
+        json=lambda: body,
+    )
+
+
+class _StravaAnswers:
+    """Strava's side of allauth's round trip: the code traded for tokens, then whose they are."""
+
+    def __init__(self, athlete):
+        later = timezone.now() + timedelta(hours=6)
+        self.tokens = {
+            "access_token": ACCESS,
+            "refresh_token": REFRESH,
+            "expires_in": 21600,
+            "expires_at": int(later.timestamp()),
+        }
+        self.athlete = athlete
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def request(self, method, url, **kwargs):
+        return _json(self.tokens)
+
+    def get(self, url, **kwargs):
+        return _json(self.athlete)
+
+
+def _way_back(client, started, scope, athlete=ATHLETE):
+    """Strava sends the browser back with what its page allowed; allauth trades the code, Strava's answers stood in."""
+    state = parse_qs(urlsplit(started["Location"]).query)["state"][0]
+    with mock.patch.object(SocialAccountAdapter, "get_requests_session", return_value=_StravaAnswers(athlete)):
+        return client.get("/accounts/strava/login/callback/", {"state": state, "code": "c", "scope": scope})
+
+
+def _connecting(client, scope, athlete=ATHLETE, **start):
+    """Connecting Strava as a browser does it: the site's button, then Strava's page answered with ``scope``."""
+    return _way_back(client, client.get(reverse("virtual_ride_strava_connect"), start), scope, athlete)
+
+
+def _signing_in(client, scope, athlete=ATHLETE):
+    """Signing in with Strava as a browser does it: the sign-in page's button, then Strava's page."""
+    return _way_back(
+        client, client.post(in_language("/accounts/strava/login/", "en"), {"process": "login"}), scope, athlete
+    )
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
@@ -309,11 +376,23 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         post.assert_not_called()
 
     @mock.patch("trainer.strava.requests.post")
-    def test_turning_it_off_revokes_the_grant_and_forgets_the_tokens(self, post):
+    def test_disconnecting_revokes_the_grant_and_signing_in_with_it_goes_too(self, post):
+        _linked(self.user)
         _connect(self.user)
         self.assertEqual(self.client_m.delete(f"{API}/strava").status_code, 204)
         self.assertEqual(post.call_args.args, (strava.REVOKE_URL,))
         self.assertFalse(StravaConnection.objects.exists())
+        self.assertFalse(SocialAccount.objects.exists())
+
+    @mock.patch("trainer.strava.requests.post")
+    def test_strava_stays_while_it_is_the_member_s_only_way_in(self, post):
+        _linked(self.user)
+        _connect(self.user)
+        User.objects.filter(pk=self.user.pk).update(email="")
+        answer = self.client_m.delete(f"{API}/strava")
+        self.assertEqual(answer.status_code, 409)
+        self.assertTrue(SocialAccount.objects.exists() and StravaConnection.objects.exists())
+        post.assert_not_called()
 
     def test_the_page_learns_whether_strava_is_on_and_where_to_turn_it_on(self):
         me = self.client_m.get(f"{API}/me").json()
@@ -374,98 +453,141 @@ class StravaFileTests(TestCase):
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
 class StravaGrantTests(TestCase):
+    """One Strava connection for everything the site does with Strava (the maintainer, 2026-12-05): signing in and
+    connecting are one round trip through allauth, asking for all of it, and the grant it brings is kept."""
+
     def setUp(self):
         self.user = _user("anna")
         self.client.force_login(self.user)
 
-    def start(self, **query):
-        response = self.client.get(reverse("virtual_ride_strava_connect"), query)
-        self.assertEqual(response.status_code, 302)
-        return parse_qs(urlsplit(response["Location"]).query)
-
-    def test_connecting_asks_strava_for_uploads_and_the_live_segments_reading_at_once(self):
-        # everything the site does with Strava, so connecting again gives a permission added since (2026-11-29)
-        query = self.start()
-        self.assertEqual(query["scope"], ["read,activity:write,activity:read_all"])
+    def test_connecting_asks_strava_for_everything_at_once_and_shows_its_page(self):
+        started = self.client.get(reverse("virtual_ride_strava_connect"))
+        self.assertTrue(started["Location"].startswith("https://www.strava.com/oauth/authorize?"))
+        query = parse_qs(urlsplit(started["Location"]).query)
+        self.assertEqual(query["scope"], [EVERYTHING])
         self.assertEqual(query["approval_prompt"], ["force"], "a member who allowed the site before sees the boxes")
         self.assertEqual(query["client_id"], ["65938"])
-        self.assertTrue(query["redirect_uri"][0].endswith(reverse("virtual_ride_strava_callback")))
+        self.assertTrue(query["redirect_uri"][0].endswith("/accounts/strava/login/callback/"))
+
+    def test_signing_in_asks_for_everything_too(self):
+        self.client.logout()
+        started = self.client.post(in_language("/accounts/strava/login/", "en"), {"process": "login"})
+        self.assertEqual(parse_qs(urlsplit(started["Location"]).query)["scope"], [EVERYTHING])
 
     @mock.patch("trainer.strava.requests.post")
-    def test_coming_back_with_the_upload_permission_connects_strava(self, post):
-        later = int((timezone.now() + timedelta(hours=6)).timestamp())
-        post.return_value = _answer(
-            200,
-            {
-                "access_token": "a",
-                "refresh_token": "r",
-                "expires_at": later,
-                "athlete": {"id": 42, "firstname": "Anna", "lastname": "R"},
-            },
-        )
+    def test_coming_back_connects_signing_in_and_the_rides_at_once(self, post):
         with translation_override("kk"):
             trainer = reverse("virtual_ride")
-        state = self.start(next=trainer)["state"][0]
-        back = self.client.get(
-            reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": "read,activity:write"}
-        )
+        back = _connecting(self.client, EVERYTHING, next=trainer)
         self.assertRedirects(back, trainer, fetch_redirect_response=False)
+        self.assertTrue(SocialAccount.objects.filter(user=self.user, provider="strava", uid="7").exists())
         connection = StravaConnection.objects.get(user=self.user)
-        self.assertEqual((connection.athlete_id, connection.athlete_name), (42, "Anna R"))
-        self.assertEqual(post.call_args.kwargs["data"]["grant_type"], "authorization_code")
-        self.assertEqual(_tokens(connection), ("a", "r"))
-        self.assertNotEqual((connection.access_token, connection.refresh_token), ("a", "r"))  # nothing in plain text
+        self.assertEqual((connection.athlete_id, connection.athlete_name, connection.scope), (7, "Anna R", EVERYTHING))
+        self.assertEqual(_tokens(connection), (ACCESS, REFRESH))
+        self.assertNotIn(ACCESS, connection.access_token + connection.refresh_token)  # nothing in plain text
         said = [str(message) for message in get_messages(back.wsgi_request)]
-        self.assertTrue(said and "(Anna R)" in said[-1], said)  # whose account it is, said at once
+        self.assertTrue(said and "Anna R" in said[-1], said)  # whose account it is, said at once
+        post.assert_not_called()  # nothing revoked
+
+    def test_signing_in_with_strava_keeps_its_grant_for_the_rides(self):
+        _linked(self.user)  # a sign-in from before the one connection: no grant kept
+        self.client.logout()
+        back = _signing_in(self.client, EVERYTHING)
+        self.assertEqual(back.wsgi_request.user, self.user)
+        self.assertEqual(_tokens(StravaConnection.objects.get(user=self.user)), (ACCESS, REFRESH))
 
     @mock.patch("trainer.strava.requests.post")
-    def test_an_athlete_another_member_s_rides_go_to_is_not_connected_again(self, post):
-        # the maintainer, 2026-12-03: a member connected someone else's Strava, signed in on strava.com in their browser
-        _connect(_user("owner"))  # athlete 7
-        later = int((timezone.now() + timedelta(hours=6)).timestamp())
-        post.return_value = _answer(
-            200, {"access_token": "a", "refresh_token": "r", "expires_at": later, "athlete": {"id": 7}}
-        )
-        state = self.start()["state"][0]
-        back = self.client.get(
-            reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": "read,activity:write"}
-        )
+    def test_the_athlete_signed_in_as_takes_the_place_of_another_s_grant(self, post):
+        # the maintainer, 2026-12-05: signing in matters more; the other athlete's grant is dropped
+        _linked(self.user)
+        other = _connect(self.user)
+        StravaConnection.objects.filter(pk=other.pk).update(athlete_id=8, athlete_name="Other Rider")
+        self.client.logout()
+        _signing_in(self.client, EVERYTHING)
+        connection = StravaConnection.objects.get(user=self.user)
+        self.assertEqual((connection.athlete_id, _tokens(connection)), (7, (ACCESS, REFRESH)))
+        self.assertEqual(post.call_args.kwargs["data"]["token"], "refresh")  # the other athlete's, revoked
+
+    def test_a_second_athlete_beside_the_linked_one_is_refused(self):
+        _linked(self.user)
+        back = _connecting(self.client, EVERYTHING, athlete={"id": 8, "firstname": "Other", "lastname": "Rider"})
+        self.assertFalse(SocialAccount.objects.filter(uid="8").exists())
+        self.assertFalse(StravaConnection.objects.exists())
+        said = [str(message) for message in get_messages(back.wsgi_request)]
+        self.assertTrue(said and "Anna R" in said[-1], said)  # the athlete to disconnect first, named
+
+    @mock.patch("trainer.strava.requests.post")
+    def test_an_athlete_another_member_s_rides_go_to_is_not_kept_again(self, post):
+        # a grant from before the one connection: the two would refresh it from under each other
+        theirs = _connect(_user("owner"))  # athlete 7
+        back = _connecting(self.client, EVERYTHING)
         self.assertFalse(StravaConnection.objects.filter(user=self.user).exists())
-        self.assertEqual(StravaConnection.objects.count(), 1)  # the other member's grant untouched
-        self.assertEqual(post.call_count, 1)  # the code traded, nothing revoked: that would end theirs
+        self.assertEqual(list(StravaConnection.objects.all()), [theirs])
+        post.assert_not_called()  # nothing revoked: that would end theirs
         said = [message for message in get_messages(back.wsgi_request)]
-        self.assertEqual([m.level_tag for m in said], ["error"])
+        self.assertIn("error", [m.level_tag for m in said])
+
+    def test_without_the_upload_permission_no_grant_is_kept_and_connecting_says_why(self):
+        back = _connecting(self.client, "read,activity:read_all")
+        self.assertTrue(SocialAccount.objects.filter(user=self.user, uid="7").exists())  # it signs in all the same
+        self.assertFalse(StravaConnection.objects.exists())
+        said = gettext(
+            "Strava did not allow uploading activities: the live segments come with the Strava connection "
+            "for your rides, which needs it. Connect again and keep both permissions on."
+        )
+        self.assertIn(said, [str(message) for message in get_messages(back.wsgi_request)])
 
     @mock.patch("trainer.strava.requests.post")
-    def test_no_connection_from_a_stranger_s_answer_or_without_the_upload_permission(self, post):
-        self.start()
-        self.client.get(
-            reverse("virtual_ride_strava_callback"), {"state": "forged", "code": "c", "scope": "read,activity:write"}
-        )
-        state = self.start()["state"][0]
-        self.client.get(reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": "read"})
-        post.assert_not_called()
+    def test_uploading_turned_off_on_strava_s_page_drops_the_grant(self, post):
+        _linked(self.user)
+        _connect(self.user)
+        self.client.logout()
+        _signing_in(self.client, "read")
+        self.assertFalse(StravaConnection.objects.exists())
+        self.assertEqual(post.call_args.args, (strava.REVOKE_URL,))
+
+    def test_a_stranger_s_answer_connects_nothing(self):
+        self.client.get(reverse("virtual_ride_strava_connect"))
+        with mock.patch.object(SocialAccountAdapter, "get_requests_session", return_value=_StravaAnswers(ATHLETE)):
+            self.client.get("/accounts/strava/login/callback/", {"state": "forged", "code": "c", "scope": EVERYTHING})
+        self.assertFalse(SocialAccount.objects.exists())
         self.assertFalse(StravaConnection.objects.exists())
 
     def test_a_return_address_off_the_site_is_ignored(self):
-        self.start(next="https://evil.example/")
-        self.assertTrue(self.client.session["virtual_ride_strava"]["next"].startswith(reverse("account_profile")))
+        back = _connecting(self.client, EVERYTHING, next="https://evil.example/")
+        self.assertEqual(back["Location"], reverse("account_profile") + "#service-strava")
 
-    def test_an_unconfirmed_account_cannot_connect(self):
+    def test_a_guest_connects_strava_too_it_signs_them_in(self):
         self.client.force_login(_user("guest", role=User.Role.GUEST))
-        self.assertEqual(self.client.get(reverse("virtual_ride_strava_connect")).status_code, 404)
+        self.assertEqual(self.client.get(reverse("virtual_ride_strava_connect")).status_code, 302)
+
+    def test_a_new_member_s_strava_sign_up_keeps_the_grant(self):
+        later = timezone.now() + timedelta(hours=6)
+        account = SocialAccount(provider="strava", uid="7", extra_data=ATHLETE)
+        token = SocialToken(account=account, token=ACCESS, token_secret=REFRESH, expires_at=later)
+        login = SocialLogin(user=User(username="newcomer"), account=account, token=token)
+        login.state = {"process": "login", "strava_scope": EVERYTHING}
+        request = RequestFactory().get("/")
+        request.session = self.client.session
+        user = SocialAccountAdapter().save_user(request, login)
+        self.assertEqual(_tokens(StravaConnection.objects.get(user=user)), (ACCESS, REFRESH))
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
 class StravaProfileTests(TestCase):
+    """Strava's row on the profile's card of connected services."""
+
     def setUp(self):
         self.user = _user("anna")
         self.client.force_login(self.user)
 
+    def page(self):
+        return self.client.get(reverse("account_profile"))
+
     def test_the_profile_offers_strava_with_its_own_button(self):
-        page = self.client.get(reverse("account_profile"))
+        page = self.page()
         self.assertContains(page, 'class="social-btn social-btn--strava"')
-        self.assertContains(page, f'href="{reverse("virtual_ride_strava_connect")}"')
+        self.assertContains(page, f'href="{reverse("virtual_ride_strava_connect")}?next=')
         # which Strava account it will be: the one signed in on strava.com in this browser (2026-12-03)
         self.assertContains(
             page,
@@ -475,16 +597,18 @@ class StravaProfileTests(TestCase):
             ),
         )
 
-    def test_a_connected_member_can_turn_it_off_and_open_their_rides_on_strava(self):
+    def test_a_connected_member_is_named_and_opens_their_rides_on_strava(self):
+        account = _linked(self.user)
         _connect(self.user)
         ride = VirtualRide.objects.create(user=self.user, route="center", duration_s=60, distance_m=400)
         StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.DONE, activity_id="77")
-        page = self.client.get(reverse("account_profile"))
-        self.assertContains(page, f'action="{reverse("virtual_ride_strava_disconnect")}"')
-        # whose account the rides go to
+        page = self.page()
+        self.assertContains(page, f'<input type="hidden" name="account" value="{account.pk}">', html=True)
         self.assertContains(
             page, '<a href="https://www.strava.com/athletes/7" target="_blank" rel="noopener">Anna R</a>', html=True
         )
+        self.assertNotContains(page, gettext("Your rides are not sent there: connect it again."))
+        self.assertNotContains(page, "social-btn--strava")
         self.assertContains(
             page,
             '<a href="https://www.strava.com/activities/77" class="fw-semibold text-nowrap" target="_blank" '
@@ -492,11 +616,20 @@ class StravaProfileTests(TestCase):
             html=True,
         )
 
+    def test_a_sign_in_from_before_says_the_rides_are_not_sent_and_offers_connecting_again(self):
+        _linked(self.user)
+        page = self.page()
+        self.assertContains(page, gettext("Your rides are not sent there: connect it again."))
+        self.assertContains(page, "social-btn--strava")
+
     @mock.patch("trainer.strava.requests.post")
-    def test_disconnecting_from_the_profile_forgets_strava(self, post):
+    def test_disconnecting_on_the_card_forgets_strava_altogether(self, post):
+        account = _linked(self.user)
         _connect(self.user)
-        self.client.post(reverse("virtual_ride_strava_disconnect"))
+        self.client.post(reverse("account_signin_disconnect"), {"account": account.pk})
+        self.assertFalse(SocialAccount.objects.exists())
         self.assertFalse(StravaConnection.objects.exists())
+        self.assertEqual(post.call_args.args, (strava.REVOKE_URL,))
 
 
 class PrivacyTests(TestCase):
@@ -546,15 +679,11 @@ class StravaErrorReportTests(TestCase):
         connection = self.connection(timedelta(hours=5))
         self.assert_nothing_secret_in(self.report_of(lambda: strava._call(connection, "GET", strava.UPLOADS_URL)))
 
-    @mock.patch("trainer.strava.requests.post")
-    def test_a_failure_while_connecting_leaves_them_out(self, post):
-        post.side_effect = RuntimeError("the library broke")
-        self.assert_nothing_secret_in(self.report_of(lambda: strava.connect(self.user, "code")))
-        later = int((timezone.now() + timedelta(hours=6)).timestamp())
-        post.side_effect = None
-        post.return_value = _answer(200, {"access_token": ACCESS, "refresh_token": REFRESH, "expires_at": later})
+    def test_a_failure_while_keeping_a_grant_leaves_them_out(self):
+        later = timezone.now() + timedelta(hours=6)
         with mock.patch.object(StravaConnection.objects, "update_or_create", side_effect=RuntimeError("db gone")):
-            self.assert_nothing_secret_in(self.report_of(lambda: strava.connect(self.user, "code")))
+            report = self.report_of(lambda: strava.keep(self.user, ATHLETE, ACCESS, REFRESH, later, EVERYTHING))
+        self.assert_nothing_secret_in(report)
 
 
 BEFORE_SEALING = [("trainer", "0005_intervals_icu")]
@@ -604,3 +733,51 @@ class SealingMigrationTests(TransactionTestCase):
             self.assertEqual((row.access_token, row.refresh_token), ("access", "refresh"))
         finally:
             self.migrate_to_latest()
+
+
+BEFORE_ONE_CONNECTION = [("trainer", "0024_intervals_send_box_gone")]
+ONE_CONNECTION = [("trainer", "0025_strava_one_connection")]
+
+
+class OneConnectionMigrationTests(TransactionTestCase):
+    """The grants kept before Strava became one connection (the maintainer, 2026-12-05): the athlete a member signs
+    in as counts, a member whose rides went to Strava without signing in with it signs in as that athlete."""
+
+    def migrate(self, target):
+        executor = MigrationExecutor(db)
+        executor.migrate(target)
+        return executor.loader.project_state(target).apps.get_model("trainer", "StravaConnection")
+
+    def test_signing_in_and_the_rides_become_one_connection(self):
+        try:
+            connections = self.migrate(BEFORE_ONE_CONNECTION)
+            synced, signed, other, crossed, owner = (_user(name) for name in ("synced", "signed", "other", "x", "o"))
+
+            def grant(user, athlete, name=""):
+                connections.objects.create(
+                    user_id=user.pk,
+                    athlete_id=athlete,
+                    athlete_name=name,
+                    access_token="a",
+                    refresh_token="r",
+                    expires_at=timezone.now(),
+                )
+
+            grant(synced, 1, "Anna Maria R")  # rides sent, never signed in with Strava
+            grant(signed, 2)  # signs in as the same athlete
+            SocialAccount.objects.create(user=signed, provider="strava", uid="2")
+            grant(other, 3)  # signs in as another athlete: the sign-in counts
+            SocialAccount.objects.create(user=other, provider="strava", uid="4")
+            grant(crossed, 5)  # another member signs in as this athlete
+            SocialAccount.objects.create(user=owner, provider="strava", uid="5")
+            rows = self.migrate(ONE_CONNECTION).objects
+            self.assertEqual(sorted(rows.values_list("athlete_id", flat=True)), [1, 2])
+            linked = SocialAccount.objects.get(user=synced, provider="strava")
+            self.assertEqual(
+                (linked.uid, linked.extra_data), ("1", {"id": 1, "firstname": "Anna", "lastname": "Maria R"})
+            )
+            self.assertEqual(SocialAccount.objects.filter(user=signed).count(), 1)
+            self.assertFalse(SocialAccount.objects.filter(user=crossed).exists())
+        finally:
+            executor = MigrationExecutor(db)
+            executor.migrate(executor.loader.graph.leaf_nodes())

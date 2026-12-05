@@ -1,20 +1,19 @@
 """The virtual ride's live segments: the member's starred Strava segments and their own efforts on them."""
 
-from datetime import timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.translation import gettext
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _user
-from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect
+from tests.test_virtual_ride_strava import EVERYTHING, STRAVA_ON, _answer, _connect, _connecting
 from trainer import strava
 from trainer.models import StravaConnection
 
-READS_SEGMENTS = f"{strava.SCOPE},{strava.SEGMENTS_SCOPE}"
+READS_SEGMENTS = EVERYTHING
+UPLOADS_ONLY = "read,activity:write"
 
 
 def _starred():
@@ -76,69 +75,50 @@ class SegmentsGrantTests(TestCase):
         response = self.client.get(reverse("virtual_ride_strava_connect"), query)
         return parse_qs(urlsplit(response["Location"]).query)
 
-    def back(self, state, scope):
-        return self.client.get(reverse("virtual_ride_strava_callback"), {"state": state, "code": "c", "scope": scope})
-
-    def tokens(self, post):
-        later = int((timezone.now() + timedelta(hours=6)).timestamp())
-        athlete = {"id": 7, "firstname": "Anna", "lastname": "R"}  # Strava names the athlete with the tokens
-        post.return_value = _answer(
-            200, {"access_token": "a", "refresh_token": "r", "expires_at": later, "athlete": athlete}
-        )
+    def said(self, page):
+        return [str(m) for m in page.wsgi_request._messages]
 
     def test_the_live_segments_ask_strava_to_read_the_member_s_efforts_too(self):
         self.assertEqual(self.start(segments="1")["scope"], [READS_SEGMENTS])
 
-    @mock.patch("trainer.strava.requests.post")
-    def test_coming_back_with_both_permissions_keeps_them_and_the_page_learns_it(self, post):
-        self.tokens(post)
-        self.back(self.start(segments="1")["state"][0], READS_SEGMENTS)
+    def test_coming_back_with_both_permissions_keeps_them_and_the_page_learns_it(self):
+        _connecting(self.client, READS_SEGMENTS, segments="1")
         self.assertEqual(StravaConnection.objects.get(user=self.user).scope, READS_SEGMENTS)
         me = self.client.get(f"{API}/me").json()
         self.assertTrue(me["strava_segments"])
         self.assertEqual(me["strava_segments_url"], reverse("virtual_ride_strava_connect") + "?segments=1")
 
-    @mock.patch("trainer.strava.requests.post")
-    def test_a_member_who_allowed_the_segments_is_asked_for_them_again(self, post):
-        self.tokens(post)
-        self.back(self.start(segments="1")["state"][0], READS_SEGMENTS)
+    def test_a_member_who_allowed_the_segments_is_asked_for_them_again(self):
+        _connecting(self.client, READS_SEGMENTS, segments="1")
         self.assertEqual(self.start()["scope"], [READS_SEGMENTS])
 
-    @mock.patch("trainer.strava.requests.post")
-    def test_a_member_connected_before_the_segments_gets_them_by_connecting_again(self, post):
-        """Connected for uploads alone, from the profile's button: connecting anew asks for the reading too."""
-        self.tokens(post)
-        self.back(self.start()["state"][0], strava.SCOPE)
+    def test_a_member_connected_before_the_segments_gets_them_by_connecting_again(self):
+        """Connected for uploads alone: connecting anew asks for the reading too, and says nothing is missing."""
+        first = _connecting(self.client, UPLOADS_ONLY)
         self.assertFalse(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
-        page = self.back(self.start()["state"][0], READS_SEGMENTS)
+        page = _connecting(self.client, READS_SEGMENTS)
         self.assertTrue(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
-        said = gettext(
-            "Strava (%(athlete)s) is connected: your rides go there, and your starred segments are on the virtual ride."
-        ) % {"athlete": "Anna R"}
-        self.assertEqual([str(m) for m in page.wsgi_request._messages][-1], said)  # the first one's warning before it
+        warned = [[m for m in answer.wsgi_request._messages if m.level_tag == "warning"] for answer in (first, page)]
+        self.assertEqual(warned[1], warned[0])  # the first one's warning, kept till read; nothing new said
 
-    @mock.patch("trainer.strava.requests.post")
-    def test_uploads_allowed_without_the_segments_connect_and_say_what_is_missing(self, post):
-        self.tokens(post)
-        page = self.back(self.start(segments="1")["state"][0], strava.SCOPE)
+    def test_uploads_allowed_without_the_segments_connect_and_say_what_is_missing(self):
+        page = _connecting(self.client, UPLOADS_ONLY, segments="1")
         self.assertFalse(strava.reads_segments(StravaConnection.objects.get(user=self.user)))
         said = gettext(
             "Strava (%(athlete)s) is connected for your rides, but did not allow reading your efforts on "
             "segments, so the virtual ride has no live segments. Connect again and keep that permission on."
         ) % {"athlete": "Anna R"}
-        self.assertEqual([str(m) for m in page.wsgi_request._messages], [said])
+        self.assertIn(said, self.said(page))
         self.assertFalse(self.client.get(f"{API}/me").json()["strava_segments"])
 
-    @mock.patch("trainer.strava.requests.post")
-    def test_segments_without_the_upload_permission_connect_nothing_and_say_why(self, post):
-        page = self.back(self.start(segments="1")["state"][0], f"read,{strava.SEGMENTS_SCOPE}")
+    def test_segments_without_the_upload_permission_connect_nothing_and_say_why(self):
+        page = _connecting(self.client, f"read,{strava.SEGMENTS_SCOPE}", segments="1")
         said = gettext(
             "Strava did not allow uploading activities: the live segments come with the Strava connection "
             "for your rides, which needs it. Connect again and keep both permissions on."
         )
-        self.assertEqual([str(m) for m in page.wsgi_request._messages], [said])
+        self.assertIn(said, self.said(page))
         self.assertFalse(StravaConnection.objects.exists())
-        post.assert_not_called()
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
@@ -151,7 +131,7 @@ class SegmentsApiTests(MemberClientMixin, TestCase):
         self.connection.save()
 
     def test_without_the_permission_nothing_is_read_from_strava(self):
-        self.connection.scope = strava.SCOPE
+        self.connection.scope = UPLOADS_ONLY
         self.connection.save()
         with mock.patch("trainer.strava.requests.request") as call:
             self.assertEqual(self.client_m.get(f"{API}/strava/segments").status_code, 409)
