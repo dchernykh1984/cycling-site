@@ -197,30 +197,48 @@ function startRace() {
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   }, 30);
 }
-// a cool-down from one place to another at the route's end: the ride is over there, its results back
-function endCoolDown() { me.cooling = false; phase = 'done'; $('#btnCool').classList.add('hidden'); $('#resM').classList.remove('hidden'); }
+// a cool-down from one place to another at the route's end: the ride is over there, saved with it and its results
+// shown, as a free ride's at its route's end
+function endCoolDown() { saveRace(); }
+// how long "the race's finish" and its result are said, and then the reminder to cool down
+const RACE_OVER_S = 6, COOL_SAID_S = 6;
+// The race over at its line (the maintainer, 2026-12-05: its results came at once on a big card and went to Strava,
+// the cool-down after it written nowhere). Where road goes on past the line -- a loop's, a finish of its own before the
+// route's end (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu) -- said large, the race's finish
+// and the result, then a reminder to cool down, the ride going on; saved from the pause with its cool-down, or at the
+// route's end. Where the road ends at the line, saved and its results shown at once, as before. A ride together is no
+// race: on a loop it has no finish, from one place to another it is over at its own.
 function finishRace() {
   rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
-  // a race over with road left past its finish lets its rider ride on to cool down, the result kept as it was at the line:
-  // a loop's, and one from one place to another whose finish of its own comes before the route's end -- as far as that
-  // end (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu); at the route's end the ride is over. A
-  // ride together is no race: on a loop it has no finish, from one place to another it is over at its own
   const cool = !world.endless && !rideTogether() && (world.T.loop || world.FIN < world.FIN1);
-  if (cool) me.cooling = true; else phase = 'done';
   const t = me.finishT, st = me.stats, distKm = (world.endless ? st.dist : world.FIN - world.S0) / 1000;
-  const list = raceList(), place = list.findIndex(x => x.me) + 1, humans = list.filter(x => x.human).length;
+  const list = raceList(), place = list.findIndex(x => x.me) + 1;
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
   const ride = { id: Date.now().toString(36), date: Date.now(), route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(distKm * 100) / 100, avgSpeed: Math.round(distKm / (t / 3600) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: rideTogether() ? 1 : place, of: rideTogether() ? 1 : list.length, char: settings.char, whole: !world.endless && !(me.laps > 1), group: !!groupRide, held: groupRide ? heldOf(groupRide.kind, groupRide.race && groupRide.race.mode) : undefined, wind: rideWind, startM: world.S0 - world.S00, finishM: world.ownFinish ? world.finishM : null };
+  // the race's figures as they stood at its line, whatever is ridden after it
+  const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh')], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
+  if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
+  world.result = { ride, list, place, sx };
+  if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + 10 * 60000), 2500); }
+  if (!cool) { saveRace(1500); return; }
+  me.cooling = true; $('#pauseHint').textContent = tr('pause.cool');
+  toast(tr('race.over', { t: fmtTime(t), place: bots.length ? tr('res.place', { p: place, n: list.length }) : '' }), RACE_OVER_S);
+  sightSaidTo = Math.max(sightSaidTo, clockT + RACE_OVER_S + COOL_SAID_S); // the sights wait for these two
+  world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
+}
+// The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
+// with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
+function saveRace(wait = 0) {
+  const { ride, list, place, sx } = world.result, t = ride.time, humans = list.filter(x => x.human).length;
+  me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   const rec = Records.add(ride, me.powerLog || []), pb = rec.prev && rec.prev.time;
   // a ride together has no winner: its riders finish, with no place
   $('#resTitle').textContent = place === 1 && bots.length && !rideTogether() ? (groupRide ? tr('res.winGroup') : tr('res.win')) : tr('res.finish');
   $('#resSub').textContent = world.route.name + (bots.length && !rideTogether() ? tr('res.place', { p: place, n: list.length }) : '') + (pb && t >= pb ? tr('res.best', { t: fmtTime(pb) }) : '.') + (humans && !rideTogether() && list.some(x => x.human && x.est) ? tr('res.pending') : '');
   $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
   $('#resRec').classList.toggle('hidden', !rec.news.length);
-  const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh')], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
-  if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
   $('#resStats').innerHTML = sx.map(s => '<div class="stat"><div class="v">' + s[0] + '</div><div class="u">' + s[1] + '</div></div>').join('');
-  renderRaceList(list);
+  renderRaceList(raceList());
   // a race its event holds: where its results and the rest of it are
   const ev = groupRide && groupRide.race && groupRide.race.event, evBox = $('#resEvent');
   evBox.textContent = ''; evBox.classList.toggle('hidden', !ev);
@@ -229,8 +247,5 @@ function finishRace() {
     a.href = langPath(ev.url); a.target = '_top'; a.textContent = tr('res.eventLink');
     evBox.append(before, a, after || '');
   }
-  $('#btnCool').classList.toggle('hidden', !cool);
-  if (cool) { $('#pauseHint').textContent = tr('pause.cool'); $('#btnFinish').classList.add('hidden'); }
-  if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + 10 * 60000), 2500); }
-  setTimeout(() => $('#resM').classList.remove('hidden'), 1500);
+  if (wait) setTimeout(() => $('#resM').classList.remove('hidden'), wait); else $('#resM').classList.remove('hidden');
 }

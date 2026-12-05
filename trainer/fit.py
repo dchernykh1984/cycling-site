@@ -84,9 +84,18 @@ def _bounded(value: float, kind: tuple) -> int | None:
     return number if limit is None or 0 <= number <= limit else None
 
 
+def ridden(ride: VirtualRide, points: list) -> tuple[float, float]:
+    """The activity's time and distance: the ride's, or its track's where the track runs on past them -- a race's
+    cool-down after its line, saved with it (the maintainer, 2026-12-05) while the ride's own stay its result."""
+    if not points:
+        return ride.duration_s, ride.distance_m
+    return max(ride.duration_s, points[-1][0]), max(ride.distance_m, points[-1][4])
+
+
 def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     """The ride as a FIT activity: its track, a point a second, and the rider's RR intervals in milliseconds."""
-    start = ride.finished_at - timedelta(seconds=ride.duration_s)
+    seconds, metres = ridden(ride, points)
+    start = ride.finished_at - timedelta(seconds=seconds)
     end = _stamp(ride.finished_at)
     out = _Writer()
     out.message(
@@ -115,8 +124,8 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
         chunk = [_bounded(ms, UINT16) or UINT16[2] for ms in rr_ms[i : i + HRV_PER_MESSAGE]]
         out.message(HRV, [(0, UINT16, chunk + [UINT16[2]] * (HRV_PER_MESSAGE - len(chunk)))])
     out.message(EVENT, [(253, UINT32, end), (0, ENUM, _TIMER), (1, ENUM, _STOP_ALL)])
-    elapsed = round(ride.duration_s * 1000)
-    distance = _bounded(ride.distance_m * 100, UINT32)
+    elapsed = round(seconds * 1000)
+    distance = _bounded(metres * 100, UINT32)
     pulses = [p[8] for p in points if p[8]]
     summary = [
         (253, UINT32, end),
