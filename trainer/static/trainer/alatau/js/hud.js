@@ -75,7 +75,7 @@ function showSources(sel, metric) {
 function fitFigure(b) {
   const room = b.parentElement.clientWidth, wide = b.offsetWidth; // as wide as its room: drawn whole
   const drawn = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
-  if (b.style.transform !== drawn) b.style.transform = drawn;
+  if (b.dataset.fit !== drawn) { b.dataset.fit = drawn; b.style.transform = drawn; } // as written: read back, it is rewritten
 }
 // On a computer each plate is as wide as what it shows, the row centred: a plate keeps the widest it has been while the
 // same plates and rows show on the same screen in one ride -- the pulse's its widest from the first, so that a strap
