@@ -83,7 +83,7 @@ def run_once() -> None:
 
 def _send(service: str, upload_model, upload) -> None:
     """The service's waiting rides, newest first, while its limits let them go; a refused one counts a try more."""
-    waiting = services.waiting(service)
+    waiting = services.due(service)
     for ride in (
         waiting.filter(finished_at__lt=timezone.now() - _FRESH).select_related("user").order_by("-finished_at", "-pk")
     ):

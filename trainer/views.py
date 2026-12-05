@@ -101,8 +101,11 @@ def services_resend(request, service: str):
     and what waits goes now (``trainer.services``, ``trainer.sending``)."""
     if service not in services.SERVICES:
         raise Http404
-    if services.again(request.user, service):
+    done = services.again(request.user, service)
+    if done is services.Again.SENT:
         messages.success(request, _("Your rides that wait for it are being sent now."))
+    elif done is services.Again.TOO_SOON:
+        messages.info(request, _("Your rides are on their way already: send them again in a minute."))
     else:
         messages.error(request, _("Connect the service in your profile first"))
     return redirect(_services_card(service))

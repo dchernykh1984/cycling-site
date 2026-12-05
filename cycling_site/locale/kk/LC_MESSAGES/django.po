@@ -6301,3 +6301,7 @@ msgstr "Алдымен жеке кабинетте сервисті қосыңы
 #: trainer/views.py
 msgid "Your rides that wait for it are being sent now."
 msgstr "Жіберілуін күткен заездтер қазір жіберілуде."
+
+#: api/endpoints/virtual_ride.py trainer/views.py
+msgid "Your rides are on their way already: send them again in a minute."
+msgstr "Заездтер қазір жіберіліп жатыр: бір минуттан кейін қайталаңыз."

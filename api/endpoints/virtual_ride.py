@@ -943,8 +943,13 @@ def my_services(request):
 def resend_to_service(request, service: Service):
     """What the service refused gets the site's tries anew, and the site sends what waits at once, as its limits let
     it (the maintainer, 2026-12-05: "Send again" beside the service's line on the profile)."""
-    if not services.again(request.auth, service):
+    done = services.again(request.auth, service)
+    if done is services.Again.NOT_CONNECTED:
         raise HttpError(HTTPStatus.CONFLICT, _("Connect the service in your profile first"))
+    if done is services.Again.TOO_SOON:
+        raise HttpError(
+            HTTPStatus.TOO_MANY_REQUESTS, _("Your rides are on their way already: send them again in a minute.")
+        )
     return _services_out(request.auth)
 
 

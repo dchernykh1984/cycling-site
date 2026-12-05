@@ -7,11 +7,14 @@ for a service: saved before it was connected, refused by it, held back by its li
 itself (``trainer.sending``). The services' own round trips live in ``trainer.strava`` and ``trainer.intervals``.
 """
 
+import enum
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.core.cache import cache
 from django.db.models import Q, QuerySet
+from django.utils import timezone
 
 from . import intervals, limits, strava
 from .models import (
@@ -28,6 +31,16 @@ STRAVA = Service.STRAVA
 INTERVALS = Service.INTERVALS
 SERVICES = (STRAVA, INTERVALS)
 QUEUED = "queued"
+# a member's "Send again" for a service, once a minute: each starts a round that builds and sends their rides anew
+_AGAIN_EVERY_S = 60
+
+
+class Again(enum.Enum):
+    """What a member's "Send again" did."""
+
+    SENT = "sent"
+    NOT_CONNECTED = "not connected"
+    TOO_SOON = "too soon"
 
 
 @dataclass(frozen=True)
@@ -95,6 +108,22 @@ def waiting(service: str) -> QuerySet[VirtualRide]:
     return _sendable().filter(_connected(service)).filter(_not_there(service)).exclude(_given_up(service))
 
 
+def _refused_since(service: str, since: datetime) -> Q:
+    if service == STRAVA:
+        return Q(strava__status=StravaUpload.Status.FAILED, strava__updated_at__gte=since)
+    return Q(intervals__status=IntervalsUpload.Status.FAILED, intervals__updated_at__gte=since)
+
+
+def _a_round_ago() -> datetime:
+    return timezone.now() - timedelta(seconds=settings.SERVICES_SEND_EVERY_S)
+
+
+def due(service: str) -> QuerySet[VirtualRide]:
+    """The waiting rides a round sends now: a refused one a round after its last try, so a burst of rounds -- members
+    connecting, sending again -- does not spend its tries in a minute (review, 2026-12-06)."""
+    return waiting(service).exclude(_refused_since(service, _a_round_ago()))
+
+
 def sending(user) -> dict:
     """What waits for each service, as the profile's card and the API say it: the rides that go there once it is
     connected; once it is, those waiting, those it gave up on and how long its limits hold them back."""
@@ -118,16 +147,20 @@ def connected(user, service: str) -> None:
     from . import sending  # it sends with this module
 
     upload = StravaUpload if service == STRAVA else IntervalsUpload
-    upload.objects.filter(ride__user=user, status=upload.Status.FAILED).update(retries=0)
+    # due at once, its last try counted as a round ago
+    due_now = _a_round_ago() - timedelta(seconds=1)
+    upload.objects.filter(ride__user=user, status=upload.Status.FAILED).update(retries=0, updated_at=due_now)
     sending.wake()
 
 
-def again(user, service: str) -> bool:
-    """The member's "Send again" for a service: False, nothing done, when they have not connected it."""
+def again(user, service: str) -> Again:
+    """The member's "Send again" for a service: nothing done when they have not connected it, or asked a minute ago."""
     if _connection(user, service) is None:
-        return False
+        return Again.NOT_CONNECTED
+    if not cache.add(f"services-again:{user.pk}:{service}", 1, _AGAIN_EVERY_S):
+        return Again.TOO_SOON
     connected(user, service)
-    return True
+    return Again.SENT
 
 
 def _sent_or_queued(service: str, record: StravaUpload | IntervalsUpload | None):
