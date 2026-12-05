@@ -16,9 +16,9 @@ from django.core.cache import cache
 from django.utils.html import strip_tags
 from django.views.decorators.debug import sensitive_variables
 
-from . import secret_box, strava, tracks, zwo
+from . import limits, secret_box, strava, tracks, zwo
 from .invitation import ride_description, ride_name
-from .models import IntervalsConnection, IntervalsUpload, VirtualRide
+from .models import IntervalsConnection, IntervalsUpload, Service, VirtualRide
 
 API = "https://intervals.icu/api/v1"
 # Saving a ride waits for the upload on one of the site's request threads: a slow intervals.icu fails
@@ -58,6 +58,10 @@ class NotConnectedError(IntervalsError):
     """The member has no intervals.icu connection the site can use, or no longer has one."""
 
 
+class AskedToWaitError(IntervalsError):
+    """intervals.icu answered "too many requests": the site's rides wait for the background sender's next round."""
+
+
 class NotFoundError(IntervalsError):
     """intervals.icu has no such planned workout for the member, or not one a bike rides."""
 
@@ -88,7 +92,8 @@ def _call(key: str, method: str, path: str, timeout: float = _TIMEOUT, accept: s
         # and dropping every member's connection for it would be wrong
         raise IntervalsError("intervals.icu refused the request (403)")
     if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
-        raise IntervalsError("intervals.icu asks to wait: too many requests")
+        limits.hold_intervals()
+        raise AskedToWaitError("intervals.icu asks to wait: too many requests")
     return response
 
 
@@ -130,7 +135,7 @@ def connect(user, key: str) -> IntervalsConnection:
     athlete_id = str(body.get("id") or "")[:40]
     if not athlete_id:
         raise IntervalsError("intervals.icu named no athlete for this key")
-    connection, _created = IntervalsConnection.objects.update_or_create(
+    connection, created = IntervalsConnection.objects.update_or_create(
         user=user,
         defaults={
             "athlete_id": athlete_id,
@@ -138,6 +143,10 @@ def connect(user, key: str) -> IntervalsConnection:
             "api_key": secret_box.seal(key),
         },
     )
+    if created:
+        from .services import connected  # services sends with this module
+
+        connected(user, Service.INTERVALS)
     return connection
 
 
@@ -154,8 +163,11 @@ def _record(ride: VirtualRide, status: str, error: str = "", activity_id: str = 
 
 
 @sensitive_variables("key")
-def upload(ride: VirtualRide) -> IntervalsUpload:
-    """Send one ride to the member's intervals.icu as an activity. A failure is recorded, not raised."""
+def upload(ride: VirtualRide) -> IntervalsUpload | None:
+    """Send one ride to the member's intervals.icu as an activity. A failure is recorded, not raised; None, nothing
+    sent, while intervals.icu asks to wait (``trainer.limits``)."""
+    if limits.paused_until(Service.INTERVALS):
+        return None
     failed = IntervalsUpload.Status.FAILED
     connection = IntervalsConnection.objects.filter(user_id=ride.user_id).first()
     kept = tracks.of(ride)
@@ -182,6 +194,8 @@ def upload(ride: VirtualRide) -> IntervalsUpload:
         if response.status_code not in (HTTPStatus.OK, HTTPStatus.CREATED):
             return _record(ride, failed, response.text or f"intervals.icu answered {response.status_code}")
         body = _body(response)
+    except AskedToWaitError:
+        return None  # it waits, as any ride does while intervals.icu asks to
     except IntervalsError as exc:
         if exc.revoked:
             connection.delete()

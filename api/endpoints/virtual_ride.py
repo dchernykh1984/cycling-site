@@ -30,13 +30,14 @@ from api.auth import OptionalApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, public_events
-from trainer import discord, intervals, live, race, records, services, strava, tracks
+from trainer import discord, intervals, limits, live, race, records, services, strava, tracks
 from trainer.models import (
     GroupRide,
     GroupRideMember,
     IntervalsConnection,
     IntervalsUpload,
     LiveRider,
+    Service,
     StravaConnection,
     StravaUpload,
     TrainerSettings,
@@ -242,9 +243,12 @@ class RideOut(Schema):
 
 
 class StravaOut(Schema):
+    # "queued": the ride waits for Strava, which takes it at ``resume_at`` -- its limits' end -- or, none given, at the
+    # site's next round of sending (trainer.sending)
     status: str
     activity_url: str = ""
     error: str = ""
+    resume_at: datetime | None = None
 
 
 class StarredSegmentOut(Schema):
@@ -277,9 +281,10 @@ class SegmentOut(Schema):
 
 
 class IntervalsOut(Schema):
-    status: str
+    status: str  # "queued" as a Strava upload's
     activity_url: str = ""
     error: str = ""
+    resume_at: datetime | None = None
 
 
 class SavedRideOut(Schema):
@@ -290,10 +295,15 @@ class SavedRideOut(Schema):
 
 
 class ServiceOut(Schema):
-    # a connected service gets every ride the member saves (the maintainer, 2026-12-05)
+    # a connected service gets every ride the member saves (the maintainer, 2026-12-05), those saved before it was
+    # connected too: the site sends them itself (trainer.sending)
     available: bool
     connected: bool
     athlete: str = ""
+    on_connect: int = 0  # not connected: the rides that go there once it is
+    waiting: int = 0  # connected: the rides on their way there
+    failed: int = 0  # connected: the rides it refused again and again, sent only by "Send again"
+    paused_until: datetime | None = None  # connected: the service's limits hold the rides back until then
 
 
 class ServicesOut(Schema):
@@ -814,8 +824,14 @@ def _strava_on(user) -> bool:
     return strava.available() and StravaConnection.objects.filter(user=user).exists()
 
 
-def _strava_out(upload: StravaUpload) -> StravaOut:
-    return StravaOut(status=upload.status, activity_url=upload.activity_url, error=upload.error)
+def _resume_at(upload) -> datetime | None:
+    return upload.until if isinstance(upload, services.Queued) else None
+
+
+def _strava_out(upload: StravaUpload | services.Queued) -> StravaOut:
+    return StravaOut(
+        status=upload.status, activity_url=upload.activity_url, error=upload.error, resume_at=_resume_at(upload)
+    )
 
 
 @router.post("/rides/{ride_id}/strava", response=StravaOut, auth=member_auth, summary="Send one of my rides to Strava")
@@ -834,17 +850,27 @@ def send_to_strava(request, ride_id: int):
             _("This ride has no track to send: rides in demo mode and rides saved without one stay here"),
         )
     with _in_page_language(request):
-        return _strava_out(strava.upload(ride))
+        sent = strava.upload(ride)
+    return _strava_out(sent if sent is not None else services.Queued(limits.paused_until(services.STRAVA)))
 
 
 @router.get("/rides/{ride_id}/strava", response=StravaOut, auth=member_auth, summary="How my ride's Strava upload went")
 def strava_status(request, ride_id: int):
-    upload = get_object_or_404(StravaUpload.objects.select_related("ride"), ride_id=ride_id, ride__user=request.auth)
-    return _strava_out(strava.refresh(upload))
+    """A ride not sent yet that Strava is to have answers "queued"; one that is not to, 404."""
+    ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
+    upload = StravaUpload.objects.filter(ride=ride).first()
+    if upload is not None:
+        return _strava_out(strava.refresh(upload))
+    waits = services.queued(ride, services.STRAVA)
+    if waits is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return _strava_out(waits)
 
 
-def _intervals_out(upload: IntervalsUpload) -> IntervalsOut:
-    return IntervalsOut(status=upload.status, activity_url=upload.activity_url, error=upload.error)
+def _intervals_out(upload: IntervalsUpload | services.Queued) -> IntervalsOut:
+    return IntervalsOut(
+        status=upload.status, activity_url=upload.activity_url, error=upload.error, resume_at=_resume_at(upload)
+    )
 
 
 @router.post(
@@ -867,7 +893,8 @@ def send_to_intervals(request, ride_id: int):
             _("This ride has no track to send: rides in demo mode and rides saved without one stay here"),
         )
     with _in_page_language(request):
-        return _intervals_out(intervals.upload(ride))
+        sent = intervals.upload(ride)
+    return _intervals_out(sent if sent is not None else services.Queued(limits.paused_until(services.INTERVALS)))
 
 
 @router.get(
@@ -877,23 +904,45 @@ def send_to_intervals(request, ride_id: int):
     summary="How my ride's intervals.icu upload went",
 )
 def intervals_status(request, ride_id: int):
-    return _intervals_out(get_object_or_404(IntervalsUpload, ride_id=ride_id, ride__user=request.auth))
+    """A ride not sent yet that intervals.icu is to have answers "queued"; one that is not to, 404."""
+    ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
+    upload = IntervalsUpload.objects.filter(ride=ride).first()
+    if upload is not None:
+        return _intervals_out(upload)
+    waits = services.queued(ride, services.INTERVALS)
+    if waits is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return _intervals_out(waits)
 
 
 # -- Where my rides go -----------------------------------------------------
 
 
 def _services_out(user) -> ServicesOut:
-    sent = services.state(user)
+    sent, waits = services.state(user), services.sending(user)
     return ServicesOut(
-        strava=ServiceOut(**sent[services.STRAVA]),
-        intervals=ServiceOut(**sent[services.INTERVALS]),
+        strava=ServiceOut(**sent[services.STRAVA], **waits[services.STRAVA]),
+        intervals=ServiceOut(**sent[services.INTERVALS], **waits[services.INTERVALS]),
         strava_connect_url=reverse("virtual_ride_strava_connect") if strava.available() else "",
     )
 
 
 @router.get("/services", response=ServicesOut, auth=member_auth, summary="Where my rides go")
 def my_services(request):
+    return _services_out(request.auth)
+
+
+@router.post(
+    "/services/{service}/resend",
+    response=ServicesOut,
+    auth=member_auth,
+    summary="Send again my rides that wait for one of my services",
+)
+def resend_to_service(request, service: Service):
+    """What the service refused gets the site's tries anew, and the site sends what waits at once, as its limits let
+    it (the maintainer, 2026-12-05: "Send again" beside the service's line on the profile)."""
+    if not services.again(request.auth, service):
+        raise HttpError(HTTPStatus.CONFLICT, _("Connect the service in your profile first"))
     return _services_out(request.auth)
 
 

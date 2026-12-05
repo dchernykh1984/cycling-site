@@ -1,0 +1,102 @@
+"""The site's own sending of the rides that wait for a service (the maintainer, 2026-12-05): those saved before the
+member connected it, those it refused, those its limits held back.
+
+One thread in the site's process -- started by gunicorn as its worker begins (gunicorn.conf.py), so a migration, a
+shell or a test starts none -- wakes every SERVICES_SEND_EVERY_S, and at once when a member connects a service or
+sends again. Each round moves the tracks the database still holds to the disk (``trainer.tracks``), sends each
+service's waiting rides, newest first, one at a time while its limits allow (``trainer.limits``), and asks Strava how
+the uploads it is processing went. The queue is the database itself -- a ride with no upload, or a refused one with
+tries left (``trainer.services.waiting``) -- so a restart, the nightly deploy's too, loses nothing: the next round
+sends on.
+"""
+
+import logging
+import threading
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import close_old_connections
+from django.db.models import F
+from django.utils import timezone
+
+from . import intervals, limits, services, strava, tracks
+from .models import IntervalsUpload, StravaUpload, VirtualRide
+
+logger = logging.getLogger(__name__)
+
+# An upload Strava is still processing is asked about by the page that saved it at first (js/strava.js): the rounds
+# ask about those older than this
+_SETTLED_BY = timedelta(minutes=1)
+
+_wake = threading.Event()
+_start = threading.Lock()
+_running = False
+
+
+def wake() -> None:
+    """A round now rather than at the next wake-up; nothing where no thread runs (a shell, the tests)."""
+    _wake.set()
+
+
+def start() -> bool:
+    """The background thread, once a process; False when it already runs."""
+    global _running
+    with _start:
+        if _running:
+            return False
+        _running = True
+    threading.Thread(target=_rounds, name="rides-to-services", daemon=True).start()
+    return True
+
+
+def _rounds() -> None:
+    while True:
+        _wake.clear()
+        try:
+            run_once()
+        except Exception:
+            logger.exception("a round of sending rides to their services failed")
+        finally:
+            close_old_connections()
+        _wake.wait(settings.SERVICES_SEND_EVERY_S)
+
+
+def run_once() -> None:
+    tracks.move()
+    _send(services.STRAVA, StravaUpload, strava.upload)
+    _send(services.INTERVALS, IntervalsUpload, intervals.upload)
+    _settle_strava()
+
+
+def _send(service: str, upload_model, upload) -> None:
+    """The service's waiting rides, newest first, while its limits let them go; a refused one counts a try more."""
+    for ride in services.waiting(service).select_related("user").order_by("-finished_at", "-pk"):
+        if limits.paused_until(service):
+            return
+        upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED).update(retries=F("retries") + 1)
+        try:
+            if upload(ride) is None:
+                return  # its limits hold the rides back from here
+        except Exception:
+            # a ride the site cannot send at all -- its file cannot be built -- is a refusal, tried as one is
+            logger.exception("ride %s could not be sent to %s", ride.pk, service)
+            _refused(upload_model, ride, "The site could not send the ride")
+
+
+def _refused(upload_model, ride: VirtualRide, error: str) -> None:
+    upload_model.objects.update_or_create(ride=ride, defaults={"status": upload_model.Status.FAILED, "error": error})
+
+
+def _settle_strava() -> None:
+    """How the uploads Strava is processing went, for the rides whose pages no longer ask. One cut off before Strava
+    answered -- the process restarted mid-way -- is a refusal, sent again: Strava names a copy it has (``_apply``)."""
+    processing = StravaUpload.objects.filter(
+        status=StravaUpload.Status.PROCESSING, updated_at__lt=timezone.now() - _SETTLED_BY
+    )
+    processing.filter(upload_id="").update(
+        status=StravaUpload.Status.FAILED, error="The upload was cut off before Strava answered"
+    )
+    for record in processing.exclude(upload_id="").select_related("ride"):
+        if limits.paused_until(services.STRAVA):
+            return
+        strava.refresh(record)

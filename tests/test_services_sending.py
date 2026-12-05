@@ -1,0 +1,379 @@
+"""The rides that wait for a service, sent by the site itself (trainer.sending; the maintainer, 2026-12-05): those saved
+before the member connected it, those it refused -- tried three times more, then left to "Send again" -- and those
+Strava's limits held back past half of any of them; intervals.icu's "wait" holds its rides back too."""
+
+import runpy
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest import mock
+
+from django.test import TestCase, override_settings
+from django.utils import timezone
+
+from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
+from tests.test_virtual_ride_intervals import _connected
+from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
+from trainer import intervals, limits, sending, services, strava, tracks
+from trainer.models import (
+    IntervalsUpload,
+    RideTrack,
+    Service,
+    ServicePause,
+    StravaUpload,
+    VirtualRide,
+)
+
+ON_ITS_WAY = {"id_str": "991", "status": "Your activity is still being processed."}
+
+
+def _saved(user, minutes_ago=0, track=True, power_source="measured"):
+    """A ride the member saved ``minutes_ago``, its track kept as the site keeps it."""
+    ride = VirtualRide.objects.create(
+        user=user,
+        route="center",
+        route_name="Center loop",
+        duration_s=600,
+        distance_m=5000,
+        power_source=power_source,
+        finished_at=timezone.now() - timedelta(minutes=minutes_ago),
+    )
+    if track:
+        tracks.keep(ride, _track(), [])
+    return ride
+
+
+def _sent_ids(call):
+    """The rides an upload mock was asked to send, in order, by their external ids."""
+    return [
+        int(c.kwargs["data"]["external_id"].rsplit("-", 1)[1])
+        for c in call.call_args_list
+        if c.args[0] == "POST" and c.args[1] == strava.UPLOADS_URL
+    ]
+
+
+def _limits(usage, limit="600,6000", read_usage="0,0", read_limit="300,3000"):
+    answer = _answer(201, ON_ITS_WAY)
+    answer.headers = {
+        "X-RateLimit-Usage": usage,
+        "X-RateLimit-Limit": limit,
+        "X-ReadRateLimit-Usage": read_usage,
+        "X-ReadRateLimit-Limit": read_limit,
+    }
+    return answer
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
+class StravaQueueTests(TestCase):
+    def setUp(self):
+        self.user = _user("anna")
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_round_sends_a_connected_member_s_waiting_rides_newest_first(self, call):
+        older, newer = _saved(self.user, 30), _saved(self.user, 5)
+        _saved(self.user, 1, track=False)  # nothing to send
+        _saved(self.user, 2, power_source="demo")  # not a ride to show
+        _saved(_user("bob"), 3)  # Strava not connected
+        _connect(self.user)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [newer.pk, older.pk])
+        self.assertEqual(set(StravaUpload.objects.values_list("status", flat=True)), {StravaUpload.Status.PROCESSING})
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_ride_on_strava_or_on_its_way_there_is_not_sent_again(self, call):
+        _connect(self.user)
+        done, processing = _saved(self.user), _saved(self.user)
+        StravaUpload.objects.create(ride=done, status=StravaUpload.Status.DONE, activity_id="1")
+        StravaUpload.objects.create(ride=processing, status=StravaUpload.Status.PROCESSING, upload_id="2")
+        sending.run_once()
+        call.assert_not_called()
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_refused_ride_is_tried_three_times_more_then_left_to_send_again(self, call):
+        _connect(self.user)
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.FAILED, error="Strava answered 500")
+        call.return_value = _answer(500, text="Server error")
+        for _ in range(5):
+            sending.run_once()
+        self.assertEqual(len(_sent_ids(call)), 3)
+        self.assertEqual(StravaUpload.objects.get().retries, 3)
+        self.assertEqual(services.sending(self.user)[services.STRAVA]["failed"], 1)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        with mock.patch("trainer.sending.wake") as woken:
+            self.assertTrue(services.again(self.user, services.STRAVA))
+        woken.assert_called_once()
+        sending.run_once()
+        self.assertEqual(StravaUpload.objects.get().status, StravaUpload.Status.PROCESSING)
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_connecting_strava_sends_what_was_saved_before_and_tries_the_refused_anew(self, call):
+        never, refused = _saved(self.user, 10), _saved(self.user, 20)
+        StravaUpload.objects.create(ride=refused, status=StravaUpload.Status.FAILED, retries=3, error="old")
+        with mock.patch("trainer.sending.wake") as woken:
+            strava.keep(self.user, {"id": 7}, "a", "r", timezone.now() + timedelta(hours=6), "read,activity:write")
+        woken.assert_called_once()
+        self.assertEqual(StravaUpload.objects.get().retries, 0)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [never.pk, refused.pk])
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_signing_in_again_leaves_the_tries_as_they_were(self, call):
+        _connect(self.user)
+        refused = _saved(self.user)
+        StravaUpload.objects.create(ride=refused, status=StravaUpload.Status.FAILED, retries=3, error="old")
+        with mock.patch("trainer.sending.wake"):
+            strava.keep(self.user, {"id": 7}, "a", "r", timezone.now() + timedelta(hours=6), "read,activity:write")
+        self.assertEqual(StravaUpload.objects.get().retries, 3)
+
+    @mock.patch("trainer.strava.requests.post")  # the first account's grant revoked at Strava
+    @mock.patch("trainer.strava.requests.request")
+    def test_another_strava_account_gets_the_rides_the_first_never_had(self, call, _revoke):
+        _connect(self.user)
+        on_the_first, never = _saved(self.user, 10), _saved(self.user, 5)
+        StravaUpload.objects.create(ride=on_the_first, status=StravaUpload.Status.DONE, activity_id="1")
+        with mock.patch("trainer.sending.wake"):
+            strava.keep(self.user, {"id": 8}, "a", "r", timezone.now() + timedelta(hours=6), "read,activity:write")
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [never.pk])
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_ride_the_site_cannot_send_is_a_refusal_and_the_round_goes_on(self, call):
+        _connect(self.user)
+        broken, fine = _saved(self.user, 1), _saved(self.user, 9)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        real = strava.ride_file
+
+        def build(ride, *args, **kwargs):
+            if ride.pk == broken.pk:
+                raise ValueError("a point out of its bounds")
+            return real(ride, *args, **kwargs)
+
+        with mock.patch("trainer.strava.ride_file", side_effect=build), self.assertLogs("trainer.sending", "ERROR"):
+            sending.run_once()
+        self.assertEqual(StravaUpload.objects.get(ride=broken).status, StravaUpload.Status.FAILED)
+        self.assertEqual(_sent_ids(call), [fine.pk])
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_an_upload_cut_off_before_strava_answered_is_sent_again(self, call):
+        _connect(self.user)
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.PROCESSING)
+        StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=5))
+        sending.run_once()
+        self.assertEqual(StravaUpload.objects.get().status, StravaUpload.Status.FAILED)
+        call.return_value = _answer(201, {"id_str": "992", "error": "duplicate of activity 4242"})
+        sending.run_once()  # Strava had it: the copy it names is the ride's
+        record = StravaUpload.objects.get()
+        self.assertEqual((record.status, record.activity_id), (StravaUpload.Status.DONE, "4242"))
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_round_asks_strava_about_uploads_no_page_asks_about_any_more(self, call):
+        _connect(self.user)
+        old, fresh = _saved(self.user), _saved(self.user)
+        StravaUpload.objects.create(ride=old, status=StravaUpload.Status.PROCESSING, upload_id="11")
+        StravaUpload.objects.create(ride=fresh, status=StravaUpload.Status.PROCESSING, upload_id="12")
+        StravaUpload.objects.filter(ride=old).update(updated_at=timezone.now() - timedelta(minutes=2))
+        call.return_value = _answer(200, {"id_str": "11", "activity_id": 77})
+        sending.run_once()
+        self.assertEqual([c.args for c in call.call_args_list], [("GET", f"{strava.UPLOADS_URL}/11")])
+        self.assertEqual(StravaUpload.objects.get(ride=old).activity_id, "77")
+
+    def test_a_round_moves_the_tracks_the_database_holds(self):
+        ride = _saved(self.user, track=False)
+        RideTrack.objects.create(ride=ride, points=_track(), rr=[])
+        sending.run_once()
+        self.assertTrue(RideTrack.objects.get().on_disk)
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
+class StravaLimitsTests(MemberClientMixin, TestCase):
+    """Past half of any of Strava's limits the rides wait for its window to start anew (the maintainer, 2026-12-05)."""
+
+    NOON = datetime(2026, 12, 6, 12, 7, 30, tzinfo=UTC)
+
+    def setUp(self):
+        self.user = _user("anna")
+        _connect(self.user)
+
+    def noted(self, **headers):
+        with mock.patch("django.utils.timezone.now", return_value=self.NOON):
+            limits.note_strava(_limits(**headers).headers)
+        pause = ServicePause.objects.filter(service=Service.STRAVA).first()
+        return pause.until if pause else None
+
+    def test_past_half_of_a_quarter_of_an_hour_the_rides_wait_for_the_next_quarter(self):
+        self.assertEqual(self.noted(usage="301,1000"), datetime(2026, 12, 6, 12, 15, tzinfo=UTC))
+
+    def test_past_half_of_a_day_they_wait_for_midnight_utc(self):
+        self.assertEqual(self.noted(usage="10,3001"), datetime(2026, 12, 7, tzinfo=UTC))
+
+    def test_the_read_limit_counts_as_much(self):
+        self.assertEqual(self.noted(usage="10,10", read_usage="151,200"), datetime(2026, 12, 6, 12, 15, tzinfo=UTC))
+
+    def test_half_and_less_and_what_is_not_a_count_hold_nothing(self):
+        self.assertIsNone(self.noted(usage="300,3000", read_usage="150,1500"))
+        self.assertIsNone(self.noted(usage="lots", limit="600"))
+
+    def test_a_longer_pause_stands_against_a_shorter_one(self):
+        self.noted(usage="10,3001")
+        self.assertEqual(self.noted(usage="301,1000"), datetime(2026, 12, 7, tzinfo=UTC))
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_while_strava_waits_a_saved_ride_is_queued_and_sent_once_it_may(self, call):
+        until = (timezone.now() + timedelta(minutes=9)).replace(microsecond=0)  # the API says milliseconds
+        limits.pause(Service.STRAVA, until)
+        saved = self.post(self.member(self.user), "/rides", _ride(track=_track()))
+        self.assertEqual(saved.json()["strava"]["status"], services.QUEUED)
+        self.assertEqual(datetime.fromisoformat(saved.json()["strava"]["resume_at"]), until)
+        ride = VirtualRide.objects.get()
+        status = self.member(self.user).get(f"{API}/rides/{ride.pk}/strava").json()
+        self.assertEqual(status["status"], services.QUEUED)
+        sending.run_once()
+        call.assert_not_called()
+        ServicePause.objects.update(until=timezone.now() - timedelta(seconds=1))
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [ride.pk])
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_an_answer_past_half_stops_the_round_there(self, call):
+        first, second = _saved(self.user, 1), _saved(self.user, 2)
+        call.return_value = _limits(usage="301,1000")
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [first.pk])
+        self.assertFalse(StravaUpload.objects.filter(ride=second).exists())
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_while_strava_waits_no_one_asks_it_how_an_upload_went(self, call):
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.PROCESSING, upload_id="11")
+        limits.pause(Service.STRAVA, timezone.now() + timedelta(minutes=5))
+        self.assertEqual(self.member(self.user).get(f"{API}/rides/{ride.pk}/strava").json()["status"], "processing")
+        call.assert_not_called()
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
+class IntervalsQueueTests(MemberClientMixin, TestCase):
+    def setUp(self):
+        self.user = _user("anna")
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_connecting_intervals_icu_sends_the_rides_saved_before(self, call):
+        ride = _saved(self.user)
+        call.side_effect = [
+            _answer(200, {"id": "i42", "name": "Anna R"}),
+            _answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}),
+            _answer(200),
+        ]
+        with mock.patch("trainer.sending.wake") as woken:
+            intervals.connect(self.user, "a-key")
+        woken.assert_called_once()
+        sending.run_once()
+        self.assertEqual(IntervalsUpload.objects.get(ride=ride).status, IntervalsUpload.Status.DONE)
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_too_many_requests_holds_its_rides_back_till_the_next_round_unrefused(self, call):
+        _connected(self.user)
+        call.return_value = _answer(429)
+        saved = self.post(self.member(self.user), "/rides", _ride(track=_track()))
+        self.assertEqual(saved.json()["intervals"]["status"], services.QUEUED)
+        self.assertFalse(IntervalsUpload.objects.exists())
+        until = limits.paused_until(Service.INTERVALS)
+        self.assertIsNotNone(until)
+        sending.run_once()
+        self.assertEqual(call.call_count, 1)  # not asked again while it waits
+
+
+@override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)
+class SendingApiTests(MemberClientMixin, TestCase):
+    """What the profile's card says, through /api/v1/ too: what goes on connecting, what waits, "Send again"."""
+
+    def setUp(self):
+        self.user = _user("anna")
+        self.client_m = self.member(self.user)
+
+    def services(self):
+        return self.client_m.get(f"{API}/services").json()["strava"]
+
+    def test_before_connecting_it_says_how_many_rides_go_then(self):
+        _saved(self.user)
+        _saved(self.user, track=False)
+        self.assertEqual((self.services()["connected"], self.services()["on_connect"]), (False, 1))
+
+    def test_once_connected_it_says_what_waits_what_was_given_up_and_until_when_strava_waits(self):
+        _connect(self.user)
+        _saved(self.user)
+        given_up = _saved(self.user)
+        StravaUpload.objects.create(ride=given_up, status=StravaUpload.Status.FAILED, retries=3)
+        until = (timezone.now() + timedelta(minutes=4)).replace(microsecond=0)
+        limits.pause(Service.STRAVA, until)
+        state = self.services()
+        self.assertEqual((state["on_connect"], state["waiting"], state["failed"]), (0, 1, 1))
+        self.assertEqual(datetime.fromisoformat(state["paused_until"]), until)
+
+    def test_send_again_gives_the_refused_rides_their_tries_anew(self):
+        _connect(self.user)
+        StravaUpload.objects.create(ride=_saved(self.user), status=StravaUpload.Status.FAILED, retries=3)
+        with mock.patch("trainer.sending.wake") as woken:
+            answer = self.client_m.post(f"{API}/services/strava/resend")
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual((answer.json()["strava"]["waiting"], answer.json()["strava"]["failed"]), (1, 0))
+        woken.assert_called_once()
+
+    def test_send_again_needs_the_service_connected_and_named(self):
+        self.assertEqual(self.client_m.post(f"{API}/services/strava/resend").status_code, 409)
+        self.assertEqual(self.client_m.post(f"{API}/services/garmin/resend").status_code, 422)
+
+    def test_a_ride_not_sent_yet_is_queued_for_a_connected_strava_and_unknown_otherwise(self):
+        ride = _saved(self.user)
+        self.assertEqual(self.client_m.get(f"{API}/rides/{ride.pk}/strava").status_code, 404)
+        _connect(self.user)
+        self.assertEqual(self.client_m.get(f"{API}/rides/{ride.pk}/strava").json()["status"], services.QUEUED)
+        self.assertEqual(self.client_m.get(f"{API}/rides/{ride.pk}/intervals").status_code, 404)
+
+
+class BackgroundThreadTests(TestCase):
+    def test_the_thread_starts_once_a_process_and_a_wake_up_brings_a_round_now(self):
+        with mock.patch("trainer.sending._running", False), mock.patch("trainer.sending.threading.Thread") as thread:
+            self.assertTrue(sending.start())
+            self.assertFalse(sending.start())
+        thread.assert_called_once()
+        sending._wake.clear()
+        sending.wake()
+        self.assertTrue(sending._wake.is_set())
+        sending._wake.clear()
+
+    def test_a_round_that_fails_is_logged_and_the_next_one_comes(self):
+        rounds = []
+
+        def run_once():
+            rounds.append(1)
+            if len(rounds) == 1:
+                raise RuntimeError("a database gone")
+
+        waits = iter([True, StopIteration])
+
+        def wait(timeout):
+            step = next(waits)
+            if step is StopIteration:
+                raise KeyboardInterrupt  # out of the endless loop
+            return step
+
+        with (
+            mock.patch("trainer.sending.run_once", side_effect=run_once),
+            mock.patch.object(sending._wake, "wait", side_effect=wait),
+            self.assertLogs("trainer.sending", "ERROR"),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            sending._rounds()
+        self.assertEqual(len(rounds), 2)
+
+    def test_gunicorn_starts_it_as_its_worker_begins(self):
+        config = runpy.run_path(str(Path(__file__).resolve().parent.parent / "gunicorn.conf.py"))
+        with mock.patch("trainer.sending.start") as start:
+            config["post_worker_init"](None)
+        start.assert_called_once()
+        self.assertEqual(config["threads"], 4)

@@ -301,7 +301,13 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         call.return_value = _answer(200, {"id_str": "991", "activity_id": 123456789012})
         status = self.client_m.get(f"{API}/rides/{ride_id}/strava").json()
         self.assertEqual(
-            status, {"status": "done", "activity_url": "https://www.strava.com/activities/123456789012", "error": ""}
+            status,
+            {
+                "status": "done",
+                "activity_url": "https://www.strava.com/activities/123456789012",
+                "error": "",
+                "resume_at": None,
+            },
         )
         self.assertEqual(call.call_args.args, ("GET", f"{strava.UPLOADS_URL}/991"))
 
@@ -310,7 +316,8 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         _connect(self.user)
         call.return_value = _answer(201, {"id_str": "3", "error": "<b>Improperly formatted</b> data"})
         self.assertEqual(
-            self.save().json()["strava"], {"status": "failed", "activity_url": "", "error": "Improperly formatted data"}
+            self.save().json()["strava"],
+            {"status": "failed", "activity_url": "", "error": "Improperly formatted data", "resume_at": None},
         )
 
     @mock.patch("trainer.strava.requests.request")
