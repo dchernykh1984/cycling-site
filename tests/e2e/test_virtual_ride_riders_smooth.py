@@ -231,6 +231,24 @@ def test_on_a_paused_screen_the_others_stand_where_they_were_drawn(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
+def test_each_step_of_a_long_frame_reckons_the_others_at_its_own_moment(page: Page, live_server):
+    """A frame is ridden in steps of 50 ms; each reckoned the others at the frame's end, its wakes and checkpoints
+    measured against where they would be later (review, 2026-12-06)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    before_end = page.evaluate(
+        f"""() => {{
+            MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes();
+            const seen = [], real = mpStepRemote;
+            mpStepRemote = (b, dt, now) => {{ seen.push(now); real(b, dt, now); }};
+            drawFrame(200); mpStepRemote = real;  // four steps
+            return seen.map(at => at == null ? null : performance.now() - at);
+        }}"""
+    )
+    assert before_end == pytest.approx([150, 100, 50, 0]), before_end
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_call_the_site_does_not_answer_in_time_is_given_up(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.route("**/api/v1/virtual-ride/presence", lambda route: None)  # never answered

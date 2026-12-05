@@ -198,7 +198,9 @@ function stepRide(dt, inp, t, left = 0) {
     } else { me.s += stepRider(me, 60, grade, dt); }
   }
   bots.forEach(b => {
-    if (b.remote) { mpStepRemote(b, dt); return; }
+    // the others where they are at this step's end, `left` before the frame's: at the frame's end in every step, a
+    // long frame's wakes and checkpoints were measured against where they would be later (review, 2026-12-06)
+    if (b.remote) { mpStepRemote(b, dt, performance.now() - left * 1000); return; }
     if (phase === 'countdown') return;
     const gb = gradeAt(T, b.s), P = botPower(b, gb, world.FIN - b.s, t);
     b.P = P;
