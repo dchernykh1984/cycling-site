@@ -359,6 +359,24 @@ def test_a_sprint_past_999_w_moves_no_plate_on_a_computer(page: Page, live_serve
         assert inside, watts
 
 
+# each plate's kept size, "min-width/min-height" as the page holds it
+_KEPT = "() => [...document.querySelectorAll('.reads > .panel')].map(p => p.style.minWidth + '/' + p.style.minHeight)"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_ride_keeps_none_of_the_last_ride_s_plates(page: Page, live_server):
+    """A second ride showed the first's kept plate sizes until its HUD's first tenth of a second, then snapped to its
+    own (review, 2026-12-05)."""
+    page.set_viewport_size({"width": 1280, "height": 720})
+    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS[:1])
+    page.evaluate("fresh(), drawFrame(120)")
+    assert any(kept != "/" for kept in page.evaluate(_KEPT))  # the first ride keeps its plates' sizes
+    page.evaluate("startMenu()")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    assert page.evaluate(_KEPT) == ["/", "/", "/"]  # the next starts from none, before its HUD's first tick
+
+
 # a plate sharing a row, its figure 120 px wide in a room of 120 px, then 150: [as drawn, as drawn wider]
 _FIGURE_IN_ITS_ROOM = """() => {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;width:300px';
