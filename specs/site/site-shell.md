@@ -143,12 +143,13 @@ with none of the services the page uses answers with the first service's refusal
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, read only; a smart trainer is driven over
 Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that names itself as one, as
 the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome and Edge on a computer or
-Android) (the maintainer, 2026-12-05). There "Connect a device", the one button for every device, opens the page's own
-window: Bluetooth's search, which opens the browser's chooser in the same tap, and the ANT+ sensors; elsewhere it opens
-the browser's Bluetooth chooser at once, as before. The window listens through a stick the browser already lets the
-site open, else offers to choose one in the browser's chooser; the stick then listens all the time (ANT's receive scan
-mode), and the window lists every sensor it hears, the member's and others', in the order heard, each with its kind,
-its name and its readings, and Connect -- the member knows theirs by its readings. A device in the devices' list goes by
+Android) (the maintainer, 2026-12-05). Two ways, two buttons (the maintainer, 2026-12-06: a page cannot list the
+Bluetooth devices near, only the browser's chooser can): "Connect a device" opens the browser's Bluetooth chooser, as
+before, and "Connect via ANT+" beside it, shown only there, opens the stick -- through the browser's chooser of sticks
+the first time, at once after that, the site being given the stick -- and then the page's own chooser of sensors: the
+stick listens all the time (ANT's receive scan mode), and the chooser lists every sensor it hears, the member's and
+others', in the order heard, each with its kind, its name and its readings, and Connect -- the member knows theirs by
+its readings. A device in the devices' list goes by
 its protocol first, "BT: HRM-Pro+:541169" and "ANT+: Garmin 541169": an ANT+ sensor by its maker where it says it (a
 strap's or a speed or cadence sensor's page 2, a power meter's page 80) and the number every stick hears it by. A
 sensor with Bluetooth too is listed both ways, each the member's to connect; connected both ways it is two devices
@@ -159,7 +160,8 @@ just before, a beat the stick missed leaving none --, remembered with the rider'
 automatically" on listened for as the page starts, or as a stick is plugged in afterwards, through a stick the browser
 already lets the site open. One not heard for 5 s is reconnecting until it is heard again, its last counts let go. A
 stick pulled out says so, and its sensors come back as it is plugged in again; a stick that will not open says so with
-the browser's words, in the window and under the devices; the stick is let go once no sensor and no window needs it
+the browser's words under the devices, and a stick pulled out while the chooser is open, in it; the stick is let go
+once no sensor and no chooser needs it
 (`tests/e2e/test_virtual_ride_ant.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the

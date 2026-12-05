@@ -3058,14 +3058,6 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, re
     )
 
 
-def _connect_a_device_over_bluetooth(page: Page) -> None:
-    """Connect a device: where the browser opens USB devices for sites the page's window comes first (ANT+), and its
-    Bluetooth search opens the browser's chooser; elsewhere the chooser opens at once."""
-    page.click("#btnConnect")
-    if page.evaluate("Ant.supported()"):
-        page.click("#btnBtSearch")
-
-
 def _listed(page: Page) -> list[str]:
     return page.locator("#devList li").evaluate_all(
         "items => items.map(li => li.innerText.replace(/\\s+/g, ' ').trim())"
@@ -3076,7 +3068,7 @@ def _listed(page: Page) -> list[str]:
 def test_a_connected_device_is_listed_again_when_the_page_opens_next_time(page: Page, live_server):
     page.add_init_script(_bluetooth(reopens=False))
     _trainer_in_its_menu(page, live_server)
-    _connect_a_device_over_bluetooth(page)
+    page.click("#btnConnect")
     expect(page.locator("#devList li")).to_have_count(1)
     assert json.loads(page.evaluate("localStorage.getItem('alatau:devices')")) == [{"id": "hr-1", "name": "HRM Pro"}]
     page.reload()
@@ -3534,7 +3526,7 @@ def test_a_device_that_would_not_connect_says_what_the_browser_answered(page: Pa
     # (the maintainer, 2026-11-29) a trainer seen but never connected on Windows: the page said only "try again"
     page.add_init_script(_bluetooth(reopens=False, refuses=refuses))
     _trainer_in_its_menu(page, live_server)
-    _connect_a_device_over_bluetooth(page)
+    page.click("#btnConnect")
     # a device with none of the services: the first refusal, the trainer's own service's
     said = (
         "NetworkError: Connection attempt failed."
@@ -3549,7 +3541,7 @@ def test_a_device_that_would_not_connect_says_what_the_browser_answered(page: Pa
 def test_a_device_lost_in_a_ride_says_once_why_it_did_not_connect_again(page: Page, live_server):
     page.add_init_script(_bluetooth(reopens=False))
     _trainer_in_its_menu(page, live_server)
-    _connect_a_device_over_bluetooth(page)
+    page.click("#btnConnect")
     expect(page.locator("#devList li small")).to_have_text("connected")
     page.evaluate(
         """() => {

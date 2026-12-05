@@ -138,9 +138,9 @@
         <h2 id="hDev"><span class="num">5</span><span data-t="sec.devices"></span></h2>
         <div class="cols">
           <div>
-    <!-- one button for every device (the maintainer, 2026-12-05): where the browser opens USB devices for sites, the
-         page's window of Bluetooth's search and the ANT+ sensors; elsewhere the browser's Bluetooth chooser -->
-    <button class="btn" id="btnConnect" type="button" data-t="dev.connect"></button>
+    <!-- two ways, two buttons (the maintainer, 2026-12-06): Bluetooth through the browser's chooser, as before; ANT+
+         through a USB stick and the page's own chooser of sensors, where the browser opens USB devices for sites -->
+    <div class="connect"><button class="btn" id="btnConnect" type="button" data-t="dev.connect"></button><button class="btn hidden" id="btnAnt" type="button" data-t="ant.connect"></button></div>
     <ul class="devlist" id="devList"></ul>
     <!-- the remembered devices not connected, and the search that finds them (Sensors.find): Chrome on a Mac reaches a
          device only while it searches -->
@@ -319,16 +319,14 @@
   </div>
 </div>
 
-<!-- ======== CONNECT A DEVICE ======== -->
-<!-- Bluetooth's search through the browser's chooser, then every sensor an ANT+ stick hears, the member's and others',
-     each the member's to connect; the list keeps its room, the choice of a stick in it, so nothing under it moves -->
+<!-- ======== ANT+ SENSORS ======== -->
+<!-- every sensor the stick hears, the member's and others', each the member's to connect; the list keeps its room, so
+     nothing under it moves as sensors come -->
 <div class="modal hidden" id="antM">
-  <div class="card" role="dialog" data-t-label="dev.connect">
-    <h3 data-t="dev.connect"></h3>
-    <button class="btn" id="btnBtSearch" type="button" data-t="dev.searchBt"></button>
-    <h4 data-t="ant.title"></h4>
+  <div class="card" role="dialog" data-t-label="ant.title">
+    <h3 data-t="ant.title"></h3>
     <p class="hint" data-t="ant.hint"></p>
-    <div class="antbox"><button class="btn hidden" id="btnAntStick" type="button" data-t="ant.pickStick"></button><p class="hint" id="antWait" data-t="ant.listening"></p><ul class="devlist" id="antList"></ul></div>
+    <div class="antbox"><p class="hint" id="antWait" data-t="ant.listening"></p><ul class="devlist" id="antList"></ul></div>
     <div class="row2"><button class="btn" id="btnAntClose" type="button" data-t="close"></button></div>
   </div>
 </div>
