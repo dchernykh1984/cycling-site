@@ -201,6 +201,24 @@ def test_pedals_coasting_read_a_cadence_of_0_not_a_dash(page: Page, live_server)
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_cadence_sensor_sending_the_same_turns_reads_0_not_a_dash(page: Page, live_server):
+    """A cadence sensor alone, its pedals stopped, goes on sending the same count of turns: no new turn, and its row
+    read as fallen silent beside the trainer's 0 (review, 2026-12-05)."""
+    _riding(page, live_server, [TRAINER_AND_METER[0], ["Wahoo RPM", ["cadence"], {"crankRpm": 90}]])
+    # its measurement, the crank's ten turns at the same second: as a sensor sends it while the crank stands
+    page.evaluate(
+        "globalThis.same = () => fake['Wahoo RPM'].onCSC(new DataView(new Uint8Array([2, 10, 0, 0, 4]).buffer))"
+    )
+    page.evaluate(
+        "fake['KICKR CORE'].crankRpm = 0, fresh(), fake['Wahoo RPM'].at.c -= 3500, same(), same(), drawFrame(120)"
+    )
+    assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "0"], ["Wahoo", "0"]]
+    # nothing comes from it any more: fallen silent
+    page.evaluate("fresh(), fake['Wahoo RPM'].at.c -= 3500, fake['Wahoo RPM'].at.k -= 3500, drawFrame(120)")
+    assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "0"], ["Wahoo", SILENT]]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_reading_one_device_gives_shows_its_figure_alone(page: Page, live_server):
     _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]])
     for rows in ("#srcPower", "#srcCadence", "#srcHr"):
