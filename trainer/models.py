@@ -295,6 +295,9 @@ class StravaUpload(models.Model):
     # the site's own tries again after a refusal (``trainer.sending``), SERVICES_SEND_RETRIES at most; connecting the
     # service or the member's "Send again" starts them anew
     retries = models.PositiveSmallIntegerField(default=0, db_default=0)
+    # the athlete it went to: asked about with that athlete's grant only -- one of an athlete the member had before
+    # is theirs, never sent on to the next (review, 2026-12-06)
+    athlete_id = models.BigIntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:

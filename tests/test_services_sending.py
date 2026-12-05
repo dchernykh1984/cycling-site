@@ -18,7 +18,7 @@ from django.utils.translation import gettext, ngettext, pgettext
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_intervals import _connected
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
-from trainer import intervals, limits, sending, services, strava, tracks
+from trainer import intervals, limits, secret_box, sending, services, strava, tracks
 from trainer.models import (
     IntervalsConnection,
     IntervalsUpload,
@@ -266,6 +266,35 @@ class StravaQueueTests(TestCase):
         sending.run_once()
         call.assert_not_called()
         self.assertEqual(StravaUpload.objects.get().status, StravaUpload.Status.DONE)
+
+    @mock.patch("trainer.strava.requests.post")  # the first account's grant revoked at Strava
+    @mock.patch("trainer.strava.requests.request")
+    def test_an_upload_stays_its_athlete_s_however_the_member_comes_to_another(self, call, _revoke):
+        """Disconnected first and then connected as another athlete, the member's uploads still processing were asked
+        about with the new grant, came back unknown and went to the new athlete too (review, 2026-12-06)."""
+        connection = _connect(self.user)
+        sent, cut_off, silent = _saved(self.user), _saved(self.user), _saved(self.user)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        strava.upload(sent)
+        self.assertEqual(StravaUpload.objects.get(ride=sent).athlete_id, 7)
+        StravaUpload.objects.create(ride=cut_off, status=StravaUpload.Status.PROCESSING, athlete_id=7)
+        StravaUpload.objects.create(ride=silent, status=StravaUpload.Status.PROCESSING, upload_id="13", athlete_id=7)
+        StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=5))
+        StravaUpload.objects.filter(ride=silent).update(updated_at=timezone.now() - timedelta(days=1, minutes=1))
+        connection.delete()
+        StravaConnection.objects.create(
+            user=self.user,
+            athlete_id=8,
+            access_token=secret_box.seal("a"),
+            refresh_token=secret_box.seal("r"),
+            expires_at=timezone.now() + timedelta(hours=5),
+        )
+        call.reset_mock()
+        sending.run_once()
+        self.assertEqual([c.args[0] for c in call.call_args_list], [])  # nothing asked with the new grant
+        states = dict(StravaUpload.objects.values_list("ride", "status"))
+        done, failed = StravaUpload.Status.DONE, StravaUpload.Status.FAILED
+        self.assertEqual((states[sent.pk], states[silent.pk], states[cut_off.pk]), (done, done, failed))
 
     @mock.patch("trainer.strava.requests.request")
     def test_a_ride_the_site_cannot_send_is_a_refusal_and_the_round_goes_on(self, call):

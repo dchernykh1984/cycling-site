@@ -17,7 +17,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import close_old_connections, connection
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone, translation
 
 from . import alarms, intervals, limits, services, strava, tracks
@@ -149,7 +149,11 @@ def _settle_strava() -> None:
     processing.filter(upload_id="").update(
         status=StravaUpload.Status.FAILED, error="The upload was cut off before Strava answered"
     )
-    processing.filter(updated_at__lt=timezone.now() - _GIVEN_UP_AFTER).update(
+    # given up only with the athlete it went to still the member's: one of another athlete is theirs (strava.refresh)
+    silent = processing.filter(updated_at__lt=timezone.now() - _GIVEN_UP_AFTER).filter(
+        Q(athlete_id=F("ride__user__strava_connection__athlete_id")) | Q(athlete_id__isnull=True)
+    )
+    StravaUpload.objects.filter(pk__in=silent.values("pk")).update(
         status=StravaUpload.Status.FAILED, error="Strava said nothing of the upload for a day"
     )
     for record in processing.exclude(upload_id="").select_related("ride"):
