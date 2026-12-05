@@ -255,6 +255,9 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
+  // Whether the site has said who rides (start). Until it has, what the member connects or ticks is kept in the page,
+  // then with the rider it names: it went to the guest's before (review, 2026-12-05)
+  known: false, autoEarly: undefined,
   // since when the page has known this rider's devices; the ids of those the member disconnected on this visit
   since: performance.now(), left: new Set(),
   // Each rider's devices and auto-connect box apart in this browser: a member's by their id, a guest's by none -- another
@@ -268,8 +271,11 @@ const Sensors = {
       store.set(this.key('devices'), store.get('devices', [])); store.set(this.key('btAuto'), store.get('btAuto', false));
       store.set('devices', []); store.set('btAuto', false);
     }
-    const kept = store.get(this.key('devices'), []);
+    const kept = store.get(this.key('devices'), []), early = this.saved;
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && typeof s.id === 'string').slice(0, 8);
+    this.known = true;
+    early.slice().reverse().forEach(entry => this.keep(entry));
+    if (this.autoEarly !== undefined) store.set(this.key('btAuto'), this.autoEarly);
     this.auto = store.get(this.key('btAuto'), false) === true;
     this.since = performance.now(); this.left.clear(); Ant.start();
     // the menu's search with the devices as they are listed, named as the page tries them or not: with the box off it
@@ -308,10 +314,12 @@ const Sensors = {
     }
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
-  remember(d) {
-    const name = d.dev.name || '';
-    this.saved = [{ id: d.dev.id, name }, ...this.saved.filter(s => s.id !== d.dev.id && !(name && s.name === name))].slice(0, 8);
-    store.set(this.key('devices'), this.saved); this.changed();
+  remember(d) { this.keep({ id: d.dev.id, name: d.dev.name || '' }); },
+  // an entry kept: in the browser once the site has said who rides, for that rider (known)
+  keep(entry) {
+    this.saved = [entry, ...this.saved.filter(s => s.id !== entry.id && !(entry.name && s.name === entry.name))].slice(0, 8);
+    if (this.known) store.set(this.key('devices'), this.saved);
+    this.changed();
   },
   async permitted(entry) {
     if (!this.canReopen()) return null;
@@ -326,11 +334,11 @@ const Sensors = {
     else await this.pick(entry.name ? { filters: [{ name: entry.name }], optionalServices: SERVICES } : ANY_SENSOR);
   },
   forget(entry) {
-    this.saved = this.saved.filter(s => s.id !== entry.id); store.set(this.key('devices'), this.saved); this.changed();
+    this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved); this.changed();
     this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
   },
   setAuto(on) {
-    this.auto = on; store.set(this.key('btAuto'), on);
+    this.auto = on; if (this.known) store.set(this.key('btAuto'), on); else this.autoEarly = on;
     // Bluetooth's warning, unless the member has ANT+ sensors and no Bluetooth device: those connect by themselves
     // anyway, and the warning read as if nothing would (review, 2026-12-05)
     const btOnly = this.saved.length > 0 || !Ant.saved.length;
