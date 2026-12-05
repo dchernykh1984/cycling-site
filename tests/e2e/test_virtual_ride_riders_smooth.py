@@ -271,10 +271,10 @@ def test_after_an_answer_the_next_call_is_waited_for_twice_as_long_as_it_took(pa
 @pytest.mark.django_db(transaction=True)
 def test_a_rider_whose_states_stop_coming_slows_to_a_stop_instead_of_standing_at_once(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    ahead = page.evaluate("() => [2.5, 2.501, 3.5, 30].map(age => mpAhead(10, age))")
+    ahead = page.evaluate("() => [2.5, 2.501, 3.5, 3.501, 4.5, 30].map(age => mpAhead(10, age))")
     # at their speed for 2.5 s, and on at it past them, not stood still at once
     assert ahead[0] == 25 and (ahead[1] - ahead[0]) / 0.001 == pytest.approx(10, abs=0.01), ahead
-    # then slowing: a second on, the speed's share left as it fades over 2 s
-    assert ahead[2] == pytest.approx(25 + 20 * (1 - 2.718281828**-0.5), abs=1e-6), ahead
-    # and standing at last, about 2 s of their speed further on
-    assert 44.99 < ahead[3] < 45, ahead
+    # then slowing evenly: a second on, at half their speed, 7.5 m further
+    assert ahead[2] == pytest.approx(32.5) and (ahead[3] - ahead[2]) / 0.001 == pytest.approx(5, abs=0.01), ahead
+    # and standing 2 s on, a second of their speed further, there for good -- not creeping on 6 s later
+    assert ahead[4] == pytest.approx(35) and ahead[5] == pytest.approx(35), ahead
