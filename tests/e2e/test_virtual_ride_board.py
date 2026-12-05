@@ -64,7 +64,7 @@ def test_on_a_desktop_the_table_reads_at_a_glance(page: Page, live_server, width
     )
     expect(page.locator("#boardList li")).to_have_count(7)
     board = page.locator("#board").bounding_box()
-    assert board is not None and board["width"] >= 340, board
+    assert board is not None and board["width"] >= 320, board
     sizes = page.evaluate(
         "[...document.querySelectorAll('#boardList .nm, #boardList .pw, #boardList .gap')]"
         ".map(e => parseFloat(getComputedStyle(e).fontSize))"
@@ -74,7 +74,9 @@ def test_on_a_desktop_the_table_reads_at_a_glance(page: Page, live_server, width
         "[...document.querySelectorAll('#boardList li')].filter(li => li.scrollWidth > li.clientWidth).length"
     )
     assert spilled == 0
-    # it lies over none of the HUD's other panels, and stays on the screen
+    # it lies over none of the HUD's other panels, and stays on the screen; never as far as the plates in the middle
+    plates = page.locator("#hudTop").bounding_box()
+    assert plates is not None and board["x"] >= plates["x"] + plates["width"], (board, plates)
     for other in ("#hudTop", ".mapcard", "#demo"):
         box = page.locator(other).first.bounding_box()
         if box is None:
