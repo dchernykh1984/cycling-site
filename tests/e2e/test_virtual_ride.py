@@ -852,6 +852,39 @@ def test_a_recent_ride_on_both_services_fits_a_phone(page: Page, live_server, wi
     assert wide[0] <= wide[1], wide
 
 
+@pytest.mark.parametrize("width", [360, 320])
+def test_the_rides_waiting_for_a_service_and_its_send_again_fit_a_phone(page: Page, live_server, width: int):
+    """What waits for a service on the card of connected services and its "Send again", in the longest words, scroll
+    nothing sideways (the maintainer, 2026-12-05)."""
+    from allauth.account.models import EmailAddress
+
+    from trainer import secret_box, tracks
+    from trainer.models import IntervalsConnection, IntervalsUpload, VirtualRide
+
+    member = User.objects.create_user(
+        username="e2e_waits", email="e2e_waits@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+    EmailAddress.objects.create(user=member, email=member.email, verified=True, primary=True)
+    IntervalsConnection.objects.create(
+        user=member, athlete_id="i42", athlete_name="Anna R", api_key=secret_box.seal("k")
+    )
+    for given_up in (False, True):
+        ride = VirtualRide.objects.create(
+            user=member, route="center", route_name="Center loop", duration_s=600, distance_m=5000
+        )
+        tracks.keep(
+            ride, [[0, 43.24, 76.93, 832, 0, 8, 200, 88, 140], [1, 43.2401, 76.9301, 832, 8, 8, 200, 88, 140]], []
+        )
+        if given_up:
+            IntervalsUpload.objects.create(ride=ride, status=IntervalsUpload.Status.FAILED, retries=3)
+    inject_session(page, live_server, member)
+    page.set_viewport_size({"width": width, "height": 740})
+    page.goto(f"{live_server.url}/kk/accounts/profile/")
+    expect(page.locator('#service-intervals form[action$="/services/intervals/resend/"] button')).to_be_visible()
+    wide = page.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    assert wide[0] <= wide[1], wide
+
+
 def test_a_ride_strava_keeps_processing_is_asked_about_three_times_then_said_to_be_there_later(page: Page):
     """Every two seconds for half a minute the page asked Strava, spending the read limit signing in and the live
     segments share: it asks 5, 15 and 30 s after the save (the maintainer, 2026-12-05)."""
