@@ -17,10 +17,12 @@ from tests.test_virtual_ride_intervals import _connected
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
 from trainer import intervals, limits, sending, services, strava, tracks
 from trainer.models import (
+    IntervalsConnection,
     IntervalsUpload,
     RideTrack,
     Service,
     ServicePause,
+    StravaConnection,
     StravaUpload,
     VirtualRide,
 )
@@ -182,6 +184,23 @@ class StravaQueueTests(TestCase):
         sending.run_once()
         self.assertEqual([c.args for c in call.call_args_list], [("GET", f"{strava.UPLOADS_URL}/11")])
         self.assertEqual(StravaUpload.objects.get(ride=old).activity_id, "77")
+
+    @mock.patch("trainer.intervals.requests.request")
+    @mock.patch("trainer.strava.requests.request")
+    def test_without_the_site_s_key_a_round_leaves_the_services_and_their_connections_alone(self, call, icu):
+        """The key gone from the settings, a grant the site cannot read was dropped as revoked: every member with a
+        ride waiting lost their connections at the first round (review, 2026-12-06)."""
+        _connect(self.user)
+        _connected(self.user)
+        ride = _saved(self.user)
+        with override_settings(INTEGRATIONS_ENCRYPTION_KEY=""):
+            sending.run_once()
+            self.assertIsNone(services.queued(ride, services.STRAVA))
+        call.assert_not_called()
+        icu.assert_not_called()
+        self.assertTrue(StravaConnection.objects.filter(user=self.user).exists())
+        self.assertTrue(IntervalsConnection.objects.filter(user=self.user).exists())
+        self.assertFalse(StravaUpload.objects.exists() or IntervalsUpload.objects.exists())
 
     def test_a_round_moves_the_tracks_the_database_holds(self):
         ride = _saved(self.user, track=False)
