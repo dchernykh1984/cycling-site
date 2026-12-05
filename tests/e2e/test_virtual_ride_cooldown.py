@@ -20,7 +20,8 @@ _GATHERED = """([kind, route, event]) => {
 def _riding(page: Page, kind: str, route: str, event: bool = False):
     page.evaluate(_GATHERED, [kind, route, event])
     page.wait_for_function("phase === 'countdown'", polling=100)
-    page.evaluate("() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10; }")
+    # five minutes in: a ride or race together's time is the real time from its start (js/loop.js), so the start then
+    page.evaluate("() => { phase = 'race'; cdT = -1; raceT = 300; groupRide.startAt = Date.now() - 300e3; me.v = 10; }")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -152,7 +153,7 @@ def test_a_ride_together_has_no_finish_its_host_s_own_included(page: Page, live_
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
     past = page.evaluate(
-        """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10;
+        """() => { phase = 'race'; cdT = -1; raceT = 300; groupRide.startAt = Date.now() - 300e3; me.v = 10;
             me.s = world.S00 + 2000 - .5; drawFrame(200); me.s = world.S0 + world.T.L - .5; drawFrame(200);
             return [phase, me.finishT, !!me.cooling, Records.data.history.length, world.endless]; }"""
     )
