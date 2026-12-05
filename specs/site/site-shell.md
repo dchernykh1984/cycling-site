@@ -422,8 +422,9 @@ keep their countdown (`tests/e2e/test_virtual_ride.py`). During a ride the HUD s
 the distance, the metres climbed and the time over a bar of the route (or the plan, or the lap) done; under it the
 readings' plates -- the power, large, the cadence and, while a strap is connected, the heart rate (the zone's colour on
 its heart, the figure white; a dash while the strap is silent or off the chest, the plate as wide as it was) -- and the
-ride's average power; in a cadence plan, from the wait on the line on, the step's target beside the plates (over them on
-a computer where they do not fit beside it, under them on a phone held upright), the cadence coloured by
+ride's average power; in a cadence plan, from the wait on the line on, the step's target beside the plates where they
+fit beside it -- over them on a computer where they do not and on any screen up to 1199 px wide, a tablet's included,
+under them on a phone held upright --, the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left; on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
