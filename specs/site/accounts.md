@@ -179,11 +179,10 @@ once; confirming the address unlocks everything that writes.
    on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`).
 6. **Given** the "Virtual rides" card (issue #471), **Then** its "Where your rides go" block lists
    Strava and intervals.icu, each as the site offers it: connected or not.
-   - A connected one carries the box "Send my rides to ..."; off keeps it connected and sends
-     nothing on its own.
-   - Strava connections from before the box were left on.
-   - intervals.icu is connected with the member's own API key, and its box starts off unless the
-     member ticks it while connecting.
+   - Connected Strava carries the box "Send my rides to Strava"; off keeps it connected and sends
+     nothing on its own. Strava connections from before the box were left on.
+   - intervals.icu is connected with the member's own API key and, connected, gets every ride: no box
+     (the maintainer, 2026-12-05) -- the member connects it when and as they need it.
    - A recent ride links to its activity on each service that has it.
    - Once intervals.icu is connected, the workouts planned there for today and the next seven days
      are offered on the virtual ride's plan screen and ridden by their power ([site shell](site-shell.md)).

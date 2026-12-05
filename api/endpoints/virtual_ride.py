@@ -124,7 +124,6 @@ class MeOut(Schema):
     intervals_available: bool = False
     intervals_connected: bool = False
     intervals_athlete: str = ""
-    intervals_send: bool = False
 
 
 class TrainerSettingsIn(Schema):
@@ -311,7 +310,6 @@ class SendIn(Schema):
 class IntervalsConnectIn(Schema):
     # secret: shown as stars wherever the payload is printed, an error report's frames too
     api_key: SecretStr = Field(..., min_length=1, max_length=200)
-    send_rides: bool = False
 
 
 class PlannedWorkoutOut(Schema):
@@ -765,7 +763,6 @@ def me(request):
         intervals_available=sent[services.INTERVALS]["available"],
         intervals_connected=sent[services.INTERVALS]["connected"],
         intervals_athlete=sent[services.INTERVALS]["athlete"],
-        intervals_send=sent[services.INTERVALS]["send_rides"],
     )
 
 
@@ -912,13 +909,6 @@ def set_strava_sending(request, payload: SendIn):
     return _sending(request, services.STRAVA, payload)
 
 
-@router.patch(
-    "/services/intervals", response=ServicesOut, auth=member_auth, summary="Send my rides to intervals.icu, or not"
-)
-def set_intervals_sending(request, payload: SendIn):
-    return _sending(request, services.INTERVALS, payload)
-
-
 @router.post(
     "/services/intervals",
     response={HTTPStatus.CREATED: ServicesOut},
@@ -930,7 +920,7 @@ def connect_intervals(request, payload: IntervalsConnectIn):
     if not intervals.available():
         raise HttpError(HTTPStatus.CONFLICT, _("intervals.icu is not offered on this site"))
     try:
-        intervals.connect(request.auth, payload.api_key.get_secret_value(), payload.send_rides)
+        intervals.connect(request.auth, payload.api_key.get_secret_value())
     except intervals.TooManyTriesError as exc:
         raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, str(exc)) from None
     except intervals.IntervalsError as exc:

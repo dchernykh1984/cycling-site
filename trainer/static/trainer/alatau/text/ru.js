@@ -419,7 +419,6 @@ const TEXT_RU = {
     "intervals.offer": "Подключите intervals.icu своим API-ключом — заезды смогут уходить туда, а запланированные там тренировки можно будет проехать здесь.",
     "intervals.connect": "Подключить в личном кабинете",
     "intervals.on": "Заезды уходят в intervals.icu.",
-    "intervals.off": "intervals.icu подключён, но заезды туда не отправляются.",
     "intervals.manage": "Настроить в личном кабинете",
     "intervals.done": "Заезд в intervals.icu.",
     "intervals.view": "Открыть в intervals.icu",

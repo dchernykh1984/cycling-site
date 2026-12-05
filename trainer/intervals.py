@@ -116,7 +116,7 @@ def _allowed(user, what: str, tries: int, window_s: int) -> bool:
 
 
 @sensitive_variables("key")
-def connect(user, key: str, send_rides: bool = False) -> IntervalsConnection:
+def connect(user, key: str) -> IntervalsConnection:
     """Check the key with intervals.icu, then keep it sealed with the athlete it belongs to."""
     key = key.strip()
     if not key:
@@ -136,7 +136,6 @@ def connect(user, key: str, send_rides: bool = False) -> IntervalsConnection:
             "athlete_id": athlete_id,
             "athlete_name": str(body.get("name") or "")[:120],
             "api_key": secret_box.seal(key),
-            "send_rides": send_rides,
         },
     )
     return connection

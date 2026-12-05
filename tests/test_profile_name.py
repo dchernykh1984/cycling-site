@@ -62,10 +62,11 @@ SENT_THERE = [
     "while you ride, for your page alone: we keep none of it and read nothing else of your Strava activities. You "
     "can disconnect Strava in your profile at any time, and we then revoke that access.",
     "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, "
-    "with a box that sends your rides there; you can turn the box off and keep the service connected. If you "
+    "and a connected one gets the rides you finish: Strava while its box is on -- turned off, Strava stays "
+    "connected and gets none --, intervals.icu always. If you "
     "connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and "
     "keep it encrypted. We also keep your athlete identifier and name there, to show which account is "
-    "connected. We use the key only from our server: to send the rides you choose to send, and, while you "
+    "connected. We use the key only from our server: to send your rides there, and, while you "
     "have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and "
     "the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never "
     "show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your "
