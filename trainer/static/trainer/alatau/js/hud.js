@@ -69,6 +69,8 @@ function showSources(sel, metric) {
   el.innerHTML = rows.map(([name, v]) => '<li><span>' + escapeHTML(name) + '</span><b>' + v + '</b></li>').join('');
   el.classList.toggle('hidden', !rows.length);
 }
+// the width a silent strap's plate keeps (updateHUD) is the layout's it was taken in: a screen turned lets it go
+addEventListener('resize', () => { $('#hrBox').style.minWidth = ''; });
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
@@ -90,8 +92,14 @@ function updateHUD(inp, grade) {
   $('#vCad').textContent = inp.cad != null && inp.cad > 0 ? Math.round(inp.cad) : (inp.mode === 'speed' ? '—' : '0');
   if (rideMode !== 'plan') { $('#vCad').className = ''; $('#vPower').className = ''; } // against a target in a plan only
   showSources('#srcPower', 'power'); showSources('#srcCadence', 'cadence'); showSources('#srcHr', 'hr');
-  const hr = Sensors.hr(), hb = $('#hrBox'); hb.classList.toggle('hidden', hr == null);
-  if (hr != null) { const z = hrZone(hr); $('#vHR').textContent = hr; $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
+  // the pulse's plate while a strap is connected, a dash on it while the strap is silent or off the chest: shown and
+  // hidden with the pulse, it moved the other plates and a workout's target at every dropout (review, 2026-12-05)
+  // -- and as wide as it was with the pulse: the dash and the bare unit, narrower, moved the plates by it
+  const hr = Sensors.hr(), hb = $('#hrBox'); hb.classList.toggle('hidden', Sensors.reading('hr') == null);
+  if (hr != null) hb.style.minWidth = ''; else if (!hb.style.minWidth && hb.offsetWidth) hb.style.minWidth = hb.offsetWidth + 'px';
+  $('#vHR').textContent = hr != null ? hr : '—';
+  if (hr != null) { const z = hrZone(hr); $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
+  else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
   // the grade strip over the map
   $('#vGrade').textContent = fmtPct(grade * 100);
   // the wind as the rider feels it here: ahead, behind or from the side
