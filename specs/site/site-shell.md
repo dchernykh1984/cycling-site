@@ -169,7 +169,8 @@ workouts planned there for today and the next seven days (issue #471). A picked 
 watts through the site and ridden step by step: its target (a ramp moves from one power to the
 other) -- a line for each, the power's saying who holds it ("ERG: the trainer holds the power" while ERG holds it) and
 the cadence's under it (the maintainer, 2026-12-02: on one line, "the trainer holds it" read as holding the cadence),
-the box keeping its size and the power beside it its place through the plan, ERG on or off --,
+the box keeping its size and the reading plates by it their place through the plan, ERG on or off, a strap gone
+quiet or not --,
 the cadence it asks for, its cues as messages on the way, the time spent on the target; a
 rider without a smart trainer sees the target beside their estimated power, and the demo rides it.
 Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
@@ -414,8 +415,10 @@ it too. A workout counts no seconds down: it waits on the line, saying "start pe
 starts with the first power, cadence or turn of the wheel its sensors report; a race, a free ride and a ride together
 keep their countdown (`tests/e2e/test_virtual_ride.py`). During a ride the HUD shows, in one row on top, the speed,
 the distance, the metres climbed and the time over a bar of the route (or the plan, or the lap) done; under it the
-power, large, with the heart rate (the zone's colour on its heart, the figure white) and the cadence, and the ride's
-average power; in a cadence plan, from the wait on the line on, the step's target beside the power, the cadence coloured by
+readings' plates -- the power, large, the cadence and, while a strap is connected, the heart rate (the zone's colour on
+its heart, the figure white; a dash while the strap is silent or off the chest, the plate as wide as it was) -- and the
+ride's average power; in a cadence plan, from the wait on the line on, the step's target beside the plates (over them on
+a computer where they do not fit beside it, under them on a phone held upright), the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left; on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,

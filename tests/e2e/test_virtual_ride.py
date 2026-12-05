@@ -2821,9 +2821,15 @@ def test_the_heart_rate_s_unit_stands_as_the_cadence_s(page: Page, live_server):
     of its own (2026-12-05), a unit stands beside its figure on a computer and under it on a phone or a tablet, where
     the plates share the column -- the pulse's as the cadence's."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate("() => { Sensors.hr = () => 142; settings.mode = 'free'; startRace(); }")
+    # a strap connected, its pulse 142: the pulse's plate is there while a strap is
+    page.evaluate(
+        """() => { const strap = new BLEDev({ name: 'strap' }); strap.roles.add('hr'); strap.status = 'online';
+            Sensors.devs.push(strap); globalThis.beat = () => strap.onHR(new DataView(new Uint8Array([0, 142]).buffer));
+            settings.mode = 'free'; startRace(); }"""
+    )
     page.wait_for_function("phase === 'countdown'", polling=100)
-    page.evaluate("drawFrame(200)")  # the HUD is drawn every tenth of a second
+    page.evaluate("beat(), drawFrame(200)")  # the HUD is drawn every tenth of a second
+    expect(page.locator("#vHR")).to_have_text("142")
     beside = []
     for figure, unit in (("#vHR", "#uHR"), ("#vCad", "#cadBox .rv span")):
         f, u = page.locator(figure).bounding_box(), page.locator(unit).bounding_box()

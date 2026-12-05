@@ -197,6 +197,36 @@ def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page
     assert page.evaluate(named, ["KICKR", "KICKR"]) == ["KICKR", "KICKR"]  # one name for two: as it is
 
 
+# where the plates and a workout's target stand, [left, top, right] each, null for one not shown
+_BOXES = """() => Object.fromEntries(['.pbox', '#cadBox', '#hrBox', '#target'].map(s => {
+  const e = document.querySelector(s), r = e.getBoundingClientRect();
+  return [s, e.offsetParent ? [Math.round(r.left), Math.round(r.top), Math.round(r.right)] : null];
+}))"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["free", "plan"])
+def test_a_strap_fallen_silent_keeps_its_plate_with_a_dash_and_moves_no_other(page: Page, live_server, mode):
+    """Shown and hidden with the pulse, the pulse's plate moved the power's and the cadence's at every dropout, and on a
+    computer a workout's target from over the plates to beside them and back (review, 2026-12-05)."""
+    page.set_viewport_size({"width": 1280, "height": 720})
+    strap = HR_STRAPS[0][0]
+    _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]], mode)
+    before = page.evaluate(_BOXES)
+    for silent in (f"fake['{strap}'].hrV = 0", f"fake['{strap}'].at.h -= 6000"):  # off the chest; gone quiet
+        page.evaluate(f"fresh(), {silent}, drawFrame(120)")
+        expect(page.locator("#hrBox")).to_be_visible()
+        expect(page.locator("#vHR")).to_have_text(SILENT)
+        expect(page.locator("#uHR")).to_have_text(page.evaluate("t('u.bpm')"))
+        assert page.evaluate(_BOXES) == before
+        page.evaluate(f"fake['{strap}'].hrV = 148, fresh(), drawFrame(120)")
+        expect(page.locator("#vHR")).to_have_text("148")
+    # the strap let go of: no plate for the pulse
+    page.evaluate(f"Sensors.devs.splice(Sensors.devs.indexOf(fake['{strap}']), 1), Sensors.changed()")
+    page.evaluate("fresh(), drawFrame(120)")
+    expect(page.locator("#hrBox")).to_be_hidden()
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
