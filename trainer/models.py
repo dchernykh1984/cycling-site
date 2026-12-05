@@ -120,7 +120,8 @@ class GroupRide(models.Model):
     group_gap_s = models.PositiveIntegerField(default=0)  # between the categories' starts in a group race
     itt_interval_s = models.PositiveIntegerField(default=30)  # between the riders' starts in a time trial
     draft_between_groups = models.BooleanField(default=True)
-    # a loop: its riders ride their categories' laps; a route out and back or from A to B, once
+    # how it was ridden: False for one gathered on a route from one place to another, once, before every route was a
+    # loop (the maintainer, 2026-12-05) -- its riders' records read it (trainer.records.whole_route); True since
     loop = models.BooleanField(default=True)
     # the bibs of riders who left, kept for them by their registration: {registration id: bib}
     kept_bibs = models.JSONField(default=dict, blank=True)

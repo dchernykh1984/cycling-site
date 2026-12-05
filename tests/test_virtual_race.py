@@ -275,11 +275,14 @@ class JoiningTests(RaceTestCase):
         IssuedBib.objects.create(competition=self.event, registration=registration, bib="77", device_id="spm")
         self.assertEqual(self.join(anna, group).json()["me"]["bib"], "77")
 
-    def test_a_route_that_is_not_a_loop_is_ridden_once_whatever_the_category_s_laps(self):
+    def test_a_race_is_ridden_at_its_category_s_laps_whatever_a_page_from_before_says_of_its_route(self):
+        """(the maintainer, 2026-12-05) Every route is a loop: a page cached from before, sending "loop": false, makes a
+        race whose riders ride their category's laps all the same."""
         group = self.make(route="medeu", loop=False).json()["id"]
         anna = self.rider("anna", self.elite)
-        self.assertEqual(self.join(anna, group).json()["me"]["laps"], 1)
-        self.assertEqual(self.stream(StartListUpload)[0].split("#")[3], "1")
+        self.assertEqual(self.join(anna, group).json()["me"]["laps"], 3)
+        self.assertEqual(self.stream(StartListUpload)[0].split("#")[3], "3")
+        self.assertTrue(GroupRide.objects.get(pk=group).loop)
 
     def test_a_race_with_protocols_stays_its_maker_s_when_they_leave_it(self):
         make_registration(self.event, user=self.organizer, category=self.women)

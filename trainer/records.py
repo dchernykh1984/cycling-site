@@ -28,7 +28,8 @@ def still_air(user):
 def whole_route(user):
     """The rides in still air that may set a time on their route: those from its start to its own finish, the whole of
     it ridden once -- not a ride together on a loop, which its riders end wherever they like, nor a race of an event's
-    laps, more than one.
+    laps, more than one. A ride or race gathered on a route from one place to another, before every route was a loop
+    (GroupRide.loop False), rode the whole of it once, its category's laps or not.
     """
     laps = GroupRideMember.objects.filter(
         group=OuterRef("group"), user=OuterRef("user"), group__loop=True, registration__category__laps__gt=1

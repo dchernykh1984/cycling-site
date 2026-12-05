@@ -100,7 +100,7 @@ and protocols with the event's upload token. The API has no language prefix.
    asking member's own events to come that a race may be made for (any for an admin); a race made with
    `competition_id` (403 for anyone else's event, or one that is not public) carries `mode` (`group` or `itt`),
    `group_gap_s` (0 when its categories ride apart, `draft_between_groups` false), `itt_interval_s`,
-   `draft_between_groups`, `show_ghosts` (a time trial's riders see the others as ghosts) and `loop`, names its `event` (its title in ru, kk and
+   `draft_between_groups` and `show_ghosts` (a time trial's riders see the others as ghosts), names its `event` (its title in ru, kk and
    en), whether the asking member is registered for it, where to register and where its registered riders are
    listed (`registered`, `register_url`, `participants_url`), and, for a member riding it, `me` -- their bib,
    category, laps and own start; made through the API, it becomes the race its event's page opens when it opens
