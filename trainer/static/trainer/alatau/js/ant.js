@@ -133,10 +133,16 @@ const Ant = {
   supported() { return !!(navigator.usb && navigator.usb.requestDevice); },
   // the rider's sensors, once the site says who rides (Sensors.start): each rider's apart, as their Bluetooth devices
   start() {
-    const kept = store.get(Sensors.key('antDevices'), []);
+    const kept = store.get(Sensors.key('antDevices'), []), early = this.saved;
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && ANT_KINDS[s.type] && Number.isInteger(s.number) && s.id === 'ant:' + s.type + ':' + s.number).slice(0, ANT_REMEMBERED);
     this.saved.forEach(s => { if (!ANT_MAKERS[s.maker]) delete s.maker; });
+    early.slice().reverse().forEach(s => this.keep(s)); // connected before the site said who rides: this rider's
     this.autoConnect();
+  },
+  // a sensor kept, the newest first: in the browser once the site has said who rides, for that rider (Sensors.known)
+  keep(s) {
+    this.saved = [s, ...this.saved.filter(x => x.id !== s.id)].slice(0, ANT_REMEMBERED);
+    if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved);
   },
   // "Connect automatically" on: the remembered sensors, through a stick the browser lets the site open without asking
   async autoConnect() {
@@ -157,15 +163,14 @@ const Ant = {
   // a sensor that said its maker: named by it, in the list and among the remembered ones
   named(d) {
     const s = this.saved.find(x => x.id === d.dev.id);
-    if (s) { s.maker = d.maker; store.set(Sensors.key('antDevices'), this.saved); }
+    if (s) { s.maker = d.maker; if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); }
     if (Sensors.devs.includes(d)) Sensors.changed();
   },
   // a sensor the member chose in the chooser: in the devices, remembered
   connect(d) {
     d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
     const s = { id: d.dev.id, type: d.type, number: d.number }; if (d.maker) s.maker = d.maker;
-    this.saved = [s, ...this.saved.filter(x => x.id !== d.dev.id)].slice(0, ANT_REMEMBERED);
-    store.set(Sensors.key('antDevices'), this.saved); Sensors.changed();
+    this.keep(s); Sensors.changed();
   },
   // a remembered sensor, in the devices: connecting until the stick hears it
   want(s) {
@@ -176,7 +181,7 @@ const Ant = {
   },
   // a remembered sensor's Connect, in the devices' list
   async reopen(s) { if (await this.open(true)) this.want(s); },
-  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); store.set(Sensors.key('antDevices'), this.saved); Sensors.changed(); },
+  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.changed(); },
   // The stick open and listening: true once it is. `ask`: a tap's, which may open the browser's chooser of sticks the
   // first time; with the page, only a stick the site was given before
   open(ask) {

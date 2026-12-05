@@ -660,3 +660,30 @@ def test_a_sensor_that_says_its_maker_is_named_by_it_and_remembered_so(page: Pag
     ]
     page.locator("#devList li button").click()  # Disconnect: remembered under the same name
     expect(page.locator("#devList li.saved b")).to_have_text(f"ANT+: Garmin {STRAP}")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_is_connected_before_the_site_says_who_rides_goes_with_the_rider_it_names(page: Page, live_server):
+    """Review, 2026-12-05: a device connected, or Connect automatically ticked, before the site said who rides was
+    kept for the guest -- the member's next visit did not find it, a guest's on that browser did. Bluetooth's too."""
+    page.add_init_script(_STICK)
+    _trainer_in_its_menu(page, live_server)
+    before, after = page.evaluate(
+        """() => {
+            const keys = ks => ks.map(k => localStorage.getItem('alatau:' + k));
+            // the page as it is before the site's answer: no rider known yet
+            Sensors.known = false; Sensors.rider = null; Sensors.saved = []; Ant.saved = [];
+            ['devices', 'antDevices', 'btAuto'].forEach(k => localStorage.removeItem('alatau:' + k));
+            Sensors.remember({ dev: { id: 'bt-1', name: 'HRM Pro' } });
+            const strap = new AntDev(120, 541169);
+            Ant.connect(strap); Sensors.devs = Sensors.devs.filter(d => d !== strap);
+            Sensors.setAuto(true);
+            const before = keys(['devices', 'antDevices', 'btAuto']);
+            Sensors.start(42);
+            return [before, keys(['devices:42', 'antDevices:42', 'btAuto:42', 'devices', 'antDevices', 'btAuto'])];
+        }"""
+    )
+    assert before == [None, None, None]  # nothing kept for a guest meanwhile
+    assert json.loads(after[0]) == [{"id": "bt-1", "name": "HRM Pro"}]
+    assert json.loads(after[1]) == [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}]
+    assert after[2:] == ["true", None, None, None]
