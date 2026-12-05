@@ -220,3 +220,19 @@ def test_a_group_start_inside_a_long_frame_rides_only_the_seconds_after_it(page:
             return [phase, off, at, t.every((x, i) => !i || x > t[i - 1])]; }"""
     )
     assert got[0] == "race" and got[1] < 2 and got[2] == pytest.approx(0.4, abs=0.06) and got[3], got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pause_keeps_the_heart_s_rr_intervals_as_its_track_keeps_its_time(page: Page, live_server):
+    """ "Write HRV": the strap's RR intervals were dropped while paused, while the track now keeps the pause -- every
+    beat after one sat that much early in the FIT file, which lays them end to end (review, 2026-12-05)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    kept = page.evaluate(
+        """() => { settings.hrv = true; me.rr = []; Sensors.takeRR = () => [800];
+            for (let i = 0; i < 10; i++) drawFrame(100);
+            paused = true; for (let i = 0; i < 20; i++) drawFrame(100);
+            paused = false; for (let i = 0; i < 10; i++) drawFrame(100);
+            return me.rr.length; }"""
+    )
+    assert kept == 40, kept
