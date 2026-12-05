@@ -73,7 +73,7 @@ function showSources(sel, metric) {
 // held upright -- is drawn smaller to fit it, its place in the layout kept, so that nothing by it moves (review,
 // 2026-12-05)
 function fitFigure(b) {
-  const room = b.parentElement.clientWidth - 1, wide = b.offsetWidth;
+  const room = b.parentElement.clientWidth, wide = b.offsetWidth; // as wide as its room: drawn whole
   const drawn = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
   if (b.style.transform !== drawn) b.style.transform = drawn;
 }
