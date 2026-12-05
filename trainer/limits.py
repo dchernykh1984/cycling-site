@@ -13,7 +13,6 @@ requests" holds its rides back until the background sender's next round.
 from datetime import UTC, datetime, timedelta
 
 from django.conf import settings
-from django.db import IntegrityError
 from django.utils import timezone
 
 from .models import Service, ServicePause
@@ -29,13 +28,11 @@ def paused_until(service: str) -> datetime | None:
 
 
 def pause(service: str, until: datetime) -> None:
-    """Hold the service's rides back until ``until``, or longer if they are held already."""
-    if ServicePause.objects.filter(service=service, until__gte=until).exists():
-        return
-    try:
-        ServicePause.objects.update_or_create(service=service, defaults={"until": until})
-    except IntegrityError:  # another thread made the row meanwhile: its pause stands as long
-        pass
+    """Hold the service's rides back until ``until``, or longer if they are held already: a pause is only ever made
+    longer, in one statement, so two threads noting two windows at once keep the longer (review, 2026-12-06)."""
+    _pause, made = ServicePause.objects.get_or_create(service=service, defaults={"until": until})
+    if not made:
+        ServicePause.objects.filter(service=service, until__lt=until).update(until=until)
 
 
 def _pair(value) -> tuple[int, int] | None:
