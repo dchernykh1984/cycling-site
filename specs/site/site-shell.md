@@ -239,7 +239,9 @@ The site keeps a saved ride's track packed, a file a ride on its media disk, und
 (`trainer/tracks.py`, `tests/test_ride_tracks.py`; the maintainer, 2026-12-05: the disk grows more easily than the
 database): each value to the precision the page writes, kept as its difference from the one before, gzipped -- 14 KB
 an hour of riding where the database kept 97. A track the database held from before is read there until the site
-moves it, checked as it reads back; the database's copy goes in the pull request after (CLAUDE.md).
+moves it, checked as it reads back; the database's copy goes in the pull request after (CLAUDE.md). A file that
+cannot be written -- the disk full -- leaves the track in the database, the ride saved, and a file cut short or
+garbled is read from the database's copy while it is kept; a ride's file goes with the ride.
 The setup page lays its sections one a row -- the route, the mode, riding with friends, the rider, the devices and
 the bike, the ones set
 once last -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
