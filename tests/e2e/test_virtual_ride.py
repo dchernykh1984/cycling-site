@@ -648,6 +648,38 @@ def test_a_linked_group_race_stands_out_and_its_link_can_be_copied(page: Page):
 
 
 @pytest.mark.parametrize("connected", [False, True])
+def test_the_setup_page_offers_strava_or_says_the_rides_go_there(page: Page, connected: bool):
+    """A connected member's rides all go to Strava -- no box (the maintainer, 2026-12-05) --, and Strava's row on the
+    profile's card of connected services is where to manage it; one not connected is offered Strava's own button."""
+    source = _trainer_source()
+    note = _cut(source, r"^function renderStravaNote\(\) \{.*?^\}")
+    page.set_content('<style>.hidden{display:none}</style><p id="stravaNote" class="hidden"></p>')
+    page.evaluate(
+        """({words, note, connected}) => {
+            const $ = s => document.querySelector(s);
+            const STRAVA_LOGO = '', topPath = () => '/ru/virtual-ride/?group=5';
+            const Records = {accountUrl: '/kk/accounts/profile/', me: {authenticated: true, strava_available: true,
+                strava_connected: connected, strava_connect_url: '/en/virtual-ride/strava/connect/'}};
+            eval(words + note);
+            window.t = t;
+            renderStravaNote();
+        }""",
+        {"words": _language_block(source), "note": note, "connected": connected},
+    )
+    if connected:
+        expect(page.locator("#stravaNote")).to_contain_text(page.evaluate("t('strava.on')"))
+        manage = page.locator("#stravaNote a")
+        expect(manage).to_have_text(page.evaluate("t('strava.manage')"))
+        expect(manage).to_have_attribute("href", "/kk/accounts/profile/#service-strava")
+        return
+    expect(page.locator("#stravaNote")).to_contain_text(page.evaluate("t('strava.offer')"))
+    # Strava's own button, in the page's language, and back to the very page the member came from
+    link = page.locator("#stravaNote a")
+    expect(link).to_have_text("Connect with Strava")
+    expect(link).to_have_attribute("href", "/ru/virtual-ride/strava/connect/?next=%2Fru%2Fvirtual-ride%2F%3Fgroup%3D5")
+
+
+@pytest.mark.parametrize("connected", [False, True])
 def test_the_setup_page_offers_intervals_icu_or_says_where_the_rides_go(page: Page, connected: bool):
     """Issue #471: the note says rides go to intervals.icu once it is connected -- no box (the maintainer,
     2026-12-05) --; the profile is where to connect or manage it."""
