@@ -154,8 +154,10 @@ const mpAskEvery = () => (phase === 'menu' ? 3000 : 1000);
 // How long a call is waited for before it is given up and made again at once: one never answered held every later call
 // back, the others standing still on the rider's screen and the rider on theirs (tmp/tasks.txt task 7). Each one given
 // up gives the next twice as long, up to MP_PATIENCE_MAX_MS, so that a slow line still gets its answers; an answer
-// gives the next twice its own time, MP_PATIENCE_MS at least: put back to 3 s, a site answering in 4 had every other
-// call given up, answering fewer while it served more (review, 2026-12-06).
+// gives the next twice its own time, MP_PATIENCE_MS at least and MP_PATIENCE_MAX_MS at most: put back to 3 s, a site
+// answering in 4 had every other call given up, answering fewer while it served more (review, 2026-12-06). A site
+// slower than MP_PATIENCE_MAX_MS is taken for a dead line and answers none: waited for longer, a line that died
+// would be found again that much later.
 const MP_PATIENCE_MS = 3000, MP_PATIENCE_MAX_MS = 12000;
 MP.patience = MP_PATIENCE_MS;
 async function mpPoll() {
