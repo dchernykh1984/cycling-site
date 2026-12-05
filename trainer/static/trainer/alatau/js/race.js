@@ -193,6 +193,7 @@ function startRace() {
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
     trainerSaid = null; // each ride says once why its trainer does not ride the route
     forgetPlates(); // each ride's plates their own sizes from its first frame, not the last ride's (review, 2026-12-05)
+    hudAcc = 1; // and its HUD drawn on that frame: the last ride's figures and plates stood till its first tick
     last = performance.now(); // the next frame counts from here: the time the course took to build is not the countdown's
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
   }, 30);
