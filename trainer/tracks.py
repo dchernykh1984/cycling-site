@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import tempfile
+import zlib
 from pathlib import Path
 
 from django.conf import settings
@@ -86,6 +87,8 @@ def write(ride_id: int, points: list, rr: list) -> None:
     try:
         with os.fdopen(handle, "wb") as out:
             out.write(pack(points, rr))
+            out.flush()
+            os.fsync(out.fileno())  # on the disk before its name says it is there: a crash leaves the old or the new
         Path(temporary).replace(path)
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
@@ -110,7 +113,8 @@ def read(track: RideTrack) -> tuple[list, list] | None:
     if track.on_disk:
         try:
             return unpack(path_of(track.ride_id).read_bytes())
-        except (OSError, ValueError, KeyError):
+        except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError, AttributeError):
+            # missing, cut short, garbled -- the database's copy, while it is kept, stands in (review, 2026-12-06)
             logger.exception("the track file of ride %s cannot be read", track.ride_id)
     if track.points:
         return track.points, track.rr or []

@@ -135,6 +135,16 @@ class MovedTrackTests(TestCase):
         self.assertFalse(self.track.on_disk)
         self.assertEqual(tracks.of(self.ride), (_points(), RR))
 
+    def test_a_moved_track_whose_file_is_cut_short_or_garbled_is_read_from_its_copy(self):
+        """A truncated file raised past the copy, a 500 where the copy would do (review, 2026-12-06)."""
+        tracks.move()
+        path = tracks.path_of(self.ride.pk)
+        whole = path.read_bytes()
+        for broken in (whole[: len(whole) // 2], whole[:10] + bytes(len(whole) - 10)):
+            path.write_bytes(broken)
+            with self.subTest(size=len(broken)), self.assertLogs("trainer.tracks", "ERROR"):
+                self.assertEqual(tracks.of(self.ride), (_points(), RR))
+
     def test_a_moved_track_whose_file_is_lost_is_read_from_its_copy_and_one_without_is_none(self):
         tracks.move()
         tracks.path_of(self.ride.pk).unlink()
