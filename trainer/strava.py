@@ -320,10 +320,16 @@ def upload(ride: VirtualRide) -> StravaUpload | None:
     while Strava's limits hold the rides back (``trainer.limits``)."""
     if limits.paused_until(Service.STRAVA):
         return None
-    record, _created = StravaUpload.objects.update_or_create(
-        ride=ride,
-        defaults={"status": StravaUpload.Status.PROCESSING, "upload_id": "", "activity_id": "", "error": ""},
-    )
+    # the ride is this call's to send: a new record, or a refused one turned back to processing in one statement -- a
+    # ride on Strava or on its way there, another thread's say, is not sent again (review, 2026-12-06)
+    record, created = StravaUpload.objects.get_or_create(ride=ride, defaults={"status": StravaUpload.Status.PROCESSING})
+    if not created:
+        retaken = StravaUpload.objects.filter(ride=ride, status=StravaUpload.Status.FAILED).update(
+            status=StravaUpload.Status.PROCESSING, upload_id="", activity_id="", error=""
+        )
+        record.refresh_from_db()
+        if not retaken:
+            return record
     connection = StravaConnection.objects.filter(user_id=ride.user_id).first()
     kept = tracks.of(ride)
     if connection is None or kept is None:
