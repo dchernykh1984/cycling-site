@@ -89,3 +89,36 @@ def test_on_a_desktop_the_table_reads_at_a_glance(page: Page, live_server, width
         )
         assert apart, (other, board, box)
     assert board["y"] + board["height"] <= height and board["x"] + board["width"] <= width
+
+
+def _intersect(a, b) -> bool:
+    return not (
+        a["x"] >= b["x"] + b["width"]
+        or b["x"] >= a["x"] + a["width"]
+        or a["y"] >= b["y"] + b["height"]
+        or b["y"] >= a["y"] + a["height"]
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_line_said_over_the_road_keeps_clear_of_the_table(page: Page, live_server):
+    """The narrowest desktop, a long line said in Kazakh -- the trainer's warning -- and seven riders: the line wraps
+    beside the larger table, not over its rows (the review of #594)."""
+    page.set_viewport_size({"width": 1200, "height": 720})
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    page.select_option("#bots", "6")
+    page.evaluate("startRace()")
+    page.wait_for_function("phase === 'countdown' && bots.length === 6", polling=100)
+    page.evaluate(
+        """() => {
+            phase = 'race'; cdT = -1;
+            bots.forEach((b, i) => { b.s = me.s + (i - 3) * 25; b.v = 10; b.P = 250; });
+            drawFrame(100); updateHUD(readInput(), 0);
+            toast(t('bt.trainerNoCtrl', {}, 'kk'), 8);
+        }"""
+    )
+    expect(page.locator("#toast.show")).to_be_visible()
+    board, line = page.locator("#board").bounding_box(), page.locator("#toast").bounding_box()
+    assert board is not None and line is not None
+    assert not _intersect(board, line), (board, line)

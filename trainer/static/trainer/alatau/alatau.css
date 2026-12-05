@@ -544,3 +544,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 
 /* last, so that no rule above brings an animation back for a reader who asked for less motion */
 @media (prefers-reduced-motion: reduce){ #grade, .rprog i{transition:none} }
+/* A desktop's line said over the road keeps clear of the larger table of riders nearby (the review of #594): no wider
+   than the room the table leaves on each side; with a segment's window on the left, moved and narrowed as measured
+   in ru and kk from 1200x720 up. Last in the file, after the segment's own rules for the line. */
+@media (min-width:1200px) and (min-height:720px){
+  #toast{max-width:min(760px,calc(100% - 768px))}
+  #hud.seg-on #toast{left:calc(50% - 71px);max-width:min(760px,calc(100% - 650px))}
+}
