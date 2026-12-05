@@ -1934,6 +1934,14 @@ class SigninMethodsCardTests(TestCase):
         for name in ("Google", "GitHub", "Strava"):
             self.assertContains(resp, name)
 
+    # Strava signs in alone where the site cannot keep its grant: allauth's own connect, as for the others -- whatever
+    # a developer's .env names
+    @override_settings(
+        SOCIALACCOUNT_PROVIDERS={
+            **settings.SOCIALACCOUNT_PROVIDERS,
+            "strava": {**settings.SOCIALACCOUNT_PROVIDERS["strava"], "APP": {"client_id": "", "secret": ""}},
+        }
+    )
     def test_a_provider_is_connected_straight_from_the_card_and_strava_shows_its_page_every_time(self):
         # Strava's own default sends an athlete who allowed the site before straight back: whoever is signed in on
         # strava.com in the browser was linked again unseen (the maintainer, 2026-12-03)
