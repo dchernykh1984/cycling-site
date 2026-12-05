@@ -452,8 +452,12 @@ _PLATES_FIT = """() => {
     others.forEach(o => { if (meet(r, box(o))) out.push([name, o.id || o.className, 'overlaps']); });
     plates.forEach(q => { if (q !== p && meet(r, box(q))) out.push([name, q.id || q.className, 'overlaps']); });
   });
+  // a name's words against its box, unrounded: a fifth of a pixel over draws the ellipsis
   document.querySelectorAll('.srcs span').forEach(s => {
-    if (shown(s) && s.scrollWidth > s.clientWidth + 1) out.push([s.textContent, 'cut short']);
+    if (!shown(s)) return;
+    const words = document.createRange(); words.selectNodeContents(s);
+    const over = words.getBoundingClientRect().width - s.getBoundingClientRect().width;
+    if (over > 0.01) out.push([s.textContent, 'cut short']);
   });
   return { plates: plates.length, out };
 }"""
