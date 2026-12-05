@@ -202,19 +202,24 @@ once; confirming the address unlocks everything that writes.
      by "Send again", which connecting the service also counts as -- and those its limits held back. A ride saved
      in the last two minutes is its saving request's to send. A ride the service has, or a Strava account the
      member connected before had, is never sent again: a round checks each ride again before sending it, and an
-     upload to Strava takes its ride in one statement. A ride goes in the language of the page it was saved on
+     upload takes its ride in one statement -- Strava's record turned to processing, intervals.icu's to sending.
+     A resend spends a try whatever comes of it, Strava mostly refusing later, in its answer to how the upload
+     went; intervals.icu's asking to wait spends none. Uploads still processing when the member connects another
+     Strava account stay the first account's. A ride goes in the language of the page it was saved on
      (`VirtualRide.language`; a profile's own choice still first). The queue is the database itself, so the
      nightly restart loses nothing; an upload a restart cut off, one Strava no longer knows and one it said
      nothing of for a day are sent again, Strava naming the copy it has. A round runs under a Postgres lock, so
-     two workers never send together, and a round that fails mails the admins.
+     two workers never send together; a failing round or track file mails the admins once an hour for its kind.
+     The results' "Send again" for one ride gives it its tries anew, so a ride answered "queued" does go.
    - A service the site does not offer now -- its key gone from the settings -- is left alone by the rounds: its
      connections are kept for when the key is back.
    - The line says how many rides wait and how many it refused, with a small "Send again" beside them. Past
      `STRAVA_LIMIT_SHARE` of any of Strava's request limits -- the overall one and the read one, a quarter of an
      hour's and a day's, as its answers report them -- the rides' sending, uploads and the questions how they
      went, waits until that window starts anew (`trainer/limits.py`): the rest stays for signing in with Strava
-     and the live segments. The line then says until when, and offers no button. intervals.icu's "too many
-     requests" holds its rides back until the next round.
+     and the live segments. The line then says until when -- with its day when that is not today: a day's limit
+     ends at midnight UTC -- and offers no button. intervals.icu's "too many requests" holds its rides back until
+     the next round.
    - Through the API, `GET /api/v1/virtual-ride/services` gives each service's `on_connect`, `waiting`,
      `failed` and `paused_until`; `POST /api/v1/virtual-ride/services/{service}/resend` is "Send again" (409
      for a service not connected, 429 a second time within a minute); a ride that waits answers `queued`, with
