@@ -2818,8 +2818,7 @@ def test_the_countdown_does_not_count_the_time_the_course_took_to_build(page: Pa
 @pytest.mark.django_db(transaction=True)
 def test_the_heart_rate_s_unit_stands_as_the_cadence_s(page: Page, live_server):
     """(2026-11-05) the heart rate's unit stood under its figure, the cadence's beside its own. Each reading on a plate
-    of its own (2026-12-05), a unit stands beside its figure on a screen wider than 1199 px and under it on a narrower
-    one -- the pulse's as the cadence's."""
+    of its own (2026-12-05), one layout on every screen: a unit under its figure -- the pulse's as the cadence's."""
     _trainer_in_its_menu(page, live_server)
     # a strap connected, its pulse 142: the pulse's plate is there while a strap is
     page.evaluate(
@@ -2835,8 +2834,7 @@ def test_the_heart_rate_s_unit_stands_as_the_cadence_s(page: Page, live_server):
         f, u = page.locator(figure).bounding_box(), page.locator(unit).bounding_box()
         assert f and u
         beside.append(u["x"] >= f["x"] + f["width"] and u["y"] < f["y"] + f["height"])
-    assert beside[0] == beside[1], beside
-    assert beside[0] == (page.evaluate("innerWidth") > 1199), beside
+    assert beside == [False, False], beside
     # the figure in the HUD's own ink, readable over a light sky; the zone's colour is the heart's
     ink, figure, heart = page.evaluate(
         """() => [getComputedStyle(document.querySelector('#hudTop')).color,

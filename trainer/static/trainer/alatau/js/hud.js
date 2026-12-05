@@ -69,78 +69,15 @@ function showSources(sel, metric) {
   el.innerHTML = rows.map(([name, v]) => '<li><span>' + escapeHTML(name) + '</span><b>' + v + '</b></li>').join('');
   el.classList.toggle('hidden', !rows.length);
 }
-// A figure wider than its room is drawn smaller to fit it, its place in the layout kept, so that nothing by it moves
-// (review, 2026-12-05): where the plates share the column, the room is its plate's -- a sprint's four figures on a
-// tablet's column or the narrowest phones, a pulse on an iPad mini held upright --; where a plate is as wide as it
-// shows (a computer), the three figures' room it keeps, the figure drawn into it from its left -- a sprint past 999 W
-// widened the power's plate and threw a workout's target over the plates. A figure as wide as its room is drawn whole.
-// What was written is held and compared as written: the browser reads a style back rewritten.
+// a figure wider than its plate -- a sprint's four figures on a narrow one -- is drawn smaller to fit it, its place in
+// the layout kept; one as wide as its plate is drawn whole. Written only as it changes, compared as written: the
+// browser reads a style back rewritten (review, 2026-12-05)
 function fitFigure(b) {
-  const sized = getComputedStyle(b.closest('.panel')).flexBasis === 'auto';
-  const kept = sized ? parseFloat(getComputedStyle(b, '::after').width) : NaN; // the pulse's keeps none: its plate grows
-  const room = sized ? (kept > 0 ? kept : Infinity) : b.parentElement.clientWidth, wide = b.scrollWidth;
-  // the width scrolled is a whole pixel, the room kept a fraction of one: 80 against 79.56 drew every cadence at 0.995
-  const scale = room > 0 && wide > Math.ceil(room) ? (room / wide).toFixed(3) : '', drawn = scale && (sized ? 'kept ' : '') + scale;
-  if (b.dataset.fit === drawn) return;
-  b.dataset.fit = drawn;
-  b.style.transform = scale ? 'scale(' + scale + ')' : '';
-  b.style.maxWidth = scale && sized ? room + 'px' : ''; // its place the three figures' room: the text runs on from its left
-  b.style.transformOrigin = scale && sized ? 'left center' : '';
+  const room = b.parentElement.clientWidth, wide = b.scrollWidth;
+  const scale = room > 0 && wide > room ? (room / wide).toFixed(3) : '';
+  if (b.dataset.fit === scale) return;
+  b.dataset.fit = scale; b.style.transform = scale ? 'scale(' + scale + ')' : '';
 }
-// On a computer each plate is as wide as what it shows, the row centred: a plate keeps the widest it has been while the
-// same plates and rows show on the same screen in one ride -- the pulse's its widest from the first, so that a strap
-// silent at the start and then sending, a pulse past 100 or another zone's words move none of the others, nor a
-// workout's target (review, 2026-12-05). Where the plates share the column, a plate's width is the column's. Everywhere
-// a plate keeps its tallest too: in Kazakh the zone's words take two lines where the plates share the column and the
-// bare unit of a strap gone quiet one, and what stands under the plates moved up 12 px. Held as numbers: the browser
-// writes a style's back rounded.
-let platesKept = null;
-function forgetPlates() {
-  platesKept = null;
-  document.querySelectorAll('.reads > .panel').forEach(p => {
-    p.style.minWidth = p.style.minHeight = ''; delete p.dataset.w; delete p.dataset.h;
-  });
-  ['#vHR', '#uHR'].forEach(s => { $(s).style.minWidth = $(s).style.minHeight = ''; });
-}
-// the pulse's plate at its widest and tallest -- three figures and the longest of its zones' words --, its own words put
-// back; its figure and its unit keep that room too, or they re-centred in the plate kept: the figure 13 px at 100, the
-// unit 6 px down in Kazakh as its second line went (review, 2026-12-05)
-function widestPulse(hb) {
-  const v = $('#vHR'), u = $('#uHR'), was = [v.textContent, u.textContent];
-  let wide = 0, tall = 0, unitWide = 0, unitTall = 0; v.textContent = '000';
-  const figure = v.getBoundingClientRect().width;
-  for (let z = 1; z <= 5; z++) {
-    u.textContent = t('hud.hrZone', { z });
-    const r = hb.getBoundingClientRect(), q = u.getBoundingClientRect();
-    wide = Math.max(wide, r.width); tall = Math.max(tall, r.height); unitWide = Math.max(unitWide, q.width); unitTall = Math.max(unitTall, q.height);
-  }
-  v.textContent = was[0]; u.textContent = was[1];
-  v.style.minWidth = figure + 'px'; u.style.minWidth = unitWide + 'px'; u.style.minHeight = unitTall + 'px';
-  return [wide, tall];
-}
-function keepPlates() {
-  const plates = [...document.querySelectorAll('.reads > .panel')], shown = p => !p.classList.contains('hidden');
-  const shape = [me, innerWidth, innerHeight, ...plates.map(p => shown(p) ? p.querySelectorAll('.srcs li').length : -1)];
-  const anew = !platesKept || shape.some((v, i) => v !== platesKept[i]);
-  if (anew) { forgetPlates(); platesKept = shape; }
-  plates.forEach(p => {
-    if (!shown(p)) return;
-    const r = p.getBoundingClientRect(), [w0, h0] = anew && p.id === 'hrBox' ? widestPulse(p) : [0, 0];
-    const wide = Math.max(r.width, w0), tall = Math.max(r.height, h0);
-    if (getComputedStyle(p).flexBasis === 'auto' && wide > (+p.dataset.w || 0)) { p.dataset.w = wide; p.style.minWidth = wide + 'px'; }
-    if (tall > (+p.dataset.h || 0)) { p.dataset.h = tall; p.style.minHeight = tall + 'px'; }
-  });
-}
-// the figures fitted to their plates and the plates kept as wide and tall as they have been -- none while the HUD is
-// hidden (a photo without it): measured then, the plates kept nothing and the pulse's widest was never measured again,
-// its first pulse after the photo moving the plates (review, 2026-12-05)
-function measurePlates() {
-  if (!$('.pbox').getClientRects().length) return;
-  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); keepPlates();
-}
-// a screen turned: the sizes kept are the old layout's -- measured anew at once, not on the HUD's next tick, a tenth of
-// a second of the old sizes, then a snap (review, 2026-12-05)
-addEventListener('resize', () => { forgetPlates(); measurePlates(); });
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
@@ -206,9 +143,9 @@ function updateHUD(inp, grade) {
     }).join('');
   }
   segHUD();
-  // the layout read once a tick, after its writes -- the plates shown or hidden share the room -- then the profile drawn
-  // to its width (review, 2026-12-05: read in the middle, it took a layout pass of its own)
-  measurePlates();
+  // the figures fitted to their plates once a tick, after its writes: read in the middle, it took a layout pass of
+  // its own (review, 2026-12-05)
+  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s)));
   drawMini(); drawProfile();
   updateTagText();
 }

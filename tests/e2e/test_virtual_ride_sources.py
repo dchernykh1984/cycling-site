@@ -293,10 +293,9 @@ def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page
     assert page.evaluate(named, [" ", ":", "KICKR"]) == [unnamed, unnamed, "KICKR"]
 
 
-# where the plates, the pulse's figure and unit, a workout's target and the average under them stand, [left, top, right,
-# bottom] each, unrounded, null for one not shown -- the pulse's own too: its plate held, its figure re-centred in it
-# (review, 2026-12-05)
-_BOXES = """() => Object.fromEntries(['.pbox', '#cadBox', '#hrBox', '#vHR', '#uHR', '#target', '#avgLine'].map(s => {
+# where the plates, a workout's target and the average under them stand, [left, top, right, bottom] each, unrounded,
+# null for one not shown -- a figure centred in its plate as on a tablet, its digits changing
+_BOXES = """() => Object.fromEntries(['.pbox', '#cadBox', '#hrBox', '#target', '#avgLine'].map(s => {
   const e = document.querySelector(s), r = e.getBoundingClientRect();
   return [s, e.getClientRects().length ? [r.left, r.top, r.right, r.bottom] : null];
 }))"""

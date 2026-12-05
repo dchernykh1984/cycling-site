@@ -353,22 +353,23 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .target .t2 span{font-size:12px;color:var(--hud-dim)}
 .target .tb{height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:6px;overflow:hidden}
 .target .tb i{display:block;height:100%;width:0;background:#F2C14E}
-/* the readings, a plate each: the power large, the cadence and the pulse beside it; under each, where two or more
-   devices give it, each device's own -- white, in a size read at a glance: a small dim line beside the power went
-   unseen in a ride (the maintainer, 2026-12-05) */
-/* the row of plates the column's width, centred, a workout's target over it: with the power's four figures kept, the
-   target beside the plates fitted in English by 2 px and not in Russian or Kazakh -- over them always, it never
-   depends on the words (the maintainer, 2026-12-05) */
-.prow,.reads{width:100%} .reads{display:flex;gap:8px;align-items:stretch;justify-content:center}
-.pbox,.rbox{display:flex;flex-direction:column;justify-content:center;border-radius:14px;min-width:0;flex-shrink:0} /* as wide as they show: a row wider than the column runs past both its sides */
-.pbox{padding:6px 18px 6px 20px}
-.rbox{padding:6px 14px}
+/* the readings, a plate each, sharing the column in the same shares on every screen -- the power's the widest -- a
+   unit under its figure: a plate's width comes from the screen, never from its figures, so nothing moves as they
+   change and a workout's target stands over the row (the maintainer, 2026-12-05: one layout for all, without the
+   props a computer's plates as wide as they showed needed); under each, where two or more devices give it, each
+   device's own -- white, read at a glance: a small dim line beside the power went unseen in a ride */
+.prow,.reads{width:100%} .reads{display:flex;gap:8px;align-items:stretch}
+.pbox,.rbox{display:flex;flex-direction:column;justify-content:center;border-radius:14px;min-width:0;padding:6px 10px}
+.pbox{flex:1.35 1 0} .rbox{flex:1 1 0}
 /* on the plates alone: the records' best times are .rv too, their average under them (review, 2026-12-05) */
-.reads .rv{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
-.reads .rv b{font-family:var(--display);line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+.reads .rv{display:flex;flex-direction:column;align-items:center;gap:1px}
+.reads .rv b{font-family:var(--display);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .3s}
 .pbox .rv b{font-weight:700;font-size:66px;letter-spacing:-.02em}
 .rbox .rv b{font-weight:600;font-size:34px}
-.reads .rv span{font-size:12px;color:var(--hud-dim);margin-left:5px}
+.reads .rv span{font-size:11.5px;line-height:1.15;color:var(--hud-dim);text-align:center}
+/* in Kazakh the pulse's zone takes two lines on a narrow plate and a strap gone quiet's bare unit one: two lines kept,
+   or the row's height and what stands under it moved as the strap went quiet (review, 2026-12-05) */
+html:lang(kk) #uHR{min-height:2.3em}
 /* the zone's colour on the heart alone: as text on the panel over a light sky it falls to 1.5:1, the figure stays white */
 .reads .hr .rv b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
 /* a reading against the step's target; bold, it reads as large text, 3:1 even on the panel over a light sky */
@@ -379,17 +380,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .srcs{list-style:none;margin:5px 0 0;padding:4px 0 0;border-top:1px solid rgba(243,246,249,.18);display:grid;gap:2px;font-size:14px;line-height:1.2;min-width:0}
 .srcs li{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0}
 .srcs span{color:rgba(243,246,249,.86);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:10em}
-.srcs b{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-/* a figure and a device's value keep the room of their widest -- three figures, the power's devices four -- so that one
-   changing its figures (99 W to 100, a cadence to a dash) moves none of the plates by it where they stand as wide as
-   what they show: a computer, a phone held sideways (review, 2026-12-05) */
-.pbox .rv b,#cadBox .rv b,#hrBox .rv b,.srcs b{text-align:right}
-/* the room an invisible line of noughts takes, as tall as nothing, in the figure's own font and figures: 3ch, the font's
-   own nought, came out a third wider and moved a workout's target over the plates */
-.pbox .rv b::after,#cadBox .rv b::after,.srcs b::after{content:'000';display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
-/* the power keeps four figures' room: a sprint's 1200 or 2400 W drawn whole, as large as 243 (the maintainer,
-   2026-12-05: "almost any good amateur gives 1200 W") */
-#srcPower b::after,.pbox .rv b::after{content:'0000'}
+.srcs b{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+/* a device's value keeps the room of its widest -- an invisible line of noughts, as tall as nothing, in its own font and
+   figures: three, the power's devices four -- so that a name cut short stays as it is cut as the value changes */
+.srcs b::after{content:'000';display:block;width:max-content;height:0;overflow:hidden;visibility:hidden}
+#srcPower b::after{content:'0000'}
 .avg{font-family:var(--display);font-weight:700;font-size:19px;text-shadow:0 2px 10px rgba(0,0,0,.7);min-height:1em;text-align:center}
 #hudTR{display:grid;gap:8px;justify-items:end}
 /* the map and the grade are one card: a coloured grade strip over the map */
@@ -426,18 +421,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   font-family:var(--display);font-weight:700;font-size:clamp(17px,2.3vw,28px);line-height:1.25;text-align:center;text-wrap:balance;text-shadow:0 2px 6px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
 @media (max-width:1100px){ #planList{width:200px} #hudTop{width:min(580px,calc(100% - 448px))} } /* the list is 200 px from here down */
 @media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} }
-/* the plates share the column between the plan's list and the map, a unit under its figure as in the row above them
-   on a phone: three side by side ran under the list and into the map on a tablet, and up to 1150 px -- an iPad held
-   sideways -- a workout's list hid the power's first figure (review, 2026-12-05) */
+/* a tablet's column, narrower: the plates' and their rows' smaller sizes -- a name and its value 5 px apart: Linux draws
+   "HRM-Pro" wider than a Mac does, and at 820 px it was cut (CI) */
 @media (max-width:1199px){
-  .prow,.reads{width:100%} .pbox{flex:1.35 1 0} .rbox{flex:1 1 0} .pbox,.rbox{padding:4px 6px}
-  /* a name and its value 5 px apart: Linux draws "HRM-Pro" wider than a Mac does, and at 820 px it was cut (CI) */
-  .srcs{font-size:12.5px} .srcs li{gap:5px}
-  .reads .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
-  .reads .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
-  /* sharing the column, a plate's width is the column's: no room kept for its figure, centred; a device's value keeps
-     its room, or a name cut short was cut anew as the value changed its figures (review, 2026-12-05) */
-  .pbox .rv b,#cadBox .rv b,#hrBox .rv b{text-align:center} .pbox .rv b::after,#cadBox .rv b::after{display:none}
+  .pbox,.rbox{padding:4px 6px} .srcs{font-size:12.5px} .srcs li{gap:5px} .reads .rv span{font-size:10.5px}
 }
 @media (max-width:980px){
   #hudTop{width:min(540px,calc(100% - 448px))}
