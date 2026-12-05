@@ -463,21 +463,17 @@ def test_a_figure_as_wide_as_its_room_on_a_computer_is_drawn_whole(page: Page, l
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_screen_turned_during_a_photo_moves_no_plate_after_it(page: Page, live_server):
-    """The plates were measured while a photo hid the HUD: the screen turned then, they kept nothing and the pulse's
-    widest was never measured again, its first pulse after the photo moving the plates 27 px (review, 2026-12-05)."""
-    page.set_viewport_size({"width": 1280, "height": 720})
-    _riding(page, live_server, [TRAINER_AND_METER[0], ["HRM-Pro:123456", ["hr"], {"hrV": 0}]])
+def test_a_sprint_drawn_smaller_stays_so_through_a_photo(page: Page, live_server):
+    """A photo hides the HUD: its plates measured 0 px, a sprint's scale was let go, and its four figures ran past the
+    power's plate for a tenth of a second after the photo (review, 2026-12-05)."""
+    page.set_viewport_size({"width": 320, "height": 640})
+    _riding(page, live_server, SPRINT + HR_STRAPS)
     page.wait_for_function("(fresh(), drawFrame(1000), phase === 'race')", polling=100)  # a photo is taken on the way
-    page.evaluate("enterPhoto(), fresh(), drawFrame(120)")
-    assert page.evaluate("[photo, document.querySelector('#hud').classList.contains('hidden')]") == [True, True]
-    page.set_viewport_size({"width": 1300, "height": 760})
-    page.evaluate("fresh(), drawFrame(120)")
-    page.evaluate("exitPhoto(), fresh(), drawFrame(120)")
-    before = page.evaluate(_BOXES)
-    for pulse in (95, 148):
-        page.evaluate(f"fake['HRM-Pro:123456'].hrV = {pulse}, fresh(), drawFrame(120)")
-        assert page.evaluate(_BOXES) == before, pulse
+    scale = page.evaluate("document.querySelector('#vPower').style.transform")
+    assert scale.startswith("scale("), scale
+    page.evaluate("enterPhoto(), fresh(), drawFrame(120)")  # the HUD hidden, as a photo has it at first
+    page.evaluate("exitPhoto()")
+    assert page.evaluate("document.querySelector('#vPower').style.transform") == scale
 
 
 @pytest.mark.django_db(transaction=True)

@@ -74,7 +74,8 @@ function showSources(sel, metric) {
 // browser reads a style back rewritten (review, 2026-12-05)
 function fitFigure(b) {
   const room = b.parentElement.clientWidth, wide = b.scrollWidth;
-  const scale = room > 0 && wide > room ? (room / wide).toFixed(3) : '';
+  if (!room) return; // a HUD hidden -- a photo without it -- keeps its figures as drawn: let go, they ran past their plates
+  const scale = wide > room ? (room / wide).toFixed(3) : '';
   if (b.dataset.fit === scale) return;
   b.dataset.fit = scale; b.style.transform = scale ? 'scale(' + scale + ')' : '';
 }
