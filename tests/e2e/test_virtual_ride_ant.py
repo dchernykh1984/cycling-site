@@ -482,3 +482,20 @@ def test_ticking_connect_automatically_with_only_ant_sensors_shows_no_bluetooth_
     _opened(page)
     expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.connecting')"))
     expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("lang", "width", "height"), [("kk", 640, 360), ("en", 568, 320)])
+def test_the_chooser_s_close_is_in_sight_on_a_phone_held_sideways(page: Page, live_server, lang, width, height):
+    """Review, 2026-12-05: the card was taller than a phone held sideways and its only way out was below it."""
+    page.set_viewport_size({"width": width, "height": height})
+    _chooser_with_a_strap(page, live_server, lang)
+    _hear(page, 11, 12345, _power(180, 85))
+    _hear(page, 121, 777, _turns(10, 1024, 100, 1024))
+    expect(page.locator("#antList li")).to_have_count(3)
+    on_top = page.evaluate(
+        """() => { const r = $('#btnAntClose').getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === $('#btnAntClose')
+                && r.bottom <= innerHeight; }"""
+    )
+    assert on_top
