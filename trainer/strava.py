@@ -122,6 +122,8 @@ def keep(user, athlete: dict, access: str, refresh: str, expires_at: datetime, s
     """
     athlete_id = int(athlete.get("id") or 0)
     held = StravaConnection.objects.filter(user=user).first()
+    if not scope and held is not None and held.athlete_id == athlete_id:
+        scope = held.scope  # Strava named nothing it allows: what it allowed this athlete before still holds
     if held is not None and (held.athlete_id != athlete_id or UPLOADS_SCOPE not in scope.split(",")):
         disconnect(held)
     if UPLOADS_SCOPE not in scope.split(","):
