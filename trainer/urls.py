@@ -7,4 +7,5 @@ urlpatterns = [
     path("strava/connect/", views.strava_connect, name="virtual_ride_strava_connect"),
     path("intervals/connect/", views.intervals_connect, name="virtual_ride_intervals_connect"),
     path("intervals/disconnect/", views.intervals_disconnect, name="virtual_ride_intervals_disconnect"),
+    path("services/<str:service>/resend/", views.services_resend, name="virtual_ride_services_resend"),
 ]

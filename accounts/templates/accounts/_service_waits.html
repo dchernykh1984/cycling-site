@@ -1,0 +1,24 @@
+{% load i18n %}
+{% comment %}What waits for a service on the card of connected services (trainer.services.sending; the maintainer,
+2026-12-05): before it is connected, how many of the member's rides go there once it is; then the rides on their way,
+those it refused again and again, and until when its request limit holds them back -- with a small "Send again" beside
+while something waits and nothing holds it. Set by the page as it is opened: a reload says how it goes on. Needs
+`waits`, `service` and `name`.{% endcomment %}
+{% if waits.on_connect %}
+<div class="small text-muted">{% blocktrans count counter=waits.on_connect %}Connected, it gets {{ counter }} ride saved here.{% plural %}Connected, it gets {{ counter }} rides saved here.{% endblocktrans %}</div>
+{% endif %}
+{% if waits.waiting or waits.failed %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
+    <div class="small">
+        {% if waits.waiting %}<div class="text-muted">{% blocktrans count counter=waits.waiting %}{{ counter }} ride waits to be sent.{% plural %}{{ counter }} rides wait to be sent.{% endblocktrans %}</div>{% endif %}
+        {% if waits.failed %}<div class="text-warning-emphasis">{% blocktrans count counter=waits.failed %}{{ counter }} ride could not be sent.{% plural %}{{ counter }} rides could not be sent.{% endblocktrans %}</div>{% endif %}
+        {% if waits.paused_until %}<div class="text-muted">{% blocktrans with time=waits.paused_until|time:"H:i" %}Sending is paused by the service's request limit until {{ time }}.{% endblocktrans %}</div>{% endif %}
+    </div>
+    {% if not waits.paused_until %}
+    <form method="post" action="{% url 'virtual_ride_services_resend' service %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Send again" context "rides to a service" %}<span class="visually-hidden"> {{ name }}</span></button>
+    </form>
+    {% endif %}
+</div>
+{% endif %}

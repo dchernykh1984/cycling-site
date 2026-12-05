@@ -19,7 +19,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation
 
-from . import intervals, strava
+from . import intervals, services, strava
 from .models import IntervalsConnection
 
 
@@ -92,6 +92,20 @@ def intervals_connect(request):
     else:
         messages.success(request, _("intervals.icu is connected."))
     return redirect(_services_card("intervals"))
+
+
+@login_required
+@require_POST
+def services_resend(request, service: str):
+    """The member's "Send again" beside a service on the profile's card: what it refused gets the site's tries anew,
+    and what waits goes now (``trainer.services``, ``trainer.sending``)."""
+    if service not in services.SERVICES:
+        raise Http404
+    if services.again(request.user, service):
+        messages.success(request, _("Your rides that wait for it are being sent now."))
+    else:
+        messages.error(request, _("Connect the service in your profile first"))
+    return redirect(_services_card(service))
 
 
 @login_required
