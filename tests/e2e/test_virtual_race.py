@@ -592,6 +592,23 @@ def test_the_host_changes_the_race_s_wind_on_its_card_and_a_rider_on_its_line_ta
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_on_a_route_the_maps_no_longer_have_is_not_offered(page: Page, live_server):
+    """(review, 2026-12-05) A race gathered on the Al-Farabi sprint before it went stood in the lobby, and a page
+    entering it stood loading for ever: a ride or race on a route the page cannot draw is left out."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_A_RACE, 0)
+    listed = page.evaluate(
+        """async () => {
+            const gone = Object.assign({}, MP.groups[0], { id: 10, route: 'farabi' }), now = new Date().toISOString();
+            Site.post = async () => ({ server_now: now, online: [], riders: [], groups: [MP.groups[0], gone] });
+            MP.busy = false; MP.status = 'on'; await mpPoll();
+            return MP.groups.map(g => g.id);
+        }"""
+    )
+    assert listed == [9], listed
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_race_card_names_its_event_and_each_rider_s_bib(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_A_RACE, 0)
