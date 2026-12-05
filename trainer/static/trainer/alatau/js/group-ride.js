@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Совместная езда: лобби, групповые гонки и соперники онлайн ---------------- */
-const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), failed: null, acting: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [] };
+const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), failed: null, acting: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [], clock: [], serverNow: null };
 // a group race named by the link the page was opened with (?group=)
 const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchParams(location.search).get('group'));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
@@ -136,6 +136,15 @@ function renderRaceOpts() {
   $('#mpRaceIntervalL').classList.toggle('hidden', !itt); renderWhen();
 }
 function mpSchedule(ms) { clearTimeout(MP.timer); MP.timer = setTimeout(mpPoll, ms); }
+// The site's clock against the page's, from the last MP_CLOCK_N answers: the quickest one's -- an answer held up on its
+// way, or by a busy site, puts it off by half the delay, and every rider drawn by it would move with it (tmp/tasks.txt
+// task 7). serverNow: the last answer's own time on the site's clock.
+const MP_CLOCK_N = 20;
+function mpClock(t0, t1, serverNow) {
+  MP.clock.push({ rtt: t1 - t0, offset: serverNow - (t0 + t1) / 2 });
+  if (MP.clock.length > MP_CLOCK_N) MP.clock.shift();
+  MP.offset = MP.clock.reduce((a, b) => (b.rtt < a.rtt ? b : a)).offset; MP.serverNow = serverNow;
+}
 // how often the site is asked: every second in a ride, every three in the menu -- a hidden page's ticks too (js/loop.js)
 const mpAskEvery = () => (phase === 'menu' ? 3000 : 1000);
 async function mpPoll() {
@@ -151,11 +160,12 @@ async function mpPoll() {
   const body = riding
     ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: Math.round(clamp(me.CdA || PHYS.CdA, .1, 1.2) * 1000) / 1000, height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
-  const t0 = Date.now();
+  // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted
+  const t0 = Date.now(); if (riding && MP.clock.length) body.at_ms = Math.round(t0 + MP.offset);
   try {
     const res = await Site.post('/presence', body), t1 = Date.now();
     MP.crossings = MP.crossings.filter(c => !sent.includes(c));
-    MP.offset = Date.parse(res.server_now) - (t0 + t1) / 2;
+    mpClock(t0, t1, Date.parse(res.server_now));
     MP.online = res.online || []; MP.riders = res.riders || []; MP.recv = t1;
     // a ride or race on a route the maps no longer have is not offered: its page could not draw it, and stood loading
     // (one gathered on the Al-Farabi sprint before it went; review, 2026-12-05)
@@ -407,6 +417,8 @@ function mpSyncRemotes() {
   const want = new Map(MP.riders.filter(r => r.route === world.route.id && !mpApart(r)).map(r => [r.user_id, r]));
   // кто пропал из ответа, остаётся на трассе ещё 20 с: связь у соседа могла просто запнуться
   const nowMs = performance.now();
+  // how old each rider's state is now: the site's age runs to its answer's own time, and the answer's way here is added
+  const since = MP.serverNow != null ? Math.max(0, Date.now() + MP.offset - MP.serverNow) / 1000 : 0;
   for (let i = bots.length - 1; i >= 0; i--) { const b = bots[i]; if (b.remote && !want.has(b.uid) && nowMs - (b.seenAt || 0) > 20000) { removeRiderModel(b); bots.splice(i, 1); } }
   let changedFinish = false;
   want.forEach((r, uid) => {
@@ -424,7 +436,7 @@ function mpSyncRemotes() {
     // their drag area, for the wake they leave; their category and bib in a race with protocols
     b.CdA = r.cda || PHYS.CdA; b.group = r.group || '';
     if ((r.bib || '') !== (b.bib || '')) { b.bib = r.bib || ''; setBib(riderModels.get(b), b.bib); }
-    b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = performance.now() - (r.age_s || 0) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
+    b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
     b.lane = clamp(r.lane_m || b.lane, .5, world.route.width / 2 - .8); b.name = r.name || (r.female ? t('mp.riderF') : t('mp.rider'));
     const f = typeof r.finished_s === 'number' ? r.finished_s : null; if (f !== b.finishT) { b.finishT = f; changedFinish = true; }
     const away = !!r.away; if (away !== !!b.away) { b.away = away; awayModel(riderModels.get(b), away); }
