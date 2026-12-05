@@ -76,8 +76,22 @@ function fitFigure(b) {
   const room = b.parentElement.clientWidth - 1, wide = b.offsetWidth;
   b.style.transform = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
 }
-// the width a silent strap's plate keeps (updateHUD) is the layout's it was taken in: a screen turned lets it go
-addEventListener('resize', () => { $('#hrBox').style.minWidth = ''; });
+// On a computer and a phone held sideways each plate is as wide as what it shows, the row centred: a plate keeps the
+// widest it has been while the same plates and rows show on the same screen in one ride, so that what narrows -- a dash
+// and the bare unit for a strap gone quiet, a pulse under 100 -- moves none of the others (review, 2026-12-05: kept
+// only for a silent strap and rounded, its width read once its rows showed dashes, the plates still moved). Where the
+// plates share the column, a plate's width is the column's: nothing to keep.
+let platesKept = null;
+function keepPlates() {
+  const plates = [...document.querySelectorAll('.reads > .panel')];
+  const shape = [me, innerWidth, innerHeight, ...plates.map(p => p.classList.contains('hidden') ? -1 : p.querySelectorAll('.srcs li').length)];
+  if (!platesKept || shape.some((v, i) => v !== platesKept[i])) { plates.forEach(p => { p.style.minWidth = ''; }); platesKept = shape; }
+  plates.forEach(p => {
+    if (p.classList.contains('hidden') || getComputedStyle(p).flexBasis !== 'auto') return;
+    const wide = p.getBoundingClientRect().width;
+    if (wide > (parseFloat(p.style.minWidth) || 0)) p.style.minWidth = wide + 'px';
+  });
+}
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
@@ -101,13 +115,12 @@ function updateHUD(inp, grade) {
   showSources('#srcPower', 'power'); showSources('#srcCadence', 'cadence'); showSources('#srcHr', 'hr');
   // the pulse's plate while a strap is connected, a dash on it while the strap is silent or off the chest: shown and
   // hidden with the pulse, it moved the other plates and a workout's target at every dropout (review, 2026-12-05)
-  // -- and as wide as it was with the pulse: the dash and the bare unit, narrower, moved the plates by it
   const hr = Sensors.hr(), hb = $('#hrBox'); hb.classList.toggle('hidden', Sensors.reading('hr') == null);
-  if (hr != null) hb.style.minWidth = ''; else if (!hb.style.minWidth && hb.offsetWidth) hb.style.minWidth = hb.offsetWidth + 'px';
   $('#vHR').textContent = hr != null ? hr : '—';
   if (hr != null) { const z = hrZone(hr); $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
   ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); // once the plates are shown or hidden: they share the room
+  keepPlates();
   // the grade strip over the map
   $('#vGrade').textContent = fmtPct(grade * 100);
   // the wind as the rider feels it here: ahead, behind or from the side
