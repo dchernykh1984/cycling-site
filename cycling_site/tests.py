@@ -203,6 +203,20 @@ assert len(mail.outbox) == 1
         self.assertEqual(mail.outbox[0].from_email, "server@example.com")
         self.assertIn("Internal Server Error", mail.outbox[0].subject)
 
+    def test_a_failing_round_of_the_rides_sending_emails_admins(self):
+        """A sender failing every round went unnoticed in a log nobody reads (review, 2026-12-06)."""
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        with override_settings(
+            LOGGING=build_logging_config(Path(tmp)), DEBUG=False, ADMINS=["ops@example.com"], SERVER_EMAIL="s@x.test"
+        ):
+            for name in ("trainer.sending", "trainer.tracks"):
+                try:
+                    raise OSError("the disk is gone")
+                except OSError:
+                    logging.getLogger(name).exception("a round of sending rides to their services failed")
+        self.assertEqual(len(mail.outbox), 2)
+
     def test_no_admin_email_when_debug(self):
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
