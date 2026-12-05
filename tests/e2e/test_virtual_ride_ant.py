@@ -704,3 +704,24 @@ def test_the_two_connect_buttons_share_a_row_on_a_narrow_phone(page: Page, live_
         })"""
     )
     assert all(inside and lines <= 2 for _, inside, lines in fits), fits
+
+
+@pytest.mark.django_db(transaction=True)
+def test_connect_automatically_ticked_before_the_site_says_who_rides_is_judged_once_it_has(page: Page, live_server):
+    """Review, 2026-12-06: ticked before the site's answer, the box was judged by lists not read yet, and a member whose
+    only sensors are ANT+ got Bluetooth's warning (seen on WebKit under load)."""
+    saved = [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}]
+    page.add_init_script(_STICK)
+    page.add_init_script(
+        "Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice() {} }, configurable: true })"
+    )
+    page.add_init_script(
+        f"fakeStick.granted = true; localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))})"
+    )
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("Sensors.known = false; Sensors.saved = []; Ant.saved = []; btHint(''); Sensors.setAuto(true)")
+    expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
+    page.evaluate("Sensors.start(null)")
+    _opened(page)
+    expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.connecting')"))
+    expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
