@@ -16,7 +16,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import close_old_connections
+from django.db import close_old_connections, connection
 from django.db.models import F
 from django.utils import timezone, translation
 
@@ -34,6 +34,9 @@ _GIVEN_UP_AFTER = timedelta(days=1)
 # A ride saved this recently is its saving request's to send (services.send_saved): a round taking it too would send
 # it twice -- a second activity where a service keeps both (review, 2026-12-06)
 _FRESH = timedelta(minutes=2)
+
+# the rounds' lock in Postgres, one number the site uses for nothing else
+_LOCK = 0x52494445  # "RIDE"
 
 _wake = threading.Event()
 _start = threading.Lock()
@@ -56,11 +59,29 @@ def start() -> bool:
     return True
 
 
+def _alone() -> bool:
+    """This process holds the rounds' lock: a second gunicorn worker -- WEB_CONCURRENCY set past one -- would otherwise
+    send the same rides at the same time (review, 2026-12-06). Postgres keeps it with the connection: one closed or
+    lost lets it go."""
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [_LOCK])
+        return bool(cursor.fetchone()[0])
+
+
+def _let_go() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_unlock(%s)", [_LOCK])
+
+
 def _rounds() -> None:
     while True:
         _wake.clear()
         try:
-            run_once()
+            if _alone():
+                try:
+                    run_once()
+                finally:
+                    _let_go()
         except Exception:
             logger.exception("a round of sending rides to their services failed")
         finally:
