@@ -96,7 +96,7 @@ def test_each_reading_is_taken_in_order_or_as_the_average_and_kept(page: Page, l
 def test_the_member_orders_the_devices_and_the_order_is_kept(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
-    up = page.get_by_role("button", name="Up: Stages L").first  # the power's row comes first
+    up = page.get_by_role("button", name="Up: Bluetooth: Stages L").first  # the power's row comes first
     up.scroll_into_view_if_needed()
     wide, high = up.evaluate(_REACH)
     assert wide >= 44 and high >= 44, (wide, high)
@@ -105,7 +105,7 @@ def test_the_member_orders_the_devices_and_the_order_is_kept(page: Page, live_se
     assert page.evaluate("settings.sources.power.order") == ["Stages L", "KICKR CORE"]
     # and the trainer takes over when they fall silent
     assert page.evaluate("fresh(), fake['Stages L'].at.p -= 3500, Sensors.power()") == 200
-    expect(page.get_by_role("button", name="Up: Stages L").first).to_be_disabled()  # first now
+    expect(page.get_by_role("button", name="Up: Bluetooth: Stages L").first).to_be_disabled()  # first now
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
     assert page.evaluate("fresh(), Sensors.power()") == 220

@@ -476,13 +476,15 @@ class SanitizeRichHtmlTests(SimpleTestCase):
         self.assertLess(time.perf_counter() - started, 1.0)
         self.assertEqual(out, "kept")
 
-    def test_a_line_of_many_comments_is_cleaned_in_well_under_a_second(self):
+    def test_a_line_of_many_comments_is_cleaned_in_well_under_five_seconds(self):
         # Each comment was found by walking its parent's children from the first: 100 000 characters took two seconds,
-        # and a document's 100 header and footer lines of them more each draw. The bound is generous, as above.
+        # and a document's 100 header and footer lines of them more each draw. Twice that line and five seconds, as
+        # the images below: one second held 100 000 characters under coverage on a fast machine, not on a CI runner
+        # (1.0057 s, 2026-12-05), and the walk from the first would take four times two seconds here.
         started = time.perf_counter()
-        out = sanitize_rich_html("a<!---->" * 12500, allow_img=True)
-        self.assertLess(time.perf_counter() - started, 1.0)
-        self.assertEqual(out, "a" * 12500)
+        out = sanitize_rich_html("a<!---->" * 25000, allow_img=True)
+        self.assertLess(time.perf_counter() - started, 5.0)
+        self.assertEqual(out, "a" * 25000)
 
     def test_a_line_of_many_images_without_a_safe_src_is_cleaned_in_well_under_five_seconds(self):
         # Each such image was found by walking its parent's children from the first: 200 000 characters took 13

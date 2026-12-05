@@ -63,6 +63,9 @@ class BLEDev {
     this.refused = false;
   }
   role(r) { if (!this.roles.has(r)) { this.roles.add(r); Sensors.changed(); } }
+  // its name in the devices' list and where the readings come from, its protocol first, in a word every member reads:
+  // a strap with ANT+ too is listed both ways (the maintainer, 2026-12-06: "Bluetooth: ..." and "ANT+: ...")
+  label() { return 'Bluetooth: ' + this.name; }
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
   async svc(server, u) { try { return await server.getPrimaryService(u); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   async sub(svc, uuid, fn) {
@@ -176,13 +179,16 @@ class BLEDev {
     if (this.pc) { const dr = (cr - this.pc.r + 65536) % 65536, dt = ((ct - this.pc.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 50 && dt > 0) { const rpm = clamp(dr / dt * 60, 0, 220); this.crankRpm = this.crankRpm ? lerp(this.crankRpm, rpm, .5) : rpm; this.at.c = now; } }
     this.pc = { r: cr, t: ct };
   }
+  // a count of the wheel's turns and its time (1/1024 s): its turns a minute; `span`, where the count starts again --
+  // a Bluetooth sensor's counts 32 bits, an ANT+ one's 16
+  wheelFrom(wr, wt, now, span = 2 ** 32) {
+    this.role('speed');
+    if (this.pw) { const dr = ((wr - this.pw.r) % span + span) % span, dt = ((wt - this.pw.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 500 && dt > 0) { const rpm = dr / dt * 60; this.wheelRpm = this.wheelRpm ? lerp(this.wheelRpm, rpm, .5) : rpm; this.at.w = now; } }
+    this.pw = { r: wr, t: wt };
+  }
   onCSC(dv) {
     const now = performance.now(), m = parseCSC(dv);
-    if (m.wr != null) {
-      this.role('speed');
-      if (this.pw) { const dr = (m.wr - this.pw.r) >>> 0, dt = ((m.wt - this.pw.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 500 && dt > 0) { const rpm = dr / dt * 60; this.wheelRpm = this.wheelRpm ? lerp(this.wheelRpm, rpm, .5) : rpm; this.at.w = now; } }
-      this.pw = { r: m.wr, t: m.wt };
-    }
+    if (m.wr != null) this.wheelFrom(m.wr, m.wt, now);
     if (m.cr != null) { this.role('cadence'); this.crankFrom(m.cr, m.ct, now); }
   }
   tick(now) {
@@ -249,6 +255,9 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
+  // Whether the site has said who rides (start). Until it has, what the member connects or ticks is kept in the page,
+  // then with the rider it names: it went to the guest's before (review, 2026-12-05)
+  known: false, autoEarly: undefined,
   // since when the page has known this rider's devices; the ids of those the member disconnected on this visit
   since: performance.now(), left: new Set(),
   // Each rider's devices and auto-connect box apart in this browser: a member's by their id, a guest's by none -- another
@@ -262,10 +271,13 @@ const Sensors = {
       store.set(this.key('devices'), store.get('devices', [])); store.set(this.key('btAuto'), store.get('btAuto', false));
       store.set('devices', []); store.set('btAuto', false);
     }
-    const kept = store.get(this.key('devices'), []);
+    const kept = store.get(this.key('devices'), []), early = this.saved;
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && typeof s.id === 'string').slice(0, 8);
+    this.known = true;
+    early.slice().reverse().forEach(entry => this.keep(entry));
+    if (this.autoEarly !== undefined) store.set(this.key('btAuto'), this.autoEarly);
     this.auto = store.get(this.key('btAuto'), false) === true;
-    this.since = performance.now(); this.left.clear();
+    this.since = performance.now(); this.left.clear(); Ant.start();
     // the menu's search with the devices as they are listed, named as the page tries them or not: with the box off it
     // came on the next second's look, moving what is below it (review, 2026-12-04)
     renderDevs(); this.autoConnect().then(() => renderFind());
@@ -302,10 +314,12 @@ const Sensors = {
     }
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
-  remember(d) {
-    const name = d.dev.name || '';
-    this.saved = [{ id: d.dev.id, name }, ...this.saved.filter(s => s.id !== d.dev.id && !(name && s.name === name))].slice(0, 8);
-    store.set(this.key('devices'), this.saved); this.changed();
+  remember(d) { this.keep({ id: d.dev.id, name: d.dev.name || '' }); },
+  // an entry kept: in the browser once the site has said who rides, for that rider (known)
+  keep(entry) {
+    this.saved = [entry, ...this.saved.filter(s => s.id !== entry.id && !(entry.name && s.name === entry.name))].slice(0, 8);
+    if (this.known) store.set(this.key('devices'), this.saved);
+    this.changed();
   },
   async permitted(entry) {
     if (!this.canReopen()) return null;
@@ -320,12 +334,20 @@ const Sensors = {
     else await this.pick(entry.name ? { filters: [{ name: entry.name }], optionalServices: SERVICES } : ANY_SENSOR);
   },
   forget(entry) {
-    this.saved = this.saved.filter(s => s.id !== entry.id); store.set(this.key('devices'), this.saved); this.changed();
+    this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved); this.changed();
     this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
   },
   setAuto(on) {
-    this.auto = on; store.set(this.key('btAuto'), on);
-    if (on && this.supported() && !this.canReopen()) btHint(t('bt.autoBlocked'), true); else if (on) this.autoConnect();
+    this.auto = on;
+    // ticked before the site has said who rides: kept for that rider, whose devices connect, Bluetooth's warning said
+    // or not, once the lists are read (start) -- judged by lists not read yet, an ANT+ member got it (review, 2026-12-06)
+    if (!this.known) { this.autoEarly = on; return; }
+    store.set(this.key('btAuto'), on);
+    // Bluetooth's warning, unless the member has ANT+ sensors and no Bluetooth device: those connect by themselves
+    // anyway, and the warning read as if nothing would (review, 2026-12-05)
+    const btOnly = this.saved.length > 0 || !Ant.saved.length;
+    if (on && this.supported() && !this.canReopen()) { if (btOnly) btHint(t('bt.autoBlocked'), true); } else if (on) this.autoConnect();
+    if (on) Ant.autoConnect();
   },
   // with the page: every remembered device the browser still lets the site open, each one tried until it wakes
   async autoConnect() {
@@ -539,11 +561,11 @@ function renderSources() {
     devs.forEach((d, i) => {
       const li = document.createElement('li'), key = devKey(d);
       li.innerHTML = '<span class="src-name"></span><span class="src-val"></span>';
-      li.querySelector('.src-name').textContent = d.name;
+      li.querySelector('.src-name').textContent = d.label();
       Object.assign(li.querySelector('.src-val').dataset, { metric, key });
       if (src.mode === 'order') [['up', t('src.up'), '↑', i - 1], ['down', t('src.down'), '↓', i + 1]].forEach(([dir, words, arrow, to]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn src-move'; b.textContent = arrow;
-        b.setAttribute('aria-label', words + ': ' + d.name); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
+        b.setAttribute('aria-label', words + ': ' + d.label()); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
         b.onclick = () => {
           const keys = devs.map(devKey); [keys[i], keys[to]] = [keys[to], keys[i]];
           // devices not here now keep their places after these
@@ -635,24 +657,29 @@ function renderDevs() {
     const tags = ROLE_NAMES.filter(r => d.roles.has(r[0])).map(r => '<span class="tag on">' + r[1] + '</span>').join('') + (d.ergRange ? '<span class="tag on">ERG</span>' : '') + (d.roles.has('trainer') && !d.ctrl && d.status === 'online' ? '<span class="tag">' + t('dev.noCtrlTag') + '</span>' : '') || '<span class="tag">' + t('dev.detecting') + '</span>';
     li.innerHTML = '<div><b></b><br><small></small><span class="dev-vals"></span><div class="tags">' + tags + '</div></div>';
     li.querySelector('.dev-vals').dataset.key = devKey(d);
-    li.querySelector('b').textContent = d.name; li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
+    li.querySelector('b').textContent = d.label(); li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
     const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = t('dev.disconnect'); btn.onclick = () => Sensors.remove(d);
-    btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.name); // which device, for a screen reader: the words first
+    btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.label()); // which device, for a screen reader: the words first
     li.appendChild(btn); ul.appendChild(li);
   });
-  // remembered devices not connected now: one press connects one, Forget drops it
-  Sensors.saved.filter(s => !Sensors.devs.some(d => d.dev.id === s.id)).forEach(s => {
+  // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor under the name it
+  // connects by, its kind told by the tags of its readings, as a connected device's are, unlit (review, 2026-12-05)
+  const saved = (name, connect, forget, roles = []) => {
     const li = document.createElement('li'); li.className = 'dev saved';
-    li.innerHTML = '<div><b></b><br><small></small></div><div class="devBtns"></div>';
-    li.querySelector('b').textContent = s.name || t('dev.unnamed'); li.querySelector('small').textContent = t('dev.notConnected');
-    [[t('dev.connectSaved'), () => Sensors.reopen(s)], [t('dev.forget'), () => Sensors.forget(s)]].forEach(([label, act]) => {
+    const tags = ROLE_NAMES.filter(r => roles.includes(r[0])).map(r => '<span class="tag">' + r[1] + '</span>').join('');
+    li.innerHTML = '<div><b></b><br><small></small>' + (tags && '<div class="tags">' + tags + '</div>') + '</div><div class="devBtns"></div>';
+    li.querySelector('b').textContent = name; li.querySelector('small').textContent = t('dev.notConnected');
+    [[t('dev.connectSaved'), connect], [t('dev.forget'), forget]].forEach(([label, act]) => {
       const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = label; btn.onclick = act;
-      btn.setAttribute('aria-label', label + ': ' + (s.name || t('dev.unnamed')));
+      btn.setAttribute('aria-label', label + ': ' + name);
       li.querySelector('.devBtns').appendChild(btn);
     });
     ul.appendChild(li);
-  });
+  };
+  const off = s => !Sensors.devs.some(d => d.dev.id === s.id);
+  Sensors.saved.filter(off).forEach(s => saved('Bluetooth: ' + (s.name || t('dev.unnamed')), () => Sensors.reopen(s), () => Sensors.forget(s)));
+  Ant.saved.filter(off).forEach(s => saved(antName(s.number, s.maker), () => Ant.reopen(s), () => Ant.forget(s), ANT_KINDS[s.type].roles));
   renderSources();
-  // a browser without Bluetooth for sites has nothing to connect, by hand or on its own: no box to tick
-  const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported()); }
+  // a browser without Bluetooth or USB for sites has nothing to connect, by hand or on its own: no box to tick
+  const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported() && !Ant.supported()); }
 }
