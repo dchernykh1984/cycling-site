@@ -424,6 +424,8 @@ class GroupOut(Schema):
     # where the asking member comes back to a ride or race their page went off in the middle of: their last place on its
     # course, the page's metres (live.left_off); null: they join from its start
     resume_m: float | None = None
+    # and their time at its line when they had passed it, cooling down then: null, not finished yet
+    resume_finished_s: float | None = None
 
 
 class GroupWindIn(Schema):
@@ -606,6 +608,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
     # in the order they came in: the page lines them up on its start's grid so (js/pack.js)
     memberships = sorted(group.memberships.all(), key=lambda m: (m.joined_at, m.pk))
     mine = next((m for m in memberships if m.user_id == user.pk), None)
+    back = live.left_off(group, mine)
     me = None
     # a rider of a race with protocols once given their bib, of a time trial without one as they joined
     if mine and (mine.bib if group.competition_id else group.mode == GroupRide.Mode.ITT):
@@ -647,7 +650,8 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         me=me,
         show_ghosts=group.show_ghosts,
         discord_invite_url=group.discord_invite_url,
-        resume_m=live.left_off(group, mine),
+        resume_m=back,
+        resume_finished_s=mine.finished_s if mine is not None and back is not None else None,
     )
 
 
@@ -712,7 +716,7 @@ def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
         cadence_rpm=0,
         power_w=0,
         lane_m=row.lane_m if row else 2,
-        finished_s=None,
+        finished_s=member.finished_s,
         age_s=max(0.0, (now - member.seen_at).total_seconds()),
         cda=row.cda if row else 0.32,
         height_cm=row.height_cm if row else 178,
@@ -1371,9 +1375,7 @@ def presence(request, payload: PresenceIn):
     )
     if group is not None and data["status"] == LiveRider.Status.RIDE:
         live.mark_ridden(group, now)
-        # where the rider is on its road, kept with their membership: their page may go off (live.left_off)
-        mine = GroupRideMember.objects.filter(group=group, user=request.auth)
-        mine.update(distance_m=data["distance_m"], seen_at=now)
+        live.keep_place(group, request.auth, data["distance_m"], data["finished_s"], now)
     if group is not None and group.competition_id and crossings:
         member = group.memberships.select_related("registration", "registration__category").get(user=request.auth)
         for c in crossings:

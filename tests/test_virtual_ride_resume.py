@@ -23,13 +23,18 @@ class ResumeTests(MemberClientMixin, TestCase):
         for user in (self.anna_user, self.boris_user):
             GroupRideMember.objects.create(group=self.group, user=user)
 
-    def ride(self, client, metres: float):
-        """The page's poll while riding the group, at ``metres`` along its course."""
+    def ride(self, client, metres: float, finished_s: float | None = None):
+        """The page's poll while riding the group, at ``metres`` along its course, past its line at ``finished_s``."""
         body = {"status": "ride", "route": "center", "group_id": self.group.pk, "distance_m": metres}
-        return self.post(client, "/presence", body).json()
+        return self.post(client, "/presence", {**body, "finished_s": finished_s}).json()
 
     def resume_m(self, client):
         return client.get(f"{API}/groups/{self.group.pk}").json()["resume_m"]
+
+    def back_to(self, client) -> tuple:
+        """Where the member's page comes back to the ride, and their time at its line if they had passed it."""
+        group = client.get(f"{API}/groups/{self.group.pk}").json()
+        return group["resume_m"], group["resume_finished_s"]
 
     def gone_off(self, user):
         """The member's page stops polling: their row goes stale."""
@@ -47,6 +52,22 @@ class ResumeTests(MemberClientMixin, TestCase):
         self.assertIsNone(self.resume_m(self.boris))
         self.ride(self.anna, 6120.0)
         self.assertEqual(self.resume_m(self.anna), 6120.0)
+
+    def test_a_rider_cooling_down_past_the_line_comes_back_with_their_time_there_and_is_seen_with_it(self):
+        """(the maintainer, 2026-12-05) A rider rides on past the line to cool down and saves the ride after: a page
+        back in the meantime -- this device's or another's -- carries on from the race's result, not finishing anew, and
+        the others see the time while the page is off."""
+        self.ride(self.anna, 5230.5)
+        self.assertEqual(self.back_to(self.anna), (5230.5, None))
+        self.ride(self.anna, 6000.0, finished_s=612.4)
+        self.ride(self.anna, 6100.0)  # a page back that does not know it yet takes nothing away
+        self.assertEqual(self.back_to(self.anna), (6100.0, 612.4))
+        self.gone_off(self.anna_user)
+        anna = self.seen_by_boris()
+        self.assertEqual((anna["away"], anna["finished_s"]), (True, 612.4))
+        self.assertEqual(self.back_to(self.boris), (4000.0, None))  # his own place, and her time not his
+        self.post(self.anna, "/rides", _ride(group_id=self.group.pk))
+        self.assertEqual(self.back_to(self.anna), (None, None))  # saved: nothing to come back to
 
     def test_a_ride_saved_or_closed_takes_nobody_back(self):
         self.ride(self.anna, 5230.5)

@@ -126,6 +126,16 @@ def riders_beside(me: LiveRider, now=None):
     return LiveRider.objects.none()
 
 
+def keep_place(group: GroupRide, user, distance_m: float, finished_s: float | None, now) -> None:
+    """Where a rider is on the ride's road, kept with their membership as they ride it: their page may go off
+    (left_off). Once past its line, their time there is kept too, for the cool-down they ride on in before saving the
+    ride (the maintainer, 2026-12-05): a page back meanwhile that does not know it yet says none, and takes nothing."""
+    kept: dict[str, object] = {"distance_m": distance_m, "seen_at": now}
+    if finished_s is not None:
+        kept["finished_s"] = finished_s
+    GroupRideMember.objects.filter(group=group, user=user).update(**kept)
+
+
 def left_off(group: GroupRide, membership: GroupRideMember | None, now=None) -> float | None:
     """Where a member whose page went off in the middle of the ride comes back to it (the maintainer, 2026-12-03): their
     last place on its course, the page's metres, while the ride is open and they have saved no ride of it -- finished
