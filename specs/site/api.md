@@ -132,7 +132,10 @@ and protocols with the event's upload token. The API has no language prefix.
    ride's start, its pauses in -- up to a week, a ride paused overnight saved the next day --, and its last point the
    moment it was saved, so a file ends at the save and places each point when it was ridden; with Strava connected, a ride that is not in demo
    mode goes to Strava as a Virtual Ride when it is saved, and the member can send one again, read how its upload
-   went (`/rides/{id}/strava`) and disconnect Strava altogether -- signing in with it too, 409 while it is the
+   went (`/rides/{id}/strava`) -- `queued`, with `resume_at`, for a ride waiting for Strava (its limits past half,
+   or saved before it was connected), which the site sends itself; `/services` says how many rides wait for each
+   service and `POST /services/{service}/resend` sends them again ([accounts](accounts.md), story 6) -- and
+   disconnect Strava altogether -- signing in with it too, 409 while it is the
    member's only way in (`DELETE /strava`); `/me` says whether Strava is
    available and connected and where to connect it ([accounts](accounts.md), FR-ACC-007), and whether the member
    allowed the live segments and where to allow them (`strava_segments`, `strava_segments_url`). With that

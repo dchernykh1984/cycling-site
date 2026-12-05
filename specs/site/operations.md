@@ -37,7 +37,12 @@ restored, locally or onto production.
    - `.github/workflows/deploy.yml` is the fallback: GitHub is asked for a run at 22:37, 23:37 and
      00:37 UTC, after the Render run has ended, so the two never deploy at once.
    - An urgent change goes out by running the workflow by hand, or with Render's Manual Deploy.
-   - Render runs `migrate` as a pre-deploy step.
+   - Render runs `migrate` as a pre-deploy step, on a machine of its own without the persistent disk: a
+     migration cannot write the disk's files (Render's docs), so the virtual rides' tracks the database held are
+     moved to the disk by the running site (`trainer/tracks.py`, `trainer/sending.py`), and the migration that
+     drops the database's copy comes in a later pull request (CLAUDE.md).
+   - The site's one gunicorn worker starts a background thread (`gunicorn.conf.py`, `trainer/sending.py`) that
+     sends the rides waiting for Strava and intervals.icu; a restart, the nightly deploy's too, loses nothing.
    - Configuration comes from environment variables set on Render.
 3. **Given** a reader's request, **Then** it passes through the site's Cloudflare zone -- the apex
    record is proxied -- which adds the visitor location headers the guest's region is read from
@@ -49,7 +54,9 @@ restored, locally or onto production.
 ### Story 2 -- Keep the data safe (P1)
 
 1. **Given** `scripts/backup.sh` (`--production` for the live site), **Then** a timestamped backup
-   holds the database dump and the media files (pulled over SSH from the Render disk).
+   holds the database dump and the media files (pulled over SSH from the Render disk) -- the virtual rides'
+   tracks among them, under the disk's private part (`trainer/tracks.py`). Render also snapshots the disk once a
+   day and keeps a snapshot seven days.
 2. **Given** `scripts/restore.sh`, **Then** a backup is restored into the local database, or onto
    production with `--production-restore` (schema reset, then restore, then migrate); a live host is
    restored in two passes -- the database while the service is suspended, then the media
