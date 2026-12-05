@@ -97,7 +97,7 @@ def run_once() -> None:
     if strava.available():
         steps += [lambda: _send(services.STRAVA, StravaUpload, strava.upload), _settle_strava]
     if intervals.available():
-        steps.append(lambda: _send(services.INTERVALS, IntervalsUpload, intervals.upload))
+        steps += [lambda: _send(services.INTERVALS, IntervalsUpload, intervals.upload), _settle_intervals]
     for step in steps:
         try:
             step()
@@ -131,6 +131,13 @@ def _send(service: str, upload_model, upload) -> None:
             # a try is spent by sending a refused ride again, whatever comes of it -- Strava mostly refuses later, in
             # its answer to how the upload went (review, 2026-12-06) -- and never by a service asking to wait
             upload_model.objects.filter(ride=ride).update(retries=F("retries") + 1)
+
+
+def _settle_intervals() -> None:
+    """A ride left "sending" -- the process restarted mid-way -- is a refusal, sent again a round later."""
+    IntervalsUpload.objects.filter(
+        status=IntervalsUpload.Status.SENDING, updated_at__lt=timezone.now() - _SETTLED_BY
+    ).update(status=IntervalsUpload.Status.FAILED, error="The upload was cut off before intervals.icu answered")
 
 
 def _settle_strava() -> None:

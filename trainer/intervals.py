@@ -162,6 +162,26 @@ def _record(ride: VirtualRide, status: str, error: str = "", activity_id: str = 
     return record
 
 
+def _take(ride: VirtualRide) -> bool | None:
+    """Take the ride for one call to send -- a new record (True), or a refused one turned to sending in one statement
+    (False) -- or None: there already, or on its way from another sender, so no second copy goes (review,
+    2026-12-06)."""
+    _kept, made = IntervalsUpload.objects.get_or_create(ride=ride, defaults={"status": IntervalsUpload.Status.SENDING})
+    if made:
+        return True
+    taken = IntervalsUpload.objects.filter(ride=ride, status=IntervalsUpload.Status.FAILED)
+    return False if taken.update(status=IntervalsUpload.Status.SENDING) else None
+
+
+def _let_go(ride: VirtualRide, made: bool) -> None:
+    """intervals.icu asked to wait: the ride as it was before the call, its tries not spent."""
+    held = IntervalsUpload.objects.filter(ride=ride)
+    if made:
+        held.delete()
+    else:
+        held.update(status=IntervalsUpload.Status.FAILED)
+
+
 @sensitive_variables("key")
 def upload(ride: VirtualRide) -> IntervalsUpload | None:
     """Send one ride to the member's intervals.icu as an activity. A failure is recorded, not raised; None, nothing
@@ -169,6 +189,9 @@ def upload(ride: VirtualRide) -> IntervalsUpload | None:
     if limits.paused_until(Service.INTERVALS):
         return None
     failed = IntervalsUpload.Status.FAILED
+    made = _take(ride)
+    if made is None:
+        return IntervalsUpload.objects.get(ride=ride)  # there already, or on its way from another sender
     connection = IntervalsConnection.objects.filter(user_id=ride.user_id).first()
     kept = tracks.of(ride)
     if connection is None or kept is None:
@@ -195,7 +218,8 @@ def upload(ride: VirtualRide) -> IntervalsUpload | None:
             return _record(ride, failed, response.text or f"intervals.icu answered {response.status_code}")
         body = _body(response)
     except AskedToWaitError:
-        return None  # it waits, as any ride does while intervals.icu asks to
+        _let_go(ride, made)  # it waits, as any ride does while intervals.icu asks to
+        return None
     except IntervalsError as exc:
         if exc.revoked:
             connection.delete()

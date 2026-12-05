@@ -330,6 +330,8 @@ class IntervalsUpload(models.Model):
     class Status(models.TextChoices):
         DONE = "done", _("On intervals.icu")
         FAILED = "failed", _("Not uploaded")
+        # taken by one sender while it sends: no other sends it meanwhile (review, 2026-12-06)
+        SENDING = "sending", _("Being sent to intervals.icu")
 
     ride = models.OneToOneField(VirtualRide, on_delete=models.CASCADE, primary_key=True, related_name="intervals")
     status = models.CharField(max_length=12, choices=Status.choices)
