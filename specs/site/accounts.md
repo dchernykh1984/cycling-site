@@ -198,10 +198,17 @@ once; confirming the address unlocks everything that writes.
    - Not connected yet, the service's line on the card says how many rides go there once it is.
    - Connected, a thread in the site's process (started by gunicorn, `gunicorn.conf.py`) sends the rides that wait
      for it every `SERVICES_SEND_EVERY_S`, and at once on connecting or "Send again", newest first: those saved
-     before, those it refused -- tried `SERVICES_SEND_RETRIES` times more, then only by "Send again", which
-     connecting the service also counts as -- and those its limits held back. A ride the service has, or a
-     Strava account the member connected before had, is never sent again. The queue is the database itself, so
-     the nightly restart loses nothing; an upload a restart cut off is sent again, Strava naming the copy it has.
+     before, those it refused -- tried `SERVICES_SEND_RETRIES` times more, each a round after the last, then only
+     by "Send again", which connecting the service also counts as -- and those its limits held back. A ride saved
+     in the last two minutes is its saving request's to send. A ride the service has, or a Strava account the
+     member connected before had, is never sent again: a round checks each ride again before sending it, and an
+     upload to Strava takes its ride in one statement. A ride goes in the language of the page it was saved on
+     (`VirtualRide.language`; a profile's own choice still first). The queue is the database itself, so the
+     nightly restart loses nothing; an upload a restart cut off, one Strava no longer knows and one it said
+     nothing of for a day are sent again, Strava naming the copy it has. A round runs under a Postgres lock, so
+     two workers never send together, and a round that fails mails the admins.
+   - A service the site does not offer now -- its key gone from the settings -- is left alone by the rounds: its
+     connections are kept for when the key is back.
    - The line says how many rides wait and how many it refused, with a small "Send again" beside them. Past
      `STRAVA_LIMIT_SHARE` of any of Strava's request limits -- the overall one and the read one, a quarter of an
      hour's and a day's, as its answers report them -- the rides' sending, uploads and the questions how they
@@ -210,7 +217,8 @@ once; confirming the address unlocks everything that writes.
      requests" holds its rides back until the next round.
    - Through the API, `GET /api/v1/virtual-ride/services` gives each service's `on_connect`, `waiting`,
      `failed` and `paused_until`; `POST /api/v1/virtual-ride/services/{service}/resend` is "Send again" (409
-     for a service not connected); a ride that waits answers `queued`, with `resume_at` when its limits say.
+     for a service not connected, 429 a second time within a minute); a ride that waits answers `queued`, with
+     `resume_at` when its limits say.
    - A recent ride on the "Virtual rides" card links to its activity on each service that has it.
    - Once intervals.icu is connected, the workouts planned there for today and the next seven days
      are offered on the virtual ride's plan screen and ridden by their power ([site shell](site-shell.md)).
