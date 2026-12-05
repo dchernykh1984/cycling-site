@@ -125,9 +125,10 @@ once; confirming the address unlocks everything that writes.
    again confirms nothing; an address another account has confirmed is never taken over, and a guest
    who confirms the new one becomes a participant.
 7. **Given** a member asks for a password reset, **Then** the link mailed to them works for an hour.
-   **Given** a password is changed, set or reset, an address changed or removed, or a provider's
-   account connected or disconnected, **Then** the member is told by mail -- of an address change, at
-   the old address -- with the visitor's address, browser and time.
+   **Given** a password is changed, set or reset, or an address changed or removed, **Then** the member
+   is told by mail -- of an address change, at the old address -- with the visitor's address, browser and
+   time. A service connected or disconnected is not mailed: the member did it on their own profile (the
+   maintainer, 2026-12-05).
 8. **Given** the site mails a member about the account they are signed in as, or have just signed up,
    **Then** the mail is in the language of their profile, else of the page. **Given** a mail anybody
    could cause about anybody's address -- a reset asked for without signing in and its notice, a

@@ -1,5 +1,6 @@
 """The site's mail about signing in: a copy of a reset link is worth nothing after an hour, and a
-change to how a member signs in is told to them, so a change they did not make is noticed."""
+change of the password or the address is told to the member, so a change they did not make is noticed.
+A service connected or disconnected is not mailed (the maintainer, 2026-12-05)."""
 
 import re
 from datetime import datetime, timedelta
@@ -60,3 +61,13 @@ class ChangeNoticeTests(TestCase):
         notice = mail.outbox[-1]
         self.assertEqual((notice.to, notice.subject), ([ADDRESS], "Email Changed"))
         self.assertIn(f"from {ADDRESS} to new@example.com", notice.body)
+
+    def test_a_service_connected_or_disconnected_is_not_mailed(self):
+        from allauth.socialaccount.adapter import get_adapter
+        from allauth.socialaccount.models import SocialAccount
+
+        account = SocialAccount.objects.create(user=self.member, provider="github", uid="5")
+        get_adapter().send_notification_mail("socialaccount/email/account_connected", self.member, {"account": account})
+        self.client.post(in_language(reverse("account_signin_disconnect"), "en"), {"account": account.pk})
+        self.assertFalse(SocialAccount.objects.filter(pk=account.pk).exists())
+        self.assertEqual(mail.outbox, [])
