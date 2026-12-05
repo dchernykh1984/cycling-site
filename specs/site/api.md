@@ -79,8 +79,10 @@ and protocols with the event's upload token. The API has no language prefix.
    each rider only the riders they see (site shell), and names for everyone on the page the kind and mode of the
    group they ride in (`group_kind`, `group_mode`; null riding without one). A member's place riding a ride or race is
    kept with their membership: a group's `resume_m` is where the asking member comes back to it after their page went
-   off -- null when they never rode it, saved a ride of it, or it closed --, and `/presence` lists its members whose
-   page went off on its road (`away`: stood at their last `distance_m`, speed and power 0). A ride or race an event's page opens stays its
+   off -- null when they never rode it, saved a ride of it, or it closed --, `resume_finished_s` their time at its line
+   when they had passed it (the `finished_s` their page sent, kept for the cool-down before they save), and `/presence`
+   lists its members whose page went off on its road (`away`: stood at their last `distance_m`, speed and power 0,
+   `finished_s` their time at the line). A ride or race an event's page opens stays its
    host's when they leave it. `/me` names the event form's draft address (`event_draft_url`), where the page's
    calendar box sends a ride's or race's event, and whether the member may tie a race to an event (`organizes`)
    and gather one with a Discord room (`discord_rooms`: the site has a bot and the member is an organizer or up), and
