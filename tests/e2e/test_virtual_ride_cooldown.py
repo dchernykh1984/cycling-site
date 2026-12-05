@@ -170,7 +170,7 @@ def test_a_ride_together_has_no_finish_its_host_s_own_included(page: Page, live_
     past = page.evaluate(
         """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10;
             me.s = world.S00 + 2000 - .5; drawFrame(200); me.s = world.S0 + world.T.L - .5; drawFrame(200);
-            return [phase, me.finishT, !!me.cooling, Records.data.history.length, me.track.length > 0]; }"""
+            return [phase, me.finishT, !!me.cooling, Records.data.history.length, world.endless]; }"""
     )
     assert past == ["race", None, False, 0, True], past
     expect(page.locator("#coolBanner")).to_be_hidden()
