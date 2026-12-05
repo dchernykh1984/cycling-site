@@ -430,8 +430,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    on a phone: three side by side ran under the list and into the map on a tablet, and up to 1150 px -- an iPad held
    sideways -- a workout's list hid the power's first figure (review, 2026-12-05) */
 @media (max-width:1199px){
-  .prow,.reads{width:100%} .pbox{flex:1.35 1 0} .rbox{flex:1 1 0} .pbox,.rbox{padding:4px 8px}
-  .srcs{font-size:12.5px} .srcs li{gap:6px}
+  .prow,.reads{width:100%} .pbox{flex:1.35 1 0} .rbox{flex:1 1 0} .pbox,.rbox{padding:4px 6px}
+  /* a name and its value 5 px apart: Linux draws "HRM-Pro" wider than a Mac does, and at 820 px it was cut (CI) */
+  .srcs{font-size:12.5px} .srcs li{gap:5px}
   .reads .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
   .reads .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
   /* sharing the column, a plate's width is the column's: no room kept for a value, a name has it */
@@ -457,9 +458,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    they showed, under 800 px they ran under a workout's list -- a sprint's "1999" read "999" -- and the target jumped
    from beside them to over them as the pulse came (review, 2026-12-05); under 800 px, the narrowest phone's sizes */
 @media (max-height:520px) and (max-width:800px){
-  .pbox{flex-grow:1} .pbox,.rbox{padding:3px 4px} /* 5 px cut "HRM-Pro" by a fifth of a pixel at 667 px */
+  .pbox{flex-grow:1} .pbox,.rbox{padding:3px 3px} /* 5 px cut "HRM-Pro" by a fifth of a pixel at 667 px */
   .pbox .rv b{font-size:32px} .rbox .rv b{font-size:20px}
-  .srcs{font-size:11px} .srcs li{gap:4px}
+  .srcs{font-size:10.5px} .srcs li{gap:3px}
 }
 @media (max-width:640px){
   #hudTop{width:calc(100% - 24px);min-width:0}
@@ -529,12 +530,12 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    held upright, where the names were cut to three letters (review, 2026-12-05): the figures smaller, and a strap's
    name beside its pulse; a figure still too wide drawn smaller to fit (hud.js fitFigure) */
 @media (max-width:360px) and (orientation:portrait), (min-width:641px) and (max-width:800px) and (min-height:521px){
-  .pbox{flex-grow:1} .pbox,.rbox{padding:4px 6px}
+  .pbox{flex-grow:1} .pbox,.rbox{padding:4px 4px}
   .pbox .rv b{font-size:36px} .rbox .rv b{font-size:24px}
-  .srcs{font-size:11.5px} .srcs li{gap:4px}
+  .srcs{font-size:11.5px} .srcs li{gap:3px}
 }
 /* the trainer's frame on a 320 px phone, the site page's margins round it: 296 px */
-@media (max-width:320px) and (orientation:portrait){ .pbox,.rbox{padding:4px 5px} .srcs{font-size:11px} }
+@media (max-width:320px) and (orientation:portrait){ .pbox,.rbox{padding:4px 3px} .srcs{font-size:11px} }
 
 /* last, so that no rule above brings an animation back for a reader who asked for less motion */
 @media (prefers-reduced-motion: reduce){ #grade, .rprog i{transition:none} }
