@@ -1,3 +1,4 @@
+from allauth.socialaccount.providers.strava.views import oauth2_callback as strava_callback
 from allauth.urls import build_provider_urlpatterns
 from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
@@ -8,6 +9,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, resolve_url
 from django.urls import URLPattern, URLResolver, include, path, re_path, reverse
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+from django.views.decorators.debug import sensitive_variables
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.documents import urls as wagtaildocs_urls
@@ -249,7 +251,14 @@ urlpatterns += i18n_patterns(
 # what makes allauth build the language-free callback here. The prefixed routes above still
 # resolve, so confirmation links already sitting in people's inboxes keep working; this only
 # changes which of them is generated.
-urlpatterns += [path("accounts/", include(build_provider_urlpatterns()))]
+urlpatterns += [
+    # Strava's way back trades the code for the grant the site keeps (trainer.strava.keep), its tokens in plain text in
+    # allauth's frames, which a server error's report mails to the admins with every frame's variables: hidden there
+    # (the review of #592, 2026-12-05). Resolved before allauth's own route, which reverse() still returns -- the same
+    # address.
+    path("accounts/strava/login/callback/", sensitive_variables()(strava_callback), name="strava_callback"),
+    path("accounts/", include(build_provider_urlpatterns())),
+]
 
 
 if settings.DEBUG:  # pragma: no cover - dev-only static serving; tests force DEBUG=False

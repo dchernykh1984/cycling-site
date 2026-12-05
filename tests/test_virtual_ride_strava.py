@@ -679,6 +679,14 @@ class StravaErrorReportTests(TestCase):
         connection = self.connection(timedelta(hours=5))
         self.assert_nothing_secret_in(self.report_of(lambda: strava._call(connection, "GET", strava.UPLOADS_URL)))
 
+    def test_a_failure_on_strava_s_way_back_leaves_them_out(self):
+        # allauth's callback holds both tokens of the grant in plain text (the review of #592, 2026-12-05)
+        self.client.force_login(self.user)
+        with mock.patch.object(StravaConnection.objects, "update_or_create", side_effect=RuntimeError("db gone")):
+            report = self.report_of(lambda: _connecting(self.client, EVERYTHING))
+        self.assertIn("db gone", report)
+        self.assert_nothing_secret_in(report)
+
     def test_a_failure_while_keeping_a_grant_leaves_them_out(self):
         later = timezone.now() + timedelta(hours=6)
         with mock.patch.object(StravaConnection.objects, "update_or_create", side_effect=RuntimeError("db gone")):
