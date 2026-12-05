@@ -2960,8 +2960,11 @@ def test_the_words_asking_for_the_pedals_fit_a_320_px_phone(page: Page, live_ser
 
 # The HUD's blocks: none may cover another.
 _OVERLAPS = """() => {
-    const boxes = ['#planList', '#hudTop .tbar', '#hudTop .prow', '#hudTR .mapcard']
-        .map(s => [s, document.querySelector(s).getBoundingClientRect()]);
+    // the step's target and each reading's plate, not the row holding them: the plates spilled out of it (review,
+    // 2026-12-05); what is not shown is not measured
+    const boxes = ['#planList', '#hudTop .tbar', '#target', '.reads > .panel', '#hudTR .mapcard']
+        .flatMap(s => [...document.querySelectorAll(s)].filter(e => e.getClientRects().length)
+            .map(e => [e.id || s, e.getBoundingClientRect()]));
     const hits = [];
     for (const [i, [a, p]] of boxes.entries()) for (const [b, q] of boxes.slice(i + 1)) {
         const wide = Math.min(p.right, q.right) - Math.max(p.left, q.left);
