@@ -403,3 +403,20 @@ def test_the_two_connect_buttons_share_a_row_on_a_narrow_phone(page: Page, live_
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
     tops = page.evaluate("[$('#btnConnect').getBoundingClientRect().top, $('#btnAnt').getBoundingClientRect().top]")
     assert tops[0] == tops[1], tops
+
+
+@pytest.mark.django_db(transaction=True)
+def test_coming_back_to_the_page_leaves_an_ant_sensor_as_it_was(page: Page, live_server):
+    """Review, 2026-12-05: the page coming back looked for a dropped Bluetooth link on every device, and an ANT+
+    sensor, which has none, went into Bluetooth's reconnecting for good, a toast each try."""
+    _chooser_with_a_strap(page, live_server)
+    page.locator("#antList li button").click()
+    page.click("#btnAntClose")
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(1500)  # Bluetooth's first try again came a second on
+    assert page.evaluate(f"(d => [d.status, !!d.reconnecting, d.retries])(Ant.heard.get('ant:120:{STRAP}'))") == [
+        "online",
+        False,
+        0,
+    ]
+    assert page.evaluate("Sensors.hr()") == 62

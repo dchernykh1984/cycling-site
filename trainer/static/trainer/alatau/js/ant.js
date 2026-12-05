@@ -93,6 +93,8 @@ class AntDev extends BLEDev {
   // disconnected by the member: the stick let go once nothing needs it, after the list has let the sensor go
   disconnect() { this.manual = true; queueMicrotask(() => Ant.release()); }
   wakeUp() {}
+  // no link to lose and connect again, as the page coming back looks for on every device: a sensor gone quiet is hushed
+  onDisc() {}
 }
 // The stick: opened by the member's tap, or with the page where the browser lets the site open it already; it then
 // listens all the time (ANT's receive scan mode) to every sensor near, the member's and others', and each sensor heard
