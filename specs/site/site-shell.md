@@ -69,16 +69,13 @@ more devices give it, each device's own under it in the member's order, named as
 ("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye;
 pedals or a cadence sensor that stop turning while they still send -- their power, the same count of turns -- read a
 cadence of 0, here and in the list and the block (the maintainer, 2026-12-05: the devices' own readings, a small grey
-line beside the power, went unseen in a ride). On a screen up to 1199 px wide -- a phone held sideways too -- a unit
-stands under its figure and the plates share the column's width, a figure too wide for its plate drawn smaller; wider,
-each plate is as wide as it needs, a unit beside its figure. Nothing on them moves unless the rider did something --
-connected or let go of a device, turned the screen, began a ride: a device's value keeps the room of three figures (the
-power's devices four), so a name cut short stays as it is cut; on a computer a figure keeps the room of three figures
-too -- the power's of four, a sprint's 1200 or 2400 W as large as 243 (the maintainer, 2026-12-05) -- and a plate the
-widest it has been while the same plates and rows show on the same screen, the pulse's from the start: three figures
-and the longest of its zones' words, so that a strap's first pulse, a pulse past 100, another zone or a strap gone
-quiet move nothing, its figure and unit held in it as well. Everywhere a plate keeps its tallest, the pulse's from the
-start: in Kazakh the zone's words take two lines where the plates share the column. The pulse's RR intervals are the leading strap's own. A trainer
+line beside the power, went unseen in a ride). On every screen the plates share the column's width in the same
+shares, the power's the widest, a unit under its figure, a figure too wide for its plate drawn smaller -- a sprint's
+1200 or 2400 W as large as 243 on a computer (the maintainer, 2026-12-05: one layout for all). Nothing on them moves
+unless the rider did something -- connected or let go of a device, turned the screen, began a ride: a plate's width is
+the screen's, never its figures'; a device's value keeps the room of three figures (the power's devices four), so a
+name cut short stays as it is cut; in Kazakh the pulse's unit keeps two lines, its zone's words taking two on a narrow
+plate. The pulse's RR intervals are the leading strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
 Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the
@@ -432,8 +429,7 @@ the distance, the metres climbed and the time over a bar of the route (or the pl
 readings' plates -- the power, large, the cadence and, while a strap is connected, the heart rate (the zone's colour on
 its heart, the figure white; a dash while the strap is silent or off the chest, the plate as wide and tall as it
 was) -- and the ride's average power; in a cadence plan, from the wait on the line on, the step's target over the
-plates (under them on a phone held upright; on a computer beside them it fitted in English alone once the power kept
-four figures' room, the maintainer, 2026-12-05), the cadence coloured by
+plates (under them on a phone held upright), the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left (none on a phone, nor from 641 to 723 px wide, where the
 plates' column finds no room beside it); on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
