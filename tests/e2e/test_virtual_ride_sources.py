@@ -159,8 +159,8 @@ _ROWS = """sel => [...document.querySelectorAll(sel + ' li')]
     .map(li => [li.querySelector('span').textContent, li.querySelector('b').textContent])"""
 
 
-def _riding(page: Page, live_server, devices, mode: str = "free") -> None:
-    _trainer_in_its_menu(page, live_server)
+def _riding(page: Page, live_server, devices, mode: str = "free", lang: str = "en") -> None:
+    _trainer_in_its_menu(page, live_server, lang)
     _with(page, devices)
     page.click(f"#modeSeg [data-mode='{mode}']")
     page.click("#btnStart")
@@ -269,7 +269,8 @@ _PLATES_FIT = """() => {
   const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5
     && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
   const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-  const shown = el => el && el.offsetParent !== null;
+  // a fixed box -- the steps' list -- has no offsetParent however it shows
+  const shown = el => el && el.getClientRects().length > 0;
   const plates = [...document.querySelectorAll('.reads > .panel')].filter(shown);
   const others = ['#planList', '.mapcard', '#target'].map(s => document.querySelector(s)).filter(shown);
   const out = [];
@@ -292,14 +293,16 @@ _PLATES_FIT = """() => {
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("mode", ["free", "plan"])
 @pytest.mark.parametrize(
-    ("width", "height"), [(1280, 720), (820, 1180), (393, 852), (320, 640), (296, 700), (852, 393)]
+    ("width", "height"),
+    [(1280, 720), (1200, 800), (1101, 800), (1024, 768), (820, 1180), (393, 852), (320, 640), (296, 700), (852, 393)],
 )
 def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_server, mode, width, height):
     """Three plates side by side ran under a workout's list and into the map on a tablet, and on a phone the cadence's
-    unit into the pulse's plate (2026-12-05); a sprint's four figures past the power's plate on the narrowest phones
-    (review, 2026-12-05)."""
+    unit into the pulse's plate (2026-12-05); a sprint's four figures past the power's plate on the narrowest phones,
+    and up to 1150 px -- an iPad held sideways -- the plates under a workout's list, the power's first figure hidden
+    there (review, 2026-12-05). In Kazakh, the longest words."""
     page.set_viewport_size({"width": width, "height": height})
-    _riding(page, live_server, SPRINT + HR_STRAPS, mode)
+    _riding(page, live_server, SPRINT + HR_STRAPS, mode, "kk")
     assert page.evaluate(_PLATES_FIT) == {"plates": 3, "out": []}
 
 

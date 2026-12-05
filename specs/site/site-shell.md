@@ -69,7 +69,7 @@ more devices give it, each device's own under it in the member's order, named as
 ("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye --
 pedals that stop turning while they send their power read a cadence of 0, here and in the list and the block --
 (the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
-screen up to 980 px wide a unit stands under its figure and the plates share the column's width -- on a phone held
+screen up to 1199 px wide a unit stands under its figure and the plates share the column's width -- on a phone held
 sideways each is as wide as it needs; wider, a unit stands beside its figure. The pulse's RR intervals are the leading
 strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
