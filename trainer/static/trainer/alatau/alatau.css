@@ -79,6 +79,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .src-move{min-width:44px;padding:0 8px;margin:0}
 .dev .tags{display:flex;gap:6px;margin-top:4px}
 .devBtns{display:flex;gap:6px;align-items:center}
+.connect{display:flex;gap:8px}.connect .btn{flex:0 1 auto;min-width:0} /* Bluetooth's and ANT+'s, one row, each as wide as its words */
+.antbox{height:min(16rem,45vh);overflow:auto;margin-top:10px}.antbox #antWait{margin:0} /* the chooser's list: its room kept as sensors come */
 .tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line)}
 .tag.on{background:color-mix(in srgb,var(--poplar) 22%,transparent);border-color:var(--poplar)}
 #charPrev{display:block;width:100%;height:190px;border-radius:16px;background:var(--soft)}

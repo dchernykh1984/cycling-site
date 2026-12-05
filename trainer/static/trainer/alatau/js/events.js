@@ -1,6 +1,10 @@
 'use strict';
 /* ---------------- События ---------------- */
 $('#btnConnect').onclick = () => Sensors.add();
+// ANT+ where the browser opens USB devices for sites: Chrome and Edge on a computer or Android
+$('#btnAnt').classList.toggle('hidden', !Ant.supported());
+$('#btnAnt').onclick = () => Ant.choose();
+$('#btnAntClose').onclick = () => Ant.closeChooser();
 // the search for the remembered devices not connected: in the menu every one, on the pause and under the ride's
 // figures the ones the page keeps trying
 $('#btnFind').onclick = () => Sensors.find();

@@ -3850,8 +3850,9 @@ def test_devices_kept_before_they_were_each_rider_s_go_with_the_member_whose_set
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_browser_without_bluetooth_for_sites_offers_no_auto_connect(page: Page, live_server):
+def test_a_browser_without_bluetooth_or_usb_for_sites_offers_no_auto_connect(page: Page, live_server):
     page.add_init_script("Object.defineProperty(navigator, 'bluetooth', { value: undefined, configurable: true })")
+    page.add_init_script("Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true })")
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#btAuto")).to_be_hidden()
 

@@ -1,0 +1,257 @@
+'use strict';
+/* ---------------- ANT+ sensors through a USB stick (WebUSB): heart rate, power, speed and cadence, read only ---------------- */
+// The sticks Garmin's Dynastream makes, USB2 and USB-m, and the clones that call themselves theirs -- the maintainer's
+// Magene stick does (2026-12-05). The oldest stick, a serial chip inside, is no device a page may open.
+const ANT_STICKS = [{ vendorId: 0x0fcf, productId: 0x1008 }, { vendorId: 0x0fcf, productId: 0x1009 }];
+// every ANT+ sensor's network key, and its radio's 2457 MHz
+const ANT_NETWORK_KEY = [0xB9, 0xA5, 0x21, 0xFB, 0xBD, 0x72, 0xC3, 0x45];
+const ANT_RF = 57;
+const ANT_ANSWER_MS = 1000; // how long the stick may take to answer a command
+// a sensor not heard this long is out of reach: asleep, off the chest, the stick pulled out
+const ANT_SILENT_MS = 5000;
+const ANT_LONGEST = 40; // bytes in the longest message a stick sends: a longer length is no message's
+// The kinds of sensor the page reads, by their ANT+ device type: the word for one, and the readings it gives from the
+// start (a power meter's cadence once it sends one)
+const ANT_KINDS = {
+  120: { word: () => t('ant.kindHR'), roles: ['hr'] },
+  11: { word: () => t('ant.kindPower'), roles: ['power'] },
+  121: { word: () => t('ant.kindSC'), roles: ['speed', 'cadence'] },
+  123: { word: () => t('ant.kindSpeed'), roles: ['speed'] },
+  122: { word: () => t('ant.kindCadence'), roles: ['cadence'] }
+};
+const isAntStick = dev => ANT_STICKS.some(s => s.vendorId === dev.vendorId && s.productId === dev.productId);
+// a message to the stick: its sync byte, length, id and bytes, then the XOR of them all
+function antMessage(id, bytes) {
+  const m = [0xA4, bytes.length, id, ...bytes];
+  return new Uint8Array([...m, m.reduce((x, b) => x ^ b, 0)]);
+}
+// The whole messages in what the stick sent, [id, bytes], and what is left of one not whole yet, for the next read;
+// bytes that make no message are passed over to the next sync byte
+function antMessages(buf) {
+  const found = []; let i = 0;
+  while (i < buf.length) {
+    if (buf[i] !== 0xA4 || (i + 1 < buf.length && buf[i + 1] > ANT_LONGEST)) { i++; continue; }
+    if (i + 1 >= buf.length || i + 4 + buf[i + 1] > buf.length) break;
+    const end = i + 4 + buf[i + 1];
+    if (buf.slice(i, end).reduce((x, b) => x ^ b, 0) !== 0) { i++; continue; } // its XOR with its own makes 0
+    found.push([buf[i + 2], buf.slice(i + 3, end - 1)]);
+    i = end;
+  }
+  return { found, rest: buf.slice(i) };
+}
+// An ANT+ sensor as a ride takes its readings: shaped as a Bluetooth device (BLEDev), its id the kind and the number
+// every stick hears it by -- the same in every browser, the key its place in the member's order goes by (devKey).
+// Its name is that number; a strap with Bluetooth too is listed in both choosers, each way the member's to connect
+// (the maintainer, 2026-12-05)
+class AntDev extends BLEDev {
+  constructor(type, number) {
+    super({ id: 'ant:' + type + ':' + number });
+    this.type = type; this.number = number; this.name = 'ANT+ ' + number;
+    ANT_KINDS[type].roles.forEach(r => this.roles.add(r));
+  }
+  // its eight bytes, heard now
+  hear(b, now) {
+    this.heardAt = now;
+    if (this.status !== 'online') {
+      const back = this.status === 'reconnecting'; this.status = 'online'; this.offSince = null;
+      if (Sensors.devs.includes(this)) { if (back) btSay(t('dev.back', { name: this.name })); Sensors.changed(); }
+    }
+    if (this.type === 120) this.beatFrom(b, now);
+    else if (this.type === 11) this.powerFrom(b, now);
+    else if (this.type === 121) { this.crankFrom(b[2] | b[3] << 8, b[0] | b[1] << 8, now); this.wheelFrom(b[6] | b[7] << 8, b[4] | b[5] << 8, now, 65536); }
+    else if (this.type === 122) this.crankFrom(b[6] | b[7] << 8, b[4] | b[5] << 8, now);
+    else this.wheelFrom(b[6] | b[7] << 8, b[4] | b[5] << 8, now, 65536);
+  }
+  // A strap's page: the pulse it counts, and its beats' count and time (1/1024 s). A new beat gives the RR interval
+  // before it: from the time of the one before it that page 4 carries, else from the last page when it was the beat
+  // just before -- a beat the stick missed leaves no interval rather than a wrong one
+  beatFrom(b, now) {
+    const count = b[6], time = b[4] | b[5] << 8;
+    this.hrV = b[7]; this.at.h = now;
+    if (this.hrV > 0 && this.hrFrom == null) this.hrFrom = now;
+    if (this.beat && count !== this.beat.count) {
+      const before = (b[0] & 0x7F) === 4 ? b[2] | b[3] << 8 : ((count - this.beat.count) & 0xFF) === 1 ? this.beat.time : null;
+      if (before != null) {
+        this.rrAt = now; this.rrQ.push(Math.round(((time - before) & 0xFFFF) * 1000 / 1024));
+        if (this.rrQ.length > RR_QUEUE) this.rrQ.splice(0, this.rrQ.length - RR_QUEUE);
+      }
+    }
+    this.beat = { count, time };
+  }
+  // the standard power-only page (0x10), which every power meter sends: the power, and the cadence where it counts one
+  // (0xFF where it does not); its other pages carry torque or calibration
+  powerFrom(b, now) {
+    if (b[0] !== 0x10) return;
+    this.powerV = b[6] | b[7] << 8; this.at.p = now;
+    if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
+  }
+  // silent for ANT_SILENT_MS: out of reach, said in a ride as a Bluetooth device's lost link is
+  hush(now) {
+    this.status = 'reconnecting'; this.offSince = now;
+    if (Sensors.devs.includes(this)) { if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5); Sensors.changed(); }
+  }
+  // disconnected by the member: the stick let go once nothing needs it, after the list has let the sensor go
+  disconnect() { this.manual = true; queueMicrotask(() => Ant.release()); }
+  wakeUp() {}
+}
+// The stick: opened by the member's tap, or with the page where the browser lets the site open it already; it then
+// listens all the time (ANT's receive scan mode) to every sensor near, the member's and others', and each sensor heard
+// is listed in the chooser, the member's ones passed to the ride
+const Ant = {
+  usb: null, opening: null, buf: new Uint8Array(0), waits: [],
+  heard: new Map(), // every sensor heard while the stick was open, by its id: what the chooser lists
+  saved: [], // the member's sensors once connected, { id, type, number }, the newest first, at most eight
+  supported() { return !!(navigator.usb && navigator.usb.requestDevice); },
+  // the rider's sensors, once the site says who rides (Sensors.start): each rider's apart, as their Bluetooth devices
+  start() {
+    const kept = store.get(Sensors.key('antDevices'), []);
+    this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && ANT_KINDS[s.type] && Number.isInteger(s.number) && s.id === 'ant:' + s.type + ':' + s.number).slice(0, 8);
+    this.autoConnect();
+  },
+  // "Connect automatically" on: the remembered sensors, through a stick the browser lets the site open without asking
+  async autoConnect() {
+    if (!Sensors.auto || !this.saved.length || !this.supported()) return;
+    if (await this.open(false)) this.saved.forEach(s => this.want(s));
+  },
+  // the button: the stick, then the sensors it hears in the chooser
+  async choose() {
+    if (!(await this.open(true))) return;
+    $('#antM').classList.remove('hidden'); renderAnt();
+  },
+  closeChooser() { $('#antM').classList.add('hidden'); this.release(); },
+  // a sensor the member chose in the chooser: in the devices, remembered
+  connect(d) {
+    d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
+    this.saved = [{ id: d.dev.id, type: d.type, number: d.number }, ...this.saved.filter(s => s.id !== d.dev.id)].slice(0, 8);
+    store.set(Sensors.key('antDevices'), this.saved); Sensors.changed();
+  },
+  // a remembered sensor, in the devices: connecting until the stick hears it
+  want(s) {
+    if (Sensors.devs.some(d => d.dev.id === s.id)) return;
+    let d = this.heard.get(s.id);
+    if (!d) { d = new AntDev(s.type, s.number); this.heard.set(s.id, d); }
+    d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(s.id); Sensors.changed();
+  },
+  // a remembered sensor's Connect, in the devices' list
+  async reopen(s) { if (await this.open(true)) this.want(s); },
+  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); store.set(Sensors.key('antDevices'), this.saved); Sensors.changed(); },
+  // The stick open and listening: true once it is. `ask`: a tap's, which may open the browser's chooser of sticks the
+  // first time; with the page, only a stick the site was given before
+  open(ask) {
+    if (this.usb) return Promise.resolve(true);
+    if (!this.opening) this.opening = this.find(ask).finally(() => { this.opening = null; });
+    return this.opening;
+  },
+  async find(ask) {
+    let dev = null;
+    try { dev = (await navigator.usb.getDevices()).find(isAntStick) || null; } catch (e) {}
+    if (!dev && ask) {
+      try { dev = await navigator.usb.requestDevice({ filters: ANT_STICKS }); } catch (e) {
+        if (e.name !== 'NotFoundError') this.failed(e); // NotFoundError: the chooser closed with no stick chosen
+        return false;
+      }
+    }
+    if (!dev) return false;
+    try { await this.listen(dev); return true; } catch (e) {
+      this.usb = null; this.waits.forEach(w => w.done(e)); try { await dev.close(); } catch (x) {}
+      this.failed(e); return false;
+    }
+  },
+  failed(e) { console.warn('[trainer] the ANT+ stick did not open: ' + errWords(e)); btSay(t('ant.stickFailed') + ' ' + t('bt.why', { msg: errWords(e) }), true); },
+  // the stick reset and told to listen on channel 0 to any device on the ANT+ network, each message with the device
+  // it came from (extended messages: the command the stick knows for them, else the newer one)
+  async listen(dev) {
+    await dev.open();
+    if (dev.configuration === null) await dev.selectConfiguration(1);
+    await dev.claimInterface(0);
+    const eps = dev.configuration.interfaces[0].alternate.endpoints;
+    this.epIn = eps.find(e => e.direction === 'in').endpointNumber; this.epOut = eps.find(e => e.direction === 'out').endpointNumber;
+    this.usb = dev; this.buf = new Uint8Array(0); this.read(dev);
+    await this.command(0x4A, [0x00], 0x6F).catch(() => {}); // a reset, answered by its start-up message; some never answer
+    await this.command(0x46, [0x00, ...ANT_NETWORK_KEY]);
+    await this.command(0x42, [0x00, 0x00, 0x00]); // channel 0, receiving, on network 0
+    await this.command(0x51, [0x00, 0, 0, 0, 0]); // any device number, type and transmission type
+    await this.command(0x45, [0x00, ANT_RF]);
+    try { await this.command(0x66, [0x00, 0x01]); } catch (e) { await this.command(0x6E, [0x00, 0x80]); }
+    await this.command(0x5B, [0x00]); // the receive scan mode: listening all the time
+    if (!this.ticker) this.ticker = setInterval(() => this.check(performance.now()), 1000);
+  },
+  // A command, done once the stick answers it: its response (0x40) with code 0, or the message `answer`
+  command(id, bytes, answer = 0x40) {
+    return new Promise((resolve, reject) => {
+      const wait = { id, answer }, timer = setTimeout(() => wait.done(new Error('the ANT+ stick did not answer 0x' + id.toString(16))), ANT_ANSWER_MS);
+      wait.done = err => { clearTimeout(timer); this.waits = this.waits.filter(w => w !== wait); if (err) reject(err); else resolve(); };
+      this.waits.push(wait);
+      this.usb.transferOut(this.epOut, antMessage(id, bytes)).catch(e => wait.done(e));
+    });
+  },
+  async read(dev) {
+    while (this.usb === dev) {
+      let r;
+      try { r = await dev.transferIn(this.epIn, 64); } catch (e) { if (this.usb === dev) this.lost(e); return; }
+      if (r.status === 'stall') { try { await dev.clearHalt('in', this.epIn); } catch (e) {} continue; }
+      if (!r.data || !r.data.byteLength) continue;
+      const got = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength), buf = new Uint8Array(this.buf.length + got.length);
+      buf.set(this.buf); buf.set(got, this.buf.length);
+      const { found, rest } = antMessages(buf); this.buf = rest;
+      found.forEach(([id, p]) => this.onMessage(id, p));
+    }
+  },
+  onMessage(id, p) {
+    if (id === 0x4E || id === 0x4F) { this.onData(p); return; } // a broadcast, or one sent acknowledged
+    this.waits.filter(w => w.answer === id && (id !== 0x40 || p[1] === w.id))
+      .forEach(w => w.done(id === 0x40 && p[2] !== 0 ? new Error('the ANT+ stick answered 0x' + w.id.toString(16) + ' with 0x' + p[2].toString(16)) : null));
+  },
+  // a sensor's eight bytes, the device it came from after them (flag 0x80): its number, the top four bits of which
+  // are in the transmission type, its kind and that type
+  onData(p) {
+    if (p.length < 14 || !(p[9] & 0x80)) return;
+    const type = p[12] & 0x7F;
+    if (!ANT_KINDS[type]) return;
+    const number = (p[13] & 0xF0) << 12 | p[11] << 8 | p[10], id = 'ant:' + type + ':' + number;
+    let d = this.heard.get(id);
+    if (!d) { d = new AntDev(type, number); this.heard.set(id, d); }
+    d.hear(p.slice(1, 9), performance.now());
+  },
+  // each second: a sensor silent ANT_SILENT_MS is out of reach; the chooser's readings
+  check(now) {
+    this.heard.forEach(d => { if (d.status === 'online' && now - d.heardAt > ANT_SILENT_MS) d.hush(now); });
+    if (!$('#antM').classList.contains('hidden')) renderAnt();
+  },
+  // the stick pulled out, or taken from the page: its sensors fall silent, and come back as it is plugged in again
+  lost(e) {
+    console.warn('[trainer] the ANT+ stick went: ' + errWords(e));
+    this.usb = null; this.waits.forEach(w => w.done(e));
+    if (Sensors.devs.some(d => d instanceof AntDev)) btSay(t('ant.stickGone'), true);
+  },
+  // the stick let go once no sensor of the ride's and no chooser needs it, for another program to use
+  release() {
+    if (!this.usb || Sensors.devs.some(d => d instanceof AntDev) || !$('#antM').classList.contains('hidden')) return;
+    const dev = this.usb, out = this.epOut; this.usb = null; this.heard.clear(); $('#antList').innerHTML = '';
+    dev.transferOut(out, antMessage(0x4A, [0x00])).catch(() => {}).then(() => dev.releaseInterface(0)).catch(() => {}).then(() => dev.close()).catch(() => {});
+  }
+};
+// a stick plugged in again while the ride has sensors on it: listened to again, no tap needed
+if (navigator.usb && navigator.usb.addEventListener) navigator.usb.addEventListener('connect', e => {
+  if (isAntStick(e.device) && Sensors.devs.some(d => d instanceof AntDev)) Ant.open(false);
+});
+// The chooser's list: every sensor the stick has heard, in the order heard -- a row never moves as more come --, each
+// with its kind, its number and its readings, and Connect, or Disconnect once connected
+function renderAnt() {
+  const ul = $('#antList'), now = performance.now();
+  $('#antWait').classList.toggle('hidden', Ant.heard.size > 0);
+  Ant.heard.forEach((d, id) => {
+    let li = ul.querySelector('[data-id="' + id + '"]');
+    if (!li) {
+      li = document.createElement('li'); li.className = 'dev'; li.dataset.id = id;
+      li.innerHTML = '<div><b></b><br><small></small><span class="dev-vals"></span></div><button class="btn" type="button"></button>';
+      li.querySelector('b').textContent = ANT_KINDS[d.type].word(); li.querySelector('small').textContent = d.name;
+      li.querySelector('button').onclick = () => { if (Sensors.devs.includes(d)) Sensors.remove(d); else Ant.connect(d); renderAnt(); };
+      ul.appendChild(li);
+    }
+    const btn = li.querySelector('button'), label = Sensors.devs.includes(d) ? t('dev.disconnect') : t('dev.connectSaved');
+    if (btn.textContent !== label) { btn.textContent = label; btn.setAttribute('aria-label', label + ': ' + d.name); }
+    const vals = li.querySelector('.dev-vals'), said = ownReadings(d, now);
+    if (vals.textContent !== said) vals.textContent = said;
+  });
+}

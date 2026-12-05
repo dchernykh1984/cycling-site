@@ -14,7 +14,7 @@ language named in its address.{% endcomment %}
     <a id="virtual-ride-fullscreen" href="{% static 'trainer/alatau.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
   </div>
   <iframe class="virtual-ride-frame" src="{% static 'trainer/alatau.html' %}?{{ trainer_query }}" title="{% trans 'Virtual ride' %}"
-          allow="bluetooth; screen-wake-lock; fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
+          allow="bluetooth; usb; screen-wake-lock; fullscreen; clipboard-write; web-share" allowfullscreen></iframe>
 </section>
 {% endblock %}
 
