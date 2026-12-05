@@ -232,8 +232,8 @@ the results say when the ride is on Strava ("View on Strava") or why not, with "
 Strava already has is linked to that activity, never sent twice, and after half a minute of
 processing the page says to look in Strava later. A ride sent to Strava or intervals.icu goes under the name of
 the event it was ridden in -- the one its race holds the timing of, else one made from its ride or race on the
-page, a coffee ride say; one the rider may open on the site, so never a deleted one, nor a hidden, invite-only or
-unpublished one closed to them -- else under its route's, and carries a description: an invitation
+page, a coffee ride say; a published one the rider may see, whatever their role: never a deleted or unpublished
+one, nor a hidden or invite-only one closed to them -- else under its route's, and carries a description: an invitation
 to ride with the club and the virtual ride page's address. The name, the invitation and the address are in the
 rider's language (an event with no name in it goes under another of its names) -- their profile's choice, else the
 language of the page they rode on -- the club named by
