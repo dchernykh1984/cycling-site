@@ -155,7 +155,9 @@ async function mpPoll() {
     MP.crossings = MP.crossings.filter(c => !sent.includes(c));
     MP.offset = Date.parse(res.server_now) - (t0 + t1) / 2;
     MP.online = res.online || []; MP.riders = res.riders || []; MP.recv = t1;
-    if (!riding) MP.groups = res.groups || [];
+    // a ride or race on a route the maps no longer have is not offered: its page could not draw it, and stood loading
+    // (one gathered on the Al-Farabi sprint before it went; review, 2026-12-05)
+    if (!riding) MP.groups = (res.groups || []).filter(g => ROUTES.some(r => r.id === g.route));
     else if (groupRide && phase === 'countdown') {
       // on a race's line until its start: its host may change its wind, and a time trial's riders' starts move as
       // others come to the line (its order is by category, then bib); gone from the answer before it, it was cancelled
