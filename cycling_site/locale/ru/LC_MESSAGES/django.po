@@ -5628,10 +5628,6 @@ msgstr ""
 msgid "intervals.icu API key"
 msgstr "API-ключ intervals.icu"
 
-#: accounts/templates/accounts/profile.html:379
-msgid "Connect intervals.icu"
-msgstr "Подключить intervals.icu"
-
 #: api/endpoints/virtual_ride.py:428
 msgid "Connect intervals.icu in your profile first"
 msgstr "Сначала подключите intervals.icu в личном кабинете"
@@ -6274,3 +6270,7 @@ msgstr "Запланированные там тренировки в вирту
 #, python-format
 msgid "Your account is connected to the Strava athlete %(athlete)s. To connect another, disconnect this one first."
 msgstr "Аккаунт уже связан со спортсменом Strava %(athlete)s. Чтобы подключить другого, сначала отвяжите этого."
+
+#: accounts/templates/accounts/profile.html
+msgid "Save the key"
+msgstr "Сохранить ключ"

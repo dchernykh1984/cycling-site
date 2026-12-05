@@ -198,7 +198,8 @@
                             <label class="form-label small" for="intervals-key">{% trans "intervals.icu API key" %}</label>
                             {% comment %}A text field, not a password one: a password manager fills its own password into those whatever autocomplete says, and the member's password for this site would go to intervals.icu as a key.{% endcomment %}
                             <input class="form-control mb-2" type="text" name="api_key" id="intervals-key" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false">
-                            <button type="submit" class="btn btn-primary">{% trans "Connect intervals.icu" %}</button>
+                            {% comment %}Its own words, not the button that opened the form: two controls of one screen never share a name (the interface's rule 12).{% endcomment %}
+                            <button type="submit" class="btn btn-primary">{% trans "Save the key" %}</button>
                         </form>
                         {% endif %}
                     </div>
