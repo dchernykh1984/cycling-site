@@ -281,7 +281,9 @@ def test_a_strap_with_bluetooth_too_is_listed_for_ant_plus_and_connected_both_wa
     page.click("#btnAntClose")
     assert page.evaluate("Sensors.ranked('hr').map(d => d.name)") == ["HRM-Pro+:541169", f"ANT+: {STRAP}"]
     # listed apart, each with its protocol first (the maintainer, 2026-12-05)
-    expect(page.locator("#devList li b")).to_have_text(["BT: HRM-Pro+:541169", f"ANT+: {STRAP}"])
+    expect(page.locator("#devList li b")).to_have_text(["Bluetooth: HRM-Pro+:541169", f"ANT+: {STRAP}"])
+    # and where the readings come from, each by its protocol too (the maintainer, 2026-12-06)
+    expect(page.locator("#srcList .src-name")).to_have_text(["Bluetooth: HRM-Pro+:541169", f"ANT+: {STRAP}"])
     expect(page.locator("#srcBox")).to_be_visible()
 
 

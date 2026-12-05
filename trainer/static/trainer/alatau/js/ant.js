@@ -39,7 +39,7 @@ const ANT_KINDS = {
   122: { word: () => t('ant.kindCadence'), roles: ['cadence'], shows: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now), maker: antMakerOnPage2 }
 };
 // A sensor's name in the devices' list, its protocol first as a Bluetooth device's is (the maintainer, 2026-12-05:
-// "BT: ..." and "ANT+: ..."), then its maker where it said it and the number every stick hears it by -- the same in
+// "Bluetooth: ..." and "ANT+: ..."), then its maker where it said it and the number every stick hears it by -- the same in
 // every language
 const antName = (number, maker) => 'ANT+: ' + (ANT_MAKERS[maker] ? ANT_MAKERS[maker] + ' ' : '') + number;
 const isAntStick = dev => ANT_STICKS.some(s => s.vendorId === dev.vendorId && s.productId === dev.productId);

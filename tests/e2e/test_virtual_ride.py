@@ -3075,7 +3075,7 @@ def test_a_connected_device_is_listed_again_when_the_page_opens_next_time(page: 
     page.evaluate("drawFrame(16)")
     # the devices come once the site says whose they are
     expect(page.locator("#devList li")).to_have_count(1)
-    assert _listed(page) == ["BT: HRM Pro not connected Connect Forget"]
+    assert _listed(page) == ["Bluetooth: HRM Pro not connected Connect Forget"]
     expect(page.locator("#btAuto")).not_to_be_checked()
 
 
@@ -3083,7 +3083,7 @@ def test_a_connected_device_is_listed_again_when_the_page_opens_next_time(page: 
 def test_connect_opens_the_chooser_with_the_remembered_device_alone(page: Page, live_server):
     page.add_init_script(_bluetooth(reopens=False, stored={"devices": [{"id": "old-id", "name": "HRM Pro"}]}))
     _trainer_in_its_menu(page, live_server)
-    page.locator("#devList li").get_by_role("button", name="Connect: BT: HRM Pro", exact=True).click()
+    page.locator("#devList li").get_by_role("button", name="Connect: Bluetooth: HRM Pro", exact=True).click()
     expect(page.locator("#devList li small")).to_have_text("connected")
     assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
     # the browser gave it another id: one entry for it still, under the new id
@@ -3435,13 +3435,13 @@ def test_a_device_the_rider_disconnected_is_not_searched_for(page: Page, live_se
     page.add_init_script(_bluetooth(reopens=True, stored=stored))
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#devList li small")).to_have_text("connected")
-    page.get_by_role("button", name="Disconnect: BT: HRM Pro", exact=True).click()
+    page.get_by_role("button", name="Disconnect: Bluetooth: HRM Pro", exact=True).click()
     page.evaluate("takeTime(9000)")
     page.wait_for_timeout(1500)  # the page looks again each second
     expect(page.locator("#findBox")).to_be_hidden()
     # wanted again, and out of reach this time: searched for again
     page.evaluate("found = false")
-    page.get_by_role("button", name="Connect: BT: HRM Pro", exact=True).click()
+    page.get_by_role("button", name="Connect: Bluetooth: HRM Pro", exact=True).click()
     page.evaluate("takeTime(9000)")
     expect(page.locator("#findBox")).to_be_visible()
 
@@ -3460,7 +3460,7 @@ def test_a_device_disconnected_while_a_try_brought_it_back_is_not_searched_for(p
             strap.onDisc(); strap.wakeUp(); }"""
     )
     page.wait_for_function("typeof release === 'function'", polling=100)
-    page.get_by_role("button", name="Disconnect: BT: HRM Pro", exact=True).click()
+    page.get_by_role("button", name="Disconnect: Bluetooth: HRM Pro", exact=True).click()
     page.evaluate("release()")
     page.wait_for_function("strap.status === 'online'", polling=100)
     expect(page.locator("#findBox")).to_be_hidden()
@@ -3566,7 +3566,7 @@ def test_where_the_browser_cannot_reopen_a_device_the_box_says_what_to_turn_on(p
     page.add_init_script(_bluetooth(reopens=False, stored=stored))
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#btHint")).to_contain_text("chrome://flags/#enable-web-bluetooth-new-permissions-backend")
-    assert _listed(page) == ["BT: HRM Pro not connected Connect Forget"]
+    assert _listed(page) == ["Bluetooth: HRM Pro not connected Connect Forget"]
     assert page.evaluate("chooserAsked.length") == 0
 
 
@@ -3574,7 +3574,7 @@ def test_where_the_browser_cannot_reopen_a_device_the_box_says_what_to_turn_on(p
 def test_forget_drops_a_remembered_device_here_and_in_the_browser(page: Page, live_server):
     page.add_init_script(_bluetooth(reopens=True, stored={"devices": [{"id": "hr-1", "name": "HRM Pro"}]}))
     _trainer_in_its_menu(page, live_server)
-    page.locator("#devList li").get_by_role("button", name="Forget: BT: HRM Pro", exact=True).click()
+    page.locator("#devList li").get_by_role("button", name="Forget: Bluetooth: HRM Pro", exact=True).click()
     expect(page.locator("#devList li")).to_have_count(0)
     assert page.evaluate("localStorage.getItem('alatau:devices')") == "[]"
     page.wait_for_function("hrm.forgotten === true")
@@ -3802,7 +3802,7 @@ def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_serv
     page.add_init_script(_bluetooth(reopens=True))
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#devList li")).to_have_count(1)
-    assert _listed(page) == ["BT: My trainer not connected Connect Forget"]
+    assert _listed(page) == ["Bluetooth: My trainer not connected Connect Forget"]
     expect(page.locator("#btAuto")).not_to_be_checked()
 
 
@@ -3823,7 +3823,7 @@ def test_a_site_that_does_not_answer_lets_nothing_go(page: Page, live_server):
     page.route("**/api/v1/virtual-ride/me", lambda route: route.abort())
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#devList li")).to_have_count(1)
-    assert _listed(page) == ["BT: Their trainer not connected Connect Forget"]
+    assert _listed(page) == ["Bluetooth: Their trainer not connected Connect Forget"]
     expect(page.locator("#height")).to_have_value("185")
     assert page.evaluate("[Records.data.totals.rides, settings.unsent]") == [3, True]
 

@@ -63,9 +63,9 @@ class BLEDev {
     this.refused = false;
   }
   role(r) { if (!this.roles.has(r)) { this.roles.add(r); Sensors.changed(); } }
-  // its name in the devices' list, its protocol first: a strap with ANT+ too is listed both ways (the maintainer,
-  // 2026-12-05: "BT: ..." and "ANT+: ...")
-  label() { return 'BT: ' + this.name; }
+  // its name in the devices' list and where the readings come from, its protocol first, in a word every member reads:
+  // a strap with ANT+ too is listed both ways (the maintainer, 2026-12-06: "Bluetooth: ..." and "ANT+: ...")
+  label() { return 'Bluetooth: ' + this.name; }
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
   async svc(server, u) { try { return await server.getPrimaryService(u); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   async sub(svc, uuid, fn) {
@@ -557,11 +557,11 @@ function renderSources() {
     devs.forEach((d, i) => {
       const li = document.createElement('li'), key = devKey(d);
       li.innerHTML = '<span class="src-name"></span><span class="src-val"></span>';
-      li.querySelector('.src-name').textContent = d.name;
+      li.querySelector('.src-name').textContent = d.label();
       Object.assign(li.querySelector('.src-val').dataset, { metric, key });
       if (src.mode === 'order') [['up', t('src.up'), '↑', i - 1], ['down', t('src.down'), '↓', i + 1]].forEach(([dir, words, arrow, to]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'btn src-move'; b.textContent = arrow;
-        b.setAttribute('aria-label', words + ': ' + d.name); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
+        b.setAttribute('aria-label', words + ': ' + d.label()); b.disabled = to < 0 || to >= devs.length; b.dataset.move = metric + ':' + key + ':' + dir;
         b.onclick = () => {
           const keys = devs.map(devKey); [keys[i], keys[to]] = [keys[to], keys[i]];
           // devices not here now keep their places after these
@@ -673,7 +673,7 @@ function renderDevs() {
     ul.appendChild(li);
   };
   const off = s => !Sensors.devs.some(d => d.dev.id === s.id);
-  Sensors.saved.filter(off).forEach(s => saved('BT: ' + (s.name || t('dev.unnamed')), () => Sensors.reopen(s), () => Sensors.forget(s)));
+  Sensors.saved.filter(off).forEach(s => saved('Bluetooth: ' + (s.name || t('dev.unnamed')), () => Sensors.reopen(s), () => Sensors.forget(s)));
   Ant.saved.filter(off).forEach(s => saved(antName(s.number, s.maker), () => Ant.reopen(s), () => Ant.forget(s), ANT_KINDS[s.type].roles));
   renderSources();
   // a browser without Bluetooth or USB for sites has nothing to connect, by hand or on its own: no box to tick
