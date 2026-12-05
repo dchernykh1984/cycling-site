@@ -6,6 +6,7 @@
 token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 **Tests**: `api/tests.py`, `registrations/tests.py` (participants), `protocols/tests.py`,
 `tests/test_gallery_api.py`, `tests/test_input_length_limits.py`, `tests/test_virtual_ride_api.py`,
+`tests/test_virtual_ride_sample_time.py`,
 `tests/test_managing_api.py`, `assistant/tests/test_api.py`, `tests/test_home_cards.py`,
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
 `tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
@@ -106,9 +107,12 @@ and protocols with the event's upload token. The API has no language prefix.
    category, laps and own start; made through the API, it becomes the race its event's page opens when it opens
    none yet (`virtual_ride_url` on the event; the event's detail names the race's Discord room, `discord_room_url`). Joining one needs a registration for the event that is not rejected
    (403 with the event's link) and a free bib in the category's range (409); a race whose event the member may not
-   open is no business of theirs -- not listed, 404 by its id and on joining. `/presence` takes the rider's drag area (`cda`), their height (`height_cm`, 70 to 220, 178 unsaid) and up to 50 `crossings` (a point, its moment
+   open is no business of theirs -- not listed, 404 by its id and on joining. `/presence` takes the rider's drag area (`cda`), their height (`height_cm`, 70 to 220, 178 unsaid), the moment the page
+   read what it sends (`at_ms`, by the site's clock as the page reckons it from `server_now`; said more than 5 s before
+   it came, or after, the moment it came) and up to 50 `crossings` (a point, its moment
    `at_ms`, `last` for the finish), each written once into the event's timing streams while the event has its
-   upload token, and gives each rider beside them with their bib, category, drag area and height; a race's results name
+   upload token, and gives each rider beside them with their bib, category, drag area and height, and how long
+   before `server_now` their page read their state (`age_s`, `tests/test_virtual_ride_sample_time.py`); a race's results name
    each finisher's category, places counted within it (`tests/test_virtual_race.py`).
    A ride and a group race carry the wind they were ridden in (`wind_ms`, `wind_from_deg`; 0: none; a ride of a
    group race takes the race's, whatever the page sends): a ride with wind counts for power but sets no route
