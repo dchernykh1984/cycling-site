@@ -51,55 +51,82 @@ def test_a_ride_together_on_a_loop_laps_on_until_its_rider_ends_it(page: Page, l
     assert saved[:2] == ["done", 1] and saved[2] > 13, saved
 
 
+# the race over at its line: [phase, a finish time, cooling, rides saved, what the toast says]
+_OVER = """() => { me.s = world.FIN - .5; drawFrame(200);
+    return [phase, me.finishT != null, !!me.cooling, Records.data.history.length,
+        document.querySelector('#toast').textContent]; }"""
+
+
 @pytest.mark.django_db(transaction=True)
-def test_a_race_on_a_loop_is_over_at_its_line_and_its_rider_rides_on_to_cool_down(page: Page, live_server):
+def test_a_race_on_a_loop_says_its_finish_and_is_saved_from_the_pause_with_its_cool_down(page: Page, live_server):
+    """(the maintainer, 2026-12-05) Its results came at once on a big card and went to Strava, the cool-down after its
+    line written nowhere: the race's finish and the result are said over the road, then a reminder to cool down, the
+    ride going on; the pause saves it, cool-down and all, and shows its results."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center", event=True)
-    over = page.evaluate(
-        """() => { me.s = world.FIN - .5; drawFrame(200);
-            return [phase, me.finishT, !!me.cooling, Records.data.history.length]; }"""
-    )
-    assert over[0] == "race" and over[1] is not None and over[2:] == [True, 1], over
-    # said plainly while the rider cools down, and in the results, which step aside for the cool-down
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
+    over = page.evaluate(_OVER)
+    assert over[:4] == ["race", True, True, 0], over  # nothing saved yet
+    assert over[4].startswith(page.evaluate("t('race.over').split('\\n')[0]")), over
+    expect(page.locator("#resM")).to_be_hidden()
     banner = page.locator("#coolBanner")
     expect(banner).to_be_visible()
     expect(banner).to_have_text(page.evaluate("t('hud.raceOver')"))
-    expect(page.locator("#resM")).to_be_visible()
-    link = page.locator("#resEvent a")
-    expect(link).to_have_attribute("href", "/en/calendar/3/")
-    expect(link).to_have_text(page.evaluate("t('res.eventLink')"))
-    page.click("#btnCool")
-    expect(page.locator("#resM")).to_be_hidden()
-    # the rider rides on at their own power, and nothing is finished or saved twice
+    # the result said, then the reminder, on the ride's clock
+    page.evaluate("() => { for (let i = 0; i < 70; i++) drawFrame(100); }")  # 7 s, a frame's step at most each
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('race.coolDown')"))
+    # the rider rides on at their own power, finished once, saved not yet
     moved = page.evaluate(
         """() => { const s = me.s, t = me.finishT; for (let i = 0; i < 10; i++) drawFrame(200);
             me.s = world.FIN + world.T.L; drawFrame(200);
             return [me.s > s, me.finishT === t, Records.data.history.length, phase]; }"""
     )
-    assert moved == [True, True, 1, "race"], moved
-    expect(banner).to_be_visible()
+    assert moved == [True, True, 0, "race"], moved
     page.click("#btnPause")
     expect(page.locator("#pauseHint")).to_have_text(page.evaluate("t('pause.cool')"))
-    expect(page.locator("#btnFinish")).to_be_hidden()
-    # its result kept already: leaving takes the rider back to the menu, nothing lost
-    expect(page.locator("#btnQuit")).to_have_text(page.evaluate("t('pause.menu')"))
+    expect(page.locator("#btnFinish")).to_have_text(page.evaluate("t('pause.finish')"))
+    expect(page.locator("#btnQuit")).to_have_text(page.evaluate("t('pause.quit')"))
+    page.click("#btnFinish")
+    # saved once, its track run on past its line -- the cool-down in it -- and its results shown with its event
+    saved = page.evaluate(
+        "[phase, !!me.cooling, Records.data.history.length, me.track[me.track.length - 1][0] > me.finishT]"
+    )
+    assert saved == ["done", False, 1, True], saved
+    expect(page.locator("#resM")).to_be_visible()
+    expect(banner).to_be_hidden()
+    link = page.locator("#resEvent a")
+    expect(link).to_have_attribute("href", "/en/calendar/3/")
+    expect(link).to_have_text(page.evaluate("t('res.eventLink')"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_over_and_left_unsaved_keeps_nothing(page: Page, live_server):
+    """Leaving a race over without saving it keeps neither the race nor its cool-down, as with any other ride."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    assert page.evaluate(_OVER)[:4] == ["race", True, True, 0]
+    page.click("#btnPause")
+    page.click("#btnQuit")
+    assert page.evaluate("[phase, Records.data.history.length]") == ["menu", 0]
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_race_from_one_place_to_another_is_over_at_its_finish_as_before(page: Page, live_server):
+    """No road past its line: saved there and its results shown, as before."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "farabi")
-    over = page.evaluate("() => { me.s = world.FIN - .5; drawFrame(200); return [phase, !!me.cooling]; }")
-    assert over == ["done", False], over
+    over = page.evaluate(_OVER)
+    assert over[:4] == ["done", True, False, 1], over
     expect(page.locator("#coolBanner")).to_be_hidden()
-    expect(page.locator("#btnCool")).to_be_hidden()
+    expect(page.locator("#resM")).to_be_visible()
     expect(page.locator("#resEvent")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
 def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end(page: Page, live_server):
     """(the maintainer, 2026-11-30) A race with bots up to Medeu, finished at the mosaic, stopped there: the road goes
-    on to the top, so its rider rides on to cool down as on a loop, and the ride is over at the route's end."""
+    on to the top, so its rider rides on to cool down as on a loop; at the route's end the ride is over, saved with its
+    cool-down, and its results shown."""
     _trainer_in_its_menu(page, live_server)
     one_way(page)  # Medeu's way up alone: Medeu is ridden up and back
     page.evaluate(
@@ -112,21 +139,18 @@ def test_a_race_to_a_finish_before_the_route_s_end_cools_down_as_far_as_that_end
         """() => { phase = 'race'; cdT = -1; raceT = 300; me.v = 10; me.s = world.FIN - .5; drawFrame(200);
             return [phase, me.finishT != null, !!me.cooling, Records.data.history.length, world.FIN < world.FIN1]; }"""
     )
-    assert over == ["race", True, True, 1, True], over
+    assert over == ["race", True, True, 0, True], over
     expect(page.locator("#coolBanner")).to_be_visible()
-    page.click("#btnCool")
     expect(page.locator("#resM")).to_be_hidden()
-    # on towards the top, saved once; at the route's end the ride is over and the results are back
     riding = page.evaluate(
         """() => { const s = me.s; for (let i = 0; i < 5; i++) drawFrame(200);
             return [me.s > s, phase, Records.data.history.length]; }"""
     )
-    assert riding == [True, "race", 1], riding
+    assert riding == [True, "race", 0], riding
     ended = page.evaluate("() => { me.s = world.FIN1 - .5; drawFrame(200); return [phase, !!me.cooling]; }")
     assert ended == ["done", False], ended
     expect(page.locator("#coolBanner")).to_be_hidden()
     expect(page.locator("#resM")).to_be_visible()
-    expect(page.locator("#btnCool")).to_be_hidden()
     assert page.evaluate("Records.data.history.length") == 1
 
 

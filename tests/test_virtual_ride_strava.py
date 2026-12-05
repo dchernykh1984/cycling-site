@@ -27,7 +27,7 @@ from calendar_app.models import Competition
 from tests.language_urls import in_language
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
-from trainer import secret_box, strava
+from trainer import fit, secret_box, strava
 from trainer.models import GroupRide, GroupRideMember, RideTrack, StravaConnection, StravaUpload, VirtualRide
 
 STRAVA_ON = {
@@ -353,6 +353,23 @@ class StravaFileTests(TestCase):
         self.assertEqual(points[0].findtext(f"{TCX}HeartRateBpm/{TCX}Value"), "140")
         self.assertIsNone(points[1].find(f"{TCX}HeartRateBpm"))  # no pulse, no element
         self.assertEqual(points[2].findtext(f"{TCX}Extensions/{TPX}TPX/{TPX}Watts"), "202")
+
+    def test_a_race_s_cool_down_is_in_its_files_its_result_kept(self):
+        """(the maintainer, 2026-12-05) A race is saved with the cool-down ridden after its line: its files run as far
+        as its track -- 5 s and 40 m here -- while the ride's own time and distance, 2 s and 16 m, stay its result."""
+        ride = VirtualRide.objects.create(
+            user=_user("anna"), route="center", duration_s=2, distance_m=16, max_speed_kmh=30
+        )
+        track = _track(6)  # the race's 2 s, then its cool-down
+        lap = ET.fromstring(gzip.decompress(strava.tcx(ride, track))).find(f"{TCX}Activities/{TCX}Activity/{TCX}Lap")  # noqa: S314
+        self.assertEqual((lap.findtext(f"{TCX}TotalTimeSeconds"), lap.findtext(f"{TCX}DistanceMeters")), ("5", "40.0"))
+        self.assertEqual(lap.get("StartTime"), (ride.finished_at - timedelta(seconds=5)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
+
+        laps = [fields for number, fields in _messages(fit.activity(ride, track, [])) if number == fit.LAP]
+        self.assertEqual((laps[0][7], laps[0][9]), ([5000], [4000]))  # ms and cm
+        ride.refresh_from_db()
+        self.assertEqual((ride.duration_s, ride.distance_m), (2, 16))
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)

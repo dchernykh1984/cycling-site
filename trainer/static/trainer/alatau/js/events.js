@@ -79,25 +79,22 @@ $('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').valu
 $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettings(); Trainer.last = -10; updateModeUI(); toast(settings.erg ? t('erg.on') : t('erg.off'), 3); };
 // What the pause offers, said as it is (the maintainer, 2026-12-04: "Back to the menu" kept nothing, and nothing said so):
 // to finish a ride without a finish of its own and save it, once something is ridden -- on its start line there is
-// nothing to keep --, and to leave it without saving, or, its race over and its result kept, back to the menu
+// nothing to keep -- or a race over and cooled down, saved with its cool-down (the maintainer, 2026-12-05), and to
+// leave it without saving
 function pauseButtons() {
   const own = rideMode === 'free' || rideMode === 'plan' || (world && world.endless && me.finishT == null);
-  $('#btnFinish').classList.toggle('hidden', !(own && phase === 'race' && !me.cooling));
-  const quit = $('#btnQuit');
-  quit.dataset.t = me.cooling ? 'pause.menu' : 'pause.quit';
-  quit.textContent = me.cooling ? t('pause.menu') : t('pause.quit');
+  $('#btnFinish').classList.toggle('hidden', !(phase === 'race' && (own || me.cooling)));
 }
 $('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); } };
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
 $('#btnFinish').onclick = () => {
   $('#pauseM').classList.add('hidden'); paused = false;
-  if (rideMode === 'free') finishFree();
+  if (me.cooling) saveRace(); // a race over: its result and its cool-down
+  else if (rideMode === 'free') finishFree();
   else if (rideMode === 'plan' && phase === 'race') finishWorkout();
   // a ride together on a loop ends when its rider ends it, saved then
   else if (world && world.endless && phase === 'race' && me.finishT == null) { me.finishT = raceT; finishRace(); }
 };
-// the race is over: its rider rides on, the results out of the way
-$('#btnCool').onclick = () => $('#resM').classList.add('hidden');
 $('#btnQuit').onclick = () => { $('#pauseM').classList.add('hidden'); $('#count').classList.add('hidden'); startMenu(); };
 $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide = null; startRace(); }; // a group race is ridden once: again is alone
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };

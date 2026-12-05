@@ -231,7 +231,6 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* their words take two lines rather than be cut: the column is narrower than the screen, and a Kazakh cool-down's were
    cut on a phone held sideways (review, 2026-12-04) */
 #coolBanner,#ghostBanner{padding:8px 16px;font-weight:700;border-radius:16px;white-space:normal;text-align:center;width:max-content;max-width:100%}
-#btnCool{width:100%;margin:10px 0 0}
 #toast{left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:8px 14px;font-size:14px;border-radius:999px;opacity:0;transition:opacity .3s}
 #toast.show{opacity:1}
 #tags{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
@@ -417,7 +416,7 @@ html:lang(kk) #uHR{min-height:2.3em}
 #plItems li.cur .ic::before{content:'\25B6';color:#fff}
 .plf{padding:7px 12px 0;font-size:12px;color:var(--hud-dim)}
 /* hints read as a coach's line: large, centred, over the road */
-#toast{left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);max-width:min(760px,82%);width:max-content;padding:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+#toast{white-space:pre-line;left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);max-width:min(760px,82%);width:max-content;padding:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;
   font-family:var(--display);font-weight:700;font-size:clamp(17px,2.3vw,28px);line-height:1.25;text-align:center;text-wrap:balance;text-shadow:0 2px 6px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
 @media (max-width:1100px){ #planList{width:200px} #hudTop{width:min(580px,calc(100% - 448px))} } /* the list is 200 px from here down */
 @media (max-width:1024px) and (min-width:641px) and (orientation:portrait){ .tbar .m{flex-direction:column;align-items:center;gap:2px} .tbar span{max-width:100%} }

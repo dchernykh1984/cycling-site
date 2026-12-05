@@ -222,7 +222,8 @@ was cut off at its edge) and take two rows on a 320 px one. Their words say what
 2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so): "Finish and save" ends a ride
 without a finish of its own -- a free ride, a workout, a ride together on a loop -- and saves it, offered once
 something is ridden (not on its start line; a free ride under a minute is not kept, which the pause says); "Leave
-unsaved" leaves keeping nothing; a race over, its result kept, the rider cooling down, "Back to the menu". It offers a member who
+unsaved" leaves keeping nothing -- a race over and cooled down saved with "Finish and save" too, its cool-down in it, or
+left unsaved. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to the profile's Strava card to manage it (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
@@ -404,12 +405,16 @@ bust and a long ponytail; the women among the bots ride the same figure, and a r
 (`js/riders.js`, `tests/test_virtual_ride_female.py`, `tests/e2e/test_virtual_ride_female.py`). A ride together on a loop has no finish: its riders lap it as long as they
 like, each lap said as in a free ride and nothing ending it, and each ends it from the pause menu ("Finish and save"), saved then with its
 whole distance; on a route from one place to another it is over at the finish. A race on a loop -- alone with bots,
-gathered, or a race with protocols at its category's laps -- is over at its line, its result kept and saved then, and
-its rider rides on to cool down: "Race over - cool-down" stays on the screen, the results step aside with "Cool down",
-and a race its event holds links its page there for the results of past races and the rest of it
+gathered, or a race with protocols at its category's laps -- is over at its line, its result taken there (a protocol's
+time is the line's), and its rider rides on to cool down (the maintainer, 2026-12-05: the results came at once on a
+big card and went to Strava, the cool-down written nowhere): "Race finished!" and the result said large over the road,
+then "Don't forget to cool down", "Race over - cool-down" staying on the screen; the pause saves the ride, its
+cool-down in it -- the files Strava and intervals.icu get run as far as its track, the ride's own time and distance
+staying the race's result -- and shows the results, where a race its event holds links its page for the results of
+past races and the rest of it
 (`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before -- unless
 its finish of its own comes before the route's end: it then cools down the same way as far as that end, where the ride
-is over and its results come back (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu, then a route
+is over, saved with its cool-down, and its results shown (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu, then a route
 from one place to another; its tests ride Medeu's way up alone since Medeu is ridden up and back). A lap's
 number is read before a sight by the line, which waits for it. The riders are drawn apart, the physics left as it was
 -- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their

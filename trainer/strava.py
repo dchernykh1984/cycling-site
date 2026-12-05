@@ -200,7 +200,8 @@ def revoke_at_strava(sender, instance: StravaConnection, **kwargs) -> None:
 
 def tcx(ride: VirtualRide, points: list) -> bytes:
     """The ride as a gzipped TCX file: a lap of trackpoints with position, height, power, cadence, pulse."""
-    start = ride.finished_at - timedelta(seconds=ride.duration_s)
+    seconds, metres = fit.ridden(ride, points)
+    start = ride.finished_at - timedelta(seconds=seconds)
 
     def stamp(moment: datetime) -> str:
         return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -215,8 +216,8 @@ def tcx(ride: VirtualRide, points: list) -> bytes:
     activity = sub(sub(root, "Activities"), "Activity", Sport="Biking")
     sub(activity, "Id", stamp(start))
     lap = sub(activity, "Lap", StartTime=stamp(start))
-    sub(lap, "TotalTimeSeconds", round(ride.duration_s, 1))
-    sub(lap, "DistanceMeters", round(ride.distance_m, 1))
+    sub(lap, "TotalTimeSeconds", round(seconds, 1))
+    sub(lap, "DistanceMeters", round(metres, 1))
     sub(lap, "MaximumSpeed", round(ride.max_speed_kmh / 3.6, 2))
     # a kilojoule of work on the pedals is about a kilocalorie burnt
     sub(lap, "Calories", min(65535, round(sum(p[6] for p in points) / 1000)))

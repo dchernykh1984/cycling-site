@@ -84,6 +84,8 @@ function updateHUD(inp, grade) {
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
   const once = (rideMode === 'race' && !world.endless) || (rideMode === 'free' && !world.T.loop); // a race, or a ride from place to place
   $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down
+  // ...reminded to, once the race's finish and its result have been said (finishRace)
+  if (me.cooling && world.coolSayAt && clockT >= world.coolSayAt) { world.coolSayAt = 0; toast(t('race.coolDown'), COOL_SAID_S); }
   $('#ghostBanner').classList.toggle('hidden', me.cooling || !mpGhosts()); // a time trial's ghosts give no wake
   // the ride in one row: speed, distance, climbing, time; the bar under it is the route (or the plan) done
   $('#vSpeed').textContent = Math.round(spd);
