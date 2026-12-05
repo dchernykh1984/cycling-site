@@ -120,7 +120,9 @@ window.addEventListener('keydown', e => {
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && phase === 'race' && !groupRide) { paused = true; $('#pauseM').classList.remove('hidden'); pauseFind(); }
+  // the pause as its button opens it, its buttons said for the ride's state: a race over offered no saving (review,
+  // 2026-12-05)
+  if (document.hidden && phase === 'race' && !groupRide) { paused = true; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); }
   if (!document.hidden) {
     // после возврата на страницу проверяем связь: браузер мог тихо разорвать её, пока экран был выключен
     Sensors.devs.forEach(d => { if (!d.manual && !d.reconnecting && !(d.dev.gatt && d.dev.gatt.connected)) d.onDisc(); });
