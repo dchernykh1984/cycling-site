@@ -127,9 +127,10 @@ def keep(user, athlete: dict, access: str, refresh: str, expires_at: datetime, s
     if held is not None and held.athlete_id != athlete_id:
         # the uploads still processing went to the athlete before: theirs, as a ride sent there is (the maintainer,
         # 2026-12-05) -- never asked about with another athlete's grant, nor sent on to them (review, 2026-12-06)
-        StravaUpload.objects.filter(ride__user=user, status=StravaUpload.Status.PROCESSING).update(
-            status=StravaUpload.Status.DONE
-        )
+        # -- one cut off before Strava answered is not known to be there: it is sent again (_settle in trainer.sending)
+        StravaUpload.objects.filter(ride__user=user, status=StravaUpload.Status.PROCESSING).exclude(
+            upload_id=""
+        ).update(status=StravaUpload.Status.DONE)
     if held is not None and (held.athlete_id != athlete_id or UPLOADS_SCOPE not in scope.split(",")):
         disconnect(held)
     if UPLOADS_SCOPE not in scope.split(","):
@@ -347,6 +348,7 @@ def upload(ride: VirtualRide) -> StravaUpload | None:
     kept = tracks.of(ride)
     if connection is None or kept is None:
         return _fail(record, "Not connected to Strava" if connection is None else "The ride has no track")
+    record.athlete_id = connection.athlete_id
     points, rr = kept
     data = {
         "data_type": "fit" if rr else "tcx.gz",
@@ -373,6 +375,14 @@ def refresh(record: StravaUpload) -> StravaUpload:
     """Ask Strava how a processing upload is going; anything else is already settled."""
     connection = StravaConnection.objects.filter(user_id=record.ride.user_id).first()
     if record.status != StravaUpload.Status.PROCESSING or not record.upload_id or connection is None:
+        return record
+    if record.athlete_id and record.athlete_id != connection.athlete_id:
+        # sent to the athlete the member had before: theirs, as a ride sent there is -- never asked about with another
+        # athlete's grant, which would not know it and send it on (review, 2026-12-06)
+        StravaUpload.objects.filter(pk=record.pk, status=StravaUpload.Status.PROCESSING).update(
+            status=StravaUpload.Status.DONE
+        )
+        record.refresh_from_db()
         return record
     if limits.paused_until(Service.STRAVA):
         return record  # asked again once Strava's limits let the rides go
