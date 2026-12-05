@@ -12,6 +12,7 @@ sends on.
 
 import logging
 import threading
+from collections.abc import Callable
 from datetime import timedelta
 
 from django.conf import settings
@@ -62,14 +63,19 @@ def _rounds() -> None:
 
 
 def run_once() -> None:
-    tracks.move()
-    # a service the site does not offer now -- its key gone from the settings, say -- is left alone: a grant it could
-    # not read would be dropped as revoked, and the members would have to connect again once the key is back
+    """One round, each step on its own: one that fails -- the disk gone for the tracks' move -- stops none of the
+    others. A service the site does not offer now, its key gone from the settings say, is left alone: a grant it
+    could not read would be dropped as revoked, and its members would have to connect again once the key is back."""
+    steps: list[Callable[[], object]] = [tracks.move]
     if strava.available():
-        _send(services.STRAVA, StravaUpload, strava.upload)
-        _settle_strava()
+        steps += [lambda: _send(services.STRAVA, StravaUpload, strava.upload), _settle_strava]
     if intervals.available():
-        _send(services.INTERVALS, IntervalsUpload, intervals.upload)
+        steps.append(lambda: _send(services.INTERVALS, IntervalsUpload, intervals.upload))
+    for step in steps:
+        try:
+            step()
+        except Exception:
+            logger.exception("a step of sending rides to their services failed")
 
 
 def _send(service: str, upload_model, upload) -> None:
