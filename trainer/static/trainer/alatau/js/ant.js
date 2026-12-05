@@ -136,8 +136,8 @@ const Ant = {
   // a remembered sensor, in the devices: connecting until the stick hears it
   want(s) {
     if (Sensors.devs.some(d => d.dev.id === s.id)) return;
-    let d = this.heard.get(s.id);
-    if (!d) { d = new AntDev(s.type, s.number); this.heard.set(s.id, d); }
+    // the one heard already, else a new one: in the chooser once it is heard, as every sensor is (review, 2026-12-05)
+    const d = this.heard.get(s.id) || new AntDev(s.type, s.number);
     d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(s.id); Sensors.changed();
   },
   // a remembered sensor's Connect, in the devices' list
@@ -218,8 +218,9 @@ const Ant = {
     const type = p[12] & 0x7F;
     if (!ANT_KINDS[type]) return;
     const number = (p[13] & 0xF0) << 12 | p[11] << 8 | p[10], id = 'ant:' + type + ':' + number;
-    let d = this.heard.get(id);
-    if (!d) { d = new AntDev(type, number); this.heard.set(id, d); }
+    // the sensor heard before, one of the ride's waiting to be heard (want), or a new one
+    const d = this.heard.get(id) || Sensors.devs.find(x => x instanceof AntDev && x.dev.id === id) || new AntDev(type, number);
+    if (!this.heard.has(id)) this.heard.set(id, d);
     d.hear(p.slice(1, 9), performance.now());
   },
   // each second: a sensor silent ANT_SILENT_MS is out of reach; the chooser's readings
