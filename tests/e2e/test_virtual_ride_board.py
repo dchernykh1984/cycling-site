@@ -42,3 +42,48 @@ def test_the_table_of_riders_nearby_shows_each_one_s_power(page: Page, live_serv
     # a rider who finished rides at no power
     page.evaluate("() => { bots[1].finishT = 100; updateHUD(readInput(), 0); }")
     assert "" in page.evaluate("[...document.querySelectorAll('#boardList .pw')].map(e => e.textContent)")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width, height", [(1280, 800), (1920, 1080)])
+def test_on_a_desktop_the_table_reads_at_a_glance(page: Page, live_server, width: int, height: int):
+    """The maintainer, 2026-12-05: in a race the gaps and the powers of the riders nearby were "practically not
+    visible" -- on a desktop the table is half as wide again, its words half as large again, and lies over nothing."""
+    page.set_viewport_size({"width": width, "height": height})
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='race']")
+    page.select_option("#bots", "6")
+    page.evaluate("startRace()")
+    page.wait_for_function("phase === 'countdown' && bots.length === 6", polling=100)
+    page.evaluate(
+        """() => {
+            phase = 'race'; cdT = -1;
+            bots.forEach((b, i) => { b.s = me.s + (i - 3) * 25; b.v = 10; b.P = 1234; });
+            drawFrame(100); updateHUD(readInput(), 0);
+        }"""
+    )
+    expect(page.locator("#boardList li")).to_have_count(7)
+    board = page.locator("#board").bounding_box()
+    assert board is not None and board["width"] >= 340, board
+    sizes = page.evaluate(
+        "[...document.querySelectorAll('#boardList .nm, #boardList .pw, #boardList .gap')]"
+        ".map(e => parseFloat(getComputedStyle(e).fontSize))"
+    )
+    assert min(sizes) >= 18, sizes
+    spilled = page.evaluate(
+        "[...document.querySelectorAll('#boardList li')].filter(li => li.scrollWidth > li.clientWidth).length"
+    )
+    assert spilled == 0
+    # it lies over none of the HUD's other panels, and stays on the screen
+    for other in ("#hudTop", ".mapcard", "#demo"):
+        box = page.locator(other).first.bounding_box()
+        if box is None:
+            continue
+        apart = (
+            board["x"] >= box["x"] + box["width"]
+            or box["x"] >= board["x"] + board["width"]
+            or board["y"] >= box["y"] + box["height"]
+            or box["y"] >= board["y"] + board["height"]
+        )
+        assert apart, (other, board, box)
+    assert board["y"] + board["height"] <= height and board["x"] + board["width"] <= width

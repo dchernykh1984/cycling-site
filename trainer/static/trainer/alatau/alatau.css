@@ -399,6 +399,16 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 @media (max-width:640px){ .mapcard{width:104px} }
 #board{position:static;transform:none;min-width:0;width:236px;padding:6px 8px 8px}
 #board .bh{font-size:12px;color:var(--hud-dim);padding:0 4px 4px}
+/* a desktop's room: the riders nearby, their power and their gap, read from the saddle at a glance (the maintainer,
+   2026-12-05: "practically not visible") -- the table half as wide again, its words half as large again */
+@media (min-width:1200px) and (min-height:700px){
+  #board{width:360px;padding:8px 10px 10px;font-size:20px}
+  #board .bh{font-size:15px;padding:0 4px 6px}
+  #board ol{gap:4px}
+  #board li{grid-template-columns:22px minmax(0,1fr) auto auto;gap:12px;padding:5px 6px}
+  #board .dot{width:14px;height:14px}
+  #board .pw{font-weight:700}
+}
 #planList{left:calc(env(safe-area-inset-left,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);width:236px;padding:10px 0 8px;max-height:calc(100% - 130px);overflow:hidden;display:flex;flex-direction:column;border-radius:14px}
 .plh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;padding:0 12px;font-size:13.5px} /* the time to the end goes under the title rather than off the edge */
 .plh span{color:var(--hud-dim);font-size:12px;white-space:nowrap}
