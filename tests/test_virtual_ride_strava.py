@@ -549,6 +549,18 @@ class StravaGrantTests(TestCase):
         self.assertIn(said, [str(message) for message in get_messages(back.wsgi_request)])
 
     @mock.patch("trainer.strava.requests.post")
+    def test_a_way_back_naming_no_scope_keeps_what_was_allowed_before(self, post):
+        # Strava names the scope it granted; were it ever to name none, a sign-in must not take the grant away
+        _linked(self.user)
+        _connect(self.user)
+        StravaConnection.objects.update(scope=EVERYTHING)
+        self.client.logout()
+        _signing_in(self.client, "")
+        connection = StravaConnection.objects.get(user=self.user)
+        self.assertEqual((connection.scope, _tokens(connection)), (EVERYTHING, (ACCESS, REFRESH)))
+        post.assert_not_called()
+
+    @mock.patch("trainer.strava.requests.post")
     def test_uploading_turned_off_on_strava_s_page_drops_the_grant(self, post):
         _linked(self.user)
         _connect(self.user)
