@@ -52,6 +52,9 @@ function rideStep(now) {
   const T = world.T, grade = gradeAt(T, me.s);
   const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
+  // the strap's RR intervals since the last step, kept once: kept in each of its 50 ms steps, a hidden page's every tick
+  // wrote them two or three times (review, 2026-12-05)
+  if (phase === 'race' && !frozen) keepRR(me, inp.rr);
   // a ride or race together runs on the real time from its start, whatever its page went through: everyone's time
   if (groupRide && phase === 'race') raceT = Math.max(raceT, (Date.now() - groupRide.startAt) / 1000);
   // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who

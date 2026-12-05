@@ -126,3 +126,18 @@ def test_a_ride_together_s_time_is_the_real_time_from_its_start(page: Page, live
             drawFrame(16); return [raceT, real]; }"""
     )
     assert since[1] > 60 and since[1] <= since[0] < since[1] + 1, since
+
+
+@pytest.mark.django_db(transaction=True)
+def test_each_rr_interval_is_kept_once_whatever_the_steps_a_tick_takes(page: Page, live_server):
+    """Kept in each of a step's 50 ms parts, the strap's RR intervals were written twice on a hidden page's 100 ms tick
+    and three times on a 101 ms one -- the HRV in its FIT file wrong (review, 2026-12-05): each is kept once."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    kept = page.evaluate(
+        """() => { let read = 0; me.rr = [];
+            readInput = () => ({ P: 200, cad: 85, mode: 'power', hr: 140, rr: [800 + (read++ % 50)] });
+            for (let i = 0; i < 20; i++) drawFrame(101);
+            return [me.rr.length, read]; }"""
+    )
+    assert kept[0] == kept[1] == 20, kept
