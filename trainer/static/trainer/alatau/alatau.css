@@ -452,7 +452,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    they showed, under 800 px they ran under a workout's list -- a sprint's "1999" read "999" -- and the target jumped
    from beside them to over them as the pulse came (review, 2026-12-05); under 800 px, the narrowest phone's sizes */
 @media (max-height:520px) and (max-width:800px){
-  .pbox{flex-grow:1} .pbox,.rbox{padding:3px 5px}
+  .pbox{flex-grow:1} .pbox,.rbox{padding:3px 4px} /* 5 px cut "HRM-Pro" by a fifth of a pixel at 667 px */
   .pbox .rv b{font-size:32px} .rbox .rv b{font-size:20px}
   .srcs{font-size:11px} .srcs li{gap:4px}
 }
