@@ -308,6 +308,19 @@ class StravaQueueTests(TestCase):
         self.assertEqual([c.args for c in call.call_args_list], [("GET", f"{strava.UPLOADS_URL}/11")])
         self.assertEqual(set(StravaUpload.objects.values_list("status", flat=True)), {StravaUpload.Status.FAILED})
 
+    @mock.patch("trainer.strava.requests.request")
+    def test_strava_saying_still_processing_leaves_the_upload_s_day_running(self, call):
+        """Each "still processing" saved the record anew, so a day of Strava saying nothing more never ran out
+        (review, 2026-12-06)."""
+        _connect(self.user)
+        StravaUpload.objects.create(ride=_saved(self.user), status=StravaUpload.Status.PROCESSING, upload_id="11")
+        sent_at = timezone.now() - timedelta(hours=23)
+        StravaUpload.objects.update(updated_at=sent_at)
+        call.return_value = _answer(200, {"id_str": "11", "status": "Your activity is still being processed."})
+        sending.run_once()
+        self.assertEqual(call.call_count, 1)
+        self.assertEqual(StravaUpload.objects.get().updated_at, sent_at)
+
     def test_a_round_moves_the_tracks_the_database_holds(self):
         ride = _saved(self.user, track=False)
         RideTrack.objects.create(ride=ride, points=_track(), rr=[])
