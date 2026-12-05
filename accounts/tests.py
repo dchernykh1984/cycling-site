@@ -2036,6 +2036,14 @@ class SigninMethodsCardTests(TestCase):
         self._assert_links(resp, reverse("account_email"), gettext("Change email"))
         self.assertNotContains(resp, gettext("Add email"))
 
+    def test_the_password_sits_beside_the_address_in_the_main_block(self):
+        # the maintainer, 2026-12-05: the address and the password are changed in one place, the profile's own block
+        page = self.client.get(reverse("account_profile")).content.decode()
+        card = page.index('id="signin-methods"')
+        for url in (reverse("account_email"), reverse("account_change_password")):
+            self.assertLess(page.index(f'href="{url}"'), card, url)
+        self.assertNotIn(gettext("Email and password"), page)
+
 
 class LinkedAccountTests(TestCase):
     """Whose a linked sign-in account is, as the card and the message after connecting name it (2026-12-03)."""

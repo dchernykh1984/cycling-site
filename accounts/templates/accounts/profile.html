@@ -54,13 +54,27 @@
                 {% comment %}The change sits beside the address it changes, where a typo shows. The new
                 address counts only once confirmed, through the link sent to it (ACCOUNT_CHANGE_EMAIL).
                 Offered while any address is on file: allauth clears an unconfirmed one, a guest's, as soon
-                as another is asked for, and the guest may need to put that one right too.{% endcomment %}
-                <p class="mb-1 d-flex flex-wrap align-items-center column-gap-2">
+                as another is asked for, and the guest may need to put that one right too. The password
+                sits beside it (the maintainer, 2026-12-05): signing in with one takes the address, so a
+                member without an address is asked to add one first.{% endcomment %}
+                <p class="mb-1 d-flex flex-wrap align-items-center column-gap-2 row-gap-1">
                     <span><strong>{% trans "Email" %}:</strong> {% if user.email %}{{ user.email }}{% elif pending_email %}{{ pending_email }} <span class="text-muted small">{% trans "Waiting for confirmation" %}</span>{% endif %}</span>
-                    {% if signin_methods.has_email %}
-                    <a href="{% url 'account_email' %}" class="btn btn-sm btn-outline-secondary">{% trans "Change email" %}</a>
-                    {% endif %}
+                    <span class="d-inline-flex flex-wrap gap-2">
+                        {% if not signin_methods.has_email %}
+                        <a href="{% url 'account_email' %}" class="btn btn-sm btn-outline-primary">{% trans "Add email" %}</a>
+                        {% else %}
+                        <a href="{% url 'account_email' %}" class="btn btn-sm btn-outline-secondary">{% trans "Change email" %}</a>
+                        {% if signin_methods.has_password %}
+                        <a href="{% url 'account_change_password' %}" class="btn btn-sm btn-outline-secondary">{% trans "Change password" %}</a>
+                        {% else %}
+                        <a href="{% url 'account_set_password' %}" class="btn btn-sm btn-outline-primary">{% trans "Set password" %}</a>
+                        {% endif %}
+                        {% endif %}
+                    </span>
                 </p>
+                {% if not signin_methods.has_email %}
+                <p class="mb-1 small text-warning">{% trans "No email address, so signing in with a password is not possible yet." %}</p>
+                {% endif %}
                 {% if user.first_name or user.last_name %}
                 <p class="mb-1"><strong>{% trans "Name" %}:</strong> {{ user.first_name }} {{ user.last_name }}</p>
                 {% endif %}
@@ -110,28 +124,6 @@
                     {% trans "Connecting a service links the account signed in on its site in this browser: if that is someone else's, sign out of it there first." %}
                 </p>
                 <div class="d-flex flex-column gap-2">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div>
-                            <strong>{% trans "Email and password" %}</strong>
-                            {% if not signin_methods.has_email %}
-                            <div class="small text-warning">
-                                {% trans "No email address, so signing in with a password is not possible yet." %}
-                            </div>
-                            {% elif not signin_methods.has_password %}
-                            <div class="small text-muted">{% trans "Password not set." %}</div>
-                            {% else %}
-                            <div class="small text-success">{% trans "Ready to use." %}</div>
-                            {% endif %}
-                        </div>
-                        {% if not signin_methods.has_email %}
-                        <a href="{% url 'account_email' %}" class="btn btn-sm btn-outline-primary">{% trans "Add email" %}</a>
-                        {% elif not signin_methods.has_password %}
-                        <a href="{% url 'account_set_password' %}" class="btn btn-sm btn-outline-primary">{% trans "Set password" %}</a>
-                        {% else %}
-                        <a href="{% url 'account_change_password' %}" class="btn btn-sm btn-outline-secondary">{% trans "Change password" %}</a>
-                        {% endif %}
-                    </div>
-
                     {% for provider in signin_methods.providers %}
                     {% for account in provider.accounts %}
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2">
