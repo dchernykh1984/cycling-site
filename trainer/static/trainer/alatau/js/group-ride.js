@@ -425,13 +425,17 @@ function mpSyncRemotes() {
     const f = typeof r.finished_s === 'number' ? r.finished_s : null; if (f !== b.finishT) { b.finishT = f; changedFinish = true; }
     const away = !!r.away; if (away !== !!b.away) { b.away = away; awayModel(riderModels.get(b), away); }
   });
-  if (changedFinish && (phase === 'done' || me.cooling) && rideMode === 'race' && me.finishT != null && !MP.resultsFor) renderRaceList(raceList());
+  // a rider finished meanwhile: the results asked anew -- the riders who saved theirs and left are only there
+  if (changedFinish && groupRide && (phase === 'done' || me.cooling) && me.finishT != null && !MP.resultsFor) mpPollResults(groupRide.gid, Date.now() + MP_RESULTS_MS);
 }
 function mpStepRemote(b, dt) {
   const pred = b.sampleS + b.v * Math.min(2.5, (performance.now() - b.sampleT) / 1000);
   if (Math.abs(pred - b.s) > 60) b.s = pred; else b.s += (pred - b.s) * (1 - Math.exp(-dt * 4));
 }
-// итоги групповой гонки с сервера: время тех, кто финишировал, и тех, кто ещё едет
+// итоги групповой гонки с сервера: время тех, кто финишировал, и тех, кто ещё едет. A rider past the line cools down
+// before saving their ride (the maintainer, 2026-12-05): their time at the line stands until they save it; the race is
+// asked about every 2 s, as long as MP_RESULTS_MS, while a rider of it has neither
+const MP_RESULTS_MS = 10 * 60000;
 async function mpPollResults(gid, until) {
   if ((phase !== 'done' && !(me && me.cooling)) || !groupRide || groupRide.gid !== gid || Date.now() > until) { MP.resultsFor = null; return; }
   MP.resultsFor = gid;
@@ -440,9 +444,10 @@ async function mpPollResults(gid, until) {
     const done = new Set(res.finished.map(f => f.user_id)), same = sameCategory();
     const list = res.finished.filter(f => same(f.group)).map(f => ({ name: f.user_id === myId ? t('you') : f.name, t: f.duration_s, me: f.user_id === myId, color: f.user_id === myId ? hexs(ownColour()) : hexs(mpColor(f.user_id)), human: f.user_id !== myId, female: !!f.female }));
     if (!done.has(myId) && me.finishT != null) list.push({ name: t('you'), t: me.finishT, me: true, color: hexs(ownColour()) });
-    bots.filter(b => b.remote && !done.has(b.uid) && same(b.group)).forEach(b => list.push({ name: b.name, t: raceT + (world.FIN - b.s) / Math.max(b.v, 2), color: hexs(b.color), est: true, human: true }));
+    const riding = bots.filter(b => b.remote && !done.has(b.uid) && same(b.group));
+    riding.forEach(b => list.push({ name: b.name, t: b.finishT != null ? b.finishT : raceT + (world.FIN - b.s) / Math.max(b.v, 2), color: hexs(b.color), est: b.finishT == null, human: true, female: !!b.female }));
     list.sort((a, b) => a.t - b.t); renderRaceList(list);
-    if (bots.some(b => b.remote && !done.has(b.uid))) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;
+    if (riding.some(b => b.finishT == null)) setTimeout(() => mpPollResults(gid, until), 2000); else MP.resultsFor = null;
   } catch (e) { setTimeout(() => mpPollResults(gid, until), 5000); }
 }
 function renderMP() {
