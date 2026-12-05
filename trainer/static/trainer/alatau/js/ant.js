@@ -266,7 +266,10 @@ function renderAnt() {
     }
     const btn = li.querySelector('button'), label = Sensors.devs.includes(d) ? t('dev.disconnect') : t('dev.connectSaved');
     if (btn.textContent !== label) { btn.textContent = label; btn.setAttribute('aria-label', label + ': ' + d.name); }
-    const vals = li.querySelector('.dev-vals'), said = ownReadings(d, now);
+    // its readings a line each, a dash while it is silent: a row keeps its lines as readings come and go (review,
+    // 2026-12-05: a row under one that fell silent moved up)
+    const vals = li.querySelector('.dev-vals'), said = Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role))
+      .map(m => { const v = Sensors.own(m, d, now); return v != null ? readingText(m, v) : '— ' + READING_UNIT[m](); }).join('\n');
     if (vals.textContent !== said) vals.textContent = said;
   });
 }
