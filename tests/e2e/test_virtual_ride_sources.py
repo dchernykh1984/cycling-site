@@ -484,6 +484,23 @@ def test_a_screen_turned_shows_the_plates_at_their_new_sizes_at_once(
     assert page.evaluate(_BOXES) == at_once
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_name_cut_short_stays_as_it_is_as_its_value_changes(page: Page, live_server):
+    """Where the plates share the column, a name too long for its row was cut anew each time its value changed its
+    figures: "Wahoo KICKR" at 99 W, "Wahoo KI..." at 999 W (review, 2026-12-05)."""
+    page.set_viewport_size({"width": 360, "height": 740})
+    wahoos = [
+        ["Wahoo KICKR", ["trainer", "power", "cadence"], {"powerV": 99, "crankRpm": 88}],
+        ["Wahoo POWRLINK", ["power", "cadence"], {"powerV": 99, "crankRpm": 90}],
+    ]
+    _riding(page, live_server, wahoos + HR_STRAPS[:1])  # three plates: the power's a third of the column
+    name = "() => document.querySelector('#srcPower li span').getBoundingClientRect().width"
+    before = page.evaluate(name)
+    for watts in (999, 1999, 9):
+        page.evaluate(f"fake['Wahoo KICKR'].powerV = {watts}, fresh(), drawFrame(120)")
+        assert page.evaluate(name) == before, watts
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();

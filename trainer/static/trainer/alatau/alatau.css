@@ -435,8 +435,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .srcs{font-size:12.5px} .srcs li{gap:5px}
   .reads .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
   .reads .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
-  /* sharing the column, a plate's width is the column's: no room kept for a value, a name has it */
-  .pbox .rv b,#cadBox .rv b,#hrBox .rv b{text-align:center} .pbox .rv b::after,#cadBox .rv b::after,.srcs b::after{display:none}
+  /* sharing the column, a plate's width is the column's: no room kept for its figure, centred; a device's value keeps
+     its room, or a name cut short was cut anew as the value changed its figures (review, 2026-12-05) */
+  .pbox .rv b,#cadBox .rv b,#hrBox .rv b{text-align:center} .pbox .rv b::after,#cadBox .rv b::after{display:none}
 }
 @media (max-width:980px){
   #hudTop{width:min(540px,calc(100% - 448px))}
