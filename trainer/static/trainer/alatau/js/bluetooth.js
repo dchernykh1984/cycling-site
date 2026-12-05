@@ -338,7 +338,11 @@ const Sensors = {
     this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
   },
   setAuto(on) {
-    this.auto = on; if (this.known) store.set(this.key('btAuto'), on); else this.autoEarly = on;
+    this.auto = on;
+    // ticked before the site has said who rides: kept for that rider, whose devices connect, Bluetooth's warning said
+    // or not, once the lists are read (start) -- judged by lists not read yet, an ANT+ member got it (review, 2026-12-06)
+    if (!this.known) { this.autoEarly = on; return; }
+    store.set(this.key('btAuto'), on);
     // Bluetooth's warning, unless the member has ANT+ sensors and no Bluetooth device: those connect by themselves
     // anyway, and the warning read as if nothing would (review, 2026-12-05)
     const btOnly = this.saved.length > 0 || !Ant.saved.length;
