@@ -121,9 +121,9 @@ function controlPasses(from, to, dt) {
     .forEach(c => rideEvent('control', c.i, c.s, dt * (to - c.s) / (to - from)));
 }
 // A frame's time is ridden in steps of at most RIDE_STEP s: a device that draws few frames rides the same
-// road in the same time as one that draws many. A frame longer than MAX_FRAME s is a stall (a hidden page)
-// and counts as MAX_FRAME.
-const RIDE_STEP = .05, MAX_FRAME = .5;
+// road in the same time as one that draws many, a hidden page's ticks (js/loop.js) too; a longer gap than FROZEN_S s
+// counts as FROZEN_S
+const RIDE_STEP = .05, FROZEN_S = 5;
 function advanceRide(dt, inp, t) { const n = Math.max(1, Math.ceil(dt / RIDE_STEP)); for (let i = 0; i < n; i++) stepRide(dt / n, inp, t); }
 // one step of the ride, dt seconds at time t: the countdown, the rider, the bots and what the rider passes
 const _ry = {};

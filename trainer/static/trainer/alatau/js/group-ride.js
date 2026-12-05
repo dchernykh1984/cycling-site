@@ -139,7 +139,7 @@ function mpSchedule(ms) { clearTimeout(MP.timer); MP.timer = setTimeout(mpPoll, 
 async function mpPoll() {
   if (MP.status !== 'on') return;
   if (MP.busy) { mpSchedule(300); return; }
-  MP.busy = true;
+  MP.busy = true; MP.askedAt = Date.now(); // when the site was last asked (hiddenTick)
   const riding = phase !== 'menu' && world && me, inp = MP.lastInp || {};
   if (riding) mpKeepRide();
   // a race with protocols: the crossings the site has not taken yet go with every call until one is answered, one
