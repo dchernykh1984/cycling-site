@@ -10,12 +10,14 @@ menu-cabinet-desktop-deploy-schedule on 2026-11-22
 **Code**: `accounts/` (models, roles, views, adapters, access, signals, managing),
 `accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`,
 `api/endpoints/managing.py`, `accounts/virtual_members.py`, `accounts/transfers.py`, `accounts/forms.py`,
-`accounts/middleware.py`, `api/endpoints/virtual_members.py`
+`accounts/middleware.py`, `api/endpoints/virtual_members.py`, `trainer/services.py`, `trainer/sending.py`,
+`trainer/limits.py`, `trainer/tracks.py`
 **Tests**: `accounts/tests.py`, `tests/test_role_request.py`, `tests/test_user_display.py`, `tests/test_profile_name.py`,
 `tests/test_menu_profile_link.py`, `tests/e2e/test_menu_profile.py`,
 `tests/test_oauth_callback.py`, `tests/test_save_filter_preferences.py`, `tests/test_skin_choice.py`,
 `tests/e2e/test_api_token_profile.py`, `tests/e2e/test_profile_preferences.py`, `tests/e2e/test_signin_connect.py`,
 `tests/test_signin_kept_data.py`, `tests/test_services_api.py`, `tests/test_virtual_ride_strava.py`,
+`tests/test_services_sending.py`, `tests/test_ride_tracks.py`,
 `tests/e2e/test_theme_choice.py`, `tests/test_virtual_ride_api.py`, `tests/test_virtual_ride_intervals.py`,
 `tests/test_virtual_ride_workouts.py`, `tests/e2e/test_virtual_ride_workouts.py`,
 `tests/test_managing.py`, `tests/test_managing_api.py`, `tests/e2e/test_managing.py`, `tests/test_signing_out.py`,
@@ -191,7 +193,24 @@ once; confirming the address unlocks everything that writes.
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
    connects a service when and as they need it; Strava's boxes, which members of before had all left on,
-   went with intervals.icu's.
+   went with intervals.icu's. The rides saved before it was connected go there too: the site sends what waits for
+   a service itself (`trainer/sending.py`, `tests/test_services_sending.py`; the maintainer, 2026-12-05).
+   - Not connected yet, the service's line on the card says how many rides go there once it is.
+   - Connected, a thread in the site's process (started by gunicorn, `gunicorn.conf.py`) sends the rides that wait
+     for it every `SERVICES_SEND_EVERY_S`, and at once on connecting or "Send again", newest first: those saved
+     before, those it refused -- tried `SERVICES_SEND_RETRIES` times more, then only by "Send again", which
+     connecting the service also counts as -- and those its limits held back. A ride the service has, or a
+     Strava account the member connected before had, is never sent again. The queue is the database itself, so
+     the nightly restart loses nothing; an upload a restart cut off is sent again, Strava naming the copy it has.
+   - The line says how many rides wait and how many it refused, with a small "Send again" beside them. Past
+     `STRAVA_LIMIT_SHARE` of any of Strava's request limits -- the overall one and the read one, a quarter of an
+     hour's and a day's, as its answers report them -- the rides' sending, uploads and the questions how they
+     went, waits until that window starts anew (`trainer/limits.py`): the rest stays for signing in with Strava
+     and the live segments. The line then says until when, and offers no button. intervals.icu's "too many
+     requests" holds its rides back until the next round.
+   - Through the API, `GET /api/v1/virtual-ride/services` gives each service's `on_connect`, `waiting`,
+     `failed` and `paused_until`; `POST /api/v1/virtual-ride/services/{service}/resend` is "Send again" (409
+     for a service not connected); a ride that waits answers `queued`, with `resume_at` when its limits say.
    - A recent ride on the "Virtual rides" card links to its activity on each service that has it.
    - Once intervals.icu is connected, the workouts planned there for today and the next seven days
      are offered on the virtual ride's plan screen and ridden by their power ([site shell](site-shell.md)).

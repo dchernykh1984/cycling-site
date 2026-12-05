@@ -235,6 +235,11 @@ ways on the side a rider keeps to, each corner rounded within the street; its he
 150 m, and the page lays its points 4 m apart along it and averages their heights three times over 60 m, so the
 grade rises and falls without steps, and bends it between them as their ways say, so a rider turns through a
 corner smoothly; the map's sights stand where OpenStreetMap has them), height, distance, speed, power, cadence and pulse.
+The site keeps a saved ride's track packed, a file a ride on its media disk, under the part it never hands out
+(`trainer/tracks.py`, `tests/test_ride_tracks.py`; the maintainer, 2026-12-05: the disk grows more easily than the
+database): each value to the precision the page writes, kept as its difference from the one before, gzipped -- 14 KB
+an hour of riding where the database kept 97. A track the database held from before is read there until the site
+moves it, checked as it reads back; the database's copy goes in the pull request after (CLAUDE.md).
 The setup page lays its sections one a row -- the route, the mode, riding with friends, the rider, the devices and
 the bike, the ones set
 once last -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
@@ -260,8 +265,11 @@ left unsaved. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
-Strava already has is linked to that activity, never sent twice, and after half a minute of
-processing the page says to look in Strava later. A ride sent to Strava or intervals.icu goes under the name of
+Strava already has is linked to that activity, never sent twice; the page asks Strava how the upload goes 5, 15
+and 30 s after the save -- each question spends the read limit that signing in and the live segments share (the
+maintainer, 2026-12-05) -- then says to look in Strava later; and a ride a service's limits hold back says when it goes
+there (`tests/e2e/test_virtual_ride.py`). What waits for a service -- a ride saved before the member connected it,
+one it refused, one its limits held back -- the site sends itself ([accounts](accounts.md), story 6). A ride sent to Strava or intervals.icu goes under the name of
 the event it was ridden in -- the one its race holds the timing of, else one made from its ride or race on the
 page, a coffee ride say; a published one the rider may see, whatever their role: never a deleted or unpublished
 one, nor a hidden or invite-only one closed to them -- else under its route's as the page they rode on named it, in
