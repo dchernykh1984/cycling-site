@@ -73,7 +73,8 @@ cadence of 0, here and in the list and the block --
 screen up to 1199 px wide -- a phone held sideways too -- a unit stands under its figure and the plates share the
 column's width; wider, each plate is as wide as it needs, a unit beside its figure. Where a plate is as wide as it needs,
 its figure and its devices' values keep the room of three figures -- the power's of four, a sprint's 1200 or 2400 W as
-large as 243 (the maintainer, 2026-12-05) --, so a value changing its figures moves none of the plates, and keeps the widest it has been in the ride, so that what narrows -- a strap
+large as 243 (the maintainer, 2026-12-05) --, so a value changing its figures moves none of the plates (a device's value
+keeps its room on every screen: a name cut short stays as it is cut), and keeps the widest it has been in the ride, so that what narrows -- a strap
 gone quiet -- moves none either; the pulse's keeps its widest from the start, three figures and the longest of its
 zones' words, so that a strap's first pulse, a pulse past 100 or another zone move none. Everywhere a plate keeps its
 tallest, the pulse's from the start: in Kazakh the zone's words take two lines where the plates share the column. The pulse's RR intervals are the leading strap's own. A trainer
