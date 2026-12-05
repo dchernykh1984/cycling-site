@@ -69,6 +69,12 @@ function showSources(sel, metric) {
   el.innerHTML = rows.map(([name, v]) => '<li><span>' + escapeHTML(name) + '</span><b>' + v + '</b></li>').join('');
   el.classList.toggle('hidden', !rows.length);
 }
+// a figure wider than its plate -- a sprint's four on a tablet's column or the narrowest phones -- is drawn smaller to
+// fit it, its place in the layout kept, so that nothing by it moves (review, 2026-12-05)
+function fitFigure(b) {
+  const room = b.parentElement.clientWidth - 1, wide = b.offsetWidth;
+  b.style.transform = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
+}
 // the width a silent strap's plate keeps (updateHUD) is the layout's it was taken in: a screen turned lets it go
 addEventListener('resize', () => { $('#hrBox').style.minWidth = ''; });
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
@@ -100,6 +106,7 @@ function updateHUD(inp, grade) {
   $('#vHR').textContent = hr != null ? hr : '—';
   if (hr != null) { const z = hrZone(hr); $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
+  fitFigure($('#vPower')); // once the plates by it are shown or hidden: they take its room
   // the grade strip over the map
   $('#vGrade').textContent = fmtPct(grade * 100);
   // the wind as the rider feels it here: ahead, behind or from the side
