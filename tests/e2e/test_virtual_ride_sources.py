@@ -314,6 +314,21 @@ def test_a_value_changing_its_figures_moves_no_plate(page: Page, live_server, wi
         assert page.evaluate(_PLATES_AT) == before, change
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["free", "plan"])
+@pytest.mark.parametrize("lang", ["en", "kk"])
+def test_the_pulse_coming_and_changing_its_figures_moves_no_plate(page: Page, live_server, mode: str, lang: str):
+    """On a computer, where the plates are as wide as they show, a strap silent at the start and then sending widened
+    the pulse's plate, and so did a pulse past 100 and another zone's words: the plates -- and a workout's target --
+    moved (review, 2026-12-05)."""
+    page.set_viewport_size({"width": 1280, "height": 720})
+    _riding(page, live_server, [TRAINER_AND_METER[0], ["HRM-Pro:123456", ["hr"], {"hrV": 0}]], mode, lang)
+    before = page.evaluate(_BOXES)
+    for pulse in (95, 148, 99, 105, 160, 188, 0, 120):  # its first, zones 1 to 5, gone quiet, back
+        page.evaluate(f"fake['HRM-Pro:123456'].hrV = {pulse}, fresh(), drawFrame(120)")
+        assert page.evaluate(_BOXES) == before, pulse
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
