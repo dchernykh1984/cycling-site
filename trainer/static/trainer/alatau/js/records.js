@@ -51,7 +51,7 @@ const Records = {
       route: ride.route, route_name: routeName(ride.route), kind: ride.kind || 'race', group_id: ride.group && groupRide ? groupRide.gid : null,
       duration_s: Math.max(1, ride.time), distance_m: Math.round(clamp(ride.dist * 1000, 0, 1e6)), elevation_gain_m: clamp(ride.gain || 0, 0, 20000),
       avg_speed_kmh: clamp(ride.avgSpeed || 0, 0, MAX_SPEED_KMH), max_speed_kmh: clamp(ride.maxSpeed || 0, 0, MAX_SPEED_KMH), avg_power_w: num(ride.avgPower, 0, 3000),
-      avg_cadence_rpm: num(ride.avgCad, 0, 250), avg_hr_bpm: num(ride.avgHR, 0, 260), max_hr_bpm: me && me.stats && me.stats.maxHR ? num(me.stats.maxHR, 0, 260) : null,
+      avg_cadence_rpm: num(ride.avgCad, 0, 250), avg_hr_bpm: num(ride.avgHR, 0, 260), max_hr_bpm: ride.maxHR != null ? num(ride.maxHR, 0, 260) : me && me.stats && me.stats.maxHR ? num(me.stats.maxHR, 0, 260) : null,
       power_source: ride.demo ? 'demo' : ride.real ? 'measured' : 'estimated', place: ride.of > 1 ? ride.place : null, field_size: ride.of > 1 ? ride.of : null,
       peak_5s_w: num(peaks.p5, 0, 3000), peak_1m_w: num(peaks.p60, 0, 3000), peak_5m_w: num(peaks.p300, 0, 3000), peak_20m_w: num(peaks.p1200, 0, 3000),
       track: !ride.demo && me && me.track && me.track.length > 1 ? me.track : null,

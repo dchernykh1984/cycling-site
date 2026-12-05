@@ -218,7 +218,9 @@ function finishRace() {
   // the race's figures as they stood at its line, whatever is ridden after it
   const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh')], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
   if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
-  world.result = { ride, list, place, sx };
+  // its peaks and top pulse the race's too: saved with its cool-down, they took the cool-down's (review, 2026-12-05)
+  ride.maxHR = st.maxHR || null;
+  world.result = { ride, list, place, sx, logAtLine: (me.powerLog || []).length };
   if (groupRide) { const gid = groupRide.gid; setTimeout(() => mpPollResults(gid, Date.now() + 10 * 60000), 2500); }
   if (!cool) { saveRace(1500); return; }
   me.cooling = true; $('#pauseHint').textContent = tr('pause.cool');
@@ -229,10 +231,10 @@ function finishRace() {
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
 function saveRace(wait = 0) {
-  const { ride, list, place, sx } = world.result, t = ride.time, humans = list.filter(x => x.human).length;
+  const { ride, list, place, sx, logAtLine } = world.result, t = ride.time, humans = list.filter(x => x.human).length;
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
   if ($('#toast').textContent === tr('race.coolDown')) { toastT = 0; $('#toast').classList.remove('show'); } // reminded of nothing now
-  const rec = Records.add(ride, me.powerLog || []), pb = rec.prev && rec.prev.time;
+  const rec = Records.add(ride, (me.powerLog || []).slice(0, logAtLine)), pb = rec.prev && rec.prev.time;
   // a ride together has no winner: its riders finish, with no place
   $('#resTitle').textContent = place === 1 && bots.length && !rideTogether() ? (groupRide ? tr('res.winGroup') : tr('res.win')) : tr('res.finish');
   $('#resSub').textContent = world.route.name + (bots.length && !rideTogether() ? tr('res.place', { p: place, n: list.length }) : '') + (pb && t >= pb ? tr('res.best', { t: fmtTime(pb) }) : '.') + (humans && !rideTogether() && list.some(x => x.human && x.est) ? tr('res.pending') : '');
