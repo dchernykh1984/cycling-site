@@ -76,15 +76,19 @@ def test_a_riding_page_says_when_it_read_the_state_it_sends_once_it_knows_the_si
     _riding(page)
     said = page.evaluate(
         """async () => {
-            MP.status = 'on'; MP.clock = []; mpSchedule = () => {}; const sent = [];
+            MP.status = 'on'; MP.clock = []; mpSchedule = () => {}; const sent = [], real = Date.now; let shift = 0;
+            Date.now = () => real() + shift;
             // the site's clock 5 s ahead of the page's
-            Site.post = async (url, body) => { sent.push([body.at_ms, Date.now()]);
+            Site.post = async (url, body) => { sent.push([body.at_ms, lastWall]);
                 return { server_now: new Date(Date.now() + 5000).toISOString(), online: [], riders: [], groups: [] }; };
-            MP.busy = false; await mpPoll(); MP.busy = false; await mpPoll();
-            return sent.map(([at, now]) => at == null ? null : at - now);
+            MP.busy = false; await mpPoll();
+            // the next call goes half a second after the ride's last step
+            shift = 500; MP.busy = false; await mpPoll(); Date.now = real;
+            return sent.map(([at, stepped]) => at == null ? null : at - stepped);
         }"""
     )
-    # the first call knows nothing of the site's clock yet, and says nothing
+    # the first call knows nothing of the site's clock yet, and says nothing; the next one the moment of the ride's
+    # last step, which its state is of, not the moment it went
     assert said[0] is None and said[1] == pytest.approx(5000, abs=15), said
 
 
