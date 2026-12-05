@@ -44,7 +44,7 @@ def signin_providers() -> list[tuple[str, str]]:
     """``(id, display name)`` for every social provider this site offers, in settings order.
 
     Read from ``SOCIALACCOUNT_PROVIDERS`` rather than hardcoded, so enabling another provider makes
-    it manageable from the profile too instead of silently missing from the sign-in methods card.
+    it manageable from the profile too instead of silently missing from the card of connected services.
     The display name comes from allauth's own provider class ("GitHub", not "Github").
     """
     from allauth.socialaccount import providers

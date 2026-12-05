@@ -148,7 +148,7 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
 
         Both halves are required: sign-in here is by email address, so a usable password on an
         account that has no address (as a Strava-only signup can be) is not a way in. The profile's
-        sign-in methods card and the guard against disconnecting the last provider both depend on
+        card of connected services and the guard against disconnecting the last provider both depend on
         this, so the rule lives in one place.
         """
         return self.has_email_address() and self.has_usable_password()
