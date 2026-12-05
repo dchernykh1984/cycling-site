@@ -4,6 +4,10 @@
 // the HUD are drawn from the ride's state. The drawing writes nothing the ride reads: only the turn of
 // the pedals (a rider's phase), which nothing but the drawing uses.
 let last = performance.now(), clockT = 0;
+// the real clock as the last step read it: a system asleep -- the lid closed -- may stop the page's own clock with it
+// (macOS's does), and only the real one shows the sleep then; a minute and more of it counts (review, 2026-12-05) --
+// none where a test drives the page's clock itself (tests/e2e/test_virtual_ride.py _trainer_in_its_menu)
+let lastWall = Date.now(), asleepS = 60;
 // how long a lap's number is said, and when it last was
 const LAP_SAID_S = 2.5;
 let lapSaidAt = -Infinity;
@@ -36,7 +40,8 @@ Object.assign(rideHooks, {
 // behind the group): its devices read, its road and time ridden, its trainer told the road, its track written. A frame
 // takes it before drawing; a hidden page's ticks take it alone (hiddenTicks). Answers what the drawing needs, or null.
 function rideStep(now) {
-  const gap = Math.max(0, (now - last) / 1000); last = now; clockT += gap;
+  const wall = Date.now(), slept = (wall - lastWall - (now - last)) / 1000;
+  const gap = Math.max(0, (now - last) / 1000 + (slept > asleepS ? slept : 0)); last = now; lastWall = wall; clockT += gap;
   // frozen on a ride's line too: a start passed meanwhile finds its rider there, not ridden off on the gap's seconds
   const frozen = paused || photo, stood = (phase === 'race' || phase === 'countdown') && !!world && !frozen && gap > FROZEN_S;
   const dt = stood ? 0 : Math.min(gap, FROZEN_S);

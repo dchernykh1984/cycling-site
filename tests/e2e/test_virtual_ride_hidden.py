@@ -23,6 +23,8 @@ def _riding(page: Page) -> None:
     """A free ride on the Central loop under way, its rider at 200 W from the demo's slider."""
     page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
+    # its own word, said 4.5 s on, said first: on a slow runner it came over the words a test reads
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.free')"), timeout=15000)
     page.evaluate("() => { setDemo(200); phase = 'race'; cdT = -1; drawFrame(16); }")
 
 
@@ -236,3 +238,21 @@ def test_a_pause_keeps_the_heart_s_rr_intervals_as_its_track_keeps_its_time(page
             return me.rr.length; }"""
     )
     assert kept == 40, kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_system_asleep_that_stopped_the_page_s_own_clock_is_seen_by_the_real_one(page: Page, live_server):
+    """With the lid closed macOS stops the clock a page measures its frames by: the sleep was no gap to the page, the
+    ride's time left it out and its rider was told nothing (review, 2026-12-05). The real clock shows it: two minutes
+    asleep, the time runs on through them, the rider stood and told so."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate(_FRAMES, 30)
+    got = page.evaluate(
+        """() => { asleepS = 60; const before = [raceT, me.s], at = Date.now(); Date.now = () => at + 120000;
+            const slept = (Date.now() - lastWall) / 1000;  // the real clock since the last frame: two minutes and more
+            drawFrame(16);  // the page's own clock: 16 ms on
+            return [raceT - before[0], slept, me.s === before[1], t('ride.frozen', { t: fmtTime(slept + .016) })]; }"""
+    )
+    assert got[1] > 120 and got[0] == pytest.approx(got[1], abs=0.1) and got[2], got
+    expect(page.locator("#toast")).to_have_text(got[3])

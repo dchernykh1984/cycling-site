@@ -1733,7 +1733,8 @@ _SIDEWAYS = """() => {
 def _trainer_in_its_menu(page: Page, live_server, lang: str = "en") -> None:
     page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}")
-    page.evaluate("drawFrame(16)")
+    # the page's clock is the test's: the real one runs on through the test's own waits, no sleep of the system
+    page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so no ride starts in it")
 
@@ -2977,7 +2978,7 @@ def test_a_cadence_plan_s_time_to_the_end_is_not_cut_off_on_a_phone_held_sideway
     page.set_viewport_size({"width": 844, "height": 390})
     page.add_init_script(_FRAMES)
     page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=kk")  # the longest words
-    page.evaluate("drawFrame(16)")
+    page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so no ride starts in it")
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
