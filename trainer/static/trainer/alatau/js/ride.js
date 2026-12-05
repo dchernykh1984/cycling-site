@@ -106,8 +106,9 @@ const Work = {
 // A race with protocols: the rider's crossings of its finish between `from` and `to` along the route -- each lap's pass
 // of it, the last the finish -- of the route's turns (turnPoints) and of the ride's checkpoints, numbered
 // after the turns; each told to the page with how many seconds ago it was, the step having gone from `from` to `to`
-// in the last `dt` seconds
-function raceCrossings(from, to, dt) {
+// in the `dt` seconds before the `left` the frame's other steps rode after it -- a line crossed early in a long frame
+// went to the protocol at the frame's end (review, 2026-12-05)
+function raceCrossings(from, to, dt, left = 0) {
   const rules = raceRules(); if (!rules || !rules.me || to <= from) return;
   const T = world.T, L = T.L, found = [], turns = turnPoints(T);
   // the finish, each lap's pass of it: the line, or the ride's own finish (start-at.js); on a loop turned back at its
@@ -115,7 +116,7 @@ function raceCrossings(from, to, dt) {
   for (let k = 1; k <= rules.me.laps; k++) { const s = world.FIN - (rules.me.laps - k) * L; if (from < s && to >= s) found.push({ s, point: 0, last: k === rules.me.laps }); }
   passesBetween(turns, from, to).forEach(c => found.push({ s: c.s, point: c.i + 1, last: false }));
   passesBetween((world.controls || []).map(m => world.S00 + m), from, to).forEach(c => found.push({ s: c.s, point: turns.length + c.i + 1, last: false }));
-  found.sort((a, b) => a.s - b.s).forEach(c => rideEvent('crossing', c.point, c.last, dt * (to - c.s) / (to - from)));
+  found.sort((a, b) => a.s - b.s).forEach(c => rideEvent('crossing', c.point, c.last, dt * (to - c.s) / (to - from) + left));
 }
 // Points along the route the rider passed between `from` and `to`, after their start and before their finish: each
 // lap's -- a ride together going round as long as its riders like (world.endless) on every one
@@ -177,7 +178,7 @@ function stepRide(dt, inp, t, left = 0) {
     if (cdT > -0.8) cdT -= dt;
     if (phase === 'race') {
       raceT += dt; const s0 = me.s, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
-      if (rideMode === 'race') raceCrossings(s0, me.s, dt);
+      if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);
       controlPasses(s0, me.s, dt);
       rideEvent('moved', s0, me.s, dt, inp); // the Strava segments the rider is on (js/segments.js)
       const st = me.stats, y1 = sampleAt(T, me.s, _ry).y; if (y1 > y0) st.gain += y1 - y0;
