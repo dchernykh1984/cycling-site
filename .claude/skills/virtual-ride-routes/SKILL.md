@@ -9,6 +9,12 @@ The maintainer rides these routes on a smart trainer and knows the real places: 
 riding it looks like riding there. These are their requirements (2026-11-26) and what was added to them.
 The data format is in `trainer/static/trainer/alatau/js/maps.js`; the scene is drawn by `js/world.js`.
 
+**Every route is a loop** (`"loop": true`): ridden round, or out and back along its road, turned round on it at both
+ends (`turn_on_road.py`). No route from one place to another is added -- the page no longer knows that kind, and
+`tests/test_virtual_ride_maps.py` refuses one (the maintainer, 2026-12-05). A stretch people race on a longer road --
+the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a finish (a sight of type `place`, marked
+`"way": "there"` where only one pass of it is the stretch).
+
 ## What every route carries
 
 1. **Buildings.** Where each one stands, how many floors it has (about 3 m a floor; a shop's or a
@@ -124,11 +130,8 @@ Two more passes over a map entry, each writing it where it stands:
   by its own name (the Sokol Racetrack, Kyrbaltabay -- Tuganbay).
 - `turn_on_road.py map.js osm.json id`: an out-and-back route turned round on its road at its far end and at its
   start -- a loop -- from edge to edge, the road going on past each turn as OpenStreetMap has it (`"onward"` roads,
-  drawn as the route's own) (Kyrbaltabay -- Tuganbay); laps are a loop's, a route from one place to another ends at
-  its finish, and a loop turned at its start finishes a race on its way back past its line.
-- `road_past_finish.py map.js osm.json id way_id`: the road a route from one place to another rides, going on
-  past its finish along that OpenStreetMap way as the route's own road, its pieces among the roads round the
-  route dropped (Medeu's serpentine on to Shymbulak).
+  drawn as the route's own) (Kyrbaltabay -- Tuganbay); a loop turned at its start finishes a race on its way back
+  past its line.
 
 A route's picture for an event's link card is its view in the virtual world, `maps/<map>/views/<id>.jpg`, 1200 by
 630: rendered from its scene (headless Chromium draws it with SwiftShader), a rider in front of what the route is
@@ -149,7 +152,8 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
 - **Turning back.** A loop round twice the road's width was drawn as a ring where the road goes straight on
   (Kyrbaltabay): riders turn on the road itself, from edge to edge, and the road goes on past the turn as OSM has it
   (`turn_on_road.py`, `"onward"` roads). A loop turned at its start finishes a race on its way back past its line.
-- **Laps.** A route from one place to another stops at its finish; only a loop is ridden lap after lap.
+- **Laps.** Every route is ridden lap after lap: a route from one place to another, its finish stopping the ride, is
+  no longer made (the maintainer, 2026-12-05).
 - **The land under a sight.** A coarse relief grid set a sight in a dip (the wheel above) or buried it (Medeu's
   rink, 22 m): give a summit a fine grid, a flat sight its pad, and compare the sight's base with SRTM's height there.
 - **A sight no rider sees.** A ring thinner than a pixel from the route (the wheel's rim from 1.4 km), a tower behind
