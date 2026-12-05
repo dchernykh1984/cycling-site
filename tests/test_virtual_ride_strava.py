@@ -565,6 +565,15 @@ class StravaGrantTests(TestCase):
         self.assertEqual(back.status_code, 302)
         self.assertFalse(SocialAccount.objects.exists() or StravaConnection.objects.exists())
 
+    @override_settings(INTEGRATIONS_ENCRYPTION_KEY="")
+    def test_where_the_site_keeps_no_grant_connecting_says_nothing_of_the_rides(self):
+        # allauth's own connect, Strava signing in alone (the review of #592: "another member's rides" said here)
+        started = self.client.post(in_language("/accounts/strava/login/", "en"), {"process": "connect"})
+        back = _way_back(self.client, started, EVERYTHING)
+        self.assertTrue(SocialAccount.objects.filter(user=self.user, uid="7").exists())
+        self.assertFalse(StravaConnection.objects.exists())
+        self.assertNotIn("error", [m.level_tag for m in get_messages(back.wsgi_request)])
+
     def test_a_stranger_s_answer_connects_nothing(self):
         self.client.get(reverse("virtual_ride_strava_connect"))
         with mock.patch.object(SocialAccountAdapter, "get_requests_session", return_value=_StravaAnswers(ATHLETE)):

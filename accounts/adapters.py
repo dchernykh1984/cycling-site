@@ -352,6 +352,8 @@ def _strava_grant(request, sociallogin) -> None:
             ),
         )
         raise ImmediateHttpResponse(redirect(sociallogin.get_redirect_url(request) or reverse("account_profile")))
+    if not strava.available():
+        return  # the site keeps no grant: Strava signs in alone, and there is nothing to say of the rides
     connection = _keep_strava(member, sociallogin)
     if strava.UPLOADS_SCOPE not in sociallogin.state["strava_scope"].split(","):
         _say_on_the_way_back(
