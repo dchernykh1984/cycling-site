@@ -518,6 +518,13 @@ _PLATES_FIT = """() => {
     p.querySelectorAll('.rv b, .rv span, .srcs span, .srcs b').forEach(e => {
       if (!inside(box(e), r)) out.push([name, e.textContent, 'spills']);
     });
+    // a figure's digits as drawn, past any scale, side to side -- its box is held at its room while they may run on
+    // past it (review, 2026-12-05); a font's lines stand taller than its figures, so not up and down
+    p.querySelectorAll('.rv b').forEach(e => {
+      const digits = document.createRange(); digits.selectNodeContents(e);
+      const d = digits.getBoundingClientRect();
+      if (d.left < r.left - 0.5 || d.right > r.right + 0.5) out.push([name, e.textContent, 'digits spill']);
+    });
     others.forEach(o => { if (meet(r, box(o))) out.push([name, o.id || o.className, 'overlaps']); });
     plates.forEach(q => { if (q !== p && meet(r, box(q))) out.push([name, q.id || q.className, 'overlaps']); });
   });
