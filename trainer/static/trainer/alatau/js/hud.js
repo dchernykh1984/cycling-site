@@ -79,7 +79,8 @@ function fitFigure(b) {
   const sized = getComputedStyle(b.closest('.panel')).flexBasis === 'auto';
   const kept = sized ? parseFloat(getComputedStyle(b, '::after').width) : NaN; // the pulse's keeps none: its plate grows
   const room = sized ? (kept > 0 ? kept : Infinity) : b.parentElement.clientWidth, wide = b.scrollWidth;
-  const scale = room > 0 && wide > room ? (room / wide).toFixed(3) : '', drawn = scale && (sized ? 'kept ' : '') + scale;
+  // the width scrolled is a whole pixel, the room kept a fraction of one: 80 against 79.56 drew every cadence at 0.995
+  const scale = room > 0 && wide > Math.ceil(room) ? (room / wide).toFixed(3) : '', drawn = scale && (sized ? 'kept ' : '') + scale;
   if (b.dataset.fit === drawn) return;
   b.dataset.fit = drawn;
   b.style.transform = scale ? 'scale(' + scale + ')' : '';

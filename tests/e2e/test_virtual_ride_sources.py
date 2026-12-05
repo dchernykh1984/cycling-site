@@ -432,6 +432,19 @@ def test_a_figure_as_wide_as_its_room_is_drawn_whole(page: Page, live_server):
     assert smaller.startswith("scale(0.8"), smaller
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_figure_as_wide_as_its_room_on_a_computer_is_drawn_whole(page: Page, live_server):
+    """On a computer, a figure's room kept as a fraction of a pixel against its width scrolled as a whole one drew every
+    cadence at 0.995 (review, 2026-12-05)."""
+    page.set_viewport_size({"width": 1280, "height": 720})
+    _riding(page, live_server, TRAINER_AND_METER)
+    for cadence in (88, 105):
+        page.evaluate(f"fake['KICKR CORE'].crankRpm = {cadence}, fresh(), drawFrame(120)")
+        assert page.evaluate(
+            "[document.querySelector('#vCad').style.transform, document.querySelector('#vPower').style.transform]"
+        ) == ["", ""]
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
