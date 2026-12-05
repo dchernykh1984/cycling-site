@@ -58,8 +58,8 @@ SENT_THERE = [
     "is allowed we keep the access Strava gives us and use it to upload each ride you finish as a virtual "
     "ride. Only if you also turn on Strava live segments there does the same access read your starred "
     "segments and your own times on them while you ride, for your page alone: we keep none of it and read "
-    "nothing else of your Strava activities. You can disconnect Strava in your profile at any time: we then "
-    "revoke that access, and Strava no longer signs you in.",
+    "nothing else of your Strava activities. You can disconnect Strava in your profile at any time once you "
+    "can sign in another way: we then revoke that access, and Strava no longer signs you in.",
     "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, "
     "and a connected one gets the rides you finish. If you connect intervals.icu, you give us your API key "
     "from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete "
