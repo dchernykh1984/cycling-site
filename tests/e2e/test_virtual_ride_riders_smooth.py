@@ -168,6 +168,25 @@ def test_a_rider_further_off_than_the_fade_takes_is_put_where_their_state_says(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_rider_whose_page_went_off_stands_where_the_site_has_them_as_they_turn_grey(page: Page, live_server):
+    """Carried on past their last state while their page was silent, a rider gone glided backwards to where the site
+    stood them grey, 35 m at 36 km/h (review, 2026-12-06): they stand there as they turn grey, as if fallen there."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    moved = page.evaluate(
+        f"""() => {{
+            MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes();
+            const b = bots.find(x => x.uid === 5), last = b.sampleS;
+            takeTime(15000); mpStepRemote(b, 15);  // silent for 15 s: carried on, then slowed to a stand
+            const carried = b.s - last;
+            MP.riders = [({_BORIS})({{ distance_m: last, speed_ms: 0, away: true }})]; mpSyncRemotes();
+            return [carried, b.s - last, b.off, b.away];
+        }}"""
+    )
+    assert moved == [pytest.approx(35), 0, 0, True], moved
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_whose_states_are_exact_is_drawn_where_they_are_not_behind(page: Page, live_server):
     """Measured from where he was drawn at the frame before an answer, his ride since that frame was taken for a
     difference and faded out: behind with every state (review, 2026-12-06)."""
