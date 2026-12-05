@@ -116,7 +116,9 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         self.assertIn("route_first", self.saved(duration_s=1500))
         self.assertEqual(self.bests(), {"center": (1500, 1)})
 
-    def test_a_ride_together_from_one_place_to_another_rides_the_whole_route(self):
+    def test_a_ride_together_gathered_on_a_route_from_one_place_to_another_rode_the_whole_route(self):
+        """Before every route was a loop (the maintainer, 2026-12-05) such a ride together rode the whole of its route:
+        its time stays on the route's records."""
         self.assertIn("route_first", self.saved(self.group(kind=GroupRide.Kind.RIDE, loop=False), duration_s=1400))
         self.assertEqual(self.bests(), {"center": (1400, 1)})
 

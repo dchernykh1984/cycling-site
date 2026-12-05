@@ -414,7 +414,6 @@ class GroupOut(Schema):
     group_gap_s: int = 0
     itt_interval_s: int = 30
     draft_between_groups: bool = True
-    loop: bool = True
     me: RaceMeOut | None = None
     # a time trial's others seen as ghosts, see-through and never drafting, rather than not at all
     show_ghosts: bool = False
@@ -458,8 +457,6 @@ class GroupIn(Schema):
     group_gap_s: int = Field(0, ge=0, le=3600)
     itt_interval_s: int = Field(30, ge=5, le=600)
     draft_between_groups: bool = True
-    # the route is a loop, its riders riding their categories' laps; else each rides it once
-    loop: bool = True
     # a time trial whose riders see the others as ghosts, never drafting
     show_ghosts: bool = False
     # a voice room for it on the club's Discord server (trainer.discord): an organizer's or up
@@ -646,7 +643,6 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         group_gap_s=group.group_gap_s,
         itt_interval_s=group.itt_interval_s,
         draft_between_groups=group.draft_between_groups,
-        loop=group.loop,
         me=me,
         show_ghosts=group.show_ghosts,
         discord_invite_url=group.discord_invite_url,
@@ -1170,7 +1166,6 @@ def create_group(request, payload: GroupIn):
             group_gap_s=payload.group_gap_s if payload.draft_between_groups else 0,
             itt_interval_s=payload.itt_interval_s,
             draft_between_groups=payload.draft_between_groups,
-            loop=payload.loop,
             show_ghosts=payload.show_ghosts and payload.mode == GroupRide.Mode.ITT,  # a time trial's alone
         )
         # a race with protocols takes its host as a rider only when they are registered for the event
