@@ -5619,10 +5619,6 @@ msgstr ""
 msgid "intervals.icu API key"
 msgstr "intervals.icu API кілті"
 
-#: accounts/templates/accounts/profile.html:379
-msgid "Connect intervals.icu"
-msgstr "intervals.icu-ды қосу"
-
 #: api/endpoints/virtual_ride.py:428
 msgid "Connect intervals.icu in your profile first"
 msgstr "Алдымен жеке кабинетте intervals.icu-ды қосыңыз"
@@ -6261,3 +6257,7 @@ msgstr "Ондағы жоспарланған жаттығулар виртуа�
 #, python-format
 msgid "Your account is connected to the Strava athlete %(athlete)s. To connect another, disconnect this one first."
 msgstr "Тіркелгіңіз Strava спортшысымен байланысты: %(athlete)s. Басқасын қосу үшін алдымен осыны ажыратыңыз."
+
+#: accounts/templates/accounts/profile.html
+msgid "Save the key"
+msgstr "Кілтті сақтау"

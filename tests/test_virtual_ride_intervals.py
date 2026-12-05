@@ -503,6 +503,11 @@ class ProfileTests(TestCase):
         # a password manager would fill the member's own password into a password field
         self.assertNotIn('type="password" name="api_key"', html)
         self.assertIn('name="api_key" id="intervals-key" required maxlength="200" autocomplete="off"', html)
+        # the form's own button is not named as the one that opened it (the interface's rule 12)
+        with translation.override("ru"):  # the page's language: its address names none
+            saves = gettext("Save the key")
+        self.assertNotEqual(saves, "Save the key", "the Russian catalogue lacks it")
+        self.assertIn(f'<button type="submit" class="btn btn-primary">{saves}</button>', html)
         _linked(self.user)
         _connect(self.user)
         _connected(self.user)
