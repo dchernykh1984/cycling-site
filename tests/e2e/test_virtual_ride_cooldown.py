@@ -1,5 +1,7 @@
 """After the line: a ride together on a loop never ends by itself, and a race on a loop lets its riders cool down."""
 
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -94,6 +96,7 @@ def test_a_race_on_a_loop_says_its_finish_and_is_saved_from_the_pause_with_its_c
     assert saved == ["done", False, 1, True], saved
     expect(page.locator("#resM")).to_be_visible()
     expect(banner).to_be_hidden()
+    expect(page.locator("#toast")).not_to_have_class(re.compile(r"\bshow\b"))  # the reminder gone with the cool-down
     link = page.locator("#resEvent a")
     expect(link).to_have_attribute("href", "/en/calendar/3/")
     expect(link).to_have_text(page.evaluate("t('res.eventLink')"))
