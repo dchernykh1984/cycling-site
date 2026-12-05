@@ -6270,3 +6270,11 @@ msgstr "Аккаунт уже связан со спортсменом Strava %(
 #: accounts/templates/accounts/profile.html
 msgid "Save the key"
 msgstr "Сохранить ключ"
+
+#: accounts/adapters.py
+msgid "Strava was not connected: your rides stay on this site."
+msgstr "Strava не подключена: ваши заезды остаются на этом сайте."
+
+#: accounts/adapters.py
+msgid "Strava could not be reached. Try connecting again later."
+msgstr "Не удалось связаться со Strava. Попробуйте подключить позже."

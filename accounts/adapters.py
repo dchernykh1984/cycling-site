@@ -7,7 +7,7 @@ from datetime import datetime
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
-from allauth.socialaccount.providers.base import AuthProcess
+from allauth.socialaccount.providers.base import AuthError, AuthProcess
 from allauth.socialaccount.providers.strava.provider import StravaProvider
 from django.conf import settings
 from django.contrib import messages
@@ -218,6 +218,25 @@ def linked_account(account) -> dict:
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def on_authentication_error(self, request, provider, error=None, exception=None, extra_context=None):
+        """A Strava connection cancelled on Strava's page, or failing, goes back to the page it started from and says so
+        in that page's language -- not to allauth's own page, in the site's default language, which says nothing of
+        Strava and loses the ride's page (the review of #592). A sign-in keeps allauth's pages."""
+        super().on_authentication_error(request, provider, error, exception, extra_context)
+        state = (extra_context or {}).get("state") or {}
+        back = state.get("next")
+        if provider.id != StravaProvider.id or state.get("process") != AuthProcess.CONNECT or not back:
+            return
+        cancelled = error == AuthError.CANCELLED
+        with override(get_language_from_path(back) or get_language()):
+            words = str(
+                _("Strava was not connected: your rides stay on this site.")
+                if cancelled
+                else _("Strava could not be reached. Try connecting again later.")
+            )
+        messages.add_message(request, messages.INFO if cancelled else messages.ERROR, words)
+        raise ImmediateHttpResponse(redirect(back))
+
     def send_notification_mail(self, *args, **kwargs):
         """No mail when a service is connected or disconnected -- the only notices this adapter sends: the member did
         it on their own profile, and a letter each time is noise (the maintainer, 2026-12-05). A changed password or

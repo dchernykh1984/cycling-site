@@ -574,6 +574,35 @@ class StravaGrantTests(TestCase):
         self.assertFalse(StravaConnection.objects.exists())
         self.assertNotIn("error", [m.level_tag for m in get_messages(back.wsgi_request)])
 
+    def _back_from(self, **answer):
+        """Started on a Kazakh ride's page; Strava sends the browser back with ``answer``."""
+        with translation_override("kk"):
+            trainer = reverse("virtual_ride") + "?group=5"
+        started = self.client.get(reverse("virtual_ride_strava_connect"), {"next": trainer})
+        state = parse_qs(urlsplit(started["Location"]).query)["state"][0]
+        return trainer, self.client.get("/accounts/strava/login/callback/", {"state": state, **answer})
+
+    def _said(self, back, text):
+        with translation_override("kk"):
+            words = gettext(text)
+        self.assertIn(words, [str(message) for message in get_messages(back.wsgi_request)])
+
+    def test_cancelled_on_strava_s_page_the_member_is_back_on_their_page_told_so(self):
+        # not allauth's own page, in the default language (the review of #592)
+        trainer, back = self._back_from(error="access_denied")
+        self.assertRedirects(back, trainer, fetch_redirect_response=False)
+        self._said(back, "Strava was not connected: your rides stay on this site.")
+        self.assertFalse(SocialAccount.objects.exists())
+
+    def test_strava_unreachable_the_member_is_back_on_their_page_told_so(self):
+        failing = _StravaAnswers(ATHLETE)
+        failing.request = lambda method, url, **kwargs: mock.Mock(status_code=503, headers={}, text="", content=b"")
+        with mock.patch.object(SocialAccountAdapter, "get_requests_session", return_value=failing):
+            trainer, back = self._back_from(code="c", scope=EVERYTHING)
+        self.assertRedirects(back, trainer, fetch_redirect_response=False)
+        self._said(back, "Strava could not be reached. Try connecting again later.")
+        self.assertFalse(StravaConnection.objects.exists())
+
     def test_a_stranger_s_answer_connects_nothing(self):
         self.client.get(reverse("virtual_ride_strava_connect"))
         with mock.patch.object(SocialAccountAdapter, "get_requests_session", return_value=_StravaAnswers(ATHLETE)):
