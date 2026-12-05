@@ -4,20 +4,24 @@
 const API_BASE = '/api/v1/virtual-ride';
 const Site = {
   csrf() { const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; },
-  // keepalive: sent as the page closes, which a request outlives only so (js/site.js, SettingsSync.flush)
-  async req(method, path, body, keepalive) {
+  // keepalive: sent as the page closes, which a request outlives only so (js/site.js, SettingsSync.flush); timeoutMs:
+  // given up after so long unanswered, an AbortError thrown
+  async req(method, path, body, keepalive, timeoutMs) {
     // the page's language, for what the site writes out in words for this rider (a ride's line on Strava)
     const headers = { 'Accept': 'application/json', 'X-Page-Language': LANG };
     if (body) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') headers['X-CSRFToken'] = this.csrf();
-    const r = await fetch(API_BASE + path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive });
-    if (r.status === 204) return null;
-    const data = await r.json().catch(() => null);
-    if (!r.ok) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
-    return data;
+    const ctl = timeoutMs ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
+    try {
+      const r = await fetch(API_BASE + path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive, signal: ctl ? ctl.signal : undefined });
+      if (r.status === 204) return null;
+      const data = await r.json().catch(e => { if (e.name === 'AbortError') throw e; return null; });
+      if (!r.ok) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+      return data;
+    } finally { clearTimeout(timer); }
   },
   get(p) { return this.req('GET', p); },
-  post(p, b) { return this.req('POST', p, b || {}); },
+  post(p, b, timeoutMs) { return this.req('POST', p, b || {}, false, timeoutMs); },
   patch(p, b) { return this.req('PATCH', p, b || {}); },
   loginHref() { return (Records.loginUrl || '/accounts/login/') + '?next=' + encodeURIComponent(topPath()); }
 };
