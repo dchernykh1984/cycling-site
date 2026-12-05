@@ -651,11 +651,12 @@ function renderDevs() {
     btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.name); // which device, for a screen reader: the words first
     li.appendChild(btn); ul.appendChild(li);
   });
-  // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor named with its kind,
-  // its number alone telling nothing
-  const saved = (name, connect, forget) => {
+  // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor under the name it
+  // connects by, its kind told by the tags of its readings, as a connected device's are, unlit (review, 2026-12-05)
+  const saved = (name, connect, forget, roles = []) => {
     const li = document.createElement('li'); li.className = 'dev saved';
-    li.innerHTML = '<div><b></b><br><small></small></div><div class="devBtns"></div>';
+    const tags = ROLE_NAMES.filter(r => roles.includes(r[0])).map(r => '<span class="tag">' + r[1] + '</span>').join('');
+    li.innerHTML = '<div><b></b><br><small></small>' + (tags && '<div class="tags">' + tags + '</div>') + '</div><div class="devBtns"></div>';
     li.querySelector('b').textContent = name; li.querySelector('small').textContent = t('dev.notConnected');
     [[t('dev.connectSaved'), connect], [t('dev.forget'), forget]].forEach(([label, act]) => {
       const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = label; btn.onclick = act;
@@ -666,7 +667,7 @@ function renderDevs() {
   };
   const off = s => !Sensors.devs.some(d => d.dev.id === s.id);
   Sensors.saved.filter(off).forEach(s => saved(s.name || t('dev.unnamed'), () => Sensors.reopen(s), () => Sensors.forget(s)));
-  Ant.saved.filter(off).forEach(s => saved(ANT_KINDS[s.type].word() + ' ANT+ ' + s.number, () => Ant.reopen(s), () => Ant.forget(s)));
+  Ant.saved.filter(off).forEach(s => saved(antName(s.number), () => Ant.reopen(s), () => Ant.forget(s), ANT_KINDS[s.type].roles));
   renderSources();
   // a browser without Bluetooth or USB for sites has nothing to connect, by hand or on its own: no box to tick
   const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported() && !Ant.supported()); }

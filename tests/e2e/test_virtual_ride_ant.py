@@ -290,7 +290,9 @@ def test_a_remembered_sensor_off_is_listed_with_its_kind_to_connect_or_forget(pa
     # a kind the page does not read is dropped as the page reads what it kept
     row = page.locator("#devList li.saved")
     expect(row).to_have_count(1)
-    expect(row.locator("b")).to_have_text(page.evaluate(f"t('ant.kindHR') + ' ANT+ {STRAP}'"))
+    # under the name it connects by, its kind in the tag of its reading, as when it is connected
+    expect(row.locator("b")).to_have_text(f"ANT+ {STRAP}")
+    expect(row.locator(".tag")).to_have_text(page.evaluate("t('role.hr')"))
     row.locator("button").first.click()  # Connect: the stick, then the sensor connecting until it is heard
     expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.connecting')"))
     _hear(page, 120, STRAP, _beat(1, 1024, 0, 70))

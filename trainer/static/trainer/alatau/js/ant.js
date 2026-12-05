@@ -27,6 +27,8 @@ const ANT_KINDS = {
   123: { word: () => t('ant.kindSpeed'), roles: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN) },
   122: { word: () => t('ant.kindCadence'), roles: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now) }
 };
+// a sensor's name: the number every stick hears it by, the same in every language
+const antName = number => 'ANT+ ' + number;
 const isAntStick = dev => ANT_STICKS.some(s => s.vendorId === dev.vendorId && s.productId === dev.productId);
 // a message to the stick: its sync byte, length, id and bytes, then the XOR of them all
 function antMessage(id, bytes) {
@@ -54,7 +56,7 @@ function antMessages(buf) {
 class AntDev extends BLEDev {
   constructor(type, number) {
     super({ id: 'ant:' + type + ':' + number });
-    this.type = type; this.number = number; this.name = 'ANT+ ' + number;
+    this.type = type; this.number = number; this.name = antName(number);
     ANT_KINDS[type].roles.forEach(r => this.roles.add(r));
   }
   // its eight bytes, heard now
