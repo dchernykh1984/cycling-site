@@ -475,6 +475,15 @@ _PLATES_FIT = """() => {
     const over = words.getBoundingClientRect().width - s.getBoundingClientRect().width;
     if (over > 0.01) out.push([s.textContent, 'cut short']);
   });
+  // and room to spare beside it, 4 px: Linux draws a name wider than a Mac does -- "HRM-Pro" with 2.75 px to spare at
+  // 820 px was cut there (CI, review 2026-12-05)
+  document.querySelectorAll('.srcs li').forEach(li => {
+    if (!shown(li)) return;
+    const s = li.querySelector('span'), words = document.createRange(); words.selectNodeContents(s);
+    const spare = li.getBoundingClientRect().width - words.getBoundingClientRect().width
+      - li.querySelector('b').getBoundingClientRect().width - parseFloat(getComputedStyle(li).columnGap);
+    if (spare < 4) out.push([s.textContent, 'no room to spare']);
+  });
   return { plates: plates.length, out };
 }"""
 
