@@ -103,11 +103,11 @@ def test_a_rider_s_state_is_aged_to_now_the_answer_s_way_here_counted(page: Page
     assert age == pytest.approx(0.8, abs=0.03)
 
 
-# Boris met at 10 m/s, then the page's frames stepped on by their own time: (steps of 1/60 s, from ms after the
-# meeting) -> his metres past where he was met, each step
-_FOLLOW = """([steps, from]) => {
-    const b = bots.find(x => x.uid === 5), t0 = b.sampleT, at = [];
-    for (let i = 1; i <= steps; i++) { mpStepRemote(b, 1 / 60, t0 + from + i * 1000 / 60); at.push(b.s - b.sampleS); }
+# Boris met at 10 m/s, then the page's frames stepped on, its clock with them: steps of 1/60 s -> his metres past his
+# last state, each step
+_FOLLOW = """(steps) => {
+    const b = bots.find(x => x.uid === 5), at = [];
+    for (let i = 1; i <= steps; i++) { takeTime(1000 / 60); mpStepRemote(b, 1 / 60); at.push(b.s - b.sampleS); }
     return at;
 }"""
 
@@ -119,7 +119,7 @@ def test_a_rider_is_drawn_where_they_are_reckoned_to_be_not_a_quarter_second_of_
     _trainer_in_its_menu(page, live_server)
     _riding(page)
     page.evaluate(f"() => {{ MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes(); }}")
-    ridden = page.evaluate(_FOLLOW, [60, 0])
+    ridden = page.evaluate(_FOLLOW, 60)
     # a second on at 10 m/s: 10 m, not the 7.5 m an easing towards it left him at (2.4 m behind, as the others saw him)
     assert ridden[-1] == pytest.approx(10, abs=0.01)
     assert all(b - a == pytest.approx(10 / 60, abs=1e-6) for a, b in itertools.pairwise(ridden))
@@ -130,7 +130,7 @@ def test_a_new_state_s_difference_fades_out_instead_of_moving_the_rider_at_once(
     _trainer_in_its_menu(page, live_server)
     _riding(page)
     page.evaluate(f"() => {{ MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes(); }}")
-    page.evaluate(_FOLLOW, [60, 0])
+    page.evaluate(_FOLLOW, 60)
     moved = page.evaluate(
         f"""() => {{
             const b = bots.find(x => x.uid === 5), drawn = b.s;
@@ -141,7 +141,7 @@ def test_a_new_state_s_difference_fades_out_instead_of_moving_the_rider_at_once(
     )
     # where he is drawn stays as it was; the difference is what fades
     assert moved[0] == 0 and moved[1] == pytest.approx(-1.5, abs=0.01), moved
-    ahead = page.evaluate(_FOLLOW, [90, 0])
+    ahead = page.evaluate(_FOLLOW, 90)
     # a frame on he has moved from where he was drawn (1.5 m short of his new metres) his own sixth of a metre and a
     # sliver of the 1.5 m, not all of it; 1.5 s on, nearly none of it is left
     assert ahead[0] + 1.5 == pytest.approx(10 / 60 + 1.5 * (1 - 2.718281828 ** (-1 / 30)), abs=0.01), ahead[:3]
@@ -161,6 +161,50 @@ def test_a_rider_further_off_than_the_fade_takes_is_put_where_their_state_says(p
         }}"""
     )
     assert put == [pytest.approx(100, abs=0.01), 0], put
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_whose_states_are_exact_is_drawn_where_they_are_not_behind(page: Page, live_server):
+    """Measured from where he was drawn at the frame before an answer, his ride since that frame was taken for a
+    difference and faded out: behind with every state (review, 2026-12-06)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    behind = page.evaluate(
+        f"""() => {{
+            MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes();
+            const b = bots.find(x => x.uid === 5), t0 = performance.now(), s0 = b.sampleS;
+            const there = () => s0 + 10 * (performance.now() - t0) / 1000;
+            // frames of 1/60 s, and each second a state saying exactly where he is, 10 ms after a frame
+            for (let k = 0; k < 5; k++) {{
+                for (let i = 0; i < 60; i++) {{ takeTime(1000 / 60); mpStepRemote(b, 1 / 60); }}
+                takeTime(10); MP.riders = [({_BORIS})({{ distance_m: there() }})]; mpSyncRemotes();
+            }}
+            takeTime(1000 / 60); mpStepRemote(b, 1 / 60);
+            return there() - b.s;
+        }}"""
+    )
+    assert behind == pytest.approx(0, abs=1e-6)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_paused_screen_the_others_stand_where_they_were_drawn(page: Page, live_server):
+    """A paused ride, or one taking a photo, takes no steps: the others stood still on it, but measured from where they
+    stood, each state's difference grew with their ride until they were put 60 m on, every 6 s (review, 2026-12-06)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    drawn = page.evaluate(
+        f"""() => {{
+            MP.serverNow = null; MP.riders = [({_BORIS})()]; mpSyncRemotes();
+            const b = bots.find(x => x.uid === 5), at = [b.s];
+            paused = true;
+            for (let i = 0; i < 10; i++) {{
+                drawFrame(1000); MP.riders = [({_BORIS})({{ distance_m: b.sampleS + 10 }})];
+                mpSyncRemotes(); at.push(b.s);
+            }}
+            return at;
+        }}"""
+    )
+    assert drawn == [drawn[0]] * 11, drawn
 
 
 @pytest.mark.django_db(transaction=True)

@@ -454,10 +454,14 @@ function mpSyncRemotes() {
     // their drag area, for the wake they leave; their category and bib in a race with protocols
     b.CdA = r.cda || PHYS.CdA; b.group = r.group || '';
     if ((r.bib || '') !== (b.bib || '')) { b.bib = r.bib || ''; setBib(riderModels.get(b), b.bib); }
+    // where they would be drawn now by what was known before: a new state's difference is measured from it -- from where
+    // they were drawn at the last step, their ride since was taken for one and drew them behind, and on a screen taking
+    // no steps, paused, it grew until they were put 60 m on, again and again (review, 2026-12-06)
+    const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
-    // drawn on from where they are drawn: the new state's difference fades (mpStepRemote); one new, or far off, is put there
-    const off = b.fresh ? 0 : b.s - mpReckoned(b, nowMs); b.off = Math.abs(off) > MP_SNAP_M ? 0 : off;
-    if (!b.off) b.s = mpReckoned(b, nowMs); b.fresh = false;
+    // the difference fades as they ride on (mpStepRemote); one new, or far off, is put there at once
+    const off = was == null ? 0 : was - mpReckoned(b, nowMs), put = was == null || Math.abs(off) > MP_SNAP_M;
+    b.off = put ? 0 : off; if (put) b.s = mpReckoned(b, nowMs); b.fresh = false;
     b.lane = clamp(r.lane_m || b.lane, .5, world.route.width / 2 - .8); b.name = r.name || (r.female ? t('mp.riderF') : t('mp.rider'));
     const f = typeof r.finished_s === 'number' ? r.finished_s : null; if (f !== b.finishT) { b.finishT = f; changedFinish = true; }
     const away = !!r.away; if (away !== !!b.away) { b.away = away; awayModel(riderModels.get(b), away); }
