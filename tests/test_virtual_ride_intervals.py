@@ -14,16 +14,25 @@ from django.contrib.messages import get_messages
 from django.core import checks
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.translation import gettext
 from django.views.debug import ExceptionReporter
 
 from accounts.models import User
+from calendar_app.models import Competition
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
 from trainer import intervals, secret_box, views
-from trainer.models import IntervalsConnection, IntervalsUpload, RideTrack, StravaConnection, VirtualRide
+from trainer.models import (
+    GroupRide,
+    GroupRideMember,
+    IntervalsConnection,
+    IntervalsUpload,
+    RideTrack,
+    StravaConnection,
+    VirtualRide,
+)
 
 KEY = "abc123-the-members-own-key"
 OTHER_SITE_KEY = "b3RoZXItc2l0ZS1rZXktb3BlbnMtbm90aGluZy0zMmI="  # a valid key, but not the one the tests seal with
@@ -218,6 +227,20 @@ class SendingTests(MemberClientMixin, TestCase):
         self.assertEqual((put.args[1], put.kwargs["json"]["type"]), (f"{intervals.API}/activity/i9876", "VirtualRide"))
         self.assertLess(put.kwargs["timeout"], post.kwargs["timeout"], "the mark holds the save less than the upload")
         self.assertEqual(ride.intervals.status, IntervalsUpload.Status.DONE)
+
+    @mock.patch("trainer.intervals.requests.request")
+    def test_the_activity_is_named_after_the_ride_s_event_else_its_route(self, call):
+        _connected(self.user)
+        call.side_effect = [_answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}), _answer(200)] * 2
+        self.save()
+        event = Competition.objects.create(
+            title_ru="Night race", date_start=timezone.localdate(), status=Competition.Status.APPROVED
+        )
+        group = GroupRide.objects.create(route="center", host=_user("host"), start_at=timezone.now(), competition=event)
+        GroupRideMember.objects.create(group=group, user=self.user)
+        self.save(group_id=group.pk)
+        names = [post.kwargs["params"]["name"] for post in _calls(call, "POST")]
+        self.assertEqual(names, ["Center loop", "Night race"])
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
     @mock.patch("trainer.intervals.requests.request")

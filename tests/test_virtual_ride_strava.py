@@ -23,6 +23,7 @@ from django.utils.translation import override as translation_override
 from django.views.debug import ExceptionReporter
 
 from accounts.models import User
+from calendar_app.models import Competition
 from tests.language_urls import in_language
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
@@ -106,6 +107,20 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         with translation_override("kk"):
             words = gettext("Ride with %(club)s!") % {"club": "UBT"}
         self.assertEqual(call.call_args.kwargs["data"]["description"], f"{words}\nhttps://ride.test/kk/virtual-ride/")
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_the_activity_is_named_after_the_ride_s_event_else_its_route(self, call):
+        _connect(self.user)
+        call.return_value = _answer(201, {"id_str": "991", "status": "Your activity is still being processed."})
+        self.save()
+        self.assertEqual(call.call_args.kwargs["data"]["name"], "Center loop")
+        event = Competition.objects.create(
+            title_ru="Night race", date_start=timezone.localdate(), status=Competition.Status.APPROVED
+        )
+        group = GroupRide.objects.create(route="center", host=_user("host"), start_at=timezone.now(), competition=event)
+        GroupRideMember.objects.create(group=group, user=self.user)
+        self.save(group_id=group.pk)
+        self.assertEqual(call.call_args.kwargs["data"]["name"], "Night race")
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
     @mock.patch("trainer.strava.requests.request")
