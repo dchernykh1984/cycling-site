@@ -190,6 +190,35 @@ class StravaQueueTests(TestCase):
         record = StravaUpload.objects.get()
         self.assertEqual((len(_sent_ids(call)), record.retries, record.status), (3, 3, StravaUpload.Status.FAILED))
 
+    @mock.patch("trainer.strava.requests.request")  # requests is one module: Strava's calls and intervals.icu's
+    def test_a_resend_on_its_way_is_not_taken_for_one_cut_off_and_sent_again(self, call):
+        """Taken from a refusal its "Send again" had dated a round back, an upload on its way read as one cut off
+        long ago to a round settling meanwhile, which sent it again: a second activity (review, 2026-12-06)."""
+        _connect(self.user)
+        _connected(self.user)
+        ride = _saved(self.user)
+        for model in (StravaUpload, IntervalsUpload):
+            model.objects.create(ride=ride, status=model.Status.FAILED, error="500")
+        services.again_one(ride, services.STRAVA)
+        services.again_one(ride, services.INTERVALS)
+
+        def answer(method, url, **kwargs):
+            if method == "POST" and url == strava.UPLOADS_URL:
+                sending._settle_strava()  # a round settling while the upload is on its way
+                strava.upload(ride)  # and a round sending what it found refused
+                return _answer(201, ON_ITS_WAY)
+            if method == "POST":
+                sending._settle_intervals()
+                intervals.upload(ride)
+                return _answer(201, {"id": "i1", "activities": [{"id": "i1"}]})
+            return _answer(200)
+
+        call.side_effect = answer
+        strava.upload(ride)
+        intervals.upload(ride)
+        posts = [c.args[1] for c in call.call_args_list if c.args[0] == "POST"]
+        self.assertEqual(sorted(posts), sorted([strava.UPLOADS_URL, f"{intervals.API}/athlete/i42/activities"]))
+
     @mock.patch("trainer.strava.requests.request")
     def test_connecting_strava_sends_what_was_saved_before_and_tries_the_refused_anew(self, call):
         never, refused = _saved(self.user, 10), _saved(self.user, 20)

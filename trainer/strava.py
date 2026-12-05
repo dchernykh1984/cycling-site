@@ -336,8 +336,9 @@ def upload(ride: VirtualRide) -> StravaUpload | None:
     # ride on Strava or on its way there, another thread's say, is not sent again (review, 2026-12-06)
     record, created = StravaUpload.objects.get_or_create(ride=ride, defaults={"status": StravaUpload.Status.PROCESSING})
     if not created:
+        # taken now: a round's settling does not read it as an upload cut off long ago (review, 2026-12-06)
         retaken = StravaUpload.objects.filter(ride=ride, status=StravaUpload.Status.FAILED).update(
-            status=StravaUpload.Status.PROCESSING, upload_id="", activity_id="", error=""
+            status=StravaUpload.Status.PROCESSING, upload_id="", activity_id="", error="", updated_at=timezone.now()
         )
         record.refresh_from_db()
         if not retaken:
