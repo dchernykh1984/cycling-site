@@ -7,7 +7,7 @@ import json
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _PHONE_FRAME, _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its_menu
 
 # A stick as WebUSB hands one to a page. What the page writes is in `fakeStick.sent`, [id, ...bytes] a message, each
 # command answered as a stick answers it; `hear` passes a sensor's broadcast on as the stick's scan does, the device it
@@ -125,11 +125,11 @@ _BLUETOOTH_CHOOSER = """Object.defineProperty(navigator, 'bluetooth', { configur
 
 
 def _listening(page: Page) -> None:
-    """Connect a device: the page's window, a stick chosen in it the first time, and the stick told to listen."""
-    page.click("#btnConnect")
-    expect(page.locator("#antM")).to_be_visible()
-    page.click("#btnAntStick")
+    """Connect via ANT+: the browser's chooser of sticks the first time, the stick told to listen, and the chooser of
+    the sensors it hears."""
+    page.click("#btnAnt")
     _opened(page)
+    expect(page.locator("#antM")).to_be_visible()
 
 
 def _chooser_with_a_strap(page: Page, live_server, lang: str = "en") -> None:
@@ -141,40 +141,35 @@ def _chooser_with_a_strap(page: Page, live_server, lang: str = "en") -> None:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_connect_a_device_opens_a_window_of_bluetooth_and_ant_plus_where_the_browser_opens_usb_devices(
+def test_ant_plus_has_a_button_of_its_own_beside_bluetooth_s_where_the_browser_opens_usb_devices(
     page: Page, live_server
 ):
-    """(the maintainer, 2026-12-05) one button for every device; the way it connects chosen in the window."""
+    """(the maintainer, 2026-12-06) two ways, two buttons: Connect a device for Bluetooth, as before, and Connect via
+    ANT+ beside it."""
     page.add_init_script(_STICK)
     _trainer_in_its_menu(page, live_server)
-    page.click("#btnConnect")
-    expect(page.locator("#antM")).to_be_visible()  # a hidden one has its words too (review, 2026-12-05)
-    expect(page.locator("#btnBtSearch")).to_have_text(page.evaluate("t('dev.searchBt')"))
-    expect(page.locator("#btnAntStick")).to_be_visible()
-    expect(page.locator("#btnAntStick")).to_have_text(page.evaluate("t('ant.pickStick')"))
-    expect(page.locator("#antWait")).to_be_hidden()
-    assert page.evaluate("fakeStick.asked") == 0  # the browser's chooser of sticks waits for the member's choice
+    expect(page.locator("#btnAnt")).to_be_visible()  # a hidden button has its words too (review, 2026-12-05)
+    expect(page.locator("#btnAnt")).to_have_text(page.evaluate("t('ant.connect')"))
+    expect(page.locator("#btnConnect")).to_have_text(page.evaluate("t('dev.connect')"))
 
 
 @pytest.mark.django_db(transaction=True)
-def test_bluetooth_s_search_in_the_window_opens_the_browser_s_chooser_in_the_same_tap(page: Page, live_server):
+def test_connect_a_device_opens_the_browser_s_bluetooth_chooser_at_once_as_before(page: Page, live_server):
     page.add_init_script(_STICK)
     page.add_init_script(_BLUETOOTH_CHOOSER)
     _trainer_in_its_menu(page, live_server)
     page.click("#btnConnect")
-    page.click("#btnBtSearch")
     page.wait_for_function("window.btAsked === 1", polling=_POLL)
     expect(page.locator("#antM")).to_be_hidden()
+    assert page.evaluate("fakeStick.asked") == 0  # no stick asked for
 
 
 @pytest.mark.django_db(transaction=True)
-def test_without_usb_for_sites_connect_a_device_opens_the_browser_s_bluetooth_chooser_at_once(page: Page, live_server):
+def test_a_browser_without_usb_for_sites_offers_no_ant_plus(page: Page, live_server):
     page.add_init_script("Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true })")
-    page.add_init_script(_BLUETOOTH_CHOOSER)
     _trainer_in_its_menu(page, live_server)
-    page.click("#btnConnect")
-    page.wait_for_function("window.btAsked === 1", polling=_POLL)
-    expect(page.locator("#antM")).to_be_hidden()
+    expect(page.locator("#btnAnt")).to_be_hidden()
+    expect(page.locator("#btnConnect")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -365,14 +360,12 @@ def test_a_stick_another_program_holds_is_said_with_the_browser_s_words(page: Pa
     page.add_init_script(_STICK)
     page.add_init_script("fakeStick.refuse = new DOMException('Unable to claim interface.', 'NetworkError')")
     _trainer_in_its_menu(page, live_server)
-    page.click("#btnConnect")
-    page.click("#btnAntStick")
+    page.click("#btnAnt")
     said = page.evaluate(
         "t('ant.stickFailed') + ' ' + t('bt.why', { msg: 'NetworkError: Unable to claim interface.' })"
     )
-    expect(page.locator("#antWait")).to_have_text(said)
-    expect(page.locator("#btnAntStick")).to_be_visible()  # to try again
     expect(page.locator("#btHint")).to_have_text(said)
+    expect(page.locator("#antM")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -382,9 +375,9 @@ def test_closing_the_chooser_with_nothing_connected_lets_the_stick_go(page: Page
     page.wait_for_function("fakeStick.claimed === false", polling=_POLL)
     # opened again, the browser's chooser is not: the stick is the site's already, and it listens at once
     page.evaluate("fakeStick.sent = []")
-    page.click("#btnConnect")
+    page.click("#btnAnt")
     _opened(page)
-    expect(page.locator("#btnAntStick")).to_be_hidden()
+    expect(page.locator("#antM")).to_be_visible()
     assert page.evaluate("fakeStick.asked") == 1
 
 
@@ -502,7 +495,7 @@ def test_the_chooser_opened_again_as_the_stick_closes_waits_for_it_to_close(page
     )
     page.click("#btnAntClose")
     page.evaluate("fakeStick.sent = []")
-    page.click("#btnConnect")
+    page.click("#btnAnt")
     _opened(page)  # once it has closed, not refused as held by another program
     _hear(page, 120, STRAP, _beat(2, 2048, 1024, 63))
     expect(page.locator("#antList li")).to_have_count(1)
@@ -577,7 +570,7 @@ def test_a_remembered_sensor_not_heard_yet_is_not_in_the_chooser_until_it_is(pag
     )
     _trainer_in_its_menu(page, live_server)
     _opened(page)
-    page.click("#btnConnect")
+    page.click("#btnAnt")
     expect(page.locator("#antWait")).to_be_visible()
     expect(page.locator("#antList li")).to_have_count(0)
     _hear(page, 120, STRAP, _beat(1, 1024, 0, 70))
@@ -687,3 +680,25 @@ def test_what_is_connected_before_the_site_says_who_rides_goes_with_the_rider_it
     assert json.loads(after[0]) == [{"id": "bt-1", "name": "HRM Pro"}]
     assert json.loads(after[1]) == [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}]
     assert after[2:] == ["true", None, None, None]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_the_two_connect_buttons_share_a_row_on_a_narrow_phone(page: Page, live_server, lang):
+    page.add_init_script(_STICK)
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang)
+    wide, room, sticking_out = page.evaluate(_SIDEWAYS)
+    assert wide <= room and not sticking_out, (wide, room, sticking_out)
+    tops = page.evaluate("[$('#btnConnect').getBoundingClientRect().top, $('#btnAnt').getBoundingClientRect().top]")
+    assert tops[0] == tops[1], tops
+    # each label inside its frame, in two lines at most (the interface's rule 10; review, 2026-12-05: at 296 px the
+    # Russian ran past its frame and the Kazakh took three lines)
+    fits = page.evaluate(
+        """() => ['#btnConnect', '#btnAnt'].map(id => {
+            const b = $(id), r = document.createRange(); r.selectNodeContents(b);
+            const lines = new Set([...r.getClientRects()].map(x => Math.round(x.top))).size;
+            return [id, b.scrollWidth <= b.clientWidth, lines];
+        })"""
+    )
+    assert all(inside and lines <= 2 for _, inside, lines in fits), fits

@@ -149,16 +149,12 @@ const Ant = {
     if (!Sensors.auto || !this.saved.length || !this.supported()) return;
     if (await this.open(false)) this.saved.forEach(s => this.want(s));
   },
-  // "Connect a device" (the maintainer, 2026-12-05: one button for both): where the browser opens USB devices for
-  // sites, the page's window -- Bluetooth's search through the browser's chooser, and the ANT+ sensors a stick hears,
-  // a stick the site was given listening at once --; elsewhere the browser's Bluetooth chooser, as before
+  // "Connect via ANT+" (the maintainer, 2026-12-06: a button of its own beside Bluetooth's): the stick -- through the
+  // browser's chooser of sticks the first time, at once after that --, then the sensors it hears, in the chooser
   async choose() {
-    if (!this.supported()) { Sensors.add(); return; }
+    if (!(await this.open(true))) return;
     $('#antM').classList.remove('hidden'); renderAnt();
-    if (await this.open(false)) renderAnt();
   },
-  // the window's choice of a stick, the first time: the browser's chooser of sticks
-  async pickStick() { if (await this.open(true)) renderAnt(); },
   closeChooser() { $('#antM').classList.add('hidden'); this.release(); },
   // a sensor that said its maker: named by it, in the list and among the remembered ones
   named(d) {
@@ -295,12 +291,11 @@ if (navigator.usb && navigator.usb.addEventListener) navigator.usb.addEventListe
   if (!isAntStick(e.device)) return;
   if (Ant.needed()) Ant.open(false); else Ant.autoConnect();
 });
-// The window's ANT+ list: every sensor the stick has heard, in the order heard -- a row never moves as more come --,
-// each with its kind, its name and its readings, and Connect, or Disconnect once connected. Above the rows, in the
-// list's own room: the choice of a stick while none listens, why none does, and listening while no sensor is heard
+// The chooser's list: every sensor the stick has heard, in the order heard -- a row never moves as more come --, each
+// with its kind, its name and its readings, and Connect, or Disconnect once connected. Above the rows, in the list's
+// own room: listening while no sensor is heard, and why the stick does not listen while it does not
 function renderAnt() {
   const ul = $('#antList'), now = performance.now(), wait = $('#antWait'), words = Ant.usb ? t('ant.listening') : Ant.note || '';
-  $('#btnAntStick').classList.toggle('hidden', !!Ant.usb);
   if (wait.textContent !== words) wait.textContent = words;
   wait.classList.toggle('warn', !Ant.usb); wait.classList.toggle('hidden', !words || (Ant.heard.size > 0 && !!Ant.usb));
   Ant.heard.forEach((d, id) => {
