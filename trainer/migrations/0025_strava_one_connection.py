@@ -11,7 +11,8 @@ def one_connection(apps, schema_editor):
     """
     StravaConnection = apps.get_model("trainer", "StravaConnection")
     SocialAccount = apps.get_model("socialaccount", "SocialAccount")
-    for connection in StravaConnection.objects.all():
+    # the earliest first: of two members holding one athlete (none on 2026-12-05), the first to connect keeps it
+    for connection in StravaConnection.objects.order_by("connected_at", "pk"):
         uid = str(connection.athlete_id)
         mine = SocialAccount.objects.filter(user_id=connection.user_id, provider="strava")
         if not connection.athlete_id or mine.filter(uid=uid).exists():
