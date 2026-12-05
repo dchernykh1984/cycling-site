@@ -149,20 +149,20 @@ as "Connect a device" did before it was named for its way, and "Connect via ANT+
 stick -- through the browser's chooser of sticks the first time, at once after that, the site being given the stick --
 and then the page's own chooser of sensors: the stick listens all the time (ANT's receive scan mode), and the chooser
 lists every sensor it hears, the member's and others', in the order heard, each with its kind, its name and its
-readings, and Connect -- the member knows theirs by its readings. A device in the devices' list goes by
-its protocol first, "BT: HRM-Pro+:541169" and "ANT+: Garmin 541169": an ANT+ sensor by its maker where it says it (a
-strap's or a speed or cadence sensor's page 2, a power meter's page 80) and the number every stick hears it by. A
-sensor with Bluetooth too is listed both ways, each the member's to connect; connected both ways it is two devices
-giving the reading (the maintainer, 2026-12-05: "show both, so the member chooses"). A sensor connected is a device as a
-Bluetooth one is -- its readings once it is heard, its place in a reading's order by its kind and number, the same in
-every browser, and a strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat
-just before, a beat the stick missed leaving none --, remembered with the rider's devices, and with "Connect
-automatically" on listened for as the page starts, or as a stick is plugged in afterwards, through a stick the browser
-already lets the site open. One not heard for 5 s is reconnecting until it is heard again, its last counts let go. A
-stick pulled out says so, and its sensors come back as it is plugged in again; a stick that will not open says so with
-the browser's words under the devices, and a stick pulled out while the chooser is open, in it; the stick is let go
-once no sensor and no chooser needs it
-(`tests/e2e/test_virtual_ride_ant.py`).
+readings, and Connect -- the member knows theirs by its readings. A device in the devices' list, and where the readings
+come from, goes by its protocol first, "Bluetooth: HRM-Pro+:541169" and "ANT+: Garmin 541169" (the maintainer,
+2026-12-06: "BT" reads as nothing to most): an ANT+ sensor by its maker where it says it (a strap's or a speed or
+cadence sensor's page 2, a power meter's page 80) and the number every stick hears it by. A sensor with Bluetooth too is
+listed both ways, each the member's to connect; connected both ways it is two devices giving the reading (the
+maintainer, 2026-12-05: "show both, so the member chooses"). A sensor connected is a device as a Bluetooth one is -- its
+readings once it is heard, its place in a reading's order by its kind and number, the same in every browser, and a
+strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat just before, a beat
+the stick missed leaving none --, remembered with the rider's devices, and with "Connect automatically" on listened for
+as the page starts, or as a stick is plugged in afterwards, through a stick the browser already lets the site open. One
+not heard for 5 s is reconnecting until it is heard again, its last counts let go. A stick pulled out says so, and its
+sensors come back as it is plugged in again; a stick that will not open says so with the browser's words under the
+devices, and a stick pulled out while the chooser is open, in it; the stick is let go once no sensor and no chooser
+needs it (`tests/e2e/test_virtual_ride_ant.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
 ride is saved with them beside its track; a ride that has them goes to Strava and intervals.icu as a FIT file,
