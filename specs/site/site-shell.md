@@ -69,13 +69,14 @@ more devices give it, each device's own under it in the member's order, named as
 ("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye;
 pedals or a cadence sensor that stop turning while they still send -- their power, the same count of turns -- read a
 cadence of 0, here and in the list and the block (the maintainer, 2026-12-05: the devices' own readings, a small grey
-line beside the power, went unseen in a ride). On every screen the plates share the column's width in the same
-shares, the power's the widest, a unit under its figure, a figure too wide for its plate drawn smaller -- a sprint's
+line beside the power, went unseen in a ride). On every screen the plates share the column's width -- the power's
+the widest where there is room, the three equal on the narrowest phones, a phone held sideways under 800 px and a
+column from 641 to 800 px -- a unit under its figure, a figure too wide for its plate drawn smaller -- a sprint's
 1200 or 2400 W as large as 243 on a computer (the maintainer, 2026-12-05: one layout for all). Nothing on them moves
 unless the rider did something -- connected or let go of a device, turned the screen, began a ride: a plate's width is
 the screen's, never its figures'; a device's value keeps the room of three figures (the power's devices four), so a
-name cut short stays as it is cut; in Kazakh the pulse's unit keeps two lines, its zone's words taking two on a narrow
-plate. The pulse's RR intervals are the leading strap's own. A trainer
+name cut short stays as it is cut; in Kazakh, on those narrowest plates, the pulse's unit keeps two lines, its zone's
+words taking two there. The pulse's RR intervals are the leading strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
 Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the
