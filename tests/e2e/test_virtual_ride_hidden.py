@@ -194,3 +194,29 @@ def test_the_ticks_worker_is_there_before_the_page_hides_and_made_again_when_it_
             hiddenTicks(false); return [!!first, gone, again]; }"""
     )
     assert made == [True, True, True], made
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_start_inside_a_long_frame_rides_only_the_seconds_after_it(page: Page, live_server):
+    """A start inside a long frame or tick -- Safari sent away for a few seconds round it -- had each of the frame's
+    50 ms steps read its end: the first started the race and the others rode the seconds before the start too, the
+    rider off the line early and the track's times running back after it (review, 2026-12-05). Each step reads its
+    own time."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => { const t0 = Date.now(); window.shift = 0; Date.now = () => t0 + shift;
+            const at = t0 + 4500;  // the start 4.5 s into the frame drawn next
+            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'race', race: null };
+            routeSel = 'center'; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
+    got = page.evaluate(
+        """() => { setDemo(300); drawFrame(16); const line = me.s;
+            shift = 4900; drawFrame(4900);
+            const off = me.s - line, at = raceT;
+            for (let i = 0; i < 30; i++) { shift += 100; drawFrame(100); }
+            const t = me.track.map(p => p[0]);
+            return [phase, off, at, t.every((x, i) => !i || x > t[i - 1])]; }"""
+    )
+    assert got[0] == "race" and got[1] < 2 and got[2] == pytest.approx(0.4, abs=0.06) and got[3], got

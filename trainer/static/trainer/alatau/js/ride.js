@@ -137,8 +137,9 @@ function controlPasses(from, to, dt) {
 // road in the same time as one that draws many, a hidden page's ticks (js/loop.js) too. A gap longer than FROZEN_S s is
 // a browser frozen whole -- the lid closed, the system asleep: its time runs on, nothing ridden in it (standStill)
 const RIDE_STEP = .05, FROZEN_S = 5;
-function advanceRide(dt, inp, t) { const n = Math.max(1, Math.ceil(dt / RIDE_STEP)); for (let i = 0; i < n; i++) stepRide(dt / n, inp, t); }
-// one step of the ride, dt seconds at time t: the countdown, the rider, the bots and what the rider passes
+function advanceRide(dt, inp, t) { const n = Math.max(1, Math.ceil(dt / RIDE_STEP)); for (let i = 0; i < n; i++) stepRide(dt / n, inp, t, dt * (n - 1 - i) / n); }
+// one step of the ride, dt seconds at time t, `left` more of its frame after it: the countdown, the rider, the bots
+// and what the rider passes
 const _ry = {};
 // A workout counts no seconds down: it starts when its rider starts pedalling -- power, cadence or a turning wheel,
 // whichever the sensors give (the maintainer, 2026-11-29)
@@ -162,12 +163,14 @@ const ErgRest = {
 // figure still turns its pedals, at an even DRAWN_CAD. Only drawn: no cadence is recorded, shown or sent for it.
 const DRAWN_CAD = 85;
 const drawnCad = (cad, P) => (cad > 0 ? cad : P > 0 ? DRAWN_CAD : 0);
-function stepRide(dt, inp, t) {
+function stepRide(dt, inp, t, left = 0) {
   const T = world.T, grade = gradeAt(T, me.s), y0 = sampleAt(T, me.s, _ry).y;
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
   if (phase === 'countdown') {
     if (waitsForPedals()) { if (pedalling(inp)) cdT = 0; }
-    else cdT = groupRide ? (groupRide.startAt - Date.now()) / 1000 : cdT - dt; // a pause keeps no one from the start
+    // a ride or race together's at the real time this step ends at -- the frame's end less its other steps': each
+    // step read the frame's end, and a start inside a long frame rode its seconds before the start (review, 2026-12-05)
+    else cdT = groupRide ? (groupRide.startAt - Date.now()) / 1000 + left : cdT - dt; // a pause keeps no one from the start
     // a ride or race entered after its start: its rider stood on the line, brakes on, since -- their time runs from it
     if (cdT <= 0) { phase = 'race'; raceT = groupRide ? Math.max(0, -cdT) : 0; rideEvent('go'); }
   } else if (phase === 'race' || phase === 'done') {
