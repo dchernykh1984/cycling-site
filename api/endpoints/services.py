@@ -36,7 +36,8 @@ class ProviderOut(Schema):
     rides: bool | None = None
 
 
-class IntervalsOut(Schema):
+# not IntervalsOut: ninja publishes schemas by name, and the virtual ride's own upload answer is called so
+class IntervalsCardOut(Schema):
     offered: bool
     connected: bool
     athlete: str = ""
@@ -44,7 +45,7 @@ class IntervalsOut(Schema):
 
 class ServicesCardOut(Schema):
     providers: list[ProviderOut]
-    intervals: IntervalsOut
+    intervals: IntervalsCardOut
     # whether a linked account may go: not while it is the member's only way in
     can_disconnect: bool
 
@@ -65,7 +66,7 @@ def my_services(request):
             )
             for provider in card["providers"]
         ],
-        intervals=IntervalsOut(
+        intervals=IntervalsCardOut(
             offered=card["intervals"]["offered"],
             connected=connection is not None,
             athlete=connection.athlete_name if connection else "",

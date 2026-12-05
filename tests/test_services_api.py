@@ -49,6 +49,12 @@ class ServicesCardApiTests(MemberClientMixin, TestCase):
         row = page[page.index('id="service-strava"') :]
         self.assertIn("Sign-in to this site.", row[: row.index("</strong>") + 200])
 
+    def test_the_card_s_schemas_keep_names_of_their_own_in_the_published_contract(self):
+        # ninja merges schemas of one name: the card's intervals.icu once stood for the virtual ride's upload answer
+        schemas = Client().get("/api/v1/openapi.json").json()["components"]["schemas"]
+        self.assertEqual(set(schemas["IntervalsCardOut"]["properties"]), {"offered", "connected", "athlete"})
+        self.assertIn("activity_url", schemas["IntervalsOut"]["properties"])
+
     def test_a_personal_token_reads_it_too(self):
         token = Client(HTTP_AUTHORIZATION=f"Bearer {self.user.api_token}")
         self.assertEqual(token.get(SERVICES).status_code, 200)
