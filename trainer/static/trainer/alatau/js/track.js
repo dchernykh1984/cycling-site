@@ -8,7 +8,8 @@ function buildTrack(r) {
   const src = r.osm ? r.osm.path : r.pts; // если загружен файл OSM — точная ось настоящих улиц
   const O = r.origin || mapOf(r).origin; // the route's metres: its own origin's, else its map's; its sights and riders share them
   const v = src.map(p => { const q = proj(p[0], p[1], O); return new THREE.Vector3(q.x, p[2], q.z); });
-  const curve = new THREE.CatmullRomCurve3(v, !!r.loop, 'centripetal', .5);
+  // every route a loop, ridden round or there and back (the maintainer, 2026-12-05: no route from one place to another)
+  const curve = new THREE.CatmullRomCurve3(v, true, 'centripetal', .5);
   // the curve measured every half metre: with three.js's 200 steps for the whole route its points came centimetres to
   // twenty metres apart, and the grade and the road bent at them
   let chord = 0; for (let i = 1; i < v.length; i++) chord += v[i].distanceTo(v[i - 1]);
@@ -18,29 +19,23 @@ function buildTrack(r) {
   const N = sp.length, X = new Float32Array(N), Y0 = new Float32Array(N), Z = new Float32Array(N), Y = new Float32Array(N), D = new Float64Array(N);
   for (let i = 0; i < N; i++) { X[i] = sp[i].x; Y0[i] = sp[i].y; Z[i] = sp[i].z; }
   // heights averaged three times over 60 m (15 points): the grade rises and falls without a step at either end
-  const R = 7, M = N - 1, at = j => r.loop ? ((j % M) + M) % M : clamp(j, 0, N - 1);
+  const R = 7, M = N - 1, at = j => ((j % M) + M) % M;
   const box = (A, B) => { for (let i = 0; i < N; i++) { let s = 0; for (let k = -R; k <= R; k++) s += A[at(i + k)]; B[i] = s / (2 * R + 1); } };
   const Y1 = new Float32Array(N); box(Y0, Y); box(Y, Y1); box(Y1, Y);
-  if (r.loop) Y[N - 1] = Y[0];
+  Y[N - 1] = Y[0];
   for (let i = 1; i < N; i++) D[i] = D[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]);
   // the way the route runs at each point, from the point before it to the point after (sampleAt bends by them)
   const TX = new Float32Array(N), TZ = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    const a = r.loop ? at(i - 1) : Math.max(i - 1, 0), b = r.loop ? at(i + 1) : Math.min(i + 1, N - 1);
+    const a = at(i - 1), b = at(i + 1);
     const dx = X[b] - X[a], dz = Z[b] - Z[a], l = Math.hypot(dx, dz) || 1; TX[i] = dx / l; TZ[i] = dz / l;
   }
   let gain = 0, minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
   for (let i = 0; i < N; i++) { if (i && Y[i] > Y[i - 1]) gain += Y[i] - Y[i - 1]; minY = Math.min(minY, Y[i]); maxY = Math.max(maxY, Y[i]); minX = Math.min(minX, X[i]); maxX = Math.max(maxX, X[i]); minZ = Math.min(minZ, Z[i]); maxZ = Math.max(maxZ, Z[i]); }
   const cx = [], cz = [], cy = [], cd = [];
   for (let i = 0; i < N; i += 8) { cx.push(X[i]); cz.push(Z[i]); cy.push(Y[i]); cd.push(D[i]); }
-  if (r.extend && !r.loop) { // продолжение долины за финишем (только для рельефа)
-    let px = X[N - 1], pz = Z[N - 1], py = Y[N - 1], pd = D[N - 1];
-    r.extend.forEach(e => { const q = proj(e[0], e[1], O), len = Math.hypot(q.x - px, q.z - pz), n = Math.max(1, Math.round(len / 30));
-      for (let k = 1; k <= n; k++) { const f = k / n; cx.push(px + (q.x - px) * f); cz.push(pz + (q.z - pz) * f); cy.push(py + (e[2] - py) * f); cd.push(pd + len * f); }
-      px = q.x; pz = q.z; py = e[2]; pd += len; });
-  }
   const C = { x: Float32Array.from(cx), z: Float32Array.from(cz), y: Float32Array.from(cy), d: Float32Array.from(cd) };
-  const L = D[N - 1], { again, over } = ridden(X, Z, D, L, !!r.loop, r.width || 8);
+  const L = D[N - 1], { again, over } = ridden(X, Z, D, L, r.width || 8);
   // where each of the route's points lies along it: its bridges and tunnels are stretches between two of them. The
   // first time the route passes it: one that passes a place again later -- a loop turned back at its start comes back
   // onto its first point -- put the points of that turn at its very end, and their rider's line with them
@@ -60,13 +55,13 @@ function buildTrack(r) {
     line = new Float32Array(N);
     for (let i = 0, k = 0; i < N; i++) {
       while (k + 1 < src.length && ptS[k + 1] <= D[i]) k++;
-      const k2 = k + 1 < src.length ? k + 1 : (r.loop ? 0 : k), s1 = k2 > k ? ptS[k2] : L, f = s1 > ptS[k] ? clamp((D[i] - ptS[k]) / (s1 - ptS[k]), 0, 1) : 0;
+      const k2 = k + 1 < src.length ? k + 1 : 0, s1 = k2 > k ? ptS[k2] : L, f = s1 > ptS[k] ? clamp((D[i] - ptS[k]) / (s1 - ptS[k]), 0, 1) : 0;
       line[i] = src[k][3] + (src[k2][3] - src[k][3]) * f;
     }
   }
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none }
   const streets = (r.streets || []).map(([k, nm]) => ({ s: ptS[k] || 0, n: nm }));
-  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, loop: !!r.loop, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line };
+  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line };
   T.half = narrowHalves(T, r);
   return T;
 }
@@ -77,7 +72,7 @@ function segDist(px, pz, ax, az, bx, bz) {
   const dx = bx - ax, dz = bz - az, f = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1);
   return Math.hypot(px - ax - dx * f, pz - az - dz * f);
 }
-function ridden(X, Z, D, L, loop, W) {
+function ridden(X, Z, D, L, W) {
   const N = X.length, again = new Uint8Array(N), over = new Uint8Array(N), cell = new Map(), gap = 2 * W + 20;
   const key = (x, z) => Math.floor(x / W) + ',' + Math.floor(z / W);
   for (let i = 0; i < N; i++) {
@@ -85,7 +80,7 @@ function ridden(X, Z, D, L, loop, W) {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       for (const j of cell.get((Math.floor(X[i] / W) + a) + ',' + (Math.floor(Z[i] / W) + b)) || []) {
         const back = D[i] - D[j];
-        if (back > gap && (!loop || L - back > gap) && Math.hypot(X[i] - X[j], Z[i] - Z[j]) < W) near.push(j);
+        if (back > gap && L - back > gap && Math.hypot(X[i] - X[j], Z[i] - Z[j]) < W) near.push(j);
       }
     }
     if (near.some(j => j + 1 < N && segDist(X[i], Z[i], X[j], Z[j], X[j + 1], Z[j + 1]) < 1.5)) again[i] = 1; // points 4 m apart
@@ -165,7 +160,7 @@ function otherWay(T, i) {
   const gap = 2 * T.route.width + 20, rx = -T.TZ[i], rz = T.TX[i], cx = Math.floor(T.X[i] / ROUTE_CELL), cz = Math.floor(T.Z[i] / ROUTE_CELL);
   const o = { d: Infinity, lat: 0, y: 0, earlier: false, j: -1, f: 0 };
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of T.grid.get((cx + a) + ',' + (cz + b)) || []) {
-    let back = Math.abs(T.D[i] - T.D[j]); if (T.loop) back = Math.min(back, T.L - back);
+    const along = Math.abs(T.D[i] - T.D[j]), back = Math.min(along, T.L - along);
     if (back <= gap || j + 1 >= T.N) continue;
     const dx = T.X[j + 1] - T.X[j], dz = T.Z[j + 1] - T.Z[j], f = clamp(((T.X[i] - T.X[j]) * dx + (T.Z[i] - T.Z[j]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
     const px = T.X[j] + dx * f - T.X[i], pz = T.Z[j] + dz * f - T.Z[i], d = Math.hypot(px, pz);
@@ -347,7 +342,7 @@ function halfAt(T, s) {
 // -- the samples lie evenly along the curve up and down its slopes, not along the ground, and taken as even a sample
 // came up to 1.5 samples off on Medeu, its rider jumping 22 cm sideways where a lane parts
 function sampleBetween(T, s) {
-  if (T.loop) s = ((s % T.L) + T.L) % T.L; else s = clamp(s, 0, T.L);
+  s = ((s % T.L) + T.L) % T.L;
   let lo = 0, hi = T.N - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
   return { lo, hi, f: clamp((s - T.D[lo]) / ((T.D[hi] - T.D[lo]) || 1), 0, 1) };
@@ -385,11 +380,9 @@ function onRoadOf(T, x, z) {
   }
   return false;
 }
-// the route at s metres; before the start of a route that is not a loop, the way it starts drawn on back -- where a
-// big field's back rows stand behind its start line (js/pack.js): no rider's own metres are ever below its start
+// the route at s metres, round its loop
 function sampleAt(T, s, o) {
-  if (!T.loop && s < 0) { sampleAt(T, 0, o); o.x += o.tx * s; o.z += o.tz * s; return o; }
-  if (T.loop) s = ((s % T.L) + T.L) % T.L; else s = clamp(s, 0, T.L);
+  s = ((s % T.L) + T.L) % T.L;
   let lo = 0, hi = T.N - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
   const f = (s - T.D[lo]) / ((T.D[hi] - T.D[lo]) || 1);
@@ -407,10 +400,8 @@ function sampleAt(T, s, o) {
 }
 const _ga = {}, _gb = {};
 function gradeAt(T, s) {
-  let a = s - 15, b = s + 15;
-  if (!T.loop) { a = clamp(a, 0, T.L); b = clamp(b, 0, T.L); }
-  const d = b - a; if (d < 1) return 0;
-  return (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y) / d;
+  const a = s - 15, b = s + 15;
+  return (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y) / (b - a);
 }
 function nearest(T, x, z) {
   const C = T.C; let best = 1e18, bi = 0;
@@ -440,7 +431,7 @@ function routeNearest(T, x, z) {
 }
 // the names of the street the route rides at distance s, or null where the map has none
 function streetAt(T, s) {
-  if (T.loop) s = ((s % T.L) + T.L) % T.L;
+  s = ((s % T.L) + T.L) % T.L;
   let at = null; for (const st of T.streets) { if (st.s > s) break; at = st.n; }
   return at;
 }
@@ -460,7 +451,7 @@ function laneOf(R, o, s = R.s) {
 const ROAD_LIFT_M = .06;
 function roadLiftAt(T, s) {
   if (!T.over) return ROAD_LIFT_M; // a track built without its scene's stretches (the physics alone)
-  if (T.loop) s = ((s % T.L) + T.L) % T.L; else s = clamp(s, 0, T.L);
+  s = ((s % T.L) + T.L) % T.L;
   let lo = 0, hi = T.N - 1;
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
   return ROAD_LIFT_M + .01 * Math.max(T.over[lo], T.over[hi]);
@@ -469,7 +460,7 @@ function roadLiftAt(T, s) {
 function riderPos(R, out, s = R.s) { const o = sampleAt(world.T, s, out), lane = laneOf(R, o, s); o.px = o.x + o.rx * lane; o.pz = o.z + o.rz * lane; o.py = o.y + roadLiftAt(world.T, s); return o; }
 const _hb = {}, _hf = {};
 // the way a rider faces: along the line they ride, from a metre behind them to a metre ahead -- or, where those two
-// meet, past the end of a route that is not a loop (a finisher rolling on), the route's own way there
+// meet, the route's own way there
 function riderHeading(R) {
   const b = riderPos(R, _hb, R.s - 1), f = riderPos(R, _hf, R.s + 1), dx = f.px - b.px, dz = f.pz - b.pz;
   return dx * dx + dz * dz > 1e-6 ? Math.atan2(dx, dz) : Math.atan2(f.tx, f.tz);
@@ -495,9 +486,6 @@ function nearLandmarks(T) {
     for (let i = 0; i < bi; i++) if (Math.hypot(T.X[i] - q.x, T.Z[i] - q.z) <= Math.sqrt(best) + FIRST_PASS_M) { bi = i; break; }
     // a sight is shown within its reach of the route: its own, else 14 km for one seen from afar, else 1.3 km
     const dist = Math.sqrt(best); if (dist > (lm.reach || (lm.far ? 14000 : 1300))) return;
-    // one nearest a route's first point, behind its start line, is never ridden past (the Al-Farabi sprint's Esentai
-    // Tower was told at its start, behind the rider): not on its way, as it is no point of it (route_points.py)
-    if (!T.loop && T.D[bi] < COURSE_S0) return;
     out.push(Object.assign({}, lm, { x: q.x, z: q.z, dist }, sightPass(T, lm, q, dist, T.D[bi])));
   });
   return out;
@@ -559,18 +547,15 @@ function sightCue(T, l) {
   let at = l.s - sightAhead(l);
   const zones = typeof tunnelZones === 'function' && T.route.tunnels ? tunnelZones(T) : [];
   for (const z of zones) if (at >= z.s0 - 20 && at <= z.s1 + 20) at = z.s0 - 40;
-  l.cue = T.loop && !l.twoWay ? ((at % T.L) + T.L) % T.L : Math.max(0, at);
+  l.cue = !l.twoWay ? ((at % T.L) + T.L) % T.L : Math.max(0, at);
   return l.cue;
 }
-// the course of a ride: its track, where it starts and finishes, and the sights along it
-// a route out and back ends where it starts: its finish is the start's line, under the one arch of both
 // A loop turned back at its start (Kyrbaltabay's): its way back passes the start line heading the other way before
 // that turn, and a race finishes there, as in life -- its last lap so many metres short of a whole one (race.js).
 // 0 for any other loop: one that passes its line once a lap. Its way back is looked for over the loop's last
 // LINE_BACK_M, half a metre at a time.
 const LINE_BACK_M = 300;
 function lineBack(T, S0) {
-  if (!T.loop) return 0;
   // the lap's last LINE_BACK_M before its line, the line where this ride starts (start-at.js)
   const line = sampleAt(T, S0, {}), o = {}, top = T.L + S0 - COURSE_S0;
   let best = 1, at = null;
@@ -581,15 +566,11 @@ function lineBack(T, S0) {
   }
   return at == null ? 0 : T.L + S0 - at;
 }
-// A route's own start line, 20 m past its first point, and its finish: a loop's a lap on, a route out and back at its
-// start's line, one from one place to another 8 m short of its end. S00 is that line; S0 the one a ride starts from,
-// moved further on by the start the member chose (start-at.js).
+// The course of a ride: its track, where it starts and finishes, and the sights along it. A route's own start line is
+// 20 m past its first point, its finish a lap on, under the one arch of both. S00 is that line; S0 the one a ride
+// starts from, moved further on by the start the member chose (start-at.js); FIN1 the lap's line.
 const COURSE_S0 = 20;
-function courseEnds(T, route) {
-  const back = !T.loop && Math.hypot(T.X[T.N - 1] - T.X[0], T.Z[T.N - 1] - T.Z[0]) < route.width;
-  return { back, FIN: T.loop ? COURSE_S0 + T.L : back ? T.L - COURSE_S0 : T.L - 8 };
-}
 function buildCourse(route) {
-  const T = buildTrack(route), S0 = COURSE_S0, { back, FIN } = courseEnds(T, route);
-  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), back, route, lms: sightPasses(T) };
+  const T = buildTrack(route), S0 = COURSE_S0, FIN = COURSE_S0 + T.L;
+  return { T, S0, S00: S0, FIN, FIN1: FIN, finBack: lineBack(T, S0), route, lms: sightPasses(T) };
 }

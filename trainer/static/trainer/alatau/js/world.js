@@ -198,7 +198,7 @@ let world_osmKept = 0;
 // the course to ride, and the scenery along it
 function buildWorld(route) {
   disposeWorld();
-  const course = buildCourse(route), { T, S0, FIN, lms } = course, grp = new THREE.Group(), r = rng(route.id.length * 977 + 13);
+  const course = buildCourse(route), { T, S0, lms } = course, grp = new THREE.Group(), r = rng(route.id.length * 977 + 13);
   // a racetrack lies in the steppe, its edges run-off and barriers: no tree stands along it
   const W = route.width, gorge = route.scenery === 'gorge', track = route.scenery === 'racetrack', steppe = track || route.scenery === 'steppe';
   // road ridden earlier, at a distance along the route: drawn once, and passed by the trees already planted on it
@@ -360,7 +360,7 @@ function buildWorld(route) {
   const osmB = route.osm ? prepOSM(route.osm.buildings) : route.buildings ? routeBuildings(route, T) : null;
   const wet = wetAt(T), tooClose = (x, z, rad) => routeGap(T, x, z) < rad || lms.some(l => Math.hypot(l.x - x, l.z - z) < l.r + rad * .5) || (osmB ? osmB.hit(x, z) : false) || onRoad(x, z, 1.5) || wet(x, z);
   // «окна» в застройке, чтобы достопримечательности было видно с дороги
-  const inView = (s, side) => lms.some(l => { if (l.dist > 700 || (l.side === 'right' ? 1 : -1) !== side) return false; let d = Math.abs(s - l.s); if (T.loop) d = Math.min(d, T.L - d); return d < l.r + 60 + l.dist * .25; });
+  const inView = (s, side) => lms.some(l => { if (l.dist > 700 || (l.side === 'right' ? 1 : -1) !== side) return false; const a = Math.abs(s - l.s), d = Math.min(a, T.L - a); return d < l.r + 60 + l.dist * .25; });
   if (osmB) { world_osmKept = addOSMBuildings(grp, T, W, lms, osmB, ground); }
   else if (steppe) { /* the steppe has no houses */ }
   else if (!gorge) {
@@ -432,8 +432,7 @@ function buildWorld(route) {
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
   lms.forEach(lm => addLandmark(grp, lm, T, ground, land));
   // --- старт и финиш ---
-  course.arches = T.loop || course.back ? { both: addArch(grp, T, S0 + 8, t('arch.both')) }
-    : { start: addArch(grp, T, S0 + 8, t('arch.start')), finish: addArch(grp, T, FIN, t('arch.finish')) };
+  course.arches = { both: addArch(grp, T, S0 + 8, t('arch.both')) };
 
   scene.add(grp); scenery = grp;
   world = course; // only once its scenery stands: a build that failed half way leaves nothing to ride
@@ -588,7 +587,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
             if (g >= y) end = { x: q.x, y: g, z: q.z };
             else if (gap < d - 1) {
               // another stretch's, not this one's own on the inside of its bend, nearer than straight out
-              const n = routeNearest(T, q.x, q.z), along = Math.abs(n.s - s), own = (T.loop ? Math.min(along, T.L - along) : along) < 2 * d + W;
+              const n = routeNearest(T, q.x, q.z), along = Math.abs(n.s - s), own = Math.min(along, T.L - along) < 2 * d + W;
               if (!own) {
                 // that stretch's road and shoulder kept clear: its shelf runs out to `keep`, its bank down from there. A
                 // fill reaching them still over that bank ends at the last step clear of them, at the bank's height
@@ -618,9 +617,7 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
       prev = fill;
     }
   }
-  // A route from one place to another ends with its road, back from its start and on from its finish: a bank under
-  // the end's edge too, out along the road and, round each corner, to the side -- Al-Farabi's sprint ended over the
-  // land at both ends. A slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']
+  // a slope from (x, z) at top, out along (ux, uz) down to the land: [x, top, z, x', y', z']
   const slopeOut = (x, z, top, ux, uz) => {
     for (let d = .5; ; d += .5) {
       const qx = x + ux * d, qz = z + uz * d, y = top - d / FILL_SLOPE, g = ground(qx, qz);
@@ -632,27 +629,6 @@ function addFills(grp, T, W, ground, kept, onOnward, scenery) {
     const b = P.length / 3; P.push(...prev, ...cur); I.push(b, b + 1, b + 3, b, b + 3, b + 2);
     [[prev[1], 1], [prev[4], 0], [cur[1], 1], [cur[4], 0]].forEach(([y, e]) => C.push(...fillColour(y, e)));
   });
-  if (!T.loop) for (const [i, dir] of [[0, -1], [T.N - 1, 1]]) {
-    if (onOnward(i)) continue; // the road goes on past the turn there, drawn as its own (Medeu's finish)
-    sampleAt(T, T.D[i], o);
-    const h = edgeAt(1, i), road = o.y + ROAD_LIFT_M - BANK_UNDER_M, ux = o.tx * dir, uz = o.tz * dir, at = off => [o.x + o.rx * off, o.z + o.rz * off];
-    if (ground(o.x + ux, o.z + uz) >= road - BANK_MIN_M) continue;
-    // a line a metre or so apart across the road, from edge to edge: a road's half width is seldom whole metres
-    const across = [], n = Math.ceil(2 * h);
-    for (let j = 0; j <= n; j++) across.push(slopeOut(...at(-h + 2 * h * j / n), road, ux, uz));
-    strip(across);
-    // round each corner, from along the road to straight out from its side, at the shelf's edge and height
-    for (const k of [0, 1]) {
-      const side = k ? 1 : -1, w = h + shelf(k, i), top = o.y + lift - BANK_UNDER_M, [cx, cz] = at(side * w), fan = [];
-      for (let deg = 0; deg <= 90; deg += 15) {
-        const along = Math.cos(deg * Math.PI / 180), out = Math.sin(deg * Math.PI / 180);
-        fan.push(slopeOut(cx, cz, top, ux * along + o.rx * side * out, uz * along + o.rz * side * out));
-      }
-      strip(fan);
-      // the shelf from the road's corner out to the fan's, along the end
-      strip([slopeOut(...at(side * h), road, ux, uz), fan[0]]);
-    }
-  }
   // the road going on past a turn and the circle a road ends in: a bank under their edges too, where they stand over the
   // land -- the Cosmostation's circle at its top and the road on past its turn at its start stood over it. The road's
   // from its shoulders' edge, at their height, as the route's own road's: from the asphalt's edge, under the route's

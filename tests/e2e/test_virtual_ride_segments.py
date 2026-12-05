@@ -54,8 +54,8 @@ def test_a_starred_segment_on_the_route_is_timed_from_its_start_to_its_end_again
     page: Page, live_server
 ):
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     # the setup names the segment the ride will race on the chosen route
     expect(page.locator("#segState")).to_have_text(page.evaluate("t('seg.onRoute', { n: 1, list: 'Test climb' })"))
@@ -98,7 +98,7 @@ def test_the_starred_segments_are_read_again_at_the_start(page: Page, live_serve
     """A segment starred in Strava while the page was open is raced (the maintainer, 2026-12-01); a start Strava does
     not answer rides the list the page read before it."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
     # Strava's starred list as the member has it, counted as it is read: a failure while Strava is down
     page.evaluate(
         """before => { window.STARRED = before ? [SEG] : []; window.READS = 0; const get = Site.get;
@@ -106,7 +106,7 @@ def test_the_starred_segments_are_read_again_at_the_start(page: Page, live_serve
                 ? Promise.reject(new Error('Strava is down')) : Promise.resolve(STARRED)); }""",
         starred_before,
     )
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     named = "t('seg.onRoute', { n: 1, list: 'Test climb' })" if starred_before else "t('seg.noneOnRoute', { n: 0 })"
     expect(page.locator("#segState")).to_have_text(page.evaluate(named))
@@ -168,13 +168,13 @@ def test_the_live_segments_box_opens_its_fields_keeps_them_and_asks_for_strava_s
 def test_a_group_race_shows_each_rider_their_own_segments_whoever_gathered_it(page: Page, live_server):
     """The segments are the rider's: their box and their Strava, not the race's host's."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
     page.locator("#segOn").check()
     page.evaluate(
         """() => {
             const at = Date.now() + 60e3;
             groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, race: null, kind: 'race' };
-            routeSel = 'farabi'; startRace();
+            routeSel = 'center'; startRace();
         }"""
     )
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
@@ -184,7 +184,7 @@ def test_a_group_race_shows_each_rider_their_own_segments_whoever_gathered_it(pa
         """() => {
             const at = Date.now() + 60e3;
             groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, race: null, kind: 'race' };
-            routeSel = 'farabi'; startRace();
+            routeSel = 'center'; startRace();
         }"""
     )
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -193,11 +193,11 @@ def test_a_group_race_shows_each_rider_their_own_segments_whoever_gathered_it(pa
 
 
 def _workout_with_a_segment(page: Page, live_server, a: float, b: float) -> None:
-    """A workout on the Al-Farabi route (from one place to another) with a starred segment from `a` to `b` metres,
-    started: the demo's rider pedals from the first frame."""
+    """A workout on the Central loop with a starred segment from `a` to `b` metres, started: the demo's rider pedals
+    from the first frame."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_STUB, {"route": "farabi", "a": a, "b": b})
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate(_STUB, {"route": "center", "a": a, "b": b})
+    page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     page.evaluate("() => { settings.mode = 'plan'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
@@ -221,18 +221,6 @@ def test_a_workout_races_the_starred_segments_on_its_route(page: Page, live_serv
     said = page.evaluate("t('seg.doneFaster', { name: 'Test climb', t: '1:40', d: '0:20' })")
     expect(page.locator("#toast")).to_have_text(said)
     expect(page.locator("#segBox")).to_contain_text(page.evaluate("t('seg.finished')"))
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_workout_brought_back_to_its_route_s_start_races_the_segment_again(page: Page, live_server):
-    """A workout rides its plan on: at the end of a route from one place to another its rider is brought back to the
-    start (js/ride.js), and the segment on the way is raced again."""
-    _workout_with_a_segment(page, live_server, 800, 1800)
-    assert page.evaluate(_CROSS_ITS_START)
-    page.evaluate(f"({_RIDE_ON})(Infinity)")
-    page.evaluate("() => { me.s = world.T.L - 15.2; me.v = 10; drawFrame(100); drawFrame(100); }")
-    assert page.evaluate("me.s < Segs.on[0].s0"), "the workout was not brought back to its route's start"
-    assert page.evaluate(_CROSS_ITS_START), "the segment was not raced again after the workout came back to the start"
 
 
 _CONNECTED_WITHOUT_THE_READING = (
@@ -299,7 +287,7 @@ def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subsc
     # (the maintainer, 2026-11-30) what Strava gives is shown: without its subscription the starred list's best, its
     # day and the times ridden; with it the efforts' own
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
     page.evaluate(
         """subscriber => {
             Object.assign(SEG, { pr_s: 125, pr_date: '2026-05-05', effort_count: 7, maximum_grade: 8.5,
@@ -308,7 +296,7 @@ def test_a_segment_coming_up_says_all_strava_gives_of_it_with_or_without_a_subsc
         }""",
         subscriber,
     )
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     page.evaluate("() => { settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
@@ -341,8 +329,8 @@ def test_a_segment_s_result_is_shown_in_its_window_and_said_clear_of_it(page: Pa
     # (the maintainer, 2026-11-30) the window stays a table at the side: the line saying its result covers none of it
     page.set_viewport_size(size)
     _trainer_in_its_menu(page, live_server, lang="kk")  # Kazakh: the longest words
-    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     page.evaluate("() => { settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
@@ -364,8 +352,8 @@ def test_a_segment_s_result_is_shown_in_its_window_and_said_clear_of_it(page: Pa
 def test_a_try_counts_for_the_rest_of_the_ride_and_a_faster_one_is_raced_on_the_next_lap(page: Page, live_server):
     # a loop rides a segment every lap: the next try races this ride's own, kept in the page for the visit
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_STUB, {"route": "farabi", "a": 800, "b": 1800})
-    page.evaluate("pickRoute('farabi')")
+    page.evaluate(_STUB, {"route": "center", "a": 800, "b": 1800})
+    page.evaluate("pickRoute('center')")
     page.locator("#segOn").check()
     page.evaluate("() => { settings.mode = 'free'; startRace(); }")
     page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)

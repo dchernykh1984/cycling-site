@@ -406,9 +406,9 @@ behind, and round the rider in a photo, at distances scaled as the figure is, so
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a
 bust and a long ponytail; the women among the bots ride the same figure, and a race's results call a woman so
-(`js/riders.js`, `tests/test_virtual_ride_female.py`, `tests/e2e/test_virtual_ride_female.py`). A ride together on a loop has no finish: its riders lap it as long as they
-like, each lap said as in a free ride and nothing ending it, and each ends it from the pause menu ("Finish and save"), saved then with its
-whole distance; on a route from one place to another it is over at the finish. A race on a loop -- alone with bots,
+(`js/riders.js`, `tests/test_virtual_ride_female.py`, `tests/e2e/test_virtual_ride_female.py`). A ride together has no finish (the maintainer, 2026-12-05: "just ride as long as you like"), a finish its host gave
+it included: its riders lap it as long as they like, each lap said as in a free ride and nothing ending it, and each
+ends it from the pause menu ("Finish and save"), saved then with its whole distance. A race -- alone with bots,
 gathered, or a race with protocols at its category's laps -- is over at its line, its result taken there (a protocol's
 time is the line's), and its rider rides on to cool down (the maintainer, 2026-12-05: the results came at once on a
 big card and went to Strava, the cool-down written nowhere): "Race finished!" and the result said large over the road,
@@ -418,10 +418,7 @@ staying the race's result -- and shows the results, where a race its event holds
 past races and the rest of it. A group race the same: past the line nothing more is timed -- no turn, checkpoint or
 line goes to its protocol (`tests/e2e/test_virtual_race.py`) --, and its results list a rider cooling down at their
 time at the line until they save, and keep the members who saved theirs and left
-(`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before -- unless
-its finish of its own comes before the route's end: it then cools down the same way as far as that end, where the ride
-is over, saved with its cool-down, and its results shown (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu, then a route
-from one place to another; its tests ride Medeu's way up alone since Medeu is ridden up and back). A lap's
+(`tests/e2e/test_virtual_ride_cooldown.py`). A lap's
 number is read before a sight by the line, which waits for it. The riders are drawn apart, the physics left as it was
 -- every rider keeps their own lane and metres for the draft, the gaps, the times and the track (`js/pack.js`): on their
 own half of the road (a one-way road's whole width), clear of its edge and middle, a shoulder (0.7 m) apart and a bike
@@ -430,8 +427,7 @@ joined) in front; one coming up on a slower rider is drawn moving out to pass on
 back in once clear; a lone rider keeps their own lane. Among a crowd the 120 nearest within 220 m are drawn and the eight
 nearest named -- near where they stand, not along the route, so on a road ridden there and back a rider on the way
 back meets the bots and members still on their way out (the maintainer, 2026-11-30); a thousand riders stand within a few hundred metres behind the line (`tests/e2e/test_virtual_ride_pack.py`).
-The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap a loop only: on a route from one place to another a free
-ride is over at its finish, saved as when its rider ends it (a workout rides its plan on from the start); a workout whose plan is done rides on as a free ride, the
+The lobby lists a ride's members in the order they joined. Free rides can be finished from the pause menu, and lap the route as long as their riders like; a workout whose plan is done rides on as a free ride, the
 trainer let go of its power, and nothing is saved or sent until the rider ends it there, the time after the plan in
 it too. A workout counts no seconds down: it waits on the line, saying "start pedalling and the workout begins", and
 starts with the first power, cadence or turn of the wheel its sensors report; a race, a free ride and a ride together
@@ -490,8 +486,7 @@ beside it lies under it, a shelf runs from the road's edge as wide as its should
 itself the shoulder where none is drawn -- a road meeting it or running beside it lies over it, the street beside the
 Central loop too --, then a slope down to the land -- or, toward another stretch of a serpentine, down to that one's bank,
 ending clear of its road and shoulder and steeper where it must, never ending in the air --, coloured as the land beside the road, a gorge's as its slopes, earthier at the
-road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; a route
-from one place to another has one under each end of its road too, rounded at the corners (Al-Farabi's sprint), and the
+road's edge; none on a bridge, by a road passing under the route or on a sight that is the land up to the road; the
 road going on past a turn has the route's own shoulders, no wider than half the strip to another road going on, and its
 banks from their edge, or the asphalt's where none is drawn, and a turning circle a bank under its edge (the
 Cosmostation's top); at a road's mouth, where a road meets the route, no shelf and no shoulder: the bank starts at the
@@ -517,23 +512,25 @@ that route, each route's end kept with the settings (and so with the account) as
 menu or its page is closed -- a ride left on its start line before riding keeps the last ridden one's. The route chosen
 is kept with the settings too, so a device opening on the account's settings opens on that route and, with "where you
 finished", takes the ride on from there with nothing changed on it. Each route keeps its own kilometre, and the field
-takes none past the route's limit: one typed further becomes the limit, and one kept from before starts there too, a loop's 100 m short of its line, a route's from
-one place to another 500 m short of its finish, and the line under it says why there is no further; the one kilometre
+takes none past the route's limit: one typed further becomes the limit, and one kept from before starts there too, 100 m short of its line,
+and the line under it says why there is no further; the one kilometre
 every route once shared goes to the route chosen when the page first opens on it. A line under it says where the start
-is, and a route ridden to its finish last time starts from its beginning. The start's arch is moved to where the ride starts, none left at the route's own start -- across the road at its
+is. The start's arch is moved to where the ride starts, none left at the route's own start -- across the road at its
 middle where the route turns round on it, as at Kyrbaltabay's U-turn, and over its own lane on a carriageway, as
-at Medeu's rink, its posts pushed out past the other way's lane where the two touch or part (2026-12-04) --: a loop's
-one arch of both goes with it, a route from one place to another keeps its finish's, and one out and back started
-further on gets an arch of its own for its start and its finish. A ride or race together starts every rider at its
+at Medeu's rink, its posts pushed out past the other way's lane where the two touch or part (2026-12-04) --: the
+one arch of both goes with it. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
-sets no time on its route, as a ride with wind does, nor do a ride together on a loop, ended wherever its riders
+sets no time on its route, as a ride with wind does, nor do a ride together, ended wherever its riders
 like, and a race of an event's laps, more than one: a route's time is a race over the whole of it, once
 (`tests/test_virtual_ride_kinds.py`).
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
 `scripts/virtual_ride/route_points.py` where the road comes closest to each sight within 250 m, on a road ridden there
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep
 them). A sight marked `"point": false` is drawn and told of but is no point (the mobile phone mast by Kyrbaltabay's
-line); one with `"routes"` is a sight of those routes alone. A road ridden there and back has a point at its far turn
+line); one with `"routes"` is a sight of those routes alone, and one with `"way": "there"` a point of its first pass
+alone: the Al-Farabi sprint, a route of its own until the maintainer took it off (2026-12-05), is two of Granfondo
+2026's points on its way west, "the sprint start" and "the sprint finish" 3.87 km on, which its way back passes on the
+avenue's other side -- each offered and told of once. A road ridden there and back has a point at its far turn
 -- the way back beside the way there 500 m either side, not a mountain road's hairpin -- within 100 m: a sight there,
 else a sign of the route's own, "U-turn" in the page's language (Kyrbaltabay -- Tuganbay, Granfondo on Al-Farabi, the
 Cosmostation's top); a loop's turn at its own line is where its way back crosses the line, a race's finish there
@@ -542,22 +539,16 @@ look) and the mosaic panel of 1975 (OpenStreetMap node 10120531179, drawn from t
 guess); the way to the Cosmostation, the Ayusai visitor centre among its houses (OpenStreetMap's buildings there) and
 Kommunalnik by its bridges over the river and over the road -- places known by name, their look drawn already
 (`objects/place.js`). A sight on the road itself is told as "Ahead", not on a side (Kommunalnik, the gates of the
-Alma-Arasan eco-post and of the border guards' checkpoint), and so is a U-turn's sign ("told": "ahead"): the turn. A ride starts at one of them too, and finishes at the route's end, at a kilometre or at a point -- one the
-route has none of offers no point, and a select's line names the point in full. A race finishes there, a loop's at
+Alma-Arasan eco-post and of the border guards' checkpoint), and so is a U-turn's sign ("told": "ahead"): the turn. A ride starts at one of them too, and finishes at its line, at a kilometre or at a point -- one the
+route has none of offers no point, and a select's line names the point in full. A race finishes there, at
 its laps' last pass of it -- one at the start's own place, within 30 m either way, a whole lap under the one arch of
-both -- under the finish's arch moved there, the start keeping an arch of its own; a free ride
-rides on past its finish's arch, which only its rider sees; a workout has none. On a route from one place to another
-the finish is strictly after the start (the maintainer, 2026-11-30): its list offers the points more than 30 m past it
-alone, a point chosen that the start has since passed giving way to the first after it, and a kilometre not past the
-start, or past the route's end, is the route's end, the line under it saying so. A start moved -- chosen, or where the
-last ride ended -- leaves the finish shown where it is while it is still past it; one it has reached moves to the next
-point, a kilometre to the next whole one, or with none to the route's end, kept for that route, so the start moved
-back brings no earlier finish back; a finish changed never moves the start (the maintainer, 2026-11-30). Under the
+both -- under the finish's arch moved there, the start keeping an arch of its own; a kilometre past the lap is its
+line, the line under it saying so; a free ride
+rides on past its finish's arch, which only its rider sees; a workout has none. Under the
 finish the route block of a race (the mode "Race", a race together hosted from it) ticks up to ten of the route's
 points as checkpoints -- a free ride, a ride together and a workout time nobody and offer none (the maintainer,
 2026-11-30) --, kept for each route: those the ride
-passes alone -- from one place to another between its start and its finish, on a loop all but at the start's and the
-finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
+passes alone -- all but at the start's and the finish's places -- offered again as either changes. A small arch stands over each, "CHECKPOINT", where the rider is
 told their time from their start -- in a race started together, a race with bots too, their place there, one more than
 the riders already past it -- and in an event's race the crossing goes to its timing as a point after the route's
 turns. A ride or race together finishes every rider at its host's finish and a race times them at its host's checkpoints, the
@@ -587,9 +578,10 @@ on Dostyk Avenue, which goes on 1.5 km past the turn (`roads_ahead.py`). A dual 
 each half drawn as the route's own road -- down a cutting between walls where it goes under the route, the land open
 over it (Granfondo 2026's Al-Farabi; `scripts/virtual_ride/roads_ahead.py`); a stretch of the route on a narrower road
 is drawn as wide as that road, marked for its lanes, its riders in its right lane (Granfondo's frontage roads at its
-near turn; `scripts/virtual_ride/narrow.py`). A route from one place to another stops at its finish, its road going on past it
-as the route's own (`scripts/virtual_ride/road_past_finish.py`) -- Medeu's serpentine on to Shymbulak, which goes on
-past its top turn now that Medeu is ridden up and back. A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
+near turn; `scripts/virtual_ride/narrow.py`). The road a route turns back on at its top goes on past the turn as the
+route's own: Medeu's serpentine on to Shymbulak. Every route is a loop,
+ridden round or out and back along its road (the maintainer, 2026-12-05): no route from one place to another is added,
+and the page knows no other kind (`tests/test_virtual_ride_maps.py`). A map's relief -- SRTM heights on a grid round its routes -- draws the land beyond the
 scenery's own ground as it is: the real ranges, hills and valleys, lowered by the Earth's curve as a rider sees
 them, and not drawn over that ground; within 400 m of that ground's edge the ground comes to
 the relief's own surface, on the triangles the relief is drawn as, so they meet there within a metre. A map without one raises a range instead, which runs 150 km either
@@ -630,8 +622,7 @@ shows on a route within its own reach, else 14 km for one seen from afar, else 1
 220 m before its nearest point, "on the left as you ride" or the right: the side it stands on as the road comes to it,
 on a hairpin the side it is on past the bend (the Alpen Rose, on the left of the climb to the Cosmostation) -- on a
 road ridden there and back, each way, the way back at the route's "back" point (the maintainer, 2026-12-03), one
-nearer the start than it is told ahead on the way back alone (the Cosmostation's Flow Park); one nearest a route's
-first point, behind its start, is not on its way (the Esentai Tower on the Al-Farabi sprint); one marked as on the
+nearer the start than it is told ahead on the way back alone (the Cosmostation's Flow Park); one marked as on the
 mountains' side ("told": "mountains") told so where the road runs across their way, as Granfondo's Flow Park --,
 earlier the further it stands off, and before a tunnel's cutting that would hide it; sights told together are said
 one after another, after a lap's number, none once the ride is over; a Ferris wheel's rim is as thick as a rider sees it from the route, thicker the further it stands off (Kok-Tobe's

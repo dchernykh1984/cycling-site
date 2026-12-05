@@ -18,8 +18,9 @@ from api.endpoints.virtual_ride import _ROUTE
 from tests import trainer_page
 from trainer.models import VirtualRide
 
-# The members' saved rides and group races keep the key of the route they were ridden on
-RIDDEN = {"center", "medeu", "oldtown", "farabi", "kyrbaltabay-tuganbay"}  # the last live since 2026-11-26
+# The members' saved rides and group races keep the key of the route they were ridden on; Al-Farabi's sprint went on
+# purpose (the maintainer, 2026-12-05) -- its rides keep their route's name on the site
+RIDDEN = {"center", "medeu", "oldtown", "kyrbaltabay-tuganbay"}  # the last live since 2026-11-26
 # What world.js draws along a route
 SCENERIES = {"city", "gorge", "steppe", "racetrack"}
 OBJECTS = trainer_page.PAGE.parent / "alatau" / "objects"
@@ -92,8 +93,7 @@ class MapsTests(SimpleTestCase):
             for route in routes:
                 origin = route.get("origin", data.get("origin"))
                 self.assertIsNotNone(origin, f"{route['id']} has no origin, nor has its map")
-                points = route["pts"] + route.get("extend", [])
-                self.assertLess(max(_km(origin, point) for point in points), 50, route["id"])
+                self.assertLess(max(_km(origin, point) for point in route["pts"]), 50, route["id"])
             # a sight is drawn from the origin of the route it stands by; a map without routes draws none
             origins = [route.get("origin", data.get("origin")) for route in routes]
             for sight in data.get("landmarks", []) if origins else []:
@@ -215,6 +215,11 @@ class MapsTests(SimpleTestCase):
                 self.assertGreaterEqual(len(part["outline"]), 3)
                 self.assertGreater(part["h"], 0)
                 self.assertRegex(part["c"], r"^#[0-9a-f]{6}$")
+
+    def test_every_route_is_a_loop(self):
+        # (the maintainer, 2026-12-05) no route from one place to another: each is ridden round, or there and back,
+        # lap after lap -- the page knows no other kind
+        self.assertEqual([route["id"] for route in _routes() if route.get("loop") is not True], [])
 
     def test_a_route_s_key_is_its_own_across_every_map_and_one_the_site_takes(self):
         keys = [route["id"] for route in _routes()]

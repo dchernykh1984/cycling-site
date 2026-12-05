@@ -164,11 +164,11 @@ def test_a_member_on_the_way_back_meets_the_others_still_on_their_way_out(page: 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_big_field_on_a_route_from_one_place_to_another_stands_apart_behind_its_start_too(page: Page, live_server):
-    """Al-Farabi starts 20 m in: three hundred riders' back rows stand on the way it starts, drawn on back, not on one
-    point at its first metre."""
+def test_a_big_field_stands_apart_behind_its_start_too(page: Page, live_server):
+    """A route starts 20 m in: three hundred riders' back rows stand on the lap's end behind its line, round the loop,
+    not on one point at its first metre."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'farabi'; startRace(); }")
+    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'center'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     tight = page.evaluate(
         """() => {
@@ -190,7 +190,7 @@ def test_a_lane_drawn_where_the_road_narrows_stays_on_it(page: Page, live_server
     _trainer_in_its_menu(page, live_server)
     kept = page.evaluate(
         """() => {
-            const T = { route: { width: 14 }, loop: false, L: 100, N: 3, D: [0, 50, 100], half: [7, 2, 7] };
+            const T = { route: { width: 14 }, L: 100, N: 3, D: [0, 50, 100], half: [7, 2, 7] };
             return [onTheRoad(T, 0, 6), onTheRoad(T, 50, 6), onTheRoad(T, 50, .1), onTheRoad(T, 50, 1)];
         }"""
     )

@@ -16,10 +16,9 @@ _WHERE = """() => {
     const at = s => sampleAt(world.T, s, {});
     const near = (g, s) => { const o = at(s); return Math.hypot(g.position.x - o.x, g.position.z - o.z) < 1; };
     const a = world.arches;
-    return { s: me.s, S0: world.S0, S00: world.S00, L: world.T.L, loop: world.T.loop,
+    return { s: me.s, S0: world.S0, S00: world.S00, L: world.T.L,
              both: a.both ? { shown: a.both.visible, atStart: near(a.both, world.S0 + 8) } : null,
-             start: a.start ? { shown: a.start.visible, atStart: near(a.start, world.S0 + 8) } : null,
-             finish: a.finish ? { shown: a.finish.visible, atFinish: near(a.finish, world.FIN1) } : null };
+             start: a.start ? { shown: a.start.visible, atStart: near(a.start, world.S0 + 8) } : null };
 }"""
 
 
@@ -65,27 +64,6 @@ def test_a_kilometre_past_a_loop_s_end_is_held_at_its_limit(page: Page, live_ser
     )
     where = _ride_from(page)
     assert where["S0"] - where["S00"] == pytest.approx(limit * 1000, abs=0.5), where
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_kilometre_past_a_route_s_finish_is_held_short_of_it_and_the_finish_keeps_its_arch(page: Page, live_server):
-    _trainer_in_its_menu(page, live_server)
-    span, limit = page.evaluate(
-        "(() => { const r = ROUTES.find(r => r.id === 'farabi'); return [startSpan(r), startLimitKm(r)]; })()"
-    )
-    assert not span["loop"] and limit * 1000 <= span["max"]
-    _choose(page, "farabi", "km", "50")
-    expect(page.locator("#startKm")).to_have_value(str(limit))
-    expect(page.locator("#startHint")).to_have_text(
-        page.evaluate(
-            f"t('start.clamped', {{ len: kmWords({span['L']}), km: kmWords({limit * 1000}),"
-            " left: kmWords(START_LEFT_M) })"
-        )
-    )
-    where = _ride_from(page)
-    assert where["S0"] - where["S00"] == pytest.approx(limit * 1000), where
-    assert where["start"] == {"shown": True, "atStart": True}, where
-    assert where["finish"] == {"shown": True, "atFinish": True}, where
 
 
 @pytest.mark.django_db(transaction=True)
@@ -145,20 +123,6 @@ def test_the_next_ride_starts_where_the_last_one_on_the_route_ended(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_route_from_one_place_to_another_ridden_to_its_finish_starts_from_its_beginning_next_time(
-    page: Page, live_server
-):
-    _trainer_in_its_menu(page, live_server)
-    _choose(page, "farabi", "last")
-    _ride_from(page)
-    page.evaluate("() => { me.s = world.FIN1; me.stats.dist = world.FIN1 - world.S0; startMenu(); }")
-    assert page.evaluate("settings.resume.farabi") == 0
-    expect(page.locator("#startHint")).to_have_text(page.evaluate("t('start.lastNone')"))
-    where = _ride_from(page)
-    assert where["S0"] == where["S00"], where
-
-
-@pytest.mark.django_db(transaction=True)
 def test_a_ride_together_starts_everyone_at_its_host_s_start_under_its_arch(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _choose(page, "center", "km", "4")  # the member's own choice gives way to the room's
@@ -200,34 +164,10 @@ def test_a_ride_from_further_on_sets_no_time_on_its_route(page: Page, live_serve
 def test_the_start_s_choice_fits_a_320_px_phone(page: Page, live_server, lang):
     page.set_viewport_size(_PHONE_FRAME)
     _trainer_in_its_menu(page, live_server, lang=lang)  # the longest words
-    _choose(page, "farabi", "km", "50")
+    _choose(page, "center", "km", "50")
     expect(page.locator("#startHint")).to_be_visible()
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)
     assert wide <= room and not sticking_out, (wide, room, sticking_out)
-
-
-@pytest.mark.django_db(transaction=True)
-def test_a_route_out_and_back_started_further_on_gets_a_start_and_a_finish_of_its_own(page: Page, live_server):
-    """No route is out and back today (each loops or goes from one place to another): Al-Farabi's line stands in."""
-    _trainer_in_its_menu(page, live_server)
-    _choose(page, "farabi", "begin")
-    _ride_from(page)
-    arches = page.evaluate(
-        """() => {
-            const T = world.T;
-            const near = (g, s) => {
-                const o = sampleAt(T, s, {}); return Math.hypot(g.position.x - o.x, g.position.z - o.z) < 1;
-            };
-            const w = { arches: { both: addArch(scenery, T, world.S00 + 8, 'both') }, T, back: true,
-                        S00: world.S00, S0: world.S00 + 1000, FIN1: world.FIN1, route: world.route };
-            placeArches(w);
-            const moved = [w.arches.both.visible, w.arches.start.visible && near(w.arches.start, w.S0 + 8),
-                           w.arches.finish.visible && near(w.arches.finish, w.FIN1)];
-            w.S0 = w.S00; placeArches(w);  // from its start again: the one arch of both, the others gone
-            return [moved, [w.arches.both.visible, w.arches.start.visible, w.arches.finish.visible]];
-        }"""
-    )
-    assert arches == [[False, True, True], [True, False, False]], arches
 
 
 @pytest.mark.django_db(transaction=True)
@@ -254,8 +194,8 @@ def test_a_device_opening_on_the_account_s_settings_takes_the_ride_on_where_it_e
     """The route, the start's choice and each route's end go with the account (the maintainer, 2026-11-29): another
     device, nothing changed on it, opens on the same route and starts where the member finished."""
     _trainer_in_its_menu(page, live_server)
-    _choose(page, "farabi", "last")
-    assert page.evaluate("[settings.route, settings.start.from, settings.unsent]") == ["farabi", "last", True]
+    _choose(page, "oldtown", "last")
+    assert page.evaluate("[settings.route, settings.start.from, settings.unsent]") == ["oldtown", "last", True]
     # the account's copy, as another device left it, arrives on a page still on the first route
     page.evaluate(
         """() => {

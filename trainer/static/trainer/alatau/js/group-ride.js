@@ -99,7 +99,7 @@ function mpResume(s) {
   // its laps counted as the ride counts them, so none of those behind is said again
   const T = world.T;
   me.lap = rideMode !== 'race' || world.endless ? Math.floor(me.stats.dist / (world.FIN - world.S0))
-    : T.loop && world.FIN - world.S0 > T.L * 1.5 ? Math.floor((s - world.S0 + (world.finBack || 0)) / T.L) : 0;
+    : world.FIN - world.S0 > T.L * 1.5 ? Math.floor((s - world.S0 + (world.finBack || 0)) / T.L) : 0;
   setTimeout(() => toast(t('toast.resumed', { km: fmt1((s - world.S0) / 1000) }), 5), 600);
 }
 // what block 3 gathers: the mode's -- a free ride's ride together, a race -- and nothing in a workout, ridden alone
@@ -262,8 +262,8 @@ function mpRace(when) {
   const race = kind === 'race' ? { mode: $('#mpRaceMode').value, group_gap_s: together ? clamp(Math.round(+$('#mpRaceGap').value || 0), 0, 3600) : 0, itt_interval_s: clamp(Math.round(+$('#mpRaceInterval').value || 30), 5, 600), draft_between_groups: together, show_ghosts: $('#mpRaceGhosts').checked } : {};
   // everyone starts and finishes where the host chose to, and a race's riders are timed at the checkpoints they ticked
   // (start-at.js); a ride together times nobody
-  const start = resolveStart(r).m, finish = resolveFinish(r, start).m;
-  return Object.assign({ route: r.id, route_name: r.name, kind, loop: !!r.loop, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish) : [], discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
+  const start = resolveStart(r).m, finish = resolveFinish(r).m;
+  return Object.assign({ route: r.id, route_name: r.name, kind, wind_ms: w ? w.ms : 0, wind_from_deg: w ? w.from : 0, start_m: Math.round(start), finish_m: finish == null ? null : Math.round(finish), controls: kind === 'race' ? ownControls(r, start, finish) : [], discord_room: mpDiscordAsked() }, race, when.start_at ? { start_at: when.start_at } : { start_in_s: when.start_in_s });
 }
 // A checkpoint passed (ride.js): its time since the rider's start, and in a race started together -- a race with bots
 // too -- their place there, one more than the riders already past it; a ride together, a free ride and a time trial,
@@ -312,12 +312,12 @@ const LOCALES = { ru: 'ru-RU', kk: 'kk-KZ', en: 'en-GB' };
 // ride either way, a ride a coffee ride, a race a road race or a time trial by its mode
 const EVENT_TYPES = ['Virtual Ride'];
 const EVENT_DISCIPLINE = { ride: 'Coffee Ride', group: 'Road Race', itt: 'Individual Time Trial' };
-// a race's registration as its event starts with it: men and women born from 1900 on, a loop's laps, the women's bibs
+// a race's registration as its event starts with it: men and women born from 1900 on, its laps, the women's bibs
 // and the men's -- each category as many riders as its bibs, the race all of them -- and a Strava link asked of each
 const RACE_LAPS = 3, FIRST_BIRTH_YEAR = 1900, RACE_BIBS = { women: [1, 99], men: [100, 999] };
 // the ride's or race's words in one language: its time on the member's clock with the clock's offset from UTC, the
 // day, the link to it on the site's page in that language, the route -- its name, way with its length and climb, and
-// finish -- its wind, the word on the button that joins it; a race's start and, on a loop, its laps
+// finish -- its wind, the word on the button that joins it; a race's start and its laps
 function eventWords(lang, r, g, at) {
   const loc = LOCALES[lang], T = buildTrack(r), off = -at.getTimezoneOffset(), abs = Math.abs(off);
   const zone = 'UTC' + (off ? (off > 0 ? '+' : '-') + Math.floor(abs / 60) + (abs % 60 ? ':' + String(abs % 60).padStart(2, '0') : '') : '');
@@ -341,15 +341,15 @@ function eventWords(lang, r, g, at) {
   if ((g.kind || 'race') === 'race') {
     v.how = g.mode === 'itt' ? t('ev.raceItt', { interval: g.itt_interval_s }, lang)
       : g.group_gap_s > 0 ? t('ev.raceGroupGap', { gap: g.group_gap_s }, lang) : t('ev.raceGroup', null, lang);
-    v.laps = r.loop ? t('ev.raceLaps', null, lang) : '';
+    v.laps = t('ev.raceLaps', null, lang);
   }
   return v;
 }
 // a text's {placeholders} filled from v, each through `as` (escapeHTML for a description), an unknown one left
 const fillIn = (text, v, as = x => x) => text.replace(/\{(\w+)\}/g, (m, k) => k in v ? as(v[k]) : m);
-// the route as a GPX track for the event's map: its points, a loop's closed back at its start
+// the route as a GPX track for the event's map: its points, closed back at its start
 function routeGpx(r) {
-  const pts = r.loop ? r.pts.concat([r.pts[0]]) : r.pts;
+  const pts = r.pts.concat([r.pts[0]]);
   return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="' + escapeHTML(location.host) + '" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + escapeHTML(r.name) + '</name><trkseg>'
     + pts.map(p => '<trkpt lat="' + p[0] + '" lon="' + p[1] + '"><ele>' + p[2] + '</ele></trkpt>').join('') + '</trkseg></trk></gpx>\n';
 }
@@ -383,7 +383,7 @@ function sendEventDraft(r, g, at) {
   put('picture_title', fillIn(race ? t('ev.raceTitle') : t('ev.rideTitle'), here));
   put('picture_facts', t('route.meta', { d: here.km, g: here.climb }));
   if (race) {
-    const laps = r.loop ? RACE_LAPS : null, born = { birth_from: FIRST_BIRTH_YEAR, birth_to: new Date().getFullYear() };
+    const laps = RACE_LAPS, born = { birth_from: FIRST_BIRTH_YEAR, birth_to: new Date().getFullYear() };
     const bibs = ([a, b]) => ({ bib_from: a, bib_to: b, max_participants: b - a + 1 });
     const all = Object.values(RACE_BIBS).reduce((n, [a, b]) => n + b - a + 1, 0);
     put('registration', '1');

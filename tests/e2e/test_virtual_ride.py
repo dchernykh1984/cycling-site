@@ -341,26 +341,16 @@ def test_a_rider_turns_through_every_corner_smoothly(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_free_ride_from_one_place_to_another_ends_at_its_finish_and_a_loop_laps(page: Page, live_server):
-    """Laps are a loop's: a free ride on Al-Farabi, from one place to another, is over at its finish and saved, as
-    when its rider ends it, where it went back to its start; Kyrbaltabay-Tuganbay, out and back, turns round at its
-    start as at Tuganbay and is ridden lap after lap."""
+def test_a_route_out_and_back_turns_round_at_its_start_and_is_ridden_lap_after_lap(page: Page, live_server):
+    """Kyrbaltabay-Tuganbay, out and back, turns round at its start as at Tuganbay and is ridden lap after lap."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate("() => { pickRoute('farabi'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
-    page.wait_for_function("phase === 'countdown'", polling=100)
-    ended = page.evaluate(
-        """() => { phase = 'race'; raceT = 600; me.s = world.FIN - .5; me.v = 10; drawFrame(200);
-            return [phase, Records.data.history[0] && Records.data.history[0].route]; }"""
-    )
-    assert ended == ["done", "farabi"], ended
-    expect(page.locator("#resM")).to_be_visible()
     turned = page.evaluate(
         """() => { const T = buildCourse(ROUTES.find(r => r.id === 'kyrbaltabay-tuganbay')).T, a = {}, b = {};
             sampleAt(T, T.L - 120, a); sampleAt(T, 60, b);
-            return [T.loop, Math.round(Math.acos(a.tx * b.tx + a.tz * b.tz) * 180 / Math.PI)]; }"""
+            return Math.round(Math.acos(a.tx * b.tx + a.tz * b.tz) * 180 / Math.PI); }"""
     )
     # back into its start one way, out of it the other
-    assert turned[0] and turned[1] > 170, turned
+    assert turned > 170, turned
     finished = page.evaluate(
         """() => ['kyrbaltabay-tuganbay', 'granfondo'].map(id => {
             const c = buildCourse(ROUTES.find(r => r.id === id)), T = c.T, line = {}, at = {};
@@ -737,8 +727,9 @@ _MAP_ALONE = ("text/ru.js", "text/kk.js", "text/en.js", "js/page.js", "js/i18n.j
 
 
 def test_a_map_far_from_the_others_is_laid_out_from_its_own_origin(page: Page):
-    """A kilometre's road east to west, a thousand kilometres north of the first map, is a kilometre on the scene:
-    laid out from the first map's origin it would come out 16 % longer, its latitude's degrees being shorter."""
+    """A kilometre's road east to west, a thousand kilometres north of the first map, is a kilometre on the scene --
+    ridden there and back, two: laid out from the first map's origin it would come out 16 % longer, its latitude's
+    degrees being shorter."""
     page.set_content("<!doctype html><title>map</title>")
     page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")
     for name in _MAP_ALONE:
@@ -746,16 +737,19 @@ def test_a_map_far_from_the_others_is_laid_out_from_its_own_origin(page: Page):
     laid = page.evaluate(
         """() => {
             const named = { ru: 'n', kk: 'n', en: 'n' };
-            const east = { id: 'east', name: named, desc: named, loop: false, width: 9, lanes: 2, scenery: 'city',
+            const east = { id: 'east', name: named, desc: named, loop: true, width: 9, lanes: 2, scenery: 'city',
                            pts: [[51.17, 71.43, 350], [51.17, 71.4443, 350]] };
             addMap({ id: 'north', name: named, origin: { lat: 51.16, lon: 71.43 }, routes: [east] });
-            const T = buildTrack(ROUTES.find(r => r.id === 'east')), end = unproj(T.X[T.N - 1], T.Z[T.N - 1], T.origin);
+            const T = buildTrack(ROUTES.find(r => r.id === 'east'));
+            const away = i => Math.hypot(T.X[i] - T.X[0], T.Z[i] - T.Z[0]);
+            let far = 0; for (let i = 0; i < T.N; i++) if (away(i) > away(far)) far = i;
+            const end = unproj(T.X[far], T.Z[far], T.origin); // its far end, half way round
             return { length: T.L, end: [end.lat, end.lon] };
         }"""
     )
     lat, (lon1, lon2) = math.radians(51.17), (math.radians(71.43), math.radians(71.4443))
     metres = 2 * 6371000 * math.asin(math.cos(lat) * math.sin((lon2 - lon1) / 2))  # the great circle between the ends
-    assert laid["length"] == pytest.approx(metres, rel=0.002), laid
+    assert laid["length"] == pytest.approx(2 * metres, rel=0.002), laid
     assert laid["end"] == pytest.approx([51.17, 71.4443], abs=1e-6), laid
 
 
@@ -768,7 +762,7 @@ def test_a_route_passes_the_sights_of_its_own_map_only(page: Page):
     passed = page.evaluate(
         """() => {
             const named = n => ({ ru: n, kk: n, en: n }), origin = { lat: 51.16, lon: 71.43 };
-            const road = id => ({ id, name: named(id), desc: named('-'), loop: false, width: 9, lanes: 2,
+            const road = id => ({ id, name: named(id), desc: named('-'), loop: true, width: 9, lanes: 2,
                                   scenery: 'city', pts: [[51.17, 71.43, 350], [51.17, 71.4443, 350]] });
             const tower = { type: 'glass', name: named('Tower'), lat: 51.1705, lon: 71.437, h: 90, r: 30 };
             addMap({ id: 'one', name: named('One'), origin, routes: [road('a')], landmarks: [tower] });
@@ -975,7 +969,7 @@ def _ride_alone(page: Page) -> list[str]:
     page.evaluate(
         """() => {
             const L = 20000, origin = { lat: 0, lon: 0 };
-            const T = { N: 2, X: [0, 0], Y: [800, 800], Z: [0, -L], D: [0, L], L, loop: false, origin };
+            const T = { N: 2, X: [0, 0], Y: [800, 800], Z: [0, -L], D: [0, L], L, origin };
             T.TX = [0, 0]; T.TZ = [-1, -1]; // the way it runs at each point: north
             world = { T, S0: 20, FIN: L - 8, route: { id: 'flat' }, lms: [] };
             me = startRider(newRider('me', 0, 75, world.S0, 2)); Object.assign(me, { bike: 8, CdA: .3, Crr: .004 });
@@ -983,29 +977,6 @@ def _ride_alone(page: Page) -> list[str]:
         }"""
     )
     return errors
-
-
-def test_a_free_ride_from_one_place_to_another_ends_at_its_finish_without_a_lap(page: Page):
-    # it ended with a "Lap 2" toast: its whole length counted as a lap of a route that has none
-    errors = _ride_alone(page)
-    said = page.evaluate(
-        """() => {
-            const said = []; rideEvent = type => said.push(type);
-            rideMode = 'free'; me.s = world.FIN - .01; me.stats.dist = world.FIN - world.S0 - .01; me.v = 10;
-            advanceRide(.05, { P: 200, cad: 90, mode: 'demo' }, 0);
-            return said;
-        }"""
-    )
-    assert "routeEnd" in said and "lap" not in said, said
-    assert not errors, errors
-
-
-def test_a_rider_past_the_end_of_a_route_faces_its_way_not_south(page: Page):
-    # a finisher rolling on past a route's end turned to face south: the points a metre either side of them met there
-    errors = _ride_alone(page)
-    faced = page.evaluate("() => riderHeading(Object.assign({}, me, { s: world.T.L + 5 }))")
-    assert faced == pytest.approx(math.pi), faced  # the flat road runs north, as its last point says
-    assert not errors, errors
 
 
 def test_the_ride_rides_without_the_page_the_scene_or_the_devices(page: Page):
@@ -1778,7 +1749,7 @@ def test_only_a_map_with_mountains_raises_a_range_beyond_its_routes(page: Page, 
     ranges = page.evaluate(
         """() => {
             const named = { ru: 'n', kk: 'n', en: 'n' };
-            const flat = { id: 'flat', name: named, desc: named, loop: false, width: 9, lanes: 2, scenery: 'city',
+            const flat = { id: 'flat', name: named, desc: named, loop: true, width: 9, lanes: 2, scenery: 'city',
                            pts: [[51.17, 71.43, 350], [51.17, 71.4443, 350]] };
             const high = Object.assign({}, flat, { id: 'high' });
             addMap({ id: 'steppe', name: named, origin: { lat: 51.16, lon: 71.43 }, routes: [flat] });
@@ -1803,7 +1774,7 @@ def test_a_range_runs_on_past_where_the_view_reaches(page: Page, live_server):
     reach = page.evaluate(
         """() => {
             const named = { ru: 'n', kk: 'n', en: 'n' };
-            const road = { id: 'road', name: named, desc: named, loop: false, width: 8, lanes: 2, scenery: 'steppe',
+            const road = { id: 'road', name: named, desc: named, loop: true, width: 8, lanes: 2, scenery: 'steppe',
                            pts: [[43.6, 77.4, 550], [43.6, 77.4124, 550]] };
             addMap({ id: 'plain', name: named, origin: { lat: 43.6, lon: 77.4 }, mountains: { south: 30000 },
                      routes: [road] });
@@ -2017,7 +1988,7 @@ def test_a_route_far_from_its_map_s_others_is_drawn_from_its_own_origin_and_rang
     drawn = page.evaluate(
         """() => {
             const named = { ru: 'n', kk: 'n', en: 'n' };
-            const road = (id, lon, extra) => Object.assign({ id, name: named, desc: named, loop: false, width: 9,
+            const road = (id, lon, extra) => Object.assign({ id, name: named, desc: named, loop: true, width: 9,
                 lanes: 2, scenery: 'steppe', pts: [[43.6, lon, 600], [43.6, lon + 0.0124, 600]] }, extra);
             const far = { origin: { lat: 43.6, lon: 76.5 }, mountains: { south: 30000 } };
             addMap({ id: 'region', name: named, origin: { lat: 43.6, lon: 77.4 },
@@ -2127,7 +2098,7 @@ def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page
     page.evaluate(
         """() => {
             const named = n => ({ ru: n, kk: n, en: n });
-            const road = id => ({ id, name: named(id), desc: named('-'), loop: false, width: 9, lanes: 2,
+            const road = id => ({ id, name: named(id), desc: named('-'), loop: true, width: 9, lanes: 2,
                                   scenery: 'city', pts: [[51.17, 71.43, 350], [51.17, 71.4443, 350]] });
             const routes = [road('east'), road('west')];
             addMap({ id: 'steppe', name: named('Steppe'), origin: { lat: 51.16, lon: 71.43 }, routes });
@@ -2144,9 +2115,7 @@ def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page
     expect(routes).to_have_text(["east", "west"])
     assert page.evaluate("routeSel") == "east"
     almaty.click()
-    expect(routes).to_have_text(
-        ["Central loop", "Climb to Medeu", "Old centre", "Al-Farabi sprint", "Granfondo 2026", "Cosmostation"]
-    )
+    expect(routes).to_have_text(["Central loop", "Climb to Medeu", "Old centre", "Granfondo 2026", "Cosmostation"])
     assert page.evaluate("routeSel") == "center"
 
 

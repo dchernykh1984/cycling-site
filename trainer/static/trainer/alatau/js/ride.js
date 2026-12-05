@@ -7,7 +7,7 @@ let world = null; // the course being ridden (js/track.js)
 let phase = 'loading', bots = [], me = null, raceT = 0, cdT = 0;
 let rideMode = 'race';  // режим текущего заезда: race | plan | free
 let rideWind = null; // the wind of the ride under way, { ms, from }: a group race's, else the rider's own when on
-// what the page does when something happens in the ride: go, lap, backToStart, sight, finish, planStep, planSoon, planDone
+// what the page does when something happens in the ride: go, lap, sight, finish, planStep, planSoon, planDone
 const rideHooks = {};
 function rideEvent(type, ...args) { const f = rideHooks[type]; if (f) f(...args); }
 // rho and draft are the air a rider is in: sea level and no wake until the ride's step sets them (airAround)
@@ -17,14 +17,14 @@ const BIKE_LENGTH = 1.71;
 // The rules of a race with protocols being ridden (specs/495-virtual-race) -- its mode, whether categories draft each
 // other, and the rider's bib, category and laps -- or null; the page keeps them (js/group-ride.js)
 const raceRules = () => (typeof groupRide !== 'undefined' && groupRide && groupRide.race) || null;
-// the share of r's drag that o's wake takes, o being anyone on the road: on a loop the one just behind is a lap ahead.
+// the share of r's drag that o's wake takes, o being anyone on the road: round the loop the one just behind is a lap ahead.
 // In a race with protocols a time trial has nobody's wake, and a group race whose maker said so none across
 // categories; the rider ahead's size counts (draftScale).
 function wakeOf(r, o) {
   if (o === r || o.away) return 0; // a rider stood grey by the road, their page gone off, leaves none
   const rules = raceRules();
   if (rules && (rules.mode === 'itt' || (!rules.draftBetween && (o.group || '') !== (r.group || '')))) return 0;
-  const T = world.T; let d = o.s - r.s; if (T.loop) d = ((d % T.L) + T.L) % T.L;
+  const T = world.T, d = (((o.s - r.s) % T.L) + T.L) % T.L;
   return draftShare(d - BIKE_LENGTH, o.lane - r.lane) * draftScale(o.CdA, r.CdA);
 }
 // the air a rider rides in this step: its density at their height y, the best wake among the riders ahead and the
@@ -90,8 +90,8 @@ const Work = {
     return false;
   }
 };
-// A race with protocols: the rider's crossings of its finish between `from` and `to` along the route -- on a loop each
-// lap's pass of it, the last the finish -- of the route's turns (turnPoints) and of the ride's checkpoints, numbered
+// A race with protocols: the rider's crossings of its finish between `from` and `to` along the route -- each lap's pass
+// of it, the last the finish -- of the route's turns (turnPoints) and of the ride's checkpoints, numbered
 // after the turns; each told to the page with how many seconds ago it was, the step having gone from `from` to `to`
 // in the last `dt` seconds
 function raceCrossings(from, to, dt) {
@@ -99,18 +99,16 @@ function raceCrossings(from, to, dt) {
   const T = world.T, L = T.L, found = [], turns = turnPoints(T);
   // the finish, each lap's pass of it: the line, or the ride's own finish (start-at.js); on a loop turned back at its
   // start, the line where its way back passes it (lineBack) -- all of it in world.FIN
-  if (T.loop) { for (let k = 1; k <= rules.me.laps; k++) { const s = world.FIN - (rules.me.laps - k) * L; if (from < s && to >= s) found.push({ s, point: 0, last: k === rules.me.laps }); } }
-  else if (from < world.FIN && to >= world.FIN) found.push({ s: world.FIN, point: 0, last: true });
+  for (let k = 1; k <= rules.me.laps; k++) { const s = world.FIN - (rules.me.laps - k) * L; if (from < s && to >= s) found.push({ s, point: 0, last: k === rules.me.laps }); }
   passesBetween(turns, from, to).forEach(c => found.push({ s: c.s, point: c.i + 1, last: false }));
   passesBetween((world.controls || []).map(m => world.S00 + m), from, to).forEach(c => found.push({ s: c.s, point: turns.length + c.i + 1, last: false }));
   found.sort((a, b) => a.s - b.s).forEach(c => rideEvent('crossing', c.point, c.last, dt * (to - c.s) / (to - from)));
 }
-// Points along the route the rider passed between `from` and `to`, after their start and before their finish: on a
-// loop each lap's -- a ride together going round as long as its riders like (world.endless) on every one
+// Points along the route the rider passed between `from` and `to`, after their start and before their finish: each
+// lap's -- a ride together going round as long as its riders like (world.endless) on every one
 function passesBetween(points, from, to) {
   const T = world.T, L = T.L, found = [], open = s => s > world.S0 && (world.endless || s < world.FIN);
   points.forEach((p, i) => {
-    if (!T.loop) { if (from < p && to >= p && open(p)) found.push({ s: p, i }); return; }
     for (let m = Math.floor((from - p) / L) + 1; p + m * L <= to; m++) if (open(p + m * L)) found.push({ s: p + m * L, i });
   });
   return found;
@@ -169,22 +167,17 @@ function stepRide(dt, inp, t) {
       const st = me.stats, y1 = sampleAt(T, me.s, _ry).y; if (y1 > y0) st.gain += y1 - y0;
       st.t += dt; st.sumP += inp.P * dt; if (inp.cad > 0) { st.sumCad += inp.cad; st.nCad++; } st.maxV = Math.max(st.maxV, me.v); if (inp.mode === 'demo') st.demoT += dt; me.pAcc += inp.P * dt; me.pT += dt; if (me.pT >= 1) { me.powerLog.push(me.pAcc / me.pT); me.pAcc = 0; me.pT = 0; if (me.track.length < MAX_TRACK) me.track.push(trackPoint(inp)); } keepRR(me, inp.rr); if (inp.mode === 'power') st.real = true; if (inp.hr) { st.sumHR += inp.hr; st.nHR++; st.maxHR = Math.max(st.maxHR, inp.hr); }
       if (rideMode === 'plan' || rideMode === 'free' || world.endless) {
-        // тренировка по плану: маршрут крутится кругами, финиш — когда закончится последний шаг; a free ride laps a
-        // loop only: on a route from one place to another it ends at the finish, saved as when its rider ends it
-        if (rideMode === 'free' && !T.loop && me.s >= world.FIN) rideEvent('routeEnd');
-        else if (rideMode === 'plan' && !T.loop && me.s >= T.L - 15) { me.s = world.S0; rideEvent('backToStart'); }
-        // laps: a loop's, or a workout's brought back to its start; a free ride from one place to another has none
+        // тренировка по плану: маршрут крутится кругами, финиш — когда закончится последний шаг; a free ride and a ride
+        // together lap it as long as their riders like
         const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
-        if (lap > me.lap && (T.loop || rideMode === 'plan')) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
+        if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
         if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P)) rideEvent('planDone');
       } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = raceT; rideEvent('finish'); }
-      else if (me.finishT == null && T.loop && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
+      else if (me.finishT == null && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
       }
-      // a cool-down from one place to another rides as far as the route's end (finishRace)
-      if (me.cooling && !T.loop && me.s >= world.FIN1) rideEvent('coolEnd');
-      world.lms.forEach(l => { if (l.done || l.dist > 700) return; let past = me.s - sightCue(T, l); if (T.loop) past = ((past % T.L) + T.L) % T.L; if (past >= 0 && past < SIGHT_CUE_SPAN_M) { l.done = true; rideEvent('sight', l); } });
+      world.lms.forEach(l => { if (l.done || l.dist > 700) return; const past = (((me.s - sightCue(T, l)) % T.L) + T.L) % T.L; if (past >= 0 && past < SIGHT_CUE_SPAN_M) { l.done = true; rideEvent('sight', l); } });
     } else { me.s += stepRider(me, 60, grade, dt); }
   }
   bots.forEach(b => {
@@ -196,7 +189,5 @@ function stepRide(dt, inp, t) {
     airAround(b, sampleAt(T, b.s, _ry).y);
     b.s += stepRider(b, P, gb, dt);
     if (b.finishT == null && b.s >= world.FIN) b.finishT = raceT;
-    if (!T.loop && b.s > T.L - 2) b.s = T.L - 2;
   });
-  if (!T.loop && me.s > T.L - 1) me.s = T.L - 1;
 }
