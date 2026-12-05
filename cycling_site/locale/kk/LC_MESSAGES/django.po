@@ -6231,11 +6231,11 @@ msgstr[1] "Сақталған сүзгіде %(count)s орыннан көп: к
 
 #: accounts/templates/accounts/profile.html
 msgid "Connected services"
-msgstr "Қосылған сервистер"
+msgstr "Қосылған қызметтер"
 
 #: accounts/templates/accounts/profile.html
 msgid "Connect several of those that sign you in, so that losing one does not lock you out."
-msgstr "Біреуін жоғалтқанда қол жеткізу жабылмауы үшін кіруге болатын бірнеше сервисті қосыңыз."
+msgstr "Біреуін жоғалтқанда қол жеткізу жабылмауы үшін кіруге болатын бірнеше қызметті қосыңыз."
 
 #: accounts/templates/accounts/profile.html
 msgid "Sign-in to this site."
