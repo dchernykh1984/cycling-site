@@ -41,9 +41,8 @@ function rideStep(now) {
   const frozen = paused || photo, stood = (phase === 'race' || phase === 'countdown') && !!world && !frozen && gap > FROZEN_S;
   const dt = stood ? 0 : Math.min(gap, FROZEN_S);
   Sensors.tick(now);
-  // the strap's RR intervals belong to the ride only while it is ridden (readInput takes them then): those of the menu,
-  // the countdown and a pause go
-  if ((phase !== 'race' || paused || photo) && Sensors.takeRR) Sensors.takeRR();
+  // the strap's RR intervals belong to the ride while it is under way: those of the menu and the countdown go
+  if (phase !== 'race' && Sensors.takeRR) Sensors.takeRR();
   showNoRR();
   // на странице настроек 3D-сцену не рисуем; a smart trainer is let go back to a flat road, not left holding a workout's power
   if (phase === 'menu') { Trainer.update(clockT, 0, me, null); return { dt, menu: true }; }
@@ -54,8 +53,9 @@ function rideStep(now) {
   const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
   // the strap's RR intervals since the last step, kept once: kept in each of its 50 ms steps, a hidden page's every tick
-  // wrote them two or three times (review, 2026-12-05)
-  if (phase === 'race' && !frozen) keepRR(me, inp.rr);
+  // wrote them two or three times; and a pause's too -- its track keeps the pause, and the beats laid end to end in the
+  // FIT file came short of it after one (review, 2026-12-05)
+  if (phase === 'race') keepRR(me, frozen ? (settings.hrv && Sensors.takeRR ? Sensors.takeRR() : []) : inp.rr);
   // a ride or race together's time is the real time from its start, whatever its page went through: everyone's
   if (groupRide && phase === 'race') raceT = (Date.now() - groupRide.startAt) / 1000;
   // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who
