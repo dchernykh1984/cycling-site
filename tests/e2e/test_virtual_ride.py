@@ -776,9 +776,13 @@ def test_the_profile_s_service_controls_are_big_enough_to_tap(page: Page, live_s
         page.locator("#service-intervals [data-bs-toggle=collapse]").click()
         expect(page.locator("#intervals-key")).to_be_visible()
     # a link inside a line -- the athlete named after "Connected:" -- is exempt, as WCAG 2.5.8 has it
-    controls = page.locator("#services .btn:visible, #services .social-btn:visible, #services .form-control:visible")
-    # Google's and GitHub's buttons, Strava's own or its Disconnect, intervals.icu's, and its field and button once open
-    assert controls.count() == (4 if connected else 6)
+    controls = page.locator(
+        "#services .btn:visible, #services .social-btn:visible, #services .form-control:visible, "
+        ".profile-sign-in-buttons .btn:visible"
+    )
+    # Google's and GitHub's buttons, Strava's own or its Disconnect, intervals.icu's, and its field and button once
+    # open; the address's and the password's in the profile's own block
+    assert controls.count() == (6 if connected else 8)
     for i in range(controls.count()):
         control = controls.nth(i)
         control.scroll_into_view_if_needed()
