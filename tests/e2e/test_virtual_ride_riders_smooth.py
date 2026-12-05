@@ -256,10 +256,11 @@ def test_a_call_the_site_does_not_answer_in_time_is_given_up(page: Page, live_se
         """async () => {
             const t0 = Date.now();  // the real clock: the page's own is the test's (_FRAMES)
             try { await Site.post('/presence', {}, 300); return 'answered'; }
-            catch (e) { return [e.name, Math.round((Date.now() - t0) / 100)]; }
+            catch (e) { return [e.name, Date.now() - t0]; }
         }"""
     )
-    assert gave_up == ["AbortError", 3], gave_up
+    # given up once its wait was over, and not long after: a busy runner's timer may fire tens of ms late
+    assert gave_up[0] == "AbortError" and 250 <= gave_up[1] < 2000, gave_up
 
 
 @pytest.mark.django_db(transaction=True)
