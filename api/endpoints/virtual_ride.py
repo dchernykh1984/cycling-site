@@ -851,6 +851,7 @@ def send_to_strava(request, ride_id: int):
             HTTPStatus.CONFLICT,
             _("This ride has no track to send: rides in demo mode and rides saved without one stay here"),
         )
+    services.again_one(ride, services.STRAVA)
     with _in_page_language(request):
         sent = strava.upload(ride)
     return _strava_out(sent if sent is not None else services.Queued(limits.paused_until(services.STRAVA)))
@@ -896,6 +897,7 @@ def send_to_intervals(request, ride_id: int):
             HTTPStatus.CONFLICT,
             _("This ride has no track to send: rides in demo mode and rides saved without one stay here"),
         )
+    services.again_one(ride, services.INTERVALS)
     with _in_page_language(request):
         sent = intervals.upload(ride)
     return _intervals_out(sent if sent is not None else services.Queued(limits.paused_until(services.INTERVALS)))

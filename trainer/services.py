@@ -153,6 +153,14 @@ def connected(user, service: str) -> None:
     sending.wake()
 
 
+def again_one(ride: VirtualRide, service: str) -> None:
+    """The member's "Send again" for one ride, on the results: refused, it gets the site's tries anew, due at once --
+    sent now or, while the service's limits hold the rides back, once they let them go (review, 2026-12-06)."""
+    upload = StravaUpload if service == STRAVA else IntervalsUpload
+    due_now = _a_round_ago() - timedelta(seconds=1)
+    upload.objects.filter(ride=ride, status=upload.Status.FAILED).update(retries=0, updated_at=due_now)
+
+
 def again(user, service: str) -> Again:
     """The member's "Send again" for a service: nothing done when they have not connected it, or asked a minute ago."""
     if _connection(user, service) is None:
