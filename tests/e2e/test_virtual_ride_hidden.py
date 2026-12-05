@@ -164,3 +164,20 @@ def test_a_group_start_passed_in_a_frozen_browser_finds_its_rider_on_the_line_on
     )
     assert got[0] == "race" and got[1] and got[2] == pytest.approx(got[3], abs=0.5), got
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('ride.frozen', { t: fmtTime(60) })"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_hidden_page_in_the_menu_asks_the_site_as_seldom_as_a_shown_one(page: Page, live_server):
+    """Hidden in the menu, the ticks asked the site every second where the page asks every three (review,
+    2026-12-05)."""
+    _trainer_in_its_menu(page, live_server)
+    asked = page.evaluate(
+        """() => { let asked = 0; mpPoll = () => { asked++; }; MP.status = 'on'; MP.busy = false;
+            Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+            const real = Date.now, t0 = real(); MP.askedAt = t0;
+            const at = ms => { Date.now = () => t0 + ms; hiddenTick(); return asked; };
+            const seen = [at(2000), at(3100)];
+            Date.now = real; Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+            return seen; }"""
+    )
+    assert asked == [0, 1], asked

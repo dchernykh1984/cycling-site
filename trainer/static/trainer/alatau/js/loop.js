@@ -79,7 +79,7 @@ function standStill(gap) {
 // on from a worker's ticks (js/ticker-worker.js), nothing drawn, and the site hears from it as often as before -- a
 // hidden page's own timers come once a minute after five (every ride: the maintainer, 2026-12-05). A browser without
 // workers keeps the frozen-browser net alone (standStill).
-const HIDDEN_TICK_MS = 100, HIDDEN_ASK_MS = 1000;
+const HIDDEN_TICK_MS = 100;
 let ticker = null;
 function hiddenTicks(on) {
   if (!ticker && on) {
@@ -90,7 +90,7 @@ function hiddenTicks(on) {
 function hiddenTick() {
   if (!document.hidden) return;
   rideStep(performance.now());
-  if (MP.status === 'on' && !MP.busy && Date.now() - (MP.askedAt || 0) > HIDDEN_ASK_MS) mpPoll();
+  if (MP.status === 'on' && !MP.busy && Date.now() - (MP.askedAt || 0) > mpAskEvery()) mpPoll();
 }
 document.addEventListener('visibilitychange', () => hiddenTicks(document.hidden));
 function frame(now) {

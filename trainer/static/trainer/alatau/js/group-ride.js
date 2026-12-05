@@ -136,6 +136,8 @@ function renderRaceOpts() {
   $('#mpRaceIntervalL').classList.toggle('hidden', !itt); renderWhen();
 }
 function mpSchedule(ms) { clearTimeout(MP.timer); MP.timer = setTimeout(mpPoll, ms); }
+// how often the site is asked: every second in a ride, every three in the menu -- a hidden page's ticks too (js/loop.js)
+const mpAskEvery = () => (phase === 'menu' ? 3000 : 1000);
 async function mpPoll() {
   if (MP.status !== 'on') return;
   if (MP.busy) { mpSchedule(300); return; }
@@ -170,7 +172,7 @@ async function mpPoll() {
     if (e.status === 401 || e.status === 403) { MP.status = 'guest'; renderMP(); MP.busy = false; return; }
   }
   MP.busy = false;
-  mpSchedule(phase === 'menu' ? 3000 : 1000);
+  mpSchedule(mpAskEvery());
 }
 // The hour a page waits for a race to start, and the least gap between one host's races (trainer/live.py). The race
 // a page waits for is its member's first to start within the hour; one further ahead waits on its own, and a
