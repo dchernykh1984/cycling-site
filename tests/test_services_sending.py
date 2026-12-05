@@ -170,6 +170,26 @@ class StravaQueueTests(TestCase):
         self.assertEqual(_sent_ids(call), [ride.pk])
 
     @mock.patch("trainer.strava.requests.request")
+    def test_a_ride_strava_refuses_after_taking_it_spends_its_tries_too(self, call):
+        """Strava mostly takes an upload and refuses it later, in its answer to how it went: the try was never
+        counted, and the ride went up every twenty minutes for ever (review, 2026-12-06)."""
+        _connect(self.user)
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.FAILED, error="Improperly formatted data")
+
+        def answer(method, url, **kwargs):
+            if method == "POST":
+                return _answer(201, ON_ITS_WAY)
+            return _answer(200, {"id_str": "991", "error": "Improperly formatted data"})
+
+        call.side_effect = answer
+        for _ in range(10):
+            StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=11))  # a round apart
+            sending.run_once()
+        record = StravaUpload.objects.get()
+        self.assertEqual((len(_sent_ids(call)), record.retries, record.status), (3, 3, StravaUpload.Status.FAILED))
+
+    @mock.patch("trainer.strava.requests.request")
     def test_connecting_strava_sends_what_was_saved_before_and_tries_the_refused_anew(self, call):
         never, refused = _saved(self.user, 10), _saved(self.user, 20)
         StravaUpload.objects.create(ride=refused, status=StravaUpload.Status.FAILED, retries=3, error="old")

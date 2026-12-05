@@ -115,8 +115,7 @@ def _send(service: str, upload_model, upload) -> None:
             return
         if not waiting.filter(pk=ride.pk).exists():
             continue  # sent meanwhile -- by its member's "Send again", say
-        refused = upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED)
-        again = refused.exists()
+        again = upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED).exists()
         try:
             with translation.override(ride.language or settings.LANGUAGE_CODE):  # the words of the page it was saved on
                 sent = upload(ride)
@@ -129,8 +128,9 @@ def _send(service: str, upload_model, upload) -> None:
                 ride=ride, defaults={"status": upload_model.Status.FAILED, "error": "The site could not send the ride"}
             )
         if again:
-            # a try is spent only by a service refusing the ride again: not by its asking to wait (review, 2026-12-06)
-            refused.update(retries=F("retries") + 1)
+            # a try is spent by sending a refused ride again, whatever comes of it -- Strava mostly refuses later, in
+            # its answer to how the upload went (review, 2026-12-06) -- and never by a service asking to wait
+            upload_model.objects.filter(ride=ride).update(retries=F("retries") + 1)
 
 
 def _settle_strava() -> None:
