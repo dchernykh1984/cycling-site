@@ -138,11 +138,15 @@ function renderRaceOpts() {
 function mpSchedule(ms) { clearTimeout(MP.timer); MP.timer = setTimeout(mpPoll, ms); }
 // The site's clock against the page's, from the last MP_CLOCK_N answers: the quickest one's -- an answer held up on its
 // way, or by a busy site, puts it off by half the delay, and every rider drawn by it would move with it (tmp/tasks.txt
-// task 7). serverNow: the last answer's own time on the site's clock.
+// task 7). An answer's offset is right to within half its time there and back (rtt), so those further than that from
+// a new one's were taken before the page's clock was set, and go: kept, the quickest of them held a wrong one for 20
+// answers, and the crossings and the race's start with it (review, 2026-12-06). serverNow: the last answer's own time
+// on the site's clock.
 const MP_CLOCK_N = 20;
-function mpClock(t0, t1, serverNow) {
-  MP.clock.push({ rtt: t1 - t0, offset: serverNow - (t0 + t1) / 2 });
-  if (MP.clock.length > MP_CLOCK_N) MP.clock.shift();
+function mpClock(t0, t1, serverNow, rtt = t1 - t0) {
+  const e = { rtt, offset: serverNow - (t1 - rtt / 2) };
+  MP.clock = MP.clock.filter(c => Math.abs(c.offset - e.offset) <= (c.rtt + e.rtt) / 2);
+  MP.clock.push(e); if (MP.clock.length > MP_CLOCK_N) MP.clock.shift();
   MP.offset = MP.clock.reduce((a, b) => (b.rtt < a.rtt ? b : a)).offset; MP.serverNow = serverNow;
 }
 // how often the site is asked: every second in a ride, every three in the menu -- a hidden page's ticks too (js/loop.js)
@@ -166,13 +170,17 @@ async function mpPoll() {
     ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: Math.round(clamp(me.CdA || PHYS.CdA, .1, 1.2) * 1000) / 1000, height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted
-  const t0 = Date.now(); if (riding && MP.clock.length) body.at_ms = Math.round(t0 + MP.offset);
+  const t0 = Date.now(), p0 = performance.now(); if (riding && MP.clock.length) body.at_ms = Math.round(t0 + MP.offset);
   let late = false;
   try {
     const res = await Site.post('/presence', body, MP.patience), t1 = Date.now();
+    // the call's time there and back by both clocks, the longer: the page's own is never set, the real one runs on
+    // through a sleep that stops the page's -- set back while the call was out, the real one made it negative, and the
+    // quickest of all
+    const rtt = Math.max(t1 - t0, performance.now() - p0);
     MP.patience = MP_PATIENCE_MS;
     MP.crossings = MP.crossings.filter(c => !sent.includes(c));
-    mpClock(t0, t1, Date.parse(res.server_now));
+    mpClock(t0, t1, Date.parse(res.server_now), rtt);
     MP.online = res.online || []; MP.riders = res.riders || []; MP.recv = t1;
     // a ride or race on a route the maps no longer have is not offered: its page could not draw it, and stood loading
     // (one gathered on the Al-Farabi sprint before it went; review, 2026-12-05)
