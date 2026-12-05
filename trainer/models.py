@@ -57,6 +57,9 @@ class VirtualRide(models.Model):
     start_m = models.PositiveIntegerField(default=0)
     # where it finished, metres past that line, when not at the route's own finish: such a ride sets no route time
     finish_m = models.PositiveIntegerField(null=True, blank=True)
+    # the language of the page it was saved from: the words it takes to Strava and intervals.icu when the site sends it
+    # later, in the background (trainer.sending), as they would have been then -- a profile's own choice still first
+    language = models.CharField(max_length=8, blank=True, default="")
 
     class Meta:
         ordering = ("-finished_at",)
