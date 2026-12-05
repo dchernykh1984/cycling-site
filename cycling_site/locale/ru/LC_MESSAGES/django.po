@@ -6280,8 +6280,8 @@ msgid "Strava could not be reached. Try connecting again later."
 msgstr "Не удалось связаться со Strava. Попробуйте подключить позже."
 
 #: accounts/templates/accounts/_service_waits.html
-msgid "Connected, it gets %(counter)s ride saved here."
-msgid_plural "Connected, it gets %(counter)s rides saved here."
+msgid "Once connected, it gets %(counter)s ride saved here."
+msgid_plural "Once connected, it gets %(counter)s rides saved here."
 msgstr[0] "При подключении туда будет отправлен %(counter)s заезд."
 msgstr[1] "При подключении туда будут отправлены %(counter)s заезда."
 msgstr[2] "При подключении туда будет отправлено %(counter)s заездов."

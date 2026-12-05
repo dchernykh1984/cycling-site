@@ -551,7 +551,9 @@ class CardTests(TestCase):
         _saved(self.user)
         _saved(self.user, track=False)
         words = self.said(
-            "Connected, it gets %(counter)s ride saved here.", "Connected, it gets %(counter)s rides saved here.", 2
+            "Once connected, it gets %(counter)s ride saved here.",
+            "Once connected, it gets %(counter)s rides saved here.",
+            2,
         )
         self.assertIn(words, self.card())
 
