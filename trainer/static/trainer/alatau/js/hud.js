@@ -74,7 +74,8 @@ function showSources(sel, metric) {
 // 2026-12-05)
 function fitFigure(b) {
   const room = b.parentElement.clientWidth - 1, wide = b.offsetWidth;
-  b.style.transform = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
+  const drawn = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
+  if (b.style.transform !== drawn) b.style.transform = drawn;
 }
 // On a computer and a phone held sideways each plate is as wide as what it shows, the row centred: a plate keeps the
 // widest it has been while the same plates and rows show on the same screen in one ride, so that what narrows -- a dash
@@ -119,8 +120,6 @@ function updateHUD(inp, grade) {
   $('#vHR').textContent = hr != null ? hr : '—';
   if (hr != null) { const z = hrZone(hr); $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
-  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); // once the plates are shown or hidden: they share the room
-  keepPlates();
   // the grade strip over the map
   $('#vGrade').textContent = fmtPct(grade * 100);
   // the wind as the rider feels it here: ahead, behind or from the side
@@ -158,6 +157,10 @@ function updateHUD(inp, grade) {
     }).join('');
   }
   segHUD();
+  // the layout read once a tick, after its writes -- the plates shown or hidden share the room: the figures fitted to
+  // their plates and the plates kept as wide as they have been, then the profile drawn to its width (review,
+  // 2026-12-05: read in the middle, it took a layout pass of its own)
+  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s))); keepPlates();
   drawMini(); drawProfile();
   updateTagText();
 }
