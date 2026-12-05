@@ -15,7 +15,7 @@ menu-cabinet-desktop-deploy-schedule on 2026-11-22
 `tests/test_menu_profile_link.py`, `tests/e2e/test_menu_profile.py`,
 `tests/test_oauth_callback.py`, `tests/test_save_filter_preferences.py`, `tests/test_skin_choice.py`,
 `tests/e2e/test_api_token_profile.py`, `tests/e2e/test_profile_preferences.py`, `tests/e2e/test_signin_connect.py`,
-`tests/test_signin_kept_data.py`,
+`tests/test_signin_kept_data.py`, `tests/test_services_api.py`, `tests/test_virtual_ride_strava.py`,
 `tests/e2e/test_theme_choice.py`, `tests/test_virtual_ride_api.py`, `tests/test_virtual_ride_intervals.py`,
 `tests/test_virtual_ride_workouts.py`, `tests/e2e/test_virtual_ride_workouts.py`,
 `tests/test_managing.py`, `tests/test_managing_api.py`, `tests/e2e/test_managing.py`, `tests/test_signing_out.py`,
@@ -98,7 +98,11 @@ once; confirming the address unlocks everything that writes.
    workouts planned there on the virtual ride and the rides sent there (FR-ACC-015). Connecting is one
    button a service, disconnecting one more, with no settings besides. A Strava sign-in from before its
    connection took the rides says they are not sent and offers connecting it again. intervals.icu's
-   button opens the field for the member's own API key; the others go to the service's own page.
+   button opens the field for the member's own API key; the others go to the service's own page. Through
+   the API (`tests/test_services_api.py`) `GET /api/v1/services/` reads the card as the profile shows it --
+   the providers with whose each linked account is, Strava's `rides`, intervals.icu, `can_disconnect` --
+   and `DELETE /api/v1/services/accounts/{id}` takes a linked sign-in back as the card's button does: 409
+   while it is the member's only way in, 404 for one not theirs, Strava's taking its grant with it.
    A linked account is named -- allauth's own word for it (Google's address, GitHub's login), a
    Strava athlete's first and last name -- with a link to its page at the provider, and a
    "Disconnect" button of its own takes it back on the spot (allauth's form and checks, without its
@@ -470,7 +474,6 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 ## API gaps
 
 - Editing the profile (names, gender, birth date, team, city, Strava link).
-- The sign-in methods: which providers are linked, whose accounts they are, and disconnecting one.
 - Asking for another role and writing to the owners.
 - **Exception**: signing up -- the privacy question at a provider's first sign-in included --,
   signing in, confirming the address, changing it, connecting sign-in providers,
