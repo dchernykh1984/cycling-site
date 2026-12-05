@@ -70,8 +70,9 @@ more devices give it, each device's own under it in the member's order, named as
 pedals that stop turning while they send their power read a cadence of 0, here and in the list and the block --
 (the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
 screen up to 1199 px wide a unit stands under its figure and the plates share the column's width -- on a phone held
-sideways each is as wide as it needs; wider, a unit stands beside its figure. The pulse's RR intervals are the leading
-strap's own. A trainer
+sideways each is as wide as it needs; wider, a unit stands beside its figure. Where a plate is as wide as it needs,
+its figure and its devices' values keep the room of three figures (the power's devices four), so a value changing
+its figures moves none of the plates. The pulse's RR intervals are the leading strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
 Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the
