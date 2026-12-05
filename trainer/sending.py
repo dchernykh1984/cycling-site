@@ -21,7 +21,7 @@ from django.db.models import F
 from django.utils import timezone, translation
 
 from . import intervals, limits, services, strava, tracks
-from .models import IntervalsUpload, StravaUpload, VirtualRide
+from .models import IntervalsUpload, StravaUpload
 
 logger = logging.getLogger(__name__)
 
@@ -91,20 +91,22 @@ def _send(service: str, upload_model, upload) -> None:
             return
         if not waiting.filter(pk=ride.pk).exists():
             continue  # sent meanwhile -- by its member's "Send again", say
-        upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED).update(retries=F("retries") + 1)
+        refused = upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED)
+        again = refused.exists()
         try:
             with translation.override(ride.language or settings.LANGUAGE_CODE):  # the words of the page it was saved on
                 sent = upload(ride)
             if sent is None:
-                return  # its limits hold the rides back from here
+                return  # its limits hold the rides back from here: no try spent
         except Exception:
             # a ride the site cannot send at all -- its file cannot be built -- is a refusal, tried as one is
             logger.exception("ride %s could not be sent to %s", ride.pk, service)
-            _refused(upload_model, ride, "The site could not send the ride")
-
-
-def _refused(upload_model, ride: VirtualRide, error: str) -> None:
-    upload_model.objects.update_or_create(ride=ride, defaults={"status": upload_model.Status.FAILED, "error": error})
+            upload_model.objects.update_or_create(
+                ride=ride, defaults={"status": upload_model.Status.FAILED, "error": "The site could not send the ride"}
+            )
+        if again:
+            # a try is spent only by a service refusing the ride again: not by its asking to wait (review, 2026-12-06)
+            refused.update(retries=F("retries") + 1)
 
 
 def _settle_strava() -> None:
