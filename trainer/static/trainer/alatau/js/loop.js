@@ -81,12 +81,20 @@ function standStill(gap) {
 // workers keeps the frozen-browser net alone (standStill).
 const HIDDEN_TICK_MS = 100;
 let ticker = null;
+// the worker made with the page, there before it first hides -- fetched only then, offline or a deploy behind, it never
+// came and every hidden ride stood -- and made again on the next hide when it failed (review, 2026-12-05)
+function makeTicker() {
+  try {
+    ticker = new Worker('alatau/js/ticker-worker.js');
+    ticker.onmessage = hiddenTick;
+    ticker.onerror = () => { ticker = null; };
+  } catch (e) { ticker = null; }
+}
 function hiddenTicks(on) {
-  if (!ticker && on) {
-    try { ticker = new Worker('alatau/js/ticker-worker.js'); ticker.onmessage = hiddenTick; } catch (e) { return; }
-  }
+  if (!ticker && on) makeTicker();
   if (ticker) ticker.postMessage(on ? HIDDEN_TICK_MS : 0);
 }
+makeTicker();
 function hiddenTick() {
   if (!document.hidden) return;
   rideStep(performance.now());
