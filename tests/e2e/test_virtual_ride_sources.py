@@ -467,6 +467,23 @@ def test_a_screen_turned_during_a_photo_moves_no_plate_after_it(page: Page, live
         assert page.evaluate(_BOXES) == before, pulse
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("turned", "lang"), [((1133, 744), "kk"), ((393, 852), "en")])
+def test_a_screen_turned_shows_the_plates_at_their_new_sizes_at_once(
+    page: Page, live_server, turned: tuple[int, int], lang: str
+):
+    """A screen turned kept the plates at the old layout's sizes until the HUD's next tick, then they snapped -- 11 to
+    51 px (review, 2026-12-05)."""
+    page.set_viewport_size({"width": turned[1], "height": turned[0]})
+    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS[:1], "free", lang)
+    page.evaluate("fresh(), drawFrame(120)")
+    page.set_viewport_size({"width": turned[0], "height": turned[1]})
+    page.evaluate("() => new Promise(done => setTimeout(done, 100))")  # the page told of its new size
+    at_once = page.evaluate(_BOXES)
+    page.evaluate("fresh(), drawFrame(120)")  # the HUD's next tick
+    assert page.evaluate(_BOXES) == at_once
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
