@@ -561,3 +561,18 @@ def test_a_remembered_sensor_not_heard_yet_is_not_in_the_chooser_until_it_is(pag
     expect(page.locator("#antList li button")).to_have_text(page.evaluate("t('dev.disconnect')"))  # the ride's already
     expect(page.locator("#antWait")).to_be_hidden()
     assert page.evaluate("Sensors.hr()") == 70
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sensor_heard_again_after_a_long_silence_reads_its_wheel_anew(page: Page, live_server):
+    """Review, 2026-12-05: a wheel's 16-bit event time goes round in 64 s; read against the last one from before a
+    70 s silence, the first page after it made 3500 turns a minute."""
+    _chooser_with_a_strap(page, live_server)
+    _hear(page, 123, 9, [0, 0, 0, 0, 0x00, 0x00, 0, 0])
+    _hear(page, 123, 9, [0, 0, 0, 0, 0x00, 0x04, 5, 0])  # 5 turns in a second: 300 a minute
+    page.wait_for_function("Ant.heard.get('ant:123:9') && Ant.heard.get('ant:123:9').wheelRpm === 300")
+    page.evaluate("takeTime(70000), Ant.check(performance.now())")
+    # the stick out for 70 s while the wheel went on at 300 a minute: 350 turns more, and its time gone round to 6 s
+    _hear(page, 123, 9, [0, 0, 0, 0, 0x00, 0x1C, 0x63, 0x01])
+    page.wait_for_function("Ant.heard.get('ant:123:9').status === 'online'")
+    assert page.evaluate("Ant.heard.get('ant:123:9').wheelRpm") <= 300

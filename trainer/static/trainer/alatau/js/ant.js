@@ -92,8 +92,10 @@ class AntDev extends BLEDev {
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
   }
   // silent for ANT_SILENT_MS: out of reach, said in a ride as a Bluetooth device's lost link is
+  // Its last counts and beat let go too, as a Bluetooth device's are as its link drops: their times are 16-bit, 64 s
+  // round, and a page after a longer silence read against them made a wheel turn at 400 km/h (review, 2026-12-05)
   hush(now) {
-    this.status = 'reconnecting'; this.offSince = now;
+    this.status = 'reconnecting'; this.offSince = now; this.pw = this.pc = this.beat = null;
     if (Sensors.devs.includes(this)) { if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5); Sensors.changed(); }
   }
   // disconnected by the member: the stick let go once nothing needs it, after the list has let the sensor go
