@@ -289,7 +289,10 @@ site last saw them, as if they had fallen there (the maintainer, 2026-12-03): it
 clock has run on, so they chase the group; the page kept the ride every 10 s in the browser -- its track, power, heart
 rate and stats carry on, and it goes to Strava as one ride with a pause (another device starts its record at that
 place). The others see them stood grey where they were, leaving no wake, until they come back, save a ride of it, or
-it closes (`tests/test_virtual_ride_resume.py`, `tests/e2e/test_virtual_ride_resume.py`).
+it closes (`tests/test_virtual_ride_resume.py`, `tests/e2e/test_virtual_ride_resume.py`). A race's rider back in its
+cool-down carries on from the race's result at the line -- the browser's own, else built from their time there, which
+the site keeps with their membership -- and cools down on, saved from the pause; finished anew, the race took the time
+the page came back at (the maintainer, 2026-12-05).
 "Start" on the settings page rides the ride or race the member's link names -- under way too, until they have
 ridden it -- or the one they are in, from an hour before its start to moments after it, as "Go to the start" does.
 Beside it an organizer, on a site with a Discord bot, finds "Create a Discord room" (kept with the
@@ -412,7 +415,9 @@ big card and went to Strava, the cool-down written nowhere): "Race finished!" an
 then "Don't forget to cool down", "Race over - cool-down" staying on the screen; the pause saves the ride, its
 cool-down in it -- the files Strava and intervals.icu get run as far as its track, the ride's own time and distance
 staying the race's result -- and shows the results, where a race its event holds links its page for the results of
-past races and the rest of it
+past races and the rest of it. A group race the same: past the line nothing more is timed -- no turn, checkpoint or
+line goes to its protocol (`tests/e2e/test_virtual_race.py`) --, and its results list a rider cooling down at their
+time at the line until they save, and keep the members who saved theirs and left
 (`tests/e2e/test_virtual_ride_cooldown.py`); a race from one place to another stops at its finish as before -- unless
 its finish of its own comes before the route's end: it then cools down the same way as far as that end, where the ride
 is over, saved with its cool-down, and its results shown (the maintainer, 2026-11-30: a race to the mosaic on the climb to Medeu, then a route
