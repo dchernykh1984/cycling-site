@@ -36,7 +36,7 @@ home page, Map, Knowledge Base) is addressed under its own language's prefix
 (`cycling_site/page_mixins.OwnLanguageUrlMixin`), not under the default language's.
 
 **Virtual ride** (`trainer/`, `/<lang>/virtual-ride/`) frames an indoor-trainer page,
-`trainer/static/trainer/alatau.html`, in an iframe that may use Web Bluetooth, the screen wake
+`trainer/static/trainer/alatau.html`, in an iframe that may use Web Bluetooth, WebUSB (an ANT+ stick), the screen wake
 lock and full screen. "Open full screen" puts that frame on the whole screen, as a protocol's button does, and
 Escape brings the page back; where a frame cannot go full screen (an iPhone) the link opens the same page on its
 own (`trainer/static/trainer/virtual-ride.js`, `tests/e2e/test_virtual_ride.py`). The page is a static file that
@@ -140,6 +140,22 @@ in its row, "reconnecting" followed by the last try's answer; once in a ride, af
 the console. The browser gives no reason for a link that dropped, only for a try that failed. A device that connects
 with none of the services the page uses answers with the first service's refusal, the trainer's own
 (`tests/e2e/test_virtual_ride.py`, 2026-11-29: a trainer the chooser found never connected on Windows).
+ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, read only; a smart trainer is driven over
+Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that names itself as one, as
+the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome and Edge on a computer or
+Android; elsewhere the button is not shown) (the maintainer, 2026-12-05). "Connect via ANT+" opens the stick -- through
+the browser's chooser the first time, without it after that -- and the page's own chooser: the stick listens all the
+time (ANT's receive scan mode) and the chooser lists every sensor it hears, the member's and others', in the order
+heard, each with its kind, its number and its readings, and Connect -- the member knows theirs by its readings. A sensor
+with Bluetooth too is in both choosers, each way the member's to connect; connected both ways it is two devices giving
+the reading (the maintainer, 2026-12-05: "show both, so the member chooses"). A sensor connected is a device as a
+Bluetooth one is -- its readings, its place in a reading's order by its kind and number, the same in every browser, and
+a strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat just before, a beat
+the stick missed leaving none --, remembered with the rider's devices, and with "Connect automatically" on listened for
+as the page starts, through a stick the browser already lets the site open. One not heard for 5 s is reconnecting until
+it is heard again. A stick pulled out says so, and its sensors come back as it is plugged in again; a stick that will
+not open -- another program holds it -- says so with the browser's words; the stick is let go once no sensor and no
+chooser needs it (`tests/e2e/test_virtual_ride_ant.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
 ride is saved with them beside its track; a ride that has them goes to Strava and intervals.icu as a FIT file,

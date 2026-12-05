@@ -176,13 +176,16 @@ class BLEDev {
     if (this.pc) { const dr = (cr - this.pc.r + 65536) % 65536, dt = ((ct - this.pc.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 50 && dt > 0) { const rpm = clamp(dr / dt * 60, 0, 220); this.crankRpm = this.crankRpm ? lerp(this.crankRpm, rpm, .5) : rpm; this.at.c = now; } }
     this.pc = { r: cr, t: ct };
   }
+  // a count of the wheel's turns and its time (1/1024 s): its turns a minute; `span`, where the count starts again --
+  // a Bluetooth sensor's counts 32 bits, an ANT+ one's 16
+  wheelFrom(wr, wt, now, span = 2 ** 32) {
+    this.role('speed');
+    if (this.pw) { const dr = ((wr - this.pw.r) % span + span) % span, dt = ((wt - this.pw.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 500 && dt > 0) { const rpm = dr / dt * 60; this.wheelRpm = this.wheelRpm ? lerp(this.wheelRpm, rpm, .5) : rpm; this.at.w = now; } }
+    this.pw = { r: wr, t: wt };
+  }
   onCSC(dv) {
     const now = performance.now(), m = parseCSC(dv);
-    if (m.wr != null) {
-      this.role('speed');
-      if (this.pw) { const dr = (m.wr - this.pw.r) >>> 0, dt = ((m.wt - this.pw.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 500 && dt > 0) { const rpm = dr / dt * 60; this.wheelRpm = this.wheelRpm ? lerp(this.wheelRpm, rpm, .5) : rpm; this.at.w = now; } }
-      this.pw = { r: m.wr, t: m.wt };
-    }
+    if (m.wr != null) this.wheelFrom(m.wr, m.wt, now);
     if (m.cr != null) { this.role('cadence'); this.crankFrom(m.cr, m.ct, now); }
   }
   tick(now) {
@@ -265,7 +268,7 @@ const Sensors = {
     const kept = store.get(this.key('devices'), []);
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && typeof s.id === 'string').slice(0, 8);
     this.auto = store.get(this.key('btAuto'), false) === true;
-    this.since = performance.now(); this.left.clear();
+    this.since = performance.now(); this.left.clear(); Ant.start();
     // the menu's search with the devices as they are listed, named as the page tries them or not: with the box off it
     // came on the next second's look, moving what is below it (review, 2026-12-04)
     renderDevs(); this.autoConnect().then(() => renderFind());
@@ -326,6 +329,7 @@ const Sensors = {
   setAuto(on) {
     this.auto = on; store.set(this.key('btAuto'), on);
     if (on && this.supported() && !this.canReopen()) btHint(t('bt.autoBlocked'), true); else if (on) this.autoConnect();
+    if (on) Ant.autoConnect();
   },
   // with the page: every remembered device the browser still lets the site open, each one tried until it wakes
   async autoConnect() {
@@ -506,12 +510,16 @@ const READING_UNIT = { power: () => t('u.w'), cadence: () => t('u.rpm'), hr: () 
 function readingText(metric, v) {
   return (metric === 'speed' ? fmt1(v * settings.circ / 1000 * 60 / 1000) : Math.round(v)) + ' ' + READING_UNIT[metric]();
 }
+// a device's own readings as it sends them, with their units: "142 bpm · 210 W"
+function ownReadings(d, now) {
+  return Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)).join(' · ');
+}
 // Each device's own readings as it sends them, under its name and in the readings' block: how far apart they are
 function showReadings() {
   const now = performance.now(), find = key => Sensors.devs.find(d => devKey(d) === key);
   document.querySelectorAll('#devList .dev-vals').forEach(el => {
     const d = find(el.dataset.key);
-    const said = d ? Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)).join(' · ') : '';
+    const said = d ? ownReadings(d, now) : '';
     if (el.textContent !== said) el.textContent = said;
   });
   document.querySelectorAll('#srcList .src-val').forEach(el => {
@@ -640,19 +648,23 @@ function renderDevs() {
     btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.name); // which device, for a screen reader: the words first
     li.appendChild(btn); ul.appendChild(li);
   });
-  // remembered devices not connected now: one press connects one, Forget drops it
-  Sensors.saved.filter(s => !Sensors.devs.some(d => d.dev.id === s.id)).forEach(s => {
+  // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor named with its kind,
+  // its number alone telling nothing
+  const saved = (name, connect, forget) => {
     const li = document.createElement('li'); li.className = 'dev saved';
     li.innerHTML = '<div><b></b><br><small></small></div><div class="devBtns"></div>';
-    li.querySelector('b').textContent = s.name || t('dev.unnamed'); li.querySelector('small').textContent = t('dev.notConnected');
-    [[t('dev.connectSaved'), () => Sensors.reopen(s)], [t('dev.forget'), () => Sensors.forget(s)]].forEach(([label, act]) => {
+    li.querySelector('b').textContent = name; li.querySelector('small').textContent = t('dev.notConnected');
+    [[t('dev.connectSaved'), connect], [t('dev.forget'), forget]].forEach(([label, act]) => {
       const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = label; btn.onclick = act;
-      btn.setAttribute('aria-label', label + ': ' + (s.name || t('dev.unnamed')));
+      btn.setAttribute('aria-label', label + ': ' + name);
       li.querySelector('.devBtns').appendChild(btn);
     });
     ul.appendChild(li);
-  });
+  };
+  const off = s => !Sensors.devs.some(d => d.dev.id === s.id);
+  Sensors.saved.filter(off).forEach(s => saved(s.name || t('dev.unnamed'), () => Sensors.reopen(s), () => Sensors.forget(s)));
+  Ant.saved.filter(off).forEach(s => saved(ANT_KINDS[s.type].word() + ' ANT+ ' + s.number, () => Ant.reopen(s), () => Ant.forget(s)));
   renderSources();
-  // a browser without Bluetooth for sites has nothing to connect, by hand or on its own: no box to tick
-  const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported()); }
+  // a browser without Bluetooth or USB for sites has nothing to connect, by hand or on its own: no box to tick
+  const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported() && !Ant.supported()); }
 }

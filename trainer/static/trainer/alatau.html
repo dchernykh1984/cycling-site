@@ -138,7 +138,9 @@
         <h2 id="hDev"><span class="num">5</span><span data-t="sec.devices"></span></h2>
         <div class="cols">
           <div>
-    <button class="btn" id="btnConnect" type="button" data-t="dev.connect"></button>
+    <!-- Bluetooth through the browser's chooser; ANT+ through a USB stick and the page's own chooser, where the browser
+         opens USB devices for sites -->
+    <div class="connect"><button class="btn" id="btnConnect" type="button" data-t="dev.connect"></button><button class="btn hidden" id="btnAnt" type="button" data-t="ant.connect"></button></div>
     <ul class="devlist" id="devList"></ul>
     <!-- the remembered devices not connected, and the search that finds them (Sensors.find): Chrome on a Mac reaches a
          device only while it searches -->
@@ -317,6 +319,18 @@
   </div>
 </div>
 
+<!-- ======== ANT+ SENSORS ======== -->
+<!-- every sensor the stick hears, the member's and others', each the member's to connect; the list keeps its room, so
+     nothing under it moves as sensors come -->
+<div class="modal hidden" id="antM">
+  <div class="card" role="dialog" data-t-label="ant.title">
+    <h3 data-t="ant.title"></h3>
+    <p class="hint" data-t="ant.hint"></p>
+    <div class="antbox"><p class="hint" id="antWait" data-t="ant.listening"></p><ul class="devlist" id="antList"></ul></div>
+    <div class="row2"><button class="btn" id="btnAntClose" type="button" data-t="close"></button></div>
+  </div>
+</div>
+
 <!-- ======== RECORDS ======== -->
 <div class="modal hidden" id="recM">
   <div class="card wide" role="dialog" data-t-label="records.title">
@@ -389,6 +403,7 @@
 <script src="alatau/maps/shymkent/map.js"></script>
 <script src="alatau/js/track.js"></script>
 <script src="alatau/js/bluetooth.js"></script>
+<script src="alatau/js/ant.js"></script>
 <script src="alatau/js/physics.js"></script>
 <script src="alatau/js/ride.js"></script>
 <script src="alatau/js/render.js"></script>
