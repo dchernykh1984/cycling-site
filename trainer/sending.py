@@ -63,9 +63,13 @@ def _rounds() -> None:
 
 def run_once() -> None:
     tracks.move()
-    _send(services.STRAVA, StravaUpload, strava.upload)
-    _send(services.INTERVALS, IntervalsUpload, intervals.upload)
-    _settle_strava()
+    # a service the site does not offer now -- its key gone from the settings, say -- is left alone: a grant it could
+    # not read would be dropped as revoked, and the members would have to connect again once the key is back
+    if strava.available():
+        _send(services.STRAVA, StravaUpload, strava.upload)
+        _settle_strava()
+    if intervals.available():
+        _send(services.INTERVALS, IntervalsUpload, intervals.upload)
 
 
 def _send(service: str, upload_model, upload) -> None:

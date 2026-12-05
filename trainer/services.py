@@ -146,7 +146,9 @@ def send_saved(ride: VirtualRide) -> tuple[StravaUpload | Queued | None, Interva
 
 
 def queued(ride: VirtualRide, service: str) -> Queued | None:
-    """A ride of the member's that waits for a service they connected: not sent there yet, though it can be."""
-    if _connection(ride.user, service) is None or not sendable(ride):
+    """A ride of the member's that waits for a service they connected and the site offers: not sent there yet,
+    though it can be."""
+    offered = strava.available() if service == STRAVA else intervals.available()
+    if not offered or _connection(ride.user, service) is None or not sendable(ride):
         return None
     return Queued(limits.paused_until(service))
