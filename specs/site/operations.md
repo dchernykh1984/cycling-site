@@ -37,7 +37,9 @@ restored, locally or onto production.
    - `.github/workflows/deploy.yml` is the fallback: GitHub is asked for a run at 22:37, 23:37 and
      00:37 UTC, after the Render run has ended, so the two never deploy at once.
    - An urgent change goes out by running the workflow by hand, or with Render's Manual Deploy.
-   - Render runs `migrate` as a pre-deploy step, on a machine of its own without the persistent disk: a
+   - Render runs `migrate` as a pre-deploy step while the release before still serves: a new column the code
+     writes keeps a default in the database (`db_default`), or that release's rows are refused meanwhile.
+   - That pre-deploy runs on a machine of its own without the persistent disk: a
      migration cannot write the disk's files (Render's docs), so the virtual rides' tracks the database held are
      moved to the disk by the running site (`trainer/tracks.py`, `trainer/sending.py`), and the migration that
      drops the database's copy comes in a later pull request (CLAUDE.md).
