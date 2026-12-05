@@ -18,13 +18,19 @@ function renderStravaNote() {
   }
   el.append(text, a);
 }
-// what happened to a saved ride at Strava: processing, an activity to open, or why not and another try
+// what happened to a saved ride at Strava: processing, an activity to open, why not and another try, or queued
 let stravaFor = null; // the ride the results show: a late answer about an earlier one is dropped
+// when, in seconds from the save, the page asks Strava how the upload goes: three times, not every two seconds -- each
+// answer spends Strava's read limit, which signing in and the live segments share (the maintainer, 2026-12-05)
+const STRAVA_CHECKS_S = [5, 15, 30];
+// a ride that waits for its service: at the time its limits let it go, else within the site's next round of sending
+const clockOf = iso => new Date(iso).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 function stravaShow(rideId, s, tries = 0) {
   if (tries === 0) stravaFor = rideId; else if (stravaFor !== rideId) return;
   const el = $('#resStrava');
   el.classList.toggle('hidden', !s); if (!s) return;
   el.textContent = '';
+  if (s.status === 'queued') { el.textContent = s.resume_at ? t('strava.queuedAt', { t: clockOf(s.resume_at) }) : t('strava.queued'); return; }
   if (s.status === 'done') {
     const a = document.createElement('a'); a.href = s.activity_url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'strava-link'; a.textContent = 'View on Strava';
     el.append(t('strava.done') + ' ', a); return;
@@ -35,9 +41,10 @@ function stravaShow(rideId, s, tries = 0) {
     el.append(t('strava.failed', { msg: s.error }) + ' ', b); return;
   }
   // half a minute of asking is enough: past it the page says so instead of seeming to wait for ever
-  if (tries >= 15) { el.textContent = t('strava.later'); return; }
+  if (tries >= STRAVA_CHECKS_S.length) { el.textContent = t('strava.later'); return; }
   el.textContent = t('strava.processing');
-  setTimeout(() => Site.get('/rides/' + rideId + '/strava').then(r => stravaShow(rideId, r, tries + 1)).catch(() => {}), 2000);
+  const wait = (STRAVA_CHECKS_S[tries] - (STRAVA_CHECKS_S[tries - 1] || 0)) * 1000;
+  setTimeout(() => Site.get('/rides/' + rideId + '/strava').then(r => stravaShow(rideId, r, tries + 1)).catch(() => {}), wait);
 }
 
 /* ---------------- intervals.icu: connected on the profile with the member's own key (issue #471) ---------------- */
@@ -59,6 +66,7 @@ function intervalsShow(rideId, s) {
   const el = $('#resIntervals');
   el.classList.toggle('hidden', !s); if (!s) return;
   el.textContent = '';
+  if (s.status === 'queued') { el.textContent = s.resume_at ? t('intervals.queuedAt', { t: clockOf(s.resume_at) }) : t('intervals.queued'); return; }
   if (s.status === 'done') {
     const a = document.createElement('a'); a.href = s.activity_url; a.target = '_blank'; a.rel = 'noopener'; a.className = 'strava-link'; a.textContent = t('intervals.view');
     el.append(t('intervals.done') + ' ', a); return;
