@@ -211,6 +211,11 @@ def linked_account(account) -> dict:
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def send_notification_mail(self, *args, **kwargs):
+        """No mail when a service is connected or disconnected -- the only notices this adapter sends: the member did
+        it on their own profile, and a letter each time is noise (the maintainer, 2026-12-05). A changed password or
+        address is still told, by the account adapter."""
+
     def populate_user(self, request, sociallogin, data):
         # Same hook (and therefore the same moment) that fills first/last name from the provider,
         # so a member signing up through Strava lands with their profile link already filled in.
