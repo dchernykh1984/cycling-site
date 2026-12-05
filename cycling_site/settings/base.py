@@ -556,6 +556,9 @@ PHOTO_INDEX_MAX_BIBS_PER_PHOTO = env.int("PHOTO_INDEX_MAX_BIBS_PER_PHOTO", defau
 # Thumbnails the site keeps live under MEDIA_ROOT/private/ (on the persistent disk), which serve_media
 # refuses: only event_photos' own view, which checks the album's rights, hands them out.
 PRIVATE_MEDIA_PREFIX = "private/"
+# The virtual rides' tracks, packed, a file a ride (trainer.tracks): empty, under MEDIA_ROOT's private part -- the
+# persistent disk, which grows more easily than the database (the maintainer, 2026-12-05). Tests point it elsewhere.
+RIDE_TRACKS_DIR = env("RIDE_TRACKS_DIR", default="")
 # How long a "not me" may still be undone.
 PHOTO_DECISION_UNDO_SECONDS = env.int("PHOTO_DECISION_UNDO_SECONDS", default=10)
 # A start-list line with this many stages or more is not expanded into stage bibs.

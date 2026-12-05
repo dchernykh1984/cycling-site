@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from tests.test_virtual_ride_api import MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_intervals import _calls, _connected
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _track
-from trainer import fit, strava
+from trainer import fit, strava, tracks
 from trainer.models import VirtualRide
 
 RR = [812, 805, 799, 790, 801, 820, 815]
@@ -75,7 +75,7 @@ class RrSavedAndSentTests(MemberClientMixin, TestCase):
 
     def test_the_rr_intervals_are_kept_with_the_track(self):
         self.assertEqual(self.save(rr=RR).status_code, 201)
-        self.assertEqual(VirtualRide.objects.get().track.rr, RR)
+        self.assertEqual(tracks.of(VirtualRide.objects.get())[1], RR)
 
     def test_an_rr_interval_no_heart_beats_in_is_refused(self):
         for wrong in ([100], [3000]):
@@ -108,4 +108,4 @@ class RrSavedAndSentTests(MemberClientMixin, TestCase):
         self.save(rr=RR)
         name, content, _type = _calls(call, "POST")[0].kwargs["files"]["file"]
         self.assertTrue(name.endswith(".fit"))
-        self.assertEqual(content, strava.ride_file(VirtualRide.objects.get(), VirtualRide.objects.get().track)[1])
+        self.assertEqual(content, strava.ride_file(VirtualRide.objects.get(), *tracks.of(VirtualRide.objects.get()))[1])

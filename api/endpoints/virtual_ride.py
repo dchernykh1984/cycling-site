@@ -30,14 +30,13 @@ from api.auth import OptionalApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, public_events
-from trainer import discord, intervals, live, race, records, services, strava
+from trainer import discord, intervals, live, race, records, services, strava, tracks
 from trainer.models import (
     GroupRide,
     GroupRideMember,
     IntervalsConnection,
     IntervalsUpload,
     LiveRider,
-    RideTrack,
     StravaConnection,
     StravaUpload,
     TrainerSettings,
@@ -792,7 +791,7 @@ def save_ride(request, payload: RideIn):
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
         ride = VirtualRide.objects.create(user=request.auth, group=group, **data)
         if track:
-            RideTrack.objects.create(ride=ride, points=track, rr=rr)
+            tracks.keep(ride, track, rr)
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)

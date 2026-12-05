@@ -7,8 +7,10 @@ class TrainerConfig(AppConfig):
     verbose_name = "Virtual ride"
 
     def ready(self):
-        # a member's Strava grant is revoked at Strava whatever deletes it, an account deletion too
+        # a member's Strava grant is revoked at Strava whatever deletes it, an account deletion too; a ride's track
+        # file goes with its ride
         from . import (
             checks,  # noqa: F401 -- registers the startup checks
             strava,  # noqa: F401
+            tracks,  # noqa: F401
         )
