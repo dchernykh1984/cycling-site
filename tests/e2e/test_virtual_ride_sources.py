@@ -181,6 +181,25 @@ def test_each_reading_s_plate_lists_its_devices_in_order_and_a_silent_one_keeps_
     assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", SILENT], ["Stages", "90"]]
 
 
+# the pedals stop turning: no new turn from them while their power goes on, the trainer's cadence 0
+_COAST = "fake['KICKR CORE'].crankRpm = 0, fresh(), fake['Stages L'].at.c -= 3500"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_pedals_coasting_read_a_cadence_of_0_not_a_dash(page: Page, live_server):
+    """Pedals that stop turning send no new turn while they go on sending their power: their cadence read as fallen
+    silent, a dash beside the trainer's 0, in a ride and in the readings' block (review, 2026-12-05)."""
+    _riding(page, live_server, TRAINER_AND_METER)
+    page.evaluate(f"{_COAST}, drawFrame(120)")
+    assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "0"], ["Stages", "0"]]
+    # their power silent too: they are
+    page.evaluate(f"{_COAST}, fake['Stages L'].at.p -= 3500, drawFrame(120)")
+    assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "0"], ["Stages", SILENT]]
+    page.evaluate(f"{_COAST}, showReadings()")
+    rpm = page.evaluate("READING_UNIT.cadence()")
+    expect(page.locator("#srcList .src-val[data-metric='cadence']")).to_have_text([f"0 {rpm}", f"0 {rpm}"])
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_reading_one_device_gives_shows_its_figure_alone(page: Page, live_server):
     _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]])

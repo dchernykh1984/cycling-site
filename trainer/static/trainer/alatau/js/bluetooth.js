@@ -394,6 +394,13 @@ const Sensors = {
     // a device with no reading's time yet (a stand-in for one, too) sends nothing
     return d.status === 'online' && !!d.at && now - d.at[m.at] <= m.stale && !(m.zeroIsSilence && !(m.of(d) > 0));
   },
+  // a device's own reading, as its rows show it -- in the devices' list, the readings' block and a ride's plates: its
+  // value while it sends it, null once it has fallen silent; pedals that stop turning send no new turn while they go
+  // on sending their power, and read 0, not as fallen silent (review, 2026-12-05)
+  own(metric, d, now = performance.now()) {
+    if (this.sending(metric, d, now)) return METRICS[metric].of(d);
+    return metric === 'cadence' && this.sending('power', d, now) ? 0 : null;
+  },
   // a reading: null with no device to give it -- the ride's mode goes by that --, 0 while none of them sends it
   reading(metric) {
     const all = this.ranked(metric);
@@ -501,11 +508,11 @@ function showReadings() {
   const now = performance.now(), find = key => Sensors.devs.find(d => devKey(d) === key);
   document.querySelectorAll('#devList .dev-vals').forEach(el => {
     const d = find(el.dataset.key);
-    const said = d ? Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role) && Sensors.sending(m, d, now)).map(m => readingText(m, METRICS[m].of(d))).join(' · ') : '';
+    const said = d ? Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)).join(' · ') : '';
     if (el.textContent !== said) el.textContent = said;
   });
   document.querySelectorAll('#srcList .src-val').forEach(el => {
-    const d = find(el.dataset.key), m = el.dataset.metric, said = d && Sensors.sending(m, d, now) ? readingText(m, METRICS[m].of(d)) : '—';
+    const d = find(el.dataset.key), m = el.dataset.metric, v = d ? Sensors.own(m, d, now) : null, said = v != null ? readingText(m, v) : '—';
     if (el.textContent !== said) el.textContent = said;
   });
 }
@@ -556,7 +563,7 @@ function sourcesOf(metric, now = performance.now()) {
   const devs = Sensors.ranked(metric);
   if (devs.length < 2) return [];
   const names = shortNames(devs.map(d => d.name));
-  return devs.map((d, i) => [names[i], Sensors.sending(metric, d, now) ? Math.round(METRICS[metric].of(d)) : '—']);
+  return devs.map((d, i) => { const v = Sensors.own(metric, d, now); return [names[i], v != null ? Math.round(v) : '—']; });
 }
 // devices' names as short as a plate needs: each its first words, as many as tell it from the others -- "KICKR" and
 // "Assioma" for "KICKR CORE 5D9A" and "Assioma Duo 23456", "Polar H10" and "Polar Verity" for two of one maker; a
