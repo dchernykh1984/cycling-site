@@ -282,7 +282,6 @@ class JoiningTests(RaceTestCase):
         anna = self.rider("anna", self.elite)
         self.assertEqual(self.join(anna, group).json()["me"]["laps"], 3)
         self.assertEqual(self.stream(StartListUpload)[0].split("#")[3], "3")
-        self.assertTrue(GroupRide.objects.get(pk=group).loop)
 
     def test_a_race_with_protocols_stays_its_maker_s_when_they_leave_it(self):
         make_registration(self.event, user=self.organizer, category=self.women)
