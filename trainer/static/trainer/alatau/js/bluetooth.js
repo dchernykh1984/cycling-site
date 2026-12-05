@@ -328,7 +328,10 @@ const Sensors = {
   },
   setAuto(on) {
     this.auto = on; store.set(this.key('btAuto'), on);
-    if (on && this.supported() && !this.canReopen()) btHint(t('bt.autoBlocked'), true); else if (on) this.autoConnect();
+    // Bluetooth's warning, unless the member has ANT+ sensors and no Bluetooth device: those connect by themselves
+    // anyway, and the warning read as if nothing would (review, 2026-12-05)
+    const btOnly = this.saved.length > 0 || !Ant.saved.length;
+    if (on && this.supported() && !this.canReopen()) { if (btOnly) btHint(t('bt.autoBlocked'), true); } else if (on) this.autoConnect();
     if (on) Ant.autoConnect();
   },
   // with the page: every remembered device the browser still lets the site open, each one tried until it wakes
