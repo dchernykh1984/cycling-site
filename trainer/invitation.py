@@ -1,5 +1,5 @@
-"""What a ride takes to Strava and intervals.icu: an invitation to ride on this site, its address, and the wind
-the ride was ridden in.
+"""What a ride takes to Strava and intervals.icu: its name -- the event it was ridden in, else its route --, an
+invitation to ride on this site, its address, and the wind the ride was ridden in.
 
 The words are in the language of the member who rode -- their choice in the profile, else the language
 of the page they rode on (api/endpoints/virtual_ride.py) -- and the address is the virtual ride's page in
@@ -18,6 +18,10 @@ from django.urls import reverse
 from django.utils import translation
 from django.utils.translation import gettext, gettext_noop
 from wagtail.models import Site
+
+from calendar_app.visibility import can_open
+
+from .live import events_of
 
 # The eight points a wind blows from, clockwise from the north, as the trainer names them (text/<lang>.js, "wind.*").
 WIND_FROM = (
@@ -54,6 +58,23 @@ def _language(user) -> str:
         except LookupError:
             continue
     return settings.LANGUAGE_CODE
+
+
+def ride_name(ride) -> str:
+    """The name of the member's ride: the event it was ridden in, in the member's language -- the one its race holds
+    the timing of, else one made from its ride or race on the page, a coffee ride say; one the member may open on the
+    site, so a hidden, invite-only or unpublished event's name reaches nobody it is closed to -- else its route's."""
+    title = ""
+    if ride.group_id:
+        group = ride.group
+        events = sorted(
+            (event for event in events_of(group) if can_open(ride.user, event)),
+            key=lambda event: event.pk != group.competition_id,
+        )
+        if events:
+            with translation.override(_language(ride.user)):
+                title = str(events[0].title)
+    return title or ride.route_name or ride.route
 
 
 def invitation(user) -> str:

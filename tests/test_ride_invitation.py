@@ -1,13 +1,16 @@
 """What a virtual ride takes to Strava and intervals.icu: its wind, the invitation, the rider's language, the page."""
 
+import datetime
+
 from django.test import TestCase, override_settings
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.translation import gettext
 from wagtail.models import Site
 
 from accounts.models import User
-from trainer.invitation import WIND_FROM, club_name, invitation, ride_description, wind_words
-from trainer.models import VirtualRide
+from calendar_app.models import Competition
+from trainer.invitation import WIND_FROM, club_name, invitation, ride_description, ride_name, wind_words
+from trainer.models import GroupRide, VirtualRide
 
 NAMED = {"SITE_BASE_URL": "https://ride.test/", "ORGANIZATION_SHORT_NAME": "UBT", "ORGANIZATION_NAME": "Big Club"}
 
@@ -18,6 +21,7 @@ def _words(language: str, club: str) -> str:
 
 
 WIND_LINE = "Virtual wind: %(ms)s m/s (%(kmh)s km/h), %(from)s"
+EVENT_TITLES = {"ru": "Night race (ru)", "kk": "Night race (kk)", "en": "Night race (en)"}
 
 
 def _wind(language: str, ms: int, kmh: int, point: str) -> str:
@@ -98,3 +102,63 @@ class WindInTheDescriptionTests(TestCase):
             with translation.override(language):
                 for msgid in (*WIND_FROM, WIND_LINE):
                     self.assertNotEqual(gettext(msgid), msgid, (language, msgid))
+
+
+class RideNameTests(TestCase):
+    """A ride goes to Strava and intervals.icu under the name of the event it was ridden in, else of its route."""
+
+    def setUp(self):
+        self.rider = User.objects.create_user(username="anna", preferred_language="kk")
+        self.group = GroupRide.objects.create(route="center", host=self.rider, start_at=timezone.now())
+
+    def _event(self, days=0, **fields):
+        published = {"status": Competition.Status.APPROVED}
+        titles = {f"title_{language}": title for language, title in EVENT_TITLES.items()}
+        return Competition.objects.create(
+            **{**published, **titles, **fields}, date_start=timezone.localdate() + datetime.timedelta(days=days)
+        )
+
+    def _name(self, group=None, route_name="Center loop"):
+        return ride_name(VirtualRide(user=self.rider, route="center", route_name=route_name, group=group))
+
+    def test_a_ride_in_no_event_is_named_after_its_route(self):
+        self.assertEqual(self._name(), "Center loop")
+        self.assertEqual(self._name(self.group), "Center loop")
+        self.assertEqual(self._name(route_name=""), "center")
+
+    def test_a_race_held_by_an_event_is_named_after_it_in_the_rider_s_language(self):
+        GroupRide.objects.filter(pk=self.group.pk).update(competition=self._event())
+        self.group.refresh_from_db()
+        for language, title in EVENT_TITLES.items():
+            self.rider.preferred_language = language
+            with translation.override("en" if language != "en" else "ru"):  # whatever the request came in
+                self.assertEqual(self._name(self.group), title)
+
+    def test_a_ride_an_event_was_made_from_is_named_after_it(self):
+        # a coffee ride: a ride together, which holds no event's timing, made into an event on the page
+        self.group.kind = GroupRide.Kind.RIDE
+        self.group.save()
+        self._event(virtual_ride=self.group.pk, title_kk="", title_en="")
+        self.assertEqual(self._name(self.group), EVENT_TITLES["ru"], "a title in one language names it in every one")
+
+    def test_the_event_holding_the_race_comes_before_another_made_from_it(self):
+        self._event(days=-1, virtual_ride=self.group.pk, title_kk="Announcement")
+        GroupRide.objects.filter(pk=self.group.pk).update(competition=self._event())
+        self.group.refresh_from_db()
+        self.assertEqual(self._name(self.group), EVENT_TITLES["kk"])
+
+    def test_an_event_closed_to_the_rider_names_nothing(self):
+        author = User.objects.create_user(username="org", role=User.Role.ORGANIZER)
+        for closed in (
+            {"is_deleted": True, "submitted_by": self.rider},
+            {"is_hidden": True, "submitted_by": author},
+            {"invite_only": True, "submitted_by": author},
+            {"status": Competition.Status.PENDING_APPROVAL, "submitted_by": author},
+        ):
+            GroupRide.objects.filter(pk=self.group.pk).update(competition=self._event(**closed))
+            self.group.refresh_from_db()
+            self.assertEqual(self._name(self.group), "Center loop", closed)
+
+    def test_the_rider_s_own_event_names_their_ride_before_it_is_published(self):
+        self._event(virtual_ride=self.group.pk, status=Competition.Status.PENDING_APPROVAL, submitted_by=self.rider)
+        self.assertEqual(self._name(self.group), EVENT_TITLES["kk"])
