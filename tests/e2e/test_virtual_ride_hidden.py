@@ -141,3 +141,26 @@ def test_each_rr_interval_is_kept_once_whatever_the_steps_a_tick_takes(page: Pag
             return [me.rr.length, read]; }"""
     )
     assert kept[0] == kept[1] == 20, kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_start_passed_in_a_frozen_browser_finds_its_rider_on_the_line_on_the_real_time(page: Page, live_server):
+    """A start that passed while the browser was frozen -- an iPad's Safari sends a page away for Discord -- set the
+    race's time from the start and then rode on the gap's other seconds: its rider 5 s ahead of everyone's time all
+    race, and ridden off the line while frozen (review, 2026-12-05). They stand on the line, their time the real one."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => { const at = Date.now() + 2000;
+            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'race', race: null };
+            routeSel = 'center'; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.group')"))  # the start's own word said first
+    page.evaluate("() => { setDemo(300); drawFrame(16); }")
+    got = page.evaluate(
+        """() => { const real = Date.now, line = me.s; Date.now = () => real() + 60000;  // a minute frozen
+            drawFrame(60000);
+            return [phase, me.s === line, raceT, (Date.now() - groupRide.startAt) / 1000]; }"""
+    )
+    assert got[0] == "race" and got[1] and got[2] == pytest.approx(got[3], abs=0.5), got
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('ride.frozen', { t: fmtTime(60) })"))
