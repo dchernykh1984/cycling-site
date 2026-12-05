@@ -181,3 +181,16 @@ def test_a_hidden_page_in_the_menu_asks_the_site_as_seldom_as_a_shown_one(page: 
             return seen; }"""
     )
     assert asked == [0, 1], asked
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_ticks_worker_is_there_before_the_page_hides_and_made_again_when_it_failed(page: Page, live_server):
+    """Fetched only as the page first hid -- offline then, or a deploy behind -- the worker never came, and every hidden
+    ride after stood (review, 2026-12-05): it is made with the page, and made again on the next hide when it failed."""
+    _trainer_in_its_menu(page, live_server)
+    made = page.evaluate(
+        """() => { const first = ticker; if (first) first.onerror(new Event('error'));
+            const gone = ticker === null; hiddenTicks(true); const again = !!ticker && ticker !== first;
+            hiddenTicks(false); return [!!first, gone, again]; }"""
+    )
+    assert made == [True, True, True], made
