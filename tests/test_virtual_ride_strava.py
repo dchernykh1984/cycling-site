@@ -823,8 +823,16 @@ class OneConnectionMigrationTests(TransactionTestCase):
             SocialAccount.objects.create(user=other, provider="strava", uid="4")
             grant(crossed, 5)  # another member signs in as this athlete
             SocialAccount.objects.create(user=owner, provider="strava", uid="5")
+            later, earlier = _user("later"), _user("earlier")  # two members on one athlete, from before the guard
+            grant(later, 6)
+            grant(earlier, 6)
+            connections.objects.filter(user_id=earlier.pk).update(connected_at=timezone.now() - timedelta(days=9))
             rows = self.migrate(ONE_CONNECTION).objects
-            self.assertEqual(sorted(rows.values_list("athlete_id", flat=True)), [1, 2])
+            self.assertEqual(sorted(rows.values_list("athlete_id", flat=True)), [1, 2, 6])
+            # the first to connect keeps the athlete, whatever order the rows came in
+            self.assertEqual(rows.get(athlete_id=6).user_id, earlier.pk)
+            self.assertTrue(SocialAccount.objects.filter(user=earlier, uid="6").exists())
+            self.assertFalse(SocialAccount.objects.filter(user=later).exists())
             linked = SocialAccount.objects.get(user=synced, provider="strava")
             self.assertEqual(
                 (linked.uid, linked.extra_data), ("1", {"id": 1, "firstname": "Anna", "lastname": "Maria R"})
