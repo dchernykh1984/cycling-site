@@ -6267,8 +6267,8 @@ msgid "Strava could not be reached. Try connecting again later."
 msgstr "Strava-мен байланысу мүмкін болмады. Кейінірек қайта қосып көріңіз."
 
 #: accounts/templates/accounts/_service_waits.html
-msgid "Connected, it gets %(counter)s ride saved here."
-msgid_plural "Connected, it gets %(counter)s rides saved here."
+msgid "Once connected, it gets %(counter)s ride saved here."
+msgid_plural "Once connected, it gets %(counter)s rides saved here."
 msgstr[0] "Қосқан кезде оған %(counter)s заезд жіберіледі."
 msgstr[1] "Қосқан кезде оған %(counter)s заезд жіберіледі."
 
@@ -6287,7 +6287,7 @@ msgstr[1] "%(counter)s заездті жіберу мүмкін болмады."
 #: accounts/templates/accounts/_service_waits.html
 #, python-format
 msgid "Sending is paused by the service's request limit until %(time)s."
-msgstr "Сервистің сұраныстар шегіне байланысты жіберу %(time)s дейін тоқтатылды."
+msgstr "Сервистің сұраныстар шегіне байланысты жіберу %(time)s уақытына дейін тоқтатылды."
 
 #: accounts/templates/accounts/_service_waits.html
 msgctxt "rides to a service"
