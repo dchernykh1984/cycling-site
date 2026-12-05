@@ -505,6 +505,16 @@ RELEASE_COMMIT = env("RELEASE_COMMIT", default="") or env("RENDER_GIT_COMMIT", d
 # Losing or changing it leaves the stored keys unreadable: those members connect again.
 INTEGRATIONS_ENCRYPTION_KEY = env("INTEGRATIONS_ENCRYPTION_KEY", default="")
 
+# Rides that wait for a service -- saved before it was connected, refused, held back by its limits -- are sent by the
+# site itself, in the background (trainer.sending; the maintainer, 2026-12-05): it wakes this often, and at once when
+# a service is connected or a member sends again; after a refusal it tries a ride this many times more, then leaves it
+# to the member's "Send again"; and past this share of any of Strava's request limits -- its overall and its read one,
+# a quarter of an hour's and a day's -- rides wait for that limit to start anew, the rest kept for signing in with
+# Strava and the live segments.
+SERVICES_SEND_EVERY_S = env.int("SERVICES_SEND_EVERY_S", default=600)
+SERVICES_SEND_RETRIES = env.int("SERVICES_SEND_RETRIES", default=3)
+STRAVA_LIMIT_SHARE = env.float("STRAVA_LIMIT_SHARE", default=0.5)
+
 # Discord rooms for virtual races: the site's bot opens a voice channel for a race whose host asks for one
 # (trainer/discord.py). The bot's token (Discord Developer Portal -> the application -> Bot -> Reset Token), the server
 # the rooms go to and, optionally, the category they go under. Without the token or the server no room is offered.

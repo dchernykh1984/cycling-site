@@ -210,7 +210,12 @@ class SendingTests(MemberClientMixin, TestCase):
         self.assertEqual(saved.status_code, 201)
         self.assertEqual(
             saved.json()["intervals"],
-            {"status": "done", "activity_url": "https://intervals.icu/activities/i9876", "error": ""},
+            {
+                "status": "done",
+                "activity_url": "https://intervals.icu/activities/i9876",
+                "error": "",
+                "resume_at": None,
+            },
         )
         ride = VirtualRide.objects.get()
         post = _calls(call, "POST")[0]
@@ -413,8 +418,30 @@ class ServicesApiTests(MemberClientMixin, TestCase):
     def test_a_member_reads_where_their_rides_go_and_never_the_key(self):
         _connected(self.user)
         body = self.client_m.get(f"{API}/services").json()
-        self.assertEqual(body["intervals"], {"available": True, "connected": True, "athlete": "Anna R"})
-        self.assertEqual(body["strava"], {"available": True, "connected": False, "athlete": ""})
+        self.assertEqual(
+            body["intervals"],
+            {
+                "available": True,
+                "connected": True,
+                "athlete": "Anna R",
+                "on_connect": 0,
+                "waiting": 0,
+                "failed": 0,
+                "paused_until": None,
+            },
+        )
+        self.assertEqual(
+            body["strava"],
+            {
+                "available": True,
+                "connected": False,
+                "athlete": "",
+                "on_connect": 0,
+                "waiting": 0,
+                "failed": 0,
+                "paused_until": None,
+            },
+        )
         self.assertTrue(body["strava_connect_url"])
         for path in ("/services", "/me"):
             text = self.client_m.get(f"{API}{path}").content.decode()

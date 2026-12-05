@@ -25,9 +25,9 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.views.decorators.debug import sensitive_variables
 
-from . import fit, secret_box, tracks
+from . import fit, limits, secret_box, tracks
 from .invitation import ride_description, ride_name
-from .models import StravaConnection, StravaUpload, VirtualRide
+from .models import Service, StravaConnection, StravaUpload, VirtualRide
 
 TOKEN_URL = "https://www.strava.com/oauth/token"  # noqa: S105 -- an address, not a secret
 # takes back this grant's own tokens; Strava's older /oauth/deauthorize ended every grant the application holds for the
@@ -131,7 +131,7 @@ def keep(user, athlete: dict, access: str, refresh: str, expires_at: datetime, s
     if StravaConnection.objects.filter(athlete_id=athlete_id).exclude(user=user).exists():
         return None
     name = " ".join(part for part in (athlete.get("firstname"), athlete.get("lastname")) if part)
-    connection, _created = StravaConnection.objects.update_or_create(
+    connection, created = StravaConnection.objects.update_or_create(
         user=user,
         defaults={
             "athlete_id": athlete_id,
@@ -142,6 +142,10 @@ def keep(user, athlete: dict, access: str, refresh: str, expires_at: datetime, s
             "scope": scope[:200],
         },
     )
+    if created:
+        from .services import connected  # services sends with this module
+
+        connected(user, Service.STRAVA)
     return connection
 
 
@@ -305,13 +309,17 @@ def _call(connection: StravaConnection, method: str, url: str, **kwargs) -> requ
         )
     except requests.RequestException as exc:
         raise StravaError(type(exc).__name__) from None
+    limits.note_strava(response.headers)
     if response.status_code == HTTPStatus.UNAUTHORIZED:
         raise StravaError("Strava no longer accepts this connection", revoked=True)
     return response
 
 
-def upload(ride: VirtualRide) -> StravaUpload:
-    """Send one ride to the member's Strava as a Virtual Ride. A failure is recorded, not raised."""
+def upload(ride: VirtualRide) -> StravaUpload | None:
+    """Send one ride to the member's Strava as a Virtual Ride. A failure is recorded, not raised; None, nothing sent,
+    while Strava's limits hold the rides back (``trainer.limits``)."""
+    if limits.paused_until(Service.STRAVA):
+        return None
     record, _created = StravaUpload.objects.update_or_create(
         ride=ride,
         defaults={"status": StravaUpload.Status.PROCESSING, "upload_id": "", "activity_id": "", "error": ""},
@@ -347,6 +355,8 @@ def refresh(record: StravaUpload) -> StravaUpload:
     connection = StravaConnection.objects.filter(user_id=record.ride.user_id).first()
     if record.status != StravaUpload.Status.PROCESSING or not record.upload_id or connection is None:
         return record
+    if limits.paused_until(Service.STRAVA):
+        return record  # asked again once Strava's limits let the rides go
     try:
         response = _call(connection, "GET", f"{UPLOADS_URL}/{record.upload_id}")
     except StravaError as exc:

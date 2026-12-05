@@ -267,6 +267,13 @@ class StravaConnection(models.Model):
         return strava_athlete_url(self.athlete_id)
 
 
+class Service(models.TextChoices):
+    """The services a member's rides go to, once connected (``trainer.services``)."""
+
+    STRAVA = "strava", "Strava"
+    INTERVALS = "intervals", "intervals.icu"
+
+
 class StravaUpload(models.Model):
     """One ride sent to Strava: the upload Strava is processing, then the activity it became."""
 
@@ -280,6 +287,9 @@ class StravaUpload(models.Model):
     upload_id = models.CharField(max_length=30, blank=True, default="")
     activity_id = models.CharField(max_length=30, blank=True, default="")
     error = models.CharField(max_length=300, blank=True, default="")
+    # the site's own tries again after a refusal (``trainer.sending``), SERVICES_SEND_RETRIES at most; connecting the
+    # service or the member's "Send again" starts them anew
+    retries = models.PositiveSmallIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
@@ -320,6 +330,7 @@ class IntervalsUpload(models.Model):
     status = models.CharField(max_length=12, choices=Status.choices)
     activity_id = models.CharField(max_length=40, blank=True, default="")
     error = models.CharField(max_length=300, blank=True, default="")
+    retries = models.PositiveSmallIntegerField(default=0)  # as a Strava upload's
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
@@ -328,6 +339,17 @@ class IntervalsUpload(models.Model):
     @property
     def activity_url(self) -> str:
         return f"https://intervals.icu/activities/{self.activity_id}" if self.activity_id else ""
+
+
+class ServicePause(models.Model):
+    """Rides wait to go to a service until ``until``: more than half of one of Strava's request limits used, the rest
+    kept for signing in and the live segments (the maintainer, 2026-12-05); intervals.icu asking to wait."""
+
+    service = models.CharField(max_length=12, choices=Service.choices, primary_key=True)
+    until = models.DateTimeField()
+
+    def __str__(self) -> str:
+        return f"{self.service} until {self.until:%Y-%m-%d %H:%M}"
 
 
 class TrainerSettings(models.Model):
