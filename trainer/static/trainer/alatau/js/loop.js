@@ -37,7 +37,8 @@ Object.assign(rideHooks, {
 // takes it before drawing; a hidden page's ticks take it alone (hiddenTicks). Answers what the drawing needs, or null.
 function rideStep(now) {
   const gap = Math.max(0, (now - last) / 1000); last = now; clockT += gap;
-  const frozen = paused || photo, dt = Math.min(gap, FROZEN_S);
+  const frozen = paused || photo, stood = phase === 'race' && !!world && !frozen && gap > FROZEN_S;
+  const dt = stood ? 0 : Math.min(gap, FROZEN_S);
   Sensors.tick(now);
   // the strap's RR intervals belong to the ride only while it is ridden (readInput takes them then): those of the menu,
   // the countdown and a pause go
@@ -46,9 +47,12 @@ function rideStep(now) {
   // на странице настроек 3D-сцену не рисуем; a smart trainer is let go back to a flat road, not left holding a workout's power
   if (phase === 'menu') { Trainer.update(clockT, 0, me, null); return { dt, menu: true }; }
   if (!world) return null;
+  if (stood) standStill(gap);
   const T = world.T, grade = gradeAt(T, me.s);
   const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
+  // a ride or race together runs on the real time from its start, whatever its page went through: everyone's time
+  if (groupRide && phase === 'race') raceT = Math.max(raceT, (Date.now() - groupRide.startAt) / 1000);
   // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who
   // stopped, or is not yet off, a flat road instead of that power (ErgRest)
   const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
@@ -58,9 +62,18 @@ function rideStep(now) {
   MP.lastInp = inp;
   return { dt, inp, grade, frozen, T };
 }
+// The browser frozen whole for gap s in a ride -- the lid closed, the system asleep: its time runs on and its rider
+// stood where they were, no reading having come (the maintainer, 2026-12-05: "1a", every ride) -- a stop in its track
+// and its files, each second of it a zero in its power log so that no peak spans it, and said on the way back
+function standStill(gap) {
+  raceT += gap; me.v = 0;
+  for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0);
+  toast(t('ride.frozen', { t: fmtTime(gap) }), 6);
+}
 // While the page is hidden its frames stop -- another app over a full-screen browser, a window minimised: the ride goes
 // on from a worker's ticks (js/ticker-worker.js), nothing drawn, and the site hears from it as often as before -- a
-// hidden page's own timers come once a minute after five (every ride: the maintainer, 2026-12-05).
+// hidden page's own timers come once a minute after five (every ride: the maintainer, 2026-12-05). A browser without
+// workers keeps the frozen-browser net alone (standStill).
 const HIDDEN_TICK_MS = 100, HIDDEN_ASK_MS = 1000;
 let ticker = null;
 function hiddenTicks(on) {
@@ -80,6 +93,7 @@ function frame(now) {
   const step = rideStep(now);
   if (!step) return;
   if (step.menu) { renderPreview(step.dt); return; }
+  // a frozen browser's gap drawn as none: the scene moves on from where it stood, its word shown its own time
   const { inp, grade, frozen, T } = step, dt = step.dt;
   // the riders drawn apart on the road, the physics left as it is (js/pack.js); the bots' and the others' models
   drawRidersApart(frozen ? 0 : dt, phase === 'countdown');
