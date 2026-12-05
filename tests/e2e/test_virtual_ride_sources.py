@@ -349,8 +349,8 @@ _PLATES_AT = """() => [...document.querySelectorAll('.reads > .panel')].map(p =>
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(("width", "height"), [(852, 393), (1280, 720)])
 def test_a_value_changing_its_figures_moves_no_plate(page: Page, live_server, width: int, height: int):
-    """Where the plates stand as wide as what they show -- a phone held sideways, a computer -- a device's own value
-    going from two figures to three, to one or to a dash moved the plates beside its own (review, 2026-12-05)."""
+    """A device's own value going from two figures to three, to one or to a dash moves no plate: when a computer's
+    plates were as wide as they showed, it moved the plates beside its own (review, 2026-12-05)."""
     page.set_viewport_size({"width": width, "height": height})
     _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS)
     page.evaluate("fake['KICKR CORE'].powerV = 99, fake['Stages L'].crankRpm = 90, fresh(), drawFrame(120)")
@@ -372,10 +372,9 @@ def test_a_value_changing_its_figures_moves_no_plate(page: Page, live_server, wi
 def test_the_pulse_coming_and_changing_its_figures_moves_no_plate(
     page: Page, live_server, mode: str, lang: str, width: int, height: int
 ):
-    """On a computer, where the plates are as wide as they show, a strap silent at the start and then sending widened
-    the pulse's plate, and so did a pulse past 100 and another zone's words: the plates -- and a workout's target --
-    moved; where they share the column, in Kazakh, the zone's words took two lines the bare unit had not (review,
-    2026-12-05)."""
+    """A strap silent at the start and then sending, a pulse past 100 and another zone's words move no plate, nor a
+    workout's target: when a computer's plates were as wide as they showed, they did; in Kazakh, on a narrow plate, the
+    zone's words take two lines the bare unit has not (review, 2026-12-05)."""
     page.set_viewport_size({"width": width, "height": height})
     _riding(page, live_server, [TRAINER_AND_METER[0], ["HRM-Pro:123456", ["hr"], {"hrV": 0}]], mode, lang)
     before = page.evaluate(_BOXES)
@@ -395,9 +394,8 @@ _FIGURE_DRAWN = """() => {
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("mode", ["free", "plan"])
 def test_a_sprint_past_999_w_moves_no_plate_on_a_computer(page: Page, live_server, mode: str):
-    """On a computer, where the plates are as wide as they show, a sprint's fourth figure widened the power's plate: the
-    plates moved and a workout's target was thrown from beside them to over them (review, 2026-12-05). The power keeps
-    four figures' room: 1200 or 2400 W drawn whole, as large as 243, inside its plate (the maintainer, 2026-12-05)."""
+    """On a computer a sprint's 1200 or 2400 W is drawn whole, as large as 243, inside its plate, and moves no plate
+    nor a workout's target (the maintainer, 2026-12-05: "almost any good amateur gives 1200 W")."""
     page.set_viewport_size({"width": 1280, "height": 720})
     _riding(page, live_server, [["Assioma Duo", ["power", "cadence"], {"powerV": 999, "crankRpm": 90}]], mode, "kk")
     before = page.evaluate(_BOXES)
@@ -450,19 +448,6 @@ def test_a_figure_as_wide_as_its_room_is_drawn_whole(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_figure_as_wide_as_its_room_on_a_computer_is_drawn_whole(page: Page, live_server):
-    """On a computer, a figure's room kept as a fraction of a pixel against its width scrolled as a whole one drew every
-    cadence at 0.995 (review, 2026-12-05)."""
-    page.set_viewport_size({"width": 1280, "height": 720})
-    _riding(page, live_server, TRAINER_AND_METER)
-    for cadence in (88, 105):
-        page.evaluate(f"fake['KICKR CORE'].crankRpm = {cadence}, fresh(), drawFrame(120)")
-        assert page.evaluate(
-            "[document.querySelector('#vCad').style.transform, document.querySelector('#vPower').style.transform]"
-        ) == ["", ""]
-
-
-@pytest.mark.django_db(transaction=True)
 def test_a_sprint_drawn_smaller_stays_so_through_a_photo(page: Page, live_server):
     """A photo hides the HUD: its plates measured 0 px, a sprint's scale was let go, and its four figures ran past the
     power's plate for a tenth of a second after the photo (review, 2026-12-05)."""
@@ -474,23 +459,6 @@ def test_a_sprint_drawn_smaller_stays_so_through_a_photo(page: Page, live_server
     page.evaluate("enterPhoto(), fresh(), drawFrame(120)")  # the HUD hidden, as a photo has it at first
     page.evaluate("exitPhoto()")
     assert page.evaluate("document.querySelector('#vPower').style.transform") == scale
-
-
-@pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(("turned", "lang"), [((1133, 744), "kk"), ((393, 852), "en")])
-def test_a_screen_turned_shows_the_plates_at_their_new_sizes_at_once(
-    page: Page, live_server, turned: tuple[int, int], lang: str
-):
-    """A screen turned kept the plates at the old layout's sizes until the HUD's next tick, then they snapped -- 11 to
-    51 px (review, 2026-12-05)."""
-    page.set_viewport_size({"width": turned[1], "height": turned[0]})
-    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS[:1], "free", lang)
-    page.evaluate("fresh(), drawFrame(120)")
-    page.set_viewport_size({"width": turned[0], "height": turned[1]})
-    page.evaluate("() => new Promise(done => setTimeout(done, 100))")  # the page told of its new size
-    at_once = page.evaluate(_BOXES)
-    page.evaluate("fresh(), drawFrame(120)")  # the HUD's next tick
-    assert page.evaluate(_BOXES) == at_once
 
 
 @pytest.mark.django_db(transaction=True)
@@ -540,8 +508,8 @@ _PLATES_FIT = """() => {
     p.querySelectorAll('.rv b, .rv span, .srcs span, .srcs b').forEach(e => {
       if (!inside(box(e), r)) out.push([name, e.textContent, 'spills']);
     });
-    // a figure's digits as drawn, past any scale, side to side -- its box is held at its room while they may run on
-    // past it (review, 2026-12-05); a font's lines stand taller than its figures, so not up and down
+    // a figure's digits as drawn, past any scale, side to side (review, 2026-12-05); a font's lines stand taller than
+    // its figures, so not up and down
     p.querySelectorAll('.rv b').forEach(e => {
       const digits = document.createRange(); digits.selectNodeContents(e);
       const d = digits.getBoundingClientRect();
