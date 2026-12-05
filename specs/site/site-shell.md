@@ -67,8 +67,9 @@ Each device's own readings show under its name in the list and in the block. In 
 its own -- the power large, the cadence and the pulse beside it -- with the reading it takes large and, where two or
 more devices give it, each device's own under it in the member's order, named as shortly as tells it from the others
 ("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye
-(the maintainer, 2026-12-05: a small grey line beside the power went unseen, and the cadence had none). On a phone and
-a tablet the plates share the column's width, a unit under its figure. The pulse's RR intervals are the leading
+(the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
+screen up to 980 px wide a unit stands under its figure and the plates share the column's width -- on a phone held
+sideways each is as wide as it needs; wider, a unit stands beside its figure. The pulse's RR intervals are the leading
 strap's own. A trainer
 reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
 5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
