@@ -225,23 +225,28 @@ const Ant = {
     console.warn('[trainer] the ANT+ stick went: ' + errWords(e));
     this.usb = null; this.waits.forEach(w => w.done(e));
     if (Sensors.devs.some(d => d instanceof AntDev)) btSay(t('ant.stickGone'), true);
+    if (!$('#antM').classList.contains('hidden')) renderAnt(); // said in the chooser too, which covers the menu's words
   },
-  // the stick let go once no sensor of the ride's and no chooser needs it, for another program to use
+  // a sensor of the ride's on the stick, or the chooser open: the stick kept, and listened to again as it is plugged in
+  needed() { return Sensors.devs.some(d => d instanceof AntDev) || !$('#antM').classList.contains('hidden'); },
+  // the stick let go once nothing needs it, for another program to use
   release() {
-    if (!this.usb || Sensors.devs.some(d => d instanceof AntDev) || !$('#antM').classList.contains('hidden')) return;
+    if (!this.usb || this.needed()) return;
     const dev = this.usb, out = this.epOut; this.usb = null; this.heard.clear(); $('#antList').innerHTML = '';
     dev.transferOut(out, antMessage(0x4A, [0x00])).catch(() => {}).then(() => dev.releaseInterface(0)).catch(() => {}).then(() => dev.close()).catch(() => {});
   }
 };
-// a stick plugged in again while the ride has sensors on it: listened to again, no tap needed
+// a stick plugged in again while the ride has sensors on it or the chooser is open: listened to again, no tap needed
 if (navigator.usb && navigator.usb.addEventListener) navigator.usb.addEventListener('connect', e => {
-  if (isAntStick(e.device) && Sensors.devs.some(d => d instanceof AntDev)) Ant.open(false);
+  if (isAntStick(e.device) && Ant.needed()) Ant.open(false);
 });
 // The chooser's list: every sensor the stick has heard, in the order heard -- a row never moves as more come --, each
-// with its kind, its number and its readings, and Connect, or Disconnect once connected
+// with its kind, its number and its readings, and Connect, or Disconnect once connected. Above the rows, in the list's
+// own room: listening while none is heard, and the stick pulled out while it is out
 function renderAnt() {
-  const ul = $('#antList'), now = performance.now();
-  $('#antWait').classList.toggle('hidden', Ant.heard.size > 0);
+  const ul = $('#antList'), now = performance.now(), wait = $('#antWait'), words = Ant.usb ? t('ant.listening') : t('ant.stickGone');
+  if (wait.textContent !== words) wait.textContent = words;
+  wait.classList.toggle('warn', !Ant.usb); wait.classList.toggle('hidden', Ant.heard.size > 0 && !!Ant.usb);
   Ant.heard.forEach((d, id) => {
     let li = ul.querySelector('[data-id="' + id + '"]');
     if (!li) {
