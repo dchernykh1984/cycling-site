@@ -161,6 +161,10 @@ class GroupRideMember(models.Model):
     # stood there meanwhile (trainer.live.left_off, away_beside; the maintainer, 2026-12-03)
     distance_m = models.FloatField(null=True, blank=True)
     seen_at = models.DateTimeField(null=True, blank=True)
+    # the rider's time at its line, seconds, once their page passed it: they cool down on its road before saving the
+    # ride (the maintainer, 2026-12-05), so a page that goes off meanwhile comes back with the race's result, not
+    # finishing anew, and the others see it in the meantime
+    finished_s = models.FloatField(null=True, blank=True)
 
     class Meta:
         constraints = (models.UniqueConstraint(fields=("group", "user"), name="unique_group_ride_member"),)
