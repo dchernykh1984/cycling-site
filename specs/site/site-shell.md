@@ -442,7 +442,7 @@ plates' column finds no room beside it); on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
 when there are other riders, those nearby with the gaps in seconds and the power each rides at now (a finished rider's
-none) -- on a desktop (1200 px wide and 720 high, and up) in a table 360 px wide, its words 20 px and the powers bold, read
+none) -- on a desktop (1200 px wide and 720 high, and up) in a table up to 360 px wide -- never as far as the plates in the middle --, its rows' words 20 px and the powers bold, read
 at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the HUD's other panels
 (`tests/e2e/test_virtual_ride_board.py`); hints read as a large line over
 the road. A phone held upright gets one column, a tablet keeps the blocks apart, and nothing animates for a reader
