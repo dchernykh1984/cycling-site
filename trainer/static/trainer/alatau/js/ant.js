@@ -14,22 +14,34 @@ const ANT_REMEMBERED = 8; // sensors remembered for a rider, as their Bluetooth 
 const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns start again
 // a 16-bit value of a sensor's page, low byte first
 const antWord = (b, i) => b[i] | b[i + 1] << 8;
+// The makers of sensors by the id their pages carry (the FIT SDK's manufacturer ids): a sensor is named by its maker
+// once it says it; one not here keeps its number alone
+const ANT_MAKERS = {
+  1: 'Garmin', 6: 'SRM', 7: 'Quarq', 9: 'Saris', 23: 'Suunto', 32: 'Wahoo', 41: 'Shimano', 48: 'Pioneer', 51: '4iiii',
+  60: 'Rotor', 69: 'Stages', 70: 'Sigma', 86: 'Elite', 89: 'Tacx', 95: 'Stryd', 107: 'Magene', 123: 'Polar', 263: 'Favero'
+};
+// a maker's id on a strap's or a speed or cadence sensor's page 2, and on the common page 80 every power meter sends
+const antMakerOnPage2 = b => (b[0] & 0x7F) === 2 ? b[1] : null;
+const antMakerOnPage80 = b => b[0] === 0x50 ? antWord(b, 4) : null;
 // The kinds of sensor the page reads, by their ANT+ device type: the word for one, the readings it gives once heard (a
 // power meter's cadence once it sends one), the lines of readings its row in the chooser keeps -- a meter's cadence a
-// dash until it comes, the row never growing a line (review, 2026-12-05) --, and how a sensor of it reads its bytes
+// dash until it comes, the row never growing a line (review, 2026-12-05) --, how a sensor of it reads its bytes, and
+// where it says its maker (none on the combined sensor's page)
 const ANT_KINDS = {
-  120: { word: () => t('ant.kindHR'), roles: ['hr'], shows: ['hr'], read: (d, b, now) => d.beatFrom(b, now) },
-  11: { word: () => t('ant.kindPower'), roles: ['power'], shows: ['power', 'cadence'], read: (d, b, now) => d.powerFrom(b, now) },
+  120: { word: () => t('ant.kindHR'), roles: ['hr'], shows: ['hr'], read: (d, b, now) => d.beatFrom(b, now), maker: antMakerOnPage2 },
+  11: { word: () => t('ant.kindPower'), roles: ['power'], shows: ['power', 'cadence'], read: (d, b, now) => d.powerFrom(b, now), maker: antMakerOnPage80 },
   // the combined sensor's page has no page number: the crank's time and count, then the wheel's
   121: {
-    word: () => t('ant.kindSC'), roles: ['speed', 'cadence'], shows: ['speed', 'cadence'],
+    word: () => t('ant.kindSC'), roles: ['speed', 'cadence'], shows: ['speed', 'cadence'], maker: () => null,
     read: (d, b, now) => { d.crankFrom(antWord(b, 2), antWord(b, 0), now); d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN); }
   },
-  123: { word: () => t('ant.kindSpeed'), roles: ['speed'], shows: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN) },
-  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], shows: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now) }
+  123: { word: () => t('ant.kindSpeed'), roles: ['speed'], shows: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN), maker: antMakerOnPage2 },
+  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], shows: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now), maker: antMakerOnPage2 }
 };
-// a sensor's name: the number every stick hears it by, the same in every language
-const antName = number => 'ANT+ ' + number;
+// A sensor's name in the devices' list, its protocol first as a Bluetooth device's is (the maintainer, 2026-12-05:
+// "BT: ..." and "ANT+: ..."), then its maker where it said it and the number every stick hears it by -- the same in
+// every language
+const antName = (number, maker) => 'ANT+: ' + (ANT_MAKERS[maker] ? ANT_MAKERS[maker] + ' ' : '') + number;
 const isAntStick = dev => ANT_STICKS.some(s => s.vendorId === dev.vendorId && s.productId === dev.productId);
 // a message to the stick: its sync byte, length, id and bytes, then the XOR of them all
 function antMessage(id, bytes) {
@@ -55,10 +67,11 @@ function antMessages(buf) {
 // Its name is that number; a strap with Bluetooth too is listed in both choosers, each way the member's to connect
 // (the maintainer, 2026-12-05)
 class AntDev extends BLEDev {
-  constructor(type, number) {
+  constructor(type, number, maker) {
     super({ id: 'ant:' + type + ':' + number });
-    this.type = type; this.number = number; this.name = antName(number);
+    this.type = type; this.number = number; this.maker = maker; this.name = antName(number, maker);
   }
+  label() { return this.name; } // its protocol in its name already
   // its eight bytes, heard now
   hear(b, now) {
     this.heardAt = now;
@@ -70,6 +83,8 @@ class AntDev extends BLEDev {
       if (Sensors.devs.includes(this)) { if (back) btSay(t('dev.back', { name: this.name })); Sensors.changed(); }
     }
     ANT_KINDS[this.type].read(this, b, now);
+    const maker = ANT_KINDS[this.type].maker(b);
+    if (ANT_MAKERS[maker] && maker !== this.maker) { this.maker = maker; this.name = antName(this.number, maker); Ant.named(this); }
   }
   // A strap's page: the pulse it counts, and its beats' count and time (1/1024 s). A new beat gives the RR interval
   // before it: from the time of the one before it that page 4 carries, else from the last page when it was the beat
@@ -94,9 +109,9 @@ class AntDev extends BLEDev {
     this.powerV = antWord(b, 6); this.at.p = now;
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
   }
-  // silent for ANT_SILENT_MS: out of reach, said in a ride as a Bluetooth device's lost link is
-  // Its last counts and beat let go too, as a Bluetooth device's are as its link drops: their times are 16-bit, 64 s
-  // round, and a page after a longer silence read against them made a wheel turn at 400 km/h (review, 2026-12-05)
+  // Silent for ANT_SILENT_MS: out of reach, said in a ride as a Bluetooth device's lost link is. Its last counts and
+  // beat let go too, as a Bluetooth device's are as its link drops: their times are 16-bit, 64 s round, and a page after
+  // a longer silence read against them made a wheel turn at 400 km/h (review, 2026-12-05)
   hush(now) {
     this.status = 'reconnecting'; this.offSince = now; this.pw = this.pc = this.beat = null;
     if (Sensors.devs.includes(this)) { if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5); Sensors.changed(); }
@@ -109,16 +124,18 @@ class AntDev extends BLEDev {
 }
 // The stick: opened by the member's tap, or with the page where the browser lets the site open it already; it then
 // listens all the time (ANT's receive scan mode) to every sensor near, the member's and others', and each sensor heard
-// is listed in the chooser, the member's ones passed to the ride
+// is listed in the page's window, the member's ones passed to the ride
 const Ant = {
   usb: null, opening: null, buf: new Uint8Array(0), waits: [],
-  heard: new Map(), // every sensor heard while the stick was open, by its id: what the chooser lists
-  saved: [], // the member's sensors once connected, { id, type, number }, the newest first, at most eight
+  heard: new Map(), // every sensor heard while the stick was open, by its id: what the window lists
+  saved: [], // the member's sensors once connected, { id, type, number, maker }, the newest first, at most eight
+  note: null, // why the stick is not listening, said in the window: it would not open, or it was pulled out
   supported() { return !!(navigator.usb && navigator.usb.requestDevice); },
   // the rider's sensors, once the site says who rides (Sensors.start): each rider's apart, as their Bluetooth devices
   start() {
     const kept = store.get(Sensors.key('antDevices'), []);
     this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && ANT_KINDS[s.type] && Number.isInteger(s.number) && s.id === 'ant:' + s.type + ':' + s.number).slice(0, ANT_REMEMBERED);
+    this.saved.forEach(s => { if (!ANT_MAKERS[s.maker]) delete s.maker; });
     this.autoConnect();
   },
   // "Connect automatically" on: the remembered sensors, through a stick the browser lets the site open without asking
@@ -126,23 +143,35 @@ const Ant = {
     if (!Sensors.auto || !this.saved.length || !this.supported()) return;
     if (await this.open(false)) this.saved.forEach(s => this.want(s));
   },
-  // the button: the stick, then the sensors it hears in the chooser
+  // "Connect a device" (the maintainer, 2026-12-05: one button for both): where the browser opens USB devices for
+  // sites, the page's window -- Bluetooth's search through the browser's chooser, and the ANT+ sensors a stick hears,
+  // a stick the site was given listening at once --; elsewhere the browser's Bluetooth chooser, as before
   async choose() {
-    if (!(await this.open(true))) return;
+    if (!this.supported()) { Sensors.add(); return; }
     $('#antM').classList.remove('hidden'); renderAnt();
+    if (await this.open(false)) renderAnt();
   },
+  // the window's choice of a stick, the first time: the browser's chooser of sticks
+  async pickStick() { if (await this.open(true)) renderAnt(); },
   closeChooser() { $('#antM').classList.add('hidden'); this.release(); },
+  // a sensor that said its maker: named by it, in the list and among the remembered ones
+  named(d) {
+    const s = this.saved.find(x => x.id === d.dev.id);
+    if (s) { s.maker = d.maker; store.set(Sensors.key('antDevices'), this.saved); }
+    if (Sensors.devs.includes(d)) Sensors.changed();
+  },
   // a sensor the member chose in the chooser: in the devices, remembered
   connect(d) {
     d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
-    this.saved = [{ id: d.dev.id, type: d.type, number: d.number }, ...this.saved.filter(s => s.id !== d.dev.id)].slice(0, ANT_REMEMBERED);
+    const s = { id: d.dev.id, type: d.type, number: d.number }; if (d.maker) s.maker = d.maker;
+    this.saved = [s, ...this.saved.filter(x => x.id !== d.dev.id)].slice(0, ANT_REMEMBERED);
     store.set(Sensors.key('antDevices'), this.saved); Sensors.changed();
   },
   // a remembered sensor, in the devices: connecting until the stick hears it
   want(s) {
     if (Sensors.devs.some(d => d.dev.id === s.id)) return;
     // the one heard already, else a new one: in the chooser once it is heard, as every sensor is (review, 2026-12-05)
-    const d = this.heard.get(s.id) || new AntDev(s.type, s.number);
+    const d = this.heard.get(s.id) || new AntDev(s.type, s.number, s.maker);
     d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(s.id); Sensors.changed();
   },
   // a remembered sensor's Connect, in the devices' list
@@ -171,7 +200,11 @@ const Ant = {
       this.failed(e); return false;
     }
   },
-  failed(e) { console.warn('[trainer] the ANT+ stick did not open: ' + errWords(e)); btSay(t('ant.stickFailed') + ' ' + t('bt.why', { msg: errWords(e) }), true); },
+  failed(e) {
+    console.warn('[trainer] the ANT+ stick did not open: ' + errWords(e));
+    this.note = t('ant.stickFailed') + ' ' + t('bt.why', { msg: errWords(e) }); btSay(this.note, true);
+    if (!$('#antM').classList.contains('hidden')) renderAnt(); // said in the window too, which covers the menu's words
+  },
   // the stick reset and told to listen on channel 0 to any device on the ANT+ network, each message with the device
   // it came from (extended messages: the command the stick knows for them, else the newer one)
   async listen(dev) {
@@ -188,6 +221,7 @@ const Ant = {
     await this.command(0x45, [0x00, ANT_RF]);
     try { await this.command(0x66, [0x00, 0x01]); } catch (e) { await this.command(0x6E, [0x00, 0x80]); }
     await this.command(0x5B, [0x00]); // the receive scan mode: listening all the time
+    this.note = null;
     if (!this.ticker) this.ticker = setInterval(() => this.check(performance.now()), 1000);
   },
   // A command, done once the stick answers it: its response (0x40) with code 0, or the message `answer`
@@ -236,8 +270,8 @@ const Ant = {
   // the stick pulled out, or taken from the page: its sensors fall silent, and come back as it is plugged in again
   lost(e) {
     console.warn('[trainer] the ANT+ stick went: ' + errWords(e));
-    this.usb = null; this.waits.forEach(w => w.done(e));
-    if (Sensors.devs.some(d => d instanceof AntDev)) btSay(t('ant.stickGone'), true);
+    this.usb = null; this.waits.forEach(w => w.done(e)); this.note = t('ant.stickGone');
+    if (Sensors.devs.some(d => d instanceof AntDev)) btSay(this.note, true);
     if (!$('#antM').classList.contains('hidden')) renderAnt(); // said in the chooser too, which covers the menu's words
   },
   // a sensor of the ride's on the stick, or the chooser open: the stick kept, and listened to again as it is plugged in
@@ -256,24 +290,26 @@ if (navigator.usb && navigator.usb.addEventListener) navigator.usb.addEventListe
   if (!isAntStick(e.device)) return;
   if (Ant.needed()) Ant.open(false); else Ant.autoConnect();
 });
-// The chooser's list: every sensor the stick has heard, in the order heard -- a row never moves as more come --, each
-// with its kind, its number and its readings, and Connect, or Disconnect once connected. Above the rows, in the list's
-// own room: listening while none is heard, and the stick pulled out while it is out
+// The window's ANT+ list: every sensor the stick has heard, in the order heard -- a row never moves as more come --,
+// each with its kind, its name and its readings, and Connect, or Disconnect once connected. Above the rows, in the
+// list's own room: the choice of a stick while none listens, why none does, and listening while no sensor is heard
 function renderAnt() {
-  const ul = $('#antList'), now = performance.now(), wait = $('#antWait'), words = Ant.usb ? t('ant.listening') : t('ant.stickGone');
+  const ul = $('#antList'), now = performance.now(), wait = $('#antWait'), words = Ant.usb ? t('ant.listening') : Ant.note || '';
+  $('#btnAntStick').classList.toggle('hidden', !!Ant.usb);
   if (wait.textContent !== words) wait.textContent = words;
-  wait.classList.toggle('warn', !Ant.usb); wait.classList.toggle('hidden', Ant.heard.size > 0 && !!Ant.usb);
+  wait.classList.toggle('warn', !Ant.usb); wait.classList.toggle('hidden', !words || (Ant.heard.size > 0 && !!Ant.usb));
   Ant.heard.forEach((d, id) => {
     let li = ul.querySelector('[data-id="' + id + '"]');
     if (!li) {
       li = document.createElement('li'); li.className = 'dev'; li.dataset.id = id;
       li.innerHTML = '<div><b></b><br><small></small><span class="dev-vals"></span></div><button class="btn" type="button"></button>';
-      li.querySelector('b').textContent = ANT_KINDS[d.type].word(); li.querySelector('small').textContent = d.name;
+      li.querySelector('b').textContent = ANT_KINDS[d.type].word();
       li.querySelector('button').onclick = () => { if (Sensors.devs.includes(d)) Sensors.remove(d); else Ant.connect(d); renderAnt(); };
       ul.appendChild(li);
     }
-    const btn = li.querySelector('button'), label = Sensors.devs.includes(d) ? t('dev.disconnect') : t('dev.connectSaved');
-    if (btn.textContent !== label) { btn.textContent = label; btn.setAttribute('aria-label', label + ': ' + d.name); }
+    const small = li.querySelector('small'), btn = li.querySelector('button'), label = Sensors.devs.includes(d) ? t('dev.disconnect') : t('dev.connectSaved');
+    if (small.textContent !== d.name) small.textContent = d.name; // its maker's name once it says it
+    if (btn.getAttribute('aria-label') !== label + ': ' + d.name) { btn.textContent = label; btn.setAttribute('aria-label', label + ': ' + d.name); }
     // its readings a line each, a dash while it is silent: a row keeps its lines as readings come and go (review,
     // 2026-12-05: a row under one that fell silent moved up)
     const vals = li.querySelector('.dev-vals'), said = Object.keys(METRICS).filter(m => ANT_KINDS[d.type].shows.includes(m))

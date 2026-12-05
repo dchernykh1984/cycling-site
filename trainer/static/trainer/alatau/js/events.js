@@ -1,9 +1,11 @@
 'use strict';
 /* ---------------- События ---------------- */
-$('#btnConnect').onclick = () => Sensors.add();
-// ANT+ where the browser opens USB devices for sites: Chrome and Edge on a computer or Android
-$('#btnAnt').classList.toggle('hidden', !Ant.supported());
-$('#btnAnt').onclick = () => Ant.choose();
+// one button for every device: the page's window where the browser opens USB devices for sites (Chrome and Edge on a
+// computer or Android), the browser's Bluetooth chooser elsewhere
+$('#btnConnect').onclick = () => Ant.choose();
+// Bluetooth's search from the window: the window gone, the browser's chooser in the same tap
+$('#btnBtSearch').onclick = () => { Ant.closeChooser(); Sensors.add(); };
+$('#btnAntStick').onclick = () => Ant.pickStick();
 $('#btnAntClose').onclick = () => Ant.closeChooser();
 // the search for the remembered devices not connected: in the menu every one, on the pause and under the ride's
 // figures the ones the page keeps trying
