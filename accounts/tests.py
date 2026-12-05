@@ -2051,15 +2051,23 @@ class SigninMethodsCardTests(TestCase):
         spots = [row.index(x) for x in ("anna-own", f'value="{mine.pk}"', "someone-else", f'value="{theirs.pk}"')]
         self.assertEqual(spots, sorted(spots))  # each name, then its own button, then the next
 
+    @override_settings(
+        SOCIALACCOUNT_PROVIDERS={
+            **settings.SOCIALACCOUNT_PROVIDERS,
+            "strava": {**settings.SOCIALACCOUNT_PROVIDERS["strava"], "APP": {"client_id": "1", "secret": "s"}},
+        }
+    )
     def test_the_card_s_words_of_state_come_in_the_readable_colours(self):
-        # the plain success and warning colours read under 4.5:1 on the light skins' white (the interface's rule 11)
+        # the plain success and warning colours read under 4.5:1 on the light skins' white (the interface's rule 11):
+        # "Connected:" and, for a Strava sign-in without the rides' grant, the line saying they are not sent
         from allauth.socialaccount.models import SocialAccount
 
-        SocialAccount.objects.create(user=self.user, provider="github", uid="1", extra_data={"login": "anna"})
+        SocialAccount.objects.create(user=self.user, provider="strava", uid="1", extra_data={"id": 1})
         page = self.client.get(reverse("account_profile")).content.decode()
         start = page.index('id="services"')
         card = page[start : page.index('<div class="card mb-4"', start)]
         self.assertIn("text-success-emphasis", card)
+        self.assertIn("text-warning-emphasis", card)
         self.assertNotRegex(card, r'class="[^"]*\btext-(success|warning)"')
 
     def test_the_password_sits_beside_the_address_in_the_main_block(self):
