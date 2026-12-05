@@ -466,7 +466,8 @@ class CrossingIn(Schema):
     """A crossing of the start-finish line (point 0) or a control point (1..N), as the rider's page saw it."""
 
     point: int = Field(..., ge=0, le=race.MAX_POINTS)
-    at_ms: int = Field(..., ge=0)  # the moment, Unix milliseconds
+    # the moment, Unix milliseconds; one past the year 2286 is none a page could see, and past any date an error
+    at_ms: int = Field(..., ge=0, le=10**13)
     last: bool = False  # the finish: point 0 after the rider's last lap
 
 
