@@ -13,6 +13,7 @@ from typing import Any
 
 import requests
 from django.core.cache import cache
+from django.utils import timezone
 from django.utils.html import strip_tags
 from django.views.decorators.debug import sensitive_variables
 
@@ -170,7 +171,8 @@ def _take(ride: VirtualRide) -> bool | None:
     if made:
         return True
     taken = IntervalsUpload.objects.filter(ride=ride, status=IntervalsUpload.Status.FAILED)
-    return False if taken.update(status=IntervalsUpload.Status.SENDING) else None
+    # taken now: a round's settling does not read it as a send cut off long ago (review, 2026-12-06)
+    return False if taken.update(status=IntervalsUpload.Status.SENDING, updated_at=timezone.now()) else None
 
 
 def _let_go(ride: VirtualRide, made: bool) -> None:
