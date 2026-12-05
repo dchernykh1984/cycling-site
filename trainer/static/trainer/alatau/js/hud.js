@@ -69,13 +69,22 @@ function showSources(sel, metric) {
   el.innerHTML = rows.map(([name, v]) => '<li><span>' + escapeHTML(name) + '</span><b>' + v + '</b></li>').join('');
   el.classList.toggle('hidden', !rows.length);
 }
-// a figure wider than its plate -- a sprint's four on a tablet's column or the narrowest phones, a pulse on an iPad mini
-// held upright -- is drawn smaller to fit it, its place in the layout kept, so that nothing by it moves (review,
-// 2026-12-05)
+// A figure wider than its room is drawn smaller to fit it, its place in the layout kept, so that nothing by it moves
+// (review, 2026-12-05): where the plates share the column, the room is its plate's -- a sprint's four figures on a
+// tablet's column or the narrowest phones, a pulse on an iPad mini held upright --; where a plate is as wide as it
+// shows (a computer), the three figures' room it keeps, the figure drawn into it from its left -- a sprint past 999 W
+// widened the power's plate and threw a workout's target over the plates. A figure as wide as its room is drawn whole.
+// What was written is held and compared as written: the browser reads a style back rewritten.
 function fitFigure(b) {
-  const room = b.parentElement.clientWidth, wide = b.offsetWidth; // as wide as its room: drawn whole
-  const drawn = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
-  if (b.dataset.fit !== drawn) { b.dataset.fit = drawn; b.style.transform = drawn; } // as written: read back, it is rewritten
+  const sized = getComputedStyle(b.closest('.panel')).flexBasis === 'auto';
+  const kept = sized ? parseFloat(getComputedStyle(b, '::after').width) : NaN; // the pulse's keeps none: its plate grows
+  const room = sized ? (kept > 0 ? kept : Infinity) : b.parentElement.clientWidth, wide = b.scrollWidth;
+  const scale = room > 0 && wide > room ? (room / wide).toFixed(3) : '', drawn = scale && (sized ? 'kept ' : '') + scale;
+  if (b.dataset.fit === drawn) return;
+  b.dataset.fit = drawn;
+  b.style.transform = scale ? 'scale(' + scale + ')' : '';
+  b.style.maxWidth = scale && sized ? room + 'px' : ''; // its place the three figures' room: the text runs on from its left
+  b.style.transformOrigin = scale && sized ? 'left center' : '';
 }
 // On a computer each plate is as wide as what it shows, the row centred: a plate keeps the widest it has been while the
 // same plates and rows show on the same screen in one ride -- the pulse's its widest from the first, so that a strap

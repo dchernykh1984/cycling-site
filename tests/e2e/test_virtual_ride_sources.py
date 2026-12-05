@@ -339,6 +339,26 @@ def test_the_pulse_coming_and_changing_its_figures_moves_no_plate(
         assert page.evaluate(_BOXES) == before, pulse
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["free", "plan"])
+def test_a_sprint_past_999_w_moves_no_plate_on_a_computer(page: Page, live_server, mode: str):
+    """On a computer, where the plates are as wide as they show, a sprint's fourth figure widened the power's plate: the
+    plates moved and a workout's target was thrown from beside them to over them (review, 2026-12-05). The figure is
+    drawn into the three figures' room, whole and inside its plate."""
+    page.set_viewport_size({"width": 1280, "height": 720})
+    _riding(page, live_server, [["Assioma Duo", ["power", "cadence"], {"powerV": 999, "crankRpm": 90}]], mode, "kk")
+    before = page.evaluate(_BOXES)
+    for watts in (1000, 1999, 250):
+        page.evaluate(f"fake['Assioma Duo'].powerV = {watts}, fresh(), drawFrame(120)")
+        assert page.evaluate(_BOXES) == before, watts
+        inside = page.evaluate(
+            """() => { const b = document.querySelector('#vPower').getBoundingClientRect(),
+                p = document.querySelector('.pbox').getBoundingClientRect();
+                return b.left >= p.left && b.right <= p.right; }"""
+        )
+        assert inside, watts
+
+
 # a plate sharing a row, its figure 120 px wide in a room of 120 px, then 150: [as drawn, as drawn wider]
 _FIGURE_IN_ITS_ROOM = """() => {
   const row = document.createElement('div'); row.style.cssText = 'display:flex;width:300px';
