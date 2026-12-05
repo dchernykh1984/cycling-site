@@ -233,32 +233,39 @@ def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page
     assert page.evaluate(named, [" ", ":", "KICKR"]) == [unnamed, unnamed, "KICKR"]
 
 
-# where the plates and a workout's target stand, [left, top, right] each, null for one not shown
+# where the plates and a workout's target stand, [left, top, right] each, unrounded, null for one not shown
 _BOXES = """() => Object.fromEntries(['.pbox', '#cadBox', '#hrBox', '#target'].map(s => {
   const e = document.querySelector(s), r = e.getBoundingClientRect();
-  return [s, e.offsetParent ? [Math.round(r.left), Math.round(r.top), Math.round(r.right)] : null];
+  return [s, e.getClientRects().length ? [r.left, r.top, r.right] : null];
 }))"""
 
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("mode", ["free", "plan"])
-def test_a_strap_fallen_silent_keeps_its_plate_with_a_dash_and_moves_no_other(page: Page, live_server, mode):
+@pytest.mark.parametrize(("width", "height", "straps"), [(1280, 720, 1), (852, 393, 2)])
+def test_a_strap_fallen_silent_keeps_its_plate_with_a_dash_and_moves_no_other(
+    page: Page, live_server, mode: str, width: int, height: int, straps: int
+):
     """Shown and hidden with the pulse, the pulse's plate moved the power's and the cadence's at every dropout, and on a
-    computer a workout's target from over the plates to beside them and back (review, 2026-12-05)."""
-    page.set_viewport_size({"width": 1280, "height": 720})
-    strap = HR_STRAPS[0][0]
-    _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]], mode)
+    computer a workout's target from over the plates to beside them and back; on a phone held sideways two straps gone
+    quiet together still narrowed it, its width taken once their rows showed dashes (review, 2026-12-05)."""
+    page.set_viewport_size({"width": width, "height": height})
+    worn = HR_STRAPS[:straps]
+    _riding(page, live_server, [TRAINER_AND_METER[0], *worn], mode)
+    page.evaluate(
+        "names => { globalThis.worn = names; globalThis.pulses = names.map(n => fake[n].hrV); }", [s[0] for s in worn]
+    )
     before = page.evaluate(_BOXES)
-    for silent in (f"fake['{strap}'].hrV = 0", f"fake['{strap}'].at.h -= 6000"):  # off the chest; gone quiet
-        page.evaluate(f"fresh(), {silent}, drawFrame(120)")
+    for silent in ("fake[n].hrV = 0", "fake[n].at.h -= 6000"):  # off the chest; gone quiet
+        page.evaluate(f"fresh(), worn.forEach(n => {{ {silent}; }}), drawFrame(120)")
         expect(page.locator("#hrBox")).to_be_visible()
         expect(page.locator("#vHR")).to_have_text(SILENT)
         expect(page.locator("#uHR")).to_have_text(page.evaluate("t('u.bpm')"))
         assert page.evaluate(_BOXES) == before
-        page.evaluate(f"fake['{strap}'].hrV = 148, fresh(), drawFrame(120)")
+        page.evaluate("worn.forEach((n, i) => { fake[n].hrV = pulses[i]; }), fresh(), drawFrame(120)")
         expect(page.locator("#vHR")).to_have_text("148")
-    # the strap let go of: no plate for the pulse
-    page.evaluate(f"Sensors.devs.splice(Sensors.devs.indexOf(fake['{strap}']), 1), Sensors.changed()")
+    # the straps let go of: no plate for the pulse
+    page.evaluate("worn.forEach(n => Sensors.devs.splice(Sensors.devs.indexOf(fake[n]), 1)), Sensors.changed()")
     page.evaluate("fresh(), drawFrame(120)")
     expect(page.locator("#hrBox")).to_be_hidden()
 
