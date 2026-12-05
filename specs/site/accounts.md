@@ -88,9 +88,10 @@ once; confirming the address unlocks everything that writes.
 
 ### Story 3 -- Sign-in methods (P2)
 
-1. **Given** a member opens the profile, **Then** a card lists e-mail/password and every
-   configured provider (in settings order), each connected or not; a member with a password is
-   offered "change", one without "set", one without an address is asked to add one first.
+1. **Given** a member opens the profile, **Then** its main block offers, beside the address, changing
+   it and the password -- "set" for a member without one; a member without an address is asked to add
+   one first (the maintainer, 2026-12-05) --, and a card lists every configured provider (in settings
+   order), each connected or not.
    A linked account is named -- allauth's own word for it (Google's address, GitHub's login), a
    Strava athlete's first and last name -- with a link to its page at the provider, and a
    "Disconnect" button of its own takes it back on the spot (allauth's form and checks, without its
