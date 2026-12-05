@@ -572,6 +572,23 @@ class StravaGrantTests(TestCase):
         self.client.force_login(_user("guest", role=User.Role.GUEST))
         self.assertEqual(self.client.get(reverse("virtual_ride_strava_connect")).status_code, 302)
 
+    def test_a_new_member_s_tokens_wait_for_the_sign_up_form_sealed(self):
+        # allauth keeps the whole sign-in in the session until the form is sent (the review of #592)
+        later = timezone.now() + timedelta(hours=6)
+        account = SocialAccount(provider="strava", uid="7", extra_data=ATHLETE)
+        token = SocialToken(account=account, token=ACCESS, token_secret=REFRESH, expires_at=later)
+        request = RequestFactory().get("/accounts/strava/login/callback/", {"scope": EVERYTHING})
+        request.session = self.client.session
+        provider = SocialAccountAdapter().get_provider(request, "strava")
+        login = SocialLogin(user=User(username="newcomer"), account=account, token=token, provider=provider)
+        login.state = {"process": "login"}
+        SocialAccountAdapter().pre_social_login(request, login)
+        waiting = json.dumps(login.serialize(), default=str)
+        self.assertNotIn(ACCESS, waiting)
+        self.assertNotIn(REFRESH, waiting)
+        user = SocialAccountAdapter().save_user(request, SocialLogin.deserialize(login.serialize()))
+        self.assertEqual(_tokens(StravaConnection.objects.get(user=user)), (ACCESS, REFRESH))
+
     def test_a_new_member_s_strava_sign_up_keeps_the_grant(self):
         later = timezone.now() + timedelta(hours=6)
         account = SocialAccount(provider="strava", uid="7", extra_data=ATHLETE)
