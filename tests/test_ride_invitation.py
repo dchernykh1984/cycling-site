@@ -8,7 +8,7 @@ from django.utils.translation import gettext
 from wagtail.models import Site
 
 from accounts.models import User
-from calendar_app.models import Competition
+from calendar_app.models import Competition, CompetitionInvite
 from trainer.invitation import WIND_FROM, club_name, invitation, ride_description, ride_name, wind_words
 from trainer.models import GroupRide, VirtualRide
 
@@ -118,8 +118,8 @@ class RideNameTests(TestCase):
             **{**published, **titles, **fields}, date_start=timezone.localdate() + datetime.timedelta(days=days)
         )
 
-    def _name(self, group=None, route_name="Center loop"):
-        return ride_name(VirtualRide(user=self.rider, route="center", route_name=route_name, group=group))
+    def _name(self, group=None, route_name="Center loop", rider=None):
+        return ride_name(VirtualRide(user=rider or self.rider, route="center", route_name=route_name, group=group))
 
     def test_a_ride_in_no_event_is_named_after_its_route(self):
         self.assertEqual(self._name(), "Center loop")
@@ -159,6 +159,17 @@ class RideNameTests(TestCase):
             self.group.refresh_from_db()
             self.assertEqual(self._name(self.group), "Center loop", closed)
 
-    def test_the_rider_s_own_event_names_their_ride_before_it_is_published(self):
-        self._event(virtual_ride=self.group.pk, status=Competition.Status.PENDING_APPROVAL, submitted_by=self.rider)
+    def test_an_unpublished_event_names_nobody_s_ride_whatever_their_role(self):
+        riders = [self.rider] + [
+            User.objects.create_user(username=role, role=role) for role in (User.Role.ORGANIZER, User.Role.ADMIN)
+        ]
+        for status in (Competition.Status.DRAFT, Competition.Status.PENDING_APPROVAL, Competition.Status.REJECTED):
+            event = self._event(virtual_ride=self.group.pk, status=status, submitted_by=self.rider)
+            for rider in riders:  # its author, a moderator, an admin
+                self.assertEqual(self._name(self.group, rider=rider), "Center loop", (status, rider.role))
+            event.delete()
+
+    def test_an_invite_only_event_names_the_rides_of_those_let_in(self):
+        event = self._event(virtual_ride=self.group.pk, invite_only=True)
+        CompetitionInvite.objects.create(competition=event, user=self.rider)
         self.assertEqual(self._name(self.group), EVENT_TITLES["kk"])

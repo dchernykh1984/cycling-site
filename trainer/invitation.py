@@ -19,7 +19,7 @@ from django.utils import translation
 from django.utils.translation import gettext, gettext_noop
 from wagtail.models import Site
 
-from calendar_app.visibility import can_open
+from calendar_app.visibility import listed_events
 
 from .live import events_of
 
@@ -62,13 +62,14 @@ def _language(user) -> str:
 
 def ride_name(ride) -> str:
     """The name of the member's ride: the event it was ridden in, in the member's language -- the one its race holds
-    the timing of, else one made from its ride or race on the page, a coffee ride say; one the member may open on the
-    site, so a hidden, invite-only or unpublished event's name reaches nobody it is closed to -- else its route's."""
+    the timing of, else one made from its ride or race on the page, a coffee ride say; a published one the member may
+    see, so neither an unpublished event nor a hidden or invite-only one closed to them names it, whatever their
+    role -- else its route's."""
     title = ""
     if ride.group_id:
         group = ride.group
         events = sorted(
-            (event for event in events_of(group) if can_open(ride.user, event)),
+            listed_events(ride.user).filter(pk__in=events_of(group).values("pk")),
             key=lambda event: event.pk != group.competition_id,
         )
         if events:
