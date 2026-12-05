@@ -73,7 +73,7 @@
                     </span>
                 </p>
                 {% if not services.has_email %}
-                <p class="mb-1 small text-warning">{% trans "No email address, so signing in with a password is not possible yet." %}</p>
+                <p class="mb-1 small text-warning-emphasis">{% trans "No email address, so signing in with a password is not possible yet." %}</p>
                 {% endif %}
                 {% if user.first_name or user.last_name %}
                 <p class="mb-1"><strong>{% trans "Name" %}:</strong> {{ user.first_name }} {{ user.last_name }}</p>
@@ -116,7 +116,8 @@
         the member's virtual rides and racing their starred segments, intervals.icu with the member's own key -- and
         whose account is linked (the maintainer, 2026-12-03: a member linked someone else's Strava and could not see
         it). Strava keeps its own "Connect with Strava" button, as its brand guidelines ask; a sign-in from before its
-        connection took the rides is told to connect it again.{% endcomment %}
+        connection took the rides is told to connect it again. Its words of state come in the -emphasis colours: the
+        plain success and warning ones read under 4.5:1 on the light skins' white (the interface's rule 11).{% endcomment %}
         <div class="card mb-4" id="{{ services.card }}">
             <div class="card-header">{% trans "Connected services" %}</div>
             <div class="card-body">
@@ -133,7 +134,7 @@
                         <div class="small text-muted">{% if provider.rides is None %}{% trans "Sign-in to this site." %}{% else %}{% trans "Sign-in to this site, your virtual rides sent there and the live segments." %}{% endif %}</div>
                         {% for account in provider.accounts %}
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
-                            <div class="small text-success">{% trans "Connected:" %}
+                            <div class="small text-success-emphasis">{% trans "Connected:" %}
                                 {% if account.url %}<a href="{{ account.url }}" target="_blank" rel="noopener">{{ account.label }}</a>{% else %}{{ account.label }}{% endif %}
                             </div>
                             {% if services.can_disconnect %}
@@ -157,7 +158,7 @@
                         {% endfor %}
                         {% if provider.accounts and provider.rides is False and services.strava_connect %}
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
-                            <div class="small text-warning">{% trans "Your rides are not sent there: connect it again." %}</div>
+                            <div class="small text-warning-emphasis">{% trans "Your rides are not sent there: connect it again." %}</div>
                             {% include "accounts/_strava_connect.html" %}
                         </div>
                         {% endif %}
@@ -174,7 +175,7 @@
                                 <strong>intervals.icu</strong>
                                 <div class="small text-muted">{% trans "Your planned workouts on the virtual ride, and your rides sent there." %}</div>
                                 {% if connection %}
-                                <div class="small text-success">{% trans "Connected:" %} {{ connection.athlete_name|default:connection.athlete_id }}</div>
+                                <div class="small text-success-emphasis">{% trans "Connected:" %} {{ connection.athlete_name|default:connection.athlete_id }}</div>
                                 {% else %}
                                 <div class="small text-muted">{% trans "Not connected." %}</div>
                                 {% endif %}
