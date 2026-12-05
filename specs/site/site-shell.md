@@ -72,9 +72,8 @@ cadence of 0, here and in the list and the block --
 (the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
 screen up to 1199 px wide -- a phone held sideways too -- a unit stands under its figure and the plates share the
 column's width; wider, each plate is as wide as it needs, a unit beside its figure. Where a plate is as wide as it needs,
-its figure and its devices' values keep the room of three figures (the power's devices four; a sprint's fourth figure
-is drawn smaller into it), so a value changing
-its figures moves none of the plates, and keeps the widest it has been in the ride, so that what narrows -- a strap
+its figure and its devices' values keep the room of three figures -- the power's of four, a sprint's 1200 or 2400 W as
+large as 243 (the maintainer, 2026-12-05) --, so a value changing its figures moves none of the plates, and keeps the widest it has been in the ride, so that what narrows -- a strap
 gone quiet -- moves none either; the pulse's keeps its widest from the start, three figures and the longest of its
 zones' words, so that a strap's first pulse, a pulse past 100 or another zone move none. Everywhere a plate keeps its
 tallest, the pulse's from the start: in Kazakh the zone's words take two lines where the plates share the column. The pulse's RR intervals are the leading strap's own. A trainer
@@ -180,7 +179,7 @@ the cadence's under it (the maintainer, 2026-12-02: on one line, "the trainer ho
 the box keeping its size and the reading plates by it their place through the plan, ERG on or off, a strap gone
 quiet or not --,
 the cadence it asks for, its cues as messages on the way, the time spent on the target; a
-rider without a smart trainer sees the target beside their estimated power, and the demo rides it.
+rider without a smart trainer sees the target over their estimated power, and the demo rides it.
 Only the picked workout's id is kept in the browser, and a workout that did not load holds the start
 until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen
 the plan to ride is drawn a bar a step, as long as the step and as high as its target: the power where the plan
@@ -425,10 +424,9 @@ keep their countdown (`tests/e2e/test_virtual_ride.py`). During a ride the HUD s
 the distance, the metres climbed and the time over a bar of the route (or the plan, or the lap) done; under it the
 readings' plates -- the power, large, the cadence and, while a strap is connected, the heart rate (the zone's colour on
 its heart, the figure white; a dash while the strap is silent or off the chest, the plate as wide and tall as it
-was) -- and the ride's average power; in a cadence plan, from the wait on the line on, the step's target beside the
-plates where they fit beside it -- over them on a computer where they do not and on any screen up to 1199 px wide, a
-tablet's included,
-under them on a phone held upright --, the cadence coloured by
+was) -- and the ride's average power; in a cadence plan, from the wait on the line on, the step's target over the
+plates (under them on a phone held upright; on a computer beside them it fitted in English alone once the power kept
+four figures' room, the maintainer, 2026-12-05), the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left; on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
