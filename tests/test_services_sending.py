@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
+from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -515,12 +516,38 @@ class BackgroundThreadTests(TestCase):
 
         with (
             mock.patch("trainer.sending.run_once", side_effect=run_once),
+            # the lock is the next test's: here, within the test's transaction, a round's closing of old connections
+            # would close this one
+            mock.patch("trainer.sending._alone", return_value=True),
+            mock.patch("trainer.sending._let_go"),
             mock.patch.object(sending._wake, "wait", side_effect=wait),
             self.assertLogs("trainer.sending", "ERROR"),
             self.assertRaises(KeyboardInterrupt),
         ):
             sending._rounds()
         self.assertEqual(len(rounds), 2)
+
+    def test_a_round_goes_only_where_no_other_process_holds_the_rounds(self):
+        """Two gunicorn workers sent the same rides at once (review, 2026-12-06): a round takes Postgres's lock."""
+        other = connection.copy()
+        try:
+            with other.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_lock(%s)", [sending._LOCK])
+            self.assertFalse(sending._alone())
+            with other.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_unlock(%s)", [sending._LOCK])
+            self.assertTrue(sending._alone())
+            sending._let_go()
+        finally:
+            other.close()
+        with (
+            mock.patch("trainer.sending._alone", return_value=False),
+            mock.patch("trainer.sending.run_once") as run_once,
+            mock.patch.object(sending._wake, "wait", side_effect=KeyboardInterrupt),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            sending._rounds()
+        run_once.assert_not_called()
 
     def test_gunicorn_starts_it_as_its_worker_begins(self):
         config = runpy.run_path(str(Path(__file__).resolve().parent.parent / "gunicorn.conf.py"))
