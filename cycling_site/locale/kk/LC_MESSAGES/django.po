@@ -4161,10 +4161,6 @@ msgstr ""
 "Strava жаттығуларды жүктеуге рұқсат бермеді, сондықтан заездтер оған "
 "жіберілмейді. Қайта қосып, бұл рұқсатты қосулы қалдырыңыз."
 
-#: trainer/views.py:87
-msgid "Strava could not be reached. Try connecting again later."
-msgstr "Strava-мен байланысу мүмкін болмады. Кейінірек қайта қосып көріңіз."
-
 #: trainer/views.py:89
 msgid ""
 "Strava is connected: every ride you finish goes there as a virtual ride."

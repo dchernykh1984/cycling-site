@@ -4162,10 +4162,6 @@ msgstr ""
 "Strava не разрешила загружать тренировки, поэтому заезды туда не "
 "отправляются. Подключите ещё раз и оставьте это разрешение включённым."
 
-#: trainer/views.py:87
-msgid "Strava could not be reached. Try connecting again later."
-msgstr "Не удалось связаться со Strava. Попробуйте подключить позже."
-
 #: trainer/views.py:89
 msgid ""
 "Strava is connected: every ride you finish goes there as a virtual ride."
