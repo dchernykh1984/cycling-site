@@ -229,8 +229,10 @@ def test_a_cadence_sensor_sending_the_same_turns_reads_0_not_a_dash(page: Page, 
         "fake['KICKR CORE'].crankRpm = 0, fresh(), fake['Wahoo RPM'].at.c -= 3500, same(), same(), drawFrame(120)"
     )
     assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "0"], ["Wahoo", "0"]]
-    # nothing comes from it any more: fallen silent
-    page.evaluate("fresh(), fake['Wahoo RPM'].at.c -= 3500, fake['Wahoo RPM'].at.k -= 3500, drawFrame(120)")
+    # nothing comes from it any more: fallen silent -- its last count 3.5 s ago (fresh() leaves the count's time out)
+    page.evaluate(
+        "fresh(), fake['Wahoo RPM'].at.c -= 3500, fake['Wahoo RPM'].at.k = performance.now() - 3500, drawFrame(120)"
+    )
     assert page.evaluate(_ROWS, "#srcCadence") == [["KICKR", "0"], ["Wahoo", SILENT]]
 
 
