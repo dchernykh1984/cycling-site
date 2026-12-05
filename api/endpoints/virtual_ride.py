@@ -70,8 +70,10 @@ _MAX_TRACK = 6 * 3600
 # The RR intervals of six hours at 220 beats a minute, each from 220 to 2500 ms: a heart at 27 to 270 beats a minute
 _MAX_RR = 6 * 3600 * 220 // 60
 _RR_MS = (220, 2500)
+# a track point's seconds are the real time from the ride's start, its pauses in (js/ride.js trackPoint): a ride paused
+# overnight and saved the next day runs past a day (review, 2026-12-05)
 _TRACK_BOUNDS = (
-    (0, 24 * 3600),
+    (0, 7 * 24 * 3600),
     (-90, 90),
     (-180, 180),
     (-500, 9000),
