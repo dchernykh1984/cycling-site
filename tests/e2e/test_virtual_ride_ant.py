@@ -126,6 +126,7 @@ def _chooser_with_a_strap(page: Page, live_server, lang: str = "en") -> None:
 def test_ant_plus_is_offered_where_the_browser_opens_usb_devices_for_sites(page: Page, live_server):
     page.add_init_script(_STICK)
     _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#btnAnt")).to_be_visible()  # a hidden button has its words too (review, 2026-12-05)
     expect(page.locator("#btnAnt")).to_have_text(page.evaluate("t('ant.connect')"))
 
 
