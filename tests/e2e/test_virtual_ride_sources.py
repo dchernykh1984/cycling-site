@@ -251,25 +251,31 @@ def test_a_device_is_named_by_as_few_words_as_tell_it_from_the_others(page: Page
     assert page.evaluate(named, [" ", ":", "KICKR"]) == [unnamed, unnamed, "KICKR"]
 
 
-# where the plates and a workout's target stand, [left, top, right] each, unrounded, null for one not shown
-_BOXES = """() => Object.fromEntries(['.pbox', '#cadBox', '#hrBox', '#target'].map(s => {
+# where the plates, a workout's target and the average under them stand, [left, top, right, bottom] each, unrounded,
+# null for one not shown
+_BOXES = """() => Object.fromEntries(['.pbox', '#cadBox', '#hrBox', '#target', '#avgLine'].map(s => {
   const e = document.querySelector(s), r = e.getBoundingClientRect();
-  return [s, e.getClientRects().length ? [r.left, r.top, r.right] : null];
+  return [s, e.getClientRects().length ? [r.left, r.top, r.right, r.bottom] : null];
 }))"""
 
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("mode", ["free", "plan"])
-@pytest.mark.parametrize(("width", "height", "straps"), [(1280, 720, 1), (852, 393, 2)])
+@pytest.mark.parametrize(
+    ("width", "height", "straps", "lang"),
+    [(1280, 720, 1, "en"), (852, 393, 2, "en"), (320, 640, 2, "kk"), (744, 1133, 2, "kk")],
+)
 def test_a_strap_fallen_silent_keeps_its_plate_with_a_dash_and_moves_no_other(
-    page: Page, live_server, mode: str, width: int, height: int, straps: int
+    page: Page, live_server, mode: str, width: int, height: int, straps: int, lang: str
 ):
     """Shown and hidden with the pulse, the pulse's plate moved the power's and the cadence's at every dropout, and on a
     computer a workout's target from over the plates to beside them and back; on a phone held sideways two straps gone
-    quiet together still narrowed it, its width taken once their rows showed dashes (review, 2026-12-05)."""
+    quiet together still narrowed it, its width taken once their rows showed dashes; in Kazakh, where the plates share
+    the column, the zone's words took two lines and the bare unit one, the plates' row losing 12 px and what stands
+    under it moving up (review, 2026-12-05)."""
     page.set_viewport_size({"width": width, "height": height})
     worn = HR_STRAPS[:straps]
-    _riding(page, live_server, [TRAINER_AND_METER[0], *worn], mode)
+    _riding(page, live_server, [TRAINER_AND_METER[0], *worn], mode, lang)
     page.evaluate(
         "names => { globalThis.worn = names; globalThis.pulses = names.map(n => fake[n].hrV); }", [s[0] for s in worn]
     )
@@ -317,11 +323,15 @@ def test_a_value_changing_its_figures_moves_no_plate(page: Page, live_server, wi
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("mode", ["free", "plan"])
 @pytest.mark.parametrize("lang", ["en", "kk"])
-def test_the_pulse_coming_and_changing_its_figures_moves_no_plate(page: Page, live_server, mode: str, lang: str):
+@pytest.mark.parametrize(("width", "height"), [(1280, 720), (320, 640), (744, 1133)])
+def test_the_pulse_coming_and_changing_its_figures_moves_no_plate(
+    page: Page, live_server, mode: str, lang: str, width: int, height: int
+):
     """On a computer, where the plates are as wide as they show, a strap silent at the start and then sending widened
     the pulse's plate, and so did a pulse past 100 and another zone's words: the plates -- and a workout's target --
-    moved (review, 2026-12-05)."""
-    page.set_viewport_size({"width": 1280, "height": 720})
+    moved; where they share the column, in Kazakh, the zone's words took two lines the bare unit had not (review,
+    2026-12-05)."""
+    page.set_viewport_size({"width": width, "height": height})
     _riding(page, live_server, [TRAINER_AND_METER[0], ["HRM-Pro:123456", ["hr"], {"hrV": 0}]], mode, lang)
     before = page.evaluate(_BOXES)
     for pulse in (95, 148, 99, 105, 160, 188, 0, 120):  # its first, zones 1 to 5, gone quiet, back
