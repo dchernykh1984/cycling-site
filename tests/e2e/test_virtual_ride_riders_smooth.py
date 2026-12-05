@@ -124,3 +124,38 @@ def test_a_rider_further_off_than_the_fade_takes_is_put_where_their_state_says(p
         }}"""
     )
     assert put == [pytest.approx(100, abs=0.01), 0], put
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_call_the_site_does_not_answer_in_time_is_given_up(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.route("**/api/v1/virtual-ride/presence", lambda route: None)  # never answered
+    gave_up = page.evaluate(
+        """async () => {
+            const t0 = Date.now();  // the real clock: the page's own is the test's (_FRAMES)
+            try { await Site.post('/presence', {}, 300); return 'answered'; }
+            catch (e) { return [e.name, Math.round((Date.now() - t0) / 100)]; }
+        }"""
+    )
+    assert gave_up == ["AbortError", 3], gave_up
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_call_given_up_is_made_again_at_once_each_next_one_waited_for_twice_as_long(page: Page, live_server):
+    """One never answered held every later call back: the others stood still on the rider's screen, and the rider on
+    theirs (tmp/tasks.txt task 7). Doubling the wait each time, a slow line still gets its answers."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    seen = page.evaluate(
+        """async () => {
+            MP.status = 'on'; const waited = [], next = []; mpSchedule = ms => next.push(ms);
+            Site.post = async (url, body, patience) => {
+                waited.push(patience); throw new DOMException('late', 'AbortError'); };
+            for (let i = 0; i < 4; i++) { MP.busy = false; await mpPoll(); }
+            Site.post = async (url, body, patience) => { waited.push(patience);
+                return { server_now: new Date().toISOString(), online: [], riders: [], groups: [] }; };
+            for (let i = 0; i < 2; i++) { MP.busy = false; await mpPoll(); }
+            return { waited, next };
+        }"""
+    )
+    assert seen == {"waited": [3000, 6000, 12000, 12000, 12000, 3000], "next": [0, 0, 0, 0, 1000, 1000]}, seen

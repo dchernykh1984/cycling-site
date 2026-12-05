@@ -147,6 +147,11 @@ function mpClock(t0, t1, serverNow) {
 }
 // how often the site is asked: every second in a ride, every three in the menu -- a hidden page's ticks too (js/loop.js)
 const mpAskEvery = () => (phase === 'menu' ? 3000 : 1000);
+// How long a call is waited for before it is given up and made again at once: one never answered held every later call
+// back, the others standing still on the rider's screen and the rider on theirs (tmp/tasks.txt task 7). Each one given
+// up gives the next twice as long, up to MP_PATIENCE_MAX_MS, so that a slow line still gets its answers.
+const MP_PATIENCE_MS = 3000, MP_PATIENCE_MAX_MS = 12000;
+MP.patience = MP_PATIENCE_MS;
 async function mpPoll() {
   if (MP.status !== 'on') return;
   if (MP.busy) { mpSchedule(300); return; }
@@ -162,8 +167,10 @@ async function mpPoll() {
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted
   const t0 = Date.now(); if (riding && MP.clock.length) body.at_ms = Math.round(t0 + MP.offset);
+  let late = false;
   try {
-    const res = await Site.post('/presence', body), t1 = Date.now();
+    const res = await Site.post('/presence', body, MP.patience), t1 = Date.now();
+    MP.patience = MP_PATIENCE_MS;
     MP.crossings = MP.crossings.filter(c => !sent.includes(c));
     mpClock(t0, t1, Date.parse(res.server_now));
     MP.online = res.online || []; MP.riders = res.riders || []; MP.recv = t1;
@@ -180,9 +187,10 @@ async function mpPoll() {
     if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); } else mpSyncRemotes();
   } catch (e) {
     if (e.status === 401 || e.status === 403) { MP.status = 'guest'; renderMP(); MP.busy = false; return; }
+    late = e.name === 'AbortError'; if (late) MP.patience = Math.min(MP.patience * 2, MP_PATIENCE_MAX_MS);
   }
   MP.busy = false;
-  mpSchedule(mpAskEvery());
+  mpSchedule(late ? 0 : mpAskEvery());
 }
 // The hour a page waits for a race to start, and the least gap between one host's races (trainer/live.py). The race
 // a page waits for is its member's first to start within the hour; one further ahead waits on its own, and a
