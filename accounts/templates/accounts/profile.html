@@ -126,48 +126,44 @@
                 </p>
                 <div class="d-flex flex-column gap-2">
                     {% for provider in services.providers %}
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 border-top pt-2" id="service-{{ provider.id }}">
-                        <div>
-                            <strong>{{ provider.name }}</strong>
-                            <div class="small text-muted">{% if provider.rides is None %}{% trans "Sign-in to this site." %}{% else %}{% trans "Sign-in to this site, your virtual rides sent there and the live segments." %}{% endif %}</div>
-                            {% for account in provider.accounts %}
+                    {% comment %}A line for each linked account with its own button beside it: two of one provider -- someone
+                    else's Strava beside one's own -- are told apart before one is taken back (the review of #592).{% endcomment %}
+                    <div class="border-top pt-2" id="service-{{ provider.id }}">
+                        <strong>{{ provider.name }}</strong>
+                        <div class="small text-muted">{% if provider.rides is None %}{% trans "Sign-in to this site." %}{% else %}{% trans "Sign-in to this site, your virtual rides sent there and the live segments." %}{% endif %}</div>
+                        {% for account in provider.accounts %}
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
                             <div class="small text-success">{% trans "Connected:" %}
                                 {% if account.url %}<a href="{{ account.url }}" target="_blank" rel="noopener">{{ account.label }}</a>{% else %}{{ account.label }}{% endif %}
                             </div>
-                            {% empty %}
-                            <div class="small text-muted">{% trans "Not connected." %}</div>
-                            {% endfor %}
-                            {% if provider.accounts and provider.rides is False and services.strava_connect %}
-                            <div class="small text-warning">{% trans "Your rides are not sent there: connect it again." %}</div>
-                            {% endif %}
-                            {% if provider.accounts and not services.can_disconnect %}
-                            <div class="small text-muted">{% trans "This is your only way to sign in: to disconnect it, first add an email address and a password above." %}</div>
-                            {% endif %}
-                        </div>
-                        <div class="d-flex flex-wrap gap-2">
-                            {% if provider.rides is not None and services.strava_connect %}
-                            {% if not provider.accounts or provider.rides is False %}
-                            <a href="{% url 'virtual_ride_strava_connect' %}?next={{ services.back|urlencode }}" class="social-btn social-btn--strava">
-                                <svg class="social-btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                    <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/>
-                                </svg>
-                                <span>Connect with Strava</span>
-                            </a>
-                            {% endif %}
-                            {% elif not provider.accounts %}
-                            {% provider_login_url provider.id process="connect" next=services.back auth_params=provider.connect_params as connect_url %}
-                            <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
-                            {% endif %}
                             {% if services.can_disconnect %}
-                            {% for account in provider.accounts %}
                             <form method="post" action="{% url 'account_signin_disconnect' %}">
                                 {% csrf_token %}
                                 <input type="hidden" name="account" value="{{ account.pk }}">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Disconnect" %}<span class="visually-hidden"> {{ provider.name }}: {{ account.label }}</span></button>
                             </form>
-                            {% endfor %}
                             {% endif %}
                         </div>
+                        {% empty %}
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
+                            <div class="small text-muted">{% trans "Not connected." %}</div>
+                            {% if provider.rides is not None and services.strava_connect %}
+                            {% include "accounts/_strava_connect.html" %}
+                            {% else %}
+                            {% provider_login_url provider.id process="connect" next=services.back auth_params=provider.connect_params as connect_url %}
+                            <a href="{{ connect_url }}" class="btn btn-sm btn-outline-primary">{% trans "Connect" %}<span class="visually-hidden"> {{ provider.name }}</span></a>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        {% if provider.accounts and provider.rides is False and services.strava_connect %}
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-1">
+                            <div class="small text-warning">{% trans "Your rides are not sent there: connect it again." %}</div>
+                            {% include "accounts/_strava_connect.html" %}
+                        </div>
+                        {% endif %}
+                        {% if provider.accounts and not services.can_disconnect %}
+                        <div class="small text-muted">{% trans "This is your only way to sign in: to disconnect it, first add an email address and a password above." %}</div>
+                        {% endif %}
                     </div>
                     {% endfor %}
                     {% if services.intervals.offered %}
