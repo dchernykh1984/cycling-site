@@ -18,7 +18,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import close_old_connections
 from django.db.models import F
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from . import intervals, limits, services, strava, tracks
 from .models import IntervalsUpload, StravaUpload, VirtualRide
@@ -93,7 +93,9 @@ def _send(service: str, upload_model, upload) -> None:
             continue  # sent meanwhile -- by its member's "Send again", say
         upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED).update(retries=F("retries") + 1)
         try:
-            if upload(ride) is None:
+            with translation.override(ride.language or settings.LANGUAGE_CODE):  # the words of the page it was saved on
+                sent = upload(ride)
+            if sent is None:
                 return  # its limits hold the rides back from here
         except Exception:
             # a ride the site cannot send at all -- its file cannot be built -- is a refusal, tried as one is

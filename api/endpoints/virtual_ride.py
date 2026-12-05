@@ -4,7 +4,6 @@ The trainer page (trainer/static/trainer/alatau.html) calls these from the membe
 their session; API clients use the personal Bearer token like everywhere else in /api/v1/.
 """
 
-import contextlib
 import json
 import math
 from datetime import UTC, date, datetime, timedelta
@@ -690,17 +689,19 @@ def _online_out(row: LiveRider) -> dict:
     }
 
 
-def _in_page_language(request):
+def _page_language(request) -> str:
     """The language of the page the trainer runs in, which it names on every call (X-Page-Language), for what a
     ride takes out in words: the invitation on Strava and intervals.icu. A profile's own choice still comes first
     (trainer/invitation.py); without the header, the request's language stands."""
     code = request.headers.get("X-Page-Language", "")
     try:
-        return (
-            translation.override(translation.get_supported_language_variant(code)) if code else contextlib.nullcontext()
-        )
+        return translation.get_supported_language_variant(code) if code else translation.get_language()
     except LookupError:
-        return contextlib.nullcontext()
+        return translation.get_language()
+
+
+def _in_page_language(request):
+    return translation.override(_page_language(request))
 
 
 def _away_out(member: GroupRideMember, group: GroupRide, now) -> RiderOut:
@@ -799,7 +800,7 @@ def save_ride(request, payload: RideIn):
         if group is not None:
             # Members finishing together take turns, so each ranking sees the rides saved before it.
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
-        ride = VirtualRide.objects.create(user=request.auth, group=group, **data)
+        ride = VirtualRide.objects.create(user=request.auth, group=group, language=_page_language(request), **data)
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)

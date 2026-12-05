@@ -2,6 +2,7 @@
 before the member connected it, those it refused -- tried three times more, then left to "Send again" -- and those
 Strava's limits held back past half of any of them; intervals.icu's "wait" holds its rides back too."""
 
+import json
 import runpy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -313,6 +314,27 @@ class StravaLimitsTests(MemberClientMixin, TestCase):
         VirtualRide.objects.update(finished_at=timezone.now() - timedelta(minutes=3))  # past its request's minutes
         sending.run_once()
         self.assertEqual(_sent_ids(call), [ride.pk])
+
+    @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_ride_sent_later_speaks_the_language_of_the_page_it_was_saved_on(self, call):
+        """Sent by a round, a ride's invitation came in the site's default language whatever page it was saved on
+        (review, 2026-12-06)."""
+        limits.pause(Service.STRAVA, timezone.now() + timedelta(minutes=5))  # held back as it is saved
+        saved = self.member(self.user).post(
+            f"{API}/rides",
+            json.dumps(_ride(track=_track())),
+            content_type="application/json",
+            HTTP_X_PAGE_LANGUAGE="en",
+        )
+        self.assertEqual(saved.json()["strava"]["status"], services.QUEUED)
+        ServicePause.objects.all().delete()
+        VirtualRide.objects.update(finished_at=timezone.now() - timedelta(minutes=3))
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        with translation.override("en"):
+            words = gettext("Ride with %(club)s!") % {"club": "UBT"}
+        self.assertEqual(call.call_args.kwargs["data"]["description"], f"{words}\nhttps://ride.test/en/virtual-ride/")
 
     @mock.patch("trainer.strava.requests.request")
     def test_an_answer_past_half_stops_the_round_there(self, call):
