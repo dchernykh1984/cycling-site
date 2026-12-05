@@ -16,7 +16,7 @@ from django.utils.translation import override as translation_override
 
 from accounts.models import User
 from calendar_app.models import Competition
-from trainer import records
+from trainer import records, tracks
 from trainer.live import ONLINE_SECONDS
 from trainer.models import GroupRide, GroupRideMember, LiveRider, TrainerSettings, VirtualRide
 
@@ -298,7 +298,7 @@ class FastRideTests(MemberClientMixin, TestCase):
         fast = self.post(self.client_f, "/rides", _ride(avg_speed_kmh=160, max_speed_kmh=190, track=[point]))
         self.assertEqual(fast.status_code, 201, fast.content)
         ride = VirtualRide.objects.get()
-        self.assertEqual((ride.avg_speed_kmh, ride.max_speed_kmh, ride.track.points[0][5]), (160, 190, 52.8))
+        self.assertEqual((ride.avg_speed_kmh, ride.max_speed_kmh, tracks.of(ride)[0][0][5]), (160, 190, 52.8))
         for too_fast in ({"max_speed_kmh": 501}, {"avg_speed_kmh": 501}, {"track": [[*point[:5], 140, *point[6:]]]}):
             with self.subTest(**{k: str(v) for k, v in too_fast.items()}):
                 self.assertEqual(self.post(self.client_f, "/rides", _ride(**too_fast)).status_code, 422)

@@ -16,9 +16,9 @@ from django.core.cache import cache
 from django.utils.html import strip_tags
 from django.views.decorators.debug import sensitive_variables
 
-from . import secret_box, strava, zwo
+from . import secret_box, strava, tracks, zwo
 from .invitation import ride_description, ride_name
-from .models import IntervalsConnection, IntervalsUpload, RideTrack, VirtualRide
+from .models import IntervalsConnection, IntervalsUpload, VirtualRide
 
 API = "https://intervals.icu/api/v1"
 # Saving a ride waits for the upload on one of the site's request threads: a slow intervals.icu fails
@@ -158,8 +158,8 @@ def upload(ride: VirtualRide) -> IntervalsUpload:
     """Send one ride to the member's intervals.icu as an activity. A failure is recorded, not raised."""
     failed = IntervalsUpload.Status.FAILED
     connection = IntervalsConnection.objects.filter(user_id=ride.user_id).first()
-    track = RideTrack.objects.filter(ride=ride).first()
-    if connection is None or track is None:
+    kept = tracks.of(ride)
+    if connection is None or kept is None:
         return _record(
             ride, failed, "Not connected to intervals.icu" if connection is None else "The ride has no track"
         )
@@ -176,7 +176,7 @@ def upload(ride: VirtualRide) -> IntervalsUpload:
     }
     # the file Strava gets -- a FIT with the rider's RR intervals, else the TCX unpacked: intervals.icu does not
     # document taking it gzipped
-    files = {"file": strava.ride_file(ride, track, gzipped=False)}
+    files = {"file": strava.ride_file(ride, *kept, gzipped=False)}
     try:
         response = _call(key, "POST", f"/athlete/{connection.athlete_id}/activities", params=params, files=files)
         if response.status_code not in (HTTPStatus.OK, HTTPStatus.CREATED):

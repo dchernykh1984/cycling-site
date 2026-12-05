@@ -25,9 +25,9 @@ from django.utils import timezone
 from django.utils.html import strip_tags
 from django.views.decorators.debug import sensitive_variables
 
-from . import fit, secret_box
+from . import fit, secret_box, tracks
 from .invitation import ride_description, ride_name
-from .models import RideTrack, StravaConnection, StravaUpload, VirtualRide
+from .models import StravaConnection, StravaUpload, VirtualRide
 
 TOKEN_URL = "https://www.strava.com/oauth/token"  # noqa: S105 -- an address, not a secret
 # takes back this grant's own tokens; Strava's older /oauth/deauthorize ended every grant the application holds for the
@@ -261,14 +261,14 @@ def tcx(ride: VirtualRide, points: list) -> bytes:
     return gzip.compress(ET.tostring(root, xml_declaration=True, encoding="UTF-8"))
 
 
-def ride_file(ride: VirtualRide, track: RideTrack, gzipped: bool = True) -> tuple[str, bytes, str]:
+def ride_file(ride: VirtualRide, points: list, rr: list, gzipped: bool = True) -> tuple[str, bytes, str]:
     """The ride's file for an upload: a FIT when it carries the rider's RR intervals, which a TCX has no place for,
     else the TCX, gzipped for Strava; as (name, bytes, type)."""
-    if track.rr:
-        return f"virtual-ride-{ride.pk}.fit", fit.activity(ride, track.points, track.rr), "application/octet-stream"
+    if rr:
+        return f"virtual-ride-{ride.pk}.fit", fit.activity(ride, points, rr), "application/octet-stream"
     if gzipped:
-        return f"virtual-ride-{ride.pk}.tcx.gz", tcx(ride, track.points), "application/gzip"
-    return f"virtual-ride-{ride.pk}.tcx", gzip.decompress(tcx(ride, track.points)), "application/xml"
+        return f"virtual-ride-{ride.pk}.tcx.gz", tcx(ride, points), "application/gzip"
+    return f"virtual-ride-{ride.pk}.tcx", gzip.decompress(tcx(ride, points)), "application/xml"
 
 
 def _fail(record: StravaUpload, message: str) -> StravaUpload:
@@ -317,18 +317,19 @@ def upload(ride: VirtualRide) -> StravaUpload:
         defaults={"status": StravaUpload.Status.PROCESSING, "upload_id": "", "activity_id": "", "error": ""},
     )
     connection = StravaConnection.objects.filter(user_id=ride.user_id).first()
-    track = RideTrack.objects.filter(ride=ride).first()
-    if connection is None or track is None:
+    kept = tracks.of(ride)
+    if connection is None or kept is None:
         return _fail(record, "Not connected to Strava" if connection is None else "The ride has no track")
+    points, rr = kept
     data = {
-        "data_type": "fit" if track.rr else "tcx.gz",
+        "data_type": "fit" if rr else "tcx.gz",
         # the type Strava would guess from a TCX is a plain ride; this is a ride on a trainer in a virtual world
         "sport_type": "VirtualRide",
         "name": ride_name(ride),
         "description": ride_description(ride),
         "external_id": f"universalbicycle-virtual-ride-{ride.pk}",
     }
-    files = {"file": ride_file(ride, track)}
+    files = {"file": ride_file(ride, points, rr)}
     try:
         response = _call(connection, "POST", UPLOADS_URL, data=data, files=files)
     except StravaError as exc:

@@ -30,7 +30,7 @@ from calendar_app.models import Competition
 from tests.language_urls import in_language
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
-from trainer import fit, secret_box, strava
+from trainer import fit, secret_box, strava, tracks
 from trainer.models import GroupRide, GroupRideMember, RideTrack, StravaConnection, StravaUpload, VirtualRide
 
 STRAVA_ON = {
@@ -162,7 +162,7 @@ class StravaUploadTests(MemberClientMixin, TestCase):
         self.assertEqual(sent["headers"]["Authorization"], "Bearer access")
         ride = VirtualRide.objects.get()
         self.assertEqual(sent["data"]["external_id"], f"universalbicycle-virtual-ride-{ride.pk}")
-        self.assertEqual(ride.track.points, _track())
+        self.assertEqual(tracks.of(ride)[0], tracks.canonical(_track()))  # to the precision the page writes
         self.assertEqual(ride.strava.upload_id, "991")
 
     @override_settings(SITE_BASE_URL="https://ride.test", ORGANIZATION_SHORT_NAME="UBT")
