@@ -852,21 +852,46 @@ def test_a_recent_ride_on_both_services_fits_a_phone(page: Page, live_server, wi
     assert wide[0] <= wide[1], wide
 
 
-def test_a_ride_strava_keeps_processing_is_said_to_be_there_later(page: Page):
+def test_a_ride_strava_keeps_processing_is_asked_about_three_times_then_said_to_be_there_later(page: Page):
+    """Every two seconds for half a minute the page asked Strava, spending the read limit signing in and the live
+    segments share: it asks 5, 15 and 30 s after the save (the maintainer, 2026-12-05)."""
     source = _trainer_source()
     show = _cut(source, r"^let stravaFor = null;.*?^function stravaShow\(rideId, s, tries = 0\) \{.*?^\}")
     page.set_content('<p id="resStrava" class="hidden"></p>')
     page.evaluate(
         """({words, show}) => {
             const $ = s => document.querySelector(s);
-            const Site = {get: async () => ({status: 'processing'})};
-            const setTimeout = later => Promise.resolve().then(later); // half a minute of asking, at once
+            window.asked = 0; window.waits = [];
+            const Site = {get: async () => { asked++; return {status: 'processing'}; }};
+            const setTimeout = (later, ms) => { waits.push(ms); Promise.resolve().then(later); }; // at once
             eval(words + show + '; window.stravaShow = stravaShow; window.t = t;');
             stravaShow(5, {status: 'processing'});
         }""",
         {"words": _language_block(source), "show": show},
     )
     expect(page.locator("#resStrava")).to_have_text(page.evaluate("t('strava.later')"))
+    assert page.evaluate("[asked, waits]") == [3, [5000, 10000, 15000]]
+
+
+def test_a_queued_ride_says_when_it_goes_to_strava_and_to_intervals_icu(page: Page):
+    """Held back by a service's limits, a ride saved says when it goes there; with no time known, that it goes soon."""
+    source = _trainer_source()
+    show = _cut(source, r"^let stravaFor = null;.*?^function stravaShow\(rideId, s, tries = 0\) \{.*?^\}")
+    icu = _cut(source, r"^let intervalsFor = null;.*?^function intervalsShow\(rideId, s\) \{.*?^\}")
+    page.set_content('<p id="resStrava" class="hidden"></p><p id="resIntervals" class="hidden"></p>')
+    page.evaluate(
+        """({words, show, icu}) => {
+            const $ = s => document.querySelector(s);
+            const LOCALE = 'ru-RU';
+            eval(words + show + icu + '; Object.assign(window, {stravaShow, intervalsShow, t, clockOf});');
+            stravaShow(5, {status: 'queued', resume_at: '2026-12-06T05:00:00Z'});
+            intervalsShow(5, {status: 'queued', resume_at: null});
+        }""",
+        {"words": _language_block(source), "show": show, "icu": icu},
+    )
+    at = page.evaluate("clockOf('2026-12-06T05:00:00Z')")
+    expect(page.locator("#resStrava")).to_have_text(page.evaluate(f"t('strava.queuedAt', {{ t: '{at}' }})"))
+    expect(page.locator("#resIntervals")).to_have_text(page.evaluate("t('intervals.queued')"))
 
 
 def test_a_ride_s_intervals_icu_result_links_it_or_offers_another_try(page: Page):
