@@ -138,8 +138,8 @@ and protocols with the event's upload token. The API has no language prefix.
    `PUT /settings` keeps the page's object (64 KB at most) under a new stamp when the page names the copy
    it had (`base`), and otherwise leaves the later copy in place and answers with it
    (`tests/test_virtual_ride_api.py`). A ride sent to Strava or intervals.icu goes under the name of the event
-   it was ridden in, when that event is published and open to the member, else of its route, and carries an
-   invitation, both in the member's language: their
+   it was ridden in, when that event is published and open to the member, else of its route as the trainer page
+   named it, and carries an invitation; the event's name and the invitation are in the member's language: their
    profile's, else the one the call names in its `X-Page-Language` header, which the trainer page sends with
    every call (`tests/test_virtual_ride_strava.py`, `tests/test_virtual_ride_intervals.py`). A ride ridden in wind --
    the member's own, turned on, or a group ride's or race's, which its host sets for everyone in it -- names the
