@@ -420,3 +420,17 @@ def test_coming_back_to_the_page_leaves_an_ant_sensor_as_it_was(page: Page, live
         0,
     ]
     assert page.evaluate("Sensors.hr()") == 62
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_stick_pulled_out_while_the_chooser_is_open_is_said_there_and_listened_to_again(page: Page, live_server):
+    """Review, 2026-12-05: with no sensor connected yet, nothing was said and the stick plugged in again stayed shut."""
+    _chooser_with_a_strap(page, live_server)
+    page.evaluate("fakeStick.unplug()")
+    expect(page.locator("#antWait")).to_have_text(page.evaluate("t('ant.stickGone')"))
+    expect(page.locator("#antWait")).to_be_visible()
+    page.evaluate("fakeStick.sent = []; fakeStick.plug()")
+    _opened(page)
+    expect(page.locator("#antWait")).to_be_hidden()  # the rows heard before are there: no line above them
+    _hear(page, 11, 12345, _power(180, 85))
+    expect(page.locator("#antList li")).to_have_count(2)
