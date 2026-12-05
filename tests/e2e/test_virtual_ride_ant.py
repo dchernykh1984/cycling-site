@@ -540,3 +540,24 @@ def test_remembered_sensors_connect_through_a_stick_plugged_in_after_the_page_op
     _hear(page, 120, STRAP, _beat(1, 1024, 0, 70))
     expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.online')"))
     assert page.evaluate("[fakeStick.asked, Sensors.hr()]") == [0, 70]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_remembered_sensor_not_heard_yet_is_not_in_the_chooser_until_it_is(page: Page, live_server):
+    """Review, 2026-12-05: a remembered strap connecting with the page was listed as heard, and Listening went."""
+    saved = [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}]
+    page.add_init_script(_STICK)
+    page.add_init_script(
+        f"""fakeStick.granted = true;
+        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('alatau:btAuto', 'true');"""
+    )
+    _trainer_in_its_menu(page, live_server)
+    _opened(page)
+    page.click("#btnAnt")
+    expect(page.locator("#antWait")).to_be_visible()
+    expect(page.locator("#antList li")).to_have_count(0)
+    _hear(page, 120, STRAP, _beat(1, 1024, 0, 70))
+    expect(page.locator("#antList li button")).to_have_text(page.evaluate("t('dev.disconnect')"))  # the ride's already
+    expect(page.locator("#antWait")).to_be_hidden()
+    assert page.evaluate("Sensors.hr()") == 70
