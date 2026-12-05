@@ -3068,6 +3068,8 @@ def _listed(page: Page) -> list[str]:
 def test_a_connected_device_is_listed_again_when_the_page_opens_next_time(page: Page, live_server):
     page.add_init_script(_bluetooth(reopens=False))
     _trainer_in_its_menu(page, live_server)
+    # devices are kept for the rider the site names, once it has (review, 2026-12-06): what is read after waits for it
+    page.wait_for_function("Sensors.known", polling=100)
     page.click("#btnConnect")
     expect(page.locator("#devList li")).to_have_count(1)
     assert json.loads(page.evaluate("localStorage.getItem('alatau:devices')")) == [{"id": "hr-1", "name": "HRM Pro"}]

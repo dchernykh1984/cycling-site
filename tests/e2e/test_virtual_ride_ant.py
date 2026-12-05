@@ -135,6 +135,8 @@ def _listening(page: Page) -> None:
 def _chooser_with_a_strap(page: Page, live_server, lang: str = "en") -> None:
     page.add_init_script(_STICK)
     _trainer_in_its_menu(page, live_server, lang)
+    # sensors are kept for the rider the site names, once it has (review, 2026-12-06): what is read after waits for it
+    page.wait_for_function("Sensors.known", polling=_POLL)
     _listening(page)
     _hear(page, 120, STRAP, _beat(1, 1024, 0, 62))
     expect(page.locator("#antList li")).to_have_count(1)
