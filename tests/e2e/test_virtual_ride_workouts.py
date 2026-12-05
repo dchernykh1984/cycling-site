@@ -228,10 +228,15 @@ def test_without_intervals_icu_the_plan_screen_is_the_own_plan_alone(page: Page)
 @pytest.mark.django_db(transaction=True)
 def test_a_workout_by_power_shows_its_watts_and_cadence_on_the_hud(page: Page, live_server):
     _trainer_in_its_menu(page, live_server, "kk")  # the longest titles, where a box too wide shows first
-    # a wide screen, where the power stands beside the target (on a phone it stands over it)
+    # a wide screen, where the power stands beside the target (on a phone it stands over it); a power meter's watts,
+    # the rider's own -- the demo's "W, demo" and an estimate's, longer, with the cadence's kept room fill the row in
+    # Kazakh, and the target stands over the plates (review, 2026-12-05)
     page.set_viewport_size({"width": 1280, "height": 720})
     page.evaluate(
         """() => {
+            const meter = new BLEDev({ name: 'Assioma', id: 'Assioma' }); meter.status = 'online';
+            ['power', 'cadence'].forEach(r => meter.roles.add(r)); meter.powerV = 200; meter.crankRpm = 90;
+            meter.at = { p: performance.now(), c: performance.now() }; Sensors.devs.push(meter);
             Records.me = { authenticated: true, intervals_connected: true };
             settings.mode = 'plan'; settings.planIcu = 9;
             Icu.plan = { name: 'Sweet spot', ftp: 250, cues: [],
