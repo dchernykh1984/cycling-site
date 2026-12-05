@@ -149,8 +149,8 @@ _SERVICE_NAMES = {services.STRAVA: "Strava", services.INTERVALS: "intervals.icu"
 @login_required
 @require_POST
 def service_sending(request, service):
-    """The profile's box "Send my rides to ...": off keeps the service connected and sends nothing."""
-    if service not in services.SERVICES or needs_email_confirmation(request.user):
+    """The profile's box "Send my rides to Strava": off keeps it connected and sends nothing. intervals.icu has none."""
+    if service != services.STRAVA or needs_email_confirmation(request.user):
         raise Http404
     on = request.POST.get("send_rides") == "on"
     if services.set_sending(request.user, service, on):
@@ -172,7 +172,7 @@ def intervals_connect(request):
         raise Http404
     key = request.POST.get("api_key", "")[:200]
     try:
-        intervals.connect(request.user, key, request.POST.get("send_rides") == "on")
+        intervals.connect(request.user, key)
     except intervals.TooManyTriesError:
         messages.error(request, _("Too many keys tried in a row: wait a few minutes, then give yours again."))
     except intervals.IntervalsError as exc:

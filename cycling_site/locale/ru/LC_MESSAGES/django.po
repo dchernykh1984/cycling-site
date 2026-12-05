@@ -5715,11 +5715,6 @@ msgstr "intervals.icu подключён: %(athlete)s."
 msgid "intervals.icu is connected."
 msgstr "intervals.icu подключён."
 
-#: accounts/templates/accounts/profile.html:361
-#: accounts/templates/accounts/profile.html:377
-msgid "Send my rides to intervals.icu"
-msgstr "Отправлять мои заезды в intervals.icu"
-
 #: accounts/templates/accounts/profile.html:367
 msgid "Disconnect intervals.icu"
 msgstr "Отключить intervals.icu"
@@ -5755,33 +5750,8 @@ msgid "intervals.icu is not offered on this site"
 msgstr "На этом сайте intervals.icu недоступен"
 
 #: home/templates/home/privacy_page.html:22
-msgid ""
-"<strong>Strava and intervals.icu.</strong> For each of them your profile "
-"shows whether it is connected, with a box that sends your rides there; you "
-"can turn the box off and keep the service connected. If you connect "
-"intervals.icu, you give us your API key from intervals.icu: we check it "
-"with intervals.icu and keep it encrypted. We also keep your athlete "
-"identifier and name there, to show which account is connected. We use the "
-"key only from our server: to send the rides you choose to send, and, while "
-"you have the virtual ride open, to read the workouts planned in your "
-"intervals.icu calendar for today and the next seven days, with the steps "
-"and the FTP of the one you pick. We keep none of them, and never show the "
-"key again. We do not read your intervals.icu activities. Disconnecting "
-"intervals.icu in your profile deletes the key."
-msgstr ""
-"<strong>Strava и intervals.icu.</strong> Для каждого из них в личном "
-"кабинете видно, подключён ли он, и есть галка, которая отправляет туда ваши "
-"заезды; галку можно выключить, оставив сервис подключённым. Подключая "
-"intervals.icu, вы даёте нам свой API-ключ intervals.icu: мы проверяем его в "
-"intervals.icu и храним зашифрованным. Ещё мы храним ваши идентификатор "
-"атлета и имя в intervals.icu, чтобы показать, какой аккаунт подключён. Ключ "
-"мы используем только с нашего сервера: чтобы отправлять заезды, которые вы "
-"решили отправлять, и, пока у вас открыт виртуальный заезд, чтобы читать "
-"тренировки, запланированные в вашем календаре intervals.icu на сегодня и "
-"следующие семь дней, а у выбранной — её шаги и FTP. Ничего из этого мы не "
-"храним, а ключ больше никогда не показываем. Ваши активности в "
-"intervals.icu мы не читаем. Отключение intervals.icu в личном кабинете "
-"удаляет ключ."
+msgid "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, and a connected one gets the rides you finish: Strava while its box is on -- turned off, Strava stays connected and gets none --, intervals.icu always. If you connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete identifier and name there, to show which account is connected. We use the key only from our server: to send your rides there, and, while you have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your profile deletes the key."
+msgstr "<strong>Strava и intervals.icu.</strong> Для каждого из них в личном кабинете видно, подключён ли он, и подключённый получает ваши заезды: Strava — пока включена её галка (выключенная оставляет Strava подключённой, но заезды туда не уходят), intervals.icu — всегда. Подключая intervals.icu, вы даёте нам свой API-ключ intervals.icu: мы проверяем его в intervals.icu и храним зашифрованным. Ещё мы храним ваши идентификатор атлета и имя в intervals.icu, чтобы показать, какой аккаунт подключён. Ключ мы используем только с нашего сервера: чтобы отправлять туда ваши заезды, и, пока у вас открыт виртуальный заезд, чтобы читать тренировки, запланированные в вашем календаре intervals.icu на сегодня и следующие семь дней, а у выбранной — её шаги и FTP. Ничего из этого мы не храним, а ключ больше никогда не показываем. Ваши активности в intervals.icu мы не читаем. Отключение intervals.icu в личном кабинете удаляет ключ."
 
 #: trainer/models.py:204
 msgid "On intervals.icu"
@@ -5810,10 +5780,6 @@ msgstr "intervals.icu отключён: ключ удалён с сайта."
 #: accounts/templates/accounts/profile.html
 msgid "Save for Strava"
 msgstr "Сохранить для Strava"
-
-#: accounts/templates/accounts/profile.html
-msgid "Save for intervals.icu"
-msgstr "Сохранить для intervals.icu"
 
 #: trainer/views.py
 msgid "Too many keys tried in a row: wait a few minutes, then give yours again."

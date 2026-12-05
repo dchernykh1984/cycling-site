@@ -419,7 +419,6 @@ const TEXT_EN = {
     "intervals.offer": "Connect intervals.icu with your API key: your rides can go there, and the workouts planned there can be ridden here.",
     "intervals.connect": "Connect in your profile",
     "intervals.on": "Your rides go to intervals.icu.",
-    "intervals.off": "intervals.icu is connected, but your rides are not sent there.",
     "intervals.manage": "Manage in your profile",
     "intervals.done": "The ride is on intervals.icu.",
     "intervals.view": "View on intervals.icu",

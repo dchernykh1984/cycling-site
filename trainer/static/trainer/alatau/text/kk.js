@@ -419,7 +419,6 @@ const TEXT_KK = {
     "intervals.offer": "intervals.icu-ды өз API кілтіңізбен қосыңыз — заездтер соған жіберіле алады, ал онда жоспарланған жаттығуларды осында өтуге болады.",
     "intervals.connect": "Жеке кабинетте қосу",
     "intervals.on": "Заездтер intervals.icu-ға жіберіледі.",
-    "intervals.off": "intervals.icu қосылған, бірақ заездтер оған жіберілмейді.",
     "intervals.manage": "Жеке кабинетте баптау",
     "intervals.done": "Заезд intervals.icu-ға жүктелді.",
     "intervals.view": "intervals.icu-да ашу",

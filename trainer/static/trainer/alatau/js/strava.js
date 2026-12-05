@@ -41,14 +41,14 @@ function stravaShow(rideId, s, tries = 0) {
 }
 
 /* ---------------- intervals.icu: connected on the profile with the member's own key (issue #471) ---------------- */
-// on the setup page: whether rides go there, and where to connect it or turn the sending on or off
+// on the setup page: that rides go there once connected (no box: the maintainer, 2026-12-05), and where to connect it
 function renderIntervalsNote() {
   const el = $('#intervalsNote'), who = Records.me, on = !!(who && who.authenticated && who.intervals_available);
   el.classList.toggle('hidden', !on); if (!on) return;
   el.textContent = '';
   const text = document.createElement('span'), a = document.createElement('a');
   a.target = '_top'; a.href = Records.accountUrl + '#virtual-rides-intervals';
-  if (who.intervals_connected) { text.textContent = who.intervals_send ? t('intervals.on') : t('intervals.off'); a.textContent = t('intervals.manage'); }
+  if (who.intervals_connected) { text.textContent = t('intervals.on'); a.textContent = t('intervals.manage'); }
   else { text.textContent = t('intervals.offer'); a.textContent = t('intervals.connect'); }
   el.append(text, ' ', a);
 }

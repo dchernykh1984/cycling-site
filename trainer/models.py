@@ -286,14 +286,14 @@ class IntervalsConnection(models.Model):
 
     The key is the member's to give and to regenerate at intervals.icu; it is kept sealed
     (``trainer.secret_box``), used only from the server and never shown again. Disconnecting deletes
-    the row: there is nothing to revoke at intervals.icu.
+    the row: there is nothing to revoke at intervals.icu. Connected, it gets every ride the member saves
+    -- no box to turn it off (the maintainer, 2026-12-05): the member connects it when and as they need it.
     """
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="intervals_connection")
     athlete_id = models.CharField(max_length=40)
     athlete_name = models.CharField(max_length=120, blank=True, default="")
     api_key = models.TextField()  # sealed
-    send_rides = models.BooleanField(default=False)
     connected_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self) -> str:

@@ -5706,11 +5706,6 @@ msgstr "intervals.icu қосылған: %(athlete)s."
 msgid "intervals.icu is connected."
 msgstr "intervals.icu қосылған."
 
-#: accounts/templates/accounts/profile.html:361
-#: accounts/templates/accounts/profile.html:377
-msgid "Send my rides to intervals.icu"
-msgstr "Заездтерімді intervals.icu-ға жіберу"
-
 #: accounts/templates/accounts/profile.html:367
 msgid "Disconnect intervals.icu"
 msgstr "intervals.icu-ды ажырату"
@@ -5746,33 +5741,8 @@ msgid "intervals.icu is not offered on this site"
 msgstr "Бұл сайтта intervals.icu қолжетімсіз"
 
 #: home/templates/home/privacy_page.html:22
-msgid ""
-"<strong>Strava and intervals.icu.</strong> For each of them your profile "
-"shows whether it is connected, with a box that sends your rides there; you "
-"can turn the box off and keep the service connected. If you connect "
-"intervals.icu, you give us your API key from intervals.icu: we check it "
-"with intervals.icu and keep it encrypted. We also keep your athlete "
-"identifier and name there, to show which account is connected. We use the "
-"key only from our server: to send the rides you choose to send, and, while "
-"you have the virtual ride open, to read the workouts planned in your "
-"intervals.icu calendar for today and the next seven days, with the steps "
-"and the FTP of the one you pick. We keep none of them, and never show the "
-"key again. We do not read your intervals.icu activities. Disconnecting "
-"intervals.icu in your profile deletes the key."
-msgstr ""
-"<strong>Strava және intervals.icu.</strong> Әрқайсысы үшін жеке кабинетте оның "
-"қосылғаны көрсетіледі және заездтеріңізді соған жіберетін белгі бар; "
-"сервисті қосулы қалдырып, белгіні өшіруге болады. intervals.icu-ды қосқанда "
-"сіз бізге intervals.icu API кілтіңізді бересіз: біз оны intervals.icu-да "
-"тексереміз және шифрланған күйде сақтаймыз. Сондай-ақ қай тіркелгі "
-"қосылғанын көрсету үшін intervals.icu-дағы атлет идентификаторыңыз бен "
-"атыңызды сақтаймыз. Кілтті тек өз серверімізден пайдаланамыз: сіз жіберуді "
-"таңдаған заездерді жіберу үшін және виртуалды заезд ашық тұрғанда "
-"intervals.icu күнтізбеңізде бүгінге және келесі жеті күнге жоспарланған "
-"жаттығуларды, ал таңдалғанының қадамдары мен FTP-ын оқу үшін. Олардың "
-"ешқайсысын сақтамаймыз, ал кілтті енді ешқашан көрсетпейміз. "
-"intervals.icu-дағы белсенділіктеріңізді біз оқымаймыз. Жеке кабинетте "
-"intervals.icu-ды ажырату кілтті жояды."
+msgid "<strong>Strava and intervals.icu.</strong> For each of them your profile shows whether it is connected, and a connected one gets the rides you finish: Strava while its box is on -- turned off, Strava stays connected and gets none --, intervals.icu always. If you connect intervals.icu, you give us your API key from intervals.icu: we check it with intervals.icu and keep it encrypted. We also keep your athlete identifier and name there, to show which account is connected. We use the key only from our server: to send your rides there, and, while you have the virtual ride open, to read the workouts planned in your intervals.icu calendar for today and the next seven days, with the steps and the FTP of the one you pick. We keep none of them, and never show the key again. We do not read your intervals.icu activities. Disconnecting intervals.icu in your profile deletes the key."
+msgstr "<strong>Strava және intervals.icu.</strong> Әрқайсысы үшін жеке кабинетте оның қосылғаны көрсетіледі, ал қосылған сервис заездтеріңізді алады: Strava — оның белгісі қосулы тұрғанда (белгі өшірілсе, Strava қосулы қалады, бірақ заездтер оған жіберілмейді), intervals.icu — әрқашан. intervals.icu-ды қосқанда сіз бізге intervals.icu API кілтіңізді бересіз: біз оны intervals.icu-да тексереміз және шифрланған күйде сақтаймыз. Сондай-ақ қай тіркелгі қосылғанын көрсету үшін intervals.icu-дағы атлет идентификаторыңыз бен атыңызды сақтаймыз. Кілтті тек өз серверімізден пайдаланамыз: заездтеріңізді соған жіберу үшін және виртуалды заезд ашық тұрғанда intervals.icu күнтізбеңізде бүгінге және келесі жеті күнге жоспарланған жаттығуларды, ал таңдалғанының қадамдары мен FTP-ын оқу үшін. Олардың ешқайсысын сақтамаймыз, ал кілтті енді ешқашан көрсетпейміз. intervals.icu-дағы белсенділіктеріңізді біз оқымаймыз. Жеке кабинетте intervals.icu-ды ажырату кілтті жояды."
 
 #: trainer/models.py:204
 msgid "On intervals.icu"
@@ -5802,10 +5772,6 @@ msgstr "intervals.icu ажыратылды: кілт сайттан жойылд
 #: accounts/templates/accounts/profile.html
 msgid "Save for Strava"
 msgstr "Strava үшін сақтау"
-
-#: accounts/templates/accounts/profile.html
-msgid "Save for intervals.icu"
-msgstr "intervals.icu үшін сақтау"
 
 #: trainer/views.py
 msgid "Too many keys tried in a row: wait a few minutes, then give yours again."
