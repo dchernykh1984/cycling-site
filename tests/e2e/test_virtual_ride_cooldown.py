@@ -129,6 +129,33 @@ def test_a_race_over_and_its_page_hidden_offers_to_save_it_when_back(page: Page,
     expect(page.locator("#btnFinish")).to_be_visible()
 
 
+# what a saved ride sends to the site, caught: a member signed in, the site's answer a ride with nothing more
+_CATCH_SAVE = """() => { Records.synced = true; globalThis.sent = null;
+    Site.post = (url, body) => {
+        if (url === '/rides') sent = body;
+        return Promise.resolve({ ride: { id: 1 }, records: [] });
+    };
+    Site.get = () => new Promise(() => {}); }"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_s_peaks_and_top_pulse_are_the_race_s_not_its_cool_down_s(page: Page, live_server):
+    """Saved with its cool-down, a race took its power peaks and its top pulse from the cool-down too -- a 20-minute
+    peak from a 15-minute race (review, 2026-12-05); its track runs on through the cool-down."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    page.evaluate("() => { me.powerLog = Array(60).fill(200); me.stats.maxHR = 150; }")  # the race
+    assert page.evaluate(_OVER)[:3] == ["race", True, True]
+    page.evaluate(
+        "() => { for (let i = 0; i < 60; i++) me.powerLog.push(400); me.stats.maxHR = 180; }"
+    )  # cool-down, harder
+    page.evaluate(_CATCH_SAVE)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    sent = page.evaluate("[sent.peak_5s_w, sent.peak_1m_w, sent.max_hr_bpm]")
+    assert sent == [200, 200, 150], sent
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_race_from_one_place_to_another_is_over_at_its_finish_as_before(page: Page, live_server):
     """No road past its line: saved there and its results shown, as before."""
