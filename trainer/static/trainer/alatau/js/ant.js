@@ -241,9 +241,12 @@ const Ant = {
     this.closing = dev.transferOut(out, antMessage(0x4A, [0x00])).catch(() => {}).then(() => dev.releaseInterface(0)).catch(() => {}).then(() => dev.close()).catch(() => {});
   }
 };
-// a stick plugged in again while the ride has sensors on it or the chooser is open: listened to again, no tap needed
+// A stick plugged in: listened to again while the ride has sensors on it or the chooser is open, no tap needed; else,
+// with "Connect automatically" on, the remembered sensors connect through it, as through a stick in as the page opened
+// (review, 2026-12-05)
 if (navigator.usb && navigator.usb.addEventListener) navigator.usb.addEventListener('connect', e => {
-  if (isAntStick(e.device) && Ant.needed()) Ant.open(false);
+  if (!isAntStick(e.device)) return;
+  if (Ant.needed()) Ant.open(false); else Ant.autoConnect();
 });
 // The chooser's list: every sensor the stick has heard, in the order heard -- a row never moves as more come --, each
 // with its kind, its number and its readings, and Connect, or Disconnect once connected. Above the rows, in the list's

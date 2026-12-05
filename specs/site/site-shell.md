@@ -152,7 +152,7 @@ the reading (the maintainer, 2026-12-05: "show both, so the member chooses"). A 
 Bluetooth one is -- its readings, its place in a reading's order by its kind and number, the same in every browser, and
 a strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat just before, a beat
 the stick missed leaving none --, remembered with the rider's devices, and with "Connect automatically" on listened for
-as the page starts, through a stick the browser already lets the site open. One not heard for 5 s is reconnecting until
+as the page starts, or as a stick is plugged in afterwards, through a stick the browser already lets the site open. One not heard for 5 s is reconnecting until
 it is heard again. A stick pulled out says so, and its sensors come back as it is plugged in again; a stick that will
 not open -- another program holds it -- says so with the browser's words; the stick is let go once no sensor and no
 chooser needs it (`tests/e2e/test_virtual_ride_ant.py`).
