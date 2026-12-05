@@ -77,20 +77,33 @@ function fitFigure(b) {
   const drawn = room > 0 && wide > room ? 'scale(' + (room / wide).toFixed(3) + ')' : '';
   if (b.style.transform !== drawn) b.style.transform = drawn;
 }
-// On a computer and a phone held sideways each plate is as wide as what it shows, the row centred: a plate keeps the
-// widest it has been while the same plates and rows show on the same screen in one ride, so that what narrows -- a dash
-// and the bare unit for a strap gone quiet, a pulse under 100 -- moves none of the others (review, 2026-12-05: kept
-// only for a silent strap and rounded, its width read once its rows showed dashes, the plates still moved). Where the
-// plates share the column, a plate's width is the column's: nothing to keep.
+// On a computer each plate is as wide as what it shows, the row centred: a plate keeps the widest it has been while the
+// same plates and rows show on the same screen in one ride -- the pulse's its widest from the first, so that a strap
+// silent at the start and then sending, a pulse past 100 or another zone's words move none of the others, nor a
+// workout's target (review, 2026-12-05). Where the plates share the column, a plate's width is the column's. The width
+// kept is held as a number: the browser writes a style's back rounded.
 let platesKept = null;
+function forgetPlates() {
+  platesKept = null;
+  document.querySelectorAll('.reads > .panel').forEach(p => { p.style.minWidth = ''; delete p.dataset.w; });
+}
+// the pulse's plate at its widest -- three figures and the longest of its zones' words --, its own words put back
+function widestPulse(hb) {
+  const v = $('#vHR'), u = $('#uHR'), was = [v.textContent, u.textContent];
+  let wide = 0; v.textContent = '000';
+  for (let z = 1; z <= 5; z++) { u.textContent = t('hud.hrZone', { z }); wide = Math.max(wide, hb.getBoundingClientRect().width); }
+  v.textContent = was[0]; u.textContent = was[1];
+  return wide;
+}
 function keepPlates() {
-  const plates = [...document.querySelectorAll('.reads > .panel')];
-  const shape = [me, innerWidth, innerHeight, ...plates.map(p => p.classList.contains('hidden') ? -1 : p.querySelectorAll('.srcs li').length)];
-  if (!platesKept || shape.some((v, i) => v !== platesKept[i])) { plates.forEach(p => { p.style.minWidth = ''; }); platesKept = shape; }
+  const plates = [...document.querySelectorAll('.reads > .panel')], shown = p => !p.classList.contains('hidden');
+  const shape = [me, innerWidth, innerHeight, ...plates.map(p => shown(p) ? p.querySelectorAll('.srcs li').length : -1)];
+  const anew = !platesKept || shape.some((v, i) => v !== platesKept[i]);
+  if (anew) { forgetPlates(); platesKept = shape; }
   plates.forEach(p => {
-    if (p.classList.contains('hidden') || getComputedStyle(p).flexBasis !== 'auto') return;
-    const wide = p.getBoundingClientRect().width;
-    if (wide > (parseFloat(p.style.minWidth) || 0)) p.style.minWidth = wide + 'px';
+    if (!shown(p) || getComputedStyle(p).flexBasis !== 'auto') return;
+    const wide = Math.max(p.getBoundingClientRect().width, anew && p.id === 'hrBox' ? widestPulse(p) : 0);
+    if (wide > (+p.dataset.w || 0)) { p.dataset.w = wide; p.style.minWidth = wide + 'px'; }
   });
 }
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
