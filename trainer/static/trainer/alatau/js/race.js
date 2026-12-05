@@ -231,6 +231,7 @@ function finishRace() {
 function saveRace(wait = 0) {
   const { ride, list, place, sx } = world.result, t = ride.time, humans = list.filter(x => x.human).length;
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
+  if ($('#toast').textContent === tr('race.coolDown')) { toastT = 0; $('#toast').classList.remove('show'); } // reminded of nothing now
   const rec = Records.add(ride, me.powerLog || []), pb = rec.prev && rec.prev.time;
   // a ride together has no winner: its riders finish, with no place
   $('#resTitle').textContent = place === 1 && bots.length && !rideTogether() ? (groupRide ? tr('res.winGroup') : tr('res.win')) : tr('res.finish');
