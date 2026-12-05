@@ -371,6 +371,9 @@ def refresh(record: StravaUpload) -> StravaUpload:
             connection.delete()
             return _fail(record, str(exc))
         return record  # Strava unreachable for now: ask again later
+    if response.status_code == HTTPStatus.NOT_FOUND:
+        # Strava no longer knows the upload: sent again, Strava names the activity it made of it, if any (_apply)
+        return _fail(record, "Strava no longer knows this upload")
     if response.status_code != HTTPStatus.OK:
         return record
     return _apply(record, response.json())

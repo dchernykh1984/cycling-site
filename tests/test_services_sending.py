@@ -272,6 +272,21 @@ class StravaQueueTests(TestCase):
             sending.run_once()
         self.assertEqual(_sent_ids(call), [ride.pk])
 
+    @mock.patch("trainer.strava.requests.request")
+    def test_an_upload_strava_no_longer_knows_or_says_nothing_of_for_a_day_is_asked_about_no_more(self, call):
+        """A status Strava never answered was asked every round for ever, the read limit spent (review, 2026-12-06):
+        a refusal now, sent again a round later -- where Strava has it, it names the activity."""
+        _connect(self.user)
+        unknown, silent = _saved(self.user), _saved(self.user)
+        StravaUpload.objects.create(ride=unknown, status=StravaUpload.Status.PROCESSING, upload_id="11")
+        StravaUpload.objects.create(ride=silent, status=StravaUpload.Status.PROCESSING, upload_id="12")
+        StravaUpload.objects.filter(ride=unknown).update(updated_at=timezone.now() - timedelta(minutes=2))
+        StravaUpload.objects.filter(ride=silent).update(updated_at=timezone.now() - timedelta(days=1, minutes=1))
+        call.return_value = _answer(404)
+        sending.run_once()
+        self.assertEqual([c.args for c in call.call_args_list], [("GET", f"{strava.UPLOADS_URL}/11")])
+        self.assertEqual(set(StravaUpload.objects.values_list("status", flat=True)), {StravaUpload.Status.FAILED})
+
     def test_a_round_moves_the_tracks_the_database_holds(self):
         ride = _saved(self.user, track=False)
         RideTrack.objects.create(ride=ride, points=_track(), rr=[])

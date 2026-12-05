@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 # An upload Strava is still processing is asked about by the page that saved it at first (js/strava.js): the rounds
 # ask about those older than this
 _SETTLED_BY = timedelta(minutes=1)
+# An upload Strava has said nothing final about for this long is asked about no more: a refusal, sent again -- Strava
+# names a copy it has -- rather than a question spending the read limit every round (review, 2026-12-06)
+_GIVEN_UP_AFTER = timedelta(days=1)
 # A ride saved this recently is its saving request's to send (services.send_saved): a round taking it too would send
 # it twice -- a second activity where a service keeps both (review, 2026-12-06)
 _FRESH = timedelta(minutes=2)
@@ -117,6 +120,9 @@ def _settle_strava() -> None:
     )
     processing.filter(upload_id="").update(
         status=StravaUpload.Status.FAILED, error="The upload was cut off before Strava answered"
+    )
+    processing.filter(updated_at__lt=timezone.now() - _GIVEN_UP_AFTER).update(
+        status=StravaUpload.Status.FAILED, error="Strava said nothing of the upload for a day"
     )
     for record in processing.exclude(upload_id="").select_related("ride"):
         if limits.paused_until(services.STRAVA):
