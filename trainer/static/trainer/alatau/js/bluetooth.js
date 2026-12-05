@@ -172,6 +172,7 @@ class BLEDev {
     if (r.cr != null) { this.role('cadence'); this.crankFrom(r.cr, r.ct, now); }
   }
   crankFrom(cr, ct, now) {
+    this.at.k = now; // a count of the crank's turns came, new or the same (Sensors.own)
     if (this.pc) { const dr = (cr - this.pc.r + 65536) % 65536, dt = ((ct - this.pc.t + 65536) % 65536) / 1024; if (dr > 0 && dr < 50 && dt > 0) { const rpm = clamp(dr / dt * 60, 0, 220); this.crankRpm = this.crankRpm ? lerp(this.crankRpm, rpm, .5) : rpm; this.at.c = now; } }
     this.pc = { r: cr, t: ct };
   }
@@ -395,11 +396,13 @@ const Sensors = {
     return d.status === 'online' && !!d.at && now - d.at[m.at] <= m.stale && !(m.zeroIsSilence && !(m.of(d) > 0));
   },
   // a device's own reading, as its rows show it -- in the devices' list, the readings' block and a ride's plates: its
-  // value while it sends it, null once it has fallen silent; pedals that stop turning send no new turn while they go
-  // on sending their power, and read 0, not as fallen silent (review, 2026-12-05)
+  // value while it sends it, null once it has fallen silent; pedals or a crank's sensor that stop turning send no new
+  // turn while they go on sending their power or the same count of turns, and read 0, not as fallen silent (review,
+  // 2026-12-05)
   own(metric, d, now = performance.now()) {
     if (this.sending(metric, d, now)) return METRICS[metric].of(d);
-    return metric === 'cadence' && this.sending('power', d, now) ? 0 : null;
+    const turns = d.status === 'online' && !!d.at && now - d.at.k <= METRICS.cadence.stale;
+    return metric === 'cadence' && (turns || (d.roles.has('power') && this.sending('power', d, now))) ? 0 : null;
   },
   // a reading: null with no device to give it -- the ride's mode goes by that --, 0 while none of them sends it
   reading(metric) {
