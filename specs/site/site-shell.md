@@ -143,19 +143,24 @@ with none of the services the page uses answers with the first service's refusal
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, read only; a smart trainer is driven over
 Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that names itself as one, as
 the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome and Edge on a computer or
-Android; elsewhere the button is not shown) (the maintainer, 2026-12-05). "Connect via ANT+" opens the stick -- through
-the browser's chooser the first time, without it after that -- and the page's own chooser: the stick listens all the
-time (ANT's receive scan mode) and the chooser lists every sensor it hears, the member's and others', in the order
-heard, each with its kind, its number and its readings, and Connect -- the member knows theirs by its readings. A sensor
-with Bluetooth too is in both choosers, each way the member's to connect; connected both ways it is two devices giving
-the reading (the maintainer, 2026-12-05: "show both, so the member chooses"). A sensor connected is a device as a
-Bluetooth one is -- its readings, its place in a reading's order by its kind and number, the same in every browser, and
-a strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat just before, a beat
-the stick missed leaving none --, remembered with the rider's devices, and with "Connect automatically" on listened for
-as the page starts, or as a stick is plugged in afterwards, through a stick the browser already lets the site open. One not heard for 5 s is reconnecting until
-it is heard again. A stick pulled out says so, and its sensors come back as it is plugged in again; a stick that will
-not open -- another program holds it -- says so with the browser's words; the stick is let go once no sensor and no
-chooser needs it (`tests/e2e/test_virtual_ride_ant.py`).
+Android) (the maintainer, 2026-12-05). There "Connect a device", the one button for every device, opens the page's own
+window: Bluetooth's search, which opens the browser's chooser in the same tap, and the ANT+ sensors; elsewhere it opens
+the browser's Bluetooth chooser at once, as before. The window listens through a stick the browser already lets the
+site open, else offers to choose one in the browser's chooser; the stick then listens all the time (ANT's receive scan
+mode), and the window lists every sensor it hears, the member's and others', in the order heard, each with its kind,
+its name and its readings, and Connect -- the member knows theirs by its readings. A device in the devices' list goes by
+its protocol first, "BT: HRM-Pro+:541169" and "ANT+: Garmin 541169": an ANT+ sensor by its maker where it says it (a
+strap's or a speed or cadence sensor's page 2, a power meter's page 80) and the number every stick hears it by. A
+sensor with Bluetooth too is listed both ways, each the member's to connect; connected both ways it is two devices
+giving the reading (the maintainer, 2026-12-05: "show both, so the member chooses"). A sensor connected is a device as a
+Bluetooth one is -- its readings once it is heard, its place in a reading's order by its kind and number, the same in
+every browser, and a strap's RR intervals for "Write HRV" from its beats' times: page 4's previous beat, else the beat
+just before, a beat the stick missed leaving none --, remembered with the rider's devices, and with "Connect
+automatically" on listened for as the page starts, or as a stick is plugged in afterwards, through a stick the browser
+already lets the site open. One not heard for 5 s is reconnecting until it is heard again, its last counts let go. A
+stick pulled out says so, and its sensors come back as it is plugged in again; a stick that will not open says so with
+the browser's words, in the window and under the devices; the stick is let go once no sensor and no window needs it
+(`tests/e2e/test_virtual_ride_ant.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
 ride is saved with them beside its track; a ride that has them goes to Strava and intervals.icu as a FIT file,

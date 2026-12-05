@@ -63,6 +63,9 @@ class BLEDev {
     this.refused = false;
   }
   role(r) { if (!this.roles.has(r)) { this.roles.add(r); Sensors.changed(); } }
+  // its name in the devices' list, its protocol first: a strap with ANT+ too is listed both ways (the maintainer,
+  // 2026-12-05: "BT: ..." and "ANT+: ...")
+  label() { return 'BT: ' + this.name; }
   // a service the device lacks is null; the first refusal is kept, the reason a device with none of them did not connect
   async svc(server, u) { try { return await server.getPrimaryService(u); } catch (e) { this.svcErr = this.svcErr || e; return null; } }
   async sub(svc, uuid, fn) {
@@ -642,9 +645,9 @@ function renderDevs() {
     const tags = ROLE_NAMES.filter(r => d.roles.has(r[0])).map(r => '<span class="tag on">' + r[1] + '</span>').join('') + (d.ergRange ? '<span class="tag on">ERG</span>' : '') + (d.roles.has('trainer') && !d.ctrl && d.status === 'online' ? '<span class="tag">' + t('dev.noCtrlTag') + '</span>' : '') || '<span class="tag">' + t('dev.detecting') + '</span>';
     li.innerHTML = '<div><b></b><br><small></small><span class="dev-vals"></span><div class="tags">' + tags + '</div></div>';
     li.querySelector('.dev-vals').dataset.key = devKey(d);
-    li.querySelector('b').textContent = d.name; li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
+    li.querySelector('b').textContent = d.label(); li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
     const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = t('dev.disconnect'); btn.onclick = () => Sensors.remove(d);
-    btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.name); // which device, for a screen reader: the words first
+    btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.label()); // which device, for a screen reader: the words first
     li.appendChild(btn); ul.appendChild(li);
   });
   // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor under the name it
@@ -662,8 +665,8 @@ function renderDevs() {
     ul.appendChild(li);
   };
   const off = s => !Sensors.devs.some(d => d.dev.id === s.id);
-  Sensors.saved.filter(off).forEach(s => saved(s.name || t('dev.unnamed'), () => Sensors.reopen(s), () => Sensors.forget(s)));
-  Ant.saved.filter(off).forEach(s => saved(antName(s.number), () => Ant.reopen(s), () => Ant.forget(s), ANT_KINDS[s.type].roles));
+  Sensors.saved.filter(off).forEach(s => saved('BT: ' + (s.name || t('dev.unnamed')), () => Sensors.reopen(s), () => Sensors.forget(s)));
+  Ant.saved.filter(off).forEach(s => saved(antName(s.number, s.maker), () => Ant.reopen(s), () => Ant.forget(s), ANT_KINDS[s.type].roles));
   renderSources();
   // a browser without Bluetooth or USB for sites has nothing to connect, by hand or on its own: no box to tick
   const auto = $('#btAuto'); if (auto) { auto.checked = Sensors.auto; auto.closest('label').classList.toggle('hidden', !Sensors.supported() && !Ant.supported()); }
