@@ -70,8 +70,8 @@ more devices give it, each device's own under it in the member's order, named as
 pedals or a cadence sensor that stop turning while they still send -- their power, the same count of turns -- read a
 cadence of 0, here and in the list and the block --
 (the maintainer, 2026-12-05: the devices' own readings, a small grey line beside the power, went unseen in a ride). On a
-screen up to 1199 px wide a unit stands under its figure and the plates share the column's width -- on a phone held
-sideways each is as wide as it needs; wider, a unit stands beside its figure. Where a plate is as wide as it needs,
+screen up to 1199 px wide -- a phone held sideways too -- a unit stands under its figure and the plates share the
+column's width; wider, each plate is as wide as it needs, a unit beside its figure. Where a plate is as wide as it needs,
 its figure and its devices' values keep the room of three figures (the power's devices four), so a value changing
 its figures moves none of the plates, and keeps the widest it has been in the ride, so that what narrows -- a strap
 gone quiet -- moves none either. The pulse's RR intervals are the leading strap's own. A trainer
