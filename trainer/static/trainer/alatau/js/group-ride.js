@@ -458,6 +458,9 @@ function mpSyncRemotes() {
     // where they would be drawn now by what was known before: a new state's difference is measured from it -- from where
     // they were drawn at the last step, their ride since was taken for one and drew them behind, and on a screen taking
     // no steps, paused, it grew until they were put 60 m on, again and again (review, 2026-12-06)
+    // one turning grey, gone from the road (or back on it), is put where the site has them at once: carried on past
+    // their last state while their page was silent, they glided backwards to it (review, 2026-12-06)
+    if (!!r.away !== !!b.away) b.fresh = true;
     const was = b.fresh ? null : mpReckoned(b, nowMs) + (b.off || 0);
     b.seenAt = nowMs; b.sampleS = r.distance_m; b.sampleT = nowMs - ((r.age_s || 0) + since) * 1000; b.v = r.speed_ms || 0; b.cad = r.cadence_rpm || 0; b.P = r.power_w || 0;
     // the difference fades as they ride on (mpStepRemote); one new, or far off, is put there at once
