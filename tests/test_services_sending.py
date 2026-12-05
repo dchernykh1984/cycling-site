@@ -373,6 +373,16 @@ class IntervalsQueueTests(MemberClientMixin, TestCase):
         self.assertEqual(IntervalsUpload.objects.get(ride=ride).status, IntervalsUpload.Status.DONE)
 
     @mock.patch("trainer.intervals.requests.request")
+    def test_asked_to_wait_spends_none_of_a_refused_ride_s_tries(self, call):
+        """A try was counted before the call: three rounds of "too many requests" gave up a ride intervals.icu never
+        refused again (review, 2026-12-06)."""
+        _connected(self.user)
+        IntervalsUpload.objects.create(ride=_saved(self.user), status=IntervalsUpload.Status.FAILED, error="500")
+        call.return_value = _answer(429)
+        sending.run_once()
+        self.assertEqual((IntervalsUpload.objects.get().retries, call.call_count), (0, 1))
+
+    @mock.patch("trainer.intervals.requests.request")
     def test_too_many_requests_holds_its_rides_back_till_the_next_round_unrefused(self, call):
         _connected(self.user)
         call.return_value = _answer(429)
