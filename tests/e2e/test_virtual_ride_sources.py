@@ -234,3 +234,26 @@ def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_ser
     page.set_viewport_size({"width": width, "height": height})
     _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS, mode)
     assert page.evaluate(_PLATES_FIT) == []
+
+
+# a route's best time in My records and the average power under it: [time, average] as drawn, each its box
+_BEST_TIME = """() => {
+  const rv = document.querySelector('#recRoutes .rv'), range = document.createRange();
+  range.selectNodeContents(rv.firstChild);
+  const box = r => ({ top: r.top, bottom: r.bottom, right: r.right });
+  return [box(range.getBoundingClientRect()), box(rv.querySelector('small').getBoundingClientRect())];
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [393, 1280])
+def test_a_route_s_best_time_keeps_its_average_power_under_it(page: Page, live_server, width: int):
+    """The plates' rules for a reading's figure took the records' best times too, which are .rv as well: the average ran
+    on in the time's line on a computer and stood centred under it on a phone (review, 2026-12-05)."""
+    page.set_viewport_size({"width": width, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("Records.data.routes[ROUTES[0].id] = { time: 3725, date: Date.now(), attempts: 2, avgPower: 221 }")
+    page.click("#btnRecords")
+    time, average = page.evaluate(_BEST_TIME)
+    assert average["top"] >= time["bottom"] - 0.5, (time, average)  # under the time
+    assert abs(average["right"] - time["right"]) <= 1, (time, average)  # both to the right

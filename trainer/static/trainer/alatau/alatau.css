@@ -360,15 +360,16 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .pbox,.rbox{display:flex;flex-direction:column;justify-content:center;border-radius:14px;min-width:0}
 .pbox{padding:6px 18px 6px 20px}
 .rbox{padding:6px 14px}
-.rv{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
-.rv b{font-family:var(--display);line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
+/* on the plates alone: the records' best times are .rv too, their average under them (review, 2026-12-05) */
+.reads .rv{display:flex;align-items:baseline;justify-content:center;white-space:nowrap}
+.reads .rv b{font-family:var(--display);line-height:1;font-variant-numeric:tabular-nums;transition:color .3s}
 .pbox .rv b{font-weight:700;font-size:66px;letter-spacing:-.02em}
 .rbox .rv b{font-weight:600;font-size:34px}
-.rv span{font-size:12px;color:var(--hud-dim);margin-left:5px}
+.reads .rv span{font-size:12px;color:var(--hud-dim);margin-left:5px}
 /* the zone's colour on the heart alone: as text on the panel over a light sky it falls to 1.5:1, the figure stays white */
-.hr .rv b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
+.reads .hr .rv b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
 /* a reading against the step's target; bold, it reads as large text, 3:1 even on the panel over a light sky */
-.rv b.act-ok,.rv b.act-near,.rv b.act-off{font-weight:700}
+.reads .rv b.act-ok,.reads .rv b.act-near,.reads .rv b.act-off{font-weight:700}
 .act-ok{color:#8FD19E}.act-near{color:#F2C14E}.act-off{color:#FF9A90}
 /* each device's own under a line, its name short (shortNames) and cut short past ten letters rather than the plate
    widened */
@@ -419,8 +420,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
      them on a phone: three side by side ran under the list and into the map on a tablet */
   .prow,.reads{width:100%} .pbox{flex:1.35 1 0} .rbox{flex:1 1 0} .pbox,.rbox{padding:4px 8px}
   .srcs{font-size:12.5px} .srcs li{gap:6px}
-  .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
-  .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
+  .reads .rv{flex-direction:column;align-items:center;gap:1px;white-space:normal}
+  .reads .rv span{margin-left:0;font-size:10.5px;line-height:1.15;text-align:center}
   #planList{width:200px}
 }
 @media (max-height:520px){
