@@ -2036,6 +2036,32 @@ class SigninMethodsCardTests(TestCase):
         self._assert_links(resp, reverse("account_email"), gettext("Change email"))
         self.assertNotContains(resp, gettext("Add email"))
 
+    def test_two_accounts_of_one_provider_each_have_a_line_with_its_own_button(self):
+        # someone else's Strava beside one's own: told apart before one is taken back (the review of #592)
+        from allauth.socialaccount.models import SocialAccount
+
+        mine = SocialAccount.objects.create(
+            user=self.user, provider="github", uid="1", extra_data={"login": "anna-own"}
+        )
+        theirs = SocialAccount.objects.create(
+            user=self.user, provider="github", uid="2", extra_data={"login": "someone-else"}
+        )
+        page = self.client.get(reverse("account_profile")).content.decode()
+        row = page[page.index('id="service-github"') :]
+        spots = [row.index(x) for x in ("anna-own", f'value="{mine.pk}"', "someone-else", f'value="{theirs.pk}"')]
+        self.assertEqual(spots, sorted(spots))  # each name, then its own button, then the next
+
+    def test_the_card_s_words_of_state_come_in_the_readable_colours(self):
+        # the plain success and warning colours read under 4.5:1 on the light skins' white (the interface's rule 11)
+        from allauth.socialaccount.models import SocialAccount
+
+        SocialAccount.objects.create(user=self.user, provider="github", uid="1", extra_data={"login": "anna"})
+        page = self.client.get(reverse("account_profile")).content.decode()
+        start = page.index('id="services"')
+        card = page[start : page.index('<div class="card mb-4"', start)]
+        self.assertIn("text-success-emphasis", card)
+        self.assertNotRegex(card, r'class="[^"]*\btext-(success|warning)"')
+
     def test_the_password_sits_beside_the_address_in_the_main_block(self):
         # the maintainer, 2026-12-05: the address and the password are changed in one place, the profile's own block
         page = self.client.get(reverse("account_profile")).content.decode()
