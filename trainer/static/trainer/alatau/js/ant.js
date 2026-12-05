@@ -10,14 +10,22 @@ const ANT_ANSWER_MS = 1000; // how long the stick may take to answer a command
 // a sensor not heard this long is out of reach: asleep, off the chest, the stick pulled out
 const ANT_SILENT_MS = 5000;
 const ANT_LONGEST = 40; // bytes in the longest message a stick sends: a longer length is no message's
-// The kinds of sensor the page reads, by their ANT+ device type: the word for one, and the readings it gives from the
-// start (a power meter's cadence once it sends one)
+const ANT_REMEMBERED = 8; // sensors remembered for a rider, as their Bluetooth devices are
+const ANT_COUNT_SPAN = 65536; // where an ANT+ sensor's 16-bit counts of turns start again
+// a 16-bit value of a sensor's page, low byte first
+const antWord = (b, i) => b[i] | b[i + 1] << 8;
+// The kinds of sensor the page reads, by their ANT+ device type: the word for one, the readings it gives from the
+// start (a power meter's cadence once it sends one), and how a sensor of it reads its eight bytes
 const ANT_KINDS = {
-  120: { word: () => t('ant.kindHR'), roles: ['hr'] },
-  11: { word: () => t('ant.kindPower'), roles: ['power'] },
-  121: { word: () => t('ant.kindSC'), roles: ['speed', 'cadence'] },
-  123: { word: () => t('ant.kindSpeed'), roles: ['speed'] },
-  122: { word: () => t('ant.kindCadence'), roles: ['cadence'] }
+  120: { word: () => t('ant.kindHR'), roles: ['hr'], read: (d, b, now) => d.beatFrom(b, now) },
+  11: { word: () => t('ant.kindPower'), roles: ['power'], read: (d, b, now) => d.powerFrom(b, now) },
+  // the combined sensor's page has no page number: the crank's time and count, then the wheel's
+  121: {
+    word: () => t('ant.kindSC'), roles: ['speed', 'cadence'],
+    read: (d, b, now) => { d.crankFrom(antWord(b, 2), antWord(b, 0), now); d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN); }
+  },
+  123: { word: () => t('ant.kindSpeed'), roles: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN) },
+  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now) }
 };
 const isAntStick = dev => ANT_STICKS.some(s => s.vendorId === dev.vendorId && s.productId === dev.productId);
 // a message to the stick: its sync byte, length, id and bytes, then the XOR of them all
@@ -56,21 +64,17 @@ class AntDev extends BLEDev {
       const back = this.status === 'reconnecting'; this.status = 'online'; this.offSince = null;
       if (Sensors.devs.includes(this)) { if (back) btSay(t('dev.back', { name: this.name })); Sensors.changed(); }
     }
-    if (this.type === 120) this.beatFrom(b, now);
-    else if (this.type === 11) this.powerFrom(b, now);
-    else if (this.type === 121) { this.crankFrom(b[2] | b[3] << 8, b[0] | b[1] << 8, now); this.wheelFrom(b[6] | b[7] << 8, b[4] | b[5] << 8, now, 65536); }
-    else if (this.type === 122) this.crankFrom(b[6] | b[7] << 8, b[4] | b[5] << 8, now);
-    else this.wheelFrom(b[6] | b[7] << 8, b[4] | b[5] << 8, now, 65536);
+    ANT_KINDS[this.type].read(this, b, now);
   }
   // A strap's page: the pulse it counts, and its beats' count and time (1/1024 s). A new beat gives the RR interval
   // before it: from the time of the one before it that page 4 carries, else from the last page when it was the beat
   // just before -- a beat the stick missed leaves no interval rather than a wrong one
   beatFrom(b, now) {
-    const count = b[6], time = b[4] | b[5] << 8;
+    const count = b[6], time = antWord(b, 4);
     this.hrV = b[7]; this.at.h = now;
     if (this.hrV > 0 && this.hrFrom == null) this.hrFrom = now;
     if (this.beat && count !== this.beat.count) {
-      const before = (b[0] & 0x7F) === 4 ? b[2] | b[3] << 8 : ((count - this.beat.count) & 0xFF) === 1 ? this.beat.time : null;
+      const before = (b[0] & 0x7F) === 4 ? antWord(b, 2) : ((count - this.beat.count) & 0xFF) === 1 ? this.beat.time : null;
       if (before != null) {
         this.rrAt = now; this.rrQ.push(Math.round(((time - before) & 0xFFFF) * 1000 / 1024));
         if (this.rrQ.length > RR_QUEUE) this.rrQ.splice(0, this.rrQ.length - RR_QUEUE);
@@ -82,7 +86,7 @@ class AntDev extends BLEDev {
   // (0xFF where it does not); its other pages carry torque or calibration
   powerFrom(b, now) {
     if (b[0] !== 0x10) return;
-    this.powerV = b[6] | b[7] << 8; this.at.p = now;
+    this.powerV = antWord(b, 6); this.at.p = now;
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
   }
   // silent for ANT_SILENT_MS: out of reach, said in a ride as a Bluetooth device's lost link is
@@ -107,7 +111,7 @@ const Ant = {
   // the rider's sensors, once the site says who rides (Sensors.start): each rider's apart, as their Bluetooth devices
   start() {
     const kept = store.get(Sensors.key('antDevices'), []);
-    this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && ANT_KINDS[s.type] && Number.isInteger(s.number) && s.id === 'ant:' + s.type + ':' + s.number).slice(0, 8);
+    this.saved = (Array.isArray(kept) ? kept : []).filter(s => s && ANT_KINDS[s.type] && Number.isInteger(s.number) && s.id === 'ant:' + s.type + ':' + s.number).slice(0, ANT_REMEMBERED);
     this.autoConnect();
   },
   // "Connect automatically" on: the remembered sensors, through a stick the browser lets the site open without asking
@@ -124,7 +128,7 @@ const Ant = {
   // a sensor the member chose in the chooser: in the devices, remembered
   connect(d) {
     d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
-    this.saved = [{ id: d.dev.id, type: d.type, number: d.number }, ...this.saved.filter(s => s.id !== d.dev.id)].slice(0, 8);
+    this.saved = [{ id: d.dev.id, type: d.type, number: d.number }, ...this.saved.filter(s => s.id !== d.dev.id)].slice(0, ANT_REMEMBERED);
     store.set(Sensors.key('antDevices'), this.saved); Sensors.changed();
   },
   // a remembered sensor, in the devices: connecting until the stick hears it
