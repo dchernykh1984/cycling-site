@@ -208,14 +208,14 @@ def test_block_three_gathers_what_the_mode_rides_together(page: Page, live_serve
     expect(page.locator("#mpRaceDraftL")).to_be_hidden()
     page.fill("#mpRaceInterval", "45")
     asked = page.evaluate("routeSel = 'center'; mpRace({ start_in_s: 120 })")
-    assert {k: asked.get(k) for k in ("kind", "mode", "itt_interval_s", "loop", "start_in_s", "competition_id")} == {
+    assert {k: asked.get(k) for k in ("kind", "mode", "itt_interval_s", "start_in_s", "competition_id")} == {
         "kind": "race",
         "mode": "itt",
         "itt_interval_s": 45,
-        "loop": True,
         "start_in_s": 120,
         "competition_id": None,
     }, asked
+    assert "loop" not in asked, asked  # every route is a loop (the maintainer, 2026-12-05)
     # whole seconds, as the site takes them: 45.5 typed is 46
     page.fill("#mpRaceInterval", "45.5")
     assert page.evaluate("mpRace({ start_in_s: 120 }).itt_interval_s") == 46

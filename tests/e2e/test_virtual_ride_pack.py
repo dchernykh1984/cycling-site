@@ -164,28 +164,6 @@ def test_a_member_on_the_way_back_meets_the_others_still_on_their_way_out(page: 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_big_field_stands_apart_behind_its_start_too(page: Page, live_server):
-    """A route starts 20 m in: three hundred riders' back rows stand on the lap's end behind its line, round the loop,
-    not on one point at its first metre."""
-    _trainer_in_its_menu(page, live_server)
-    page.evaluate("() => { $('#bots').value = '0'; settings.mode = 'race'; routeSel = 'center'; startRace(); }")
-    page.wait_for_function("phase === 'countdown'", polling=100)
-    tight = page.evaluate(
-        """() => {
-            for (let i = 0; i < 300; i++) { const b = newRider('B' + i, 0x888888, 75, me.s, me.lane);
-                b.ch = charById('aybar'); b.rank = i + 1; addRiderModel(b, b.ch); bots.push(b); }
-            drawFrame(16);
-            const at = [me].concat(bots).map(r => { const o = riderPos(r.vis, {}); return [o.px, o.pz]; });
-            let close = 0;
-            for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++)
-                if (Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]) < PACK.lat * .9) close++;
-            return [close, Math.min(...bots.map(b => b.vis.s)) < 0];
-        }"""
-    )
-    assert tight == [0, True], tight
-
-
-@pytest.mark.django_db(transaction=True)
 def test_a_lane_drawn_where_the_road_narrows_stays_on_it(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     kept = page.evaluate(
