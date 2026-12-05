@@ -283,7 +283,13 @@ def _fail(record: StravaUpload, message: str) -> StravaUpload:
 
 def _apply(record: StravaUpload, body: dict) -> StravaUpload:
     """Strava's answer about an upload: still processing, an activity, or why there is none."""
-    record.upload_id = str(body.get("id_str") or body.get("id") or record.upload_id)
+    upload_id = str(body.get("id_str") or body.get("id") or record.upload_id)
+    still = not body.get("error") and not body.get("activity_id")
+    if still and record.status == StravaUpload.Status.PROCESSING and record.upload_id == upload_id:
+        # nothing new: the record keeps the time it was sent, which the rounds' day of patience is counted from
+        # (trainer.sending; review, 2026-12-06)
+        return record
+    record.upload_id = upload_id
     error = str(body.get("error") or "")
     earlier = _DUPLICATE_OF.search(error)
     if earlier:
