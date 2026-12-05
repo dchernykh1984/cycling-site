@@ -199,6 +199,28 @@ def test_a_call_given_up_is_made_again_at_once_each_next_one_waited_for_twice_as
 
 
 @pytest.mark.django_db(transaction=True)
+def test_after_an_answer_the_next_call_is_waited_for_twice_as_long_as_it_took(page: Page, live_server):
+    """Put back to 3 s after every answer, a site answering in 4 s had every other call given up: fewer answers, and
+    more calls for it to serve (review, 2026-12-06)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    waited = page.evaluate(
+        """async () => {
+            MP.status = 'on'; mpSchedule = () => {}; const waited = [], real = Date.now; let shift = 0;
+            Date.now = () => real() + shift;
+            for (const took of [2500, 4000, 7000, 200, 0]) {
+                Site.post = async (url, body, patience) => { waited.push(patience); shift += took;
+                    return { server_now: new Date(Date.now()).toISOString(), online: [], riders: [], groups: [] }; };
+                MP.busy = false; await mpPoll();
+            }
+            Date.now = real; return waited;
+        }"""
+    )
+    # the calls' own real time aside: a millisecond or two of it
+    assert waited == pytest.approx([3000, 5000, 8000, 12000, 3000], abs=50), waited
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_rider_whose_states_stop_coming_slows_to_a_stop_instead_of_standing_at_once(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     ahead = page.evaluate("() => [2.5, 2.501, 3.5, 30].map(age => mpAhead(10, age))")

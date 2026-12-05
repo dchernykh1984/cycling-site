@@ -153,7 +153,9 @@ function mpClock(t0, t1, serverNow, rtt = t1 - t0) {
 const mpAskEvery = () => (phase === 'menu' ? 3000 : 1000);
 // How long a call is waited for before it is given up and made again at once: one never answered held every later call
 // back, the others standing still on the rider's screen and the rider on theirs (tmp/tasks.txt task 7). Each one given
-// up gives the next twice as long, up to MP_PATIENCE_MAX_MS, so that a slow line still gets its answers.
+// up gives the next twice as long, up to MP_PATIENCE_MAX_MS, so that a slow line still gets its answers; an answer
+// gives the next twice its own time, MP_PATIENCE_MS at least: put back to 3 s, a site answering in 4 had every other
+// call given up, answering fewer while it served more (review, 2026-12-06).
 const MP_PATIENCE_MS = 3000, MP_PATIENCE_MAX_MS = 12000;
 MP.patience = MP_PATIENCE_MS;
 async function mpPoll() {
@@ -178,7 +180,7 @@ async function mpPoll() {
     // through a sleep that stops the page's -- set back while the call was out, the real one made it negative, and the
     // quickest of all
     const rtt = Math.max(t1 - t0, performance.now() - p0);
-    MP.patience = MP_PATIENCE_MS;
+    MP.patience = clamp(2 * rtt, MP_PATIENCE_MS, MP_PATIENCE_MAX_MS);
     MP.crossings = MP.crossings.filter(c => !sent.includes(c));
     mpClock(t0, t1, Date.parse(res.server_now), rtt);
     MP.online = res.online || []; MP.riders = res.riders || []; MP.recv = t1;
