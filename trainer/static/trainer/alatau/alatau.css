@@ -366,9 +366,6 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .pbox .rv b{font-weight:700;font-size:66px;letter-spacing:-.02em}
 .rbox .rv b{font-weight:600;font-size:34px}
 .reads .rv span{font-size:11.5px;line-height:1.15;color:var(--hud-dim);text-align:center}
-/* in Kazakh the pulse's zone takes two lines on a narrow plate and a strap gone quiet's bare unit one: two lines kept,
-   or the row's height and what stands under it moved as the strap went quiet (review, 2026-12-05) */
-html:lang(kk) #uHR{min-height:2.3em}
 /* the zone's colour on the heart alone: as text on the panel over a light sky it falls to 1.5:1, the figure stays white */
 .reads .hr .rv b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
 /* a reading against the step's target; bold, it reads as large text, 3:1 even on the panel over a light sky */
@@ -448,6 +445,7 @@ html:lang(kk) #uHR{min-height:2.3em}
   .pbox{flex-grow:1} .pbox,.rbox{padding:3px 3px} /* 5 px cut "HRM-Pro" by a fifth of a pixel at 667 px */
   .pbox .rv b{font-size:32px} .rbox .rv b{font-size:20px}
   .srcs{font-size:10.5px} .srcs li{gap:3px}
+  html:lang(kk) #uHR{min-height:2.3em} /* see the narrowest phones' */
 }
 /* from 641 to 723 px, taller than a phone held sideways: the column's 300 px find no room beside the steps' list, which
    lay over the power and its devices' names -- the list hidden as on a phone, the step in the target's box (review,
@@ -524,6 +522,10 @@ html:lang(kk) #uHR{min-height:2.3em}
   .pbox{flex-grow:1} .pbox,.rbox{padding:4px 4px}
   .pbox .rv b{font-size:36px} .rbox .rv b{font-size:24px}
   .srcs{font-size:11.5px} .srcs li{gap:3px}
+  /* in Kazakh the pulse's zone takes two lines on a plate this narrow and a strap gone quiet's bare unit one: two
+     kept, or the row's height and what stands under it moved as the strap went quiet; on wider plates one line
+     holds them (review, 2026-12-05) */
+  html:lang(kk) #uHR{min-height:2.3em}
 }
 /* the trainer's frame on a 320 px phone, the site page's margins round it: 296 px */
 @media (max-width:320px) and (orientation:portrait){ .pbox,.rbox{padding:4px 3px} .srcs{font-size:11px} }
