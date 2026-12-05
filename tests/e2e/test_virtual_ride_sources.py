@@ -168,6 +168,9 @@ def _riding(page: Page, live_server, devices, mode: str = "free", lang: str = "e
     page.click("#btnStart")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("fresh(), drawFrame(120)")  # the HUD's tenth of a second
+    # and the faces its words call for, fetched as they are first laid out: under load one came after a plate was
+    # measured, and the plate moved
+    page.evaluate("() => { document.body.getBoundingClientRect(); return document.fonts.ready.then(() => true); }")
 
 
 @pytest.mark.django_db(transaction=True)
