@@ -351,7 +351,8 @@ to the site and the answer's way back count, which left out drew them metres beh
 answer. What a new report moves them by fades out, to a third in half a second, from where they are drawn (more
 than 60 m: put there at once): eased towards it instead, a rider trailed a quarter of a second of their speed. A
 call the site has not answered in 3 s is given up and made again at once, each one given up waiting twice as long
-for the next, up to 12 s: one never answered held back every later call
+for the next, up to 12 s: one never answered held back every later call. A rider whose reports stop coming is
+carried on at their speed for 2.5 s, then slows to a stop over about 2 s more, not stood still at once
 (tmp/tasks.txt task 7; `tests/test_virtual_ride_sample_time.py`,
 `tests/e2e/test_virtual_ride_riders_smooth.py`). A ride together and
 the free riders on its route see one another; a race's riders see their race alone, and nobody else sees them; in a

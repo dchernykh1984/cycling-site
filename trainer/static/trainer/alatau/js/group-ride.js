@@ -456,9 +456,12 @@ function mpSyncRemotes() {
   if (changedFinish && groupRide && (phase === 'done' || me.cooling) && me.finishT != null && !MP.resultsFor) mpPollResults(groupRide.gid, Date.now() + MP_RESULTS_MS);
 }
 // Where a rider is reckoned to be at the page's time now (ms, as performance.now()): on from their last state at their
-// speed then, for MP_AHEAD_S at most
-const MP_AHEAD_S = 2.5;
-const mpReckoned = (b, now) => b.sampleS + b.v * Math.min(MP_AHEAD_S, Math.max(0, (now - b.sampleT) / 1000));
+// speed then for MP_AHEAD_S, then slowing to a stop over about MP_COAST_S more. Stood still at once, a rider whose
+// states stopped coming fell back from the others, and came on with a jump when they came again (tmp/tasks.txt task 7).
+const MP_AHEAD_S = 2.5, MP_COAST_S = 2;
+const mpAhead = (v, age) => v * (Math.min(age, MP_AHEAD_S)
+  + MP_COAST_S * (1 - Math.exp(-Math.max(0, age - MP_AHEAD_S) / MP_COAST_S)));
+const mpReckoned = (b, now) => b.sampleS + mpAhead(b.v, Math.max(0, (now - b.sampleT) / 1000));
 // A rider is drawn where they are reckoned to be, with what a new state moved that by fading out -- to a third in
 // MP_FADE_S: put there at once they jerked, and eased towards it they rode a quarter of a second of their speed behind
 // it, metres in a group (tmp/tasks.txt task 7). Further off than MP_SNAP_M, they are put there at once.
