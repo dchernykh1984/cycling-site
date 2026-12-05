@@ -1,9 +1,10 @@
-"""A ride whose page is hidden -- another app over a full-screen browser (tmp/tasks.txt task 2; the maintainer,
-2026-12-05: every ride): it rides on from a worker's ticks, its devices read, its track written, the site told where
-its rider is, and pauses for no one."""
+"""A ride whose page is hidden or whose browser froze (tmp/tasks.txt tasks 2 and 8; the maintainer, 2026-12-05: every
+ride). Hidden -- another app over a full-screen browser -- it rides on from a worker's ticks, its devices read, its
+track written, the site told where its rider is; a browser frozen whole stands its rider still while the time runs on,
+said on the way back."""
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
 
@@ -56,3 +57,42 @@ def test_a_hidden_page_keeps_telling_the_site_where_its_rider_is(page: Page, liv
     page.evaluate(_SHOWN, True)
     page.wait_for_function("asked >= 3", polling=100, timeout=10000)
     page.evaluate(_SHOWN, False)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_frozen_browser_stands_its_rider_still_while_the_time_runs_on(page: Page, live_server):
+    """Whole seconds with no frame and no tick -- the lid closed, the system asleep: the ride's time runs on through
+    them, its rider stood where they were, a stop in its track and zeros in its power log, and they are told so on the
+    way back (the maintainer, 2026-12-05: every ride)."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    page.evaluate(_FRAMES, 30)
+    before = page.evaluate("[raceT, me.s, me.powerLog.length, me.track.at(-1)[0]]")
+    page.evaluate("drawFrame(90000)")  # a minute and a half frozen
+    after = page.evaluate("[raceT, me.s, me.powerLog.length, me.powerLog.slice(-90).every(p => p === 0), me.v]")
+    assert after[0] == pytest.approx(before[0] + 90, abs=0.01) and after[1] == before[1] and after[4] == 0, after
+    assert after[2] - before[2] >= 90 and after[3], (before, after)
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('ride.frozen', { t: fmtTime(90) })"))
+    page.evaluate(_FRAMES, 20)  # riding again
+    resumed = page.evaluate(f"me.track.find(p => p[0] > {before[3]})[0]")
+    assert resumed - before[3] > 90, (before, resumed)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_s_time_is_the_real_time_from_its_start(page: Page, live_server):
+    """Whatever its page went through, a ride or race together's time is everyone's: the real time from its start."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        """() => { const at = Date.now() - 60000;
+            groupRide = { gid: 9, startAt: at, raceAt: at, wind: null, kind: 'ride', race: null };
+            routeSel = 'center'; startRace(); }"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("drawFrame(16)")
+    assert page.evaluate("phase") == "race"
+    # a page that lost fifty seconds somewhere: its next frame takes the real time back, read as that frame is drawn
+    since = page.evaluate(
+        """() => { raceT = 10; const real = (Date.now() - groupRide.startAt) / 1000;
+            drawFrame(16); return [raceT, real]; }"""
+    )
+    assert since[1] > 60 and since[1] <= since[0] < since[1] + 1, since

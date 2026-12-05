@@ -288,6 +288,7 @@ const TEXT_EN = {
     "hud.raceOver": "Race over · cool-down",
     "race.over": "Race finished!\nYour result: {t}{place}",
     "race.coolDown": "Don't forget to cool down",
+    "ride.frozen": "The browser froze for {t}: the clock ran on, you stood still",
     "res.event": "The results of past races and the rest of it are {link}.",
     "res.eventLink": "on the event's page",
     "pause.cool": "The race is over: ride on as long as you like, then save the ride with its cool-down.",
