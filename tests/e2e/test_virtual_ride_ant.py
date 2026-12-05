@@ -595,3 +595,25 @@ def test_a_remembered_meter_not_heard_leaves_the_ride_s_mode_as_it_was(page: Pag
     _hear(page, 11, 12345, _power(180, 85))
     page.wait_for_function("Sensors.mode() === 'power'")
     assert page.evaluate("Sensors.power()") == 180
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_meter_s_row_keeps_its_lines_when_its_cadence_comes_late(page: Page, live_server):
+    """Review, 2026-12-05: a crank meter heard first on a torque page grew a line once its cadence came, the rows
+    under it moving 15 px."""
+    page.set_viewport_size(_PHONE_FRAME)
+    page.add_init_script(_STICK)
+    _trainer_in_its_menu(page, live_server, "kk")
+    page.click("#btnAnt")
+    _hear(page, 11, 12345, [0x12, 1, 2, 90, 0, 0, 0, 0])
+    _hear(page, 120, STRAP, _beat(1, 1024, 0, 62))
+    expect(page.locator("#antList li")).to_have_count(2)
+    page.evaluate("renderAnt()")
+    tops = "() => [...document.querySelectorAll('#antList li')].map(li => li.offsetTop)"
+    before = page.evaluate(tops)
+    _hear(page, 11, 12345, _power(180, 85))
+    page.evaluate("renderAnt()")
+    expect(page.locator("#antList li").first.locator(".dev-vals")).to_contain_text(
+        page.evaluate("readingText('cadence', 85)")
+    )
+    assert page.evaluate(tops) == before
