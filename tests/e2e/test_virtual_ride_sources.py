@@ -252,6 +252,15 @@ def test_a_ride_by_speed_shows_the_cadence_its_sensors_read(page: Page, live_ser
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_by_speed_with_no_cadence_sensor_shows_a_dash_for_the_cadence(page: Page, live_server):
+    """Riding by a wheel's speed with no cadence sensor, the cadence's figure is a dash: a change writing 0 there passed
+    every test (review, 2026-12-05)."""
+    _riding(page, live_server, [["Wahoo SPEED", ["speed"], {"wheelRpm": 300}]])
+    assert page.evaluate("Sensors.mode()") == "speed"
+    expect(page.locator("#vCad")).to_have_text(SILENT)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_reading_one_device_gives_shows_its_figure_alone(page: Page, live_server):
     _riding(page, live_server, [TRAINER_AND_METER[0], HR_STRAPS[0]])
     for rows in ("#srcPower", "#srcCadence", "#srcHr"):
