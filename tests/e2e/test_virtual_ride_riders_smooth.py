@@ -34,6 +34,43 @@ def test_the_site_s_clock_is_taken_from_the_quickest_of_the_last_answers(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_answers_from_before_the_page_s_clock_was_set_are_left_out(page: Page, live_server):
+    """Kept, the quickest of them held the old offset for 20 answers, and the race's crossings went to its protocol
+    that far off (review, 2026-12-06)."""
+    _trainer_in_its_menu(page, live_server)
+    after = page.evaluate(
+        """() => {
+            MP.clock = [];
+            for (let i = 0; i < 3; i++) mpClock(0, 100, 1050);  // the site's clock 1 s ahead, 0.1 s there and back
+            // the page's clock set 2 s back: the site's 3 s ahead now, by a slower answer
+            mpClock(0, 300, 3150);
+            return [MP.offset, MP.clock.length];
+        }"""
+    )
+    assert after == [3000, 1]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_call_while_the_page_s_clock_was_set_back_is_timed_by_the_page_s_own(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page)
+    got = page.evaluate(
+        """async () => {
+            MP.status = 'on'; MP.clock = []; mpSchedule = () => {}; const real = Date.now; let shift = 0;
+            Date.now = () => real() + shift;
+            // the site's clock 5 s ahead of the real one, read in the middle of a call of 0.2 s by the page's own
+            // clock, during which the page's real one was set 2 s back
+            Site.post = async () => { shift -= 2000; takeTime(200); const at = new Date(real() + 5000 - 100);
+                return { server_now: at.toISOString(), online: [], riders: [], groups: [] }; };
+            MP.busy = false; await mpPoll(); Date.now = real;
+            return [MP.clock[0].rtt, MP.offset];
+        }"""
+    )
+    # 0.2 s there and back, not a time below nothing that stood the quickest for 20 answers, half the step off
+    assert got[0] == 200 and got[1] == pytest.approx(7000, abs=30), got
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_riding_page_says_when_it_read_the_state_it_sends_once_it_knows_the_site_s_clock(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page)
