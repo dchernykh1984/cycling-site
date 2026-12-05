@@ -143,7 +143,8 @@ function updateHUD(inp, grade) {
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
   // each reading on a plate of its own: the power large, the cadence and the heart rate beside it
   $('#vPower').textContent = Math.round(inp.P);
-  $('#vCad').textContent = inp.cad != null && inp.cad > 0 ? Math.round(inp.cad) : (inp.mode === 'speed' ? '—' : '0');
+  // a dash for a ride by a wheel's speed with no cadence sensor; one whose cranks stand reads 0, as its rows do
+  $('#vCad').textContent = inp.cad != null && inp.cad > 0 ? Math.round(inp.cad) : (inp.mode === 'speed' && inp.cad == null ? '—' : '0');
   if (rideMode !== 'plan') { $('#vCad').className = ''; $('#vPower').className = ''; } // against a target in a plan only
   showSources('#srcPower', 'power'); showSources('#srcCadence', 'cadence'); showSources('#srcHr', 'hr');
   // the pulse's plate while a strap is connected, a dash on it while the strap is silent or off the chest: shown and
