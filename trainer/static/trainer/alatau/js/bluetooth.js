@@ -513,16 +513,12 @@ const READING_UNIT = { power: () => t('u.w'), cadence: () => t('u.rpm'), hr: () 
 function readingText(metric, v) {
   return (metric === 'speed' ? fmt1(v * settings.circ / 1000 * 60 / 1000) : Math.round(v)) + ' ' + READING_UNIT[metric]();
 }
-// a device's own readings as it sends them, with their units: "142 bpm · 210 W"
-function ownReadings(d, now) {
-  return Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)).join(' · ');
-}
 // Each device's own readings as it sends them, under its name and in the readings' block: how far apart they are
 function showReadings() {
   const now = performance.now(), find = key => Sensors.devs.find(d => devKey(d) === key);
   document.querySelectorAll('#devList .dev-vals').forEach(el => {
     const d = find(el.dataset.key);
-    const said = d ? ownReadings(d, now) : '';
+    const said = d ? Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)).join(' · ') : '';
     if (el.textContent !== said) el.textContent = said;
   });
   document.querySelectorAll('#srcList .src-val').forEach(el => {
