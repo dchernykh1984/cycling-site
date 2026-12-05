@@ -37,7 +37,8 @@ Object.assign(rideHooks, {
 // takes it before drawing; a hidden page's ticks take it alone (hiddenTicks). Answers what the drawing needs, or null.
 function rideStep(now) {
   const gap = Math.max(0, (now - last) / 1000); last = now; clockT += gap;
-  const frozen = paused || photo, stood = phase === 'race' && !!world && !frozen && gap > FROZEN_S;
+  // frozen on a ride's line too: a start passed meanwhile finds its rider there, not ridden off on the gap's seconds
+  const frozen = paused || photo, stood = (phase === 'race' || phase === 'countdown') && !!world && !frozen && gap > FROZEN_S;
   const dt = stood ? 0 : Math.min(gap, FROZEN_S);
   Sensors.tick(now);
   // the strap's RR intervals belong to the ride only while it is ridden (readInput takes them then): those of the menu,
@@ -55,8 +56,8 @@ function rideStep(now) {
   // the strap's RR intervals since the last step, kept once: kept in each of its 50 ms steps, a hidden page's every tick
   // wrote them two or three times (review, 2026-12-05)
   if (phase === 'race' && !frozen) keepRR(me, inp.rr);
-  // a ride or race together runs on the real time from its start, whatever its page went through: everyone's time
-  if (groupRide && phase === 'race') raceT = Math.max(raceT, (Date.now() - groupRide.startAt) / 1000);
+  // a ride or race together's time is the real time from its start, whatever its page went through: everyone's
+  if (groupRide && phase === 'race') raceT = (Date.now() - groupRide.startAt) / 1000;
   // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who
   // stopped, or is not yet off, a flat road instead of that power (ErgRest)
   const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
@@ -70,8 +71,8 @@ function rideStep(now) {
 // stood where they were, no reading having come (the maintainer, 2026-12-05: "1a", every ride) -- a stop in its track
 // and its files, each second of it a zero in its power log so that no peak spans it, and said on the way back
 function standStill(gap) {
-  raceT += gap; me.v = 0;
-  for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0);
+  if (phase === 'race') { raceT += gap; for (let i = 0; i < Math.floor(gap); i++) me.powerLog.push(0); }
+  me.v = 0;
   toast(t('ride.frozen', { t: fmtTime(gap) }), 6);
 }
 // While the page is hidden its frames stop -- another app over a full-screen browser, a window minimised: the ride goes
