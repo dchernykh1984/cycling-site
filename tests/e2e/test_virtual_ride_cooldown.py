@@ -219,3 +219,35 @@ def test_a_ride_together_from_one_place_to_another_is_over_at_its_own_finish(pag
     )
     assert over == ["done", False, True], over
     expect(page.locator("#coolBanner")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_those_who_saved_and_left(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-12-05) Past the line the riders cool down before saving: one riding on past it, not saved
+    yet, is listed at their time at the line -- not "on the way" at a time reckoned from where they are --, and a member
+    who saved theirs and left the road stays in the list shown when the ride is saved."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center")
+    assert page.evaluate(_OVER)[:3] == ["race", True, True]
+    page.evaluate(
+        """() => { Site.get = () => Promise.resolve({ finished: [
+                { user_id: 3, name: 'Vera', duration_s: 290, finished_at: '', group: '', female: true }] });
+            MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: world.FIN + 300, speed_ms: 5,
+                cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: 280, age_s: 0 }];
+            mpSyncRemotes(); }"""
+    )
+    rows = page.locator("#resList li")
+    expect(rows).to_have_count(3)
+    organizer = rows.filter(has_text="Organizer")
+    expect(organizer).to_contain_text(page.evaluate("fmtTime(280)"))
+    expect(organizer).not_to_contain_text(page.evaluate("t('res.onTheWay')"))
+    assert page.evaluate("MP.resultsFor") is None  # everyone has a time: asked no more
+    # Vera's result gone from the list as it was drawn from the road alone, the ride saved: listed again
+    page.evaluate("() => renderRaceList(raceList())")
+    expect(rows).to_have_count(2)
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(rows).to_have_count(3)
+    expect(rows.filter(has_text="Vera")).to_contain_text(page.evaluate("fmtTime(290)"))
