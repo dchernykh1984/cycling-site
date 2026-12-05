@@ -133,11 +133,19 @@ def move() -> int:
     moved = 0
     for track in RideTrack.objects.filter(on_disk=False, points__isnull=False).iterator():
         points, rr = list(track.points or []), list(track.rr or [])
-        write(track.ride_id, points, rr)
-        if unpack(path_of(track.ride_id).read_bytes()) != (canonical(points), rr):
+        path = path_of(track.ride_id)
+        try:
+            write(track.ride_id, points, rr)
+            same = unpack(path.read_bytes()) == (canonical(points), rr)
+        except (OSError, EOFError, zlib.error, ValueError):
+            logger.exception("the track of ride %s cannot be moved: it stays in the database", track.ride_id)
+            continue
+        if not same:
             logger.error("the track of ride %s read back otherwise: it stays in the database", track.ride_id)
             continue
-        RideTrack.objects.filter(pk=track.pk).update(on_disk=True)
+        if not RideTrack.objects.filter(pk=track.pk).update(on_disk=True):
+            path.unlink(missing_ok=True)  # its ride was deleted meanwhile: the file goes with it (review, 2026-12-06)
+            continue
         moved += 1
     return moved
 

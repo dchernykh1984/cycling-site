@@ -127,6 +127,34 @@ class MovedTrackTests(TestCase):
         self.assertEqual(tracks.unpack(tracks.path_of(self.ride.pk).read_bytes()), (_points(), RR))
         self.assertEqual(tracks.move(), 0)
 
+    def test_a_ride_deleted_while_its_track_moves_leaves_no_file(self):
+        """Its file was written after the deletion had taken the old one away (review, 2026-12-06)."""
+        real = tracks.write
+
+        def write_as_the_ride_goes(ride_id, points, rr):
+            real(ride_id, points, rr)
+            VirtualRide.objects.filter(pk=ride_id).delete()  # its file's removal waits for the commit
+
+        with mock.patch("trainer.tracks.write", side_effect=write_as_the_ride_goes):
+            self.assertEqual(tracks.move(), 0)
+        self.assertFalse(tracks.path_of(self.ride.pk).exists())
+
+    def test_a_track_that_cannot_be_moved_stops_none_of_the_others(self):
+        other = VirtualRide.objects.create(
+            user=self.ride.user, route="center", duration_s=600, distance_m=5000, power_source="measured"
+        )
+        RideTrack.objects.create(ride=other, points=_points(3), rr=[])
+        real = tracks.write
+
+        def write(ride_id, points, rr):
+            if ride_id == self.ride.pk:
+                raise OSError("No space left on device")
+            real(ride_id, points, rr)
+
+        with mock.patch("trainer.tracks.write", side_effect=write), self.assertLogs("trainer.tracks", "ERROR"):
+            self.assertEqual(tracks.move(), 1)
+        self.assertEqual(list(RideTrack.objects.filter(on_disk=True).values_list("ride", flat=True)), [other.pk])
+
     def test_a_file_that_reads_back_otherwise_is_not_counted_moved(self):
         other = tracks.pack(_points(5), [])
         with mock.patch("trainer.tracks.pack", return_value=other), self.assertLogs("trainer.tracks", "ERROR"):
