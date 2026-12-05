@@ -463,6 +463,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .pbox .rv b{font-size:32px} .rbox .rv b{font-size:20px}
   .srcs{font-size:10.5px} .srcs li{gap:3px}
 }
+/* from 641 to 723 px, taller than a phone held sideways: the column's 300 px find no room beside the steps' list, which
+   lay over the power and its devices' names -- the list hidden as on a phone, the step in the target's box (review,
+   2026-12-05) */
+@media (max-width:723px) and (min-height:521px){ #planList{display:none} }
 @media (max-width:640px){
   #hudTop{width:calc(100% - 24px);min-width:0}
   #hudTR{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}

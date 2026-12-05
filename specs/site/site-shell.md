@@ -428,7 +428,8 @@ its heart, the figure white; a dash while the strap is silent or off the chest, 
 was) -- and the ride's average power; in a cadence plan, from the wait on the line on, the step's target over the
 plates (under them on a phone held upright; on a computer beside them it fitted in English alone once the power kept
 four figures' room, the maintainer, 2026-12-05), the cadence coloured by
-how far it is from it, the step's average cadence and the list of steps on the left; on the right the grade over the
+how far it is from it, the step's average cadence and the list of steps on the left (none on a phone, nor from 641 to 723 px wide, where the
+plates' column finds no room beside it); on the right the grade over the
 minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
 when there are other riders, those nearby with the gaps in seconds and the power each rides at now (a finished rider's
