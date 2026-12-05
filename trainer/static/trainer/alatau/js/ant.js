@@ -145,6 +145,7 @@ const Ant = {
     return this.opening;
   },
   async find(ask) {
+    await this.closing; // a stick let go a moment ago: the browser refuses to open it until it has closed
     let dev = null;
     try { dev = (await navigator.usb.getDevices()).find(isAntStick) || null; } catch (e) {}
     if (!dev && ask) {
@@ -233,7 +234,7 @@ const Ant = {
   release() {
     if (!this.usb || this.needed()) return;
     const dev = this.usb, out = this.epOut; this.usb = null; this.heard.clear(); $('#antList').innerHTML = '';
-    dev.transferOut(out, antMessage(0x4A, [0x00])).catch(() => {}).then(() => dev.releaseInterface(0)).catch(() => {}).then(() => dev.close()).catch(() => {});
+    this.closing = dev.transferOut(out, antMessage(0x4A, [0x00])).catch(() => {}).then(() => dev.releaseInterface(0)).catch(() => {}).then(() => dev.close()).catch(() => {});
   }
 };
 // a stick plugged in again while the ride has sensors on it or the chooser is open: listened to again, no tap needed

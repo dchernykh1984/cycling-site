@@ -11,13 +11,14 @@ from tests.e2e.test_virtual_ride import _PHONE_FRAME, _SIDEWAYS, _trainer_in_its
 
 # A stick as WebUSB hands one to a page. What the page writes is in `fakeStick.sent`, [id, ...bytes] a message, each
 # command answered as a stick answers it; `hear` passes a sensor's broadcast on as the stick's scan does, the device it
-# came from after it; `unplug` and `plug` as a hand does them; `refuse`, an error claiming the stick throws.
+# came from after it; `unplug` and `plug` as a hand does them -- the browser lists no stick while it is out --;
+# `refuse`, an error claiming the stick throws; `device`, the stick itself.
 _STICK = """(() => {
   const message = (id, bytes) => {
     const m = [0xA4, bytes.length, id, ...bytes]; return [...m, m.reduce((x, b) => x ^ b, 0)];
   };
   const stick = globalThis.fakeStick = {
-    sent: [], inbox: [], reader: null, granted: false, asked: 0, refuse: null, on: {}
+    sent: [], inbox: [], reader: null, granted: false, plugged: true, asked: 0, refuse: null, on: {}
   };
   stick.flush = () => {
     if (!stick.reader || !stick.inbox.length) return;
@@ -47,15 +48,17 @@ _STICK = """(() => {
     },
     transferIn() { return new Promise((resolve, reject) => { stick.reader = { resolve, reject }; stick.flush(); }); }
   };
+  stick.device = device;
   stick.unplug = () => {
-    device.opened = false; stick.drop(new DOMException('The device was disconnected.', 'NotFoundError'));
+    stick.plugged = false; device.opened = false;
+    stick.drop(new DOMException('The device was disconnected.', 'NotFoundError'));
   };
-  stick.plug = () => (stick.on.connect || []).forEach(f => f({ device }));
+  stick.plug = () => { stick.plugged = true; (stick.on.connect || []).forEach(f => f({ device })); };
   Object.defineProperty(navigator, 'usb', { configurable: true, value: {
     requestDevice: async options => {
       stick.asked++; stick.filters = options.filters; stick.granted = true; return device;
     },
-    getDevices: async () => (stick.granted ? [device] : []),
+    getDevices: async () => (stick.granted && stick.plugged ? [device] : []),
     addEventListener: (type, f) => { (stick.on[type] = stick.on[type] || []).push(f); }
   } });
 })()"""
@@ -434,3 +437,29 @@ def test_a_stick_pulled_out_while_the_chooser_is_open_is_said_there_and_listened
     expect(page.locator("#antWait")).to_be_hidden()  # the rows heard before are there: no line above them
     _hear(page, 11, 12345, _power(180, 85))
     expect(page.locator("#antList li")).to_have_count(2)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_chooser_opened_again_as_the_stick_closes_waits_for_it_to_close(page: Page, live_server):
+    """Review, 2026-12-05: Chrome refuses to open a device while it closes; a tap right after Close said the stick
+    was held by another program."""
+    _chooser_with_a_strap(page, live_server)
+    page.evaluate(
+        """() => {
+            const d = fakeStick.device, close = d.close.bind(d), open = d.open.bind(d);
+            d.close = async () => {
+                d.closing = true; await new Promise(r => setTimeout(r, 300)); d.closing = false; return close();
+            };
+            d.open = async () => {
+                const busy = 'An operation that changes the device state is in progress.';
+                if (d.closing) throw new DOMException(busy, 'InvalidStateError');
+                return open();
+            };
+        }"""
+    )
+    page.click("#btnAntClose")
+    page.click("#btnAnt")
+    expect(page.locator("#antM")).to_be_visible()
+    _hear(page, 120, STRAP, _beat(2, 2048, 1024, 63))
+    expect(page.locator("#antList li")).to_have_count(1)
+    expect(page.locator("#btHint")).not_to_contain_text("InvalidStateError")
