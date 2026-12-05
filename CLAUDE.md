@@ -31,7 +31,7 @@ Django 6 + Wagtail, three locales (ru / kk / en), deployed on Render at universa
 ## Pending follow-up
 
 - **Ride tracks still in the database.** Since the pull request that moved the virtual rides' tracks to the disk
-  (branch `rides-to-services`), the running site moves each `RideTrack` the database still holds to its file and
+  (#597, branch `rides-to-services`), the running site moves each `RideTrack` the database still holds to its file and
   marks it `on_disk` (`trainer/tracks.py` `move`, run by `trainer/sending.py`); the database keeps its copy
   meanwhile. Once that pull request is deployed and the maintainer has had the move checked on production
   (read-only, on their word: every `RideTrack` `on_disk`, its file there), open a pull request whose migration stops
