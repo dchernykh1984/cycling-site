@@ -733,10 +733,12 @@ main .event-photo-preview img { object-fit: contain; }
 #services .btn, #services .form-control {
     min-height: 2.75rem;
 }
-#services .btn {
+#services .btn, .profile-sign-in-buttons .btn {
     display: inline-flex;
     align-items: center;
 }
+/* So are the address's and the password's buttons in the profile's own block. */
+.profile-sign-in-buttons .btn { min-height: 2.75rem; }
 /* The profile's link to the virtual ride is tapped on phones: 44 px, reaching into the header's
    padding so the header keeps the height of the others. */
 #virtual-rides .card-header a {
