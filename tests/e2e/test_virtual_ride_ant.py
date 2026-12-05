@@ -463,3 +463,22 @@ def test_the_chooser_opened_again_as_the_stick_closes_waits_for_it_to_close(page
     _hear(page, 120, STRAP, _beat(2, 2048, 1024, 63))
     expect(page.locator("#antList li")).to_have_count(1)
     expect(page.locator("#btHint")).not_to_contain_text("InvalidStateError")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_ticking_connect_automatically_with_only_ant_sensors_shows_no_bluetooth_warning(page: Page, live_server):
+    """Review, 2026-12-05: in a Chrome that reopens no Bluetooth device by itself, the box's red warning said nothing
+    would connect, while the member's ANT+ strap connected that very moment."""
+    saved = [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}]
+    page.add_init_script(_STICK)
+    page.add_init_script(
+        "Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice() {} }, configurable: true })"
+    )
+    page.add_init_script(
+        f"fakeStick.granted = true; localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))})"
+    )
+    _trainer_in_its_menu(page, live_server)
+    page.check("#btAuto")
+    _opened(page)
+    expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.connecting')"))
+    expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
