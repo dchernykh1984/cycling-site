@@ -514,6 +514,19 @@ def test_a_name_cut_short_stays_as_it_is_as_its_value_changes(page: Page, live_s
         assert page.evaluate(name) == before, watts
 
 
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("width", "height"), [(393, 852), (1280, 720)])
+def test_the_pulse_s_figure_stands_level_with_the_cadence_s_where_its_zone_fits_one_line(
+    page: Page, live_server, width: int, height: int
+):
+    """In Kazakh the pulse's unit kept two lines on every screen, its zone's words on one where the plate is wide: the
+    pulse's figure stood 6 px above the cadence's, an empty line under it (review, 2026-12-05)."""
+    page.set_viewport_size({"width": width, "height": height})
+    _riding(page, live_server, TRAINER_AND_METER + HR_STRAPS, "free", "kk")  # two rows on each plate
+    tops = page.evaluate("['#vCad', '#vHR'].map(s => document.querySelector(s).getBoundingClientRect().top)")
+    assert tops[0] == tops[1], tops
+
+
 # what of the reading plates spills, is cut or lies over another thing on screen, and how many plates were measured
 _PLATES_FIT = """() => {
   const box = el => el.getBoundingClientRect();
