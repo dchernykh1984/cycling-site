@@ -354,8 +354,9 @@ answer. What a new report moves them by, from where the one before would have th
 third in half a second; more than 60 m, or a rider turning grey or back on the road, is put there at once: eased
 towards it instead, a rider trailed a quarter of a second of their speed. A call the site has not answered in 3 s is
 given up and made again at once, each one given up waiting twice as long for the next, up to 12 s: one never
-answered held back every later call; an answer has the next waited for twice as long as it took, 3 s at least, so
-that a slow site is not asked twice for every answer. A rider whose reports stop coming is carried on at their speed
+answered held back every later call; an answer has the next waited for twice as long as it took, from 3 s to 12 s,
+so that a slow site is not asked twice for every answer (one slower than 12 s is taken for a dead line and answers
+none: waited for longer, a line that died would be found again that much later). A rider whose reports stop coming is carried on at their speed
 for 2.5 s, then slows evenly to a stand 2 s later, not stood still at once
 (tmp/tasks.txt task 7; `tests/test_virtual_ride_sample_time.py`,
 `tests/e2e/test_virtual_ride_riders_smooth.py`). A ride together and
