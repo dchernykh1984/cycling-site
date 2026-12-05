@@ -177,6 +177,25 @@ def test_a_ride_together_has_no_finish_its_host_s_own_included(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_together_ended_asks_its_results_once(page: Page, live_server):
+    """(review, 2026-12-05) Ended from the pause, a ride together is saved at once and its results asked; the ask its
+    finish made 2.5 s on started a second chain beside the first, both asking every 2 s while anyone rode on."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "ride", "center")
+    asked = page.evaluate(
+        """() => { const asks = [], waits = [], was = [setTimeout, Site.get];
+            Site.get = url => { asks.push(url); return new Promise(() => {}); };  // the first ask still under way
+            setTimeout = (f, ms) => { waits.push([f, ms]); return 0; };
+            try {
+                me.finishT = raceT; finishRace();
+                waits.filter(([, ms]) => ms === 2500).forEach(([f]) => f());  // the finish's own ask, 2.5 s on
+            } finally { [setTimeout, Site.get] = was; }
+            return asks.filter(url => url.endsWith('/results')).length; }"""
+    )
+    assert asked == 1, asked
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_those_who_saved_and_left(
     page: Page, live_server
 ):
