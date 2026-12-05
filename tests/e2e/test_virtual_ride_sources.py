@@ -294,7 +294,10 @@ _PLATES_FIT = """() => {
 @pytest.mark.parametrize("mode", ["free", "plan"])
 @pytest.mark.parametrize(
     ("width", "height"),
-    [(1280, 720), (1200, 800), (1101, 800), (1024, 768), (820, 1180), (393, 852), (320, 640), (296, 700), (852, 393)],
+    [
+        *[(1280, 720), (1200, 800), (1101, 800), (1024, 768), (820, 1180), (768, 1024), (744, 1133)],
+        *[(393, 852), (320, 640), (296, 700), (852, 393)],
+    ],
 )
 def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_server, mode, width, height):
     """Three plates side by side ran under a workout's list and into the map on a tablet, and on a phone the cadence's

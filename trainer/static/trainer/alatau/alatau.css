@@ -503,9 +503,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #profile{height:52px}
 }
 
-/* the narrowest phones: the figures smaller, and a strap's name beside its pulse; a sprint's four figures drawn
-   smaller still to fit (hud.js fitFigure) */
-@media (max-width:360px) and (orientation:portrait){
+/* the narrowest phones, and a tablet's column at its narrowest -- 300 px between the list and the map on an iPad mini
+   held upright, where the names were cut to three letters (review, 2026-12-05): the figures smaller, and a strap's
+   name beside its pulse; a figure still too wide drawn smaller to fit (hud.js fitFigure) */
+@media (max-width:360px) and (orientation:portrait), (min-width:641px) and (max-width:800px) and (min-height:521px){
   .pbox{flex-grow:1} .pbox,.rbox{padding:4px 6px}
   .pbox .rv b{font-size:36px} .rbox .rv b{font-size:24px}
   .srcs{font-size:11.5px} .srcs li{gap:4px}
