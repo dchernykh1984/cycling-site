@@ -92,6 +92,28 @@ def test_a_race_reports_each_lap_and_turn_once_and_its_last_lap_as_the_finish(pa
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_line_crossed_inside_a_long_frame_is_timed_when_it_was_crossed(page: Page, live_server):
+    """A line crossed early in a long frame or tick went to the protocol at the frame's end, up to 5 s late, while the
+    page's own finish time was right (review, 2026-12-05): each 50 ms step knows the frame's time after it, and a
+    crossing is timed back by it too."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'race'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    got = page.evaluate(
+        """() => { phase = 'race'; MP.offset = 0; MP.crossings = [];
+            const lefts = [], crossings = raceCrossings;
+            raceCrossings = (from, to, dt, left) => lefts.push(Math.round(left * 100) / 100);
+            advanceRide(.2, { P: 200, cad: 85, mode: 'power', rr: [] }, 0);
+            raceCrossings = crossings;
+            groupRide = { gid: 9, race: { mode: 'group', draftBetween: true, me: { bib: '51', group: 'W', laps: 1 } } };
+            const before = Date.now(); raceCrossings(world.FIN - 1, world.FIN + 1, .05, 2.4);
+            return [lefts, MP.crossings.length, before - MP.crossings[0].at_ms]; }"""
+    )
+    assert got[0] == [0.15, 0.1, 0.05, 0], got
+    assert got[1] == 1 and got[2] == pytest.approx(2425, abs=30), got
+
+
+@pytest.mark.django_db(transaction=True)
 def test_past_its_finish_a_race_reports_nothing_more_while_its_rider_cools_down(page: Page, live_server):
     """(the maintainer, 2026-12-05) "Finished -- that's it, no more timing": riding on past the line to cool down, the
     rider passes the race's turns, its checkpoint and its line again, and none of them goes to its protocol."""
