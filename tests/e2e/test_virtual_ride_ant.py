@@ -576,3 +576,22 @@ def test_a_sensor_heard_again_after_a_long_silence_reads_its_wheel_anew(page: Pa
     _hear(page, 123, 9, [0, 0, 0, 0, 0x00, 0x1C, 0x63, 0x01])
     page.wait_for_function("Ant.heard.get('ant:123:9').status === 'online'")
     assert page.evaluate("Ant.heard.get('ant:123:9').wheelRpm") <= 300
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_remembered_meter_not_heard_leaves_the_ride_s_mode_as_it_was(page: Page, live_server):
+    """Review, 2026-12-05: a remembered ANT+ meter on another bike made the ride one on power at 0 W."""
+    saved = [{"id": "ant:11:12345", "type": 11, "number": 12345}]
+    page.add_init_script(_STICK)
+    page.add_init_script(
+        f"""fakeStick.granted = true;
+        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('alatau:btAuto', 'true');"""
+    )
+    _trainer_in_its_menu(page, live_server)
+    _opened(page)
+    expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.connecting')"))
+    assert page.evaluate("[Sensors.mode(), Sensors.power()]") == ["demo", None]
+    _hear(page, 11, 12345, _power(180, 85))
+    page.wait_for_function("Sensors.mode() === 'power'")
+    assert page.evaluate("Sensors.power()") == 180

@@ -57,12 +57,14 @@ class AntDev extends BLEDev {
   constructor(type, number) {
     super({ id: 'ant:' + type + ':' + number });
     this.type = type; this.number = number; this.name = antName(number);
-    ANT_KINDS[type].roles.forEach(r => this.roles.add(r));
   }
   // its eight bytes, heard now
   hear(b, now) {
     this.heardAt = now;
     if (this.status !== 'online') {
+      // its kind's readings once it is heard, as a Bluetooth device's once it connects: a remembered meter not there
+      // made the ride one on power at 0 W, its other sensors unused (review, 2026-12-05)
+      ANT_KINDS[this.type].roles.forEach(r => this.roles.add(r));
       const back = this.status === 'reconnecting'; this.status = 'online'; this.offSince = null;
       if (Sensors.devs.includes(this)) { if (back) btSay(t('dev.back', { name: this.name })); Sensors.changed(); }
     }
