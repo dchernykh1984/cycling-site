@@ -125,8 +125,8 @@ and protocols with the event's upload token. The API has no language prefix.
    (`tests/test_virtual_ride_kinds.py`).
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422
    otherwise), which send it as a FIT file rather than a TCX; a track point's `t_s` is the real time from the
-   ride's start, its pauses in, and its last point the moment it was saved, so a file ends at the save and places
-   each point when it was ridden; with Strava connected, a ride that is not in demo
+   ride's start, its pauses in -- up to a week, a ride paused overnight saved the next day --, and its last point the
+   moment it was saved, so a file ends at the save and places each point when it was ridden; with Strava connected, a ride that is not in demo
    mode goes to Strava as a Virtual Ride when it is saved, and the member can send one again, read how its upload
    went (`/rides/{id}/strava`) and disconnect Strava altogether -- signing in with it too, 409 while it is the
    member's only way in (`DELETE /strava`); `/me` says whether Strava is

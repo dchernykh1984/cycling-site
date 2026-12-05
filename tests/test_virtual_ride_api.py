@@ -303,6 +303,17 @@ class FastRideTests(MemberClientMixin, TestCase):
             with self.subTest(**{k: str(v) for k, v in too_fast.items()}):
                 self.assertEqual(self.post(self.client_f, "/rides", _ride(**too_fast)).status_code, 422)
 
+    def test_a_ride_paused_overnight_is_saved_with_its_track_past_a_day(self):
+        """A track point's seconds are the real time from the ride's start, its pauses in (the maintainer, 2026-12-05):
+        a free ride paused on a Friday evening and saved on the Saturday's ran past the day the site took, and the
+        whole ride was refused (review, 2026-12-05)."""
+        point = [0, 43.2402, 76.929, 832, 0, 8.0, 200, 90, 140]
+        late = [30 * 3600, *point[1:5], 0, 0, 0, 140]  # closed as it was saved, thirty hours on
+        saved = self.post(self.client_f, "/rides", _ride(track=[point, late]))
+        self.assertEqual(saved.status_code, 201, saved.content)
+        too_late = [8 * 24 * 3600, *point[1:]]
+        self.assertEqual(self.post(self.client_f, "/rides", _ride(track=[point, too_late])).status_code, 422)
+
 
 class GroupRaceTests(MemberClientMixin, TestCase):
     def setUp(self):
