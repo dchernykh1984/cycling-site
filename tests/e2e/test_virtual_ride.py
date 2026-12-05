@@ -2818,8 +2818,8 @@ def test_the_countdown_does_not_count_the_time_the_course_took_to_build(page: Pa
 @pytest.mark.django_db(transaction=True)
 def test_the_heart_rate_s_unit_stands_as_the_cadence_s(page: Page, live_server):
     """(2026-11-05) the heart rate's unit stood under its figure, the cadence's beside its own. Each reading on a plate
-    of its own (2026-12-05), a unit stands beside its figure on a computer and under it on a phone or a tablet, where
-    the plates share the column -- the pulse's as the cadence's."""
+    of its own (2026-12-05), a unit stands beside its figure on a screen wider than 980 px and under it on a narrower
+    one -- the pulse's as the cadence's."""
     _trainer_in_its_menu(page, live_server)
     # a strap connected, its pulse 142: the pulse's plate is there while a strap is
     page.evaluate(
