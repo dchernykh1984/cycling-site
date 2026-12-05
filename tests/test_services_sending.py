@@ -142,6 +142,7 @@ class StravaQueueTests(TestCase):
         StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.FAILED, error="Strava answered 500")
         call.return_value = _answer(500, text="Server error")
         for _ in range(5):
+            StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=11))  # its last try a round ago
             sending.run_once()
         self.assertEqual(len(_sent_ids(call)), 3)
         self.assertEqual(StravaUpload.objects.get().retries, 3)
@@ -152,6 +153,20 @@ class StravaQueueTests(TestCase):
         woken.assert_called_once()
         sending.run_once()
         self.assertEqual(StravaUpload.objects.get().status, StravaUpload.Status.PROCESSING)
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_refused_ride_is_tried_again_a_round_later_not_in_a_burst_of_rounds(self, call):
+        """Rounds woken one after another -- members connecting, sending again -- spent a refused ride's three tries in
+        a minute of Strava trouble (review, 2026-12-06)."""
+        _connect(self.user)
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.FAILED, error="Strava answered 500")
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        call.assert_not_called()
+        StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=11))
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [ride.pk])
 
     @mock.patch("trainer.strava.requests.request")
     def test_connecting_strava_sends_what_was_saved_before_and_tries_the_refused_anew(self, call):
@@ -208,7 +223,7 @@ class StravaQueueTests(TestCase):
         _connect(self.user)
         ride = _saved(self.user)
         StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.PROCESSING)
-        StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=5))
+        StravaUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=15))
         sending.run_once()
         self.assertEqual(StravaUpload.objects.get().status, StravaUpload.Status.FAILED)
         call.return_value = _answer(201, {"id_str": "992", "error": "duplicate of activity 4242"})
@@ -378,6 +393,7 @@ class IntervalsQueueTests(MemberClientMixin, TestCase):
         refused again (review, 2026-12-06)."""
         _connected(self.user)
         IntervalsUpload.objects.create(ride=_saved(self.user), status=IntervalsUpload.Status.FAILED, error="500")
+        IntervalsUpload.objects.update(updated_at=timezone.now() - timedelta(minutes=11))  # its last try a round ago
         call.return_value = _answer(429)
         sending.run_once()
         self.assertEqual((IntervalsUpload.objects.get().retries, call.call_count), (0, 1))
@@ -430,6 +446,18 @@ class SendingApiTests(MemberClientMixin, TestCase):
         self.assertEqual(answer.status_code, 200)
         self.assertEqual((answer.json()["strava"]["waiting"], answer.json()["strava"]["failed"]), (1, 0))
         woken.assert_called_once()
+
+    @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+    def test_send_again_is_taken_once_a_minute(self):
+        """Each "Send again" starts a round that builds and sends the member's rides anew (review, 2026-12-06)."""
+        _connect(self.user)
+        with mock.patch("trainer.sending.wake") as woken:
+            self.assertEqual(self.client_m.post(f"{API}/services/strava/resend").status_code, 200)
+            self.assertEqual(self.client_m.post(f"{API}/services/strava/resend").status_code, 429)
+            card = self.client_m.post(reverse("virtual_ride_services_resend", args=["strava"]), follow=True)
+        woken.assert_called_once()
+        with translation.override("ru"):
+            self.assertContains(card, gettext("Your rides are on their way already: send them again in a minute."))
 
     def test_send_again_needs_the_service_connected_and_named(self):
         self.assertEqual(self.client_m.post(f"{API}/services/strava/resend").status_code, 409)

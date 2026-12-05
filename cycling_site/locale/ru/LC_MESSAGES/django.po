@@ -6317,3 +6317,7 @@ msgstr "Сначала подключите сервис в личном каб�
 #: trainer/views.py
 msgid "Your rides that wait for it are being sent now."
 msgstr "Заезды, которые ждали отправки, отправляются."
+
+#: api/endpoints/virtual_ride.py trainer/views.py
+msgid "Your rides are on their way already: send them again in a minute."
+msgstr "Заезды уже отправляются: повторите через минуту."
