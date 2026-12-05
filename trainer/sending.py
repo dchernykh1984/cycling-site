@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 # An upload Strava is still processing is asked about by the page that saved it at first (js/strava.js): the rounds
 # ask about those older than this
 _SETTLED_BY = timedelta(minutes=1)
+# A ride saved this recently is its saving request's to send (services.send_saved): a round taking it too would send
+# it twice -- a second activity where a service keeps both (review, 2026-12-06)
+_FRESH = timedelta(minutes=2)
 
 _wake = threading.Event()
 _start = threading.Lock()
@@ -80,9 +83,14 @@ def run_once() -> None:
 
 def _send(service: str, upload_model, upload) -> None:
     """The service's waiting rides, newest first, while its limits let them go; a refused one counts a try more."""
-    for ride in services.waiting(service).select_related("user").order_by("-finished_at", "-pk"):
+    waiting = services.waiting(service)
+    for ride in (
+        waiting.filter(finished_at__lt=timezone.now() - _FRESH).select_related("user").order_by("-finished_at", "-pk")
+    ):
         if limits.paused_until(service):
             return
+        if not waiting.filter(pk=ride.pk).exists():
+            continue  # sent meanwhile -- by its member's "Send again", say
         upload_model.objects.filter(ride=ride, status=upload_model.Status.FAILED).update(retries=F("retries") + 1)
         try:
             if upload(ride) is None:

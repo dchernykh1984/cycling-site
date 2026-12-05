@@ -30,8 +30,9 @@ from trainer.models import (
 ON_ITS_WAY = {"id_str": "991", "status": "Your activity is still being processed."}
 
 
-def _saved(user, minutes_ago=0, track=True, power_source="measured"):
-    """A ride the member saved ``minutes_ago``, its track kept as the site keeps it."""
+def _saved(user, minutes_ago=10, track=True, power_source="measured"):
+    """A ride the member saved ``minutes_ago`` -- past the minutes its own saving request has to send it -- its track
+    kept as the site keeps it."""
     ride = VirtualRide.objects.create(
         user=user,
         route="center",
@@ -82,6 +83,47 @@ class StravaQueueTests(TestCase):
         sending.run_once()
         self.assertEqual(_sent_ids(call), [newer.pk, older.pk])
         self.assertEqual(set(StravaUpload.objects.values_list("status", flat=True)), {StravaUpload.Status.PROCESSING})
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_ride_saved_this_minute_is_left_to_the_request_that_saved_it(self, call):
+        """A round taking a ride its saving request was sending sent it twice (review, 2026-12-06)."""
+        _connect(self.user)
+        fresh = _saved(self.user, minutes_ago=1)
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        call.assert_not_called()
+        VirtualRide.objects.filter(pk=fresh.pk).update(finished_at=timezone.now() - timedelta(minutes=3))
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [fresh.pk])
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_a_ride_sent_while_the_round_went_on_is_not_sent_again(self, call):
+        _connect(self.user)
+        first, second = _saved(self.user, 5), _saved(self.user, 6)
+
+        def answer(method, url, **kwargs):
+            # the member's "Send again" sends the second meanwhile
+            StravaUpload.objects.update_or_create(ride=second, defaults={"status": StravaUpload.Status.DONE})
+            return _answer(201, ON_ITS_WAY)
+
+        call.side_effect = answer
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [first.pk])
+
+    @mock.patch("trainer.strava.requests.request")
+    def test_an_upload_takes_its_ride_or_leaves_one_on_strava_or_on_its_way(self, call):
+        _connect(self.user)
+        done, on_its_way, refused = _saved(self.user), _saved(self.user), _saved(self.user)
+        StravaUpload.objects.create(ride=done, status=StravaUpload.Status.DONE, activity_id="1")
+        StravaUpload.objects.create(ride=on_its_way, status=StravaUpload.Status.PROCESSING, upload_id="2")
+        StravaUpload.objects.create(ride=refused, status=StravaUpload.Status.FAILED, error="Strava answered 500")
+        call.return_value = _answer(201, ON_ITS_WAY)
+        self.assertEqual(strava.upload(done).activity_id, "1")
+        self.assertEqual(strava.upload(on_its_way).upload_id, "2")
+        self.assertEqual(
+            (strava.upload(refused).status, StravaUpload.objects.get(ride=refused).error), ("processing", "")
+        )
+        self.assertEqual(_sent_ids(call), [refused.pk])
 
     @mock.patch("trainer.strava.requests.request")
     def test_a_ride_on_strava_or_on_its_way_there_is_not_sent_again(self, call):
@@ -146,7 +188,7 @@ class StravaQueueTests(TestCase):
     @mock.patch("trainer.strava.requests.request")
     def test_a_ride_the_site_cannot_send_is_a_refusal_and_the_round_goes_on(self, call):
         _connect(self.user)
-        broken, fine = _saved(self.user, 1), _saved(self.user, 9)
+        broken, fine = _saved(self.user, 3), _saved(self.user, 9)
         call.return_value = _answer(201, ON_ITS_WAY)
         real = strava.ride_file
 
@@ -268,12 +310,13 @@ class StravaLimitsTests(MemberClientMixin, TestCase):
         call.assert_not_called()
         ServicePause.objects.update(until=timezone.now() - timedelta(seconds=1))
         call.return_value = _answer(201, ON_ITS_WAY)
+        VirtualRide.objects.update(finished_at=timezone.now() - timedelta(minutes=3))  # past its request's minutes
         sending.run_once()
         self.assertEqual(_sent_ids(call), [ride.pk])
 
     @mock.patch("trainer.strava.requests.request")
     def test_an_answer_past_half_stops_the_round_there(self, call):
-        first, second = _saved(self.user, 1), _saved(self.user, 2)
+        first, second = _saved(self.user, 3), _saved(self.user, 4)
         call.return_value = _limits(usage="301,1000")
         sending.run_once()
         self.assertEqual(_sent_ids(call), [first.pk])
