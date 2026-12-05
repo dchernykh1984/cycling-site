@@ -401,6 +401,19 @@ class StravaLimitsTests(MemberClientMixin, TestCase):
         self.assertEqual(call.call_args.kwargs["data"]["description"], f"{words}\nhttps://ride.test/en/virtual-ride/")
 
     @mock.patch("trainer.strava.requests.request")
+    def test_send_again_on_the_results_while_strava_waits_puts_a_given_up_ride_back_in_line(self, call):
+        """Answered "queued" while Strava waited, a ride the rounds had given up on never went (review, 2026-12-06)."""
+        ride = _saved(self.user)
+        StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.FAILED, retries=3, error="500")
+        limits.pause(Service.STRAVA, timezone.now() + timedelta(minutes=5))
+        answer = self.member(self.user).post(f"{API}/rides/{ride.pk}/strava").json()
+        self.assertEqual(answer["status"], services.QUEUED)
+        ServicePause.objects.all().delete()
+        call.return_value = _answer(201, ON_ITS_WAY)
+        sending.run_once()
+        self.assertEqual(_sent_ids(call), [ride.pk])
+
+    @mock.patch("trainer.strava.requests.request")
     def test_an_answer_past_half_stops_the_round_there(self, call):
         first, second = _saved(self.user, 3), _saved(self.user, 4)
         call.return_value = _limits(usage="301,1000")
