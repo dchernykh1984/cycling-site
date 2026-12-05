@@ -171,8 +171,9 @@ async function mpPoll() {
   const body = riding
     ? { status: 'ride', route: world.route.id, mode: rideMode, group_id: groupRide ? groupRide.gid : null, distance_m: Math.round(me.s * 10) / 10, speed_ms: Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, cadence_rpm: Math.round(clamp(inp.cad || 0, 0, 250)), power_w: Math.round(clamp(inp.P || 0, 0, 3000)), lane_m: Math.round(me.lane * 10) / 10, finished_s: me.finishT != null ? Math.round(me.finishT * 10) / 10 : null, cda: Math.round(clamp(me.CdA || PHYS.CdA, .1, 1.2) * 1000) / 1000, height_cm: inRange('#height', Math.round(settings.height || FIGURE_CM)), kit: ownKit(), figure_female: riderIsFemale(), crossings }
     : Object.assign({ status: 'lobby', route: routeSel }, sent.length ? { group_id: gid, crossings } : {});
-  // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted
-  const t0 = Date.now(), p0 = performance.now(); if (riding && MP.clock.length) body.at_ms = Math.round(t0 + MP.offset);
+  // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
+  // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
+  const t0 = Date.now(), p0 = performance.now(); if (riding && MP.clock.length) body.at_ms = Math.round(lastWall + MP.offset);
   let late = false;
   try {
     const res = await Site.post('/presence', body, MP.patience), t1 = Date.now();
