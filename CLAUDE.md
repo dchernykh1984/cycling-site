@@ -28,6 +28,17 @@ Django 6 + Wagtail, three locales (ru / kk / en), deployed on Render at universa
   and the ASCII hook then rejects a file whose text looks perfectly plain in an editor -- the bytes
   are the problem, not the characters. `file <path>` says which encoding you actually wrote.
 
+## Pending follow-up
+
+- **Ride tracks still in the database.** Since the pull request that moved the virtual rides' tracks to the disk
+  (branch `rides-to-services`), the running site moves each `RideTrack` the database still holds to its file and
+  marks it `on_disk` (`trainer/tracks.py` `move`, run by `trainer/sending.py`); the database keeps its copy
+  meanwhile. Once that pull request is deployed and the maintainer has had the move checked on production
+  (read-only, on their word: every `RideTrack` `on_disk`, its file there), open a pull request whose migration stops
+  unless every `RideTrack` is `on_disk` -- Render's pre-deploy has no disk, so it checks the marks, never the files
+  -- and then drops `RideTrack.points` and `RideTrack.rr`; the same pull request removes the database's fallback in
+  `trainer/tracks.read`, `move` and its call, and this item, from `CLAUDE.md` and `AGENTS.md` both.
+
 ## Where the details live
 
 | Skill | What it covers |
