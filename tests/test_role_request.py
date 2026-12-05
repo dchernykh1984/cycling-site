@@ -48,9 +48,9 @@ class ProfileSectionTests(TestCase):
         self.assertContains(page, '<strong class="role-name">Event organizer</strong>', html=False)
         self.assertNotContains(page, '<strong class="role-name">Participant</strong>', html=False)
 
-    def test_it_sits_between_the_sign_in_methods_and_contacting_the_owners(self):
+    def test_it_sits_between_the_connected_services_and_contacting_the_owners(self):
         body = self._page().content.decode()
-        self.assertLess(body.index('id="signin-methods"'), body.index('id="role"'))
+        self.assertLess(body.index('id="services"'), body.index('id="role"'))
         self.assertLess(body.index('id="role"'), body.index("Contact site owners"))
 
     def test_a_participant_is_offered_the_request_button(self):
