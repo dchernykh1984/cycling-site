@@ -348,7 +348,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   in as is theirs: a grant for another athlete they held goes, revoked at Strava, and connecting a second athlete
   beside the linked one is refused with its name, to disconnect first. A grant that does not allow uploading is
   kept by nobody -- the live segments come with the rides' connection --, and the member who turned uploading off on
-  Strava's page loses the one they held; connecting says what Strava did not allow, a sign-in says nothing. An
+  Strava's page loses the one they held; connecting says what Strava did not allow, a sign-in says nothing. A
+  connection cancelled on Strava's page, or one Strava does not answer, goes back to the page it started from and
+  says so in that page's language. An
   athlete whose rides already go to another member is not kept again (the two would refresh one grant from under
   each other), and connecting says so. Disconnecting Strava, on the card or through the API, removes both signing
   in with it and the grant, revoked at Strava, refused while Strava is the member's only way in (Story 3.2);

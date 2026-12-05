@@ -6257,3 +6257,11 @@ msgstr "Тіркелгіңіз Strava спортшысымен байланыс�
 #: accounts/templates/accounts/profile.html
 msgid "Save the key"
 msgstr "Кілтті сақтау"
+
+#: accounts/adapters.py
+msgid "Strava was not connected: your rides stay on this site."
+msgstr "Strava қосылмады: заездтеріңіз осы сайтта қалады."
+
+#: accounts/adapters.py
+msgid "Strava could not be reached. Try connecting again later."
+msgstr "Strava-мен байланысу мүмкін болмады. Кейінірек қайта қосып көріңіз."
