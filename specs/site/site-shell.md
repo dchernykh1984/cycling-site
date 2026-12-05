@@ -124,7 +124,7 @@ strap put on and the pedals turned afterwards never did):
   cool-down's and the time trial's banners, which follow the figures in their column too, none of them over another,
   their words in two lines rather than cut; on a phone held upright the column is drawn over a segment's window;
 - on the pause, under its buttons, with the devices not connected as it opens, and again as the page comes back from
-  hiding (a pause opened as the page hid names the devices lost meanwhile); while it is open its box keeps the room it
+  hiding (a pause open as the page hid names the devices lost meanwhile); while it is open its box keeps the room it
   took, the search first in it and the devices' names under it, named again each second as they come in, and the
   search gone once none is out; a device's news -- one come back, why the browser would not search, why a device would
   not connect -- is said in its card, red for a failure only, read before the names take its place again.
@@ -184,8 +184,15 @@ Only the picked workout's id is kept in the browser, and a workout that did not 
 until it loads or another plan is picked (`tests/e2e/test_virtual_ride_workouts.py`). Under the plan screen
 the plan to ride is drawn a bar a step, as long as the step and as high as its target: the power where the plan
 sets one (a ramp a slope), else the cadence, each bar titled with its time and target. A frame's time is ridden in steps of at most 50 ms, so the ride keeps real time on a device
-that draws two frames a second or more; a longer
-pause, such as a hidden page, counts as half a second. Production names each file after a hash of
+that draws few frames or many. Every ride goes on whatever becomes of its page (the maintainer, 2026-12-05;
+tmp/tasks.txt tasks 2 and 8: another app over a full-screen browser stopped a group race, its rider 30 s behind, and
+the file sent to Strava had all before it 27 s late): a hidden page draws nothing but rides on from a worker's ticks,
+ten a second (`js/ticker-worker.js`, `js/loop.js` `rideStep`) -- its devices read, the trainer told the road, its track
+written, the site told where its rider is -- and pauses for no one; a browser frozen whole for more than 5 s -- the lid
+closed, the system asleep -- has its ride's time run on through it, its rider stood where they were, a stop in its
+track and zeros in its power log, and says so on the way back ("The browser froze for 1:30: the clock ran on, you
+stood still"); a ride or race together's time is the real time from its start, whatever its page went through
+(`tests/e2e/test_virtual_ride_hidden.py`). Production names each file after a hash of
 its content, as it names the page, and the page links those names (`cycling_site/storage.py`), so the
 page and its files are cached together. The ride
 runs in the browser: the page talks to the site only through `Site.req` (`js/site.js`), to
@@ -197,7 +204,9 @@ the names in `maps/` and `data/`, the formats from its language and locale (`LAN
 rather than from the translation catalogues: an exception to FR-SHL-006 that keeps the page standing on its own, apart
 from the site's templates. A route name the page sends with a saved ride or a group race is in the
 language the page spoke then; the page itself shows the routes it knows in its current language,
-the profile shows the stored name. A member's page records the ride's track, a point a second: where
+the profile shows the stored name. A member's page records the ride's track, a point a second, each at the real time
+it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time leaving them out -- and ending as the
+ride is saved, so its files place every point when it was ridden (`tests/test_virtual_ride_strava.py`): where
 the rider is on the route's map (a route follows the streets its description names, along OpenStreetMap's
 ways on the side a rider keeps to, each corner rounded within the street; its heights are SRTM's, smoothed over
 150 m, and the page lays its points 4 m apart along it and averages their heights three times over 60 m, so the
