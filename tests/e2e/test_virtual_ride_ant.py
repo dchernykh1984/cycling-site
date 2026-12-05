@@ -499,3 +499,23 @@ def test_the_chooser_s_close_is_in_sight_on_a_phone_held_sideways(page: Page, li
                 && r.bottom <= innerHeight; }"""
     )
     assert on_top
+
+
+@pytest.mark.django_db(transaction=True)
+def test_remembered_sensors_connect_through_a_stick_plugged_in_after_the_page_opened(page: Page, live_server):
+    """Review, 2026-12-05: with Connect automatically on, a stick plugged in late connected nothing until a tap."""
+    saved = [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}]
+    page.add_init_script(_STICK)
+    page.add_init_script(
+        f"""fakeStick.granted = true; fakeStick.plugged = false;
+        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('alatau:btAuto', 'true');"""
+    )
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.notConnected')"))
+    assert page.evaluate("fakeStick.sent") == []
+    page.evaluate("fakeStick.plug()")
+    _opened(page)
+    _hear(page, 120, STRAP, _beat(1, 1024, 0, 70))
+    expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.online')"))
+    assert page.evaluate("[fakeStick.asked, Sensors.hr()]") == [0, 70]
