@@ -691,7 +691,9 @@ thousandth of a degree fine over its whole scenery, and only a gorge on a map wi
 Almaty's map and its region's have a sky of their own (`sky`, `js/clouds.js`; the maintainer, 2026-12-06): cumulus
 with flat bases at the July air's condensation level, 2.40-3.16 km over the sea, more over the range than over the
 plain and a few towering over it; altocumulus in patches of small cloudlets at 4.2-6 km; cirrus in thin streaks at
-8-10.5 km -- the kinds Almaty's climate table has most in summer, at the levels WMO's Cloud Atlas gives them --, the
+8-10.5 km -- of the kinds Almaty's climate table has most in summer, cumulonimbus, as common as cumulus, only as the
+towers it grows from, and no grey sheets of an overcast or rainy day: a fair summer afternoon's sky, at the levels
+WMO's Cloud Atlas gives them --, the
 same on every ride of a route, none within 60 m of its road, and the Cosmostation road among their bases near its
 top, ridden past (`tests/e2e/test_virtual_ride_clouds.py`).
 Outside a tunnel's cutting the ground as drawn keeps 10 cm under the road and what lies beside it: where a plane of
