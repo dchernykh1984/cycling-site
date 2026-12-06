@@ -99,6 +99,7 @@ function archAt(T, s) {
 function archParts(g, w) {
   const { text, size } = g.userData;
   g.children.slice().forEach(m => { g.remove(m); m.geometry.dispose(); [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
+  if (g.userData.portal) { portalParts(g, w); g.userData.w = w; return; }
   const red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
   [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + 1), size.h / 2, 0); g.add(p); });
   // the canvas as long for its height as the banner, 128 px high -- lower where that would be over 2048 px long, a wide
@@ -115,6 +116,85 @@ function archParts(g, w) {
   ban.position.y = size.h - .3; g.add(ban);
   g.userData.w = w;
 }
+// A kids' map's start and finish (the maintainer's daughter, 2026-12-06): an old abandoned portal -- two pillars of worn
+// stone blocks, mossy and askew, a cracked lintel with vines, stones fallen at its feet -- its words carved in runes on
+// the lintel's faces, faintly glowing: the letters drawn as runes in straight strokes (PORTAL_RUNES), read as letters
+// still; one it has no rune for in its own type
+const PORTAL_STONE = 0x8a8578, PORTAL_MOSS = 0x5f8a3a;
+const PORTAL_RUNES = {
+  'С': [[[.55, .1], [.15, .1], [.05, .5], [.15, .9], [.55, .9]]], 'C': [[[.55, .1], [.15, .1], [.05, .5], [.15, .9], [.55, .9]]],
+  'Т': [[[.03, .08], [.57, .08]], [[.3, .08], [.3, .95]]], 'T': [[[.03, .08], [.57, .08]], [[.3, .08], [.3, .95]]],
+  'А': [[[.03, .95], [.3, .05], [.57, .95]], [[.14, .62], [.46, .62]]], 'A': [[[.03, .95], [.3, .05], [.57, .95]], [[.14, .62], [.46, .62]]],
+  'Р': [[[.08, .95], [.08, .05], [.52, .25], [.08, .5]]], 'R': [[[.08, .95], [.08, .05], [.52, .25], [.08, .5], [.52, .95]]],
+  'Ф': [[[.3, .02], [.3, .98]], [[.3, .2], [.05, .42], [.3, .65], [.55, .42], [.3, .2]]], 'F': [[[.1, .05], [.1, .95]], [[.1, .08], [.5, .28]], [[.1, .38], [.5, .58]]],
+  'И': [[[.08, .05], [.08, .95], [.52, .05], [.52, .95]]], 'N': [[[.08, .95], [.08, .05], [.52, .95], [.52, .05]]],
+  'Н': [[[.08, .05], [.08, .95]], [[.52, .05], [.52, .95]], [[.08, .58], [.52, .42]]], 'H': [[[.08, .05], [.08, .95]], [[.52, .05], [.52, .95]], [[.08, .58], [.52, .42]]],
+  'Ш': [[[.05, .05], [.05, .95], [.55, .95], [.55, .05]], [[.3, .05], [.3, .95]]], 'М': [[[.05, .95], [.05, .05], [.3, .5], [.55, .05], [.55, .95]]],
+  'Ә': [[[.1, .2], [.3, .06], [.52, .25], [.52, .7], [.3, .95], [.08, .72], [.08, .55], [.52, .55]]],
+  'Е': [[[.52, .05], [.08, .05], [.08, .95], [.52, .95]], [[.08, .5], [.42, .5]]], 'E': [[[.52, .05], [.08, .05], [.08, .95], [.52, .95]], [[.08, .5], [.42, .5]]],
+  'S': [[[.52, .12], [.08, .32], [.52, .68], [.08, .88]]], 'I': [[[.15, .05], [.15, .95]]],
+  '/': [[[.15, .28], [.21, .35], [.15, .42], [.09, .35], [.15, .28]], [[.15, .63], [.21, .7], [.15, .77], [.09, .7], [.15, .63]]]
+};
+const PORTAL_NARROW = { 'I': .3, '/': .3, ' ': .3 };
+function portalParts(g, w) {
+  const { text, size } = g.userData, stone = new THREE.MeshLambertMaterial({ color: PORTAL_STONE }), moss = new THREE.MeshLambertMaterial({ color: PORTAL_MOSS });
+  const r = rng(text.length * 131 + Math.round(w * 10)), block = (bw, bh, bd, x, y, z, m = stone, turn = 0) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m); b.position.set(x, y, z); b.rotation.y = turn; g.add(b); return b;
+  };
+  // the pillars up to the lintel's foot -- through it, their tops hid its words' ends --, blocks a little askew, one of
+  // them chipped
+  const top = size.h - .1 - (size.band + .3) / 2;
+  [-1, 1].forEach(k => {
+    let y = 0;
+    for (let i = 0; i < 5; i++) {
+      const bh = top / 5, jx = (r() - .5) * .14, jz = (r() - .5) * .14, chip = i === 2 && k > 0 ? .3 : 0;
+      block(1.3 - chip - (r() * .12), bh - .04, 1.15 - (r() * .1), k * (w / 2 + 1.1) + jx, y + bh / 2, jz, stone, (r() - .5) * .12);
+      if (r() < .45 && i < 4) block(.9, .12, .7, k * (w / 2 + 1.1) + jx, y + bh - .02, jz + .1, moss, r());
+      y += bh;
+    }
+    block(.8, .5, .7, k * (w / 2 + 2.3) + r() * .3, .25, (r() - .5) * 1.4, stone, r() * 3); // a stone fallen at its foot
+  });
+  // the lintel, cracked, its words on its faces; vines hanging from it
+  const tex = portalRunes(text, w + 3.2, size.band + .3);
+  const words = new THREE.MeshBasicMaterial({ map: tex });
+  const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 3.2, size.band + .3, 1.1), [stone, stone, stone, stone, words, words]);
+  lintel.position.y = size.h - .1; lintel.name = 'lintel'; g.add(lintel); // level on both pillars: tilted, one ran into it
+  for (let i = 0; i < 4; i++) block(.08, .8 + r() * 1.4, .08, (r() - .5) * (w + 2), size.h - .9 - r() * .5, .6, moss).name = 'vine';
+  g.userData.runes = tex.userData.runes;
+}
+// the lintel's face, m wide and h tall: worn stone, its words carved and glowing in runes; .userData.runes the letters
+// drawn as runes, .userData.typed those drawn in type
+function portalRunes(text, m, h) {
+  const high = 128, wide = Math.round(Math.min(2048, high * m / h)), runes = [], typed = [];
+  const tex = canvasTex(wide, high, (c, cw, ch) => {
+    const r = rng(text.length * 977 + 7);
+    c.fillStyle = '#8a8578'; c.fillRect(0, 0, cw, ch);
+    for (let i = 0; i < cw / 3; i++) { c.fillStyle = r() < .5 ? 'rgba(60,55,48,.25)' : 'rgba(200,195,185,.2)'; c.fillRect(r() * cw, r() * ch, 2 + r() * 5, 2 + r() * 4); }
+    c.strokeStyle = 'rgba(40,36,32,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cw * .62, 0); c.lineTo(cw * .6, ch * .4); c.lineTo(cw * .64, ch * .7); c.lineTo(cw * .61, ch); c.stroke();
+    const chars = [...text], adv = ch => PORTAL_NARROW[ch] || .72, size = ch * .58;
+    const total = chars.reduce((a, x) => a + adv(x), 0) * size, scale = Math.min(1, cw * .86 / total), em = size * scale;
+    let x = (cw - total * scale) / 2;
+    const y0 = (ch - em) / 2;
+    chars.forEach(ch0 => {
+      const strokes = PORTAL_RUNES[ch0];
+      if (strokes) {
+        runes.push(ch0);
+        // carved: a dark groove, a glow down it, its lower edge lit
+        [['rgba(28,24,20,.95)', .16, 0], ['rgba(140,240,220,.9)', .06, 10]].forEach(([colour, width, blur]) => {
+          c.strokeStyle = colour; c.lineWidth = em * width; c.lineJoin = 'miter'; c.lineCap = 'square'; c.shadowColor = 'rgba(120,255,220,.9)'; c.shadowBlur = blur;
+          strokes.forEach(line => { c.beginPath(); line.forEach(([px, py], i) => (i ? c.lineTo : c.moveTo).call(c, x + px * em, y0 + py * em)); c.stroke(); });
+        });
+        c.shadowBlur = 0;
+      } else if (ch0 !== ' ') {
+        typed.push(ch0);
+        c.fillStyle = 'rgba(28,24,20,.95)'; c.font = '700 ' + Math.round(em) + 'px Georgia, serif'; c.textBaseline = 'top'; c.fillText(ch0, x, y0);
+      }
+      x += adv(ch0) * em;
+    });
+  });
+  tex.userData = { runes, typed };
+  return tex;
+}
 // an arch at s, as wide as the road it spans there (archAt)
 function putArch(g, T, s) {
   const o = archAt(T, s);
@@ -123,7 +203,8 @@ function putArch(g, T, s) {
 }
 function addArch(grp, T, s, text, size = ARCH) {
   const g = new THREE.Group();
-  g.userData = { text, size, w: null };
+  // a kids' map's start and finish an old portal (portalParts), any other arch the banner's
+  g.userData = { text, size, w: null, portal: size === ARCH && !!T.route.biomes };
   putArch(g, T, s); grp.add(g);
   return g;
 }

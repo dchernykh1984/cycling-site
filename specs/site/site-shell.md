@@ -582,13 +582,15 @@ that grow in it -- how many to 100 m of road, how near and how far off it, how m
 animals that may live there -- how many, the chance each is there, the ways it may move --, little signs by the road, a
 river -- one may cross the road -- and ponds -- a biome's own, its water lilies (or a lemonade pond's ice and lemon
 slices) anew each ride, no sight of their own --, humpbacked bridges, the road arched over a puddle or a river: seen
-and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; every route has
+and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; Dragon Volcano's lands hold knights' tents and banners, ruined towers, smoking vents and a dragon's
+bones; every route starts and finishes under an old abandoned portal of mossy stone, its words carved in
+runes on its lintel, faintly glowing; every route has
 clouds over its land, as fits it -- the Candy Kingdom's of cotton candy, low ones too, clear of the land under them, grey ones over Dragon Volcano's
 mountains --, and none overhead along a biome of a clear sky (a desert), seen far off over the next lands. Its road, heights and biomes never change; where each plant grows, which animals are there today and which way
 each moves are drawn anew for every ride from the ride's seed -- a ride together's from its id, so its riders see one
 world -- (`js/fairy.js`), and a route of any other map is built as before whatever the seed. Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
-mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater) or
+mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater, a giant leader over them breathing fire now and then) or
 flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
 them, wave, run off or take off and come down short of the road, or cross the road ahead from where they stand --, and
 go on from where they ended up. Every route there carries stars over the road, about one to 100 m, taken as the rider

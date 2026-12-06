@@ -869,3 +869,99 @@ def test_a_lemon_slice_on_the_lemonade_has_a_lemon_s_yellow_rind_darker_than_the
         }"""
     )
     assert rinds and all(40 <= hue <= 60 and apart >= 1.3 for hue, apart in rinds), sorted(set(map(tuple, rinds)))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_giant_leader_dragon_circles_over_the_volcano_s_dragons_breathing_fire_now_and_then(page: Page, live_server):
+    # the maintainer's daughter, 2026-12-06: one giant leader over the volcano's dragons, flames out of its mouth ahead
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const w = buildWorld(ROUTES.find(r => r.id === 'dragon-volcano'), 3);
+          const v = w.lms.find(l => l.type === 'volcano');
+          const over = w.fair.animals.filter(a => a.move === 'fly' && Math.hypot(a.x - v.x, a.z - v.z) < 1);
+          const lead = over.find(a => a.leader), others = over.filter(a => !a.leader);
+          const span = (a, f, start) => {
+            let x = start;
+            for (let t = 0; t < 200; t += .5) x = f(x, FAIRY_MOVES.fly(a, t).up);
+            return x;
+          };
+          const lowest = span(lead, Math.min, Infinity);
+          const highest = Math.max(...others.map(a => span(a, Math.max, -Infinity)));
+          // its fire on and off over two of its rounds of breath, and when on, out of its head ahead of it
+          let on = 0, off = 0, ahead = 1;
+          const body = new THREE.Vector3(), flame = new THREE.Vector3();
+          for (let t = 0; t < 18; t += .25) {
+            const p = FAIRY_MOVES.fly(lead, t);
+            lead.g.position.set(p.x, p.up, p.z); lead.g.rotation.set(0, p.head, p.bank || 0, 'YXZ');
+            fairyPose(lead, p, t);
+            if (!lead.fire.visible) { off++; continue; }
+            on++; lead.g.updateMatrixWorld(true);
+            lead.g.getWorldPosition(body); lead.fire.getWorldPosition(flame);
+            const dx = flame.x - body.x, dz = flame.z - body.z, l = Math.hypot(dx, dz);
+            ahead = Math.min(ahead, (Math.sin(p.head) * dx + Math.cos(p.head) * dz) / l);
+          }
+          const bigger = lead.sc / Math.max(...others.map(a => a.sc));
+          const leaders = over.filter(a => a.leader).length;
+          return [leaders, +bigger.toFixed(1), lowest > highest, on > 0 && off > 0, +ahead.toFixed(2)];
+        }"""
+    )
+    leaders, bigger, over, flames, ahead = seen
+    assert leaders == 1 and bigger >= 1.5 and over and flames and ahead > 0.9, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_dragon_volcano_s_lands_hold_tents_banners_ruins_smoking_vents_and_bones(page: Page, live_server):
+    # "it is somewhat empty round Dragon Volcano" (the maintainer's daughter, 2026-12-06)
+    _page(page, live_server)
+    counts = page.evaluate(
+        """() => {
+          const w = buildWorld(ROUTES.find(r => r.id === 'dragon-volcano'), 3), n = {};
+          // a kind's instances: each chunk's lit mesh once
+          scenery.traverse(o => {
+            const kind = o.userData.kind;
+            if (!o.isInstancedMesh || o.name !== 'plants' || o.material !== w.fair.mats.inst) return;
+            if (['tent', 'banner', 'ruin', 'fumarole', 'bones'].includes(kind)) n[kind] = (n[kind] || 0) + o.count;
+          });
+          return n;
+        }"""
+    )
+    assert counts.get("tent", 0) >= 15 and counts.get("banner", 0) >= 20, counts
+    assert counts.get("ruin", 0) >= 6 and counts.get("fumarole", 0) >= 40 and counts.get("bones", 0) >= 20, counts
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_kids_route_starts_and_finishes_under_an_old_portal_its_words_in_runes(page: Page, live_server, lang: str):
+    # the maintainer's daughter, 2026-12-06: an old abandoned portal, "start" and "finish" in runes on it; its pillars
+    # end under the lintel -- through it, their tops hid its words' ends -- and stand off the road
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    page.evaluate(_SCENE)
+    seen = page.evaluate(
+        """() => {
+          const a = buildWorld(ROUTES.find(r => r.id === 'thumbelina'), 3).arches.both, w = a.userData.w;
+          const lintel = a.getObjectByName('lintel'), at = a.position.clone(), turn = a.rotation.clone();
+          a.position.set(0, 0, 0); a.rotation.set(0, 0, 0); a.updateMatrixWorld(true);
+          const foot = new THREE.Box3().setFromObject(lintel).min.y;
+          let over = 0, onRoad = 0;
+          a.children.forEach(m => {
+            if (m === lintel || m.name === 'vine') return; // the vines hang from the lintel, in front of it
+            const b = new THREE.Box3().setFromObject(m);
+            if (b.max.y < foot - 1.2 || b.min.y > foot) {
+              const inner = Math.min(Math.abs(b.min.x), Math.abs(b.max.x));
+              if (inner < w / 2 + .2 && b.min.x * b.max.x > 0 && b.max.y < foot) onRoad++;
+              return;
+            }
+            // a pillar's top into the lintel
+            if (Math.abs((b.min.x + b.max.x) / 2) > w / 2 && b.max.y > foot + .01) over++;
+          });
+          a.position.copy(at); a.rotation.copy(turn); a.updateMatrixWorld(true);
+          const other = buildWorld(ROUTES.find(r => r.id === 'center')).arches.both;
+          return [a.userData.portal, a.userData.runes.join(''), a.userData.text.replace(/ /g, ''), over, onRoad,
+            other.userData.portal, !!other.getObjectByName('lintel')];
+        }"""
+    )
+    portal, runes, words, over, on_road, other_portal, other_lintel = seen
+    assert portal and runes == words and over == 0 and on_road == 0, seen
+    assert not other_portal and not other_lintel, seen
