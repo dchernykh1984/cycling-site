@@ -26,7 +26,8 @@ Run that from the production shell (see `production-access`) so the token never 
 - `POST /api/v1/news/` and `/api/v1/competitions/` follow the same shape.
 - A news item's cover, the picture its card in the list and its page show: `POST /api/v1/news/{id}/hero-image`
   with the file as multipart `image` (the cover before it leaves the disk), `DELETE` there to remove it;
-  reads give its address as `hero_image_url`.
+  reads give its address as `hero_image_url`. Downscale it first, to about 1200 px wide: the list and the
+  page show the file as it was sent.
 - `/api/v1/gallery/` -- albums (`POST /albums/`, `PATCH`/`DELETE /albums/{id}`, titles per
   locale, an empty title or date taken from the linked event), photos uploaded as multipart
   `photos` to `POST /albums/{id}/photos/`, captions with `PATCH /photos/{id}`. Admins only.
