@@ -40,14 +40,16 @@ restored, locally or onto production.
    - Render runs `migrate` as a pre-deploy step while the release before still serves: a new column the code
      writes keeps a default in the database (`db_default`), or that release's rows are refused meanwhile.
    - That pre-deploy runs on a machine of its own without the persistent disk: a
-     migration cannot write the disk's files (Render's docs), so the virtual rides' tracks the database held are
-     moved to the disk by the running site (`trainer/tracks.py`, `trainer/sending.py`), and the migration that
-     drops the database's copy comes in a later pull request (CLAUDE.md).
+     migration cannot write the disk's files (Render's docs), so the virtual rides' tracks the database held were
+     moved to the disk by the running site (#597), and the migration that dropped the database's copy
+     (`trainer/migrations/0032_ride_tracks_on_the_disk_alone.py`) checks the marks the move left, never the files:
+     a track the database alone still holds stops it, nothing dropped.
    - The site's one gunicorn worker starts a background thread (`gunicorn.conf.py`, `trainer/sending.py`) that
      sends the rides waiting for Strava and intervals.icu; a restart, the nightly deploy's too, loses nothing. A
      round runs under a Postgres advisory lock, and one that fails mails the admins (`cycling_site/logconfig.py`).
-   - The virtual rides' track files are not held to the media disk's reserve: a ride is never refused for them,
-     and a track whose file cannot be written stays in the database meanwhile (`trainer/tracks.py`).
+   - The virtual rides' track files are not held to the media disk's reserve: a ride is never refused for it,
+     and one whose track file cannot be written -- the disk full or gone -- is not saved, the admins told
+     (`trainer/tracks.py`).
    - Configuration comes from environment variables set on Render.
 3. **Given** a reader's request, **Then** it passes through the site's Cloudflare zone -- the apex
    record is proxied -- which adds the visitor location headers the guest's region is read from
