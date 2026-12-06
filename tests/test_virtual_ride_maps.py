@@ -605,6 +605,13 @@ class KidsMapTests(SimpleTestCase):
                 )
                 self.assertGreater(q, 0.6**2, (route["id"], cx, cy))
 
+    def test_every_kids_route_carries_stars_to_take_and_rainbows(self):
+        # the stars the rider takes, first on the site's own two routes, on all five (the maintainer, 2026-12-06):
+        # about one to 100 m of road
+        for route in _kids():
+            per_km = route["fun"]["stars"] / (len(route["pts"]) * 12 / 1000)
+            self.assertTrue(9 <= per_km <= 12 and route["fun"]["rainbows"] > 0, (route["id"], per_km))
+
     def test_a_biome_names_what_the_page_draws(self):
         plants, animals = _added("Plant"), _added("Animal")
         self.assertTrue(plants and animals)

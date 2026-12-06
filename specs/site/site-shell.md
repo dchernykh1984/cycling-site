@@ -585,9 +585,9 @@ world -- (`js/fairy.js`), and a route of any other map is built as before whatev
 mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater) or
 flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
 them, wave, run off or take off and come down short of the road, or cross the road ahead from where they stand --, and
-go on from where they ended up. Those two routes carry stars over the road, taken as the rider rides through them --
-counted by the ride's steps, a hidden page's too, none for a start further on -- and shown under the map and on the
-ride's results, and rainbows at new places each ride. A plant keeps its spread on the ground off the shoulder --
+go on from where they ended up. Every route there carries stars over the road, about one to 100 m, taken as the rider
+rides through them -- counted by the ride's steps, a hidden page's too, none for a start further on -- and shown under
+the map and on the ride's results, and rainbows at new places each ride. A plant keeps its spread on the ground off the shoulder --
 Thumbelina's giant grass and flowers may lean over the road high above it --; houses face the road. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
