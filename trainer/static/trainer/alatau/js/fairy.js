@@ -336,8 +336,10 @@ function fairyReact(a, p, t, rider) {
   const st = a.state; if (!st) return p;
   const since = t - st.at;
   if (a.react === 'look' || a.react === 'wave') {
-    if (d > FAIRY_REACT_M * 1.5) { a.state = null; return p; }
-    return Object.assign(p, { head: Math.atan2(dx, dz), gait: 0, waving: a.react === 'wave' ? Math.sin(t * 8) : null });
+    // it stops where it is to watch the rider -- its moves going on under it, it slid 7 to 17 m with its legs still
+    // (review, 2026-12-06) --, and once they are gone goes on from there
+    if (d > FAIRY_REACT_M * 1.5) { fairyRebase(a, t, st.from.x, st.from.z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
+    return Object.assign(p, { x: st.from.x, z: st.from.z, up: 0, head: Math.atan2(dx, dz), gait: 0, waving: a.react === 'wave' ? Math.sin(t * 8) : null });
   }
   if (a.react === 'flee' || a.react === 'takeoff') {
     const k = Math.min(since / FAIRY_RUN_S, 1), run = (a.def.speed || 2) * 2.5 * FAIRY_RUN_S / 2 * (1 - (1 - k) * (1 - k));
