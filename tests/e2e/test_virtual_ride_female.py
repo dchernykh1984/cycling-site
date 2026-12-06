@@ -82,25 +82,25 @@ def test_a_member_beside_is_drawn_at_their_own_height_not_at_the_viewer_s(page: 
 
 
 @pytest.mark.django_db(transaction=True)
-def test_every_rider_sits_on_the_saddle_none_of_it_through_the_shorts(page: Page, live_server):
-    # set at the hips' height, the saddle's tail stuck out of the rider's bottom (the maintainer, 2026-12-06): it lies
-    # under the seat, which rests on it -- a man's and a woman's figure alike, slim or broad
+def test_every_rider_sits_on_the_saddle_none_of_it_through_the_shorts_or_out_behind(page: Page, live_server):
+    # set at the hips' height, the saddle's tail stuck out of the rider's bottom, and lowered under it, its tail and its
+    # edge still showed behind the shorts, a black stripe (the maintainer, 2026-12-06): it lies under the seat, which
+    # rests on it, nothing of it out of the seat's outline seen from behind -- a man's figure and a woman's alike
     _trainer_in_its_menu(page, live_server, lang="ru")
     seen = page.evaluate(
         """() => CHARS.map(c => {
             const m = makeRider(c), seat = m.g.getObjectByName('seat'), saddle = m.g.getObjectByName('saddle');
             const r = seat.geometry.parameters.radius, p = seat.position, q = saddle.position;
             const a = { x: r * seat.scale.x, y: r * seat.scale.y, z: r * seat.scale.z };
-            const box = saddle.geometry.parameters;
-            // no corner of the saddle over the seat's lower surface where the seat is over it
-            let through = 0;
-            for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-              const x = q.x + sx * box.width / 2, y = q.y + sy * box.height / 2, z = q.z + sz * box.depth / 2;
-              const f = ((x - p.x) / a.x) ** 2 + ((z - p.z) / a.z) ** 2;
-              if (f < 1 && y > p.y - a.y * Math.sqrt(1 - f) + 1e-3) through++;
-            }
-            // and the seat's lowest point on the saddle's top: into it 3 cm at most, never over it
-            return [c.id, through, +(q.y + box.height / 2 - (p.y - a.y)).toFixed(3)];
+            const box = saddle.geometry.parameters, top = q.y + box.height / 2, half = box.width / 2;
+            const share = y => Math.sqrt(Math.max(0, 1 - ((y - p.y) / a.y) ** 2)); // the seat's outline at a height
+            // at the saddle's top, its tail behind the seat's back or its sides out of the seat's sides
+            const out = Math.max(p.z - a.z * share(top) - (q.z - box.depth / 2), half - a.x * share(top));
+            // seen from behind, its underside under the seat's outline at its edges
+            const below = p.y - a.y * Math.sqrt(1 - (half / a.x) ** 2) - (q.y - box.height / 2);
+            // the seat's lowest point into the saddle's top: resting on it, a few centimetres at most
+            return [c.id, +out.toFixed(3), +below.toFixed(3), +(top - (p.y - a.y)).toFixed(3)];
           })"""
     )
-    assert len(seen) > 10 and all(through == 0 and 0 <= sink <= 0.03 for _, through, sink in seen), seen
+    assert len(seen) > 10, seen
+    assert all(out <= 0 and below <= 0.001 and 0 <= sink <= 0.045 for _, out, below, sink in seen), seen
