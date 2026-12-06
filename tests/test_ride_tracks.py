@@ -9,7 +9,8 @@ from unittest import mock
 
 from django.core.cache import cache
 from django.db import connection
-from django.test import TestCase, override_settings
+from django.db.migrations.executor import MigrationExecutor
+from django.test import TestCase, TransactionTestCase, override_settings
 from django.utils import translation
 from django.utils.translation import gettext
 
@@ -73,8 +74,7 @@ class SavedTrackTests(MemberClientMixin, TestCase):
 
     def test_a_saved_ride_s_track_is_a_file_and_not_a_row_s_points(self):
         ride = self.save(track=_points(), rr=RR)
-        row = RideTrack.objects.get(ride=ride)
-        self.assertEqual((row.on_disk, row.points, row.rr), (True, None, []))
+        self.assertTrue(RideTrack.objects.filter(ride=ride).exists())
         self.assertTrue(tracks.path_of(ride.pk).is_file())
         self.assertEqual(tracks.of(ride), (_points(), RR))
 
@@ -173,7 +173,6 @@ class ReleaseBeforeTests(TestCase):
 
     COLUMNS = frozenset(
         {
-            ("trainer_ridetrack", "on_disk"),
             ("trainer_stravaupload", "retries"),
             ("trainer_intervalsupload", "retries"),
             ("trainer_virtualride", "language"),
@@ -191,3 +190,73 @@ class ReleaseBeforeTests(TestCase):
         self.assertEqual(
             {key: defaults.get(key) is not None for key in self.COLUMNS}, dict.fromkeys(self.COLUMNS, True)
         )
+
+
+COPIED = [("trainer", "0031_a_strava_upload_knows_its_athlete")]
+DROPPED = [("trainer", "0032_ride_tracks_on_the_disk_alone")]
+POINTS = [[0.0, 43.240211, 76.929033, 832.4, 0.0, 8.0, 200, 85, 140]]
+
+
+class DroppingTheCopyTests(TransactionTestCase):
+    """The migration that drops the tracks' database copy (0032), past which nothing brings it back: it stops while
+    the database alone holds a track, and drops the copy only of tracks that are files."""
+
+    def migrate(self, target):
+        executor = MigrationExecutor(connection)
+        executor.migrate(target)
+        return executor.loader.project_state(target).apps
+
+    def migrate_to_latest(self):
+        """Every app at its latest migration again: a later test on this worker meets the whole schema."""
+        executor = MigrationExecutor(connection)
+        executor.migrate(executor.loader.graph.leaf_nodes())
+
+    def _track(self, apps, **fields):
+        ride = apps.get_model("trainer", "VirtualRide").objects.create(
+            user_id=_user(f"rider{apps.get_model('trainer', 'VirtualRide').objects.count()}").pk,
+            route="center",
+            duration_s=600,
+            distance_m=5000,
+        )
+        return apps.get_model("trainer", "RideTrack").objects.create(ride_id=ride.pk, **fields)
+
+    def _columns(self):
+        with connection.cursor() as cursor:
+            return {c.name for c in connection.introspection.get_table_description(cursor, "trainer_ridetrack")}
+
+    def test_a_track_the_database_alone_holds_stops_the_drop_and_keeps_every_copy(self):
+        try:
+            apps = self.migrate(COPIED)
+            self._track(apps, on_disk=True, points=POINTS, rr=[800])
+            self._track(apps, on_disk=False, points=POINTS, rr=[810])
+            with self.assertRaisesMessage(RuntimeError, "1 ride track(s) are kept in the database alone"):
+                self.migrate(DROPPED)
+            self.assertEqual(self._columns(), {"ride_id", "points", "rr", "on_disk"})
+            kept = self.migrate(COPIED).get_model("trainer", "RideTrack").objects.order_by("on_disk")
+            self.assertEqual(
+                [(t.on_disk, t.points, t.rr) for t in kept], [(False, POINTS, [810]), (True, POINTS, [800])]
+            )
+        finally:
+            with connection.cursor() as cursor:  # or the way back to the latest stops at the same track
+                cursor.execute("DELETE FROM trainer_ridetrack")
+            self.migrate_to_latest()
+
+    def test_with_every_track_a_file_the_copy_goes_and_the_tracks_stay(self):
+        try:
+            apps = self.migrate(COPIED)
+            self._track(apps, on_disk=True, points=POINTS, rr=[800])
+            self._track(apps, on_disk=True)  # saved after #597: a file from the start, no copy
+            self._track(apps, on_disk=False)  # no track anywhere: nothing of it to lose
+            self.migrate(DROPPED)
+            self.assertEqual(self._columns(), {"ride_id"})
+            self.assertEqual(RideTrack.objects.count(), 3)
+        finally:
+            self.migrate_to_latest()
+
+    def test_going_back_marks_every_track_a_file_for_the_release_before(self):
+        try:
+            self._track(self.migrate(DROPPED))
+            back = self.migrate(COPIED).get_model("trainer", "RideTrack").objects.get()
+            self.assertEqual((back.on_disk, back.points, back.rr), (True, None, []))
+        finally:
+            self.migrate_to_latest()
