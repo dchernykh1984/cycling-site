@@ -997,7 +997,14 @@ def test_a_kids_portal_is_the_same_stone_in_every_language(page: Page, live_serv
           };
           const en = stone('START / FINISH');
           const ru = stone('\u0421\u0422\u0410\u0420\u0422 / \u0424\u0418\u041d\u0418\u0428');
-          return [ru === en, stone('START') === en];
+          // and built again over a road of another width -- a ride started elsewhere: its old parts freed, nothing
+          // thrown (review, 2026-12-06)
+          const g = new THREE.Group(); g.userData = { text: 'START / FINISH', size: ARCH, w: null, portal: true };
+          archParts(g, 6);
+          let owned = 0, freed = 0;
+          g.traverse(o => { if (o.geometry) { owned++; o.geometry.addEventListener('dispose', () => freed++); } });
+          archParts(g, 9);
+          return [ru === en, stone('START') === en, owned > 0 && freed === owned && !!g.getObjectByName('stone')];
         }"""
     )
-    assert same == [True, True], same
+    assert same == [True, True, True], same
