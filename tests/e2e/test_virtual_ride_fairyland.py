@@ -897,7 +897,10 @@ def test_a_giant_leader_dragon_circles_over_the_volcano_s_dragons_breathing_fire
             fairyPose(lead, p, t);
             if (!lead.fire.visible) { off++; continue; }
             on++; lead.g.updateMatrixWorld(true);
-            lead.g.getWorldPosition(body); lead.fire.getWorldPosition(flame);
+            // from its head to the flame's farthest billow: at the snout, the fire's own place is ahead whichever way
+            // the flame points (review, 2026-12-06)
+            lead.g.userData.parts.head.getWorldPosition(body);
+            lead.fire.children[lead.fire.children.length - 1].getWorldPosition(flame);
             const dx = flame.x - body.x, dz = flame.z - body.z, l = Math.hypot(dx, dz);
             ahead = Math.min(ahead, (Math.sin(p.head) * dx + Math.cos(p.head) * dz) / l);
           }
