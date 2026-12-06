@@ -689,7 +689,7 @@ finer grids of their own (Kok-Tobe's top on one 30 m fine, its wheel on the summ
 from a few metres off its road, the Medeu gorge's on a grid a
 thousandth of a degree fine over its whole scenery, and only a gorge on a map without a relief has its walls drawn.
 Almaty's map and its region's have a sky of their own (`sky`, `js/clouds.js`; the maintainer, 2026-12-06): cumulus
-with flat bases at the July air's condensation level, 2.4-3.1 km over the sea, more over the range than over the
+with flat bases at the July air's condensation level, 2.40-3.16 km over the sea, more over the range than over the
 plain and a few towering over it; altocumulus in patches of small cloudlets at 4.2-6 km; cirrus in thin streaks at
 8-10.5 km -- the kinds Almaty's climate table has most in summer, at the levels WMO's Cloud Atlas gives them --, the
 same on every ride of a route, none within 60 m of its road, and the Cosmostation road among their bases near its
