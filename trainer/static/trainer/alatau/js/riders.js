@@ -247,16 +247,17 @@ function makeRider(ch) {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 8), mDark); hub.rotation.z = Math.PI / 2; hub.position.set(0, .34, z); g.add(hub);
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; tube(V(0, .34, z), V(0, .34 + Math.sin(a) * .3, z + Math.cos(a) * .3), .004, mRim); }
   });
-  // the saddle under the rider's seat, its top 4.5 cm into the seat's lowest point and the rest of it below: set at the
-  // hips' height, its tail stuck out of the rider's bottom (the maintainer, 2026-12-06); the seat cluster lower, as a
-  // compact frame's, so that its post still shows
+  // the saddle under the rider's seat, its top 3 cm into the seat's lowest point and the rest of it below, seen under
+  // the rider: set at the hips' height, its tail stuck out of the rider's bottom (the maintainer, 2026-12-06); the seat
+  // cluster lower, as a compact frame's, so that its post still shows
   const BB = V(0, .3, .03), S = V(0, .78, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, .34, -.48), F = V(0, .34, .52);
   tube(BB, S, .022, mFrame); tube(S, H, .02, mFrame); tube(BB, Hb, .026, mFrame); tube(BB, R, .015, mFrame); tube(S, R, .013, mFrame); tube(Hb, F, .017, mFrame); tube(Hb, H, .028, mFrame);
-  // behind the seat seen from behind, its tail's every edge, its nose out between the thighs: 26 cm long, 3.5 cm thick
-  // and 5 cm further back, its tail and its edge showed under the shorts, a black stripe (the maintainer, 2026-12-06),
-  // and kept within the seat's outline alone, a band 1-1.6 cm tall at its foot, the seat narrowing there (review)
-  tube(S, V(0, .895, -.17), .013, mDark);
-  const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .025, .22), mDark); saddle.position.set(0, .9075, -.12); saddle.name = 'saddle'; g.add(saddle);
+  // its tail within the seat's outline at its top, its nose out between the thighs: 26 cm long, 3.5 cm thick and 5 cm
+  // further back, its tail and edge showed under the shorts, a black stripe; and hidden in the seat whole, the rider sat
+  // on no saddle at all, the post running into the seat -- seen sitting on it was much the better (the maintainer,
+  // 2026-12-06)
+  tube(S, V(0, .882, -.185), .013, mDark);
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .025, .22), mDark); saddle.position.set(0, .894, -.14); saddle.name = 'saddle'; g.add(saddle);
   tube(H, V(0, .93, .49), .016, mDark); tube(V(-.21, .94, .5), V(.21, .94, .5), .013, mDark);
   [-1, 1].forEach(s => { tube(V(s * .21, .94, .5), V(s * .21, .86, .56), .012, mDark); tube(V(s * .21, .86, .56), V(s * .21, .82, .48), .012, mDark); });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 6, 24), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(.07, .3, .03); g.add(ring);
