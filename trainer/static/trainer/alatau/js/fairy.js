@@ -455,7 +455,9 @@ function fairyWater(fair, grp, W, stand) {
       });
       const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .07), [mats.lit, mats.lit, mats.lit, mats.lit, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
       board.position.y = 1.1 + h / 2; G.add(board);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.4 + h, 6), new THREE.MeshLambertMaterial({ color: 0x6a4526 })); post.position.y = (2.4 + h) / 2 - .4; G.add(post);
+      // on two posts at its ends, up to its top: one in its middle ran up through its words (review, 2026-12-06)
+      const wood = new THREE.MeshLambertMaterial({ color: 0x6a4526 });
+      [-1, 1].forEach(e => { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5 + h, 6), wood); post.position.set(e * (w / 2 - .08), (1.5 + h) / 2 - .4, -.06); G.add(post); });
       const back = sampleAt(T, s - 25, {});
       G.position.set(x, stand(x, z) - .2, z); G.rotation.y = Math.atan2(back.x - x, back.z - z); G.name = 'plate'; grp.add(G);
     });
