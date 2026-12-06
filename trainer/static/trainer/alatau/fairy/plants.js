@@ -237,4 +237,44 @@ addPlant('gingerhouse', { face: true, room: 2.8, size: [.9, 1.2], far: 1000, bui
   k.box(.9, 1.6, .1, 0xff6fa8, 0, 0, 1.72); [-1.2, 1.2].forEach(x => k.box(.8, .8, .1, 0xfff1b8, x, 1.4, 1.72));
   [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffe14a].forEach((c, i) => k.ball(.16, c, -1.5 + i, 3.05, 1.75));
 } });
+// The Candy Kingdom's own, as the maintainer's daughter asked (2026-12-06): trees with pink leaves and sweets growing on
+// them; chocolate bars; cotton candy on its stick and in low clouds; teapots and cups by the tea geysers; milkshakes
+addPlant('candytree', { room: 2.2, size: [.85, 1.25], tint: [0xff8ac8, 0xffa6d6, 0xff6fb5, 0xf7a1e0], far: 900, trunk: [3.4, .5], build: k => {
+  k.cyl(.26, .18, 3.6, 0x8a5a3a, 0, 0, 0, 7);
+  [[0, 4.4, 0, 1.6], [.95, 3.9, .3, 1.15], [-.9, 4, -.25, 1.2], [.15, 5.3, -.3, 1.15]].forEach(([x, y, z, r]) => k.ball(r, null, x, y, z, 1, .9, 1, 7));
+  const sweets = [0xff2d55, 0xffd23f, 0x3fa9ff, 0x4cd964, 0xb06cf0, 0xff9500];
+  [[1.3, 4.2, .9], [-1.2, 4.6, .8], [.4, 5, 1.3], [1.6, 3.6, -.2], [-.6, 5.6, -.9], [.1, 4, -1.5]].forEach(([x, y, z], i) => {
+    const c = sweets[i % sweets.length];
+    k.ball(.24, c, x, y, z, 1.4, 1, 1, 5); k.cone(.13, .2, c, x + .36, y - .1, z, 4, 0, -Math.PI / 2); k.cone(.13, .2, c, x - .36, y - .1, z, 4, 0, Math.PI / 2);
+  });
+} });
+addPlant('chocobar', { room: 0.9, size: [.8, 1.3], tint: [0xd32f2f, 0x1e88e5, 0x8e24aa, 0xf9a825, 0x43a047], far: 700, lean: .25, build: k => {
+  k.box(1.1, 2.2, .3, 0x5d3a1a);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) k.box(.42, .48, .08, 0x6d4422, -.25 + j * .5, 1.12 + i * .55, .17);
+  k.box(1.2, 1.05, .36, null); k.box(1.22, .12, .38, 0xd9d9d9, 0, 1.05);
+  k.box(.5, .3, .05, 0xffffff, 0, .4, .19);
+} });
+addPlant('cottoncandy', { room: 0.8, size: [.85, 1.3], tint: [0xffa6d6, 0xff8ac8, 0xb8d8ff, 0xd8b8ff], far: 900, build: k => {
+  k.cyl(.05, .04, 1.4, 0xf4efe2, 0, 0, 0, 5);
+  [[0, 2.1, 0, .75], [.4, 2.3, .2, .5], [-.35, 2.4, -.15, .5], [.05, 2.6, -.3, .45], [-.1, 1.8, .35, .45]].forEach(([x, y, z, r]) => k.ball(r, null, x, y, z, 1, 1, 1, 6));
+} });
+addPlant('cottoncloud', { size: [1.3, 2.6], tint: [0xffb3dc, 0xff9cd0, 0xffc8e6, 0xf5c0ff], far: 1500, sink: -5, build: k => {
+  [[0, 0, 0, 2.2], [1.9, -.3, .4, 1.6], [-1.8, -.2, -.3, 1.7], [.6, .9, -.5, 1.5], [-.7, .8, .6, 1.4], [2.9, -.6, -.2, 1.1], [-2.8, -.5, .4, 1.1]].forEach(([x, y, z, r]) => k.ball(r, null, x, y, z, 1, .8, 1, 7));
+} });
+addPlant('teapot', { face: true, room: 2.4, size: [.85, 1.2], tint: [0xffffff, 0xffe0f0, 0xd8ecff, 0xfff2c4], far: 1000, build: k => {
+  k.ball(1.6, null, 0, 1.45, 0, 1, .9, 1, 12); k.cyl(1.05, 1.15, .25, null, 0, 0, 0, 12);
+  k.ball(.85, null, 0, 2.7, 0, 1, .45, 1, 10); k.ball(.22, 0xff6fa8, 0, 3.15, 0);
+  k.cyl(.3, .16, 1.8, null, 0, 1, 1.25, 7, .95); k.torus(.62, .16, null, 0, 1.6, -1.55, Math.PI * 1.3, 0, Math.PI / 2, Math.PI * .35, 10);
+  [0, 1, 2, 3, 4].forEach(i => k.ball(.16, [0xff6fa8, 0x45c3ff, 0x7be04a, 0xffd23f, 0xb06cf0][i], Math.sin(i * 1.26) * 1.55, 1.5, Math.cos(i * 1.26) * 1.55));
+} });
+addPlant('teacup', { room: 1.4, size: [.8, 1.2], tint: [0xffffff, 0xffc8e0, 0xc8e4ff, 0xd8ffd0, 0xfff0b0], far: 800, build: k => {
+  k.cyl(1.25, 1.25, .1, null, 0, 0, 0, 14); k.cyl(.55, .85, 1, null, 0, .1, 0, 12);
+  k.disc(.8, 0x9a4f1f, 0, 1.0, 0, 14); k.torus(.32, .09, null, .9, .6, 0, Math.PI * 2, 0, 0, 0, 8);
+  k.ball(.09, 0xffffff, 0, 1.25, 0, 1, 2.4, 1); k.ball(.08, 0xffffff, .2, 1.55, .1, 1, 2.2, 1);
+} });
+addPlant('milkshake', { room: 1, size: [.85, 1.3], tint: [0xff8ac8, 0x9a5a33, 0xfff176, 0x8ad8ff], far: 900, build: k => {
+  k.cyl(.62, .78, 2.4, 0xe8f6ff, 0, 0, 0, 10); k.cyl(.56, .72, 2.1, null, 0, .15, 0, 10);
+  [[0, 2.55, 0, .6], [.3, 2.75, .1, .4], [-.25, 2.8, -.1, .38]].forEach(([x, y, z, r]) => k.ball(r, 0xffffff, x, y, z));
+  k.ball(.2, 0xd8172f, 0, 3.15, 0); k.cyl(.07, .07, 1.9, 0xff2d55, .2, 1.8, 0, 5, 0, -.35);
+} });
 addPlant('chocorock', { room: 0.9, size: [.7, 1.6], tint: [0x6b3f1f, 0x7a4a26, 0x5a3218], far: 600, sink: .2, build: k => { k.box(1.6, .7, 1, null, 0, 0, 0, .3); k.box(.7, .1, .45, 0x8a5a33, -.35, .7, 0, .3); k.box(.7, .1, .45, 0x8a5a33, .4, .7, .1, .3); } });

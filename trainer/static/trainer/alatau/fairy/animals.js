@@ -168,6 +168,16 @@ addAnimal('elf', { colours: [0x43a047, 0xe53935, 0x1e88e5, 0x8e24aa, 0xfb8c00], 
   k.part('leg0', .1, .28, 0); k.cyl(.06, .06, .28, 0x5d4037, .1, 0, 0, 5);
   k.part('leg1', -.1, .28, 0); k.cyl(.06, .06, .28, 0x5d4037, -.1, 0, 0, 5);
 } });
+// a gummy bear lying in a donut on a lemonade pond as in a swim ring, its bottom sunk in the hole, its legs over the
+// ring's front and its arms over its sides (the maintainer's daughter, 2026-12-06)
+addAnimal('ringbear', { colours: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xffe14a], size: [1, 1.3], far: 300, speed: .5, build: k => {
+  k.torus(.85, .36, 0xd9a066, 0, .1, 0, Math.PI * 2, Math.PI / 2, 0, 0, 14); k.torus(.85, .3, 0xff7eb6, 0, .24, 0, Math.PI * 2, Math.PI / 2, 0, 0, 14);
+  [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffd23f, 0xffffff].forEach((c, i) => [0, 1].forEach(j => { const a = (i * 2 + j) * .63; k.box(.16, .05, .05, c, Math.sin(a) * .85, .55, Math.cos(a) * .85, a + j); }));
+  k.ball(.34, null, 0, .25, -.1, 1, .9, 1.25);
+  k.ball(.27, null, 0, .62, -.6); [-1, 1].forEach(s => { k.ball(.09, null, s * .19, .82, -.66); k.ball(.035, AN_DARK, s * .09, .72, -.38); });
+  k.ball(.07, null, 0, .62, -.34);
+  [-1, 1].forEach(s => { k.ball(.12, null, s * .2, .55, .75, .9, .9, 1.5); k.ball(.11, null, s * .78, .5, -.15, 1.5, .9, .9); });
+} });
 addAnimal('gummybear', { colours: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xffe14a], size: [1, 1.5], far: 300, speed: .7, step: 6, build: k => {
   k.ball(.35, null, 0, .62, 0, 1, 1.15, .85); k.ball(.27, null, 0, 1.18, 0);
   [-1, 1].forEach(s => { k.ball(.09, null, s * .19, 1.4, -.02); k.ball(.035, AN_DARK, s * .09, 1.24, .24); });
