@@ -525,12 +525,14 @@
                         <td>{{ row.type_label }} &middot; {{ sub.locale|upper }}</td>
                         <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
                         <td>
+                            {% comment %}The event's words for the same states: the model names them in English, untranslated
+                            (review, 2026-12-06).{% endcomment %}
                             {% if sub.status == sub.Status.PENDING %}
-                            <span class="badge bg-warning text-dark">{{ sub.get_status_display }}</span>
+                            <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
                             {% elif sub.status == sub.Status.APPROVED %}
-                            <span class="badge bg-success">{{ sub.get_status_display }}</span>
+                            <span class="badge bg-success">{% trans "Approved" %}</span>
                             {% else %}
-                            <span class="badge bg-danger">{{ sub.get_status_display }}</span>
+                            <span class="badge bg-danger">{% trans "Rejected" %}</span>
                             {% endif %}
                             {% if sub.status == sub.Status.REJECTED and sub.reviewer_note %}
                             <div class="text-muted small mt-1">{{ sub.reviewer_note }}</div>
