@@ -504,6 +504,24 @@ def _kids() -> list[dict]:
     return [route for route in _routes() if "biomes" in route]
 
 
+def _reach(route: dict) -> list[float]:
+    """A loop as the mini-map draws it, north up: its farthest reach from the middle of its area in each of 36
+    directions, as a share of their mean."""
+    k = math.cos(math.radians(route["origin"]["lat"]))
+    pts = [((lon - route["origin"]["lon"]) * k, lat - route["origin"]["lat"]) for lat, lon, *_ in route["pts"]]
+    area = cx = cy = 0.0
+    for (x0, y0), (x1, y1) in itertools.pairwise([*pts, pts[0]]):
+        cross = x0 * y1 - x1 * y0
+        area, cx, cy = area + cross, cx + (x0 + x1) * cross, cy + (y0 + y1) * cross
+    cx, cy = cx / (3 * area), cy / (3 * area)
+    far = [0.0] * 36
+    for x, y in pts:
+        way = int(math.degrees(math.atan2(x - cx, y - cy)) % 360 // 10)
+        far[way] = max(far[way], math.hypot(x - cx, y - cy))
+    mean = sum(far) / len(far)
+    return [r / mean for r in far]
+
+
 class KidsMapTests(SimpleTestCase):
     """The kids' map (the maintainer, 2026-12-06): five imaginary loops of 10 to 15 km in the empty steppe, their
     biomes stretches of them with their own ground, plants and animals, drawn anew each ride -- and no other map's."""
@@ -530,6 +548,15 @@ class KidsMapTests(SimpleTestCase):
             length = sum(_km({"lat": a[0], "lon": a[1]}, b) for a, b in itertools.pairwise([*pts, pts[0]]))
             self.assertTrue(10 <= length <= 15, (route["id"], length))
             self.assertTrue(all(south < lat < north and west < lon < east for lat, lon, *_ in pts), route["id"])
+
+    def test_each_kids_loop_has_a_shape_of_its_own_on_the_mini_map(self):
+        # the five loops looked alike, wobbly rings (the maintainer, 2026-12-06): a volcano, a cat's head, a lily pad,
+        # two hemispheres and a heart now. Any two differ in their reach by 0.13 or more (root mean square); the rings
+        # came within 0.08
+        reach = {route["id"]: _reach(route) for route in _kids()}
+        for (a, ra), (b, rb) in itertools.combinations(reach.items(), 2):
+            apart = math.sqrt(sum((x - y) ** 2 for x, y in zip(ra, rb, strict=True)) / len(ra))
+            self.assertGreater(apart, 0.13, (a, b))
 
     def test_a_biome_names_what_the_page_draws(self):
         plants, animals = _added("Plant"), _added("Animal")
