@@ -553,4 +553,5 @@ function fairyStart(w) {
   const fair = w && w.fair, el = $('#hudStars');
   if (fair && fair.stars) fair.starsGot = 0;
   if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.querySelector('b').textContent = '0'; }
+  $('#hud').classList.toggle('stars-on', !!(fair && fair.stars)); // the words said over the map card make room for them
 }
