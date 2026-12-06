@@ -665,3 +665,25 @@ def test_the_words_of_a_kids_ride_stay_off_the_countdown_on_a_phone_held_upright
     page.evaluate("() => { phase = 'race'; cdT = -1; }")
     riding = page.evaluate(bottom)
     assert (counting, riding) == ("250px", "292px"), (counting, riding)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_ride_s_star_count_stays_clear_of_the_demo_panel_on_a_phone_held_sideways(page: Page, live_server):
+    # at the map card's foot, which a phone held sideways lays the demo power panel over, the count was hidden at 568
+    # by 320 and 640 by 360 (review, 2026-12-06): there it goes under the grade, whole
+    page.set_viewport_size({"width": 568, "height": 320})
+    _trainer_in_its_menu(page, live_server, "kk")
+    _riding(page, "candy-kingdom")
+    for width, height in ((568, 320), (640, 360)):
+        page.set_viewport_size({"width": width, "height": height})
+        seen = page.evaluate(
+            """() => {
+              world.fair.starsGot = 12; drawFrame(200);
+              const box = q => $(q).getBoundingClientRect();
+              const n = box('#hudStars b'), d = box('#demo'), c = box('.mapcard');
+              const apart = n.bottom <= d.top || d.bottom <= n.top || n.right <= d.left || d.right <= n.left;
+              const whole = n.left >= c.left && n.right <= c.right && n.top >= c.top && n.bottom <= c.bottom;
+              return [!$('#demo').classList.contains('hidden'), apart, whole, $('#hudStars b').textContent];
+            }"""
+        )
+        assert seen == [True, True, True, "12"], (width, seen)
