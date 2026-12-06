@@ -342,8 +342,13 @@ function fairyReact(a, p, t, rider) {
     return Object.assign(p, { x: st.from.x, z: st.from.z, up: 0, head: Math.atan2(dx, dz), gait: 0, waving: a.react === 'wave' ? Math.sin(t * 8) : null });
   }
   if (a.react === 'flee' || a.react === 'takeoff') {
-    const k = Math.min(since / FAIRY_RUN_S, 1), run = (a.def.speed || 2) * 2.5 * FAIRY_RUN_S / 2 * (1 - (1 - k) * (1 - k));
-    const x = st.from.x + Math.sin(st.away) * run, z = st.from.z + Math.cos(st.away) * run;
+    // off at its pace and a half -- 10 m/s at most, a flier's cruise no takeoff -- slowing to a stop
+    const k = Math.min(since / FAIRY_RUN_S, 1), run = Math.min(a.def.speed || 2, 4) * 2.5 * FAIRY_RUN_S / 2 * (1 - (1 - k) * (1 - k));
+    let x = st.from.x + Math.sin(st.away) * run, z = st.from.z + Math.cos(st.away) * run;
+    // run straight off past a bend, it would come onto the road: it stops short of the shoulder, where it got to
+    const W = a.T.route.width;
+    if (st.stop || routeGap(a.T, x, z) < W / 2 + 2.5 + .4 * a.sc) { st.stop = st.stop || st.last || { x: st.from.x, z: st.from.z }; x = st.stop.x; z = st.stop.z; }
+    st.last = { x, z };
     // settled where it ran to, the rider gone: its moves go on from there
     if (k >= 1 && d > FAIRY_REACT_M) { fairyRebase(a, t, x, z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
     const up = a.react === 'takeoff' ? 4 * FAIRY_TAKEOFF_M * k * (1 - k) : Math.abs(Math.sin(since * 5)) * (a.def.hop || 0) * (1 - k);
