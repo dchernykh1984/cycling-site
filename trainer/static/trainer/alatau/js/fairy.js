@@ -160,7 +160,7 @@ function fairyWorld(T, route, seed) {
     return g.length < 2 ? out.copy(g[0]) : out.copy(g[i]).lerp(g[i + 1], v - i);
   };
   const fair = {
-    seed, rnd, mats: fairyMaterials(), T, route, chunks: [], animals: [], ticks: [], stars: null, starsGot: 0, rainbows: [],
+    seed, rnd, mats: fairyMaterials(), T, route, chunks: [], animals: [], ticks: [], stars: null, starsGot: 0, rainbows: [], plates: [],
     land: land.getHex(), side: look.side ? hex(look.side).getHex() : null,
     verge: s => verges[fairyBiome(route, L, s)],
     // the land's colour at (x, z), n the route's nearest point: its biome's ground in patches of its two colours,
@@ -458,6 +458,7 @@ function fairyWater(fair, grp, W, stand) {
       // on two posts at its ends, up to its top: one in its middle ran up through its words (review, 2026-12-06)
       const wood = new THREE.MeshLambertMaterial({ color: 0x6a4526 });
       [-1, 1].forEach(e => { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5 + h, 6), wood); post.position.set(e * (w / 2 - .08), (1.5 + h) / 2 - .4, -.06); G.add(post); });
+      fair.plates.push({ s, name: L(p.text), side: side > 0 ? 'right' : 'left' });
       const back = sampleAt(T, s - 25, {});
       G.position.set(x, stand(x, z) - .2, z); G.rotation.y = Math.atan2(back.x - x, back.z - z); G.name = 'plate'; grp.add(G);
     });
@@ -509,11 +510,14 @@ function fairyTick(w, now) {
 // The stars the rider rode through on a step of the ride (js/loop.js, its "moved"), from `from` to `to` metres, each
 // on whichever lap: counted as the ride rides, a hidden page's too -- counted by the frames, a stretch ridden hidden
 // lost them (review, 2026-12-06) -- and none for a ride started further on or a ride together taken up again, which
-// move the rider without a step
+// move the rider without a step. And the plates they come to, FAIRY_PLATE_SAID_M before each: told as a sight is, on
+// its side -- a phone's screen held them too small to read (review, 2026-12-06)
+const FAIRY_PLATE_SAID_M = 40;
 function fairyRidden(w, from, to) {
-  const fair = w.fair, st = fair.stars, L = fair.T.L;
-  if (!st || !(to > from)) return;
-  st.list.forEach(p => { const at = p.s + Math.floor((to - p.s) / L) * L; if (at > from && at <= to) fair.starsGot++; });
+  const fair = w.fair, st = fair.stars, L = fair.T.L, passes = s => { const at = s + Math.floor((to - s) / L) * L; return at > from && at <= to; };
+  if (!(to > from)) return;
+  if (st) st.list.forEach(p => { if (passes(p.s)) fair.starsGot++; });
+  fair.plates.forEach(p => { if (passes(p.s - FAIRY_PLATE_SAID_M)) rideHooks.sight({ name: p.name, side: p.side, said: p.side }); });
 }
 // Where an animal stands at (x, z): on the ground as drawn, or a road's bank -- and on the road or its shoulder, one
 // crossing it, on their surface: the land lies 1.2 m under them
