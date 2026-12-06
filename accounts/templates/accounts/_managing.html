@@ -267,17 +267,19 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
 <script>
 (function () {
   // Remembered for this browser: folded once, the card stays folded, people or none -- but a link into it, the
-  // banner's "Answer" or the way back from an action on a person, opens it, the fold the reader chose kept
-  var card = document.getElementById('managing'), byLink = false;
+  // banner's "Answer" or the way back from an action on a person, opens it, the fold the reader chose kept. Only the
+  // reader's own tap on the header is remembered: a browser opens the card itself for a link on the same page, and
+  // for its find in the page (review, 2026-12-06).
+  var card = document.getElementById('managing'), byReader = false;
   try { if (localStorage.getItem('managing-folded') === '1') card.open = false; } catch (e) { /* no storage */ }
+  card.querySelector(':scope > summary').addEventListener('click', function () { byReader = true; });
   card.addEventListener('toggle', function () {
-    if (byLink) { byLink = false; return; }  // opened by a link, not by the reader
+    if (!byReader) return;
+    byReader = false;
     try { localStorage.setItem('managing-folded', card.open ? '0' : '1'); } catch (e) { /* no storage */ }
   });
   function openFor() {
-    try {
-      if (location.hash && !card.open && card.querySelector(location.hash)) { byLink = true; card.open = true; }
-    } catch (e) { /* not a selector */ }
+    try { if (location.hash && card.querySelector(location.hash)) card.open = true; } catch (e) { /* not a selector */ }
   }
   openFor();
   window.addEventListener('hashchange', openFor);
