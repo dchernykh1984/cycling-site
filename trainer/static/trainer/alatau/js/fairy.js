@@ -237,13 +237,14 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
 // ---- the animals ----
 // Each biome's entries { k: kind, n: how many may be there, p: the chance each is there this ride, move: the ways it
 // may move, one taken each ride, off: [nearest, farthest] metres off the road's edge, react: what it does as the
-// rider comes (a route's own idea, routes 4 and 5), in: "pond" for one on a pond of its stretch, scale: times its
-// size, a giant of Thumbelina's land }.
+// rider comes (a route's own idea, routes 4 and 5), in: "pond" for one on a pond of its stretch, "volcano" for a flier
+// over the route's volcano, scale: times its size, a giant of Thumbelina's land }.
 function fairyAnimals(fair, grp, W, lms) {
   const { T, route, rnd, mats } = fair, B = route.biomes, o = {};
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
-    const ponds = lms.filter(l => l.type === 'pond' && fairyBiome(route, T.L, l.s) === k);
+    // the sights an animal may live on or over: a pond of its stretch, the route's volcano wherever it stands
+    const homes = { pond: lms.filter(l => l.type === 'pond' && fairyBiome(route, T.L, l.s) === k), volcano: lms.filter(l => l.type === 'volcano') };
     (b.animals || []).forEach(e => {
       const def = FAIRY_ANIMALS[e.k]; if (!def) return;
       for (let i = 0; i < (e.n || 1); i++) {
@@ -251,8 +252,9 @@ function fairyAnimals(fair, grp, W, lms) {
         const here = rnd() < (e.p == null ? 1 : e.p), moves = e.move || ['stand'], move = moves[Math.floor(rnd() * moves.length) % moves.length];
         const s = s0 + rnd() * len, side = rnd() < .5 ? -1 : 1, off0 = W / 2 + (e.off ? e.off[0] + rnd() * (e.off[1] - e.off[0]) : 4 + rnd() * 20);
         const colour = (def.colours || [null])[Math.floor(rnd() * (def.colours || [null]).length)], size = def.size || [1, 1], sc = (size[0] + rnd() * (size[1] - size[0])) * (e.scale || 1);
-        const ph = rnd() * 100, turn = (rnd() - .5) * .6, pond = e.in === 'pond' ? ponds[Math.floor(rnd() * ponds.length)] : null;
-        if (!here || (e.in === 'pond' && !pond) || (!pond && fairyInRiver(b, off0 * side, 2))) continue;
+        const ph = rnd() * 100, turn = (rnd() - .5) * .6, where = e.in ? homes[e.in] || [] : [], home = where[Math.floor(rnd() * where.length)] || null;
+        const pond = e.in === 'pond' ? home : null;
+        if (!here || (e.in && !home) || (!home && fairyInRiver(b, off0 * side, 2))) continue;
         sampleAt(T, s, o);
         // past the shoulder, its own size to spare, whatever its entry asks: a cat a metre off the road sat on its gravel
         const off = Math.max(off0, W / 2 + 2.5 + .4 * sc);
@@ -260,11 +262,15 @@ function fairyAnimals(fair, grp, W, lms) {
         if (pond) {
           const rr = (pond.r - 1.5) * (.35 + rnd() * .5), ang = rnd() * Math.PI * 2;
           Object.assign(a, { x: pond.x, z: pond.z, r: rr, ang, y: pond.water, dir: 0, len: 0 });
-        } else {
+        } else if (home) Object.assign(a, { x: home.x, z: home.z, dir: 0, len: 0 }); // round a volcano's crater
+        else {
           Object.assign(a, { x: o.x + o.rx * off * side, z: o.z + o.rz * off * side, dir: Math.atan2(o.tx, o.tz) + turn + (rnd() < .5 ? 0 : Math.PI), len: 6 + rnd() * 14, r: 3 + rnd() * 8 });
           a.lane = off * side; // how far right of the road's middle it stands, for one that crosses the road
         }
-        if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
+        // a flier over its own place; one of a volcano's over its crater, its smoke round it -- the route's description
+        // has dragons circling over it, and none came within 734 m of it (review, 2026-12-06)
+        if (def.fly && home && !pond) { a.h = (home.h || 300) + 40 + rnd() * 100; a.r = (home.r || 600) * (.25 + rnd() * .3); }
+        else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
         grp.add(a.g); fair.animals.push(a);
