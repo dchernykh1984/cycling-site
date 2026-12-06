@@ -189,12 +189,19 @@ def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_t
     who saved theirs and left the road stays in the list shown when the ride is saved."""
     _trainer_in_its_menu(page, live_server)
     _riding(page, "race", "center")
+    # the group's results answered before the finish: it asks for them 2.5 s on too
+    page.evaluate(
+        """() => { const get = Site.get;
+            Site.get = function (path) {
+                return path.endsWith('/results') ? Promise.resolve({ finished: [
+                    { user_id: 3, name: 'Vera', duration_s: 290, finished_at: '', group: '', female: true }] })
+                    : get.call(this, path);
+            }; }"""
+    )
     assert page.evaluate(_OVER)[:3] == ["race", True, True]
     page.evaluate(
-        """() => { Site.get = () => Promise.resolve({ finished: [
-                { user_id: 3, name: 'Vera', duration_s: 290, finished_at: '', group: '', female: true }] });
-            MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: world.FIN + 300, speed_ms: 5,
-                cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: 280, age_s: 0 }];
+        """() => { MP.riders = [{ user_id: 2, name: 'Organizer', route: 'center', distance_m: world.FIN + 300,
+                speed_ms: 5, cadence_rpm: 80, power_w: 100, lane_m: 2, finished_s: 280, age_s: 0 }];
             mpSyncRemotes(); }"""
     )
     rows = page.locator("#resList li")
@@ -203,7 +210,9 @@ def test_a_group_race_lists_a_rider_cooling_down_at_their_time_at_the_line_and_t
     expect(organizer).to_contain_text(page.evaluate("fmtTime(280)"))
     expect(organizer).not_to_contain_text(page.evaluate("t('res.onTheWay')"))
     assert page.evaluate("MP.resultsFor") is None  # everyone has a time: asked no more
-    # Vera's result gone from the list as it was drawn from the road alone, the ride saved: listed again
+    # Vera's result gone from the list as it was drawn from the road alone, the ride saved: listed again. Drawn once
+    # the finish's own ask has come: coming after it, it listed her again (CI, 2026-12-06)
+    page.wait_for_timeout(2600)
     page.evaluate("() => renderRaceList(raceList())")
     expect(rows).to_have_count(2)
     page.click("#btnPause")
