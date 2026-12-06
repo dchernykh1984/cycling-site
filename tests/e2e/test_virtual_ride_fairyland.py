@@ -152,6 +152,53 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: Page, live_server):
+    # (an idea of our own, its two routes) it turns to watch them, waves, runs off, flies up and down again or crosses
+    # the road ahead, and goes on from where it ended up -- never jumping
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const out = {};
+          for (const id of ['around-the-world', 'candy-kingdom']) for (let seed = 1; seed <= 3; seed++) {
+            const w = buildWorld(ROUTES.find(r => r.id === id), seed), T = w.T, o = {};
+            w.fair.animals.filter(a => a.react).forEach(a => {
+              const none = { reacted: 0, jump: 0, up: 0, held: 0, waved: 0, crossed: 0, fled: 0, onRoad: 0 };
+              const lane = a.lane, rec = out[a.react] = out[a.react] || none;
+              let t = 100, last = null, jump = 0, up = 0, waved = false, held = true, start = null;
+              let ran = 0, near = Infinity;
+              for (let s = a.s - 80; s < a.s + 160; s += .15, t += .05) { // a rider at 3 m/s, 20 frames a second
+                sampleAt(T, s, o);
+                const p = fairyReact(a, FAIRY_MOVES[a.move](a, t), t, { x: o.x + o.rx * 1.5, z: o.z + o.rz * 1.5, s });
+                if (last) jump = Math.max(jump, Math.hypot(p.x - last.x, p.z - last.z));
+                up = Math.max(up, p.up || 0); waved = waved || p.waving != null;
+                if (a.state && !start) start = { x: p.x, z: p.z };
+                if (a.state && Math.hypot(p.x - start.x, p.z - start.z) > .01) held = false;
+                if (a.state) {
+                  ran = Math.max(ran, Math.hypot(p.x - start.x, p.z - start.z));
+                  near = Math.min(near, routeGap(T, p.x, p.z));
+                }
+                last = p;
+              }
+              if (!start) return; // it was never near enough to the rider
+              rec.reacted++; rec.jump = Math.max(rec.jump, +jump.toFixed(2)); rec.up = Math.max(rec.up, +up.toFixed(1));
+              if (held) rec.held++;
+              if (waved) rec.waved++;
+              if (Math.sign(a.lane) !== Math.sign(lane)) rec.crossed++;
+              if (ran > 2) rec.fled++;
+              if (a.react !== 'cross' && near < w.route.width / 2 + 2.5) rec.onRoad++; // a crosser crosses it
+            });
+          }
+          return out;
+        }"""
+    )
+    assert set(seen) == {"look", "wave", "flee", "takeoff", "cross"}, seen
+    assert all(rec["reacted"] > 0 and rec["jump"] < 1 and rec["onRoad"] == 0 for rec in seen.values()), seen
+    look, wave, flee, takeoff, cross = (seen[kind] for kind in ("look", "wave", "flee", "takeoff", "cross"))
+    assert look["held"] == look["reacted"] and wave["held"] == wave["waved"] == wave["reacted"], seen
+    assert flee["fled"] == flee["reacted"] and takeoff["up"] > 5 and cross["crossed"] == cross["reacted"], seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_animals_stand_on_the_land_and_the_volcano_smokes_as_the_frames_go(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page, "dragon-volcano")
