@@ -184,8 +184,8 @@ SHAPES: dict[str, dict[str, Any]] = {
         "outline": heart(),
         "start": 3,
         "wobble": [(8, 12, 0.6)],
-        # none by the river; the ice cream mountains higher
-        "relief": [0.8, 0.0, 1.2, 0.5, 1.6],
+        # none by the river nor round the lemonade pond; the ice cream mountains higher
+        "relief": [0.8, 0.7, 0.0, 0.9, 1.2, 0.8, 0.5, 0.0, 1.6],
         "hills": [(2, 5, 2.0), (4, 3, 0.7), (8, 2.2, 1.1)],
     },
 }
