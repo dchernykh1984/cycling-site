@@ -321,9 +321,13 @@ function fairyToAndFro(a, t, v, hop) {
   const d = (f - .5) * a.len, up = hop && gait === 1 ? Math.abs(Math.sin(u * Math.PI * v / 1.6)) * hop : 0;
   return { x: a.x + Math.sin(a.dir) * d, z: a.z + Math.cos(a.dir) * d, up, head, gait };
 }
-// What an animal of a route's own idea does as the rider comes within FAIRY_REACT_M: runs off from the road (flee),
-// flies up and away (takeoff), waves (wave), crosses the road ahead (cross), or turns to watch them (look)
-const FAIRY_REACT_M = 35;
+// What an animal of a route's own idea does as the rider comes within FAIRY_REACT_M: runs off from them (flee), flies up
+// and away and down again (takeoff) -- each over FAIRY_RUN_S, slowing to a stop --, waves (wave), crosses the road
+// ahead (cross), or turns to watch them (look)
+const FAIRY_REACT_M = 35, FAIRY_RUN_S = 5, FAIRY_TAKEOFF_M = 8;
+// The animal stands at (x, z) at the time t: its moves go on from there, its line or its circle moved with it -- moved
+// back to where they had been, a fled zebra jumped up to 10 m as it settled, in front of the rider (review, 2026-12-06)
+function fairyRebase(a, t, x, z) { const q = (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); a.x += x - q.x; a.z += z - q.z; }
 function fairyReact(a, p, t, rider) {
   const dx = rider.x - p.x, dz = rider.z - p.z, d = Math.hypot(dx, dz);
   // one crossing the road does so ahead of the rider, not behind them
@@ -336,11 +340,12 @@ function fairyReact(a, p, t, rider) {
     return Object.assign(p, { head: Math.atan2(dx, dz), gait: 0, waving: a.react === 'wave' ? Math.sin(t * 8) : null });
   }
   if (a.react === 'flee' || a.react === 'takeoff') {
-    const run = Math.min(since, 4) * (a.def.speed || 2) * 2.5;
-    const out = { x: st.from.x + Math.sin(st.away) * run, z: st.from.z + Math.cos(st.away) * run, head: st.away, gait: since < 4 ? 1 : .2 };
-    out.up = a.react === 'takeoff' ? Math.min(since, 4) * 3 + (p.up || 0) : Math.abs(Math.sin(since * 5)) * (a.def.hop || 0);
-    if (since > 12) { a.x = out.x; a.z = out.z; a.state = null; } // settled where it ran to: its moves go on from there
-    return Object.assign(p, out);
+    const k = Math.min(since / FAIRY_RUN_S, 1), run = (a.def.speed || 2) * 2.5 * FAIRY_RUN_S / 2 * (1 - (1 - k) * (1 - k));
+    const x = st.from.x + Math.sin(st.away) * run, z = st.from.z + Math.cos(st.away) * run;
+    // settled where it ran to, the rider gone: its moves go on from there
+    if (k >= 1 && d > FAIRY_REACT_M) { fairyRebase(a, t, x, z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
+    const up = a.react === 'takeoff' ? 4 * FAIRY_TAKEOFF_M * k * (1 - k) : Math.abs(Math.sin(since * 5)) * (a.def.hop || 0) * (1 - k);
+    return Object.assign(p, { x, z, up, head: st.away, gait: k < 1 ? 1 : 0 });
   }
   if (a.react === 'cross') {
     // across the road ahead of the rider in three seconds, to stand on its other side
