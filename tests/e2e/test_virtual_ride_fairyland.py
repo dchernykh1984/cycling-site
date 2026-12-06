@@ -436,3 +436,36 @@ def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(
         }"""
     )
     assert seen == [True, True, True, True, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_candy_kingdom_has_its_river_across_geysers_lemonade_and_clouds(page: Page, live_server):
+    # the maintainer's daughter's wishes (2026-12-06): a chocolate river crossing the road under a humpbacked bridge --
+    # on one side of the road before it and on the other after --, tea geysers bursting now and then, bears lying in
+    # donut rings on a lemonade pond, at its water, and cotton candy clouds over the land, its hills too
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const r = ROUTES.find(x => x.id === 'candy-kingdom'); buildWorld(r, 5);
+          const T = world.T, fair = world.fair, B = r.biomes, river = B.find(b => b.river && b.river.cross != null);
+          const at = river.m + river.river.cross, off = river.river.off;
+          const wet = (s, lat) => fairyInRiver(river, s, lat, 0), before = wet(at - 100, off) && !wet(at - 100, -off);
+          const crosses = before && wet(at + 100, -off) && !wet(at + 100, off) && wet(at, 0);
+          let geysers = 0, bursts = 0;
+          scene.traverse(o => {
+            if (o.name !== 'geyser') return;
+            const hs = []; geysers++;
+            for (let t = 0; t < 12; t += .5) { o.userData.tick(t); hs.push(o.children[1].scale.y); }
+            if (Math.max(...hs) > 5 && Math.min(...hs) < 1) bursts++;
+          });
+          const pond = fair.ponds.find(p => !p.puddle && (B[p.biome].ponds || [])[0] && B[p.biome].ponds[0].drink);
+          const bears = fair.animals.filter(a => a.kind === 'ringbear');
+          const on = a => a.y === pond.water && Math.hypot(a.x - pond.x, a.z - pond.z) < pond.r;
+          const afloat = bears.length && bears.every(on);
+          const P = scene.getObjectByName('clouds').children[0].geometry.attributes.position;
+          let over = Infinity;
+          for (let i = 0; i < P.count; i += 97) over = Math.min(over, P.getY(i) - terrainH(T, P.getX(i), P.getZ(i)));
+          return [crosses, T.hump(at) > 2, geysers >= 5 && bursts === geysers, !!afloat, over > 5];
+        }"""
+    )
+    assert seen == [True, True, True, True, True], seen

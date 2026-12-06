@@ -660,9 +660,10 @@ class KidsMapTests(SimpleTestCase):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
 
     def test_a_biome_s_pond_lies_clear_of_the_road(self):
-        # its own, no sight (review, 2026-12-06): clear of the road, its shoulder and its 1.6 m of sand
+        # its own, no sight (review, 2026-12-06): clear of the road, its shoulder and its 1.6 m of sand -- the
+        # water-lily pond, Thumbelina's and the Candy Kingdom's lemonade
         ponds = [(route, pond) for route in _kids() for biome in route["biomes"] for pond in biome.get("ponds", [])]
-        self.assertEqual(len(ponds), 2)
+        self.assertEqual(len(ponds), 3)
         for route, pond in ponds:
             self.assertTrue(pond["r"] > 0 and pond["m"] >= 0 and pond.get("lilies", 0) >= 0, route["id"])
             self.assertGreater(abs(pond["off"]), route["width"] / 2 + 2.5 + pond["r"] + 1.6, route["id"])
