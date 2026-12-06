@@ -135,3 +135,21 @@ def test_a_sky_of_some_kinds_alone_builds_with_those(page: Page, live_server):
         }"""
     )
     assert seen == ["cirrus"], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_clouds_are_in_the_haze_the_range_behind_them_has(page: Page, live_server):
+    # in the whole of the scene's haze, at 30 km a cloud showed 80 % of its colour and the range under it 31 % (review,
+    # 2026-12-06): the clouds' materials take the far range's haze
+    _page(page, live_server)
+    keys = page.evaluate(
+        """() => {
+          buildWorld(ROUTES.find(r => r.id === 'center'));
+          const keys = new Set();
+          scenery.traverse(o => {
+            if (o.name === 'sky' || o.name === 'cirrus') keys.add(o.material.customProgramCacheKey());
+          });
+          return [...keys];
+        }"""
+    )
+    assert keys == ["far-range"], keys
