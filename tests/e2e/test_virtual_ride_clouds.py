@@ -86,3 +86,21 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
     )
     assert all(nearest >= 50 for _, nearest, _ in seen), seen
     assert dict((r, past) for r, _, past in seen)["kosmostantsiya"] >= 3, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_towering_cumulus_is_domes_stacked_its_crown_bulges_not_a_smooth_core(page: Page, live_server):
+    # one core 5.5 times taller than wide, a tower stood as a cigar with balls stuck on it (review, 2026-12-06): no part
+    # of any cumulus is more than 1.6 times taller than it is wide, and each one's top is a bulge, no smooth core's end
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
+          const cu = buildWorld(r).sky.filter(c => c.kind === 'cumulus');
+          const tall = Math.max(...cu.flatMap(c => c.puffs.map(([, , , rx, ry, rz]) => ry / Math.max(rx, rz))));
+          const top = (c, role) => Math.max(...c.puffs.filter(p => p[6] === role).map(p => p[1] + p[4]));
+          const smooth = cu.filter(c => top(c, 'core') >= top(c, 'bulge')).length;
+          return [r.id, +tall.toFixed(2), cu.filter(c => c.tower).length, smooth];
+        }})"""
+    )
+    assert all(tall <= 1.6 and smooth == 0 for _, tall, _, smooth in seen), seen
+    assert sum(towers for _, _, towers, _ in seen) >= 4, seen
