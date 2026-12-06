@@ -73,7 +73,7 @@ let keptRideAt = 0;
 function mpKeepRide() {
   if (!groupRide || phase !== 'race' || !me || Date.now() - keptRideAt < KEEP_RIDE_MS) return;
   keptRideAt = Date.now();
-  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr, finishT: me.finishT, result: me.finishT != null ? world.result : null };
+  const slot = { gid: groupRide.gid, uid: Records.me && Records.me.user_id, s: me.s, lap: me.lap, stats: me.stats, track: me.track, powerLog: me.powerLog, rr: me.rr, finishT: me.finishT, result: me.finishT != null ? world.result : null, stars: world.fair && world.fair.stars ? world.fair.starsGot : null };
   try { localStorage.setItem(RESUME_KEY, JSON.stringify(slot)); }
   catch (e) { try { localStorage.setItem(RESUME_KEY, JSON.stringify(Object.assign(slot, { rr: [] }))); } catch (e2) { mpForgetRide(); } }
 }
@@ -89,6 +89,8 @@ function mpResume(s) {
   if (ours) {
     Object.assign(me, { stats: kept.stats, track: kept.track || [], powerLog: kept.powerLog || [], rr: kept.rr || [] });
     me.stats.dist += Math.max(0, s - kept.s);
+    // a kids' route's stars carry on with them: they started from none again (review, 2026-12-06)
+    if (kept.stars != null && world.fair) world.fair.starsGot = kept.stars;
   } else me.stats.dist = s - world.S0;
   // over at its line before the page went off (the maintainer, 2026-12-05: the rider cools down before saving it): its
   // result there, this browser's, else built from the time at the line the site kept -- another device knows no more of
