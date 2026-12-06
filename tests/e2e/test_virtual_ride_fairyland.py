@@ -242,6 +242,9 @@ def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, l
         }"""
     )
     assert seen == [1, ["\u2605", "Stars", "1"], 1, 2], seen
+    # and the ride's results say how many were taken
+    figures = page.evaluate("() => raceResult().sx.map(([v, u]) => [String(v), u])")
+    assert ["2", "stars"] in figures, figures
     # a route without stars hides the count
     page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)

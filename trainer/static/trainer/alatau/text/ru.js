@@ -367,6 +367,7 @@ const TEXT_RU = {
     "res.pending": " Места тех, кто ещё едет, уточнятся, когда они финишируют.",
     "res.newRecords": "Новые рекорды",
     "res.time": "время",
+    "res.stars": "звёзды",
     "res.avgKmh": "средняя, км/ч",
     "res.avgPower": "средняя мощность",
     "res.avgPowerEst": "средняя мощность (оценка)",

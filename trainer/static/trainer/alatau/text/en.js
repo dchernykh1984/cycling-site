@@ -367,6 +367,7 @@ const TEXT_EN = {
     "res.pending": " Places of those still riding are settled when they finish.",
     "res.newRecords": "New records",
     "res.time": "time",
+    "res.stars": "stars",
     "res.avgKmh": "average, km/h",
     "res.avgPower": "average power",
     "res.avgPowerEst": "average power (estimate)",
