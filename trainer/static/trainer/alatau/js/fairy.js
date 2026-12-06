@@ -473,13 +473,18 @@ function fairyFun(fair, grp, W, stand) {
   }
   for (let i = 0; i < (fun.rainbows || 0); i++) {
     const s = (i + .2 + rnd() * .6) * T.L / fun.rainbows; sampleAt(T, s, o);
-    const R = W / 2 + 7, g = fairyFigure(k => {
-      [0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x3949ab, 0x8e24aa].forEach((c, j) => k.torus(R - j * .55, .3, c, 0, 0, 0, Math.PI, 0, 0, 0, 40));
-    }, null, mats);
+    const R = W / 2 + 7, at = d => stand(o.x + o.rx * d, o.z + o.rz * d);
     // its feet on the land, no lower than the road's own: on a hill's downhill side its band came down to 1.8 m over
-    // the rider's lane (review, 2026-12-06)
-    const own = o.y - (T.hump ? T.hump(s) : 0) - 1.2;
-    g.position.set(o.x, Math.max(Math.min(stand(o.x + o.rx * R, o.z + o.rz * R), stand(o.x - o.rx * R, o.z - o.rz * R)), own) - .5, o.z);
+    // the rider's lane (review, 2026-12-06); where the land falls away, each band goes on down to it -- its foot hung
+    // 1.5 m over it (review, 2026-12-06)
+    const own = o.y - (T.hump ? T.hump(s) : 0) - 1.2, y = Math.max(Math.min(at(R), at(-R)), own) - .5;
+    const g = fairyFigure(k => {
+      [0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x3949ab, 0x8e24aa].forEach((c, j) => {
+        const r = R - j * .55; k.torus(r, .3, c, 0, 0, 0, Math.PI, 0, 0, 0, 40);
+        [r, -r].forEach(d => { const leg = y - at(d) + .3; if (leg > .3) k.cyl(.3, .3, leg, c, d, -leg, 0, 8); });
+      });
+    }, null, mats);
+    g.position.set(o.x, y, o.z);
     g.rotation.y = Math.atan2(-o.rz, o.rx); g.name = 'rainbow'; grp.add(g); fair.rainbows.push({ s, g });
   }
 }

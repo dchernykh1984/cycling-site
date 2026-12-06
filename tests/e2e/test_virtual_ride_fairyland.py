@@ -791,3 +791,39 @@ def test_a_low_cotton_candy_cloud_floats_clear_of_the_land_under_it(page: Page, 
         }"""
     )
     assert deepest[0] > 100 and deepest[1] < 0, deepest
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_band_of_a_kids_rainbow_comes_down_to_the_land(page: Page, live_server):
+    # stood no lower than the road's own land, a rainbow on a hill's side hung its downhill foot 1.5 m over the land
+    # (review, 2026-12-06): each band goes on down to it
+    _page(page, live_server)
+    worst = page.evaluate(
+        """() => {
+          const v = new THREE.Vector3(), feet = new THREE.Vector3(); let worst = -Infinity, n = 0;
+          ROUTES.filter(r => r.biomes).forEach(r => {
+            for (let seed = 1; seed <= 4; seed++) {
+              const w = buildWorld(r, seed), R = r.width / 2 + 7;
+              w.fair.rainbows.forEach(({ g }) => {
+                g.updateMatrixWorld(true);
+                const pts = [];
+                g.traverse(o => {
+                  if (!o.isMesh) return;
+                  const pos = o.geometry.attributes.position;
+                  for (let i = 0; i < pos.count; i++) {
+                    pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
+                  }
+                });
+                for (let j = 0; j < 7; j++) for (const side of [1, -1]) {
+                  feet.set(side * (R - j * .55), 0, 0).applyMatrix4(g.matrixWorld); n++;
+                  let low = Infinity;
+                  pts.forEach(p => { if (Math.hypot(p.x - feet.x, p.z - feet.z) < .32) low = Math.min(low, p.y); });
+                  worst = Math.max(worst, low - w.fair.stand(feet.x, feet.z));
+                }
+              });
+            }
+          });
+          return [n, +worst.toFixed(2)];
+        }"""
+    )
+    assert worst[0] > 100 and worst[1] <= 0, worst
