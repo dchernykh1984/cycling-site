@@ -355,11 +355,12 @@ function fairyReact(a, p, t, rider) {
     return Object.assign(p, { x, z, up, head: st.away, gait: k < 1 ? 1 : 0 });
   }
   if (a.react === 'cross') {
-    // across the road ahead of the rider in three seconds, to stand on its other side
-    const k = clamp(since / 3, 0, 1), to = -a.lane, o = sampleAt(a.T, a.s, {}), at = a.lane + (to - a.lane) * k;
-    const out = { x: o.x + o.rx * at, z: o.z + o.rz * at, head: Math.atan2(o.rx * Math.sign(to - a.lane), o.rz * Math.sign(to - a.lane)), gait: k < 1 ? 1 : 0, up: 0 };
-    if (k >= 1 && d > 60) { a.lane = to; a.x = out.x; a.z = out.z; a.state = null; }
-    return Object.assign(p, out);
+    // across the road ahead of the rider in three seconds, from where it stands to the same place on the road's other
+    // side, and there once the rider is gone (a crosser stands: tests/test_virtual_ride_maps.py)
+    const k = clamp(since / 3, 0, 1), o = sampleAt(a.T, a.s, {}), to = -a.lane, x1 = o.x + o.rx * to, z1 = o.z + o.rz * to;
+    const x = st.from.x + (x1 - st.from.x) * k, z = st.from.z + (z1 - st.from.z) * k;
+    if (k >= 1 && Math.hypot(rider.x - x, rider.z - z) > 60) { a.lane = to; fairyRebase(a, t, x, z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
+    return Object.assign(p, { x, z, up: 0, head: Math.atan2(x1 - st.from.x, z1 - st.from.z), gait: k < 1 ? 1 : 0 });
   }
   return p;
 }
@@ -455,7 +456,7 @@ function fairyTick(w, now) {
     a.g.visible = seen; if (!seen) return;
     let p = (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, now);
     if (a.react) p = fairyReact(a, p, now, r);
-    const y = a.y != null ? a.y : fair.stand(p.x, p.z);
+    const y = a.y != null ? a.y : fairyStandOn(fair, p.x, p.z);
     a.g.position.set(p.x, y + (p.up || 0), p.z); a.g.rotation.set(0, p.head, p.bank || 0, 'YXZ');
     fairyPose(a, p, now);
   });
@@ -471,6 +472,12 @@ function fairyTick(w, now) {
     const el = $('#hudStars'), text = '\u2605 ' + t('hud.stars', { n: fair.starsGot });
     if (el && el.textContent !== text) el.textContent = text;
   }
+}
+// Where an animal stands at (x, z): on the ground as drawn, or a road's bank -- and on the road or its shoulder, one
+// crossing it, on their surface: the land lies 1.2 m under them
+function fairyStandOn(fair, x, z) {
+  const g = fair.stand(x, z), n = routeNearest(fair.T, x, z);
+  return n.d < fair.route.width / 2 + 2.6 ? Math.max(g, n.y + ROAD_LIFT_M) : g;
 }
 // an animal's moving parts: wings beat, legs swing with its gait, a tail wags, an arm waves; a sleeper breathes
 function fairyPose(a, p, t) {
