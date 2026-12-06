@@ -11,7 +11,7 @@ its origin (SRTM 30 m through OpenTopoData, at the origin alone) with gentle hil
 map is. Round it the land rises into hills, ridges and hollows of its own, written as the route's "hills" (the
 maintainer: the routes lay on a plain, 2026-12-06) -- made up too, at random from the route's id, so that a rerun lays
 the same: none on the road, its tops off it, so that it runs across their slopes; none within reach of a flat biome's
-land, 300 m to each side of its road (a savanna, the steppe, a pond, a river), nor round a humpbacked bridge; none
+land, 180 m to each side of its road (a savanna, the steppe, a river), nor round a pond or a humpbacked bridge; none
 under a sight that stands on the land, and none whose foot runs past the land the page lays round the route. Each
 biome's sign is written where the biome begins, on the right of the way, named as the biome is; every other sight with
 an "at" ([metres along its route, metres right of the road's middle]) where that puts it. Everything else in the map's
@@ -43,8 +43,12 @@ HILL_TOP_OFF = 0.65  # its top this many of its radii (along each of its axes) o
 HILL_REACH = 2.2  # radii: past this a hill is under 1 % of its height
 SLOPE_MOST = 0.42  # the land's fall across the road at most where its biome's hills are whole
 RISE_MOST_M = 40.0  # and how far the hills may lift the land under the road off the base round it
-FLAT_M = 300.0  # a flat biome's land as far to each side of its road: no hill reaches it
+FLAT_M = (
+    180.0  # a flat biome's land as far to each side of its road: no hill reaches it (300 m left its neighbours flat)
+)
 BRIDGE_FLAT_M = 90.0  # and a bridge's place as far round it
+POND_FLAT_M = 60.0  # and a pond's land as far round its shore
+SLOPE_LEAST = 0.06  # a hilly biome's road along a slope this steep somewhere, where its hills are whole (_cover)
 LAND_MARGIN_M = 1600.0  # js/world.js: the land laid this far round a route's box, the hills' feet within it
 
 
@@ -138,8 +142,8 @@ SHAPES: dict[str, dict[str, Any]] = {
         "start": 15,
         "wobble": [(9, 10, 2.1)],
         # gentle rollers: about 2.5 % at most, 58 m a lap -- at first 1.2 %, a flat road (review, 2026-12-06)
-        # a summer plain: soft hills, none by the pond
-        "relief": [0.8, 0.7, 0.0, 0.8, 0.5, 0.9],
+        # a summer plain: soft hills, none round the pond
+        "relief": [0.8, 0.7, 0.4, 0.8, 0.5, 0.9],
         "hills": [(3, 8, 0.3), (7, 3, 1.7)],
     },
     "thumbelina": {
@@ -167,8 +171,8 @@ SHAPES: dict[str, dict[str, Any]] = {
             at(330),
         ],
         "wobble": [(8, 12, 0.9), (13, 6, 2.2)],
-        # none round the pond
-        "relief": [0.8, 0.7, 1.0, 0.0, 0.7, 0.8],
+        # none round the pond, nor by the giant pond's shore
+        "relief": [0.8, 0.7, 1.0, 0.4, 0.7, 0.8],
         "hills": [(2, 3, 1.0), (4, 1.5, 0.2)],
     },
     "around-the-world": {
@@ -190,7 +194,7 @@ SHAPES: dict[str, dict[str, Any]] = {
         "start": 3,
         "wobble": [(8, 12, 0.6)],
         # none by the river nor round the lemonade pond; the ice cream mountains higher
-        "relief": [0.8, 0.7, 0.0, 0.9, 1.2, 0.8, 0.5, 0.0, 1.6],
+        "relief": [0.8, 0.7, 0.0, 0.9, 1.2, 0.8, 0.5, 0.4, 1.6],
         "hills": [(2, 5, 2.0), (4, 3, 0.7), (8, 2.2, 1.1)],
     },
 }
@@ -287,9 +291,10 @@ def bump(hill: tuple, x: float, y: float) -> tuple[float, float, float]:
     return e, ga * ux + gc * uy, ga * uy - gc * ux
 
 
-def level(route: dict, road: list[tuple]) -> list[tuple[float, float]]:
-    """The places no hill may reach: a flat biome's land up to FLAT_M to each side of its road, and a humpbacked
-    bridge's place, its puddle on level ground. road: hills()'s, every fourth point of the line."""
+def level(route: dict, road: list[tuple], line: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """The places no hill may reach: a flat biome's land up to FLAT_M to each side of its road, a humpbacked bridge's
+    place, its puddle on level ground, and a pond's land -- its biome may have hills beyond it. road: hills()'s, every
+    fourth point of the line."""
     flat = [
         (x + rx * off, y + ry * off)
         for x, y, rx, ry, share, _ in road
@@ -304,6 +309,12 @@ def level(route: dict, road: list[tuple]) -> list[tuple[float, float]]:
                 for i, (x, y, rx, ry, *_) in enumerate(road)
                 if abs(i * 4 * STEP_M - at) < bridge["len"] / 2 + BRIDGE_FLAT_M
                 for off in (-BRIDGE_FLAT_M, -BRIDGE_FLAT_M / 2, 0, BRIDGE_FLAT_M / 2, BRIDGE_FLAT_M)
+            ]
+        for pond in biome.get("ponds", []):
+            x, y, tx, ty = along(line, biome["m"] + pond["m"])
+            cx, cy, ring = x + ty * pond["off"], y - tx * pond["off"], pond["r"] + POND_FLAT_M
+            flat += [(cx, cy)] + [
+                (cx + math.sin(k * math.pi / 4) * ring, cy + math.cos(k * math.pi / 4) * ring) for k in range(8)
             ]
     return flat
 
@@ -321,7 +332,7 @@ class Land:
             d = math.dist(before, after)
             k = max(j for j, m in enumerate(starts) if m <= i * STEP_M)
             self.road.append((*line[i], (after[1] - before[1]) / d, -(after[0] - before[0]) / d, shape["relief"][k], k))
-        self.flat, self.avoid = level(route, self.road), avoid
+        self.flat, self.avoid = level(route, self.road, line), avoid
         self.box = (min(x for x, _ in line), max(x for x, _ in line), min(y for _, y in line), max(y for _, y in line))
         self.rise, self.fall = [0.0] * len(self.road), [(0.0, 0.0)] * len(self.road)
         own = shape.get("land", {})
@@ -376,14 +387,17 @@ def _beside(rnd: random.Random, p: tuple, r: float) -> tuple[float, float, float
 
 
 def _cover(rnd: random.Random, land: "Land", shape: dict, out: list[tuple]) -> None:
-    """Each hilly biome left with no hill of 10 m within 600 m of its road is tried for one beside it."""
+    """Each hilly biome whose road runs along no slope of SLOPE_LEAST (its share of it) is tried for a hill beside its
+    road: with one hill of 10 m within 600 m, ten of Around the World's twelve lands were level by their road (review,
+    2026-12-06)."""
     for k, share in enumerate(shape["relief"]):
-        stretch = [p for p in land.road if p[5] == k]
-        for _ in range(HILLS_TRIES // 3 if share and stretch else 0):
-            if any(h[2] >= 10 and min(math.dist(h[:2], p[:2]) for p in stretch) < 600 for h in out):
+        at = [i for i, p in enumerate(land.road) if p[5] == k]
+        for _ in range(HILLS_TRIES // 3 if share and at else 0):
+            fall = max(abs(land.fall[i][0] * land.road[i][2] + land.fall[i][1] * land.road[i][3]) for i in at)
+            if fall >= SLOPE_LEAST * share:
                 break
             r, a, b = _size(rnd, land.sizes)
-            cx, cy, bearing = _beside(rnd, stretch[rnd.randrange(len(stretch))], r)
+            cx, cy, bearing = _beside(rnd, land.road[at[rnd.randrange(len(at))]], r)
             hill = land.lay(cx, cy, r * rnd.uniform((land.tops[0] + land.tops[1]) / 2, land.tops[1]), a, b, bearing)
             if hill:
                 out.append(hill)

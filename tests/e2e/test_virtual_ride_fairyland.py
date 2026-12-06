@@ -409,31 +409,38 @@ def test_a_ride_together_taken_up_again_keeps_its_stars(page: Page, live_server)
 
 @pytest.mark.django_db(transaction=True)
 def test_a_kids_route_runs_across_hills_and_where_its_land_is_flat_so_is_the_land(page: Page, live_server):
-    # the routes lay on a plain (the maintainer, 2026-12-06): the land as drawn round each route rises 15 m or more
-    # over the road within 500 m of it, and in places lies 8 m or more higher 60 m on one side than 60 m on the other --
-    # the road along a slope; along a flat biome's road (a savanna, the steppe of home, a pond, a river, a village:
-    # its relief 0 in scripts/virtual_ride/fairyland.py) it stays within 4 m of the road's own ground 200 m out
+    # the routes lay on a plain (the maintainer, 2026-12-06): along each hilly biome's road -- its relief in
+    # scripts/virtual_ride/fairyland.py 0.4 or more -- the land as drawn lies 3 m or more higher 60 m on one side than
+    # 60 m on the other somewhere, the road along a slope, and rises 12 m or more within 400 m (6 m and 20 m where its
+    # hills are 0.7 whole or more): ten of Around the World's twelve lands and the Ice Cream Mountains were level by
+    # their road, a test of the route as a whole passing them (review, 2026-12-06). Along a flat biome's road (a
+    # savanna, the steppe of home, a river: relief 0) it stays within 4 m of the road's own ground 200 m out
     _page(page, live_server)
-    flat = {rid: [k for k, v in enumerate(shape["relief"]) if v == 0] for rid, shape in _generator().SHAPES.items()}
+    relief = {rid: shape["relief"] for rid, shape in _generator().SHAPES.items()}
     seen = page.evaluate(
-        """(flat) => ROUTES.filter(r => r.biomes).map(r => {
+        """(relief) => ROUTES.filter(r => r.biomes).map(r => {
           buildWorld(r, 7);
-          const T = world.T, stand = world.fair.stand, o = {}, B = r.biomes;
-          let rise = 0, across = 0, off = 0;
-          for (let s = 0; s < T.L; s += 25) {
+          const T = world.T, stand = world.fair.stand, o = {}, B = r.biomes, share = relief[r.id];
+          const across = B.map(() => 0), rise = B.map(() => 0);
+          let off = 0;
+          for (let s = 0; s < T.L; s += 20) {
             sampleAt(T, s, o);
             const at = d => stand(o.x + o.rx * d, o.z + o.rz * d), k = fairyBiome(r, T.L, s);
-            for (const d of [-500, -400, -300, -200, -100, 100, 200, 300, 400, 500]) rise = Math.max(rise, at(d) - o.y);
-            if (Math.abs(at(60) - at(-60)) >= 8) across++;
+            const own = o.y - (T.hump ? T.hump(s) : 0);
+            across[k] = Math.max(across[k], Math.abs(at(60) - at(-60)));
+            for (const d of [-400, -250, -120, 120, 250, 400]) rise[k] = Math.max(rise[k], at(d) - own);
             const from = B[k].m, to = k + 1 < B.length ? B[k + 1].m : T.L;
-            if (flat[r.id].includes(k) && s - from > 400 && to - s > 400)
-              for (const d of [-200, -100, -50, 50, 100, 200]) off = Math.max(off, Math.abs(at(d) - o.y + 1.2));
+            if (share[k] === 0 && s - from > 400 && to - s > 400)
+              for (const d of [-200, -100, -50, 50, 100, 200]) off = Math.max(off, Math.abs(at(d) - own + 1.2));
           }
-          return [r.id, rise >= 15, across >= 4, off <= 4];
+          const whole = k => share[k] >= .7;
+          const low = k => across[k] < (whole(k) ? 6 : 3) || rise[k] < (whole(k) ? 20 : 12);
+          const level = B.filter((b, k) => share[k] >= .4 && low(k));
+          return [r.id, level.map(b => b.name.en), off <= 4];
         })""",
-        flat,
+        relief,
     )
-    assert seen == [[rid, True, True, True] for rid, *_ in seen], seen
+    assert seen == [[rid, [], True] for rid, *_ in seen], seen
 
 
 @pytest.mark.django_db(transaction=True)

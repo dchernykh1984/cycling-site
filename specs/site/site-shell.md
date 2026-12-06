@@ -574,8 +574,8 @@ where OpenStreetMap has no road, track or place, so a ride's track lands there o
 the mini-map -- a volcano, a cat's head, a lily pad, two hemispheres, a heart; its heights are SRTM's at its origin with
 gentle hills of its own, and its loops and signs are laid by `scripts/virtual_ride/fairyland.py`. Round it the land
 rises into hills, ridges and hollows of its own (`hills`), the road running along their slopes in places and its
-heights unchanged; a flat biome's land -- a savanna, the steppe of home, a pond's, a river's -- stays flat 300 m to each
-side of its road, and the slopes are drawn a shade darker the steeper they are; Dragon Volcano's land rises into
+heights unchanged, each hilly biome's somewhere along a slope; a flat biome's land -- a savanna, the steppe of home, a
+river's -- stays flat 180 m to each side of its road, a pond's round its shore, and the slopes are drawn a shade darker the steeper they are; Dragon Volcano's land rises into
 mountains, its road a small path along their slopes, stony and snowy up high (`look.peaks`). A route
 there is a run of biomes (`biomes`, `js/maps.js`): each from `m` metres on, with a name, its ground's colours, the plants
 that grow in it -- how many to 100 m of road, how near and how far off it, how much bigger than their usual size --, the
