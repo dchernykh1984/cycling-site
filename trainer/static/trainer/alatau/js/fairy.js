@@ -272,7 +272,9 @@ function fairyAnimals(fair, grp, W, lms) {
         }
         // a flier over its own place; one of a volcano's over its crater, its smoke round it -- the route's description
         // has dragons circling over it, and none came within 734 m of it (review, 2026-12-06)
-        if (def.fly && home && !pond) { a.h = (home.h || 300) + 40 + rnd() * 100; a.r = (home.r || 600) * (.25 + rnd() * .3); }
+        // low over its rim, so as to be seen from the road a kilometre off: 40-140 m over it, a 2.5 times dragon was a
+        // speck of 5-18 px (review, 2026-12-06)
+        if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.r = (home.r || 600) * (.25 + rnd() * .3); }
         else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
