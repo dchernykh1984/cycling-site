@@ -142,9 +142,9 @@ class ThroughTheApiTests(NewsHeroTestCase):
                 f"/api/v1/news/{pk or self.article.pk}/hero-image", {"image": image}, **(token or {})
             )
 
-    def _remove(self, token=None):
+    def _remove(self, token=None, pk=None):
         with self.captureOnCommitCallbacks(execute=True):
-            return self.client.delete(f"/api/v1/news/{self.article.pk}/hero-image", **(token or {}))
+            return self.client.delete(f"/api/v1/news/{pk or self.article.pk}/hero-image", **(token or {}))
 
     def test_a_cover_sent_takes_the_old_ones_place_and_is_read_back(self):
         response = self._send(_png("new.png", "blue"), self._token("admin"))
@@ -184,15 +184,16 @@ class ThroughTheApiTests(NewsHeroTestCase):
 
     def test_a_refused_request_keeps_the_cover(self):
         admin, participant, organizer = self._token("admin"), self._token("participant"), self._token("organizer")
-        deleted = NewsArticle.objects.create(title_ru="Gone", is_deleted=True)
         not_a_picture = SimpleUploadedFile("new.png", b"not an image", content_type="image/png")
+        # the edit form's own checks: what the page refuses, the API refuses
         cases = {
             "sent without a token": (401, lambda: self._send(_png("new.png"))),
             "sent by a participant": (403, lambda: self._send(_png("new.png"), participant)),
             "sent by an organizer": (403, lambda: self._send(_png("new.png"), organizer)),
             "removed by an organizer": (403, lambda: self._remove(organizer)),
             "not a picture": (422, lambda: self._send(not_a_picture, admin)),
-            "for a deleted article": (404, lambda: self._send(_png("new.png"), admin, deleted.pk)),
+            "a picture named as a page": (422, lambda: self._send(_png("new.html"), admin)),
+            "a name over 100 characters": (422, lambda: self._send(_png("n" * 150 + ".png"), admin)),
         }
         for case, (status, request) in cases.items():
             with self.subTest(case):
@@ -204,3 +205,12 @@ class ThroughTheApiTests(NewsHeroTestCase):
             self.assertEqual(self._send(_png("new.png"), admin).status_code, 507)
             self.article.refresh_from_db()
             self.assertEqual(Path(self.article.hero_image.path), self.old)
+        with self.subTest("a deleted article"):
+            deleted = NewsArticle.objects.create(title_ru="Gone", is_deleted=True)
+            deleted.hero_image.save("gone.png", ContentFile(_png().read()))
+            gone = Path(deleted.hero_image.path)
+            self.assertEqual(self._send(_png("new.png"), admin, deleted.pk).status_code, 404)
+            self.assertEqual(self._remove(admin, deleted.pk).status_code, 404)
+            deleted.refresh_from_db()
+            self.assertEqual(Path(deleted.hero_image.path), gone)
+            self.assertTrue(gone.exists())
