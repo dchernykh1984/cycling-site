@@ -205,16 +205,18 @@ def test_the_animals_stand_on_the_land_and_the_volcano_smokes_as_the_frames_go(p
     seen = page.evaluate(
         """() => {
           const fair = world.fair, volcano = fair.ticks[0], puff = volcano.children[volcano.children.length - 1];
-          // the camera by it: one far off is not drawn
+          // the camera put by it at once -- it glides there otherwise, and one far off is not drawn: read before it
+          // came, the walker's place was the one it was built at (review, 2026-12-06)
           const walker = fair.animals.find(a => a.move === 'walk');
-          me.s = walker.s; drawFrame(16);
-          const x0 = walker.g.position.x, y0 = puff.position.y;
-          for (let i = 0; i < 20; i++) drawFrame(100);
-          const p = walker.g.position, ground = fair.stand(p.x, p.z);
-          return [walker.g.visible, Math.abs(p.x - x0) > .05, Math.abs(p.y - ground) < .01, puff.position.y !== y0];
+          me.s = walker.s; cam.cinit = false; cam.init = false; drawFrame(16);
+          const seen = walker.g.visible, x0 = walker.g.position.x, z0 = walker.g.position.z, y0 = puff.position.y;
+          for (let i = 0; i < 40; i++) drawFrame(100); // four seconds: a hedgehog's 0.4 m/s, a turn of 1.2 s among them
+          const p = walker.g.position, ground = fair.stand(p.x, p.z), moved = Math.hypot(p.x - x0, p.z - z0);
+          const stands = Math.abs(p.y - ground) < .01, smokes = puff.position.y !== y0;
+          return [seen, walker.g.visible, moved > .5 && moved < 10, stands, smokes];
         }"""
     )
-    assert seen == [True, True, True, True], seen
+    assert seen == [True, True, True, True, True], seen
 
 
 @pytest.mark.django_db(transaction=True)
