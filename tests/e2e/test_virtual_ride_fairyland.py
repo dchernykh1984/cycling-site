@@ -932,6 +932,14 @@ def test_dragon_volcano_s_lands_hold_tents_banners_ruins_smoking_vents_and_bones
           return n;
         }"""
     )
+    # each kept off the road by as far as its model reaches: the bones' and a ruin's fallen blocks lay on the shoulder
+    # (review, 2026-12-06)
+    past = page.evaluate(
+        """() => ['tent', 'banner', 'ruin', 'fumarole', 'bones']
+          .map(k => [k, +(fairyBounds(fairyModel(FAIRY_PLANTS[k].build)[0]).reach - FAIRY_PLANTS[k].room).toFixed(2)])
+          .filter(([, d]) => d > 0)"""
+    )
+    assert past == [], past
     assert counts.get("tent", 0) >= 15 and counts.get("banner", 0) >= 20, counts
     assert counts.get("ruin", 0) >= 6 and counts.get("fumarole", 0) >= 40 and counts.get("bones", 0) >= 20, counts
 
