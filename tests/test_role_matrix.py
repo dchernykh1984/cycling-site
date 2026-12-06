@@ -84,6 +84,7 @@ NEWS_AND_KNOWLEDGE = {
     # comment, delete comments
     "news page offers":             "nn      nn    yn        yn        yy      yy      ny",
     "API hidden news":              "404     404   404       404       200     200     200",
+    "API news cover: remove":       "401     403   403       403       204     204     204",
     # manage, add
     "knowledge index offers":       "nn      nn    ny        ny        yy      yy      yn",
     "knowledge article: comment":   "n       n     y         y         y       y       y",
@@ -343,6 +344,10 @@ def news_page_offers(site, v):
 
 def api_hidden_news(site, v):
     return str(v.program.get(f"/api/v1/news/{site.hidden_news.pk}", **v.headers).status_code)
+
+
+def api_remove_news_cover(site, v):
+    return str(v.program.delete(f"/api/v1/news/{site.news.pk}/hero-image", **v.headers).status_code)
 
 
 def knowledge_index_offers(site, v):
@@ -623,6 +628,7 @@ class RoleMatrixTests(TestCase):
                 "news item: comment": news_comment,
                 "news page offers": news_page_offers,
                 "API hidden news": api_hidden_news,
+                "API news cover: remove": api_remove_news_cover,
                 "knowledge index offers": knowledge_index_offers,
                 "knowledge article: comment": knowledge_comment,
                 "API new draft": api_new_draft,

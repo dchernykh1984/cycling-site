@@ -5,7 +5,9 @@ is pinned here: the ones that must let the old file go, and the ones that must k
 import io
 import shutil
 import tempfile
+import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -122,3 +124,64 @@ class KeptTests(NewsHeroTestCase):
 
     def article_old_name(self) -> str:
         return str(self.old.relative_to(MEDIA))
+
+
+class ThroughTheApiTests(NewsHeroTestCase):
+    """POST and DELETE /api/v1/news/{id}/hero-image set and remove the cover as the site's form does; a request the
+    API refuses keeps the cover there was."""
+
+    def _token(self, role: str) -> dict:
+        user = User.objects.create_user(username=f"api-{role}", email=f"{role}@example.com", password="pw", role=role)
+        user.api_token = uuid.uuid4()
+        user.save(update_fields=["api_token"])
+        return {"HTTP_AUTHORIZATION": f"Bearer {user.api_token}"}
+
+    def _send(self, image, token=None, pk=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                f"/api/v1/news/{pk or self.article.pk}/hero-image", {"image": image}, **(token or {})
+            )
+
+    def _remove(self, token=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.delete(f"/api/v1/news/{self.article.pk}/hero-image", **(token or {}))
+
+    def test_a_cover_sent_takes_the_old_ones_place_and_is_read_back(self):
+        response = self._send(_png("new.png", "blue"), self._token("admin"))
+        self.assertEqual(response.status_code, 200, response.content)
+        self.article.refresh_from_db()
+        url = f"http://testserver{self.article.hero_image.url}"
+        self.assertEqual(response.json()["hero_image_url"], url)
+        self.assertTrue(Path(self.article.hero_image.path).exists())
+        self.assertFalse(self.old.exists())
+        self.assertEqual(self.client.get(f"/api/v1/news/{self.article.pk}").json()["hero_image_url"], url)
+
+    def test_a_cover_removed_leaves_the_disk_and_the_reads(self):
+        self.assertEqual(self._remove(self._token("admin")).status_code, 204)
+        self.article.refresh_from_db()
+        self.assertFalse(self.article.hero_image)
+        self.assertFalse(self.old.exists())
+        self.assertIsNone(self.client.get(f"/api/v1/news/{self.article.pk}").json()["hero_image_url"])
+
+    def test_a_refused_request_keeps_the_cover(self):
+        admin, participant, organizer = self._token("admin"), self._token("participant"), self._token("organizer")
+        deleted = NewsArticle.objects.create(title_ru="Gone", is_deleted=True)
+        not_a_picture = SimpleUploadedFile("new.png", b"not an image", content_type="image/png")
+        cases = {
+            "sent without a token": (401, lambda: self._send(_png("new.png"))),
+            "sent by a participant": (403, lambda: self._send(_png("new.png"), participant)),
+            "sent by an organizer": (403, lambda: self._send(_png("new.png"), organizer)),
+            "removed by an organizer": (403, lambda: self._remove(organizer)),
+            "not a picture": (422, lambda: self._send(not_a_picture, admin)),
+            "for a deleted article": (404, lambda: self._send(_png("new.png"), admin, deleted.pk)),
+        }
+        for case, (status, request) in cases.items():
+            with self.subTest(case):
+                self.assertEqual(request().status_code, status)
+                self.article.refresh_from_db()
+                self.assertEqual(Path(self.article.hero_image.path), self.old)
+                self.assertTrue(self.old.exists())
+        with self.subTest("no room on the disk"), patch("api.endpoints.content.has_room", return_value=False):
+            self.assertEqual(self._send(_png("new.png"), admin).status_code, 507)
+            self.article.refresh_from_db()
+            self.assertEqual(Path(self.article.hero_image.path), self.old)
