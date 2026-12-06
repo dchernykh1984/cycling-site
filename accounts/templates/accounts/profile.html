@@ -489,7 +489,7 @@
                     {% if row.event %}{% with comp=row.event %}
                     <tr>
                         <td><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
-                        <td>{% trans "Event" %}</td>
+                        <td>{{ row.type_label }}</td>
                         <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
                         <td>
                             {% if comp.status == comp.Status.REJECTED %}
@@ -522,7 +522,7 @@
                     {% endwith %}{% else %}{% with sub=row.draft %}
                     <tr>
                         <td>{{ sub.title }}</td>
-                        <td class="text-nowrap">{{ sub.get_submission_type_display }} &middot; {{ sub.locale|upper }}</td>
+                        <td>{{ row.type_label }} &middot; {{ sub.locale|upper }}</td>
                         <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
                         <td>
                             {% if sub.status == sub.Status.PENDING %}

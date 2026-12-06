@@ -6317,3 +6317,13 @@ msgstr "С аккаунтом"
 #: accounts/views.py
 msgid "Without an account"
 msgstr "Без аккаунта"
+
+#: accounts/views.py
+msgctxt "a submission's type"
+msgid "Knowledge article"
+msgstr "Статья базы знаний"
+
+#: accounts/views.py
+msgctxt "a submission's type"
+msgid "News item"
+msgstr "Новость"

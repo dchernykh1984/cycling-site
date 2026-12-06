@@ -6301,3 +6301,13 @@ msgstr "Тіркелгісі бар"
 #: accounts/views.py
 msgid "Without an account"
 msgstr "Тіркелгісі жоқ"
+
+#: accounts/views.py
+msgctxt "a submission's type"
+msgid "Knowledge article"
+msgstr "Білім қорының мақаласы"
+
+#: accounts/views.py
+msgctxt "a submission's type"
+msgid "News item"
+msgstr "Жаңалық"

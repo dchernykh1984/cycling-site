@@ -18,7 +18,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext, gettext_lazy
+from django.utils.translation import gettext, gettext_lazy, pgettext
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -321,9 +321,18 @@ def _my_submissions(user) -> list:
     from calendar_app.models import Competition
     from knowledge.models import DraftSubmission
 
+    # the type in the reader's language: the model names its choices in English words, untranslated (review, 2026-12-06)
+    draft_types: dict[str, str] = {
+        DraftSubmission.SubmissionType.KNOWLEDGE_ARTICLE: pgettext("a submission's type", "Knowledge article"),
+        DraftSubmission.SubmissionType.NEWS: pgettext("a submission's type", "News item"),
+    }
     rows = [
         SimpleNamespace(
-            event=event, draft=None, date=event.date_start, settled=event.status == Competition.Status.APPROVED
+            event=event,
+            draft=None,
+            type_label=gettext("Event"),
+            date=event.date_start,
+            settled=event.status == Competition.Status.APPROVED,
         )
         for event in Competition.objects.filter(submitted_by=user, is_deleted=False)
     ]
@@ -331,6 +340,7 @@ def _my_submissions(user) -> list:
         SimpleNamespace(
             event=None,
             draft=draft,
+            type_label=draft_types.get(draft.submission_type, draft.get_submission_type_display()),
             date=timezone.localdate(draft.submitted_at),
             settled=draft.status == DraftSubmission.Status.APPROVED,
         )

@@ -14,7 +14,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext
 
 from accounts import roles
@@ -425,6 +425,22 @@ class ProfileViewTests(TestCase):
         self.assertIn("02.07.2026", page)  # the event's own day
         self.assertIn("01.05.2026", page)  # the day the news item was sent
         self.assertIn("Sent article", page)
+
+    def test_the_type_of_what_was_sent_is_in_the_page_s_language(self):
+        """The model's own names of an article and a news item are English words: the table showed them so on a
+        Russian or Kazakh page, beside the translated event's (review, 2026-12-06)."""
+        from knowledge.models import DraftSubmission
+
+        for kind in DraftSubmission.SubmissionType:
+            DraftSubmission.objects.create(author=self.user, submission_type=kind, locale="ru", title=kind, body="Text")
+        self.client.force_login(self.user)
+        for lang in ("ru", "kk"):
+            with self.subTest(lang), translation.override(lang):
+                page = self.client.get(reverse("account_profile")).content.decode()
+                for english in ("Knowledge article", "News item"):
+                    said = translation.pgettext("a submission's type", english)
+                    self.assertNotEqual(said, english)
+                    self.assertIn(f"{said} &middot; RU", page)
 
     def test_profile_shows_unverified_warning_without_confirmed_email(self):
         self.client.force_login(self.user)
