@@ -655,16 +655,20 @@ def test_a_kids_plant_chunk_out_of_the_camera_s_view_is_not_drawn(page: Page, li
 @pytest.mark.django_db(transaction=True)
 def test_the_words_of_a_kids_ride_stay_off_the_countdown_on_a_phone_held_upright(page: Page, live_server):
     # raised over the star count, a ride together's first words ran across the countdown's digits at 360 by 640
-    # (review, 2026-12-06): while the countdown shows they keep their own place, raised once it is gone
+    # (review, 2026-12-06): a line said while the countdown shows keeps its own place to its end -- moved as the
+    # countdown went, it jumped 42 px while read (review, 2026-12-06) --, and one said after it is raised
     page.set_viewport_size({"width": 360, "height": 640})
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { pickRoute('thumbelina'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
-    bottom = "() => { drawFrame(16); return getComputedStyle($('#toast')).bottom; }"
-    counting = page.evaluate(bottom)
-    page.evaluate("() => { phase = 'race'; cdT = -1; }")
-    riding = page.evaluate(bottom)
-    assert (counting, riding) == ("250px", "292px"), (counting, riding)
+    bottom = "() => getComputedStyle($('#toast')).bottom"
+    page.evaluate("() => { drawFrame(16); toast('first words', 4); }")
+    said = page.evaluate(bottom)
+    page.evaluate("() => { phase = 'race'; cdT = -1; drawFrame(16); }")
+    gone = page.evaluate(bottom)
+    page.evaluate("() => toast('later words', 4)")
+    later = page.evaluate(bottom)
+    assert (said, gone, later) == ("250px", "250px", "292px"), (said, gone, later)
 
 
 @pytest.mark.django_db(transaction=True)

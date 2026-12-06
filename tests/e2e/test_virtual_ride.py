@@ -1607,7 +1607,7 @@ def test_a_ride_on_a_trainer_that_gave_no_control_says_so_in_words(page: Page, l
     page.evaluate(
         """() => {
             // a trainer that sends its power but gave its control to another app; a race alone, which has no
-            // message of its own at the start (a free ride says how to end it 4.5 s in)
+            // message of its own at the start (a free ride says how to end it 5 s in)
             const trainer = new BLEDev({ name: 'trainer' });
             trainer.status = 'online'; trainer.cpt = {}; trainer.roles.add('trainer'); trainer.roles.add('power');
             Sensors.devs.push(trainer); settings.mode = 'race'; $('#bots').value = '0'; startRace();
