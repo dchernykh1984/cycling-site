@@ -694,7 +694,7 @@ plain and a few towering over it; altocumulus in patches of small cloudlets at 4
 8-10.5 km -- of the kinds Almaty's climate table has most in summer, cumulonimbus, as common as cumulus, only as the
 towers it grows from, and no grey sheets of an overcast or rainy day: a fair summer afternoon's sky, at the levels
 WMO's Cloud Atlas gives them --, the
-same on every ride of a route, none within 60 m of its road, and the Cosmostation road among their bases near its
+same on every ride of a route, none within 800 m of its road, and the Cosmostation road among their bases near its
 top, ridden past (`tests/e2e/test_virtual_ride_clouds.py`).
 Outside a tunnel's cutting the ground as drawn keeps 10 cm under the road and what lies beside it: where a plane of
 it leaning on a wall would rise over them, its vertices go down as far. What a route carries from OpenStreetMap
