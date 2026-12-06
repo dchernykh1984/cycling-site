@@ -51,7 +51,8 @@
 // how many may be there, p: the chance each is, move: [ways], off: [metres], react, in: "pond" or "volcano", scale }],
 // plates: [{ m, side, text, c }], river: { off, w, c, cross: metres in, where it crosses the road }, ponds: [{ m, off,
 // r, lilies, giant, drink: 'lemonade', ice, lemons }], bridges: [{ m, len, rise, puddle: [across, along] }] -- the road
-// arched over a puddle or a river, seen and not felt --, geysers: { n, off }, windmills: { n, off } }], its clouds
+// arched over a puddle or a river, seen and not felt --, geysers: { n, off }, windmills: { n, off }, clear: no cloud
+// overhead }], its clouds
 // ("clouds": { n, h, c }), its path's look ("look": { road, lines, side, land, peaks: [rock, snow metres over the road]
 // }), its fun ("fun": { stars, rainbows }) and its land's hills ("hills": [[lat, lon, metres high -- a hollow's below
 // --, metres along its long axis and across it, the axis's bearing], ...]: the land rises into them past the road's

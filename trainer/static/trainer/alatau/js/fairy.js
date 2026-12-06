@@ -662,14 +662,19 @@ function fairyWindmills(fair, grp, W, stand, b, s0, s1) {
     fair.ponds.push({ x, z, r: 2.6, water: stand(x, z), biome: fair.route.biomes.indexOf(b), nohome: true });
   }
 }
-// A route's clouds of cotton candy (route.clouds: { n, h: [lowest, highest metres over the land], c: [colours] }; the
-// maintainer's daughter, 2026-12-06), over its land, drifting to and fro in the wind
+// A route's clouds (route.clouds: { n, h: [lowest, highest metres over the land], c: [colours] }; the maintainer and
+// their daughter, 2026-12-06 -- the Candy Kingdom's of cotton candy), over its land, drifting to and fro in the wind;
+// none over a biome of a clear sky (b.clear: a desert's), seen far off over the next lands
+const FAIRY_CLEAR_M = 1200;
 function fairyClouds(fair, grp) {
   const { T, rnd, mats, route } = fair, C = route.clouds; if (!C) return;
+  const o = {}, clearAt = []; // the road of each clear sky's biome, a point every 50 m
+  route.biomes.forEach((b, k, B) => { if (b.clear) for (let s = b.m; s < (k + 1 < B.length ? B[k + 1].m : T.L); s += 50) { sampleAt(T, s, o); clearAt.push([o.x, o.z]); } });
   const g = fairyFigure(kit => {
     for (let i = 0; i < C.n; i++) {
       // over the land under it, its hills too: over the road's mean, a cloud stood in the ice cream mountains
       const x = T.minX - 600 + rnd() * (T.maxX - T.minX + 1200), z = T.minZ - 600 + rnd() * (T.maxZ - T.minZ + 1200), y = Math.max(terrainH(T, x, z), (T.minY + T.maxY) / 2) + C.h[0] + rnd() * (C.h[1] - C.h[0]);
+      if (clearAt.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < FAIRY_CLEAR_M)) continue;
       const c = C.c[Math.floor(rnd() * C.c.length)], big = 10 + rnd() * 12;
       for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; kit.ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
     }
