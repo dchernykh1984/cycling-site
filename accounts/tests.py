@@ -426,6 +426,38 @@ class ProfileViewTests(TestCase):
         self.assertIn("01.05.2026", page)  # the day the news item was sent
         self.assertIn("Sent article", page)
 
+    def test_an_article_turned_down_goes_by_its_date_not_above_every_event(self):
+        """Nothing is left to do with an article or a news item turned down -- no button resends or deletes it --: it
+        stayed above every approved event for good as one to be seen to (review, 2026-12-06)."""
+        from calendar_app.models import Competition
+        from knowledge.models import DraftSubmission
+
+        refused = DraftSubmission.objects.create(
+            author=self.user,
+            submission_type=DraftSubmission.SubmissionType.KNOWLEDGE_ARTICLE,
+            locale="ru",
+            title="Refused article",
+            body="Text",
+            status=DraftSubmission.Status.REJECTED,
+            submitted_at=datetime.datetime(2026, 1, 5, 12, tzinfo=datetime.UTC),
+        )
+        event = Competition.objects.create(
+            title_ru="Approved race",
+            submitted_by=self.user,
+            date_start=datetime.date(2026, 7, 2),
+            status=Competition.Status.APPROVED,
+        )
+        turned_down = Competition.objects.create(
+            title_ru="Refused race",
+            submitted_by=self.user,
+            date_start=datetime.date(2026, 3, 1),
+            status=Competition.Status.REJECTED,
+        )
+        self.client.force_login(self.user)
+        rows = self.client.get(reverse("account_profile")).context["my_submissions"]
+        # the event turned down may be resent or deleted: first; then by date, the article's January last
+        self.assertEqual([row.event or row.draft for row in rows], [turned_down, event, refused])
+
     def test_the_type_of_what_was_sent_is_in_the_page_s_language(self):
         """The model's own names of an article and a news item are English words: the table showed them so on a
         Russian or Kazakh page, beside the translated event's (review, 2026-12-06)."""

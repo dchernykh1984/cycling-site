@@ -315,8 +315,10 @@ def _virtual_context(request, form=None):
 
 def _my_submissions(user) -> list:
     """What the member sent the site, in one list (the maintainer, 2026-12-06): their events and their articles and
-    news, those still to be seen to -- waiting or turned down -- first, the newest first within. An event's date is
-    the day it takes place, an article's or a news item's the day it was sent, as each list had it."""
+    news, those still to be seen to first -- waiting, or an event turned down, which may be sent again or deleted; an
+    article or a news item turned down has nothing left to do, and goes by its date with the rest (review,
+    2026-12-06) --, the newest first within. An event's date is the day it takes place, an article's or a news item's
+    the day it was sent, as each list had it."""
     from calendar_app.models import Competition
     from knowledge.models import DraftSubmission
 
@@ -341,7 +343,7 @@ def _my_submissions(user) -> list:
             draft=draft,
             type_label=draft_types.get(draft.submission_type, draft.get_submission_type_display()),
             date=timezone.localdate(draft.submitted_at),
-            settled=draft.status == DraftSubmission.Status.APPROVED,
+            settled=draft.status != DraftSubmission.Status.PENDING,
         )
         for draft in DraftSubmission.objects.filter(author=user).select_related("reviewed_by")
     ]
