@@ -3,7 +3,10 @@
    ridden past on the mountain roads): cumulus, altocumulus and cirrus at the heights they keep, over the map's land,
    the same on every ride of a route -- a ride together's riders see one sky.
    What Almaty's sky holds, by its climate table (pogodaiklimat.ru, station 36870: the share of observations, June to
-   August): cirrus 27-37 %, altocumulus 33-40 %, cumulus 25-28 %, cumulonimbus 25-35 %, stratocumulus and stratus 3-5 %.
+   August): cirrus 27-37 %, altocumulus 33-40 %, cumulus 25-28 %, cumulonimbus 25-35 %, altostratus 7-10 %,
+   nimbostratus 7-8 %, stratocumulus 3-5 %, stratus 4-5 %. Drawn are cumulus, altocumulus and cirrus, and cumulonimbus,
+   as common as cumulus, only as the towers it grows from, no anvil and no rain -- a ride has no weather --; not the grey
+   sheets of an overcast or a rainy day (altostratus, nimbostratus, stratus): the sky is a fair summer afternoon's.
    Their heights: WMO's Cloud Atlas puts the high level (cirrus) at 5-13 km and the middle one (altocumulus) at 2-7 km in
    temperate latitudes; a cumulus's flat base lies where the rising air reaches its dew point, about 125 m over the
    ground for each degree the air is warmer than its dew point -- in Almaty's July (24.4 C on average, 30.5 C at the
