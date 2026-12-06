@@ -465,12 +465,20 @@ def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(
           let steepest = 0;
           for (let s = 0; s < T.L; s += 50) steepest = Math.max(steepest, Math.abs(gradeAt(T, s)));
           const felt0 = felt < .001 && steepest > .003, climbed = Math.abs(me.stats.gain - climb) < .05 && climb > 0;
+          // its walls past the arch's ends, the bank's face there: the bank stopped a metre short of them (review)
+          const Q = scene.getObjectByName('bridge').geometry.attributes.position, half = b.bridges[0].len / 2;
+          let first = Infinity, last = -Infinity;
+          for (let i = 0; i < Q.count; i += 3) {
+            const n = routeNearest(T, Q.getX(i), Q.getZ(i)), u = ((n.s - mid) % T.L + T.L * 1.5) % T.L - T.L / 2;
+            if (Math.abs(u) < 60) { first = Math.min(first, u); last = Math.max(last, u); }
+          }
+          const walled = first < -half - 3 && last > half + 3;
           // a rider's figure pitched by the arch as drawn, the trainer's grade left as it is
           const pitched = slopeAt(T, mid - 7.5) > .15 && Math.abs(slopeAt(T, mid - 60) - gradeAt(T, mid - 60)) < 1e-6;
-          return [arch > 2.2, felt0, clear > 3, climbed, !!puddle, level, pitched];
+          return [arch > 2.2, felt0, clear > 3, climbed, !!puddle, level, pitched, walled];
         }"""
     )
-    assert seen == [True, True, True, True, True, True, True], seen
+    assert seen == [True, True, True, True, True, True, True, True], seen
 
 
 @pytest.mark.django_db(transaction=True)
