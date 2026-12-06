@@ -647,6 +647,11 @@ class KidsMapTests(SimpleTestCase):
                     for x, y in [road[(i + d) % len(road)] for d in (-5, 0, 5)]:
                         self.assertLess(abs(sum(tool.bump(h, x, y)[0] for h in hills)), 1, route["id"])
 
+    def test_around_the_world_s_event_names_as_many_lands_as_it_has(self):
+        # its way said "six lands of the world" in all three languages, the route twelve (review, 2026-12-06)
+        route = next(route for route in _kids() if route["id"] == "around-the-world")
+        self.assertIn({6: "six", 12: "twelve"}[len(route["biomes"])] + " lands", route["event"]["way"]["en"])
+
     def test_every_kids_route_carries_stars_to_take_and_rainbows(self):
         # the stars the rider takes, first on the site's own two routes, on all five (the maintainer, 2026-12-06):
         # about one to 100 m of road
