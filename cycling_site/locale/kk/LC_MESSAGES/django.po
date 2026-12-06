@@ -409,11 +409,6 @@ msgstr "Қабылданбады"
 msgid "No registrations yet."
 msgstr "Тіркелулер жоқ."
 
-# Pending/rejected competitions + profile (issue #180)
-#: accounts/templates/accounts/profile.html:336
-msgid "Events I submitted"
-msgstr "Мен қосқан іс-шаралар"
-
 #: accounts/templates/accounts/profile.html:344
 #: accounts/templates/accounts/profile.html:404
 #: locations/templates/locations/locations_map_page.html:80
@@ -449,11 +444,6 @@ msgstr "Бұл іс-шараны жою керек пе?"
 #: registrations/templates/registrations/_participant_row.html:43
 msgid "Delete"
 msgstr "Жою"
-
-# Pending/rejected competitions + profile (issue #180)
-#: accounts/templates/accounts/profile.html:386
-msgid "You have not submitted any events yet."
-msgstr "Сіз әзірге бірде-бір іс-шара қоспадыңыз."
 
 #: accounts/templates/accounts/profile.html:389
 msgid "My submissions"

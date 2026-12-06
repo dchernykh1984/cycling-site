@@ -117,8 +117,8 @@
         {% comment %}The cabinet's sections in the maintainer's order (2026-12-06): the profile above with the theme as
         its last line, then the owners' contact, active registrations, race photos, all registrations, the virtual ride,
         the people whose registrations and photos the reader handles -- with an account or without, in one card -- and
-        who may manage the reader's, connected services, the role, submitted events, submissions, the API and the
-        owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
+        who may manage the reader's, connected services, the role, the submissions -- events, articles and news in one
+        list --, the API and the owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
         services and the role ladder; every other section needs a confirmed account.{% endcomment %}
         {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
         <div class="card mb-4">
@@ -463,23 +463,34 @@
         });
         </script>
 
-        <h2 class="h5 mb-3 mt-2">{% trans "Events I submitted" %}</h2>
-        {% if my_competitions %}
+        {% comment %}What the member sent the site, in one table (the maintainer, 2026-12-06): events, articles and news,
+        each with its type -- an article's or a news item's with its language --, those still to be seen to first. An
+        event's date is the day it takes place, an article's or a news item's the day it was sent.{% endcomment %}
+        <h2 class="h5 mb-3 mt-2">{% trans "My submissions" %}</h2>
+        <div class="mb-3">
+            <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
+                + {% trans "Submit article" %}
+            </a>
+        </div>
+        {% if my_submissions %}
         <div class="table-responsive mb-3">
-            <table class="table table-sm">
+            <table class="table table-sm my-submissions">
                 <thead>
                     <tr>
-                        <th>{% trans "Event" %}</th>
+                        <th>{% trans "Title" %}</th>
+                        <th>{% trans "Type" %}</th>
                         <th>{% trans "Date" %}</th>
                         <th>{% trans "Status" %}</th>
                         <th>{% trans "Actions" %}</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for comp in my_competitions %}
+                    {% for row in my_submissions %}
+                    {% if row.event %}{% with comp=row.event %}
                     <tr>
                         <td><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
-                        <td>{{ comp.date_start|date:"d.m.Y" }}</td>
+                        <td>{% trans "Event" %}</td>
+                        <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
                         <td>
                             {% if comp.status == comp.Status.REJECTED %}
                             <span class="badge bg-danger">{% trans "Rejected" %}</span>
@@ -508,39 +519,11 @@
                             </form>
                         </td>
                     </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <p class="text-muted small">{% trans "You have not submitted any events yet." %}</p>
-        {% endif %}
-
-        <h2 class="h5 mb-3 mt-2">{% trans "My submissions" %}</h2>
-        <div class="mb-3">
-            <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
-                + {% trans "Submit article" %}
-            </a>
-        </div>
-        {% if submissions %}
-        <div class="table-responsive mb-3">
-            <table class="table table-sm">
-                <thead>
-                    <tr>
-                        <th>{% trans "Title" %}</th>
-                        <th>{% trans "Type" %}</th>
-                        <th>{% trans "Language" %}</th>
-                        <th>{% trans "Date" %}</th>
-                        <th>{% trans "Status" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for sub in submissions %}
+                    {% endwith %}{% else %}{% with sub=row.draft %}
                     <tr>
                         <td>{{ sub.title }}</td>
-                        <td>{{ sub.get_submission_type_display }}</td>
-                        <td>{{ sub.locale|upper }}</td>
-                        <td>{{ sub.submitted_at|date:"d.m.Y" }}</td>
+                        <td class="text-nowrap">{{ sub.get_submission_type_display }} &middot; {{ sub.locale|upper }}</td>
+                        <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
                         <td>
                             {% if sub.status == sub.Status.PENDING %}
                             <span class="badge bg-warning text-dark">{{ sub.get_status_display }}</span>
@@ -553,7 +536,9 @@
                             <div class="text-muted small mt-1">{{ sub.reviewer_note }}</div>
                             {% endif %}
                         </td>
+                        <td></td>
                     </tr>
+                    {% endwith %}{% endif %}
                     {% endfor %}
                 </tbody>
             </table>
