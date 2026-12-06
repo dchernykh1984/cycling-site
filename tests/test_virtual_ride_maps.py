@@ -1,6 +1,9 @@
 """The virtual ride's maps -- a city each, in a folder of the trainer's maps/, nothing but data -- and the objects
 their sights are built from, a file each in objects/, shared by every map. The page lists them all."""
 
+import contextlib
+import importlib.util
+import io
 import itertools
 import json
 import math
@@ -11,6 +14,7 @@ import sys
 import tempfile
 from numbers import Real
 from pathlib import Path
+from unittest import mock
 
 from django.test import SimpleTestCase
 
@@ -552,6 +556,22 @@ class KidsMapTests(SimpleTestCase):
                     self.assertIn(animal.get("in", "pond"), {"pond"}, route["id"])
                 for plate in biome.get("plates", []):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
+
+    def test_the_generator_lays_the_kids_map_as_it_is_byte_for_byte(self):
+        # scripts/virtual_ride/fairyland.py, rerun on the map's file, keeps everything written there and lays the same
+        # loops and signs again
+        path = trainer_page.PAGE.parents[3] / "scripts" / "virtual_ride" / "fairyland.py"
+        spec = importlib.util.spec_from_file_location("fairyland", path)
+        assert spec is not None and spec.loader is not None
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        kept = trainer_page.MAPS / "fairyland" / "map.js"
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "map.js"
+            shutil.copy(kept, copy)
+            with mock.patch.object(tool, "MAP", copy), contextlib.redirect_stdout(io.StringIO()):
+                tool.main()
+            self.assertEqual(copy.read_bytes(), kept.read_bytes())
 
     def test_every_biome_has_a_sign_named_after_it_that_a_ride_may_start_at(self):
         sights = trainer_page.maps()["fairyland"]["landmarks"]
