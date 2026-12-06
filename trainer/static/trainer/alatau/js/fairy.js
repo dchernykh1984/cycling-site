@@ -273,6 +273,7 @@ function fairyAnimals(fair, grp, W, lms) {
         else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
+        if (move === 'sleep') a.zzz = fairyZzz(a.g);
         grp.add(a.g); fair.animals.push(a);
       }
     });
@@ -289,14 +290,23 @@ function fairyKeepOff(a, T, W) {
   for (let k = 0; k < 8 && !fits(); k++) { a.r *= .7; a.len *= .7; }
   if (!fits()) a.move = 'stand';
 }
+// three Zs over a sleeper's head, rising and fading one after another (fairyPose)
+function fairyZzz(g) {
+  const tex = canvasTex(64, 64, (c, w, h) => {
+    c.font = '900 56px Golos Text, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 8; c.strokeStyle = '#2a2a4a'; c.strokeText('Z', w / 2, h / 2); c.fillStyle = '#ffffff'; c.fillText('Z', w / 2, h / 2);
+  });
+  return [0, 1, 2].map(() => { const z = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); z.scale.setScalar(.9); g.add(z); return z; });
+}
 // ---- how they move: each a function of the time, (a, t) => { x, z, up: metres over the ground, head: the way it
 // faces, gait: 0 standing to 1 at its pace, bank: a flier's roll } ----
 const FAIRY_TURN_S = 1.2;
 Object.assign(FAIRY_MOVES, {
   // standing, now and then looking round
   stand: (a, t) => ({ x: a.x, z: a.z, up: 0, head: a.dir + Math.sin(t * .4 + a.ph) * .5, gait: 0 }),
-  // lying asleep, breathing (a dragon in its lair)
-  sleep: (a, t) => ({ x: a.x, z: a.z, up: 0, head: a.dir, gait: 0, breathe: Math.sin(t * 1.3 + a.ph) }),
+  // lying asleep on its belly, its head down and its wings folded, breathing, Zs rising over it (a dragon in its lair):
+  // stood on its legs, eyes open, it slept in its name alone (review, 2026-12-06)
+  sleep: (a, t) => ({ x: a.x, z: a.z, up: -1.05 * a.sc, head: a.dir, gait: 0, breathe: Math.sin(t * 1.3 + a.ph), asleep: true }),
   // to and fro along its line, turning round at each end
   walk: (a, t) => fairyToAndFro(a, t, a.def.speed || 1, 0),
   // the same in hops (a frog, a kangaroo, a bunny)
@@ -516,8 +526,11 @@ function fairyPose(a, p, t) {
     else if (name.startsWith('tail')) n.rotation.y = Math.sin(t * 2.6 + a.ph) * .35;
     else if (name === 'armR') n.rotation.z = p.waving != null ? -2.4 + p.waving * .45 : 0;
     else if (name.startsWith('head')) n.rotation.x = Math.sin(t * 1.7 + a.ph) * .08;
+    if (p.asleep && name.startsWith('wing')) n.rotation.z = -side * .7;
+    if (p.asleep && name.startsWith('head')) n.rotation.x = .75;
   }
   if (p.breathe != null) a.g.scale.set(a.sc, a.sc * (1 + p.breathe * .03), a.sc);
+  if (a.zzz) a.zzz.forEach((z, i) => { const f = ((t / 3 + i / 3) % 1 + 1) % 1; z.position.set(.4 + f * .8, 4.4 + f * 2.2, 2.6); z.material.opacity = Math.sin(f * Math.PI); });
 }
 // A ride's start on a route with biomes: its stars counted from none, the HUD's count shown where the route has stars
 // and hidden on any other
