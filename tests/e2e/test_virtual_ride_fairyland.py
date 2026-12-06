@@ -523,10 +523,16 @@ def test_the_candy_kingdom_has_its_river_across_geysers_lemonade_and_clouds(page
           const bears = fair.animals.filter(a => a.kind === 'ringbear');
           const on = a => a.y === pond.water && Math.hypot(a.x - pond.x, a.z - pond.z) < pond.r;
           const afloat = bears.length && bears.every(on);
+          // its ice lit by nothing, as ice shines: lit, the cubes were grey stones (review, 2026-12-06)
+          const figs = [];
+          const there = f => Math.hypot(f.position.x - pond.x, f.position.z - pond.z) < 1;
+          scene.traverse(f => { if (f.name === 'pond' && there(f)) figs.push(f); });
+          const unlit = m => m.material && !m.material.isMeshLambertMaterial;
+          const shines = figs.length === 1 && figs[0].children.some(unlit);
           const P = scene.getObjectByName('clouds').children[0].geometry.attributes.position;
           let over = Infinity;
           for (let i = 0; i < P.count; i += 97) over = Math.min(over, P.getY(i) - terrainH(T, P.getX(i), P.getZ(i)));
-          return [crosses, T.hump(at) > 2, geysers >= 5 && bursts === geysers, !!afloat, over > 5];
+          return [crosses, T.hump(at) > 2, geysers >= 5 && bursts === geysers, !!afloat && shines, over > 5];
         }"""
     )
     assert seen == [True, True, True, True, True], seen
