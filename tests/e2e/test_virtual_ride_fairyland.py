@@ -983,3 +983,21 @@ def test_a_kids_route_starts_and_finishes_under_an_old_portal_its_words_in_runes
     portal, runes, words, over, off_road, calls, other_portal, other_lintel = seen
     assert portal and runes == words and over <= 0.01 and off_road >= 0.2 and calls <= 4, seen
     assert not other_portal and not other_lintel, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_portal_is_the_same_stone_in_every_language(page: Page, live_server):
+    # seeded by its words' length, riders of one ride in two languages saw its blocks set apart (review, 2026-12-06)
+    _page(page, live_server)
+    same = page.evaluate(
+        """() => {
+          const stone = text => {
+            const g = new THREE.Group(); g.userData = { text, size: ARCH, w: null, portal: true }; archParts(g, 6);
+            return Array.from(g.getObjectByName('stone').children[0].geometry.attributes.position.array).join(',');
+          };
+          const en = stone('START / FINISH');
+          const ru = stone('\u0421\u0422\u0410\u0420\u0422 / \u0424\u0418\u041d\u0418\u0428');
+          return [ru === en, stone('START') === en];
+        }"""
+    )
+    assert same == [True, True], same

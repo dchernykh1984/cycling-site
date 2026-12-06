@@ -137,7 +137,9 @@ const PORTAL_RUNES = {
 };
 const PORTAL_NARROW = { 'I': .3, '/': .3, ' ': .3 };
 function portalParts(g, w) {
-  const { text, size } = g.userData, mats = fairyMaterials(), r = rng(text.length * 131 + Math.round(w * 10));
+  // its blocks by its width alone: by its words' length too, riders of one ride in two languages saw two portals (review,
+  // 2026-12-06)
+  const { text, size } = g.userData, mats = fairyMaterials(), r = rng(Math.round(w * 10) + 1);
   // its stone in one mesh, its moss and vines in another, the lintel a third of two faces' kinds: a mesh a block, the
   // portal took 16-18 draw calls where the banner took 1-3 (review, 2026-12-06)
   const blocks = [], greens = [];
@@ -170,7 +172,7 @@ function portalParts(g, w) {
 function portalRunes(text, m, h) {
   const high = 128, wide = Math.round(Math.min(2048, high * m / h)), runes = [], typed = [];
   const tex = canvasTex(wide, high, (c, cw, ch) => {
-    const r = rng(text.length * 977 + 7);
+    const r = rng(7); // the same worn stone whatever the words
     c.fillStyle = '#8a8578'; c.fillRect(0, 0, cw, ch);
     for (let i = 0; i < cw / 3; i++) { c.fillStyle = r() < .5 ? 'rgba(60,55,48,.25)' : 'rgba(200,195,185,.2)'; c.fillRect(r() * cw, r() * ch, 2 + r() * 5, 2 + r() * 4); }
     c.strokeStyle = 'rgba(40,36,32,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cw * .62, 0); c.lineTo(cw * .6, ch * .4); c.lineTo(cw * .64, ch * .7); c.lineTo(cw * .61, ch); c.stroke();
