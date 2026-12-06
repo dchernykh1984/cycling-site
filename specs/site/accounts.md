@@ -6,7 +6,8 @@ against branch `roles-in-one-module` on 2026-10-31; people without accounts and 
 against branch `438-virtual-members` on 2026-11-05; changing the sign-in address and handing a person over
 to a mentor against branch `profile-change-email` on 2026-11-12; the profile's name and its place in the menu against
 branch feat/menu-my-account on 2026-11-21, on a desktop's row too against branch
-menu-cabinet-desktop-deploy-schedule on 2026-11-22
+menu-cabinet-desktop-deploy-schedule on 2026-11-22; the order of the profile's sections and its theme line against
+branch cabinet-section-order on 2026-12-06
 **Code**: `accounts/` (models, roles, views, adapters, access, signals, managing),
 `accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`,
 `api/endpoints/managing.py`, `accounts/virtual_members.py`, `accounts/transfers.py`, `accounts/forms.py`,
@@ -26,7 +27,7 @@ menu-cabinet-desktop-deploy-schedule on 2026-11-22
 `tests/test_virtual_member_transfer.py`, `tests/e2e/test_virtual_member_transfer.py`,
 `tests/test_change_email.py`, `tests/e2e/test_change_email.py`, `tests/e2e/test_role_ladder.py`,
 `tests/test_sign_in_limits.py`, `tests/test_admin_sign_in.py`, `tests/test_account_mail_safety.py`,
-`tests/test_account_mail_language.py`
+`tests/test_account_mail_language.py`, `tests/test_profile_sections.py`
 **Related**: [setup hints](site-shell.md), [skins](skins.md), [registrations](registrations.md), [ratings](ratings.md) (the agents' service account, marked by an owner)
 
 ## Overview
@@ -331,8 +332,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 
 - An unverified member (guest) can open the profile, but sees a minimal cabinet: profile data, the
   confirmation block, the card of connected services and the role ladder (without the request button); the
-  contact, appearance, registrations, submitted events, submissions, managing and API sections are
-  hidden.
+  theme line and the contact, registrations, race photos, virtual ride, managing, people without an account,
+  submitted events, submissions and API sections are hidden.
 - The managing sections show each member and each request as a card, every column named beside its
   value, at every width: the profile's column is too narrow for their columns even on a desktop.
 - Anything that writes -- submitting, registering, commenting, contacting the owners, the API --
@@ -475,6 +476,11 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     in every language of `LANGUAGES`, the subjects joined by " / " and the bodies by a line of dashes,
     each part's links in its own language (`translate_url`): anybody could have asked for it, so
     nothing the account holds chooses its language.
+- **FR-ACC-019**: The profile's sections come in the maintainer's order (2026-12-06), each shown to whom it was
+  before: the profile's data, its last line the theme (the skin chooser, which had a card of its own); contacting
+  the owners; active registrations; race photos; all registrations; the virtual ride; managing registrations and
+  photos; people without an account; connected services; the role; submitted events; submissions; API access;
+  the owners' service accounts. The confirmation block stays above them and Log out below.
 
 ## Key Entities
 
@@ -524,6 +530,6 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 - A superuser whose role was never set (one `createsuperuser` makes) holds every role almost
   everywhere, but a few places ask the role alone and refuse them: creating an event or a knowledge
   draft through the API, adding a knowledge article on the site, commenting on a news page, the
-  profile's role request, contact and appearance cards, editing the home page; and the profile
+  profile's role request, its contact card and theme line, editing the home page; and the profile
   takes their address for unconfirmed unless it is. Whether they should count there too is the
   maintainer's to decide; `role_at_least` marks each place.
