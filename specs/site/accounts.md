@@ -490,6 +490,7 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   photos -- with an account or without, one card --, then who may manage the member's, while anybody does;
   connected services; the role; the submissions -- events, articles and news in one table, each with its type, an
   article's or a news item's with its language, the event's date its own and the others' the day they were sent;
+  waiting ones and an event turned down first, an article or a news item turned down by its date with the rest;
   API access; the owners' service accounts. The confirmation block stays above them and Log out below.
 
 ## Key Entities
