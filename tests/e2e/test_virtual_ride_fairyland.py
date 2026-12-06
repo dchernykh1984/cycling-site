@@ -1,7 +1,7 @@
 """The kids' map (maps/fairyland, js/fairy.js; the maintainer, 2026-12-06): its routes' biomes grow plants and keep
 animals, drawn anew for each ride from its seed -- the riders of a ride together share one -- on a road, heights and
-biomes that never change; a route of any other map is built as it was whatever the seed; and two of its routes carry
-stars over the road, taken as the rider rides through them."""
+biomes that never change; a route of any other map is built as it was whatever the seed; and its routes carry stars
+over the road, taken as the rider rides through them."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -370,8 +370,8 @@ def test_a_ride_together_taken_up_again_keeps_its_stars(page: Page, live_server)
         }"""
     )
     assert kept == 7, kept
-    # a route without stars hides the count
-    page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
+    # a route without stars -- another map's: every kids' route has them now -- hides the count
+    page.evaluate("() => { startMenu(); pickRoute('sokol'); startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     expect(page.locator("#hudStars")).to_be_hidden()
 
