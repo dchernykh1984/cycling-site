@@ -44,13 +44,17 @@ function skyClouds(T, sky, land, grp) {
     for (let i = 0; i < road.length && !near; i += 3) near = Math.hypot(road[i] - x, road[i + 2] - z) < SKY_NEAR_M + w / 2;
     const first = puffs.length;
     const tall = skyCumulus(rnd, x, y0, z, w, h, puffs, tower, near ? [10, 7] : [7, 5]);
-    // no cloud inside a mountain, none on the road: by all its puffs, which bulge past its width
+    // none on the road, by all its puffs, which bulge past its width; and none mostly inside a mountain: by its
+    // middle alone, towers stood up to 1.7 km into the range (review, 2026-12-06) -- one in it to its waist is a cloud
+    // on a ridge
     const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity };
     for (let i = first; i < puffs.length; i++) {
       const [px, py, pz, rx, ry, rz] = puffs[i];
       box.x0 = Math.min(box.x0, px - rx); box.x1 = Math.max(box.x1, px + rx); box.y0 = Math.min(box.y0, py - ry); box.y1 = Math.max(box.y1, py + ry); box.z0 = Math.min(box.z0, pz - rz); box.z1 = Math.max(box.z1, pz + rz);
     }
-    if (land(x, z) > y0 + tall * .5 || !clear(box)) { puffs.length = first; return false; }
+    let under = 0;
+    for (let i = first; i < puffs.length; i++) if (land(puffs[i][0], puffs[i][2]) > puffs[i][1]) under++;
+    if (under * 2 > puffs.length - first || !clear(box)) { puffs.length = first; return false; }
     list.push({ kind: 'cumulus', x, y: y0, z, w, h: tall, box, tower, puffs: puffs.slice(first).map(p => [...p.slice(0, 6), p[8]]) });
     return true;
   };
