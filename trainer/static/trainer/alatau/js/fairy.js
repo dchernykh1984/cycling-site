@@ -294,7 +294,9 @@ function fairyAnimals(fair, grp, W, lms) {
         // low over its rim, so as to be seen from the road a kilometre off: 40-140 m over it, a 2.5 times dragon was a
         // speck of 5-18 px (review, 2026-12-06); and drawn as far as the volcano is: they blinked out 2.5 km off, the
         // volcano still in view (review, 2026-12-06)
-        if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300); }
+        // its rise and fall within half its height over the volcano's top: by 15 % of its whole height, a dragon's wing
+        // dipped 22 m into the crater's rim (review, 2026-12-06)
+        if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.swing = (a.h - (home.h || 300)) * .5; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300); }
         else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
@@ -350,7 +352,7 @@ Object.assign(FAIRY_MOVES, {
   // high in loops over the land, now nearer now further, rising and falling (dragons, birds)
   fly: (a, t) => {
     const v = a.def.speed || 8, ang = a.ph + t * v / a.r, r = a.r * (1 + .3 * Math.sin(ang * 2 + a.ph));
-    return { x: a.x + Math.sin(ang) * r, z: a.z + Math.cos(ang) * r, up: a.h + Math.sin(t * .5 + a.ph) * a.h * .15, head: ang + Math.PI / 2, gait: 1, bank: -.35 };
+    return { x: a.x + Math.sin(ang) * r, z: a.z + Math.cos(ang) * r, up: a.h + Math.sin(t * .5 + a.ph) * (a.swing != null ? a.swing : a.h * .15), head: ang + Math.PI / 2, gait: 1, bank: -.35 };
   },
   // fluttering about one place (butterflies)
   flutter: (a, t) => {
