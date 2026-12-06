@@ -10,6 +10,7 @@ token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 `tests/test_managing_api.py`, `assistant/tests/test_api.py`, `tests/test_home_cards.py`,
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
 `tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
+`tests/test_news_hero_cleanup.py` (a news item's cover),
 `tests/e2e/test_api_to_front.py`
 **Related**: [events](events.md), [locations](locations.md), [news and knowledge](news-and-knowledge.md),
 [protocols](protocols.md), [registrations](registrations.md), [events agents](events-agents.md),
@@ -55,7 +56,9 @@ and protocols with the event's upload token. The API has no language prefix.
    has none; a venue is created approved by an organizer and proposed by a participant;
    regions and cities are always proposed (organizer and up), countries created by admins only;
    updating and deleting is admin and up.
-4. **Given** news, **Then** admins create, update and soft-delete articles; **given** the knowledge
+4. **Given** news, **Then** admins create, update and soft-delete articles, and set or remove an article's
+   cover (`POST` and `DELETE /news/{id}/hero-image`, the picture as multipart `image`, with the site form's
+   checks: a picture, room on the disk; reads give its address as `hero_image_url`); **given** the knowledge
    base, members manage their own drafts and admins publish articles (a news item carries every
    language, a knowledge article its one).
 5. **Given** disciplines and event types, **Then** they can be listed with their names per language;
