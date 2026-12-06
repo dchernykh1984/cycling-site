@@ -752,11 +752,19 @@ class CardTests(TestCase):
             self.assertIn(pgettext("rides to a service", "Send again"), html)
 
     def test_while_the_limit_holds_the_rides_it_says_until_when_and_offers_no_button(self):
-        _connect(self.user)
-        _saved(self.user)
-        until = timezone.now() + timedelta(minutes=7)
-        limits.pause(Service.STRAVA, until)
-        html = self.card()
+        # at 11:00 in Almaty, both clocks -- timezone.now() and the template's {% now %}, which reads datetime.now: run
+        # in a day's last 7 minutes, the pause ran into the next day and the card rightly named it (CI, 2026-12-06)
+        morning = datetime(2026, 12, 6, 6, 0, tzinfo=UTC)
+        clock = type("Clock", (datetime,), {"now": classmethod(lambda cls, tz=None: morning.astimezone(tz))})
+        until = morning + timedelta(minutes=7)
+        with (
+            mock.patch("django.utils.timezone.now", return_value=morning),
+            mock.patch("django.template.defaulttags.datetime", clock),
+        ):
+            _connect(self.user)
+            _saved(self.user)
+            limits.pause(Service.STRAVA, until)
+            html = self.card()
         with translation.override("ru"):
             words = gettext("Sending is paused by the service's request limit until %(time)s.")
         self.assertIn(words % {"time": timezone.localtime(until).strftime("%H:%M")}, html)
