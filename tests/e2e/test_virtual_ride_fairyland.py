@@ -869,3 +869,42 @@ def test_a_lemon_slice_on_the_lemonade_has_a_lemon_s_yellow_rind_darker_than_the
         }"""
     )
     assert rinds and all(40 <= hue <= 60 and apart >= 1.3 for hue, apart in rinds), sorted(set(map(tuple, rinds)))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_giant_leader_dragon_circles_over_the_volcano_s_dragons_breathing_fire_now_and_then(page: Page, live_server):
+    # the maintainer's daughter, 2026-12-06: one giant leader over the volcano's dragons, flames out of its mouth ahead
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const w = buildWorld(ROUTES.find(r => r.id === 'dragon-volcano'), 3);
+          const v = w.lms.find(l => l.type === 'volcano');
+          const over = w.fair.animals.filter(a => a.move === 'fly' && Math.hypot(a.x - v.x, a.z - v.z) < 1);
+          const lead = over.find(a => a.leader), others = over.filter(a => !a.leader);
+          const span = (a, f, start) => {
+            let x = start;
+            for (let t = 0; t < 200; t += .5) x = f(x, FAIRY_MOVES.fly(a, t).up);
+            return x;
+          };
+          const lowest = span(lead, Math.min, Infinity);
+          const highest = Math.max(...others.map(a => span(a, Math.max, -Infinity)));
+          // its fire on and off over two of its rounds of breath, and when on, out of its head ahead of it
+          let on = 0, off = 0, ahead = 1;
+          const body = new THREE.Vector3(), flame = new THREE.Vector3();
+          for (let t = 0; t < 18; t += .25) {
+            const p = FAIRY_MOVES.fly(lead, t);
+            lead.g.position.set(p.x, p.up, p.z); lead.g.rotation.set(0, p.head, p.bank || 0, 'YXZ');
+            fairyPose(lead, p, t);
+            if (!lead.fire.visible) { off++; continue; }
+            on++; lead.g.updateMatrixWorld(true);
+            lead.g.getWorldPosition(body); lead.fire.getWorldPosition(flame);
+            const dx = flame.x - body.x, dz = flame.z - body.z, l = Math.hypot(dx, dz);
+            ahead = Math.min(ahead, (Math.sin(p.head) * dx + Math.cos(p.head) * dz) / l);
+          }
+          const bigger = lead.sc / Math.max(...others.map(a => a.sc));
+          const leaders = over.filter(a => a.leader).length;
+          return [leaders, +bigger.toFixed(1), lowest > highest, on > 0 && off > 0, +ahead.toFixed(2)];
+        }"""
+    )
+    leaders, bigger, over, flames, ahead = seen
+    assert leaders == 1 and bigger >= 1.5 and over and flames and ahead > 0.9, seen

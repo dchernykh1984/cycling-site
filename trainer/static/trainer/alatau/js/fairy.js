@@ -280,7 +280,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
 // Each biome's entries { k: kind, n: how many may be there, p: the chance each is there this ride, move: the ways it
 // may move, one taken each ride, off: [nearest, farthest] metres off the road's edge, react: what it does as the
 // rider comes (a route's own idea, routes 4 and 5), in: "pond" for one on a pond of its stretch, "volcano" for a flier
-// over the route's volcano, scale: times its size, a giant of Thumbelina's land }.
+// over the route's volcano, scale: times its size, a giant of Thumbelina's land, c: its colour, leader: the volcano's
+// leader, circling over the others, fire: it breathes fire now and then }.
 function fairyAnimals(fair, grp, W, lms) {
   const { T, route, rnd, mats } = fair, B = route.biomes, o = {};
   B.forEach((b, k) => {
@@ -293,7 +294,8 @@ function fairyAnimals(fair, grp, W, lms) {
         // drawn whether there or not, so the same seed gives the same world whatever an entry's chance
         const here = rnd() < (e.p == null ? 1 : e.p), moves = e.move || ['stand'], move = moves[Math.floor(rnd() * moves.length) % moves.length];
         const s = s0 + rnd() * len, side = rnd() < .5 ? -1 : 1, off0 = W / 2 + (e.off ? e.off[0] + rnd() * (e.off[1] - e.off[0]) : 4 + rnd() * 20);
-        const colour = (def.colours || [null])[Math.floor(rnd() * (def.colours || [null]).length)], size = def.size || [1, 1], sc = (size[0] + rnd() * (size[1] - size[0])) * (e.scale || 1);
+        const drawn = (def.colours || [null])[Math.floor(rnd() * (def.colours || [null]).length)], colour = e.c ? new THREE.Color(e.c).getHex() : drawn;
+        const size = def.size || [1, 1], sc = (size[0] + rnd() * (size[1] - size[0])) * (e.scale || 1);
         const ph = rnd() * 100, turn = (rnd() - .5) * .6, where = e.in ? homes[e.in] || [] : [], home = where[Math.floor(rnd() * where.length)] || null;
         const pond = e.in === 'pond' ? home : null;
         if (!here || (e.in && !home) || (!home && fairyInRiver(b, s, off0 * side, 2))) continue;
@@ -318,14 +320,46 @@ function fairyAnimals(fair, grp, W, lms) {
         // its rise and fall within half its height over the volcano's top: by 15 % of its whole height, a dragon's wing
         // dipped 22 m into the crater's rim (review, 2026-12-06)
         if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.swing = (a.h - (home.h || 300)) * .5; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300); }
+        // the volcano's leader (the maintainer's daughter, 2026-12-06): a giant circling over the others -- its lowest
+        // over their highest, 70 m over theirs at the most --, wider and slower
+        if (e.leader && home && !pond) { a.h = (home.h || 300) + 140 + rnd() * 30; a.swing = 20; a.r = (home.r || 600) * (.5 + rnd() * .15); a.speed = 7; a.leader = true; }
         else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
+        if (e.fire) a.fire = fairyFire(a.g);
         if (move === 'sleep') a.zzz = fairyZzz(a.g);
         grp.add(a.g); fair.animals.push(a);
       }
     });
   });
+}
+
+// A dragon's fire (fire: an entry's; the maintainer's daughter, 2026-12-06): flames out of its mouth, forward, a burst
+// of FAIRY_FIRE_ON_S every FAIRY_FIRE_S seconds, flickering, its head bowed as it breathes
+const FAIRY_FIRE_S = 9, FAIRY_FIRE_ON_S = 2.6, FAIRY_FIRE_M = 7;
+function fairyFire(g) {
+  const head = g.userData.parts.head, fire = new THREE.Group();
+  if (!head) return null;
+  [[1.1, 1, 0xff4a1a, .35], [.75, .85, 0xff8c1a, .55], [.4, .7, 0xffe27a, .9]].forEach(([r, l, c, o]) => {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, FAIRY_FIRE_M * l, 10, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.z = FAIRY_FIRE_M * l / 2; fire.add(m); // its tip at the mouth, its spread ahead
+  });
+  // and billows along it, yellow to red, swelling: a cone alone read as a traffic cone
+  for (let i = 0; i < 6; i++) {
+    const f = .35 + i * .13, b = new THREE.Mesh(new THREE.SphereGeometry(.45 + f * .9, 8, 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe27a).lerp(new THREE.Color(0xe8351a), f), transparent: true, opacity: .85 - f * .45, depthWrite: false }));
+    b.position.z = FAIRY_FIRE_M * f; b.userData.f = f; fire.add(b);
+  }
+  fire.position.set(0, -.03, 1.25); fire.visible = false; fire.name = 'fire'; head.add(fire); // at the snout's front
+  return fire;
+}
+function fairyFireTick(a, t) {
+  const u = ((t + a.ph) % FAIRY_FIRE_S + FAIRY_FIRE_S) % FAIRY_FIRE_S, on = u < FAIRY_FIRE_ON_S;
+  a.fire.visible = on;
+  if (!on) return;
+  const grow = Math.min(1, u / .3, (FAIRY_FIRE_ON_S - u) / .3), flick = 1 + Math.sin(t * 37) * .08 + Math.sin(t * 23 + 1) * .06;
+  a.fire.scale.set(grow * flick, grow * flick, Math.max(.05, grow) * (1 + Math.sin(t * 29) * .1));
+  a.fire.children.forEach((b, i) => { if (b.userData.f != null) { const j = Math.sin(t * 17 + i * 2.3); b.position.x = j * .25 * b.userData.f; b.position.y = Math.cos(t * 13 + i) * .2 * b.userData.f; b.scale.setScalar(1 + j * .15); } });
+  a.g.userData.parts.head.rotation.x += .25 * grow; // bowed to breathe it
 }
 
 // One that walks, hops or circles keeps off the road and its shoulder, a pond and a house, its own size to spare: its
@@ -375,7 +409,7 @@ Object.assign(FAIRY_MOVES, {
   swim: (a, t) => FAIRY_MOVES.circle(a, t),
   // high in loops over the land, now nearer now further, rising and falling (dragons, birds)
   fly: (a, t) => {
-    const v = a.def.speed || 8, ang = a.ph + t * v / a.r, r = a.r * (1 + .3 * Math.sin(ang * 2 + a.ph));
+    const v = a.speed || a.def.speed || 8, ang = a.ph + t * v / a.r, r = a.r * (1 + .3 * Math.sin(ang * 2 + a.ph));
     return { x: a.x + Math.sin(ang) * r, z: a.z + Math.cos(ang) * r, up: a.h + Math.sin(t * .5 + a.ph) * (a.swing != null ? a.swing : a.h * .15), head: ang + Math.PI / 2, gait: 1, bank: -.35 };
   },
   // fluttering about one place (butterflies)
@@ -913,6 +947,7 @@ function fairyPose(a, p, t) {
     if (p.asleep && name.startsWith('head')) n.rotation.x = .75;
   }
   if (p.breathe != null) a.g.scale.set(a.sc, a.sc * (1 + p.breathe * .03), a.sc);
+  if (a.fire) fairyFireTick(a, t);
   if (a.zzz) a.zzz.forEach((z, i) => { const f = ((t / 3 + i / 3) % 1 + 1) % 1; z.position.set(.4 + f * .8, 4.4 + f * 2.2, 2.6); z.material.opacity = Math.sin(f * Math.PI); });
 }
 // A ride's results' figures with its stars where its route has them -- a race's, a free ride's and a workout's: the free
