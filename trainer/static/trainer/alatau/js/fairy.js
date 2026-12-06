@@ -386,7 +386,11 @@ function fairyRebase(a, t, x, z) {
   if (!fairyFits(a, a.T, a.T.route.width)) { a.move = 'stand'; a.x = x; a.z = z; }
 }
 function fairyReact(a, p, t, rider) {
-  const dx = rider.x - p.x, dz = rider.z - p.z, d = Math.hypot(dx, dz);
+  // the rider measured from where it is drawn: held where it stood (look, wave) or where it ran to (flee, takeoff) --
+  // its moves' own place went on under it, and a watcher turned its head from there, up to 64 degrees off the rider,
+  // and let go of them anywhere from 34 to 70 m (review, 2026-12-06)
+  const st0 = a.state, held = st0 && (a.react === 'look' || a.react === 'wave') ? st0.from : st0 && (a.react === 'flee' || a.react === 'takeoff') ? st0.last || st0.from : p;
+  const dx = rider.x - held.x, dz = rider.z - held.z, d = Math.hypot(dx, dz);
   // one crossing the road does so ahead of the rider, not behind them
   const ahead = ((a.s - rider.s) % a.T.L + a.T.L) % a.T.L, comes = a.react === 'cross' ? ahead > 8 && ahead < FAIRY_REACT_M + 10 : d < FAIRY_REACT_M;
   if (!a.state && comes) a.state = { at: t, from: { x: p.x, z: p.z }, away: Math.atan2(-dx, -dz) };

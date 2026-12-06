@@ -241,11 +241,11 @@ def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: P
           for (const id of ['around-the-world', 'candy-kingdom']) for (let seed = 1; seed <= 3; seed++) {
             const w = buildWorld(ROUTES.find(r => r.id === id), seed), T = w.T, o = {}, edge = w.route.width / 2 + 2.5;
             w.fair.animals.filter(a => a.react).forEach(a => {
-              const none = { reacted: 0, jump: 0, up: 0, held: 0, waved: 0, crossed: 0, fled: 0, onRoad: 0 };
+              const none = { reacted: 0, jump: 0, up: 0, held: 0, waved: 0, crossed: 0, fled: 0, onRoad: 0, gaze: 0 };
               const rec = out[a.react] = out[a.react] || none;
               let t = 100, last = null, jump = 0, up = 0, waved = false, held = true, start = null, reacted = false;
-              let ran = 0, near = Infinity, lane = a.lane, flips = 0;
-              const at = (p, framed) => { // framed: a step of a frame's 0.05 s, where a jump would show
+              let ran = 0, near = Infinity, lane = a.lane, flips = 0, gaze = 0;
+              const at = (p, framed, rider) => { // framed: a step of a frame's 0.05 s, where a jump would show
                 if (last && framed) jump = Math.max(jump, Math.hypot(p.x - last.x, p.z - last.z));
                 if (a.state && !start) { start = { x: p.x, z: p.z }; reacted = true; }
                 if (!a.state) start = null;
@@ -257,13 +257,18 @@ def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: P
                 if (!(a.react === 'cross' && a.state)) near = Math.min(near, routeGap(T, p.x, p.z));
                 if (Math.sign(a.lane) !== Math.sign(lane)) { flips++; lane = a.lane; }
                 up = Math.max(up, p.up || 0); waved = waved || p.waving != null; last = p;
+                // a watcher's head on the rider, from where it is drawn: 64 degrees off before (review, 2026-12-06)
+                if (rider && a.state && (a.react === 'look' || a.react === 'wave')) {
+                  const off = p.head - Math.atan2(rider.x - p.x, rider.z - p.z);
+                  gaze = Math.max(gaze, Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) * 180 / Math.PI);
+                }
               };
               for (let lap = 0; lap < 3; lap++) {
                 // a rider at 3 m/s, 20 frames a second, past it; then a minute of it on its own before the next lap
                 for (let s = a.s - 80; s < a.s + 160; s += .15, t += .05) {
                   sampleAt(T, s, o);
                   const rider = { x: o.x + o.rx * 1.5, z: o.z + o.rz * 1.5, s };
-                  at(fairyReact(a, fairyMove(a, t), t, rider), true);
+                  at(fairyReact(a, fairyMove(a, t), t, rider), true, rider);
                 }
                 const away = { x: 1e6, z: 1e6, s: a.s + T.L / 2 };
                 for (let k = 0; k < 120; k++, t += .5) at(fairyReact(a, fairyMove(a, t), t, away), false);
@@ -271,6 +276,7 @@ def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: P
               }
               if (!reacted) return; // it was never near enough to the rider
               rec.reacted++; rec.jump = Math.max(rec.jump, +jump.toFixed(2)); rec.up = Math.max(rec.up, +up.toFixed(1));
+              rec.gaze = Math.max(rec.gaze, +gaze.toFixed(1));
               if (held) rec.held++;
               if (waved) rec.waved++;
               if (flips) rec.crossed++;
@@ -285,6 +291,7 @@ def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: P
     assert all(rec["reacted"] > 0 and rec["jump"] < 1 and rec["onRoad"] == 0 for rec in seen.values()), seen
     look, wave, flee, takeoff, cross = (seen[kind] for kind in ("look", "wave", "flee", "takeoff", "cross"))
     assert look["held"] == look["reacted"] and wave["held"] == wave["waved"] == wave["reacted"], seen
+    assert look["gaze"] < 1 and wave["gaze"] < 1, seen
     assert flee["fled"] == flee["reacted"] and takeoff["up"] > 5 and cross["crossed"] == cross["reacted"], seen
 
 
