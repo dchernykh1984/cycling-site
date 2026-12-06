@@ -277,4 +277,22 @@ addPlant('milkshake', { room: 1, size: [.85, 1.3], tint: [0xff8ac8, 0x9a5a33, 0x
   [[0, 2.55, 0, .6], [.3, 2.75, .1, .4], [-.25, 2.8, -.1, .38]].forEach(([x, y, z, r]) => k.ball(r, 0xffffff, x, y, z));
   k.ball(.2, 0xd8172f, 0, 3.15, 0); k.cyl(.07, .07, 1.9, 0xff2d55, .2, 1.8, 0, 5, 0, -.35);
 } });
+// Around the World's new lands (the maintainer, 2026-12-06): a rainforest's tall trees with lianas, a bamboo grove's
+// stalks, lavender in its rows
+addPlant('jungletree', { room: 2.4, size: [.8, 1.35], tint: [0x2e7d32, 0x388e3c, 0x1b5e20, 0x43a047], far: 1300, trunk: [6, .7], build: k => {
+  k.cyl(.45, .3, 7.5, 0x6d4c33, 0, 0, 0, 7);
+  [[0, 8.2, 0, 2.6, .55], [1.8, 7.1, .5, 1.8, .5], [-1.7, 7.3, -.6, 1.9, .5], [.3, 9.3, -.9, 1.7, .5]].forEach(([x, y, z, r, f]) => k.ball(r, null, x, y, z, 1, f, 1, 7));
+  [[.9, .4], [-.8, .6], [.2, -1]].forEach(([x, z]) => k.cyl(.05, .04, 5.5, 0x4c8a2a, x, 2, z, 4, (z > 0 ? .08 : -.08)));
+  [[.5, 0], [-.5, .3], [0, -.5]].forEach(([x, z]) => k.box(.35, .9, .25, 0x5a3a20, x, 0, z, Math.atan2(x, z)));
+} });
+addPlant('bamboo', { room: 0.8, size: [.8, 1.3], far: 900, lean: .12, build: k => {
+  [[0, 0, 8], [.45, .2, 7], [-.35, .3, 6.5], [.1, -.45, 7.5]].forEach(([x, z, h]) => {
+    k.cyl(.11, .09, h, 0x7cb342, x, 0, z, 5); [.3, .62].forEach(f => k.cyl(.125, .125, .08, 0x558b2f, x, h * f, z, 5));
+    [[.5, .3], [-.5, .4], [.4, -.4]].forEach(([dx, dz], i) => k.leaf(.18, .9, 0x689f38, x + dx * .6, h - .8 - i * 1.4, z + dz * .6, .9, Math.atan2(dx, dz)));
+  });
+} });
+addPlant('lavender', { room: 0.6, size: [.8, 1.2], clump: 12, tint: [0x9575cd, 0x7e57c2, 0xb39ddb], far: 600, build: k => {
+  k.ball(.55, 0x6f8f4a, 0, .3, 0, 1, .55, 1, 5);
+  for (let i = 0; i < 5; i++) { const a = i * 1.26, d = i ? .28 : 0; k.cone(.08, .7, null, Math.sin(a) * d, .5, Math.cos(a) * d, 3); }
+} });
 addPlant('chocorock', { room: 0.9, size: [.7, 1.6], tint: [0x6b3f1f, 0x7a4a26, 0x5a3218], far: 600, sink: .2, build: k => { k.box(1.6, .7, 1, null, 0, 0, 0, .3); k.box(.7, .1, .45, 0x8a5a33, -.35, .7, 0, .3); k.box(.7, .1, .45, 0x8a5a33, .4, .7, .1, .3); } });

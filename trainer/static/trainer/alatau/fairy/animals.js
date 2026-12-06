@@ -142,6 +142,27 @@ addAnimal('polarbear', { colours: [0xf4f4ee], size: [.9, 1.1], far: 700, speed: 
   k.part('head', 0, 1.15, 1); k.ball(.33, null, 0, 1.15, 1.2, 1, .9, 1.2); k.ball(.08, AN_DARK, 0, 1.1, 1.55); [-1, 1].forEach(s => { k.ball(.1, null, s * .2, 1.42, 1.08); k.ball(.04, AN_DARK, s * .13, 1.28, 1.45); });
   k.part(''); anLegs(k, .35, .65, .7, .16, null);
 } });
+// Around the World's new lands' own (the maintainer, 2026-12-06): a panda in the bamboo grove, a brown bear in the taiga,
+// a crab on the island's beach
+addAnimal('panda', { colours: [0xf5f5f0], size: [.9, 1.15], far: 500, speed: .5, step: 3, build: k => {
+  k.ball(.62, null, 0, .9, 0, 1, .9, 1.35); k.ball(.66, AN_DARK, 0, 1.0, .25, 1.02, .6, .55);
+  k.part('head', 0, 1.15, .85); k.ball(.42, null, 0, 1.3, 1.05, 1.05, .95, 1);
+  [-1, 1].forEach(s => { k.ball(.13, AN_DARK, s * .3, 1.68, .95); k.ball(.11, AN_DARK, s * .15, 1.36, 1.38, 1, 1.3, .6); k.ball(.04, 0xffffff, s * .14, 1.38, 1.45); });
+  k.ball(.07, AN_DARK, 0, 1.2, 1.47);
+  k.part(''); anLegs(k, .32, .55, .6, .17, AN_DARK);
+} });
+addAnimal('bear', { colours: [0x6d4c33, 0x5d3f2a, 0x7a5638], size: [.9, 1.15], far: 600, speed: 1, step: 3.5, build: k => {
+  k.ball(.7, null, 0, 1.1, 0, 1, .85, 1.6);
+  k.part('head', 0, 1.25, 1); k.ball(.36, null, 0, 1.3, 1.2, 1, .9, 1.1); k.ball(.16, 0xc49a6c, 0, 1.2, 1.5, 1, .8, 1); k.ball(.06, AN_DARK, 0, 1.25, 1.65);
+  [-1, 1].forEach(s => { k.ball(.12, null, s * .25, 1.62, 1.1); k.ball(.045, AN_DARK, s * .14, 1.42, 1.5); });
+  k.part(''); anLegs(k, .38, .7, .75, .18, null);
+} });
+addAnimal('crab', { colours: [0xe53935, 0xff7043], size: [1, 1.4], far: 200, speed: .8, step: 12, build: k => {
+  k.ball(.3, null, 0, .22, 0, 1.3, .5, 1);
+  [-1, 1].forEach(s => { k.cyl(.03, .03, .2, null, s * .12, .3, .2, 4); k.ball(.05, AN_DARK, s * .12, .52, .2); k.ball(.12, null, s * .45, .25, .35, 1, .7, 1.3); });
+  k.part('leg0', .3, .2, 0); [-.15, 0, .15].forEach(z => k.cyl(.025, .02, .3, null, .45, .05, z, 3, 0, -1.1));
+  k.part('leg1', -.3, .2, 0); [-.15, 0, .15].forEach(z => k.cyl(.025, .02, .3, null, -.45, .05, z, 3, 0, 1.1));
+} });
 addAnimal('kangaroo', { colours: [0xb5713a, 0xa0623a], size: [.9, 1.2], far: 600, speed: 3, hop: .9, build: k => {
   k.ball(.4, null, 0, 1, 0, .9, 1.4, 1); k.ball(.3, 0xe2b98a, 0, .95, .15, .8, 1.2, .8);
   k.cyl(.2, .05, 1.4, null, 0, .7, -.25, 6, -2.2);
