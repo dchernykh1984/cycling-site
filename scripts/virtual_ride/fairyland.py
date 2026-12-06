@@ -49,7 +49,7 @@ SHAPES: dict[str, dict[str, Any]] = {
         "length": 11000,
         "waves": [(2, 0.18, 1.1), (3, 0.1, 0.2), (4, 0.04, 2.5)],
         "bends": [(0.08, 0.05, 0.0081), (0.29, -0.06, 0.009), (0.55, 0.05, 0.009), (0.78, -0.05, 0.0081)],
-        # gentle rollers: 2.7 % at most over 100 m, 58 m a lap -- at first 1.2 %, a flat road (review, 2026-12-06)
+        # gentle rollers: about 2.5 % at most, 58 m a lap -- at first 1.2 %, a flat road (review, 2026-12-06)
         "hills": [(3, 8, 0.3), (7, 3, 1.7)],
     },
     "thumbelina": {
