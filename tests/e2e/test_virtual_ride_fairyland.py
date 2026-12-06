@@ -302,6 +302,24 @@ def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, l
     )
     assert ["2", "stars"] in figures, figures
     assert ["2", "stars"] in page.evaluate("() => raceResult().sx.map(([v, u]) => [String(v), u])")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_taken_up_again_keeps_its_stars(page: Page, live_server):
+    # a page gone off in the middle of a ride together comes back to it, its distance, time and track carried on -- and
+    # its stars, which started from none again (review, 2026-12-06)
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "candy-kingdom")
+    kept = page.evaluate(
+        """() => {
+          groupRide = { gid: 5 }; world.fair.starsGot = 7; keptRideAt = 0; mpKeepRide();
+          world.fair.starsGot = 0; mpResume(me.s + 1);
+          const n = world.fair.starsGot;
+          groupRide = null; mpForgetRide();
+          return n;
+        }"""
+    )
+    assert kept == 7, kept
     # a route without stars hides the count
     page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
