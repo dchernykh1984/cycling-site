@@ -224,14 +224,22 @@ def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, l
     expect(page.locator("#hudStars")).to_be_visible()
     seen = page.evaluate(
         """() => {
+          // ridden: the rider 10 m before the first star at 8 m/s, the ride's steps taking them on through it
           const fair = world.fair, first = fair.stars.list[0];
-          for (let s = first.s - 30; s <= first.s + 3; s += .5) { me.s = s; drawFrame(16); }
+          me.s = first.s - 10; me.v = 8;
+          while (me.s < first.s + 3) drawFrame(50);
           const one = fair.starsGot, text = $('#hudStars').textContent;
           me.s += 2000; drawFrame(16); // a jump, not a ride through: none taken
-          return [one, text, fair.starsGot];
+          const jumped = fair.starsGot;
+          // the ride's steps alone, no frame drawn -- a hidden page's: the next star taken all the same
+          const next = fair.stars.list.find(p => p.s > me.s % world.T.L) || fair.stars.list[0];
+          me.s = Math.floor(me.s / world.T.L) * world.T.L + next.s - 5; me.v = 8;
+          const inp = { P: 200, cad: 85, mode: 'demo' };
+          for (let i = 0; i < 40 && fair.starsGot === jumped; i++) advanceRide(.05, inp, clockT);
+          return [one, text, jumped, fair.starsGot];
         }"""
     )
-    assert seen == [1, "\u2605 Stars: 1", 1], seen
+    assert seen == [1, "\u2605 Stars: 1", 1, 2], seen
     # a route without stars hides the count
     page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)

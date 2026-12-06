@@ -372,7 +372,7 @@ function fairyReact(a, p, t, rider) {
 // ---- the stars over the road and the rainbows (a route's "fun", routes 4 and 5) ----
 // Runs of golden stars in the rider's lane, FAIRY_STAR_M apart; one is taken as the rider rides through it and is back
 // on the next lap, the HUD counting the ride's stars. Rainbows stand over the road at random places, a new set each ride.
-const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300, FAIRY_STAR_JUMP_M = 500;
+const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300;
 function fairyFun(fair, grp, W, stand) {
   const { T, route, rnd, mats } = fair, fun = route.fun || {}, o = {};
   if (fun.stars) {
@@ -385,7 +385,7 @@ function fairyFun(fair, grp, W, stand) {
     const model = fairyModel(k => k.glow(() => k.star(.45, .12, 0xffd23f)))[0];
     const im = new THREE.InstancedMesh(model.glow, mats.instGlow, at.length); im.frustumCulled = false; im.name = 'stars';
     const lane = keepLane(W);
-    fair.stars = { im, list: at.map(s => { sampleAt(T, s, o); return { s, x: o.x + o.rx * lane, y: o.y + ROAD_LIFT_M + FAIRY_STAR_UP, z: o.z + o.rz * lane }; }), last: null };
+    fair.stars = { im, list: at.map(s => { sampleAt(T, s, o); return { s, x: o.x + o.rx * lane, y: o.y + ROAD_LIFT_M + FAIRY_STAR_UP, z: o.z + o.rz * lane }; }) };
     grp.add(im); fairyStarsDraw(fair, 0, null);
   }
   for (let i = 0; i < (fun.rainbows || 0); i++) {
@@ -466,16 +466,19 @@ function fairyTick(w, now) {
   });
   fair.ticks.forEach(o => o.userData.tick(now));
   if (fair.stars) {
-    const s = me.s, st = fair.stars;
-    // ridden through since the last frame -- not jumped over: a ride started further on, a ride together resumed
-    if (st.last != null && s > st.last && s - st.last < FAIRY_STAR_JUMP_M) {
-      const L = fair.T.L;
-      st.list.forEach(p => { const k = Math.floor((s - p.s) / L), at = p.s + k * L; if (at > st.last && at <= s) fair.starsGot++; });
-    }
-    st.last = s; fairyStarsDraw(fair, now, s);
+    fairyStarsDraw(fair, now, me.s);
     const el = $('#hudStars'), text = '\u2605 ' + t('hud.stars', { n: fair.starsGot });
     if (el && el.textContent !== text) el.textContent = text;
   }
+}
+// The stars the rider rode through on a step of the ride (js/loop.js, its "moved"), from `from` to `to` metres, each
+// on whichever lap: counted as the ride rides, a hidden page's too -- counted by the frames, a stretch ridden hidden
+// lost them (review, 2026-12-06) -- and none for a ride started further on or a ride together taken up again, which
+// move the rider without a step
+function fairyRidden(w, from, to) {
+  const fair = w.fair, st = fair.stars, L = fair.T.L;
+  if (!st || !(to > from)) return;
+  st.list.forEach(p => { const at = p.s + Math.floor((to - p.s) / L) * L; if (at > from && at <= to) fair.starsGot++; });
 }
 // Where an animal stands at (x, z): on the ground as drawn, or a road's bank -- and on the road or its shoulder, one
 // crossing it, on their surface: the land lies 1.2 m under them
@@ -500,6 +503,6 @@ function fairyPose(a, p, t) {
 // and hidden on any other
 function fairyStart(w) {
   const fair = w && w.fair, el = $('#hudStars');
-  if (fair && fair.stars) { fair.starsGot = 0; fair.stars.last = null; }
+  if (fair && fair.stars) fair.starsGot = 0;
   if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.textContent = ''; }
 }
