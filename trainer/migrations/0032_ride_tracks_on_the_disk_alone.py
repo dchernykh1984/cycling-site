@@ -10,6 +10,10 @@ from django.db import migrations
 
 
 def _every_track_is_on_the_disk(apps, schema_editor):
+    if schema_editor.connection.vendor == "postgresql":
+        # the table held from the count to the drop: a track the release still serving saves meanwhile, its file
+        # failing, would be in a transaction the count cannot see, and dropped unseen (review, 2026-12-06)
+        schema_editor.execute("LOCK TABLE trainer_ridetrack IN ACCESS EXCLUSIVE MODE")
     left = apps.get_model("trainer", "RideTrack").objects.filter(on_disk=False, points__isnull=False).count()
     if left:
         raise RuntimeError(

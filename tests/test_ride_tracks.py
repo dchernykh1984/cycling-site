@@ -4,6 +4,8 @@ ride is saved, read back as its activity is built, gone with the ride."""
 import gzip
 import json
 import tempfile
+import threading
+import time
 from pathlib import Path
 from unittest import mock
 
@@ -251,6 +253,60 @@ class DroppingTheCopyTests(TransactionTestCase):
             self.assertEqual(self._columns(), {"ride_id"})
             self.assertEqual(RideTrack.objects.count(), 3)
         finally:
+            self.migrate_to_latest()
+
+    def _wait_for_a_lock_on_the_tracks(self):
+        """Until another session waits for the tracks' table: the migration has come to it."""
+        deadline = time.monotonic() + 60
+        with connection.cursor() as cursor:
+            while time.monotonic() < deadline:
+                cursor.execute(
+                    "SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = 'trainer_ridetrack'::regclass "
+                    "AND database = (SELECT oid FROM pg_database WHERE datname = current_database())"
+                )
+                if cursor.fetchone()[0]:
+                    return
+                time.sleep(0.05)
+        self.fail("the migration never came to the tracks' table")
+
+    def test_a_track_the_release_before_saves_as_the_drop_starts_is_counted_not_dropped(self):
+        """The release still serving saved a ride as the migration counted, its file failing: the track, in a
+        transaction the count could not see, was dropped unseen once it ended (review, 2026-12-06)."""
+        other, thread, stopped = connection.copy(), None, []
+
+        def drop():
+            try:
+                self.migrate(DROPPED)
+            except RuntimeError as error:
+                stopped.append(str(error))
+            finally:
+                connection.close()  # this thread's own
+
+        try:
+            ride = (
+                self.migrate(COPIED)
+                .get_model("trainer", "VirtualRide")
+                .objects.create(user_id=_user("late").pk, route="center", duration_s=600, distance_m=5000)
+            )
+            other.set_autocommit(False)
+            with other.cursor() as cursor:
+                cursor.execute(
+                    "INSERT INTO trainer_ridetrack (ride_id, points, rr, on_disk) VALUES (%s, %s, %s, false)",
+                    [ride.pk, json.dumps(POINTS), "[]"],
+                )
+            thread = threading.Thread(target=drop)
+            thread.start()
+            self._wait_for_a_lock_on_the_tracks()
+            other.commit()
+            thread.join(60)
+            self.assertEqual(len(stopped), 1, "the drop went on past a track the database alone holds")
+            self.assertEqual(self._columns(), {"ride_id", "points", "rr", "on_disk"})
+        finally:
+            other.close()  # its transaction, if still open, ends: no lock is left behind
+            if thread is not None:
+                thread.join(60)
+            with connection.cursor() as cursor:
+                cursor.execute("DELETE FROM trainer_ridetrack")
             self.migrate_to_latest()
 
     def test_going_back_marks_every_track_a_file_for_the_release_before(self):
