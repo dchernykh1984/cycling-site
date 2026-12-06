@@ -316,10 +316,6 @@ msgid ""
 msgstr ""
 "Сұрағыңыз немесе өтінішіңіз бар ма? Сайтты басқаратын адамдарға жазыңыз."
 
-#: accounts/templates/accounts/profile.html:243
-msgid "Appearance"
-msgstr "Көрініс"
-
 #: accounts/templates/accounts/profile.html:245
 #: cycling_site/templates/_skin_select.html:11
 msgid "Theme"

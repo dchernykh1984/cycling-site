@@ -314,10 +314,6 @@ msgid ""
 "Have a question or a request? Send a message to the people who run the site."
 msgstr "Есть вопрос или просьба? Напишите тем, кто управляет сайтом."
 
-#: accounts/templates/accounts/profile.html:243
-msgid "Appearance"
-msgstr "Внешний вид"
-
 #: accounts/templates/accounts/profile.html:245
 #: cycling_site/templates/_skin_select.html:11
 msgid "Theme"
