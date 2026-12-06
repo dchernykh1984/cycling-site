@@ -22,7 +22,6 @@ from trainer import intervals, limits, secret_box, sending, services, strava, tr
 from trainer.models import (
     IntervalsConnection,
     IntervalsUpload,
-    RideTrack,
     Service,
     ServicePause,
     StravaConnection,
@@ -355,17 +354,19 @@ class StravaQueueTests(TestCase):
         self.assertTrue(IntervalsConnection.objects.filter(user=self.user).exists())
         self.assertFalse(StravaUpload.objects.exists() or IntervalsUpload.objects.exists())
 
-    @mock.patch("trainer.strava.requests.request")
-    def test_a_move_that_fails_stops_none_of_the_sending(self, call):
-        _connect(self.user)
+    @mock.patch("trainer.intervals.requests.request")
+    def test_a_step_that_fails_stops_none_of_the_others(self, icu):
+        _connected(self.user)
         ride = _saved(self.user)
-        call.return_value = _answer(201, ON_ITS_WAY)
+        icu.side_effect = lambda method, url, **kwargs: (
+            _answer(201, {"id": "i9876", "activities": [{"id": "i9876"}]}) if method == "POST" else _answer(200)
+        )
         with (
-            mock.patch("trainer.tracks.move", side_effect=OSError("the disk is gone")),
+            mock.patch("trainer.sending._settle_strava", side_effect=RuntimeError("an answer the site cannot read")),
             self.assertLogs("trainer.sending", "ERROR"),
         ):
             sending.run_once()
-        self.assertEqual(_sent_ids(call), [ride.pk])
+        self.assertEqual(IntervalsUpload.objects.get(ride=ride).status, IntervalsUpload.Status.DONE)
 
     @mock.patch("trainer.strava.requests.request")
     def test_an_upload_strava_no_longer_knows_or_says_nothing_of_for_a_day_is_asked_about_no_more(self, call):
@@ -394,12 +395,6 @@ class StravaQueueTests(TestCase):
         sending.run_once()
         self.assertEqual(call.call_count, 1)
         self.assertEqual(StravaUpload.objects.get().updated_at, sent_at)
-
-    def test_a_round_moves_the_tracks_the_database_holds(self):
-        ride = _saved(self.user, track=False)
-        RideTrack.objects.create(ride=ride, points=_track(), rr=[])
-        sending.run_once()
-        self.assertTrue(RideTrack.objects.get().on_disk)
 
 
 @override_settings(SOCIALACCOUNT_PROVIDERS=STRAVA_ON)

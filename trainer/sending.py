@@ -3,11 +3,10 @@ member connected it, those it refused, those its limits held back.
 
 One thread in the site's process -- started by gunicorn as its worker begins (gunicorn.conf.py), so a migration, a
 shell or a test starts none -- wakes every SERVICES_SEND_EVERY_S, and at once when a member connects a service or
-sends again. Each round moves the tracks the database still holds to the disk (``trainer.tracks``), sends each
-service's waiting rides, newest first, one at a time while its limits allow (``trainer.limits``), and asks Strava how
-the uploads it is processing went. The queue is the database itself -- a ride with no upload, or a refused one with
-tries left (``trainer.services.waiting``) -- so a restart, the nightly deploy's too, loses nothing: the next round
-sends on.
+sends again. Each round sends each service's waiting rides, newest first, one at a time while its limits allow
+(``trainer.limits``), and asks Strava how the uploads it is processing went. The queue is the database itself -- a
+ride with no upload, or a refused one with tries left (``trainer.services.waiting``) -- so a restart, the nightly
+deploy's too, loses nothing: the next round sends on.
 """
 
 import logging
@@ -20,7 +19,7 @@ from django.db import close_old_connections, connection
 from django.db.models import F, Q
 from django.utils import timezone, translation
 
-from . import alarms, intervals, limits, services, strava, tracks
+from . import alarms, intervals, limits, services, strava
 from .models import IntervalsUpload, StravaUpload
 
 logger = logging.getLogger(__name__)
@@ -90,10 +89,10 @@ def _rounds() -> None:
 
 
 def run_once() -> None:
-    """One round, each step on its own: one that fails -- the disk gone for the tracks' move -- stops none of the
-    others. A service the site does not offer now, its key gone from the settings say, is left alone: a grant it
+    """One round, each step on its own: one that fails -- a service's answer the site cannot read, say -- stops none of
+    the others. A service the site does not offer now, its key gone from the settings say, is left alone: a grant it
     could not read would be dropped as revoked, and its members would have to connect again once the key is back."""
-    steps: list[Callable[[], object]] = [tracks.move]
+    steps: list[Callable[[], object]] = []
     if strava.available():
         steps += [lambda: _send(services.STRAVA, StravaUpload, strava.upload), _settle_strava]
     if intervals.available():

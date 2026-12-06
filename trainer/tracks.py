@@ -6,8 +6,6 @@ precision asks (tenths of a second, millionths of a degree...) and kept as its d
 RR intervals the same way, gzipped -- 14 KB an hour of riding where the database kept 97 (the site's 36 tracks,
 2026-12-05). The root is MEDIA_ROOT's private part, which serve_media never hands out (RIDE_TRACKS_DIR moves it). A
 file is written whole or not at all, a temporary one renamed over it.
-
-A track saved before the files is in its ``RideTrack`` row: read from there until the site moves it (``move``).
 """
 
 import gzip
@@ -113,46 +111,19 @@ def keep(ride: VirtualRide, points: list, rr: list) -> RideTrack:
 
 
 def read(track: RideTrack) -> tuple[list, list] | None:
-    """The track's points and RR intervals: from its file, else from the database's copy -- a track not moved yet, or
-    a file lost -- else None."""
-    if track.on_disk:
-        try:
-            return unpack(path_of(track.ride_id).read_bytes())
-        except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError, AttributeError):
-            # missing, cut short, garbled -- the database's copy, while it is kept, stands in (review, 2026-12-06)
-            alarms.report(logger, "track-read", "the track file of ride %s cannot be read", track.ride_id)
-    if track.points:
-        return track.points, track.rr or []
-    return None
+    """The track's points and RR intervals, from its file; None for a file missing, cut short or garbled -- the disk
+    lost it -- the admins told."""
+    try:
+        return unpack(path_of(track.ride_id).read_bytes())
+    except (OSError, EOFError, zlib.error, ValueError, KeyError, TypeError, AttributeError):
+        alarms.report(logger, "track-read", "the track file of ride %s cannot be read", track.ride_id)
+        return None
 
 
 def of(ride: VirtualRide) -> tuple[list, list] | None:
-    """The ride's points and RR intervals, wherever they are kept; None for a ride without a track."""
+    """The ride's points and RR intervals; None for a ride without a track."""
     track = RideTrack.objects.filter(ride=ride).first()
     return read(track) if track is not None else None
-
-
-def move() -> int:
-    """Tracks the database still holds go to the disk, each checked -- written, read back and found the same -- then
-    marked ``on_disk``; the database's copy stays until the migration that drops it. How many moved."""
-    moved = 0
-    for track in RideTrack.objects.filter(on_disk=False, points__isnull=False).iterator():
-        points, rr = list(track.points or []), list(track.rr or [])
-        path = path_of(track.ride_id)
-        try:
-            write(track.ride_id, points, rr)
-            same = unpack(path.read_bytes()) == (canonical(points), rr)
-        except (OSError, EOFError, zlib.error, ValueError):
-            alarms.report(logger, "track-move", "the track of ride %s cannot be moved: it stays", track.ride_id)
-            continue
-        if not same:
-            alarms.report(logger, "track-move", "the track of ride %s read back otherwise: it stays", track.ride_id)
-            continue
-        if not RideTrack.objects.filter(pk=track.pk).update(on_disk=True):
-            path.unlink(missing_ok=True)  # its ride was deleted meanwhile: the file goes with it (review, 2026-12-06)
-            continue
-        moved += 1
-    return moved
 
 
 @receiver(post_delete, sender=RideTrack)
