@@ -58,18 +58,21 @@ function skyClouds(T, sky, land, grp) {
     list.push({ kind: 'cumulus', x, y: y0, z, w, h: tall, box, tower, puffs: puffs.slice(first).map(p => [...p.slice(0, 6), p[8]]) });
     return true;
   };
-  // more over the range, where the slopes' warm air rises: a place is taken by how high its land stands
-  for (let i = 0, n = 0; n < Cu.n && i < Cu.n * 40; i++) {
-    const [x, z] = anywhere();
-    if (rnd() < .25 + Math.max(0, land(x, z) - 900) / 2000 && cumulus(x, z, false)) n++;
-  }
-  for (let i = 0, n = 0; n < (Cu.towers || 0) && i < 400; i++) { const [x, z] = anywhere(); if (land(x, z) > 2200 && cumulus(x, z, true)) n++; }
-  // where the road climbs to their level, a few by it, 1.5-3 km off: ridden past on the slope
-  const high = [];
-  for (let i = 0; i < road.length; i += 3) if (road[i + 1] > Cu.base[0] - 300) high.push(i);
-  for (let i = 0, n = 0; high.length && n < (Cu.byRoad || 0) && i < 400; i++) {
-    const k = high[Math.floor(rnd() * high.length)], a = rnd() * Math.PI * 2, d = 1500 + rnd() * 1500;
-    if (cumulus(road[k] + Math.sin(a) * d, road[k + 2] + Math.cos(a) * d, false)) n++;
+  // a sky may have no cumulus: their kinds each as the map gives them (with none, the build stopped, review 2026-12-06)
+  if (Cu) {
+    // more over the range, where the slopes' warm air rises: a place is taken by how high its land stands
+    for (let i = 0, n = 0; n < Cu.n && i < Cu.n * 40; i++) {
+      const [x, z] = anywhere();
+      if (rnd() < .25 + Math.max(0, land(x, z) - 900) / 2000 && cumulus(x, z, false)) n++;
+    }
+    for (let i = 0, n = 0; n < (Cu.towers || 0) && i < 400; i++) { const [x, z] = anywhere(); if (land(x, z) > 2200 && cumulus(x, z, true)) n++; }
+    // where the road climbs to their level, a few by it, 1.5-3 km off: ridden past on the slope
+    const high = [];
+    for (let i = 0; i < road.length; i += 3) if (road[i + 1] > Cu.base[0] - 300) high.push(i);
+    for (let i = 0, n = 0; high.length && n < (Cu.byRoad || 0) && i < 400; i++) {
+      const k = high[Math.floor(rnd() * high.length)], a = rnd() * Math.PI * 2, d = 1500 + rnd() * 1500;
+      if (cumulus(road[k] + Math.sin(a) * d, road[k + 2] + Math.cos(a) * d, false)) n++;
+    }
   }
   // altocumulus: patches of small cloudlets, in rows a few hundred metres apart
   for (let i = 0; i < (Ac ? Ac.n : 0); i++) {
