@@ -318,7 +318,10 @@ function fairyKeepOff(a, T, W) {
 // whether every place of its circle or its line keeps off the road and its shoulder, the ponds and the houses
 function fairyFits(a, T, W) {
   const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc && !fairyInPond(T.fair, x, z, .3 * a.sc) && !fairyInBig(T.fair, x, z, .3 * a.sc), line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
-  return a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * a.r, a.z + Math.cos(k * Math.PI / 4) * a.r))
+  // a circle as its move walks it, a metre round at least: checked at its own smaller radius, a gummy bear's came 0.3 m
+  // onto the shoulder (2026-12-06)
+  const R = Math.max(1, a.r);
+  return a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * R, a.z + Math.cos(k * Math.PI / 4) * R))
     : a.move === 'walk' || a.move === 'hop' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
 }
 // where its moves have it at the time t, on its own clock: stopped while it watched the rider
