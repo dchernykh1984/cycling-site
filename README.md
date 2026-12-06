@@ -119,7 +119,10 @@ site down for up to a minute.
   repository secret, which every branch's workflow could read. The deploy, the agents and the
   Dropbox check run by hand, or run again, for the repository's owner only; CI's model check runs on
   every push to `main`, whoever starts it again.
-- **Render runs `python manage.py migrate`** as a pre-deploy step.
+- **Render runs `python manage.py migrate && python manage.py update_index`** as a pre-deploy step: the schema,
+  then the search index. A site upgrading from a release before #597 deploys a release from #597 on first and lets
+  it run a minute -- it moves the virtual rides' tracks from the database to the disk -- since the migration after
+  it (`trainer` 0032) stops while the database alone holds a track.
 
 Configuration comes from environment variables set in the Render dashboard:
 
@@ -129,7 +132,11 @@ Configuration comes from environment variables set in the Render dashboard:
 - `PRIMARY_HOST` - canonical host for absolute URLs (sitemap, account emails, Wagtail
   admin); the custom `migrate` command syncs the Wagtail Site and the
   `django.contrib.sites` Site to it on every deploy
-- `MEDIA_ROOT` - path to the mounted persistent disk that stores uploaded media
+- `MEDIA_ROOT` - path to the mounted persistent disk that stores uploaded media, and the virtual rides' tracks
+  under its `private/` part, which the site never hands out (`trainer/tracks.py`); without a persistent disk a
+  deploy loses them
+- `RIDE_TRACKS_DIR` - another folder for those tracks, on a persistent disk too (default: `MEDIA_ROOT`'s
+  `private/ride_tracks`)
 - `MEDIA_DISK_RESERVE_MB` - the room every upload leaves free on that disk (default 500): a file that would
   cut into it is refused, whatever it is (`cycling_site/storage.py`)
 - `EVENT_FILES_PARTICIPANT_MAX_MB` - how much of the disk the files of an event a participant added may take
@@ -179,7 +186,9 @@ and the check is off for `/api/` (a Configuration Rule), for the timing tools al
 
 `gunicorn.conf.py` provides four threads per worker; the thumbnail service uses at most two for
 storage downloads, leaving capacity for form submissions. On the small Render instance keep
-`WEB_CONCURRENCY=1`. With Render's `--preload`, Gunicorn worker errors use the same admin email
+`WEB_CONCURRENCY=1`. The same file starts, in each worker, the thread that sends the rides waiting for Strava and
+intervals.icu (`trainer/sending.py`): start the site with gunicorn from the repository's root, which reads it, or
+those rides wait. With Render's `--preload`, Gunicorn worker errors use the same admin email
 handler as Django 500s. Proxy errors without a running application require external monitoring.
 
 The read-only `Dropbox Integration` workflow checks a real index and decodes one thumbnail on
