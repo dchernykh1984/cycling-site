@@ -477,13 +477,22 @@ function fairyWater(fair, grp, W, stand) {
     });
   });
 }
-// a plate's words on one line, or on two of about even length where they run past n letters
+// a plate's words on one line, or on two of about even length where they run past n letters: never the second begun
+// with a dash, nor the first ended on a little word (a dash began the Russian plate's second line, "the" ended the
+// English one's first: review, 2026-12-06),
+// after a stop where it can
 const FAIRY_PLATE_CHARS = 16;
 function fairyLines(text, n) {
   const words = text.split(' ');
   if (text.length <= n || words.length < 2) return [text];
-  let best = null;
-  for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '); if (!best || Math.max(a.length, b.length) < Math.max(best[0].length, best[1].length)) best = [a, b]; }
+  const dash = w => /^[\u2013\u2014-]$/.test(w), little = w => /^[\p{L}']{1,3}$/u.test(w), stop = w => /[,.!?:;\u2013\u2014]$/.test(w);
+  let best = [text], score = Infinity;
+  for (let i = 1; i < words.length; i++) {
+    if (dash(words[i])) continue;
+    const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+    const sc = Math.max(a.length, b.length) + (little(words[i - 1]) ? 6 : 0) - (stop(words[i - 1]) ? 1 : 0);
+    if (sc < score) { score = sc; best = [a, b]; }
+  }
   return best;
 }
 function fairyStarsDraw(fair, t, s) {
