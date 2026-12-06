@@ -372,7 +372,9 @@ function fairyReact(a, p, t, rider) {
 // ---- the stars over the road and the rainbows (a route's "fun", routes 4 and 5) ----
 // Runs of golden stars in the rider's lane, FAIRY_STAR_M apart; one is taken as the rider rides through it and is back
 // on the next lap, the HUD counting the ride's stars. Rainbows stand over the road at random places, a new set each ride.
-const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300;
+// one taken flies up and fades over FAIRY_STAR_POP_M behind the rider: grown where it hung, it stood between the
+// chase camera and the rider (review, 2026-12-06)
+const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300, FAIRY_STAR_POP_M = 6;
 function fairyFun(fair, grp, W, stand) {
   const { T, route, rnd, mats } = fair, fun = route.fun || {}, o = {};
   if (fun.stars) {
@@ -442,8 +444,9 @@ function fairyStarsDraw(fair, t, s) {
   const st = fair.stars, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), L = fair.T.L;
   st.list.forEach((p, i) => {
     // how far behind the rider it lies, along the lap: taken within FAIRY_STAR_GONE_M behind them
-    const back = s == null ? Infinity : ((s - p.s) % L + L) % L, gone = back < FAIRY_STAR_GONE_M, pop = gone && back < 2.5 ? 1 + back * .4 : gone ? 0 : 1;
-    Q.setFromAxisAngle(up, t * 2.2 + i * .7); M.compose(P.set(p.x, p.y + Math.sin(t * 2 + i) * .12, p.z), Q, S.setScalar(pop)); st.im.setMatrixAt(i, M);
+    const back = s == null ? Infinity : ((s - p.s) % L + L) % L, gone = back < FAIRY_STAR_GONE_M, popping = back < FAIRY_STAR_POP_M;
+    const size = !gone ? 1 : popping ? 1 - back / FAIRY_STAR_POP_M : 0, lift = gone && popping ? back * .6 : 0;
+    Q.setFromAxisAngle(up, t * 2.2 + i * .7); M.compose(P.set(p.x, p.y + lift + Math.sin(t * 2 + i) * .12, p.z), Q, S.setScalar(size)); st.im.setMatrixAt(i, M);
   });
   st.im.instanceMatrix.needsUpdate = true;
 }
