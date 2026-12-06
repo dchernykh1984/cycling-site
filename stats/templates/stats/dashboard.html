@@ -149,7 +149,7 @@
   <div class="stats-tile"><div class="stats-tile-value">{% if database_mb is None %}&ndash;{% else %}{{ database_mb|floatformat:"0g" }}{% endif %}</div><div class="stats-tile-label">{% trans "Database, MB" %}</div></div>
 </div>
 
-{% comment %}Who and what takes the disk (stats.disk_usage): an event's files count to the member who added it.{% endcomment %}
+{% comment %}Who and what takes the disk (stats.disk_usage): an event's files count to the member who added it, gallery photos to their uploader, ride tracks to the rider.{% endcomment %}
 <h3 class="h6">{% trans "Events whose files take the most of the disk" %}</h3>
 {% if disk.events %}
 <div class="table-responsive"><table class="table table-sm stats-table">
