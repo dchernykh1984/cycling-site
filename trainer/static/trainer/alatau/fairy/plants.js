@@ -125,7 +125,7 @@ addPlant('lavapool', { room: 1.7, size: [.8, 2], far: 700, sink: -.03, build: k 
   k.disc(1.6, 0x1f1b1a, 0, 0, 0, 14); k.glow(() => { k.disc(1.25, 0xff5a00, 0, .02, 0, 14); k.disc(.7, 0xffb21f, .2, .04, -.1, 12); });
 } });
 // Dragon Volcano's land less empty (the maintainer's daughter, 2026-12-06): knights' tents and banners on the meadow,
-// ruined towers on the slopes, smoking vents in the fire fields, a dragon's bones by its lair -- each one's room as far as
+// ruined towers on the slopes, smoking vents in the fire fields, a dragon's bones there and by its lair -- each one's room as far as
 // its model reaches: the bones' and a ruin's fallen blocks lay on the shoulder (review, 2026-12-06)
 addPlant('tent', { room: 2.4, size: [.9, 1.2], tint: [0xc0392b, 0x2a5ab0, 0xe0a020, 0x3f8f45], far: 900, build: k => {
   k.cyl(1.8, 1.8, 2, null, 0, 0, 0, 12); k.cone(2.15, 1.9, 0xf4efe2, 0, 2, 0, 12);
