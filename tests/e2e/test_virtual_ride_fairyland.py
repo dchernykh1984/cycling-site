@@ -231,6 +231,25 @@ def test_the_animals_stand_on_the_land_and_the_volcano_smokes_as_the_frames_go(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_plate_by_the_road_is_told_as_the_rider_comes_to_it(page: Page, live_server):
+    # its words on a board were too small to read on a phone held sideways (review, 2026-12-06): they are told as a
+    # sight is, on the side it stands
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "flower-kitties")
+    # the free ride's own word, said 4.5 s on, first: said later, it came over the plate's
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.free')"), timeout=15000)
+    name = page.evaluate(
+        """() => {
+          const p = world.fair.plates[0];
+          me.s = p.s - 60; me.v = 8;
+          while (me.s < p.s - 30) drawFrame(50);
+          return p.name;
+        }"""
+    )
+    expect(page.locator("#toast")).to_have_text(f"On the right as you ride: {name}", timeout=15000)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page, "around-the-world")
