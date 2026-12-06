@@ -413,6 +413,9 @@ function gradeAt(T, s) {
   const a = s - 15, b = s + 15; // a humpbacked bridge's arch seen, not felt: the road's own heights (js/fairy.js fairyHumps)
   return T.Yroad ? (trackAlong(T, T.Yroad, b) - trackAlong(T, T.Yroad, a)) / (b - a) : (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y) / (b - a);
 }
+// the slope a rider's figure is pitched by: the trainer's grade and a humpbacked bridge's arch as it is drawn -- by the
+// grade alone, a bike on the arch's 25 % had a wheel 13 cm into its deck (review, 2026-12-06)
+function slopeAt(T, s) { return gradeAt(T, s) + (T.hump ? T.hump(s + .5) - T.hump(s - .5) : 0); }
 // a value kept at each of the route's points, at s metres along it, between two points as sampleAt lays the heights
 // (not along: js/surroundings.js has one, and the later script's wins)
 const _hs = {};

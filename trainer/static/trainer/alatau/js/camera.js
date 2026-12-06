@@ -49,7 +49,7 @@ function updateCamera(dt, cad, speed) {
     _qd.setFromEuler(_e); camera.quaternion.multiply(_qd);
     bars.rotation.z = -Math.sin(ph) * .02 * sw;
   }
-  playerAvatar.g.position.set(o.px, o.py, o.pz); playerAvatar.g.rotation.y = riderHeading(vm); playerAvatar.g.rotation.x = -Math.atan(gradeAt(T, vm.s));
+  playerAvatar.g.position.set(o.px, o.py, o.pz); playerAvatar.g.rotation.y = riderHeading(vm); playerAvatar.g.rotation.x = -Math.atan(slopeAt(T, vm.s));
   poseRider(playerAvatar, me.phase);
   sky.position.copy(camera.position);
 }
