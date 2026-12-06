@@ -314,6 +314,31 @@ def _virtual_context(request, form=None):
     }
 
 
+def _my_submissions(user) -> list:
+    """What the member sent the site, in one list (the maintainer, 2026-12-06): their events and their articles and
+    news, those still to be seen to -- waiting or turned down -- first, the newest first within. An event's date is
+    the day it takes place, an article's or a news item's the day it was sent, as each list had it."""
+    from calendar_app.models import Competition
+    from knowledge.models import DraftSubmission
+
+    rows = [
+        SimpleNamespace(
+            event=event, draft=None, date=event.date_start, settled=event.status == Competition.Status.APPROVED
+        )
+        for event in Competition.objects.filter(submitted_by=user, is_deleted=False)
+    ]
+    rows += [
+        SimpleNamespace(
+            event=None,
+            draft=draft,
+            date=timezone.localdate(draft.submitted_at),
+            settled=draft.status == DraftSubmission.Status.APPROVED,
+        )
+        for draft in DraftSubmission.objects.filter(author=user).select_related("reviewed_by")
+    ]
+    return sorted(rows, key=lambda row: (row.settled, -row.date.toordinal()))
+
+
 # The two kinds of people in the profile's one list of those whose registrations and photos the reader handles
 WITH_ACCOUNT, WITHOUT_ACCOUNT = "account", "virtual"
 # The query that opens the form to add a person on the profile, as the reader's word on their data leads there
@@ -406,9 +431,6 @@ class ProfileView(TemplateView):
             context["add_open"] = ADD_OPEN in self.request.GET
             if roles.at_least(user, roles.MARK_SERVICE_ACCOUNTS):
                 context["service_accounts"] = list(service_accounts.candidates())
-        from knowledge.models import DraftSubmission
-
-        context["submissions"] = DraftSubmission.objects.filter(author=self.request.user).select_related("reviewed_by")
         if self.request.user.is_authenticated:
             # Hide registrations whose competition was soft-deleted (issue #161).
             rows = self._registrations_with_actions(self.request.user)
@@ -419,23 +441,7 @@ class ProfileView(TemplateView):
                 (reg for reg in rows if reg.can_edit and reg.competition.is_registration_open(ignore_limit=True)),
                 key=lambda reg: reg.competition.date_start,
             )
-            from django.db.models import Case, IntegerField, Value, When
-
-            from calendar_app.models import Competition
-
-            # Competitions this user submitted. Ones that still need attention (pending / rejected)
-            # come first, already-approved ones last; newest first within each group.
-            context["my_competitions"] = (
-                Competition.objects.filter(submitted_by=self.request.user, is_deleted=False)
-                .annotate(
-                    _approved_last=Case(
-                        When(status=Competition.Status.APPROVED, then=Value(1)),
-                        default=Value(0),
-                        output_field=IntegerField(),
-                    )
-                )
-                .order_by("_approved_last", "-date_start")
-            )
+            context["my_submissions"] = _my_submissions(self.request.user)
         return context
 
     @staticmethod

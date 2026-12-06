@@ -405,11 +405,6 @@ msgstr "Отклонено"
 msgid "No registrations yet."
 msgstr "Регистраций пока нет."
 
-# Pending/rejected competitions + profile (issue #180)
-#: accounts/templates/accounts/profile.html:336
-msgid "Events I submitted"
-msgstr "Добавленные мной мероприятия"
-
 #: accounts/templates/accounts/profile.html:344
 #: accounts/templates/accounts/profile.html:404
 #: locations/templates/locations/locations_map_page.html:80
@@ -445,11 +440,6 @@ msgstr "Удалить это мероприятие?"
 #: registrations/templates/registrations/_participant_row.html:43
 msgid "Delete"
 msgstr "Удалить"
-
-# Pending/rejected competitions + profile (issue #180)
-#: accounts/templates/accounts/profile.html:386
-msgid "You have not submitted any events yet."
-msgstr "Вы пока не добавили ни одного мероприятия."
 
 #: accounts/templates/accounts/profile.html:389
 msgid "My submissions"

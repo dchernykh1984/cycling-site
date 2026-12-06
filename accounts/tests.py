@@ -384,9 +384,47 @@ class ProfileViewTests(TestCase):
         )
         self.client.force_login(self.user)
         response = self.client.get(reverse("account_profile"))
-        ids = [c.pk for c in response.context["my_competitions"]]
+        ids = [row.event.pk for row in response.context["my_submissions"]]
         self.assertEqual(ids, [pending.pk, approved.pk])  # non-approved first, approved last
         self.assertContains(response, reverse("competition_detail", args=[pending.pk]))
+
+    def test_events_articles_and_news_sent_are_one_table_those_to_be_seen_to_first(self):
+        """The maintainer, 2026-12-06: one table of what the member sent, with its type; an event's date is the day
+        it takes place, an article's or a news item's the day it was sent, as each list had it."""
+        from calendar_app.models import Competition
+        from knowledge.models import DraftSubmission
+
+        event = Competition.objects.create(
+            title_ru="Sent race",
+            submitted_by=self.user,
+            date_start=datetime.date(2026, 7, 2),
+            status=Competition.Status.APPROVED,
+        )
+        article = DraftSubmission.objects.create(
+            author=self.user,
+            submission_type=DraftSubmission.SubmissionType.KNOWLEDGE_ARTICLE,
+            locale="kk",
+            title="Sent article",
+            body="Text",
+        )
+        news = DraftSubmission.objects.create(
+            author=self.user,
+            submission_type=DraftSubmission.SubmissionType.NEWS,
+            locale="ru",
+            title="Sent news",
+            body="Text",
+            status=DraftSubmission.Status.APPROVED,
+            submitted_at=datetime.datetime(2026, 5, 1, 12, tzinfo=datetime.UTC),
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("account_profile"))
+        # the article waits: first; then the settled ones by their dates, 2 July before 1 May
+        self.assertEqual([row.event or row.draft for row in response.context["my_submissions"]], [article, event, news])
+        page = response.content.decode()
+        self.assertEqual(page.count('class="table table-sm my-submissions"'), 1)
+        self.assertIn("02.07.2026", page)  # the event's own day
+        self.assertIn("01.05.2026", page)  # the day the news item was sent
+        self.assertIn("Sent article", page)
 
     def test_profile_shows_unverified_warning_without_confirmed_email(self):
         self.client.force_login(self.user)
