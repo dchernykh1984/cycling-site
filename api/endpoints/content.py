@@ -395,12 +395,17 @@ def update_news_article(request, pk: int, payload: NewsArticlePatchIn):
     if payload.body is not None:
         for raw in (payload.body.ru, payload.body.kk, payload.body.en):
             _validate_body_length(raw)
+    written = []
     for field in ("title", "intro", "body"):
         if field in data and getattr(payload, field) is not None:
             _apply_news_localized(article, field, getattr(payload, field))
+            written += [field, *(f"{field}_{lang}" for lang in _LOCALE_VALUES)]
     if payload.is_hidden is not None:
         article.is_hidden = payload.is_hidden
-    article.save()
+        written.append("is_hidden")
+    # Only what was sent: a whole row saved would write back the cover it loaded over one sent meanwhile, and the
+    # file of that one would go (FR-ART-004).
+    article.save(update_fields=written)
     return article
 
 

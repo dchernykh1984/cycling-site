@@ -163,6 +163,25 @@ class ThroughTheApiTests(NewsHeroTestCase):
         self.assertFalse(self.old.exists())
         self.assertIsNone(self.client.get(f"/api/v1/news/{self.article.pk}").json()["hero_image_url"])
 
+    def test_a_patch_keeps_a_cover_sent_while_it_ran(self):
+        admin = self._token("admin")
+        loaded = NewsArticle.objects.get(pk=self.article.pk)  # the PATCH's copy, read before the new cover came
+        self._send(_png("new.png", "blue"), admin)
+        self.article.refresh_from_db()
+        new = Path(self.article.hero_image.path)
+        with (
+            patch("api.endpoints.content._get_news_article_or_404", return_value=loaded),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.patch(
+                f"/api/v1/news/{self.article.pk}", {"is_hidden": True}, content_type="application/json", **admin
+            )
+        self.assertEqual(response.status_code, 200)
+        self.article.refresh_from_db()
+        self.assertTrue(self.article.is_hidden)
+        self.assertEqual(Path(self.article.hero_image.path), new)
+        self.assertTrue(new.exists())
+
     def test_a_refused_request_keeps_the_cover(self):
         admin, participant, organizer = self._token("admin"), self._token("participant"), self._token("organizer")
         deleted = NewsArticle.objects.create(title_ru="Gone", is_deleted=True)
