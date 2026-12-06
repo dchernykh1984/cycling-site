@@ -516,13 +516,18 @@ def test_every_kids_route_has_clouds_over_its_land_and_none_over_a_clear_sky(pag
           buildWorld(r, 3);
           const T = world.T, mesh = scene.getObjectByName('clouds');
           const P = mesh && mesh.children[0].geometry.attributes.position;
-          let over = Infinity, clear = 0;
+          let over = Infinity, clear = 0, inSight = 0;
+          // over the whole box they drift over, 120 m east and west, 60 m north and south: drifting, they went 16 m
+          // into hills, and they stood in the volcano's cone (review, 2026-12-06)
+          const drift = [[0, 0], [-120, 0], [120, 0], [0, -60], [0, 60], [-120, 60], [120, -60]];
+          const sights = world.lms.filter(l => (l.r || 0) >= 100);
           for (let i = 0; P && i < P.count; i += 53) {
             const x = P.getX(i), z = P.getZ(i), n = routeNearest(T, x, z);
-            over = Math.min(over, P.getY(i) - terrainH(T, x, z));
+            drift.forEach(([dx, dz]) => { over = Math.min(over, P.getY(i) - terrainH(T, x + dx, z + dz)); });
             if (n.d < 1100 && r.biomes[fairyBiome(r, T.L, n.s)].clear) clear++;
+            if (sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) inSight++;
           }
-          return [r.id, !!P, over > 5, clear];
+          return [r.id, !!P, over > 5, clear + inSight];
         })"""
     )
     assert seen == [[rid, True, True, 0] for rid, *_ in seen], seen

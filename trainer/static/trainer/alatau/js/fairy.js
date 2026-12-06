@@ -674,21 +674,29 @@ function fairyWindmills(fair, grp, W, stand, b, s0, s1) {
 // A route's clouds (route.clouds: { n, h: [lowest, highest metres over the land], c: [colours] }; the maintainer and
 // their daughter, 2026-12-06 -- the Candy Kingdom's of cotton candy), over its land, drifting to and fro in the wind;
 // none over a biome of a clear sky (b.clear: a desert's), seen far off over the next lands
-const FAIRY_CLEAR_M = 1200;
-function fairyClouds(fair, grp) {
+// It drifts FAIRY_DRIFT_M to and fro: it hangs over the highest land of the box it drifts over, and none where a sight
+// stands on the land under it (a volcano's cone): set over the land at its middle, they drifted 16 m into hills and
+// stood in the cone (review, 2026-12-06)
+const FAIRY_CLEAR_M = 1200, FAIRY_DRIFT_M = [120, 60];
+function fairyClouds(fair, grp, lms) {
   const { T, rnd, mats, route } = fair, C = route.clouds; if (!C) return;
   const o = {}, clearAt = []; // the road of each clear sky's biome, a point every 50 m
   route.biomes.forEach((b, k, B) => { if (b.clear) for (let s = b.m; s < (k + 1 < B.length ? B[k + 1].m : T.L); s += 50) { sampleAt(T, s, o); clearAt.push([o.x, o.z]); } });
   const g = fairyFigure(kit => {
     for (let i = 0; i < C.n; i++) {
       // over the land under it, its hills too: over the road's mean, a cloud stood in the ice cream mountains
-      const x = T.minX - 600 + rnd() * (T.maxX - T.minX + 1200), z = T.minZ - 600 + rnd() * (T.maxZ - T.minZ + 1200), y = Math.max(terrainH(T, x, z), (T.minY + T.maxY) / 2) + C.h[0] + rnd() * (C.h[1] - C.h[0]);
+      const x = T.minX - 600 + rnd() * (T.maxX - T.minX + 1200), z = T.minZ - 600 + rnd() * (T.maxZ - T.minZ + 1200), big = 10 + rnd() * 12, up = C.h[0] + rnd() * (C.h[1] - C.h[0]);
+      const ex = FAIRY_DRIFT_M[0] + big * 1.6, ez = FAIRY_DRIFT_M[1] + big * 1.6;
+      let land = (T.minY + T.maxY) / 2;
+      for (const fx of [-1, -.5, 0, .5, 1]) for (const fz of [-1, 0, 1]) land = Math.max(land, terrainH(T, x + fx * ex, z + fz * ez));
+      if ((lms || []).some(l => (l.r || 0) >= 100 && Math.hypot(l.x - x, l.z - z) < l.r + Math.hypot(ex, ez))) continue;
+      const y = land + up;
       if (clearAt.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < FAIRY_CLEAR_M)) continue;
-      const c = C.c[Math.floor(rnd() * C.c.length)], big = 10 + rnd() * 12;
+      const c = C.c[Math.floor(rnd() * C.c.length)];
       for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; kit.ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
     }
   }, null, mats);
-  g.name = 'clouds'; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * 120; g.position.z = Math.cos(t / 310) * 60; };
+  g.name = 'clouds'; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * FAIRY_DRIFT_M[0]; g.position.z = Math.cos(t / 310) * FAIRY_DRIFT_M[1]; };
   grp.add(g);
 }
 // whether a place s metres along the route, lateral metres right of the road's middle, is in its biome's river: one
@@ -754,7 +762,6 @@ function fairyWater(fair, grp, W, stand) {
       G.position.set(x, stand(x, z) - .2, z); G.rotation.y = Math.atan2(back.x - x, back.z - z); G.name = 'plate'; grp.add(G);
     });
   });
-  fairyClouds(fair, grp);
 }
 // a plate's words on one line, or on two of about even length where they run past n letters: never the second begun
 // with a dash, nor the first ended on a little word (a dash began the Russian plate's second line, "the" ended the
