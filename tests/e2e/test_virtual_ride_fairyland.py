@@ -908,3 +908,23 @@ def test_a_giant_leader_dragon_circles_over_the_volcano_s_dragons_breathing_fire
     )
     leaders, bigger, over, flames, ahead = seen
     assert leaders == 1 and bigger >= 1.5 and over and flames and ahead > 0.9, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_dragon_volcano_s_lands_hold_tents_banners_ruins_smoking_vents_and_bones(page: Page, live_server):
+    # "it is somewhat empty round Dragon Volcano" (the maintainer's daughter, 2026-12-06)
+    _page(page, live_server)
+    counts = page.evaluate(
+        """() => {
+          const w = buildWorld(ROUTES.find(r => r.id === 'dragon-volcano'), 3), n = {};
+          // a kind's instances: each chunk's lit mesh once
+          scenery.traverse(o => {
+            const kind = o.userData.kind;
+            if (!o.isInstancedMesh || o.name !== 'plants' || o.material !== w.fair.mats.inst) return;
+            if (['tent', 'banner', 'ruin', 'fumarole', 'bones'].includes(kind)) n[kind] = (n[kind] || 0) + o.count;
+          });
+          return n;
+        }"""
+    )
+    assert counts.get("tent", 0) >= 15 and counts.get("banner", 0) >= 20, counts
+    assert counts.get("ruin", 0) >= 6 and counts.get("fumarole", 0) >= 40 and counts.get("bones", 0) >= 20, counts
