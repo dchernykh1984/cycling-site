@@ -202,8 +202,11 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
           // each moving one where its way has it now and a few seconds on; a flier high over the land
           const faults = [], still = ['stand', 'sleep'];
           ROUTES.filter(x => x.biomes).forEach(x => buildWorld(x, 3).fair.animals.forEach(a => {
-            const p0 = FAIRY_MOVES[a.move](a, 0), p1 = FAIRY_MOVES[a.move](a, 3), what = x.id + ': ' + a.kind + ' ';
-            const moved = Math.hypot(p1.x - p0.x, p1.z - p0.z) > .05;
+            const p0 = FAIRY_MOVES[a.move](a, 0), what = x.id + ': ' + a.kind + ' ';
+            // away from where it was at some time in three seconds: a bunny on a line of 8.7 m hopped to its end and
+            // back to 5 cm of its start by the third
+            const away = t => { const p = FAIRY_MOVES[a.move](a, t); return Math.hypot(p.x - p0.x, p.z - p0.z); };
+            const moved = [.5, 1, 1.5, 2, 2.5, 3].some(t => away(t) > .05);
             if (!still.includes(a.move) && !moved) faults.push(what + a.move + ' stood');
             if (a.move === 'fly' && p0.up < 5) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up');
             if (a.move === 'swim' && a.y == null) faults.push(what + 'swam off its pond');
