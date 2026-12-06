@@ -210,6 +210,10 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
             if (!still.includes(a.move) && !moved) faults.push(what + a.move + ' stood');
             if (a.move === 'fly' && p0.up < 5) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up');
             if (a.move === 'swim' && a.y == null) faults.push(what + 'swam off its pond');
+            // and none in a house -- an elf stood inside its mushroom house (2026-12-06)
+            const inside = (p, b) => Math.hypot(p.x - b.x, p.z - b.z) < b.r;
+            if (!a.def.fly && world.fair.bigs.some(b => [0, 1, 2, 3].some(t => inside(FAIRY_MOVES[a.move](a, t), b))))
+              faults.push(what + 'in a house');
           }));
           return { differ: new Set(rides).size === rides.length, faults: faults.slice(0, 5) };
         }"""
