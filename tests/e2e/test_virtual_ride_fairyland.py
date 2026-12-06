@@ -701,7 +701,8 @@ def test_a_kids_house_stands_at_its_door_s_ground_on_a_plinth_down_its_slope(pag
     seen = page.evaluate(
         """() => {
           const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
-          const ahead = new THREE.Vector3(), out = { houses: 0, buried: 0, hanging: 0, plinths: [] };
+          const ahead = new THREE.Vector3(), v = new THREE.Vector3();
+          const out = { houses: 0, buried: 0, hanging: 0, stones: 0, plinths: [] };
           for (const [kind, def] of Object.entries(FAIRY_PLANTS).filter(([, d]) => d.face)) {
             let low = 0;
             Object.values(fairyModel(def.build)[0]).forEach(g => {
@@ -709,8 +710,8 @@ def test_a_kids_house_stands_at_its_door_s_ground_on_a_plinth_down_its_slope(pag
             });
             if (low > -2.2) out.plinths.push(kind);
           }
-          for (const r of ROUTES.filter(r => r.biomes)) {
-            const w = buildWorld(r, 4), stand = w.fair.stand;
+          for (const seed of [1, 4]) for (const r of ROUTES.filter(r => r.biomes)) {
+            const w = buildWorld(r, seed), stand = w.fair.stand;
             scenery.traverse(o => {
               if (!o.isInstancedMesh || o.name !== 'plants' || o.material !== w.fair.mats.inst) return;
               const def = FAIRY_PLANTS[o.userData.kind];
@@ -728,13 +729,26 @@ def test_a_kids_house_stands_at_its_door_s_ground_on_a_plinth_down_its_slope(pag
                   const g = stand(p.x + Math.sin(a) * f * .8, p.z + Math.cos(a) * f * .8);
                   if (g < floor - 2.5 * k.x) { out.hanging++; break; }
                 }
+                // an elf house's stepping stones down in the land before its door, as deep as its model sets them
+                // (review, 2026-12-06)
+                const stones = o.userData.kind === 'elfhouse' ? [[0, 1.95, .38], [.25, 2.6, .32], [-.1, 3.2, .3]] : [];
+                stones.forEach(([x, z, r]) => {
+                  const pos = o.geometry.attributes.position;
+                  let low = 0;
+                  for (let n = 0; n < pos.count; n++) {
+                    if (Math.hypot(pos.getX(n) - x, pos.getZ(n) - z) < r + .01) low = Math.min(low, pos.getY(n));
+                  }
+                  v.set(x, 0, z).multiplyScalar(k.x).applyQuaternion(q).add(p);
+                  if (stand(v.x, v.z) < p.y + low * k.x) out.stones++;
+                });
               }
             });
           }
           return out;
         }"""
     )
-    assert seen["houses"] > 100 and seen["buried"] == 0 and seen["hanging"] == 0 and not seen["plinths"], seen
+    assert seen["houses"] > 100 and not seen["plinths"], seen
+    assert seen["buried"] == seen["hanging"] == seen["stones"] == 0, seen
 
 
 @pytest.mark.django_db(transaction=True)
