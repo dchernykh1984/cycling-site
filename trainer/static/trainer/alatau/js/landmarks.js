@@ -184,9 +184,10 @@ function portalRunes(text, m, h) {
       const strokes = PORTAL_RUNES[ch0];
       if (strokes) {
         runes.push(ch0);
-        // carved: a dark groove, a glow down it, its lower edge lit
+        // carved: a dark groove, a glow down it -- its corners cut, mitred they ran on in spikes past И's and М's (review,
+        // 2026-12-06)
         [['rgba(28,24,20,.95)', .16, 0], ['rgba(140,240,220,.9)', .06, 10]].forEach(([colour, width, blur]) => {
-          c.strokeStyle = colour; c.lineWidth = em * width; c.lineJoin = 'miter'; c.lineCap = 'square'; c.shadowColor = 'rgba(120,255,220,.9)'; c.shadowBlur = blur;
+          c.strokeStyle = colour; c.lineWidth = em * width; c.lineJoin = 'bevel'; c.lineCap = 'butt'; c.shadowColor = 'rgba(120,255,220,.9)'; c.shadowBlur = blur;
           strokes.forEach(line => { c.beginPath(); line.forEach(([px, py], i) => (i ? c.lineTo : c.moveTo).call(c, x + px * em, y0 + py * em)); c.stroke(); });
         });
         c.shadowBlur = 0;
