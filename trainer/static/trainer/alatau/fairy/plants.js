@@ -267,7 +267,9 @@ addPlant('cottoncandy', { room: 0.8, size: [.85, 1.3], tint: [0xffa6d6, 0xff8ac8
   k.cyl(.05, .04, 1.4, 0xf4efe2, 0, 0, 0, 5);
   [[0, 2.1, 0, .75], [.4, 2.3, .2, .5], [-.35, 2.4, -.15, .5], [.05, 2.6, -.3, .45], [-.1, 1.8, .35, .45]].forEach(([x, y, z, r]) => k.ball(r, null, x, y, z, 1, 1, 1, 6));
 } });
-addPlant('cottoncloud', { size: [1.3, 2.6], tint: [0xffb3dc, 0xff9cd0, 0xffc8e6, 0xf5c0ff], far: 1500, sink: -5, build: k => {
+// its room its whole spread: kept off the road by its middle alone, one in ten hung over the asphalt at head height
+// (review, 2026-12-06)
+addPlant('cottoncloud', { room: 3.6, size: [1.3, 2.6], tint: [0xffb3dc, 0xff9cd0, 0xffc8e6, 0xf5c0ff], far: 1500, sink: -5, build: k => {
   [[0, 0, 0, 2.2], [1.9, -.3, .4, 1.6], [-1.8, -.2, -.3, 1.7], [.6, .9, -.5, 1.5], [-.7, .8, .6, 1.4], [2.9, -.6, -.2, 1.1], [-2.8, -.5, .4, 1.1]].forEach(([x, y, z, r]) => k.ball(r, null, x, y, z, 1, .8, 1, 7));
 } });
 addPlant('teapot', { face: true, room: 2.4, size: [.85, 1.2], tint: [0xffffff, 0xffe0f0, 0xd8ecff, 0xfff2c4], far: 1000, build: k => {
