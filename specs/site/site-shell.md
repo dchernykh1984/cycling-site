@@ -582,8 +582,9 @@ that grow in it -- how many to 100 m of road, how near and how far off it, how m
 animals that may live there -- how many, the chance each is there, the ways it may move --, little signs by the road, a
 river -- one may cross the road -- and ponds -- a biome's own, its water lilies (or a lemonade pond's ice and lemon
 slices) anew each ride, no sight of their own --, humpbacked bridges, the road arched over a puddle or a river: seen
-and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; a route may
-have clouds over its land (the Candy Kingdom's of cotton candy). Its road, heights and biomes never change; where each plant grows, which animals are there today and which way
+and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; every route has
+have clouds over its land, as fits it -- the Candy Kingdom's of cotton candy, grey ones over Dragon Volcano's
+mountains --, and none overhead along a biome of a clear sky (a desert), seen far off over the next lands. Its road, heights and biomes never change; where each plant grows, which animals are there today and which way
 each moves are drawn anew for every ride from the ride's seed -- a ride together's from its id, so its riders see one
 world -- (`js/fairy.js`), and a route of any other map is built as before whatever the seed. Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the

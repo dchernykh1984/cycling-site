@@ -469,3 +469,25 @@ def test_the_candy_kingdom_has_its_river_across_geysers_lemonade_and_clouds(page
         }"""
     )
     assert seen == [True, True, True, True, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_kids_route_has_clouds_over_its_land_and_none_over_a_clear_sky(page: Page, live_server):
+    # clouds on every route, as fits its land (the maintainer, 2026-12-06): over the land under them, its hills and
+    # mountains too, and none overhead along a desert -- seen far off over the next lands
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => ROUTES.filter(r => r.biomes).map(r => {
+          buildWorld(r, 3);
+          const T = world.T, mesh = scene.getObjectByName('clouds');
+          const P = mesh && mesh.children[0].geometry.attributes.position;
+          let over = Infinity, clear = 0;
+          for (let i = 0; P && i < P.count; i += 53) {
+            const x = P.getX(i), z = P.getZ(i), n = routeNearest(T, x, z);
+            over = Math.min(over, P.getY(i) - terrainH(T, x, z));
+            if (n.d < 1100 && r.biomes[fairyBiome(r, T.L, n.s)].clear) clear++;
+          }
+          return [r.id, !!P, over > 5, clear];
+        })"""
+    )
+    assert seen == [[rid, True, True, 0] for rid, *_ in seen], seen
