@@ -546,10 +546,12 @@ def test_every_kids_route_has_clouds_over_its_land_and_none_over_a_clear_sky(pag
             if (n.d < 1100 && r.biomes[fairyBiome(r, T.L, n.s)].clear) clear++;
             if (sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) inSight++;
           }
-          return [r.id, !!P, over > 5, clear + inSight];
+          // lit by nothing, as clouds shine: lit as the land is, from below they were grey lumps (review, 2026-12-06)
+          const unlit = mesh.children.every(m => !m.material.isMeshLambertMaterial);
+          return [r.id, !!P, over > 5, clear + inSight, unlit];
         })"""
     )
-    assert seen == [[rid, True, True, 0] for rid, *_ in seen], seen
+    assert seen == [[rid, True, True, 0, True] for rid, *_ in seen], seen
 
 
 @pytest.mark.django_db(transaction=True)
