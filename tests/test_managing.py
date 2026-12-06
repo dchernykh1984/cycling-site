@@ -343,6 +343,7 @@ class ProfileSectionTests(TestCase):
         managing.accept(self.coach, self.anna.pk)
         zoe = _user("zoe")
         zoe.first_name, zoe.last_name, zoe.birth_date = "Zoe", "Zaitseva", datetime.date(2011, 5, 6)
+        zoe.gender, zoe.city = User.Gender.FEMALE, "Shymkent"
         zoe.save()
         managing.ask(zoe, invite.key)
         virtual_members.consent(self.coach)
@@ -361,7 +362,9 @@ class ProfileSectionTests(TestCase):
         self.assertEqual(page.count(">Without an account</span>"), 1)
         waiting = page[rows[0] : rows[1]]
         self.assertIn("2011", waiting)
-        self.assertNotIn("06.05.2011", waiting)  # a request waiting is not shown the whole date
+        # a request waiting shows no more than its table did -- the year, the team -- not even in an attribute
+        for hidden in ("06.05.2011", "2011-05-06", "Female", "Shymkent"):
+            self.assertNotIn(hidden, waiting)
         self.assertIn("17.04.2009", page[rows[2] :])
 
     def test_the_link_is_made_shared_made_new_and_deleted(self):
