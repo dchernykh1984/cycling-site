@@ -44,7 +44,10 @@ addPlant('rock', { room: 0.7, size: [.6, 1.8], tint: [0x9a9a96, 0x8a8478, 0xa8a1
 
 // a little house of a kitty town, its walls one of its pastel colours, and a picket fence
 addPlant('cottage', { face: true, room: 2.7, size: [.9, 1.15], tint: [0xffb74d, 0xff8a65, 0x81c784, 0x64b5f6, 0xfff176, 0xf06292], far: 1200, build: k => {
-  k.box(4, 2.6, 3.4, null); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, -.85, 0, .72); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, .85, 0, -.72);
+  // its roof's two halves meeting at the ridge -- they met at the eaves, the roof upside down (the maintainer, 2026-12-06) --
+  // and its gables closed
+  k.box(4, 2.6, 3.4, null); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, -.85, 0, -.72); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, .85, 0, .72);
+  [-2, 2].forEach(x => k.blade(3.4, 1.3, null, x, 0, 0, Math.PI / 2, 0, 2.6));
   k.box(.5, 1.2, .5, 0x8d6e63, 1.1, 3, -.5); k.box(.9, 1.6, .08, 0x8d5a33, 0, 0, 1.72); k.ball(.05, 0xffd23f, .3, .8, 1.78);
   [-1.25, 1.25].forEach(x => { k.box(.8, .8, .08, 0xbfe6ff, x, 1.3, 1.72); k.box(.9, .2, .25, 0x6d4c33, x, 1.1, 1.8); [-.25, 0, .25].forEach((d, i) => k.ball(.1, [0xff4f6d, 0xffd23f, 0xb06cf0][i], x + d, 1.3, 1.85)); });
 } });
@@ -232,8 +235,10 @@ addPlant('donut', { room: 1.2, size: [.8, 1.5], tint: [0xff8fc7, 0x8d5a3b, 0xfff
   [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffe14a].forEach((c, i) => k.box(.18, .05, .05, c, Math.sin(i * 1.6) * .8, 1.15 + Math.cos(i * 1.6) * .8, .5, i));
 } });
 addPlant('gingerhouse', { face: true, room: 2.8, size: [.9, 1.2], far: 1000, build: k => {
-  k.box(4, 3, 3.4, 0xb5733a); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, -.85, 0, .75); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, .85, 0, -.75);
-  k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, -.8, 0, .75); k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, .8, 0, -.75);
+  // its roof the right way up, its icing over it, its gables closed (as the cottage's)
+  k.box(4, 3, 3.4, 0xb5733a); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, -.85, 0, -.75); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, .85, 0, .75);
+  k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, -.8, 0, -.75); k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, .8, 0, .75);
+  [-2, 2].forEach(x => k.blade(3.4, 1.3, 0xb5733a, x, 0, 0, Math.PI / 2, 0, 3));
   k.box(.9, 1.6, .1, 0xff6fa8, 0, 0, 1.72); [-1.2, 1.2].forEach(x => k.box(.8, .8, .1, 0xfff1b8, x, 1.4, 1.72));
   [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffe14a].forEach((c, i) => k.ball(.16, c, -1.5 + i, 3.05, 1.75));
 } });
