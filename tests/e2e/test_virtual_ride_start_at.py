@@ -386,7 +386,8 @@ def test_a_ride_started_where_its_route_crosses_over_a_road_going_on_keeps_its_a
 @pytest.mark.django_db(transaction=True)
 def test_an_arch_s_words_keep_their_shape_on_any_road(page: Page, live_server):
     # a wide road's checkpoint arch held its banner's canvas at 2048 px and drew its words a fifth wider (review,
-    # 2026-12-04): each banner's canvas is as long for its height as the banner
+    # 2026-12-04): each banner's canvas is as long for its height as the banner -- a kids' route's portal's lintel too,
+    # its words the one face material with a canvas
     _trainer_in_its_menu(page, live_server)
     shapes = page.evaluate(
         """() => {
@@ -398,7 +399,7 @@ def test_an_arch_s_words_keep_their_shape_on_any_road(page: Page, live_server):
             return [ARCH, CONTROL_ARCH].map(size => {
               const g = addArch(new THREE.Group(), T, 100, 'START', size);
               const ban = g.children.find(c => Array.isArray(c.material));
-              const img = ban.material[4].map.image, box = ban.geometry.parameters;
+              const img = ban.material.find(m => m.map).map.image, box = ban.geometry.parameters;
               return [r.id, +(img.width / img.height / (box.width / box.height)).toFixed(3)];
             });
           });
