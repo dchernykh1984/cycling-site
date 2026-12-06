@@ -566,6 +566,23 @@ the Cosmostation's serpentines (the maintainer, 2026-12-03; `tests/e2e/test_virt
 drawn, 6 cm over the route's heights and a centimetre more over each stretch under it: on the route's line their tyres
 sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road round it. A gorge's land is grass, stone from 2600 to 2800 m and snow from 3000 m, white from
 3200 m.
+**The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries five routes for
+children -- Dragon Volcano, Flowers and Kitties and Thumbelina, as they were asked for, and two of the site's own,
+Around the World and Candy Kingdom --, each an imaginary loop of 10 to 15 km laid in the empty steppe of Betpak-Dala,
+where OpenStreetMap has no road, track or place, so a ride's track lands there on Strava; its heights are SRTM's at its
+origin with gentle hills of its own, and its loops and signs are laid by `scripts/virtual_ride/fairyland.py`. A route
+there is a run of biomes (`biomes`, `js/maps.js`): each from `m` metres on, with a name, its ground's colours, the plants
+that grow in it -- how many to 100 m of road, how near and how far off it, how much bigger than their usual size --, the
+animals that may live there -- how many, the chance each is there, the ways it may move --, little signs by the road and
+a river. Its road, heights and biomes never change; where each plant grows, which animals are there today and which way
+each moves are drawn anew for every ride from the ride's seed -- a ride together's from its id, so its riders see one
+world -- (`js/fairy.js`), and a route of any other map is built as before whatever the seed. Each biome's sign
+(`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
+mini-map. Animals stand, sleep, walk, hop, circle, swim, fly or flutter; on the site's own two routes they also heed the
+rider -- turn to watch them, wave, run off or cross the road ahead --, and those two carry stars over the road, taken as
+the rider rides through them and counted under the map, and rainbows at new places each ride. Plants are drawn within
+their kind's distance of the camera, animals within theirs. Tests: `tests/test_virtual_ride_maps.py`,
+`tests/e2e/test_virtual_ride_fairyland.py`.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
 that route, each route's end kept with the settings (and so with the account) as the ride finishes, goes back to the
