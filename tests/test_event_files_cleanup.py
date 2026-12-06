@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 
+from accounts.adapters import user_display
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionMaterial, EventUpload
 from protocols.models import Protocol, ProtocolVersion
@@ -358,4 +359,6 @@ class DiskUsageTests(EventFilesTestCase):
         self.assertEqual(people[self.author.pk], before[self.author.pk] + taken)
         self.assertEqual(people[rider.pk], tracks.path_of(alone.pk).stat().st_size)
         self.client.force_login(_member("tracks-owner", User.Role.OWNER))
-        self.assertContains(self.client.get("/en/stats/"), "and the tracks of their virtual rides.")
+        page = self.client.get("/en/stats/")
+        self.assertContains(page, "and the tracks of their virtual rides.")
+        self.assertContains(page, f"<td>{user_display(rider)}</td>")  # a member with tracks alone has a row
