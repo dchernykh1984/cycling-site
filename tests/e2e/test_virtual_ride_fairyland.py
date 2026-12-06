@@ -903,11 +903,17 @@ def test_a_giant_leader_dragon_circles_over_the_volcano_s_dragons_breathing_fire
           }
           const bigger = lead.sc / Math.max(...others.map(a => a.sc));
           const leaders = over.filter(a => a.leader).length;
-          return [leaders, +bigger.toFixed(1), lowest > highest, on > 0 && off > 0, +ahead.toFixed(2)];
+          // and the others over the volcano too: the leader's branch let a low flier's flight take theirs, inside it
+          // (review, 2026-12-06)
+          const under = Math.min(...others.map(a => span(a, Math.min, Infinity))) - v.h;
+          const fire = on > 0 && off > 0;
+          const tall = +bigger.toFixed(1), aim = +ahead.toFixed(2);
+          return [leaders, tall, lowest > highest, fire, aim, others.length, +under.toFixed(1)];
         }"""
     )
-    leaders, bigger, over, flames, ahead = seen
+    leaders, bigger, over, flames, ahead, others, under = seen
     assert leaders == 1 and bigger >= 1.5 and over and flames and ahead > 0.9, seen
+    assert others >= 2 and under > 0, seen
 
 
 @pytest.mark.django_db(transaction=True)

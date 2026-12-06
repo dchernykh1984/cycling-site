@@ -319,11 +319,13 @@ function fairyAnimals(fair, grp, W, lms) {
         // volcano still in view (review, 2026-12-06)
         // its rise and fall within half its height over the volcano's top: by 15 % of its whole height, a dragon's wing
         // dipped 22 m into the crater's rim (review, 2026-12-06)
-        if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.swing = (a.h - (home.h || 300)) * .5; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300); }
-        // the volcano's leader (the maintainer's daughter, 2026-12-06): a giant circling over the others -- its lowest
-        // over their highest, 70 m over theirs at the most --, wider and slower
-        if (e.leader && home && !pond) { a.h = (home.h || 300) + 140 + rnd() * 30; a.swing = 20; a.r = (home.r || 600) * (.5 + rnd() * .15); a.speed = 7; a.leader = true; }
-        else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
+        if (def.fly && home && !pond) {
+          a.h = (home.h || 300) + 20 + rnd() * 50; a.swing = (a.h - (home.h || 300)) * .5; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300);
+          // the volcano's leader (the maintainer's daughter, 2026-12-06): a giant circling over the others, its lowest
+          // over their highest, wider and slower -- its own branch, the others' flight fell to a low flier's, inside
+          // the volcano (review, 2026-12-06)
+          if (e.leader) { a.h = (home.h || 300) + 140 + rnd() * 30; a.swing = 20; a.r = (home.r || 600) * (.5 + rnd() * .15); a.speed = 7; a.leader = true; }
+        } else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
         if (e.fire) a.fire = fairyFire(a.g);
