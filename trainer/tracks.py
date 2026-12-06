@@ -96,15 +96,19 @@ def write(ride_id: int, points: list, rr: list) -> None:
         raise
 
 
+class NotWrittenError(Exception):
+    """A ride's track file could not be written: the disk full or gone."""
+
+
 def keep(ride: VirtualRide, points: list, rr: list) -> RideTrack:
     """A ride's track as it is saved: its file first, then the row that says it is there. A file that cannot be
-    written -- the disk full or gone -- leaves the track in the row, as one from before the files, for the site to
-    move later: the ride is saved either way (review, 2026-12-06)."""
+    written -- the disk full or gone -- fails the save, the admins told: a ride is not kept without its track (the
+    maintainer, 2026-12-06)."""
     try:
         write(ride.pk, points, rr)
-    except OSError:
-        alarms.report(logger, "track-write", "the track of ride %s stays in the database: no file is written", ride.pk)
-        return RideTrack.objects.create(ride=ride, points=points, rr=rr)
+    except OSError as error:
+        alarms.report(logger, "track-write", "the track of ride %s cannot be written: the ride is not saved", ride.pk)
+        raise NotWrittenError from error
     return RideTrack.objects.create(ride=ride, on_disk=True)
 
 

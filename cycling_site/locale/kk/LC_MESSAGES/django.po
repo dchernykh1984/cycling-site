@@ -6305,3 +6305,9 @@ msgstr "Жіберілуін күткен заездтер қазір жібер
 #: api/endpoints/virtual_ride.py trainer/views.py
 msgid "Your rides are on their way already: send them again in a minute."
 msgstr "Заездтер қазір жіберіліп жатыр: бір минуттан кейін қайталаңыз."
+
+#: api/endpoints/virtual_ride.py
+msgid ""
+"The ride was not saved: the site could not write its track file. The site's "
+"administrators have been told."
+msgstr "Заезд сақталмады: сайт оның трек файлын жаза алмады. Сайт әкімшілеріне бұл туралы хабарланды."

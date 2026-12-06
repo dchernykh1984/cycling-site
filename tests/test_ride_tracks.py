@@ -10,10 +10,16 @@ from unittest import mock
 from django.core.cache import cache
 from django.db import connection
 from django.test import TestCase, override_settings
+from django.utils import translation
+from django.utils.translation import gettext
 
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from trainer import tracks
 from trainer.models import RideTrack, VirtualRide
+
+NOT_WRITTEN = (
+    "The ride was not saved: the site could not write its track file. The site's administrators have been told."
+)
 
 
 def _points(n=600):
@@ -92,16 +98,25 @@ class SavedTrackTests(MemberClientMixin, TestCase):
             self.assertEqual(self.client_m.delete(f"{API}/rides/{ride.pk}").status_code, 204)
         self.assertFalse(path.exists())
 
-    def test_a_track_whose_file_cannot_be_written_stays_in_the_database_and_the_ride_is_saved(self):
-        """A full or missing disk failed the whole save: the ride, its records, a group race's ranking (review,
-        2026-12-06). The track waits in the database for the site to move it."""
-        with mock.patch("trainer.tracks.write", side_effect=OSError("No space left on device")):
-            with self.assertLogs("trainer.tracks", "ERROR"):
-                ride = self.save(track=_points(), rr=RR)
-        row = RideTrack.objects.get(ride=ride)
-        self.assertEqual((row.on_disk, row.points, row.rr), (False, _points(), RR))
-        self.assertEqual(tracks.of(ride), (_points(), RR))
-        self.assertEqual(tracks.move(), 1)
+    def test_a_ride_whose_track_file_cannot_be_written_is_not_saved_and_its_page_is_told_why(self):
+        """No database copy waits for the disk any more: a ride is not kept without its track (the maintainer,
+        2026-12-06), and its page says so in its own language under "The ride was not saved"."""
+        with (
+            mock.patch("trainer.tracks.write", side_effect=OSError("No space left on device")),
+            self.assertLogs("trainer.tracks", "ERROR"),
+        ):
+            answer = self.client_m.post(
+                f"{API}/rides",
+                data=json.dumps(_ride(track=_points(), rr=RR)),
+                content_type="application/json",
+                HTTP_X_PAGE_LANGUAGE="kk",
+            )
+        self.assertEqual(answer.status_code, 503, answer.content)
+        with translation.override("kk"):
+            said = gettext(NOT_WRITTEN)
+        self.assertNotEqual(said, NOT_WRITTEN)  # in Kazakh, not the English it is written in
+        self.assertEqual(answer.json()["detail"], said)
+        self.assertEqual((VirtualRide.objects.count(), RideTrack.objects.count()), (0, 0))
 
     def test_a_file_that_cannot_be_written_leaves_no_part_of_it(self):
         with mock.patch("trainer.tracks.pack", side_effect=OSError("disk")), self.assertRaises(OSError):
