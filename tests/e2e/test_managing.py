@@ -257,7 +257,9 @@ def test_the_buttons_of_a_member_and_a_request_stay_in_sight(page: Page, live_se
 @pytest.mark.django_db(transaction=True)
 def test_the_buttons_of_the_card_of_who_manages_the_member_take_a_finger(page: Page, live_server, coach, anna):
     """A card of its own since 2026-12-06: its Remove and Withdraw lost the 44 px of the managing card's buttons
-    (review, 2026-12-06)."""
+    (review, 2026-12-06) -- in the orange skin, the site's own, where a small button is 32 px tall; light and dark
+    draw it 44 px whatever the card."""
+    User.objects.filter(pk=anna.pk).update(theme="orange")
     managing.ask(anna, managing.issue_invite(coach).key)
     managing.accept(coach, anna.pk)
     boris = _member("boris", "Boris", "Sokolov", "M", datetime.date(1980, 1, 2))
