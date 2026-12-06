@@ -301,7 +301,6 @@ def _virtual_context(request, form=None):
     return {
         "consented": consented,
         "people": people,
-        "teams": sorted({person.team for person in people if person.team}, key=str.casefold),
         "limit": roles.virtual_members_limit(user),
         "room": virtual_members.room(user),
         "form": form or VirtualMemberForm(owner=user),
