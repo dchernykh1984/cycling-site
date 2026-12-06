@@ -11,11 +11,12 @@ its origin (SRTM 30 m through OpenTopoData, at the origin alone) with gentle hil
 map is. Round it the land rises into hills, ridges and hollows of its own, written as the route's "hills" (the
 maintainer: the routes lay on a plain, 2026-12-06) -- made up too, at random from the route's id, so that a rerun lays
 the same: none on the road, its tops off it, so that it runs across their slopes; none within reach of a flat biome's
-land, 300 m to each side of its road (a savanna, the steppe, a pond, a river); none under a sight that stands on the
-land, and none whose foot runs past the land the page lays round the route. Each biome's sign is written where the
-biome begins, on the right of the way, named as the biome is; every other sight with an "at" ([metres along its route,
-metres right of the road's middle]) where that puts it. Everything else in the map's file -- the names, the biomes,
-what grows and lives in them -- is kept as written. Rerun route_points.py after it: the signs' points move with them.
+land, 300 m to each side of its road (a savanna, the steppe, a pond, a river), nor round a humpbacked bridge; none
+under a sight that stands on the land, and none whose foot runs past the land the page lays round the route. Each
+biome's sign is written where the biome begins, on the right of the way, named as the biome is; every other sight with
+an "at" ([metres along its route, metres right of the road's middle]) where that puts it. Everything else in the map's
+file -- the names, the biomes, what grows and lives in them -- is kept as written. Rerun route_points.py after it: the
+signs' points move with them.
 
 Rerun on the same file, it gives the same file byte for byte.
 """
@@ -41,6 +42,7 @@ HILL_REACH = 2.2  # radii: past this a hill is under 1 % of its height
 SLOPE_MOST = 0.42  # the land's fall across the road at most where its biome's hills are whole
 RISE_MOST_M = 40.0  # and how far the hills may lift the land under the road off the base round it
 FLAT_M = 300.0  # a flat biome's land as far to each side of its road: no hill reaches it
+BRIDGE_FLAT_M = 90.0  # and a bridge's place as far round it
 LAND_MARGIN_M = 1600.0  # js/world.js: the land laid this far round a route's box, the hills' feet within it
 
 
@@ -280,6 +282,27 @@ def bump(hill: tuple, x: float, y: float) -> tuple[float, float, float]:
     return e, ga * ux + gc * uy, ga * uy - gc * ux
 
 
+def level(route: dict, road: list[tuple]) -> list[tuple[float, float]]:
+    """The places no hill may reach: a flat biome's land up to FLAT_M to each side of its road, and a humpbacked
+    bridge's place, its puddle on level ground. road: hills()'s, every fourth point of the line."""
+    flat = [
+        (x + rx * off, y + ry * off)
+        for x, y, rx, ry, share in road
+        if share == 0
+        for off in (-FLAT_M, -FLAT_M / 2, 0, FLAT_M / 2, FLAT_M)
+    ]
+    for biome in route["biomes"]:
+        for bridge in biome.get("bridges", []):
+            at = biome["m"] + bridge["m"]
+            flat += [
+                (x + rx * off, y + ry * off)
+                for i, (x, y, rx, ry, _) in enumerate(road)
+                if abs(i * 4 * STEP_M - at) < bridge["len"] / 2 + BRIDGE_FLAT_M
+                for off in (-BRIDGE_FLAT_M, -BRIDGE_FLAT_M / 2, 0, BRIDGE_FLAT_M / 2, BRIDGE_FLAT_M)
+            ]
+    return flat
+
+
 def hills(route: dict, shape: dict, line: list[tuple[float, float]], avoid: list) -> list[tuple]:
     """The route's hills in metres round its origin, (x, y, h, a, b, bearing): tried at random from its id, each kept
     if its top is off the road, no flat biome's road within its reach, no sight of `avoid` ((x, y), radius) under it,
@@ -294,12 +317,7 @@ def hills(route: dict, shape: dict, line: list[tuple[float, float]], avoid: list
         d = math.dist(before, after)
         k = max(j for j, m in enumerate(starts) if m <= i * STEP_M)
         road.append((*line[i], (after[1] - before[1]) / d, -(after[0] - before[0]) / d, shape["relief"][k]))
-    flat = [  # a flat biome's land, up to FLAT_M to each side of its road
-        (x + rx * off, y + ry * off)
-        for x, y, rx, ry, share in road
-        if share == 0
-        for off in (-FLAT_M, -FLAT_M / 2, 0, FLAT_M / 2, FLAT_M)
-    ]
+    flat = level(route, road)
     x0, x1 = min(x for x, _ in line), max(x for x, _ in line)
     y0, y1 = min(y for _, y in line), max(y for _, y in line)
     out: list[tuple] = []

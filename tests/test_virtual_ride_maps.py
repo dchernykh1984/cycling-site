@@ -605,6 +605,25 @@ class KidsMapTests(SimpleTestCase):
                 )
                 self.assertGreater(q, 0.6**2, (route["id"], cx, cy))
 
+    def test_no_hill_rises_round_a_humpbacked_bridge(self):
+        # its puddle lies on level ground (the maintainer's daughter's bridge, 2026-12-06): the hills come to under 1 m
+        # on the road 60 m before it, at it and 60 m after
+        tool = _generator()
+        for route in _kids():
+            o = route["origin"]
+            k = math.cos(math.radians(o["lat"]))
+            road = [((lon - o["lon"]) * k, lat - o["lat"]) for lat, lon, *_ in route["pts"]]
+            road = [(x * math.pi / 180 * tool.R, y * math.pi / 180 * tool.R) for x, y in road]
+            hills = [
+                ((lon - o["lon"]) * math.pi / 180 * tool.R * k, (lat - o["lat"]) * math.pi / 180 * tool.R, *rest)
+                for lat, lon, *rest in route["hills"]
+            ]
+            for biome in route["biomes"]:
+                for bridge in biome.get("bridges", []):
+                    i = round((biome["m"] + bridge["m"]) / tool.STEP_M)
+                    for x, y in [road[(i + d) % len(road)] for d in (-5, 0, 5)]:
+                        self.assertLess(abs(sum(tool.bump(h, x, y)[0] for h in hills)), 1, route["id"])
+
     def test_every_kids_route_carries_stars_to_take_and_rainbows(self):
         # the stars the rider takes, first on the site's own two routes, on all five (the maintainer, 2026-12-06):
         # about one to 100 m of road

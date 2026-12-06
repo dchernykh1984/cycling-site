@@ -60,7 +60,7 @@ function terrainH(T, x, z, near) {
   return T.onwardLines && T.onwardLines.length ? onwardLand(T, x, z, h, n) : h; // and by a road going on past a turn
 }
 function routeLand(T, x, z, n) {
-  let h = n.y - 1.2; // n: the route's nearest point
+  let h = n.y - 1.2 - (T.hump ? T.hump(n.s) : 0); // n: the route's nearest point; under a bridge's arch, the road's own level
   // round a tunnel and its ramps the land keeps the ground line up to their walls: the road goes down into a cutting,
   // the ground does not; inside the walls the land is left out (landMaterial)
   const cut = T.route.tunnels ? cutGround(T, n.s) : null;
@@ -562,7 +562,7 @@ function mouthsOf(T, W, roads) {
 }
 function addFills(grp, T, W, ground, kept, onOnward, scenery) {
   const { edge: edgeAt, shelf, lift, room, palette, onward, circles, side: sideWide, mouths } = scenery;
-  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]);
+  const P = [], I = [], C = [], o = {}, bridges = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - BRIDGE_END_M, T.ptS[b] + BRIDGE_END_M]).concat(T.hump ? T.hump.spans : []);
   // the land's slope near a road, earthier at the road's edge; a gorge's stony and snowy with the height as the land round it
   const slope = new THREE.Color(palette.slope), earth = new THREE.Color(palette.edge), rock = new THREE.Color(0x837a6c), snow = new THREE.Color(0xeef2f5), c = new THREE.Color();
   const fillColour = (y, edge, s) => {

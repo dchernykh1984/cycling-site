@@ -36,6 +36,10 @@ function buildTrack(r) {
   for (let i = 0; i < N; i += 8) { cx.push(X[i]); cz.push(Z[i]); cy.push(Y[i]); cd.push(D[i]); }
   const C = { x: Float32Array.from(cx), z: Float32Array.from(cz), y: Float32Array.from(cy), d: Float32Array.from(cd) };
   const L = D[N - 1], { again, over } = ridden(X, Z, D, L, r.width || 8);
+  // a kids' route's humpbacked bridges (js/fairy.js fairyHumps): the road arched over each after the smoothing, which
+  // would spread a hump of a metre over 40 m into a swell of a few centimetres
+  const hump = typeof fairyHumps === 'function' ? fairyHumps(r, L) : null;
+  if (hump) for (let i = 0; i < N; i++) Y[i] += hump(D[i]);
   // where each of the route's points lies along it: its bridges and tunnels are stretches between two of them. The
   // first time the route passes it: one that passes a place again later -- a loop turned back at its start comes back
   // onto its first point -- put the points of that turn at its very end, and their rider's line with them
@@ -62,7 +66,7 @@ function buildTrack(r) {
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
   // kids' map's route its biomes, each from where it begins
   const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
-  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line };
+  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line, hump };
   T.half = narrowHalves(T, r);
   return T;
 }
@@ -401,8 +405,8 @@ function sampleAt(T, s, o) {
 }
 const _ga = {}, _gb = {};
 function gradeAt(T, s) {
-  const a = s - 15, b = s + 15;
-  return (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y) / (b - a);
+  const a = s - 15, b = s + 15, h = T.hump; // a humpbacked bridge's arch seen, not felt (js/fairy.js fairyHumps)
+  return (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y - (h ? h(b) - h(a) : 0)) / (b - a);
 }
 function nearest(T, x, z) {
   const C = T.C; let best = 1e18, bi = 0;

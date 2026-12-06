@@ -165,7 +165,7 @@ const ErgRest = {
 const DRAWN_CAD = 85;
 const drawnCad = (cad, P) => (cad > 0 ? cad : P > 0 ? DRAWN_CAD : 0);
 function stepRide(dt, inp, t, left = 0) {
-  const T = world.T, grade = gradeAt(T, me.s), y0 = sampleAt(T, me.s, _ry).y;
+  const T = world.T, grade = gradeAt(T, me.s), level = s => sampleAt(T, s, _ry).y - (T.hump ? T.hump(s) : 0), y0 = level(me.s); // a bridge's arch no climb
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
   if (phase === 'countdown') {
     if (waitsForPedals()) { if (pedalling(inp)) cdT = 0; }
@@ -181,7 +181,7 @@ function stepRide(dt, inp, t, left = 0) {
       if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);
       controlPasses(s0, me.s, dt);
       rideEvent('moved', s0, me.s, dt, inp); // the Strava segments the rider is on (js/segments.js)
-      const st = me.stats, y1 = sampleAt(T, me.s, _ry).y; if (y1 > y0) st.gain += y1 - y0;
+      const st = me.stats, y1 = level(me.s); if (y1 > y0) st.gain += y1 - y0;
       st.t += dt; st.sumP += inp.P * dt; if (inp.cad > 0) { st.sumCad += inp.cad; st.nCad++; } st.maxV = Math.max(st.maxV, me.v); if (inp.mode === 'demo') st.demoT += dt; me.pAcc += inp.P * dt; me.pT += dt; if (me.pT >= 1) { me.powerLog.push(me.pAcc / me.pT); me.pAcc = 0; me.pT = 0; if (me.track.length < MAX_TRACK) me.track.push(trackPoint(inp)); } if (inp.mode === 'power') st.real = true; if (inp.hr) { st.sumHR += inp.hr; st.nHR++; st.maxHR = Math.max(st.maxHR, inp.hr); }
       if (rideMode === 'plan' || rideMode === 'free' || world.endless) {
         // тренировка по плану: маршрут крутится кругами, финиш — когда закончится последний шаг; a free ride and a ride
