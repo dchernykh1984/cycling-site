@@ -324,3 +324,19 @@ def test_a_link_into_the_folded_card_opens_it_and_keeps_the_fold_the_member_chos
     expect(page.locator("#managing-waiting")).to_be_visible()
     page.goto(f"{live_server.url}/en/accounts/profile/")
     expect(page.locator("#managing")).not_to_have_attribute("open", "")  # the member's fold, kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_answer_on_the_profile_itself_keeps_the_fold_the_member_chose(page: Page, live_server, coach, anna):
+    """The banner is on the profile too: there the browser opens the folded card itself for the link on the same
+    page, and its opening was remembered as the member's (review, 2026-12-06)."""
+    managing.ask(anna, managing.issue_invite(coach).key)
+    _sign_in(page, live_server, coach)
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    page.locator("#managing > summary").click()
+    page.reload()
+    expect(page.locator("#managing")).not_to_have_attribute("open", "")
+    page.get_by_role("region", name="Waiting for your answer").get_by_role("link", name="Answer").click()
+    expect(page.locator("#managing")).to_have_attribute("open", "")
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    expect(page.locator("#managing")).not_to_have_attribute("open", "")
