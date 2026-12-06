@@ -533,6 +533,7 @@ function fairyHumps(r, L) {
 // Each bridge: stone walls from the land up to its deck's edges, an arch's opening under its middle, the deck's
 // underside and its vault, a wooden railing along each side -- and its puddle across the road under it, no plant nor
 // animal in it (a pond of fair.ponds that is no animal's home, nohome; so are a geyser's and a windmill's feet)
+const FAIRY_BRIDGE_END_M = 4;
 function fairyBridges(fair, grp, W, stand) {
   const { T, route } = fair, o = {}, P = [], C = [], I = [], edge = W / 2 + 2.5, stone = new THREE.Color(0xb9ab95), dark = new THREE.Color(0x8f8270), wood = new THREE.Color(0x8d5a33);
   const quad = (a, b, c, d, col) => { const n = P.length / 3; [a, b, c, d].forEach(v => { P.push(v[0], v[1], v[2]); C.push(col.r, col.g, col.b); }); I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
@@ -540,9 +541,11 @@ function fairyBridges(fair, grp, W, stand) {
     const mid = b.m + br.m, half = br.len / 2;
     sampleAt(T, mid, o);
     const land = o.y - T.hump(mid) - 1.2, at = (s, side, up) => { sampleAt(T, s, o); return [o.x + o.rx * edge * side, o.y + up, o.z + o.rz * edge * side]; };
-    const steps = Math.ceil(br.len), opening = s => { sampleAt(T, s, o); const u = (s - mid) / half; return Math.max(0, o.y - .5 - land) * Math.sqrt(Math.max(0, 1 - u * u)); };
+    // its walls and railings a road's sample (4 m) past each end of the arch, where they are the bank's face: from its
+    // ends, the bank stopped a metre short of them (review, 2026-12-06)
+    const run = br.len + 2 * FAIRY_BRIDGE_END_M, steps = Math.ceil(run), opening = s => { sampleAt(T, s, o); const u = (s - mid) / half; return Math.max(0, o.y - .5 - land) * Math.sqrt(Math.max(0, 1 - u * u)); };
     for (let i = 0; i < steps; i++) {
-      const s0 = mid - half + i * br.len / steps, s1 = s0 + br.len / steps;
+      const s0 = mid - half - FAIRY_BRIDGE_END_M + i * run / steps, s1 = s0 + run / steps;
       [-1, 1].forEach(side => {
         const t0 = at(s0, side, .05), t1 = at(s1, side, .05), b0 = at(s0, side, 0), b1 = at(s1, side, 0);
         const low0 = land + opening(s0), low1 = land + opening(s1), e0 = at(s0, side, -.35), e1 = at(s1, side, -.35);
