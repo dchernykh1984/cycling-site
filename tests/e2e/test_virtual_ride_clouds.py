@@ -121,3 +121,17 @@ def test_no_cumulus_stands_mostly_inside_a_mountain(page: Page, live_server):
         }})"""
     )
     assert all(worst <= 0.5 for _, worst in seen), seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_sky_of_some_kinds_alone_builds_with_those(page: Page, live_server):
+    # a sky without cumulus stopped the world's build, no ride starting (review, 2026-12-06)
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const r = ROUTES.find(r => r.id === 'center'), city = mapOf(r), sky = city.sky;
+          city.sky = { cirrus: sky.cirrus };
+          try { return [...new Set(buildWorld(r).sky.map(c => c.kind))]; } finally { city.sky = sky; }
+        }"""
+    )
+    assert seen == ["cirrus"], seen
