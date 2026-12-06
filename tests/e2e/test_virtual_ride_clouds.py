@@ -105,3 +105,19 @@ def test_a_towering_cumulus_is_domes_stacked_its_crown_bulges_not_a_smooth_core(
     )
     assert all(tall <= 1.6 and smooth == 0 for _, tall, _, smooth in seen), seen
     assert sum(towers for _, _, towers, _ in seen) >= 4, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_cumulus_stands_mostly_inside_a_mountain(page: Page, live_server):
+    # checked by its middle alone, a tower stood up to 1.7 km into the range (review, 2026-12-06): no cumulus has more
+    # than half its puffs' middles under the land
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
+          const w = buildWorld(r), T = w.T, land = (x, z) => reliefAt(T, x, z) ?? terrainH(T, x, z);
+          const under = c => c.puffs.filter(p => land(p[0], p[2]) > p[1]).length / c.puffs.length;
+          const buried = w.sky.filter(c => c.kind === 'cumulus').map(under);
+          return [r.id, +Math.max(...buried).toFixed(2)];
+        }})"""
+    )
+    assert all(worst <= 0.5 for _, worst in seen), seen
