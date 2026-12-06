@@ -1,4 +1,5 @@
-"""A woman rides as one: her profile's word for her rider in Russian, and a woman's figure on the bike."""
+"""A woman rides as one: her profile's word for her rider in Russian, and a woman's figure on the bike; every
+figure sits on its saddle."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -78,3 +79,28 @@ def test_a_member_beside_is_drawn_at_their_own_height_not_at_the_viewer_s(page: 
         }"""
     )
     assert sizes == pytest.approx([130 / 178, 1, 190 / 178]), sizes
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_rider_sits_on_the_saddle_none_of_it_through_the_shorts(page: Page, live_server):
+    # set at the hips' height, the saddle's tail stuck out of the rider's bottom (the maintainer, 2026-12-06): it lies
+    # under the seat, which rests on it -- a man's and a woman's figure alike, slim or broad
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    seen = page.evaluate(
+        """() => CHARS.map(c => {
+            const m = makeRider(c), seat = m.g.getObjectByName('seat'), saddle = m.g.getObjectByName('saddle');
+            const r = seat.geometry.parameters.radius, p = seat.position, q = saddle.position;
+            const a = { x: r * seat.scale.x, y: r * seat.scale.y, z: r * seat.scale.z };
+            const box = saddle.geometry.parameters;
+            // no corner of the saddle over the seat's lower surface where the seat is over it
+            let through = 0;
+            for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+              const x = q.x + sx * box.width / 2, y = q.y + sy * box.height / 2, z = q.z + sz * box.depth / 2;
+              const f = ((x - p.x) / a.x) ** 2 + ((z - p.z) / a.z) ** 2;
+              if (f < 1 && y > p.y - a.y * Math.sqrt(1 - f) + 1e-3) through++;
+            }
+            // and the seat's lowest point on the saddle's top: into it 3 cm at most, never over it
+            return [c.id, through, +(q.y + box.height / 2 - (p.y - a.y)).toFixed(3)];
+          })"""
+    )
+    assert len(seen) > 10 and all(through == 0 and 0 <= sink <= 0.03 for _, through, sink in seen), seen
