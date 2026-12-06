@@ -231,8 +231,11 @@ class DroppingTheCopyTests(TransactionTestCase):
             apps = self.migrate(COPIED)
             self._track(apps, on_disk=True, points=POINTS, rr=[800])
             self._track(apps, on_disk=False, points=POINTS, rr=[810])
-            with self.assertRaisesMessage(RuntimeError, "1 ride track(s) are kept in the database alone"):
+            with self.assertRaises(RuntimeError) as stopped:
                 self.migrate(DROPPED)
+            self.assertIn("1 ride track(s) are kept in the database alone", str(stopped.exception))
+            # the way out for a site the gunicorn worker does not run, a local one under runserver (review, 2026-12-06)
+            self.assertIn("from trainer import tracks; print(tracks.move())", str(stopped.exception))
             self.assertEqual(self._columns(), {"ride_id", "points", "rr", "on_disk"})
             kept = self.migrate(COPIED).get_model("trainer", "RideTrack").objects.order_by("on_disk")
             self.assertEqual(

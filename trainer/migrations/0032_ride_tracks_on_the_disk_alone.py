@@ -3,7 +3,7 @@ there by the running site, each marked ``on_disk`` once its file read back the s
 2026-12-06: 36 tracks of 36, every file the same as its copy).
 
 Render's pre-deploy, where this runs, has no disk: it checks the marks, never the files. A track the database alone
-still holds stops it, nothing dropped -- a site that skips #597's release runs that release first.
+still holds stops it, nothing dropped -- a site that skips #597's release moves its tracks with that release first.
 """
 
 from django.db import migrations
@@ -18,8 +18,10 @@ def _every_track_is_on_the_disk(apps, schema_editor):
     if left:
         raise RuntimeError(
             f"{left} ride track(s) are kept in the database alone, not yet as files on the media disk: nothing is "
-            "dropped. Deploy a release from #597 on, before this migration (commit 70922397, say), and let it run "
-            "a minute: its first round moves them to the disk. Then deploy this one again."
+            "dropped. Move them with a release from #597 on, before this migration (commit 70922397, say), where "
+            "the disk is: under gunicorn its worker moves them a minute after it starts; elsewhere -- runserver, "
+            "say -- run `python manage.py shell -c 'from trainer import tracks; print(tracks.move())'` on it. "
+            "Then migrate again."
         )
 
 
