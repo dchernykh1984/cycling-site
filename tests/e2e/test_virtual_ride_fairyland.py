@@ -109,15 +109,17 @@ def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, 
     _page(page, live_server)
     faults = page.evaluate(
         """() => ROUTES.filter(r => r.biomes).flatMap(r => {
-          const T = buildWorld(r, 5).T, m = new THREE.Matrix4(), p = new THREE.Vector3(), out = [];
+          const T = buildWorld(r, 5).T, m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion();
+          const k = new THREE.Vector3(), out = [];
           scenery.traverse(o => {
             if (!o.isInstancedMesh || o.name !== 'plants') return;
-            const kind = o.userData.kind;
+            const kind = o.userData.kind, room = FAIRY_PLANTS[kind].room || 0;
             for (let i = 0; i < o.count; i++) {
-              o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
-              const n = routeNearest(T, p.x, p.z), b = r.biomes[fairyBiome(r, T.L, n.s)];
+              o.getMatrixAt(i, m); m.decompose(p, q, k);
+              const n = routeNearest(T, p.x, p.z), b = r.biomes[fairyBiome(r, T.L, n.s)], reach = n.d - room * k.x;
               if (!b.plants.some(e => e[0] === kind)) out.push(r.id + ': ' + kind + ' in ' + b.name.en);
-              if (n.d < r.width / 2 + 2.5) out.push(r.id + ': ' + kind + ' ' + n.d.toFixed(1) + ' m from the route');
+              // its spread on the ground off the road and its shoulder (review, 2026-12-06: a dune over its edge)
+              if (reach < r.width / 2 + 2.5) out.push(r.id + ': ' + kind + ' ' + reach.toFixed(1) + ' m off the route');
             }
           });
           return out.slice(0, 5);
