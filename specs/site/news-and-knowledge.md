@@ -90,7 +90,8 @@ member may submit a draft for review; members comment.
 - **FR-ART-003**: Hidden or deleted articles are 404 for everyone but admins (hidden) and never
   syndicated or listed.
 - **FR-ART-004**: A news article's cover image given up -- replaced by another or cleared -- leaves the disk once
-  the save is committed (`news.NewsArticle.save`, whatever saves it: the site's form, Django's admin). Deleting
+  the save is committed (`news.NewsArticle.save`, whatever saves it: the site's form, Django's admin, the API's
+  `POST` and `DELETE /api/v1/news/{id}/hero-image`). Deleting
   a file cannot be undone, so it stays when the save does not go through or is rolled back, when another
   article still names it, and when a save writes only other columns (the maintainer, 2026-12-02).
 
