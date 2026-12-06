@@ -174,7 +174,15 @@ def test_the_kids_scene_stands_as_it_should(page: Page, live_server):
             if (r.id === 'dragon-volcano') {
               const v = w.lms.find(l => l.type === 'volcano');
               const fliers = w.fair.animals.filter(a => a.far && a.move === 'fly');
-              out.crater = fliers.filter(a => Math.hypot(a.x - v.x, a.z - v.z) < 1 && a.h > v.h).length;
+              const over = fliers.filter(a => Math.hypot(a.x - v.x, a.z - v.z) < 1 && a.h > v.h);
+              out.crater = over.length;
+              // and never down to its rim: a wing dipped 22 m into it (review, 2026-12-06)
+              const lowest = a => {
+                let low = Infinity;
+                for (let t = 0; t < 60; t += .5) low = Math.min(low, FAIRY_MOVES.fly(a, t).up);
+                return low;
+              };
+              out.rim = Math.min(...over.map(lowest)) - v.h;
               const sleeper = w.fair.animals.find(a => a.move === 'sleep');
               out.sleeps = !!sleeper && FAIRY_MOVES.sleep(sleeper, 0).up < 0 && sleeper.zzz.length === 3;
               const o = sampleAt(T, 500, {});
@@ -186,7 +194,7 @@ def test_the_kids_scene_stands_as_it_should(page: Page, live_server):
     )
     assert seen["leant"] > 50 and seen["ways"] > seen["leant"] / 2, seen
     assert seen["houses"] > 10 and seen["facing"] == seen["houses"], seen
-    assert seen["crater"] >= 1 and seen["sleeps"] and abs(seen["onRoad"]) < 0.05, seen
+    assert seen["crater"] >= 1 and seen["rim"] > 5 and seen["sleeps"] and abs(seen["onRoad"]) < 0.05, seen
 
 
 @pytest.mark.django_db(transaction=True)
