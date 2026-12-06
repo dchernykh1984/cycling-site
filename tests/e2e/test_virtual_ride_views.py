@@ -100,3 +100,15 @@ def test_a_press_mid_flight_flies_on_and_a_quiet_switch_puts_a_camera_behind_whe
     at_once = page.evaluate("() => { setView('chase', true); drawFrame(16); return camPlace(); }")
     trailing = _steady(page, "chase")
     assert abs(at_once[0] - trailing[0]) < 0.1, (at_once, trailing)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_switch_in_a_pause_puts_the_camera_there_at_once(page: Page, live_server):
+    # a paused ride's frames pass no time: the flight stood still, the toast naming a view not shown till the ride went
+    # on (review, 2026-12-06)
+    _riding(page, live_server, "near")
+    page.evaluate("() => $('#btnPause').click()")
+    page.keyboard.press("v")
+    seen = page.evaluate("() => { for (let i = 0; i < 3; i++) drawFrame(16); return [paused, viewMode, camPlace()]; }")
+    far = _steady(page, "chase")
+    assert seen[:2] == [True, "chase"] and abs(seen[2][0] - far[0]) < 0.1, (seen, far)

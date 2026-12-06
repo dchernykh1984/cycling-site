@@ -87,8 +87,9 @@ function poseOnRider() {
   return { p, q: q.multiply(camera.quaternion), fov: camera.fov, t: 0 };
 }
 function setView(v, quiet) {
-  // a press flies the camera from where it is, mid-flight too; a quiet one (a ride's start, the menu) puts it there
-  cam.from = quiet || !camera || !world ? null : poseOnRider();
+  // a press flies the camera from where it is, mid-flight too; a quiet one (a ride's start, the menu) puts it there, and
+  // so does one in a pause: its frames pass no time, and a flight stood still till the ride went on
+  cam.from = quiet || paused || !camera || !world ? null : poseOnRider();
   viewMode = VIEWS.includes(v) ? v : 'chase'; cam.cinit = false; cam.init = false;
   $('#btnView').setAttribute('aria-label', VIEW_WORDS[nextView(viewMode)]()); // what a press turns to
   // the view chosen last, in a ride or on the setup page, is the one the next ride starts in: switched in a ride, it
