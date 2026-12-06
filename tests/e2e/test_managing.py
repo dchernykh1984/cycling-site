@@ -252,3 +252,21 @@ def test_the_buttons_of_a_member_and_a_request_stay_in_sight(page: Page, live_se
     for button in page.locator("#managed-members .virtual-people .btn").all():
         box = button.bounding_box()
         assert box and box["x"] + box["width"] <= section["x"] + section["width"] + 1, (button.inner_text(), box)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_buttons_of_the_card_of_who_manages_the_member_take_a_finger(page: Page, live_server, coach, anna):
+    """A card of its own since 2026-12-06: its Remove and Withdraw lost the 44 px of the managing card's buttons
+    (review, 2026-12-06)."""
+    managing.ask(anna, managing.issue_invite(coach).key)
+    managing.accept(coach, anna.pk)
+    boris = _member("boris", "Boris", "Sokolov", "M", datetime.date(1980, 1, 2))
+    managing.ask(anna, managing.issue_invite(boris).key)  # waits: Withdraw
+    page.set_viewport_size({"width": 360, "height": 800})
+    _sign_in(page, live_server, anna)
+    page.goto(f"{live_server.url}/ru/accounts/profile/")
+    buttons = page.locator("#my-managers .btn")
+    expect(buttons).to_have_count(2)
+    for button in buttons.all():
+        box = button.bounding_box()
+        assert box and round(box["height"], 1) >= 44, (button.inner_text(), box)
