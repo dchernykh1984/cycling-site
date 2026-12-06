@@ -247,7 +247,7 @@ function makeRider(ch) {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 8), mDark); hub.rotation.z = Math.PI / 2; hub.position.set(0, .34, z); g.add(hub);
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; tube(V(0, .34, z), V(0, .34 + Math.sin(a) * .3, z + Math.cos(a) * .3), .004, mRim); }
   });
-  // the saddle under the rider's seat, its top 2 cm into the seat's lowest point and the rest of it below: set at the
+  // the saddle under the rider's seat, its top 4.5 cm into the seat's lowest point and the rest of it below: set at the
   // hips' height, its tail stuck out of the rider's bottom (the maintainer, 2026-12-06); the seat cluster lower, as a
   // compact frame's, so that its post still shows
   const BB = V(0, .3, .03), S = V(0, .78, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, .34, -.48), F = V(0, .34, .52);
