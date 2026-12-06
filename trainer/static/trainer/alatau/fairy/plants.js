@@ -101,7 +101,7 @@ addPlant('eucalyptus', { size: [.85, 1.3], far: 1300, trunk: [3.5, .55], build: 
 addPlant('lollipop', { size: [.8, 1.3], tint: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xc46bff], far: 900, trunk: [2.2, .2], build: k => {
   // its stick white over the scenery's trunk inside it: at .3 wide, that one's brown showed round its foot
   k.cyl(.07, .07, 2.6, 0xffffff, 0, 0, 0, 6); k.disc(.95, null, 0, 3.25, .03, 18, Math.PI / 2); k.disc(.95, null, 0, 3.25, -.03, 18, Math.PI / 2);
-  for (let i = 1; i < 4; i++) k.torus(i * .23, .045, 0xffffff, 0, 3.25, 0, Math.PI * 2, 0, 0, 0, 18);
+  for (let i = 1; i < 3; i++) k.torus(i * .3, .05, 0xffffff, 0, 3.25, 0, Math.PI * 2, 0, 0, 0, 14); // its swirl: two rings, a frame's triangles kept down
 } });
 
 // ---- a dragon's land ----
@@ -216,8 +216,8 @@ addPlant('yurt', { face: true, room: 3.3, size: [.95, 1.1], far: 1200, build: k 
 
 // ---- the candy kingdom ----
 addPlant('candycane', { room: 0.9, size: [.8, 1.3], far: 600, build: k => {
-  for (let i = 0; i < 10; i++) k.cyl(.12, .12, .3, i % 2 ? 0xffffff : 0xe53935, 0, i * .3, 0, 8);
-  k.torus(.42, .12, 0xe53935, -.42, 3, 0, Math.PI, 0, 0, 0, 12); k.torus(.42, .07, 0xffffff, -.42, 3, .06, Math.PI, 0, 0, 0, 12);
+  for (let i = 0; i < 10; i++) k.cyl(.12, .12, .3, i % 2 ? 0xffffff : 0xe53935, 0, i * .3, 0, 6);
+  k.torus(.42, .12, 0xe53935, -.42, 3, 0, Math.PI, 0, 0, 0, 10); k.torus(.42, .07, 0xffffff, -.42, 3, .06, Math.PI, 0, 0, 0, 10);
 } });
 addPlant('gumdrop', { room: 0.7, size: [.7, 1.6], tint: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xc46bff, 0xffe14a], far: 400, build: k => { k.lathe([[0, 0], [.7, 0], [.68, .3], [.5, .65], [.25, .85], [0, .9]], null, 0, 0, 0, 12); } });
 addPlant('cupcake', { room: 1, size: [.8, 1.5], tint: [0xffb3d1, 0xb3e5ff, 0xd7b3ff, 0xfff0b3], far: 500, build: k => {
