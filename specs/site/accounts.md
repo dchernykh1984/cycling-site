@@ -1,7 +1,7 @@
 # Site Specification: Accounts, roles and the profile
 
 **Status**: Baseline -- describes the site as it works today
-**Verified against**: `main` on 2026-10-21; managing another member's registrations (issue #315) against branch `315-managing-registrations` on 2026-10-28, its card and banner against `353-event-assistant` on 2026-10-29; the role checks in one module
+**Verified against**: `main` on 2026-10-21; managing another member's registrations (issue #315) against branch `315-managing-registrations` on 2026-10-28, its card and banner against `353-event-assistant` on 2026-10-29; the role checks in one module; the cabinet's one card of people and one table of submissions against branch `cabinet-people-and-submissions` on 2026-12-06
 against branch `roles-in-one-module` on 2026-10-31; people without accounts and the privacy question (issue #438)
 against branch `438-virtual-members` on 2026-11-05; changing the sign-in address and handing a person over
 to a mentor against branch `profile-change-email` on 2026-11-12; the profile's name and its place in the menu against
@@ -255,9 +255,9 @@ their consent. Not a role: a link between two accounts (issue #315; the decision
    Strava link an event's form may take -- not the e-mail), and asks by an "Allow" button. Opening
    it grants nothing. A key that is not valid or ran out: a 404 saying so; one's own link, a
    manager already, a request already waiting: a plain message.
-4. **Given** "Allow", **Then** the request waits at the top of the manager's list, marked "Waiting for
-   your answer", with the member's last name, first name, team and year of birth; the manager accepts
-   or rejects each, or all at once. A
+4. **Given** "Allow", **Then** the request waits at the top of the manager's list, under a line "Waiting for
+   your answer", marked "Waiting for confirmation", with the member's last name, first name, team and year of
+   birth -- nothing more, not even in the page's markup; the manager accepts or rejects each, or all at once. A
    rejected request disappears and may be sent again. The member sees it waiting, with "Withdraw".
    While any request waits, every page shows the manager a banner under the menu, beside the
    moderation queue's ("Waiting for your answer", the count, "Answer"), whose button opens the
@@ -410,8 +410,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   connection came (trainer migration 0025), a member whose rides went to Strava without signing in with it was
   given that athlete's sign-in, and a grant for another athlete than the member's sign-in, or for one another
   member signs in as, was dropped -- none on 2026-12-05.
-- **FR-ACC-008**: The profile lists the member's own submitted events (those needing attention
-  first) and their registrations: open entries as cards with approval and payment badges as their
+- **FR-ACC-008**: The profile lists what the member sent -- their events, articles and news in one table,
+  those still to be seen to first (FR-ACC-019) -- and their registrations: open entries as cards with approval and payment badges as their
   event requires -- with those of the members they manage, under the member's name -- and every own
   entry in a table below that marks only the rejected, waiting and unpaid ones (see
   [registrations](registrations.md)); other registrations, those of deleted events, or not tied to a
