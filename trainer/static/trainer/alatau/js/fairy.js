@@ -10,7 +10,8 @@ const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
 // A plant's model (fairy/plants.js): build(k) lays its shapes with the kit (fairyKit); size [least, most] the scale an
 // instance takes; tint the colours an instance's tinted shapes take, one at random; far the metres from the camera it
 // is drawn within; trunk [metres, width] for a tree, whose trunk is drawn with the scenery's own trees (js/world.js
-// addTrees), so that the scene's checks of trees hold for it; lean radians it may lean; sink metres into the ground.
+// addTrees), so that the scene's checks of trees hold for it; lean radians it may lean; sink metres into the ground;
+// room the metres it spreads round its foot, kept off the road's shoulder by as much.
 function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
 // An animal's model (fairy/animals.js): build(k) lays its shapes, the moving parts as k.part(name, x, y, z) -- wings,
 // legs, a tail, a head, an arm, by the start of their names --; colours the colour an animal takes, one at random;
@@ -203,7 +204,9 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         const rot = rnd() * Math.PI * 2, lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
         if (s < s0 || s >= s1) continue;
         if (fairyBiome(route, T.L, routeNearest(T, x, z).s) !== k) continue; // across a bend, another biome's ground
-        if (fairyInRiver(b, off * side, 1.5) || tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8))) continue;
+        // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
+        // kept off by its middle alone (review, 2026-12-06)
+        if (fairyInRiver(b, off * side, 1.5 + (def.room || 0) * sc) || tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
         const y = stand(x, z) - (def.sink != null ? def.sink : .05);
         if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
         const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M);
