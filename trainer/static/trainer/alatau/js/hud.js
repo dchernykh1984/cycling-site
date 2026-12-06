@@ -1,7 +1,12 @@
 'use strict';
 /* ---------------- HUD ---------------- */
 let hudAcc = 0, toastT = 0, trainerSaid = null; // trainerSaid: the trainer's trouble the ride already said out loud
-function toast(t, dur) { const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5; }
+// a line keeps the place it was said in to its end: said over the countdown, it keeps clear of the digits -- moved as
+// the countdown went, it jumped 42 px while read (review, 2026-12-06)
+function toast(t, dur) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5;
+  el.classList.toggle('with-count', $('#hud').classList.contains('counting'));
+}
 // the countdown over the scene: the seconds left, then "go", gone 0.8 s after the start
 const COUNT_DIGITS_S = 10;
 // (the HUD's words keep their own place while it shows: raised over a kids' route's star count, a ride together's first

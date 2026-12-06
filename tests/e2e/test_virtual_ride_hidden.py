@@ -23,7 +23,7 @@ def _riding(page: Page) -> None:
     """A free ride on the Central loop under way, its rider at 200 W from the demo's slider."""
     page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
-    # its own word, said 4.5 s on, said first: on a slow runner it came over the words a test reads
+    # its own word, said 5 s on, said first: on a slow runner it came over the words a test reads
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('toast.free')"), timeout=15000)
     page.evaluate("() => { setDemo(200); phase = 'race'; cdT = -1; drawFrame(16); }")
 

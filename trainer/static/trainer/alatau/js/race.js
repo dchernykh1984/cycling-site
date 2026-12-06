@@ -182,7 +182,9 @@ function startRace() {
     $('#planList').classList.toggle('hidden', !planMode); $('#target').classList.toggle('hidden', !planMode); planListIdx = -2;
     $('#btnFinish').classList.toggle('hidden', !(planMode || freeMode || world.endless));
     $('#pauseHint').textContent = freeMode ? t('pause.free') : planMode ? t('pause.plan') : t('pause.race');
-    if (freeMode) setTimeout(() => toast(t('toast.free'), 5), 4500);
+    // once the countdown's "go" is gone (3.999 + 0.8 s): said while it showed, the words kept its lower place over a
+    // kids' route's map card to their end
+    if (freeMode) setTimeout(() => toast(t('toast.free'), 5), 5000);
     if (groupRide) {
       const ride = groupRide.kind === 'ride', itt = groupRide.race && groupRide.race.mode === 'itt';
       $('#pauseHint').textContent = world.endless ? t('pause.groupRideLoop') : ride ? t('pause.groupRide') : t('pause.group');
