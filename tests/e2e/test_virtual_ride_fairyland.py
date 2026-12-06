@@ -549,3 +549,26 @@ def test_a_kids_house_s_roof_rises_to_its_ridge(page: Page, live_server):
         })"""
     )
     assert seen == [["cottage", True], ["gingerhouse", True]], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rainbow_stands_high_over_the_rider_on_a_slope_too(page: Page, live_server):
+    # its feet on a hill's downhill side, a rainbow's violet band came down to 1.8 m over the rider's lane (review,
+    # 2026-12-06): it stands no lower than the road's own land, its innermost band 3.3 m or more over the lane
+    _page(page, live_server)
+    low = page.evaluate(
+        """() => {
+          let low = Infinity;
+          ROUTES.filter(r => r.biomes).forEach(r => {
+            for (let seed = 1; seed <= 8; seed++) {
+              const w = buildWorld(r, seed), W = r.width, inner = W / 2 + 7 - 6 * .55 - .3, o = {};
+              w.fair.rainbows.forEach(({ s, g }) => {
+                sampleAt(w.T, s, o);
+                low = Math.min(low, g.position.y + Math.sqrt(inner * inner - 1.5 * 1.5) - o.y);
+              });
+            }
+          });
+          return low;
+        }"""
+    )
+    assert low > 3.3, low
