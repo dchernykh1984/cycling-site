@@ -928,3 +928,40 @@ def test_dragon_volcano_s_lands_hold_tents_banners_ruins_smoking_vents_and_bones
     )
     assert counts.get("tent", 0) >= 15 and counts.get("banner", 0) >= 20, counts
     assert counts.get("ruin", 0) >= 6 and counts.get("fumarole", 0) >= 40 and counts.get("bones", 0) >= 20, counts
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_a_kids_route_starts_and_finishes_under_an_old_portal_its_words_in_runes(page: Page, live_server, lang: str):
+    # the maintainer's daughter, 2026-12-06: an old abandoned portal, "start" and "finish" in runes on it; its pillars
+    # end under the lintel -- through it, their tops hid its words' ends -- and stand off the road
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    page.evaluate(_SCENE)
+    seen = page.evaluate(
+        """() => {
+          const a = buildWorld(ROUTES.find(r => r.id === 'thumbelina'), 3).arches.both, w = a.userData.w;
+          const lintel = a.getObjectByName('lintel'), at = a.position.clone(), turn = a.rotation.clone();
+          a.position.set(0, 0, 0); a.rotation.set(0, 0, 0); a.updateMatrixWorld(true);
+          const foot = new THREE.Box3().setFromObject(lintel).min.y;
+          let over = 0, onRoad = 0;
+          a.children.forEach(m => {
+            if (m === lintel || m.name === 'vine') return; // the vines hang from the lintel, in front of it
+            const b = new THREE.Box3().setFromObject(m);
+            if (b.max.y < foot - 1.2 || b.min.y > foot) {
+              const inner = Math.min(Math.abs(b.min.x), Math.abs(b.max.x));
+              if (inner < w / 2 + .2 && b.min.x * b.max.x > 0 && b.max.y < foot) onRoad++;
+              return;
+            }
+            // a pillar's top into the lintel
+            if (Math.abs((b.min.x + b.max.x) / 2) > w / 2 && b.max.y > foot + .01) over++;
+          });
+          a.position.copy(at); a.rotation.copy(turn); a.updateMatrixWorld(true);
+          const other = buildWorld(ROUTES.find(r => r.id === 'center')).arches.both;
+          return [a.userData.portal, a.userData.runes.join(''), a.userData.text.replace(/ /g, ''), over, onRoad,
+            other.userData.portal, !!other.getObjectByName('lintel')];
+        }"""
+    )
+    portal, runes, words, over, on_road, other_portal, other_lintel = seen
+    assert portal and runes == words and over == 0 and on_road == 0, seen
+    assert not other_portal and not other_lintel, seen
