@@ -366,7 +366,8 @@ class ProfileSectionTests(TestCase):
 
     def test_the_link_is_made_shared_made_new_and_deleted(self):
         response = self._post("account_managing_issue")
-        self.assertRedirects(response, f"{self.profile}#managed-members", fetch_redirect_response=False)
+        # back at the link: it sits above the list, which would scroll it out of sight (review, 2026-12-06)
+        self.assertRedirects(response, f"{self.profile}#managing-link", fetch_redirect_response=False)
         first = f"http://testserver/en/accounts/managing/join/{managing.invite_of(self.coach).key}/"
         self.assertContains(self.client.get(self.profile), f'data-share-url="{first}"')
         self._post("account_managing_issue")
@@ -386,7 +387,8 @@ class ProfileSectionTests(TestCase):
         self.assertContains(page, refusal)
         self.assertNotContains(page, "Create link")
         response = self._post("account_managing_issue")
-        self.assertRedirects(response, f"{self.profile}#managed-members", fetch_redirect_response=False)
+        # back at the link: it sits above the list, which would scroll it out of sight (review, 2026-12-06)
+        self.assertRedirects(response, f"{self.profile}#managing-link", fetch_redirect_response=False)
         self.assertIsNone(managing.invite_of(nameless))
         self.assertContains(self.client.get(self.profile), refusal)
         nameless.first_name = "Ivan"
@@ -456,8 +458,17 @@ class ProfileSectionTests(TestCase):
         managing.accept(self.coach, self.anna.pk)
         self.assertContains(self.client.get(self.profile), "Remove")
         response = self._post("account_managing_leave", self.coach.pk)
-        self.assertRedirects(response, f"{self.profile}#my-managers", fetch_redirect_response=False)
+        # the last one gone, so is their card: the page comes back to the card above it (review, 2026-12-06)
+        self.assertRedirects(response, f"{self.profile}#managing", fetch_redirect_response=False)
         self.assertFalse(ManagedMember.objects.exists())
+
+    def test_leaving_one_of_two_managers_comes_back_to_their_card(self):
+        boris = _user("boris")
+        for manager in (self.coach, boris):
+            managing.ask(self.anna, managing.issue_invite(manager).key)
+        self.client.force_login(self.anna)
+        response = self._post("account_managing_leave", self.coach.pk)
+        self.assertRedirects(response, f"{self.profile}#my-managers", fetch_redirect_response=False)
 
     def test_an_id_in_the_address_reaches_only_ones_own_rows(self):
         managing.ask(self.anna, managing.issue_invite(self.coach).key)
