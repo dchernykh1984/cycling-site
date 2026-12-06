@@ -103,7 +103,7 @@ def test_the_link_goes_from_one_profile_to_the_other(page: Page, live_server, co
     waiting = page.locator(f"#member-{anna.pk}")  # a request, first in the one list, marked as waiting
     expect(waiting).to_contain_text("Ivanova")
     expect(waiting).to_contain_text("2010")
-    expect(waiting).to_contain_text("Waiting for your answer")
+    expect(waiting).to_contain_text("Waiting for confirmation")
     page.get_by_role("button", name="Accept: Ivanova Anna").click()
     expect(page.locator(f"#member-{anna.pk}")).to_contain_text("Taraz")
     assert managing.acts_for(coach, anna.pk)
