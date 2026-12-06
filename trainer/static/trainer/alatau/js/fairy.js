@@ -140,6 +140,7 @@ function fairyMaterials() {
 // Its ground blends into the next biome over FAIRY_BLEND_M either side of where that begins, and into the route's
 // own land from FAIRY_NEAR_M off the road over FAIRY_FAR_M; plants are kept in chunks of FAIRY_CHUNK_M of the route,
 // each drawn within its kind's distance of the camera.
+const FAIRY_ROCK = new THREE.Color(0x8a8178), FAIRY_SNOW = new THREE.Color(0xf4f8fb);
 const FAIRY_BLEND_M = 50, FAIRY_NEAR_M = 160, FAIRY_FAR_M = 500, FAIRY_CHUNK_M = 400;
 // which biome a route's distance s lies in
 function fairyBiome(route, L, s) {
@@ -166,7 +167,9 @@ function fairyWorld(T, route, seed) {
     // the land's colour at (x, z), n the route's nearest point: its biome's ground in patches of its two colours,
     // eased into the next biome near where it begins, and the route's land far off -- no dust by the path: the land's
     // cells, 40 m across, spread it into a pale band metres wide
-    ground(x, z, n, W, out) {
+    // h, where given: the land's height there -- a mountain's (look.peaks: [metres over the road where its rock
+    // begins, where its snow does]) stony and white up high
+    ground(x, z, n, W, out, h) {
       const k = fairyBiome(route, L, n.s), s = ((n.s % L) + L) % L, from = B[k].m, to = k + 1 < B.length ? B[k + 1].m : L;
       tone(k, x, z, out);
       if (B.length > 1) {
@@ -174,6 +177,10 @@ function fairyWorld(T, route, seed) {
         if (near < FAIRY_BLEND_M) out.lerp(tone((k + (back < ahead ? B.length - 1 : 1)) % B.length, x, z, c2), .5 * (1 - near / FAIRY_BLEND_M));
       }
       out.lerp(land, clamp((n.d - FAIRY_NEAR_M) / FAIRY_FAR_M, 0, 1));
+      if (look.peaks && h != null) {
+        const up = h - n.y;
+        out.lerp(FAIRY_ROCK, clamp((up - look.peaks[0]) / 60, 0, 1) * .85).lerp(FAIRY_SNOW, clamp((up - look.peaks[1]) / 40, 0, 1));
+      }
     }
   };
   // a road's banks each biome's verge (js/world.js addFills)
