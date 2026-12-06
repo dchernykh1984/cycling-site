@@ -204,7 +204,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     if (b.windmills) fairyWindmills(fair, grp, W, stand, b, b.m, s1);
   });
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
-  const o = {}, at = {}, chunks = new Map(), models = {};
+  const o = {}, at = {}, chunks = new Map(), models = {}, bounds = {};
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     (b.plants || []).forEach(([kind, per100, near, far, times = 1]) => {
@@ -262,10 +262,13 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
       im.frustumCulled = false; im.name = 'plants'; im.userData.kind = kind; grp.add(im);
       return im;
     });
-    // its sphere for the camera's view: over its plants' feet, high enough for its tallest
+    // its sphere for the camera's view: round its plants as far as their model reaches, times their size, leant too --
+    // a fixed 10 m round and 16 m up left a pyramid 34 m past it, gone at the screen's edge while in view (review,
+    // 2026-12-06)
+    const b = bounds[kind] || (bounds[kind] = fairyBounds(parts)), tilt = (def.lean || 0) / 2;
     let y0 = Infinity, y1 = -Infinity, sc = 0; list.forEach(p => { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); sc = Math.max(sc, p.sc); });
-    const tall = FAIRY_CHUNK_TALL_M * sc;
-    fair.chunks.push({ meshes, x: cx, z: cz, r: r + 10, far: def.far || 300, y: (y0 + y1 + tall) / 2, R: Math.hypot(r + 10, (y1 - y0 + tall) / 2) });
+    const lo = y0 + (b.lo - tilt * b.reach) * sc, hi = y1 + (b.hi + tilt * b.reach) * sc, wide = r + (b.reach + tilt * Math.max(b.hi, -b.lo)) * sc;
+    fair.chunks.push({ meshes, x: cx, z: cz, r: r + 10, far: def.far || 300, y: (lo + hi) / 2, R: Math.hypot(wide, (hi - lo) / 2) });
   });
 }
 
@@ -523,6 +526,15 @@ function fairyShade(pos, cols, nx, nz, cx, cz) {
     const gx = (y(i + 1, j) - y(i - 1, j)) / (2 * cx), gz = (y(i, j + 1) - y(i, j - 1)) / (2 * cz), k = 1 - Math.min(.32, Math.hypot(gx, gz) * .9), v = 3 * (i + w * j);
     cols[v] *= k; cols[v + 1] *= k; cols[v + 2] *= k;
   }
+}
+// how far a model's parts reach below and over its foot and round it
+function fairyBounds(parts) {
+  const b = { lo: 0, hi: 0, reach: 0 };
+  Object.values(parts).forEach(g => {
+    const p = g && g.attributes && g.attributes.position; if (!p) return;
+    for (let i = 0; i < p.count; i++) { b.lo = Math.min(b.lo, p.getY(i)); b.hi = Math.max(b.hi, p.getY(i)); b.reach = Math.max(b.reach, Math.hypot(p.getX(i), p.getZ(i))); }
+  });
+  return b;
 }
 // the route's point nearest (x, z), sought a metre at a time within 40 m along of s, into o
 function fairyNearestOn(T, x, z, s, o) {
@@ -830,7 +842,7 @@ function fairyStarsDraw(fair, t, s) {
 // plants and animals drawn within their distance of the camera; the animals placed where their moves have them at
 // the time t; the sights' own ticks (a volcano's smoke); the stars turned and counted
 // the camera's view, kept between frames; a plant's height at its size 1, its chunk's sphere reaching over it
-const FAIRY_VIEW = new THREE.Frustum(), FAIRY_VIEW_M = new THREE.Matrix4(), FAIRY_VIEW_S = new THREE.Sphere(), FAIRY_CHUNK_TALL_M = 16;
+const FAIRY_VIEW = new THREE.Frustum(), FAIRY_VIEW_M = new THREE.Matrix4(), FAIRY_VIEW_S = new THREE.Sphere();
 function fairyTick(w, now) {
   const fair = w.fair, cx = camera.position.x, cz = camera.position.z;
   // a chunk within its kind's distance and in the camera's view: drawn behind it too, 39 to 74 % of the plants'

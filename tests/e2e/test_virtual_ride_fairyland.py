@@ -735,3 +735,32 @@ def test_a_kids_house_stands_at_its_door_s_ground_on_a_plinth_down_its_slope(pag
         }"""
     )
     assert seen["houses"] > 100 and seen["buried"] == 0 and seen["hanging"] == 0 and not seen["plinths"], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_kids_plant_lies_within_its_chunk_s_view_sphere(page: Page, live_server):
+    # a chunk is hidden when its sphere leaves the camera's view: sized 10 m round and 16 m up whatever its plants, a
+    # pyramid reached 34 m past it and vanished at the screen's edge while in view (review, 2026-12-06)
+    _page(page, live_server)
+    past = page.evaluate(
+        """() => {
+          const v = new THREE.Vector3(), m = new THREE.Matrix4(), mid = new THREE.Vector3(), past = {};
+          for (const r of ROUTES.filter(r => r.biomes)) {
+            buildWorld(r, 3).fair.chunks.forEach(c => {
+              mid.set(c.x, c.y, c.z);
+              c.meshes.forEach(o => {
+                const pos = o.geometry.attributes.position;
+                for (let j = 0; j < o.count; j++) {
+                  o.getMatrixAt(j, m);
+                  for (let i = 0; i < pos.count; i++) {
+                    const d = v.fromBufferAttribute(pos, i).applyMatrix4(m).distanceTo(mid) - c.R;
+                    if (d > .01) past[o.userData.kind] = Math.max(past[o.userData.kind] || 0, +d.toFixed(1));
+                  }
+                }
+              });
+            });
+          }
+          return past;
+        }"""
+    )
+    assert past == {}, past
