@@ -9,17 +9,21 @@ admin authors auto-approved) -- article editing/hiding still happens through the
 from datetime import datetime
 from http import HTTPStatus
 
+from django.core.exceptions import ValidationError
 from django.db.models import Field
 from django.utils.translation import gettext as _
-from ninja import Router, Schema, Status
+from ninja import File, Router, Schema, Status
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
 
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
 from api.schemas import LocalizedStr, localize_field
 from cycling_site.articles import visible
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH
+from cycling_site.storage import NO_ROOM, has_room
 from knowledge.models import DraftSubmission, KnowledgeArticle
+from news.forms import NewsArticleForm
 from news.models import NewsArticle
 
 auth = ApiTokenAuth()
@@ -43,6 +47,11 @@ class NewsArticleOut(Schema):
     published_at: datetime
     is_hidden: bool
     published_by_id: int | None
+    hero_image_url: str | None  # the cover the list's card and the page show
+
+    @staticmethod
+    def resolve_hero_image_url(obj: NewsArticle, context) -> str | None:
+        return context["request"].build_absolute_uri(obj.hero_image.url) if obj.hero_image else None
 
     @staticmethod
     def resolve_title(obj: NewsArticle) -> LocalizedStr:
@@ -404,6 +413,38 @@ def delete_news_article(request, pk: int):
     article = _get_news_article_or_404(pk)
     article.is_deleted = True
     article.save(update_fields=["is_deleted"])
+    return Status(HTTPStatus.NO_CONTENT, None)
+
+
+@news_router.post("/{pk}/hero-image", response=NewsArticleOut, auth=auth, summary="Set a news article's cover (admin)")
+def set_news_hero_image(request, pk: int, image: UploadedFile = File(...)):  # noqa: B008
+    """Send the picture as `image` (multipart): it becomes the cover the list's card and the page show, and the
+    cover before it leaves the disk (FR-ART-004). The site's form checks hold: a file that is not a picture answers
+    422, a disk without room for it 507."""
+    _require_manager(request.auth, roles.MANAGE_NEWS)
+    article = _get_news_article_or_404(pk)
+    try:
+        article.hero_image = NewsArticleForm.base_fields["hero_image"].clean(image)
+    except ValidationError as error:
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, " ".join(error.messages)) from None
+    if not has_room(image.size or 0):
+        raise HttpError(HTTPStatus.INSUFFICIENT_STORAGE, NO_ROOM)
+    article.save(update_fields=["hero_image"])
+    return article
+
+
+@news_router.delete(
+    "/{pk}/hero-image",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=auth,
+    summary="Remove a news article's cover (admin)",
+)
+def delete_news_hero_image(request, pk: int):
+    """The article goes on without a cover, as the site's form clears one; its file leaves the disk (FR-ART-004)."""
+    _require_manager(request.auth, roles.MANAGE_NEWS)
+    article = _get_news_article_or_404(pk)
+    article.hero_image = ""
+    article.save(update_fields=["hero_image"])
     return Status(HTTPStatus.NO_CONTENT, None)
 
 
