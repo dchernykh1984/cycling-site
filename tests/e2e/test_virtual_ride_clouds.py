@@ -153,3 +153,19 @@ def test_the_clouds_are_in_the_haze_the_range_behind_them_has(page: Page, live_s
         }"""
     )
     assert keys == ["far-range"], keys
+
+
+@pytest.mark.django_db(transaction=True)
+def test_cirrus_is_drawn_in_its_turn_by_distance_with_the_other_see_through_things(page: Page, live_server):
+    # drawn last whatever its distance, a cirrus lay over a ghost rider and the racetrack's catch fence (review,
+    # 2026-12-06)
+    _page(page, live_server)
+    orders = page.evaluate(
+        """() => {
+          buildWorld(ROUTES.find(r => r.id === 'sokol'));
+          const orders = [];
+          scenery.traverse(o => { if (o.name === 'cirrus') orders.push(o.renderOrder); });
+          return orders;
+        }"""
+    )
+    assert orders and set(orders) == {0}, orders
