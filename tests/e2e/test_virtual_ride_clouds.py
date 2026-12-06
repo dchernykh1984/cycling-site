@@ -32,7 +32,7 @@ def test_almaty_s_routes_carry_cumulus_altocumulus_and_cirrus_at_the_heights_the
           return [r.id, cu, ac, within('cirrus', 5000, 13000)];
         }})"""
     )
-    assert len(seen) == 8 and all(all(flags) for _, *flags in seen), seen
+    assert len(seen) >= 8 and all(all(flags) for _, *flags in seen), seen  # a new route of the two maps among them
 
 
 @pytest.mark.django_db(transaction=True)
