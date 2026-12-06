@@ -165,7 +165,7 @@ const ErgRest = {
 const DRAWN_CAD = 85;
 const drawnCad = (cad, P) => (cad > 0 ? cad : P > 0 ? DRAWN_CAD : 0);
 function stepRide(dt, inp, t, left = 0) {
-  const T = world.T, grade = gradeAt(T, me.s), level = s => sampleAt(T, s, _ry).y - (T.hump ? T.hump(s) : 0), y0 = level(me.s); // a bridge's arch no climb
+  const T = world.T, grade = gradeAt(T, me.s), level = s => T.Yroad ? trackAlong(T, T.Yroad, s) : sampleAt(T, s, _ry).y, y0 = level(me.s); // a bridge's arch no climb
   airAround(me, y0); // in the countdown too: a smart trainer is set to the air at the start
   if (phase === 'countdown') {
     if (waitsForPedals()) { if (pedalling(inp)) cdT = 0; }
