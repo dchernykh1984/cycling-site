@@ -1,0 +1,469 @@
+'use strict';
+/* ---------------- The kids' maps: biomes, what grows and moves in them, stars (maps/fairyland) ---------------- */
+// (the maintainer, 2026-12-06, tmp/tasks.txt task 5) A route may carry biomes (js/maps.js): stretches of it, each from
+// m metres on, with its ground's colours, the plants that grow in it and the animals that may live there. The road,
+// its heights and where each biome lies are the route's own and never change; where each plant grows, which animals
+// are there today and how each moves are drawn anew for every ride -- "today a hedgehog is here, yesterday there was
+// none" -- from the ride's seed (rideSeed): the riders of a ride together share it and see one world. A route without
+// biomes is built as it always was: nothing here runs for it.
+const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
+// A plant's model (fairy/plants.js): build(k) lays its shapes with the kit (fairyKit); size [least, most] the scale an
+// instance takes; tint the colours an instance's tinted shapes take, one at random; far the metres from the camera it
+// is drawn within; trunk [metres, width] for a tree, whose trunk is drawn with the scenery's own trees (js/world.js
+// addTrees), so that the scene's checks of trees hold for it; lean radians it may lean; sink metres into the ground.
+function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
+// An animal's model (fairy/animals.js): build(k) lays its shapes, the moving parts as k.part(name, x, y, z) -- wings,
+// legs, a tail, a head, an arm, by the start of their names --; colours the colour an animal takes, one at random;
+// size [least, most]; speed metres a second; far the metres it is drawn within; flap and step how fast its wings beat
+// and its legs swing.
+function addAnimal(kind, def) { FAIRY_ANIMALS[kind] = def; }
+
+// The ride's seed on a route with biomes: a ride together's from its id, the same on every rider's page; any other
+// ride's a new one each time. null for a route without biomes, whose world is built once and kept for every ride.
+function rideSeed(route) {
+  if (!route.biomes) return null;
+  if (typeof groupRide !== 'undefined' && groupRide && groupRide.gid != null) {
+    let h = 2166136261; for (const ch of String(groupRide.gid)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    return h >>> 0;
+  }
+  return Math.floor(Math.random() * 4294967296);
+}
+
+// ---- the kit a model is laid out with ----
+// Shapes in metres from the model's foot, its front along +z, each coloured whole: 0xRRGGBB, or null for the colour
+// each plant of its kind takes (a flower's petals); k.glow(() => ...) lays shapes lit by nothing, as bright in shade
+// (lava, a star). k.part(name, x, y, z) starts a part of an animal that moves, turning about (x, y, z); k.part('')
+// goes back to its body.
+function fairyKit(tint = null) {
+  // a shape turned rz about its foot, then tipped rx, then turned ry: tipped first, then turned to face its way
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), S = new THREE.Vector3(), P = new THREE.Vector3(), C = new THREE.Color();
+  const parts = { '': { at: [0, 0, 0], lit: [], tint: [], glow: [] } };
+  let cur = parts[''], glowing = false;
+  const put = (g, c, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+    if (g.index) g = g.toNonIndexed();
+    M.compose(P.set(x - cur.at[0], y - cur.at[1], z - cur.at[2]), Q.setFromEuler(E.set(rx, ry, rz, 'YXZ')), S.set(sx, sy, sz)); g.applyMatrix4(M);
+    const n = g.attributes.position.count, A = new Float32Array(n * 3), own = c != null || tint != null;
+    C.set(c != null ? c : tint != null ? tint : 0xffffff);
+    for (let i = 0; i < n; i++) { A[3 * i] = C.r; A[3 * i + 1] = C.g; A[3 * i + 2] = C.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(A, 3));
+    (glowing ? cur.glow : own ? cur.lit : cur.tint).push(g);
+    return g;
+  };
+  const up = (g, h) => { g.translate(0, h / 2, 0); return g; }; // a shape standing on its base
+  const k = {
+    parts,
+    part(name, x = 0, y = 0, z = 0) { if (!parts[name]) parts[name] = { at: [x, y, z], lit: [], tint: [], glow: [] }; cur = parts[name]; },
+    glow(f) { glowing = true; f(); glowing = false; },
+    // a ball, stretched sx, sy, sz times
+    ball: (r, c, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, seg = 7) => put(new THREE.SphereGeometry(r, seg, Math.max(3, Math.round(seg * .7))), c, x, y, z, 0, 0, 0, sx, sy, sz),
+    // a cone standing on its base, turned rx and rz about its foot
+    cone: (r, h, c, x = 0, y = 0, z = 0, seg = 7, rx = 0, rz = 0) => put(up(new THREE.ConeGeometry(r, h, seg), h), c, x, y, z, rx, 0, rz),
+    // a cylinder r0 wide at its foot, r1 at its top, turned rx and rz about its foot
+    cyl: (r0, r1, h, c, x = 0, y = 0, z = 0, seg = 6, rx = 0, rz = 0) => put(up(new THREE.CylinderGeometry(r1, r0, h, seg), h), c, x, y, z, rx, 0, rz),
+    box: (w, h, d, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => put(up(new THREE.BoxGeometry(w, h, d), h), c, x, y, z, rx, ry, rz),
+    // a flat disc lying on y, tipped rx and rz
+    disc: (r, c, x = 0, y = 0, z = 0, seg = 10, rx = 0, rz = 0, sx = 1, sz = 1) => put(new THREE.CircleGeometry(r, seg).rotateX(-Math.PI / 2), c, x, y, z, rx, 0, rz, sx, 1, sz),
+    // a ring of tube t round a circle of radius R, standing in the x-y plane, arc radians of it from the right
+    torus: (R, t, c, x = 0, y = 0, z = 0, arc = Math.PI * 2, rx = 0, ry = 0, rz = 0, seg = 16) => put(new THREE.TorusGeometry(R, t, 5, seg, arc), c, x, y, z, rx, ry, rz),
+    // a turned shape: its outline [[radius, height], ...] from the bottom up
+    lathe: (outline, c, x = 0, y = 0, z = 0, seg = 10, sx = 1, sy = 1, sz = 1) => put(new THREE.LatheGeometry(outline.map(p => new THREE.Vector2(p[0], p[1])), seg), c, x, y, z, 0, 0, 0, sx, sy, sz),
+    // a blade of grass or a leaf w wide at its foot and h tall, bending forward `lean` radians along it, turned `turn`
+    // about its foot, tipped `tip` sideways
+    blade: (w, h, c, x = 0, z = 0, lean = .3, turn = 0, tip = 0, y = 0) => {
+      const N = 4, pos = [];
+      let px = 0, py = 0;
+      const pts = [[0, 0]];
+      for (let i = 1; i <= N; i++) { const a = lean * i / N; px += Math.sin(a) * h / N; py += Math.cos(a) * h / N; pts.push([px, py]); }
+      for (let i = 0; i < N; i++) {
+        const a = pts[i], b = pts[i + 1], wa = w / 2 * (1 - i / N), wb = w / 2 * (1 - (i + 1) / N);
+        pos.push(-wa, a[1], a[0], wa, a[1], a[0], wb, b[1], b[0], -wa, a[1], a[0], wb, b[1], b[0], -wb, b[1], b[0]);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+      return put(g, c, x, y, z, 0, turn, tip);
+    },
+    // a flat leaf: an oval w wide and l long from its foot, tipped up `tilt` radians, turned `turn`
+    leaf: (w, l, c, x = 0, y = 0, z = 0, tilt = 0, turn = 0) => {
+      const g = new THREE.CircleGeometry(.5, 10).rotateX(-Math.PI / 2); g.scale(w, 1, l); g.translate(0, 0, l / 2);
+      g.rotateX(-tilt); g.rotateY(turn);
+      return put(g, c, x, y, z);
+    },
+    // a five-pointed star r across its points, d thick, standing up and facing along z
+    star: (r, d, c, x = 0, y = 0, z = 0) => {
+      const s = new THREE.Shape();
+      for (let i = 0; i <= 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; if (i) s.lineTo(Math.cos(a) * q, Math.sin(a) * q); else s.moveTo(Math.cos(a) * q, Math.sin(a) * q); }
+      const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); g.translate(0, 0, -d / 2);
+      return put(g, c, x, y, z);
+    }
+  };
+  return k;
+}
+// one geometry of a part's shapes, or null when it has none
+function fairyMerge(list) {
+  if (!list.length) return null;
+  let n = 0; list.forEach(g => { n += g.attributes.position.count; });
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
+  let o = 0;
+  list.forEach(g => { const c = g.attributes.position.count; P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); C.set(g.attributes.color.array, o * 3); o += c; g.dispose(); });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+// a model's parts, each { name, at, lit, tint, glow }: its geometries, coloured by the shapes', by the instance's and
+// lit by nothing
+function fairyModel(build, tint) {
+  const k = fairyKit(tint); build(k);
+  return Object.keys(k.parts).map(name => { const p = k.parts[name]; return { name, at: p.at, lit: fairyMerge(p.lit), tint: fairyMerge(p.tint), glow: fairyMerge(p.glow) }; });
+}
+// a model as one group to place, its moving parts each a group of its own at its pivot (an animal, a sign's figure)
+function fairyFigure(build, tint, mats) {
+  const g = new THREE.Group(), named = {};
+  fairyModel(build, tint).forEach(p => {
+    const node = p.name ? new THREE.Group() : g;
+    if (p.name) { node.position.set(p.at[0], p.at[1], p.at[2]); g.add(node); named[p.name] = node; }
+    [[p.lit, mats.lit], [p.tint, mats.lit], [p.glow, mats.glow]].forEach(([geo, mat]) => { if (geo) node.add(new THREE.Mesh(geo, mat)); });
+  });
+  g.userData.parts = named;
+  return g;
+}
+// A material each for meshes, for instanced ones and for instanced ones with colours of their own, lit or glowing:
+// three.js r128 keeps one shader per material whatever the mesh, and a shader made for instances' colours broke a
+// mesh of instances without them (none drawn, a TypeError each frame)
+function fairyMaterials() {
+  const lit = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glow = () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  return { lit: lit(), glow: glow(), inst: lit(), instTint: lit(), instGlow: glow() };
+}
+
+// ---- the world of a route with biomes, for one ride ----
+// Its ground blends into the next biome over FAIRY_BLEND_M either side of where that begins, and into the route's
+// own land from FAIRY_NEAR_M off the road over FAIRY_FAR_M; plants are kept in chunks of FAIRY_CHUNK_M of the route,
+// each drawn within its kind's distance of the camera.
+const FAIRY_BLEND_M = 50, FAIRY_NEAR_M = 160, FAIRY_FAR_M = 500, FAIRY_CHUNK_M = 400;
+// which biome a route's distance s lies in
+function fairyBiome(route, L, s) {
+  const B = route.biomes; s = ((s % L) + L) % L;
+  let k = 0; while (k + 1 < B.length && B[k + 1].m <= s) k++;
+  return k;
+}
+function fairyWorld(T, route, seed) {
+  const rnd = rng(seed == null ? 1 : seed), B = route.biomes, look = route.look || {}, L = T.L;
+  const hex = c => new THREE.Color(c);
+  const grounds = B.map(b => (b.ground || ['#88c060']).map(hex)), land = hex(look.land || '#8cbf62');
+  // a biome's verge: its shoulders and banks (js/world.js), its own colour or its ground's first, a shade darker
+  const verges = B.map((b, k) => b.verge ? hex(b.verge) : grounds[k][0].clone().multiplyScalar(.88));
+  const c2 = new THREE.Color();
+  // its ground in patches of its colours, one into the next as the noise rises
+  const tone = (k, x, z, out) => {
+    const g = grounds[k], v = clamp(fbm(x * .008 + k * 7, z * .008, 3) * 2.6 - .8, 0, 1) * (g.length - 1), i = Math.min(g.length - 2, Math.floor(v));
+    return g.length < 2 ? out.copy(g[0]) : out.copy(g[i]).lerp(g[i + 1], v - i);
+  };
+  const fair = {
+    seed, rnd, mats: fairyMaterials(), T, route, chunks: [], animals: [], ticks: [], stars: null, starsGot: 0, rainbows: [],
+    land: land.getHex(), side: look.side ? hex(look.side).getHex() : null,
+    verge: s => verges[fairyBiome(route, L, s)],
+    // the land's colour at (x, z), n the route's nearest point: its biome's ground in patches of its two colours,
+    // eased into the next biome near where it begins, and the route's land far off -- no dust by the path: the land's
+    // cells, 40 m across, spread it into a pale band metres wide
+    ground(x, z, n, W, out) {
+      const k = fairyBiome(route, L, n.s), s = ((n.s % L) + L) % L, from = B[k].m, to = k + 1 < B.length ? B[k + 1].m : L;
+      tone(k, x, z, out);
+      if (B.length > 1) {
+        const back = s - from, ahead = to - s, near = Math.min(back, ahead);
+        if (near < FAIRY_BLEND_M) out.lerp(tone((k + (back < ahead ? B.length - 1 : 1)) % B.length, x, z, c2), .5 * (1 - near / FAIRY_BLEND_M));
+      }
+      out.lerp(land, clamp((n.d - FAIRY_NEAR_M) / FAIRY_FAR_M, 0, 1));
+    }
+  };
+  // a road's banks each biome's verge (js/world.js addFills)
+  fair.palette = { slope: land.clone(), edge: land.getHex(), at: fair.verge };
+  T.fair = fair; // the sights' too: a pond's lilies grow anew each ride (objects/pond.js)
+  return fair;
+}
+
+// The plants of every biome: each entry [kind, how many to 100 m of the route, nearest and farthest metres off the
+// road's edge, and times its size where its biome has it giant], placed at random within its stretch and off the road,
+// a kind that grows in clumps (its clump: how many) a clump at a time, one colour to a clump,
+// the shoulder, the sights and the water -- its river's too --; a tree's trunk among the scenery's trees.
+// stand(x, z): the ground as drawn there, a road's bank over the land too.
+function fairyPlants(fair, grp, W, tooClose, stand, trees) {
+  fair.stand = stand; // the animals walk on it too
+  const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
+  const o = {}, chunks = new Map(), models = {};
+  B.forEach((b, k) => {
+    const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
+    (b.plants || []).forEach(([kind, per100, near, far, times = 1]) => {
+      const def = FAIRY_PLANTS[kind]; if (!def) return;
+      const n = Math.round(per100 * len / 100), size = (def.size || [.8, 1.2]).map(v => v * times), clump = def.clump || 1;
+      let cs = 0, cside = 1, coff = 0, cpick = 0;
+      for (let i = 0; i < n; i++) {
+        if (i % clump === 0) { cs = s0 + rnd() * len; cside = rnd() < .5 ? -1 : 1; coff = W / 2 + near + Math.pow(rnd(), 1.4) * (far - near); cpick = rnd(); }
+        const spread = clump > 1 ? 2.5 * times : 0, s = cs + (rnd() - .5) * spread * 2, side = cside, off = Math.max(W / 2 + near, coff + (rnd() - .5) * spread * 2);
+        sampleAt(T, s, o);
+        const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, sc = size[0] + rnd() * (size[1] - size[0]);
+        const rot = rnd() * Math.PI * 2, lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
+        if (s < s0 || s >= s1) continue;
+        if (fairyBiome(route, T.L, routeNearest(T, x, z).s) !== k) continue; // across a bend, another biome's ground
+        if (fairyInRiver(b, off * side, 1.5) || tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8))) continue;
+        const y = stand(x, z) - (def.sink != null ? def.sink : .05);
+        if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
+        const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M);
+        if (!chunks.has(key)) chunks.set(key, { kind, list: [] });
+        chunks.get(key).list.push({ x, y, z, sc, rot, lean, pick });
+      }
+    });
+  });
+  chunks.forEach(({ kind, list }) => {
+    const def = FAIRY_PLANTS[kind];
+    const parts = models[kind] || (models[kind] = fairyModel(def.build)[0]);
+    let cx = 0, cz = 0; list.forEach(p => { cx += p.x; cz += p.z; }); cx /= list.length; cz /= list.length;
+    let r = 0; list.forEach(p => { r = Math.max(r, Math.hypot(p.x - cx, p.z - cz)); });
+    const meshes = [[parts.lit, mats.inst, false], [parts.tint, mats.instTint, true], [parts.glow, mats.instGlow, false]].filter(m => m[0]).map(([geo, mat, tinted]) => {
+      const im = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach((p, i) => {
+        M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.lean, p.rot, 0)), S.set(p.sc, p.sc, p.sc)); im.setMatrixAt(i, M);
+        if (tinted) { const t = def.tint || [0xffffff]; col.set(t[Math.floor(p.pick * t.length) % t.length]); im.setColorAt(i, col); }
+      });
+      im.frustumCulled = false; im.name = 'plants'; im.userData.kind = kind; grp.add(im);
+      return im;
+    });
+    fair.chunks.push({ meshes, x: cx, z: cz, r: r + 10, far: def.far || 300 });
+  });
+}
+
+// ---- the animals ----
+// Each biome's entries { k: kind, n: how many may be there, p: the chance each is there this ride, move: the ways it
+// may move, one taken each ride, off: [nearest, farthest] metres off the road's edge, react: what it does as the
+// rider comes (a route's own idea, routes 4 and 5), in: "pond" for one on a pond of its stretch, scale: times its
+// size, a giant of Thumbelina's land }.
+function fairyAnimals(fair, grp, W, lms) {
+  const { T, route, rnd, mats } = fair, B = route.biomes, o = {};
+  B.forEach((b, k) => {
+    const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
+    const ponds = lms.filter(l => l.type === 'pond' && fairyBiome(route, T.L, l.s) === k);
+    (b.animals || []).forEach(e => {
+      const def = FAIRY_ANIMALS[e.k]; if (!def) return;
+      for (let i = 0; i < (e.n || 1); i++) {
+        // drawn whether there or not, so the same seed gives the same world whatever an entry's chance
+        const here = rnd() < (e.p == null ? 1 : e.p), moves = e.move || ['stand'], move = moves[Math.floor(rnd() * moves.length) % moves.length];
+        const s = s0 + rnd() * len, side = rnd() < .5 ? -1 : 1, off = W / 2 + (e.off ? e.off[0] + rnd() * (e.off[1] - e.off[0]) : 4 + rnd() * 20);
+        const colour = (def.colours || [null])[Math.floor(rnd() * (def.colours || [null]).length)], size = def.size || [1, 1], sc = (size[0] + rnd() * (size[1] - size[0])) * (e.scale || 1);
+        const ph = rnd() * 100, turn = (rnd() - .5) * .6, pond = e.in === 'pond' ? ponds[Math.floor(rnd() * ponds.length)] : null;
+        if (!here || (e.in === 'pond' && !pond) || (!pond && fairyInRiver(b, off * side, 2))) continue;
+        sampleAt(T, s, o);
+        const a = { kind: e.k, def, move, ph, sc, side, react: e.react || null, s, state: null, T };
+        if (pond) {
+          const rr = (pond.r - 1.5) * (.35 + rnd() * .5), ang = rnd() * Math.PI * 2;
+          Object.assign(a, { x: pond.x, z: pond.z, r: rr, ang, y: pond.water, dir: 0, len: 0 });
+        } else {
+          Object.assign(a, { x: o.x + o.rx * off * side, z: o.z + o.rz * off * side, dir: Math.atan2(o.tx, o.tz) + turn + (rnd() < .5 ? 0 : Math.PI), len: 6 + rnd() * 14, r: 3 + rnd() * 8 });
+          a.lane = off * side; // how far right of the road's middle it stands, for one that crosses the road
+        }
+        if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
+        a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
+        grp.add(a.g); fair.animals.push(a);
+      }
+    });
+  });
+}
+
+// ---- how they move: each a function of the time, (a, t) => { x, z, up: metres over the ground, head: the way it
+// faces, gait: 0 standing to 1 at its pace, bank: a flier's roll } ----
+const FAIRY_TURN_S = 1.2;
+Object.assign(FAIRY_MOVES, {
+  // standing, now and then looking round
+  stand: (a, t) => ({ x: a.x, z: a.z, up: 0, head: a.dir + Math.sin(t * .4 + a.ph) * .5, gait: 0 }),
+  // lying asleep, breathing (a dragon in its lair)
+  sleep: (a, t) => ({ x: a.x, z: a.z, up: 0, head: a.dir, gait: 0, breathe: Math.sin(t * 1.3 + a.ph) }),
+  // to and fro along its line, turning round at each end
+  walk: (a, t) => fairyToAndFro(a, t, a.def.speed || 1, 0),
+  // the same in hops (a frog, a kangaroo, a bunny)
+  hop: (a, t) => fairyToAndFro(a, t, a.def.speed || 1.5, a.def.hop || .5),
+  // round and round (ducks on a pond, a cat round a bush)
+  circle: (a, t) => {
+    const r = Math.max(1, a.r), ang = (a.ang || 0) + a.ph + t * (a.def.speed || 1) / r;
+    return { x: a.x + Math.sin(ang) * r, z: a.z + Math.cos(ang) * r, up: 0, head: ang + Math.PI / 2, gait: 1 };
+  },
+  swim: (a, t) => FAIRY_MOVES.circle(a, t),
+  // high in loops over the land, now nearer now further, rising and falling (dragons, birds)
+  fly: (a, t) => {
+    const v = a.def.speed || 8, ang = a.ph + t * v / a.r, r = a.r * (1 + .3 * Math.sin(ang * 2 + a.ph));
+    return { x: a.x + Math.sin(ang) * r, z: a.z + Math.cos(ang) * r, up: a.h + Math.sin(t * .5 + a.ph) * a.h * .15, head: ang + Math.PI / 2, gait: 1, bank: -.35 };
+  },
+  // fluttering about one place (butterflies)
+  flutter: (a, t) => {
+    const p = a.ph, x = a.x + Math.sin(t * .7 + p) * 3 + Math.sin(t * 1.9 + p) * 1.2, z = a.z + Math.cos(t * .5 + p) * 3 + Math.cos(t * 1.3) * 1;
+    const dx = Math.cos(t * .7 + p) * 2.1 + Math.cos(t * 1.9 + p) * 2.3, dz = -Math.sin(t * .5 + p) * 1.5 - Math.sin(t * 1.3) * 1.3;
+    return { x, z, up: 1.1 + Math.sin(t * 2.3 + p) * .5, head: Math.atan2(dx, dz), gait: 1 };
+  }
+});
+// along its line of a.len metres and back at v m/s, hopping `hop` metres high, a pause to turn at each end
+function fairyToAndFro(a, t, v, hop) {
+  const go = a.len / v, period = 2 * (go + FAIRY_TURN_S);
+  const u = ((t + a.ph) % period + period) % period;
+  let f, head = a.dir, gait = 1;
+  if (u < go) f = u / go;
+  else if (u < go + FAIRY_TURN_S) { f = 1; head += Math.PI * (u - go) / FAIRY_TURN_S; gait = .3; }
+  else if (u < 2 * go + FAIRY_TURN_S) { f = 1 - (u - go - FAIRY_TURN_S) / go; head += Math.PI; }
+  else { f = 0; head += Math.PI * (1 + (u - 2 * go - FAIRY_TURN_S) / FAIRY_TURN_S); gait = .3; }
+  const d = (f - .5) * a.len, up = hop && gait === 1 ? Math.abs(Math.sin(u * Math.PI * v / 1.6)) * hop : 0;
+  return { x: a.x + Math.sin(a.dir) * d, z: a.z + Math.cos(a.dir) * d, up, head, gait };
+}
+// What an animal of a route's own idea does as the rider comes within FAIRY_REACT_M: runs off from the road (flee),
+// flies up and away (takeoff), waves (wave), crosses the road ahead (cross), or turns to watch them (look)
+const FAIRY_REACT_M = 35;
+function fairyReact(a, p, t, rider) {
+  const dx = rider.x - p.x, dz = rider.z - p.z, d = Math.hypot(dx, dz);
+  // one crossing the road does so ahead of the rider, not behind them
+  const ahead = ((a.s - rider.s) % a.T.L + a.T.L) % a.T.L, comes = a.react === 'cross' ? ahead > 8 && ahead < FAIRY_REACT_M + 10 : d < FAIRY_REACT_M;
+  if (!a.state && comes) a.state = { at: t, from: { x: p.x, z: p.z }, away: Math.atan2(-dx, -dz) };
+  const st = a.state; if (!st) return p;
+  const since = t - st.at;
+  if (a.react === 'look' || a.react === 'wave') {
+    if (d > FAIRY_REACT_M * 1.5) { a.state = null; return p; }
+    return Object.assign(p, { head: Math.atan2(dx, dz), gait: 0, waving: a.react === 'wave' ? Math.sin(t * 8) : null });
+  }
+  if (a.react === 'flee' || a.react === 'takeoff') {
+    const run = Math.min(since, 4) * (a.def.speed || 2) * 2.5;
+    const out = { x: st.from.x + Math.sin(st.away) * run, z: st.from.z + Math.cos(st.away) * run, head: st.away, gait: since < 4 ? 1 : .2 };
+    out.up = a.react === 'takeoff' ? Math.min(since, 4) * 3 + (p.up || 0) : Math.abs(Math.sin(since * 5)) * (a.def.hop || 0);
+    if (since > 12) { a.x = out.x; a.z = out.z; a.state = null; } // settled where it ran to: its moves go on from there
+    return Object.assign(p, out);
+  }
+  if (a.react === 'cross') {
+    // across the road ahead of the rider in three seconds, to stand on its other side
+    const k = clamp(since / 3, 0, 1), to = -a.lane, o = sampleAt(a.T, a.s, {}), at = a.lane + (to - a.lane) * k;
+    const out = { x: o.x + o.rx * at, z: o.z + o.rz * at, head: Math.atan2(o.rx * Math.sign(to - a.lane), o.rz * Math.sign(to - a.lane)), gait: k < 1 ? 1 : 0, up: 0 };
+    if (k >= 1 && d > 60) { a.lane = to; a.x = out.x; a.z = out.z; a.state = null; }
+    return Object.assign(p, out);
+  }
+  return p;
+}
+
+// ---- the stars over the road and the rainbows (a route's "fun", routes 4 and 5) ----
+// Runs of golden stars in the rider's lane, FAIRY_STAR_M apart; one is taken as the rider rides through it and is back
+// on the next lap, the HUD counting the ride's stars. Rainbows stand over the road at random places, a new set each ride.
+const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300, FAIRY_STAR_JUMP_M = 500;
+function fairyFun(fair, grp, W, stand) {
+  const { T, route, rnd, mats } = fair, fun = route.fun || {}, o = {};
+  if (fun.stars) {
+    const at = [];
+    while (at.length < fun.stars) {
+      const s0 = 60 + rnd() * (T.L - 120), n = 4 + Math.floor(rnd() * 6);
+      for (let i = 0; i < n && at.length < fun.stars; i++) at.push(((s0 + i * FAIRY_STAR_M) % T.L + T.L) % T.L);
+    }
+    at.sort((a, b) => a - b);
+    const model = fairyModel(k => k.glow(() => k.star(.45, .12, 0xffd23f)))[0];
+    const im = new THREE.InstancedMesh(model.glow, mats.instGlow, at.length); im.frustumCulled = false; im.name = 'stars';
+    const lane = keepLane(W);
+    fair.stars = { im, list: at.map(s => { sampleAt(T, s, o); return { s, x: o.x + o.rx * lane, y: o.y + ROAD_LIFT_M + FAIRY_STAR_UP, z: o.z + o.rz * lane }; }), last: null };
+    grp.add(im); fairyStarsDraw(fair, 0, null);
+  }
+  for (let i = 0; i < (fun.rainbows || 0); i++) {
+    const s = (i + .2 + rnd() * .6) * T.L / fun.rainbows; sampleAt(T, s, o);
+    const R = W / 2 + 7, g = fairyFigure(k => {
+      [0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x3949ab, 0x8e24aa].forEach((c, j) => k.torus(R - j * .55, .3, c, 0, 0, 0, Math.PI, 0, 0, 0, 40));
+    }, null, mats);
+    g.position.set(o.x, Math.min(stand(o.x + o.rx * R, o.z + o.rz * R), stand(o.x - o.rx * R, o.z - o.rz * R)) - .5, o.z);
+    g.rotation.y = Math.atan2(-o.rz, o.rx); g.name = 'rainbow'; grp.add(g); fair.rainbows.push({ s, g });
+  }
+}
+// A biome's river beside the road (b.river: { off: metres right of the road's middle, the left's negative, w: its
+// width, c: its colour} -- the candy kingdom's chocolate): whether a place lateral metres right of the middle lies in
+// it, or within `spare` of its banks
+function fairyInRiver(b, lateral, spare) { return !!b.river && Math.abs(lateral - b.river.off) < b.river.w / 2 + spare; }
+// Each biome's river, from 30 m into its stretch to 30 m before its end, on the land; and its plates: little signs by
+// the road (b.plates: { m: metres into the biome, side: 1 right or -1 left, text: { ru, kk, en }, c: colour }), each
+// turned to the riders coming to it
+function fairyWater(fair, grp, W, stand) {
+  const { T, route, mats } = fair, B = route.biomes, o = {};
+  B.forEach((b, k) => {
+    const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L;
+    if (b.river) {
+      const P = [], I = [], C = [], col = new THREE.Color(b.river.c || '#5d3a1a');
+      for (let s = s0 + 30, i = 0; s <= s1 - 30; s += 4, i++) {
+        sampleAt(T, s, o);
+        [b.river.off - b.river.w / 2, b.river.off + b.river.w / 2].forEach(d => { const x = o.x + o.rx * d, z = o.z + o.rz * d; P.push(x, stand(x, z) + .06, z); C.push(col.r, col.g, col.b); });
+        if (i) { const a = 2 * i - 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+      g.setIndex(I); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, mats.lit); m.name = 'river'; grp.add(m);
+    }
+    (b.plates || []).forEach(p => {
+      const s = s0 + p.m, side = p.side || 1, text = L(p.text), w = Math.max(1.4, text.length * .13 + .4);
+      sampleAt(T, s, o);
+      const x = o.x + o.rx * (W / 2 + 3.2) * side, z = o.z + o.rz * (W / 2 + 3.2) * side, G = new THREE.Group();
+      const tex = canvasTex(512, Math.round(512 * .55 / w), (c, cw, ch) => {
+        c.fillStyle = p.c || '#ffffff'; c.fillRect(0, 0, cw, ch); c.strokeStyle = '#5a3a20'; c.lineWidth = ch * .1; c.strokeRect(0, 0, cw, ch);
+        c.fillStyle = '#3a2a1a'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        let size = ch * .5; c.font = '800 ' + size + 'px Golos Text, sans-serif';
+        while (c.measureText(text).width > cw * .88 && size > 8) { size *= .92; c.font = '800 ' + size + 'px Golos Text, sans-serif'; }
+        c.fillText(text, cw / 2, ch / 2);
+      });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(w, .55, .06), [mats.lit, mats.lit, mats.lit, mats.lit, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+      board.position.y = 1.15; G.add(board);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5, 6), new THREE.MeshLambertMaterial({ color: 0x6a4526 })); post.position.y = .55; G.add(post);
+      const back = sampleAt(T, s - 25, {});
+      G.position.set(x, stand(x, z) - .2, z); G.rotation.y = Math.atan2(back.x - x, back.z - z); G.name = 'plate'; grp.add(G);
+    });
+  });
+}
+function fairyStarsDraw(fair, t, s) {
+  const st = fair.stars, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), L = fair.T.L;
+  st.list.forEach((p, i) => {
+    // how far behind the rider it lies, along the lap: taken within FAIRY_STAR_GONE_M behind them
+    const back = s == null ? Infinity : ((s - p.s) % L + L) % L, gone = back < FAIRY_STAR_GONE_M, pop = gone && back < 2.5 ? 1 + back * .4 : gone ? 0 : 1;
+    Q.setFromAxisAngle(up, t * 2.2 + i * .7); M.compose(P.set(p.x, p.y + Math.sin(t * 2 + i) * .12, p.z), Q, S.setScalar(pop)); st.im.setMatrixAt(i, M);
+  });
+  st.im.instanceMatrix.needsUpdate = true;
+}
+
+// ---- every frame, while riding a route with biomes (js/loop.js) ----
+// plants and animals drawn within their distance of the camera; the animals placed where their moves have them at
+// the time t; the sights' own ticks (a volcano's smoke); the stars turned and counted
+function fairyTick(w, now) {
+  const fair = w.fair, cx = camera.position.x, cz = camera.position.z;
+  fair.chunks.forEach(c => { const v = Math.hypot(c.x - cx, c.z - cz) - c.r < c.far; c.meshes.forEach(m => { m.visible = v; }); });
+  const vm = me.vis || me, rider = riderPos(vm, {}), r = { x: rider.px, z: rider.pz, s: vm.s };
+  fair.animals.forEach(a => {
+    const far = a.def.far || 350, seen = Math.hypot(a.x - cx, a.z - cz) < far + (a.r || 0) + (a.len || 0);
+    a.g.visible = seen; if (!seen) return;
+    let p = (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, now);
+    if (a.react) p = fairyReact(a, p, now, r);
+    const y = a.y != null ? a.y : fair.stand(p.x, p.z);
+    a.g.position.set(p.x, y + (p.up || 0), p.z); a.g.rotation.set(0, p.head, p.bank || 0, 'YXZ');
+    fairyPose(a, p, now);
+  });
+  fair.ticks.forEach(o => o.userData.tick(now));
+  if (fair.stars) {
+    const s = me.s, st = fair.stars;
+    // ridden through since the last frame -- not jumped over: a ride started further on, a ride together resumed
+    if (st.last != null && s > st.last && s - st.last < FAIRY_STAR_JUMP_M) {
+      const L = fair.T.L;
+      st.list.forEach(p => { const k = Math.floor((s - p.s) / L), at = p.s + k * L; if (at > st.last && at <= s) fair.starsGot++; });
+    }
+    st.last = s; fairyStarsDraw(fair, now, s);
+    const el = $('#hudStars'), text = '\u2605 ' + t('hud.stars', { n: fair.starsGot });
+    if (el && el.textContent !== text) el.textContent = text;
+  }
+}
+// an animal's moving parts: wings beat, legs swing with its gait, a tail wags, an arm waves; a sleeper breathes
+function fairyPose(a, p, t) {
+  const parts = a.g.userData.parts, d = a.def;
+  for (const name in parts) {
+    const n = parts[name], side = name.endsWith('R') ? -1 : 1, odd = /[13R]$/.test(name) ? 1 : 0;
+    if (name.startsWith('wing')) n.rotation.z = side * Math.sin(t * (d.flap || 6) + a.ph) * (p.gait ? .7 : .1);
+    else if (name.startsWith('leg')) n.rotation.x = Math.sin(t * (d.step || 7) + odd * Math.PI + a.ph) * .55 * (p.gait || 0);
+    else if (name.startsWith('tail')) n.rotation.y = Math.sin(t * 2.6 + a.ph) * .35;
+    else if (name === 'armR') n.rotation.z = p.waving != null ? -2.4 + p.waving * .45 : 0;
+    else if (name.startsWith('head')) n.rotation.x = Math.sin(t * 1.7 + a.ph) * .08;
+  }
+  if (p.breathe != null) a.g.scale.set(a.sc, a.sc * (1 + p.breathe * .03), a.sc);
+}
+// A ride's start on a route with biomes: its stars counted from none, the HUD's count shown where the route has stars
+// and hidden on any other
+function fairyStart(w) {
+  const fair = w && w.fair, el = $('#hudStars');
+  if (fair && fair.stars) { fair.starsGot = 0; fair.stars.last = null; }
+  if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.textContent = ''; }
+}
