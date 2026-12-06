@@ -26,7 +26,7 @@ MAP = (
 R = 6371000.0  # the page's own Earth (js/track.js proj)
 STEP_M = 12.0  # between a route's points: the page draws its curve through them, a sample every 4 m
 SIGN_M = 10.0  # a biome's sign this far into it, the first one's past the start line (20 m)
-SIGN_OFF_M = 5.5  # and this far beyond the road's edge
+SIGN_OFF_M = 5.5  # and this far beyond the edge of the road's shoulder, 2.5 m of gravel
 CONTROLS = 360  # a loop's control points: close enough for its bends
 
 # Empty steppe: OpenStreetMap has no road, track or place within the box 71.28-71.85 E, 45.55-45.80 N (its API's map
