@@ -192,7 +192,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   fairyPonds(fair, grp, stand); // first: nothing grows in them
   fairyBridges(fair, grp, W, stand); // and their water
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
-  const o = {}, chunks = new Map(), models = {};
+  const o = {}, at = {}, chunks = new Map(), models = {};
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     (b.plants || []).forEach(([kind, per100, near, far, times = 1]) => {
@@ -204,11 +204,13 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         const spread = clump > 1 ? 2.5 * times : 0, s = cs + (rnd() - .5) * spread * 2, side = cside, off = Math.max(W / 2 + near, coff + (rnd() - .5) * spread * 2);
         sampleAt(T, s, o);
         const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, sc = size[0] + rnd() * (size[1] - size[0]);
-        // a house turned with its door to the road, a little askew; anything else any way
-        const turnAny = rnd() * Math.PI * 2, rot = def.face ? Math.atan2(o.x - x, o.z - z) + (turnAny / Math.PI - 1) * .25 : turnAny;
-        const lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
+        const turnAny = rnd() * Math.PI * 2, lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
         if (s < s0 || s >= s1) continue;
-        if (fairyBiome(route, T.L, routeNearest(T, x, z).s) !== k) continue; // across a bend, another biome's ground
+        const closest = routeNearest(T, x, z);
+        if (fairyBiome(route, T.L, closest.s) !== k) continue; // across a bend, another biome's ground
+        // a house turned with its door to the road nearest it, a little askew -- by a hairpin, not to where it was set
+        // beside (Thumbelina's notch, 2026-12-06); anything else any way
+        const rot = def.face ? (sampleAt(T, closest.s, at), Math.atan2(at.x - x, at.z - z) + (turnAny / Math.PI - 1) * .25) : turnAny;
         // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
         // kept off by its middle alone (review, 2026-12-06)
         if (fairyInRiver(b, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
