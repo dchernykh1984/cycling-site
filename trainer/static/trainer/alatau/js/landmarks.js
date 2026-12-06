@@ -141,8 +141,8 @@ function portalParts(g, w) {
   // its blocks by its width alone: by its words' length too, riders of one ride in two languages saw two portals (review,
   // 2026-12-06)
   const { text, size } = g.userData, mats = fairyMaterials(), r = rng(Math.round(w * 10) + 1);
-  // its stone in one mesh, its moss and vines in another, the lintel a third of two faces' kinds: a mesh a block, the
-  // portal took 16-18 draw calls where the banner took 1-3 (review, 2026-12-06)
+  // its stone in one mesh, its moss and vines in another, the lintel a third of two faces' kinds -- four draw calls, the
+  // banner's seven: a mesh a block, the portal took 16-18 more than the banner (review, 2026-12-06)
   const blocks = [], greens = [];
   // the pillars up to the lintel's foot -- through it, their tops hid its words' ends --, blocks a little askew, one of
   // them chipped; a stone fallen at each one's foot
