@@ -23,7 +23,7 @@ from calendar_app.models import Competition
 from tests.test_ride_invitation import _wind
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
 from tests.test_virtual_ride_strava import STRAVA_ON, _answer, _connect, _linked, _track
-from trainer import intervals, secret_box, views
+from trainer import intervals, secret_box, tracks, views
 from trainer.models import (
     GroupRide,
     GroupRideMember,
@@ -125,7 +125,7 @@ class ErrorReportTests(TestCase):
     def test_a_failure_while_uploading_leaves_the_key_out(self, call):
         _connected(self.user)
         ride = VirtualRide.objects.create(user=self.user, route="center", duration_s=3, distance_m=16)
-        RideTrack.objects.create(ride=ride, points=_track())
+        tracks.keep(ride, _track(), [])
         call.side_effect = RuntimeError("the library broke")
         self.assertNotIn(KEY, self.report_of(lambda: intervals.upload(ride)))
 
@@ -369,7 +369,7 @@ class UploadAnswerTests(TestCase):
         self.ride = VirtualRide.objects.create(
             user=self.user, route="center", route_name="Center loop", duration_s=3, distance_m=16
         )
-        RideTrack.objects.create(ride=self.ride, points=_track())
+        tracks.keep(self.ride, _track(), [])
 
     @mock.patch("trainer.intervals.requests.request")
     def test_without_a_connection_or_a_track_nothing_is_sent(self, call):
