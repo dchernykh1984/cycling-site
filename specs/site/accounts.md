@@ -236,9 +236,12 @@ A coach, a parent or a team captain looks after other members' registrations and
 their consent. Not a role: a link between two accounts (issue #315; the decisions are in
 `specs/315-managing-registrations/spec.md`).
 
-1. **Given** a confirmed member, **Then** the profile shows "Who may manage my registrations and
-   photos" and "Whose registrations and photos I manage", in one card ("Managing registrations and
-   photos") between the card of connected services and the role; nothing names a role.
+1. **Given** a confirmed member, **Then** the profile shows one card, "Managing registrations and
+   photos", of the people whose registrations and photos the member handles -- members with an account
+   and the people without one (story 8) in one list, each marked "With an account" or "Without an
+   account" (the maintainer, 2026-12-06) -- and after it, only while anybody manages the member or asks
+   to, a small card "Who may manage my registrations and photos"; nothing names a role. The card's two
+   buttons are the two ways in: "Create link" and "Add a person".
 2. **Given** "Create link", **Then** the member (the manager) gets a link with a key, valid for 30
    days, with the site's share button; "New link" makes the old one stop working and "Delete link"
    removes it; neither, nor its running out, rejects a request waiting. A link run out says when.
@@ -252,8 +255,9 @@ their consent. Not a role: a link between two accounts (issue #315; the decision
    Strava link an event's form may take -- not the e-mail), and asks by an "Allow" button. Opening
    it grants nothing. A key that is not valid or ran out: a 404 saying so; one's own link, a
    manager already, a request already waiting: a plain message.
-4. **Given** "Allow", **Then** the request waits in the manager's section with the member's last
-   name, first name, team and year of birth; the manager accepts or rejects each, or all at once. A
+4. **Given** "Allow", **Then** the request waits at the top of the manager's list, marked "Waiting for
+   your answer", with the member's last name, first name, team and year of birth; the manager accepts
+   or rejects each, or all at once. A
    rejected request disappears and may be sent again. The member sees it waiting, with "Withdraw".
    While any request waits, every page shows the manager a banner under the menu, beside the
    moderation queue's ("Waiting for your answer", the count, "Answer"), whose button opens the
@@ -274,20 +278,23 @@ races and looks after their race photos (issue #438). They exist only in the mem
 `/api/v1/virtual-members/`, and never become an account by themselves: a person may be handed over to
 an account of their own, or to another mentor, staying without one (8 and 9 below).
 
-1. **Given** a confirmed member, **Then** the profile shows a card "People without an account" after
-   the managing card; it folds by its header, and once folded stays folded in that browser.
-2. **Given** the member has not given their word, **Then** the card holds only what it is for and
-   the button "I am authorized to handle their personal data"; the word is given once, by the button
-   or through the API, and is never taken back. A role that may add nobody (a guest) cannot give it.
+1. **Given** a confirmed member, **Then** the people without an account are in the managing card's one
+   list (story 7, the maintainer, 2026-12-06), marked "Without an account"; the card folds by its
+   header, once folded stays folded in that browser, and opens again for a link into it.
+2. **Given** the member has not given their word, **Then** "Add a person" opens what it is for and the
+   button "I am authorized to handle their personal data", not the form; the word is given once, by
+   the button or through the API, is never taken back, and brings the member back to the form, open.
+   A role that may add nobody (a guest) cannot give it. The link and the list need no word.
 3. **Given** the word, **Then** the card counts the people added -- against the limit, where the role
    has one: an admin or an owner adds any number, an organizer 1000, a participant 10
    (`roles.virtual_members_limit`) -- lists them with "Edit" and "Delete", and has a form to add one
    more, folded under its button "Add a person" and open again when sent back with a mistake: last
-   name, first name, gender, date of birth, team, city, Strava link, sports achievements. The same names
-   and date of birth
-   (letters' case aside) are refused as a person added already.
-4. **Given** people in the card, **Then** filters narrow the list: a last or first name typed in any
-   script, a team, and a span of dates of birth from and to; a line counts those shown.
+   name, first name, gender, date of birth, team, city, Strava link, sports achievements; a person
+   added is where the page comes back. The same names and date of birth (letters' case aside) are
+   refused as a person added already. With every place taken the button gives way to a line saying so.
+4. **Given** anybody in the list, **Then** filters narrow it: a last or first name typed in any
+   script, a team, the kind (with an account or without), and a span of dates of birth from and to,
+   which leaves out a request waiting (it shows its year alone); a line counts those shown.
 5. **Given** the API (`/api/v1/virtual-members/`), **Then** a member lists the people with their
    word, limit and room, gives the word, adds up to 1000 people a request -- whole or not at all,
    each row's mistakes named, somebody added already left as they are, `dry_run` saving nothing --
@@ -332,10 +339,11 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 
 - An unverified member (guest) can open the profile, but sees a minimal cabinet: profile data, the
   confirmation block, the card of connected services and the role ladder (without the request button); the
-  theme line and the contact, registrations, race photos, virtual ride, managing, people without an account,
-  submitted events, submissions and API sections are hidden.
-- The managing sections show each member and each request as a card, every column named beside its
-  value, at every width: the profile's column is too narrow for their columns even on a desktop.
+  theme line and the contact, registrations, race photos, virtual ride, managing, submissions and API sections
+  are hidden.
+- The managing card shows each person and each request as a line of a list, their details under the name and
+  their buttons below, at every width: the profile's column is too narrow for a table's columns even on a
+  desktop.
 - Anything that writes -- submitting, registering, commenting, contacting the owners, the API --
   sends a guest to their profile with a message asking to confirm the address.
 - A member's public name never exposes their e-mail; where a name is shown to them (the sign-in
@@ -479,8 +487,10 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **FR-ACC-019**: The profile's sections come in the maintainer's order (2026-12-06), each shown to whom it was
   before: the profile's data, its last line the theme (the skin chooser, which had a card of its own); contacting
   the owners; active registrations; race photos; all registrations; the virtual ride; managing registrations and
-  photos; people without an account; connected services; the role; submitted events; submissions; API access;
-  the owners' service accounts. The confirmation block stays above them and Log out below.
+  photos -- with an account or without, one card --, then who may manage the member's, while anybody does;
+  connected services; the role; the submissions -- events, articles and news in one table, each with its type, an
+  article's or a news item's with its language, the event's date its own and the others' the day they were sent;
+  API access; the owners' service accounts. The confirmation block stays above them and Log out below.
 
 ## Key Entities
 
