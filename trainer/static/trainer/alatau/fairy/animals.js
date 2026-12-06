@@ -155,6 +155,19 @@ addAnimal('horse', { colours: [0x7a4a26, 0x3a2a20, 0xe8e2d6, 0xb08a5a], size: [.
   k.part(''); anLegs(k, .25, .5, 1.1, .08, null);
 } });
 // a gummy bear, bright as its sweet; it waves to the rider
+// a little elf, at home by its mushroom houses (Thumbelina's; the maintainer's daughter, 2026-12-06): a tunic of its
+// colour, a round face with pointed ears, a pointed hat with a bobble
+addAnimal('elf', { colours: [0x43a047, 0xe53935, 0x1e88e5, 0x8e24aa, 0xfb8c00], size: [.9, 1.1], far: 200, speed: .6, step: 8, build: k => {
+  k.cone(.28, .72, null, 0, .26, 0, 8);
+  k.ball(.2, 0xffd9b8, 0, 1.08, 0);
+  [-1, 1].forEach(s => { k.ball(.03, AN_DARK, s * .07, 1.11, .18); k.cone(.05, .16, 0xffd9b8, s * .19, 1.08, 0, 4, 0, -s * 1.25); });
+  k.ball(.04, 0xff8a80, 0, 1.03, .2);
+  k.cone(.21, .6, null, 0, 1.2, -.02, 8, -.3); k.ball(.06, 0xffe14a, 0, 1.75, -.2);
+  k.part('armL', .2, .8, 0); k.cyl(.05, .04, .38, 0xffd9b8, .27, .44, 0, 4);
+  k.part('armR', -.2, .8, 0); k.cyl(.05, .04, .38, 0xffd9b8, -.27, .44, 0, 4);
+  k.part('leg0', .1, .28, 0); k.cyl(.06, .06, .28, 0x5d4037, .1, 0, 0, 5);
+  k.part('leg1', -.1, .28, 0); k.cyl(.06, .06, .28, 0x5d4037, -.1, 0, 0, 5);
+} });
 addAnimal('gummybear', { colours: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xffe14a], size: [1, 1.5], far: 300, speed: .7, step: 6, build: k => {
   k.ball(.35, null, 0, .62, 0, 1, 1.15, .85); k.ball(.27, null, 0, 1.18, 0);
   [-1, 1].forEach(s => { k.ball(.09, null, s * .19, 1.4, -.02); k.ball(.035, AN_DARK, s * .09, 1.24, .24); });

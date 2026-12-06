@@ -153,6 +153,22 @@ addPlant('giantmushroom', { room: 2.2, size: [.7, 1.6], tint: [0xe53935, 0xff704
   k.cyl(.5, .38, 3.2, 0xf4efe2, 0, 0, 0, 10); k.lathe([[0, 0], [2.2, 0], [2.1, .6], [1.4, 1.3], [0, 1.6]], null, 0, 3, 0, 14);
   [[.9, .6], [-.7, .9], [.2, -1.1], [-1, -.5], [1.2, -.6]].forEach(([x, z]) => k.ball(.22, 0xffffff, x, 3.95, z, 1, .5, 1));
 } });
+// an elf's house in a big mushroom (the maintainer's daughter, 2026-12-06): its stem the walls, a round-topped door and
+// two round windows lit warm, a lantern by the door, stepping stones to it; its cap the roof, dotted white, a chimney
+addPlant('elfhouse', { face: true, room: 3, size: [.85, 1.15], tint: [0xe53935, 0xff7043, 0xb06cf0, 0x45a3ff, 0xffb02e], far: 1000, trunk: [3.2, 2.6], build: k => {
+  k.cyl(1.35, 1.15, 3.4, 0xf4efe2, 0, 0, 0, 12);
+  k.lathe([[0, 0], [3, 0], [2.9, .7], [2.1, 1.6], [1, 2.1], [0, 2.2]], null, 0, 3.2, 0, 16);
+  [[1.5, .9, 4], [-1.3, 1.2, 4], [.4, -1.8, 4], [-1.7, -.6, 4], [1.8, -.8, 4], [-.3, 1.95, 3.9], [.5, .3, 5.3], [-.7, -.5, 5.2]].forEach(([x, z, y]) => k.ball(.3, 0xffffff, x, y, z, 1, .45, 1));
+  k.cyl(.16, .16, .8, 0x8d6e63, 1.1, 4.6, -.7, 6);
+  k.box(.9, 1.3, .14, 0x8d5a33, 0, 0, 1.3); k.disc(.45, 0x8d5a33, 0, 1.3, 1.31, 12, Math.PI / 2); k.ball(.06, 0xffd23f, .26, .72, 1.4);
+  [-.82, .82].forEach(x => k.ball(.34, 0x8d5a33, x, 1.85, 1.02, 1, 1, .3));
+  k.glow(() => {
+    [-.82, .82].forEach(x => k.ball(.26, 0xffd98a, x, 1.85, 1.08, 1, 1, .3));
+    k.ball(.15, 0xffd23f, 1.05, 1.32, 1.75);
+  });
+  k.cyl(.05, .05, 1.25, 0x5a3a20, 1.05, 0, 1.75, 5);
+  [[0, 1.95, .38], [.25, 2.6, .32], [-.1, 3.2, .3]].forEach(([x, z, r]) => k.disc(r, 0xb8ad9a, x, .03, z, 9));
+} });
 addPlant('wheat', { room: 0.7, size: [.8, 1.3], far: 900, lean: .2, build: k => {
   for (let i = 0; i < 3; i++) {
     const x = (i - 1) * .5, h = 5 + i * .6; k.cyl(.07, .05, h, 0xd9b44a, x, 0, i * .2, 5);
