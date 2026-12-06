@@ -199,7 +199,7 @@ def main() -> None:
     head, body = call.groups()
     data = json.loads(body)
     lines, sights = {}, [s for s in data.get("landmarks", []) if s["type"] != "signpost"]
-    signs = []
+    signs, order = [], {route["id"]: i for i, route in enumerate(data["routes"])}
     for route in data["routes"]:
         shape = SHAPES[route["id"]]
         line = loop(shape)
@@ -222,13 +222,18 @@ def main() -> None:
                 "icon": biome["icon"],
                 "c": biome["sign"],
             }
-            signs.append(sign)
+            signs.append(((order[route["id"]], at), sign))
+    placed, rest = [], []
     for sight in sights:
         if "at" in sight:
             line, origin = lines[sight["routes"][0]]
             lat, lon = beside(line, origin, *sight["at"])
             sight["lat"], sight["lon"] = round(lat, 6), round(lon, 6)
-    data["landmarks"] = signs + sights
+            placed.append(((order[sight["routes"][0]], sight["at"][0]), sight))
+        else:
+            rest.append(sight)
+    # each route's sights in the order it passes them, as its menu lists them (js/menu.js): its pond was listed last
+    data["landmarks"] = [sight for _, sight in sorted(signs + placed, key=lambda pair: pair[0])] + rest
     MAP.write_text(head + "addMap(" + dump(data) + ");\n", encoding="utf-8")
     for route in data["routes"]:
         line = lines[route["id"]][0]
