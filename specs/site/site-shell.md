@@ -578,11 +578,14 @@ a river. Its road, heights and biomes never change; where each plant grows, whic
 each moves are drawn anew for every ride from the ride's seed -- a ride together's from its id, so its riders see one
 world -- (`js/fairy.js`), and a route of any other map is built as before whatever the seed. Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
-mini-map. Animals stand, sleep, walk, hop, circle, swim, fly or flutter; on the site's own two routes they also heed the
-rider -- turn to watch them, wave, run off or cross the road ahead --, and those two carry stars over the road, taken as
-the rider rides through them and counted under the map, and rainbows at new places each ride. Plants are drawn within
-their kind's distance of the camera, animals within theirs. Tests: `tests/test_virtual_ride_maps.py`,
-`tests/e2e/test_virtual_ride_fairyland.py`.
+mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater) or
+flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
+them, wave, run off or take off and come down short of the road, or cross the road ahead from where they stand --, and
+go on from where they ended up. Those two routes carry stars over the road, taken as the rider rides through them --
+counted by the ride's steps, a hidden page's too, none for a start further on -- and shown under the map and on the
+ride's results, and rainbows at new places each ride. A plant keeps its whole spread off the shoulder; houses face the
+road. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
+`tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on
 that route, each route's end kept with the settings (and so with the account) as the ride finishes, goes back to the
