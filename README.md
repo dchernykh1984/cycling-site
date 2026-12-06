@@ -120,9 +120,11 @@ site down for up to a minute.
   Dropbox check run by hand, or run again, for the repository's owner only; CI's model check runs on
   every push to `main`, whoever starts it again.
 - **Render runs `python manage.py migrate && python manage.py update_index`** as a pre-deploy step: the schema,
-  then the search index. A site upgrading from a release before #597 deploys a release from #597 on first and lets
-  it run a minute -- it moves the virtual rides' tracks from the database to the disk -- since the migration after
-  it (`trainer` 0032) stops while the database alone holds a track.
+  then the search index. A site upgrading from a release before #597 moves the virtual rides' tracks from the
+  database to the disk with a release from #597 on first -- under gunicorn its worker does it a minute after it
+  starts; elsewhere, a local copy under `runserver` say, `python manage.py shell -c "from trainer import tracks;
+  print(tracks.move())"` on that release does -- since the migration after it (`trainer` 0032) stops while the
+  database alone holds a track, and says so.
 
 Configuration comes from environment variables set in the Render dashboard:
 
