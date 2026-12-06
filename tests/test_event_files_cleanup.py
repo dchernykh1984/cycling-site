@@ -21,6 +21,8 @@ from accounts.models import User
 from calendar_app.models import Competition, CompetitionMaterial, EventUpload
 from protocols.models import Protocol, ProtocolVersion
 from stats import disk_usage
+from trainer import tracks
+from trainer.models import VirtualRide
 
 MEDIA = tempfile.mkdtemp()
 PART = 600_000  # bytes: two of them are over 1 MB, one is not
@@ -335,3 +337,25 @@ class DiskUsageTests(EventFilesTestCase):
         owner.save(update_fields=["api_token"])
         api = self.client.get("/api/v1/stats/", HTTP_AUTHORIZATION=f"Bearer {owner.api_token}").json()
         self.assertEqual(api["disk"], found)
+
+    def test_the_tracks_of_a_member_s_virtual_rides_count_to_them(self):
+        """Their rides' tracks are files on the media disk since #597: they count to the member as well (the
+        maintainer, 2026-12-06); a file missing from the disk takes nothing."""
+        points = [[i, 43.24 + i / 1e5, 76.93, 832.0, i * 8.0, 8.0, 200, 88, 140] for i in range(600)]
+        rides = [
+            VirtualRide.objects.create(user=self.author, route="center", duration_s=600, distance_m=5000)
+            for _ in range(2)
+        ]
+        rider = _member("files-rider", User.Role.PARTICIPANT)
+        alone = VirtualRide.objects.create(user=rider, route="center", duration_s=600, distance_m=5000)
+        before = {row["id"]: row["bytes"] for row in disk_usage.tops()["people"]}
+        self.assertNotIn(rider.pk, before)  # nothing of theirs yet
+        for ride in (*rides, alone):
+            tracks.keep(ride, points, [])
+        taken = tracks.path_of(rides[0].pk).stat().st_size
+        tracks.path_of(rides[1].pk).unlink()
+        people = {row["id"]: row["bytes"] for row in disk_usage.tops()["people"]}
+        self.assertEqual(people[self.author.pk], before[self.author.pk] + taken)
+        self.assertEqual(people[rider.pk], tracks.path_of(alone.pk).stat().st_size)
+        self.client.force_login(_member("tracks-owner", User.Role.OWNER))
+        self.assertContains(self.client.get("/en/stats/"), "and the tracks of their virtual rides.")

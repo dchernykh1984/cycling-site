@@ -42,6 +42,14 @@ def path_of(ride_id: int) -> Path:
     return root() / str(ride_id // _PER_FOLDER) / f"{ride_id}.json.gz"
 
 
+def size(ride_id: int) -> int:
+    """How much of the disk the ride's track file takes; nothing for a file missing from it."""
+    try:
+        return path_of(ride_id).stat().st_size
+    except OSError:
+        return 0
+
+
 def _value(count: int, scale: int) -> int | float:
     return count if scale == 1 else count / scale
 

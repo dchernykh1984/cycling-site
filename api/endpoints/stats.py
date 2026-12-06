@@ -58,7 +58,8 @@ def statistics(request, period: str = report.DEFAULT_PERIOD):
     """The numbers of the statistics page for a period: today, week, month, quarter, ytd, year or all; and
     under ``system`` the server's disk, database, memory and processor as they are now, whatever the
     period (bytes and processors, null where the system does not say); under ``disk`` the events whose files
-    take the most of the media disk and the members they count to, largest first (bytes, stats.disk_usage)."""
+    take the most of the media disk and the members who take the most -- their events' files, their gallery photos,
+    their virtual rides' tracks -- largest first (bytes, stats.disk_usage)."""
     if not roles.at_least(request.auth, roles.SEE_SITE_STATS):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only the site's owners read its statistics")
     return {**report.build(period), "system": system.read(), "disk": disk_usage.tops()}
