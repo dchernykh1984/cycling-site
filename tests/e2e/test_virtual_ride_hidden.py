@@ -249,10 +249,12 @@ def test_a_system_asleep_that_stopped_the_page_s_own_clock_is_seen_by_the_real_o
     _riding(page)
     page.evaluate(_FRAMES, 30)
     got = page.evaluate(
-        """() => { asleepS = 60; const before = [raceT, me.s], at = Date.now(); Date.now = () => at + 120000;
-            const slept = (Date.now() - lastWall) / 1000;  // the real clock since the last frame: two minutes and more
+        """() => { asleepS = 60; const before = [raceT, me.s];
+            // the real clock since the last frame, the frame's own 16 ms in it: two minutes, half a second off a whole
+            // one -- taken from the moment the test ran, a slow runner's second could end within those 16 ms
+            Date.now = () => lastWall + 120500; const slept = (Date.now() - lastWall) / 1000;
             drawFrame(16);  // the page's own clock: 16 ms on
-            return [raceT - before[0], slept, me.s === before[1], t('ride.frozen', { t: fmtTime(slept + .016) })]; }"""
+            return [raceT - before[0], slept, me.s === before[1], t('ride.frozen', { t: fmtTime(slept) })]; }"""
     )
     assert got[1] > 120 and got[0] == pytest.approx(got[1], abs=0.1) and got[2], got
     expect(page.locator("#toast")).to_have_text(got[3])
