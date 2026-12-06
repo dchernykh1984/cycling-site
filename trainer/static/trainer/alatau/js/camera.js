@@ -17,9 +17,9 @@ const _p2 = {}, _v3 = new THREE.Vector3();
 // view starts so trailed. A switch flies the camera from where it was to where the new view keeps it, eased, over
 // VIEW_FLY_S: put at its place without its trailing, it fell back after the cut, read as a jerk toward the rider and away
 // again (the maintainer, 2026-12-06). The pose it leaves rides on with the rider, turned as they turn: left standing,
-// the world stopped flowing past at the press. Within VIEW_FLY_BODY_M of the figure's eyes -- in first person, and
-// on the way into it or out of it -- the bars show in place of the figure: its head stands before the eyes, and out of
-// first person it filled the view at the press.
+// the world stopped flowing past at the press. Within VIEW_FLY_BODY_M of the figure's eyes, scaled as the figure is
+// -- in first person, and on the way into it or out of it -- the bars show in place of the figure: its head stands
+// before the eyes, and out of first person it filled the view at the press.
 const CHASE_RATE = 6, VIEW_FLY_S = .6, VIEW_FLY_BODY_M = 1;
 const _lp = new THREE.Vector3(), _lq = new THREE.Quaternion(), _m5 = new THREE.Matrix4(), _fp = new THREE.Vector3();
 const _yq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
