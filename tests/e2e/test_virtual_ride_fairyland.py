@@ -127,6 +127,17 @@ def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_plant_of_many_colours_has_its_part_that_takes_them(page: Page, live_server):
+    # a lollipop with its sweet commented out took none of its colours: a white stick (review, 2026-12-06)
+    _page(page, live_server)
+    bare = page.evaluate(
+        """() => Object.entries(FAIRY_PLANTS).filter(([kind, def]) => def.tint && !fairyModel(def.build)[0].tint)
+          .map(([kind]) => kind)"""
+    )
+    assert bare == [], bare
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Page, live_server):
     _page(page, live_server)
     seen = page.evaluate(
