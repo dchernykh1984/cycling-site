@@ -608,14 +608,18 @@ function fairyPonds(fair, grp, stand) {
       kit.cyl(rim, rim + .3, deep, 0xd9c08a, 0, -deep, 0, 28); // the bank, down into the land
       kit.disc(rim, 0xe6cf98, 0, -.02, 0, 28);
       const lemonade = pd.drink === 'lemonade';
-      kit.disc(r, lemonade ? 0xffe066 : 0x3fb5e0, 0, .01, 0, 28); kit.disc(r * .6, lemonade ? 0xffd21f : 0x2fa0d0, 0, .015, 0, 24);
-      for (let i = 0; i < (pd.ice || 0); i++) { // big ice cubes, afloat
-        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 2.5), e = 1.2 + rnd() * .8;
-        kit.box(e, e * .8, e, 0xeaf9ff, Math.sin(a) * d, -e * .4, Math.cos(a) * d, rnd() * 6, (rnd() - .5) * .4, (rnd() - .5) * .4);
-      }
-      for (let i = 0; i < (pd.lemons || 0); i++) { // and slices of lemon
-        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 1.5), lx = Math.sin(a) * d, lz = Math.cos(a) * d, lr = .7 + rnd() * .5;
-        kit.disc(lr, 0xffd23f, lx, .05, lz, 14); kit.disc(lr * .84, 0xfff6b0, lx, .06, lz, 14);
+      kit.disc(r, lemonade ? 0xfff59d : 0x3fb5e0, 0, .01, 0, 28); kit.disc(r * .6, lemonade ? 0xffee58 : 0x2fa0d0, 0, .015, 0, 24);
+      // big ice cubes, afloat, lit by nothing as ice shines -- lit, they were grey stones -- and slices of lemon, their
+      // rind greener and their flesh paler than the lemonade, which they had vanished into (review, 2026-12-06)
+      kit.glow(() => {
+        for (let i = 0; i < (pd.ice || 0); i++) {
+          const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 2.5), e = 1.2 + rnd() * .8;
+          kit.box(e, e * .8, e, 0xe6f7ff, Math.sin(a) * d, -e * .4, Math.cos(a) * d, rnd() * 6, (rnd() - .5) * .4, (rnd() - .5) * .4);
+        }
+      });
+      for (let i = 0; i < (pd.lemons || 0); i++) {
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 1.5), lx = Math.sin(a) * d, lz = Math.cos(a) * d, lr = .8 + rnd() * .5;
+        kit.disc(lr, 0xb8cc2e, lx, .05, lz, 14); kit.disc(lr * .84, 0xfffde7, lx, .06, lz, 14);
         for (let j = 0; j < 4; j++) kit.box(.05, .01, lr * 1.6, 0xffffff, lx, .065, lz, j * Math.PI / 4);
       }
       for (let i = 0; i < (pd.lilies || 0); i++) {
