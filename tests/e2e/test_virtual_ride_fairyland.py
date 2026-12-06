@@ -259,6 +259,13 @@ def test_a_plate_by_the_road_is_told_as_the_rider_comes_to_it(page: Page, live_s
         }"""
     )
     expect(page.locator("#toast")).to_have_text(f"On the right as you ride: {name}", timeout=15000)
+    # on its board its words in two lines where long: never a line begun with a dash or ended on a little word
+    lines = page.evaluate(
+        """() => ["Don't pick the flowers, smell them!", 'A \u2014 b', world.fair.plates.map(p => p.name).join(' ')]
+          .map(text => fairyLines(text, FAIRY_PLATE_CHARS))"""
+    )
+    assert lines[0] == ["Don't pick the flowers,", "smell them!"], lines
+    assert all(not line.startswith(("\u2014", "\u2013")) for pair in lines for line in pair), lines
 
 
 @pytest.mark.django_db(transaction=True)
