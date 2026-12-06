@@ -426,7 +426,7 @@ function fairyReact(a, p, t, rider) {
   return p;
 }
 
-// ---- the stars over the road and the rainbows (a route's "fun", routes 4 and 5) ----
+// ---- the stars over the road and the rainbows (a route's "fun") ----
 // Runs of golden stars in the rider's lane, FAIRY_STAR_M apart; one is taken as the rider rides through it and is back
 // on the next lap, the HUD counting the ride's stars. Rainbows stand over the road at random places, a new set each ride.
 // one taken flies up and fades over FAIRY_STAR_POP_M behind the rider: grown where it hung, it stood between the
@@ -452,7 +452,10 @@ function fairyFun(fair, grp, W, stand) {
     const R = W / 2 + 7, g = fairyFigure(k => {
       [0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x3949ab, 0x8e24aa].forEach((c, j) => k.torus(R - j * .55, .3, c, 0, 0, 0, Math.PI, 0, 0, 0, 40));
     }, null, mats);
-    g.position.set(o.x, Math.min(stand(o.x + o.rx * R, o.z + o.rz * R), stand(o.x - o.rx * R, o.z - o.rz * R)) - .5, o.z);
+    // its feet on the land, no lower than the road's own: on a hill's downhill side its band came down to 1.8 m over
+    // the rider's lane (review, 2026-12-06)
+    const own = o.y - (T.hump ? T.hump(s) : 0) - 1.2;
+    g.position.set(o.x, Math.max(Math.min(stand(o.x + o.rx * R, o.z + o.rz * R), stand(o.x - o.rx * R, o.z - o.rz * R)), own) - .5, o.z);
     g.rotation.y = Math.atan2(-o.rz, o.rx); g.name = 'rainbow'; grp.add(g); fair.rainbows.push({ s, g });
   }
 }
