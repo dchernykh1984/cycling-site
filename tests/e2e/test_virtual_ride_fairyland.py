@@ -140,6 +140,55 @@ def test_a_plant_of_many_colours_has_its_part_that_takes_them(page: Page, live_s
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_kids_scene_stands_as_it_should(page: Page, live_server):
+    # (review, 2026-12-06) leaning plants lean every way, houses face the road, the volcano's dragons circle over its
+    # crater, the sleeper lies under its Zs, and an animal on the road stands on its surface, not on the land under it
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
+          const up = new THREE.Vector3(), ahead = new THREE.Vector3();
+          const out = { ways: 0, leant: 0, houses: 0, facing: 0 };
+          for (const r of ROUTES.filter(r => r.biomes)) {
+            const w = buildWorld(r, 4), T = w.T;
+            scenery.traverse(o => {
+              if (!o.isInstancedMesh || o.name !== 'plants') return;
+              const def = FAIRY_PLANTS[o.userData.kind];
+              for (let i = 0; i < o.count; i++) {
+                o.getMatrixAt(i, m); m.decompose(p, q, k);
+                if (def.lean) {
+                  up.set(0, 1, 0).applyQuaternion(q);
+                  if (Math.hypot(up.x, up.z) > .03) out.leant++;
+                  if (Math.hypot(up.x, up.z) > .03 && Math.abs(up.x) > .02 && Math.abs(up.z) > .02) out.ways++;
+                }
+                if (def.face) {
+                  const n = sampleAt(T, routeNearest(T, p.x, p.z).s, {}), dx = n.x - p.x, dz = n.z - p.z;
+                  const l = Math.hypot(dx, dz);
+                  ahead.set(0, 0, 1).applyQuaternion(q); out.houses++;
+                  // turned to the road where it was set beside it: by a bend its nearest point lies further round
+                  if ((ahead.x * dx + ahead.z * dz) / l > .5) out.facing++;
+                }
+              }
+            });
+            if (r.id === 'dragon-volcano') {
+              const v = w.lms.find(l => l.type === 'volcano');
+              const fliers = w.fair.animals.filter(a => a.far && a.move === 'fly');
+              out.crater = fliers.filter(a => Math.hypot(a.x - v.x, a.z - v.z) < 1 && a.h > v.h).length;
+              const sleeper = w.fair.animals.find(a => a.move === 'sleep');
+              out.sleeps = !!sleeper && FAIRY_MOVES.sleep(sleeper, 0).up < 0 && sleeper.zzz.length === 3;
+              const o = sampleAt(T, 500, {});
+              out.onRoad = +(fairyStandOn(w.fair, o.x, o.z) - (o.y + ROAD_LIFT_M)).toFixed(2);
+            }
+          }
+          return out;
+        }"""
+    )
+    assert seen["leant"] > 50 and seen["ways"] > seen["leant"] / 2, seen
+    assert seen["houses"] > 10 and seen["facing"] == seen["houses"], seen
+    assert seen["crater"] >= 1 and seen["sleeps"] and abs(seen["onRoad"]) < 0.05, seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Page, live_server):
     _page(page, live_server)
     seen = page.evaluate(
@@ -256,7 +305,7 @@ def test_a_plate_by_the_road_is_told_as_the_rider_comes_to_it(page: Page, live_s
         """() => {
           const p = world.fair.plates[0];
           me.s = p.s - 60; me.v = 8;
-          while (me.s < p.s - 30) drawFrame(50);
+          for (let i = 0; i < 400 && me.s < p.s - 30; i++) drawFrame(50);
           return p.name;
         }"""
     )
@@ -280,7 +329,7 @@ def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, l
           // ridden: the rider 10 m before the first star at 8 m/s, the ride's steps taking them on through it
           const fair = world.fair, first = fair.stars.list[0];
           me.s = first.s - 10; me.v = 8;
-          while (me.s < first.s + 3) drawFrame(50);
+          for (let i = 0; i < 400 && me.s < first.s + 3; i++) drawFrame(50);
           const one = fair.starsGot, text = ['i', 'span', 'b'].map(e => $('#hudStars ' + e).textContent);
           me.s += 2000; drawFrame(16); // a jump, not a ride through: none taken
           const jumped = fair.starsGot;
