@@ -465,7 +465,8 @@
 
         {% comment %}What the member sent the site, in one table (the maintainer, 2026-12-06): events, articles and news,
         each with its type -- an article's or a news item's with its language --, those still to be seen to first. An
-        event's date is the day it takes place, an article's or a news item's the day it was sent.{% endcomment %}
+        event's date is the day it takes place, an article's or a news item's the day it was sent. Its rows read as
+        cards, each value named beside it: five columns do not fit the profile's column, a desktop's either.{% endcomment %}
         <h2 class="h5 mb-3 mt-2">{% trans "My submissions" %}</h2>
         <div class="mb-3">
             <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
@@ -474,7 +475,7 @@
         </div>
         {% if my_submissions %}
         <div class="table-responsive mb-3">
-            <table class="table table-sm my-submissions">
+            <table class="table table-sm cabinet-table my-submissions">
                 <thead>
                     <tr>
                         <th>{% trans "Title" %}</th>
@@ -488,10 +489,10 @@
                     {% for row in my_submissions %}
                     {% if row.event %}{% with comp=row.event %}
                     <tr>
-                        <td><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
-                        <td>{{ row.type_label }}</td>
-                        <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
-                        <td>
+                        <td data-label="{% trans 'Title' %}"><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
+                        <td data-label="{% trans 'Type' %}">{{ row.type_label }}</td>
+                        <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
+                        <td data-label="{% trans 'Status' %}"><div>
                             {% if comp.status == comp.Status.REJECTED %}
                             <span class="badge bg-danger">{% trans "Rejected" %}</span>
                             {% if comp.rejection_reason %}
@@ -502,8 +503,8 @@
                             {% else %}
                             <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
                             {% endif %}
-                        </td>
-                        <td class="text-nowrap">
+                        </div></td>
+                        <td class="reg-actions">
                             <a href="{% url 'competition_edit' comp.pk %}"
                                class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
                             {% if comp.status == comp.Status.REJECTED %}
@@ -521,10 +522,10 @@
                     </tr>
                     {% endwith %}{% else %}{% with sub=row.draft %}
                     <tr>
-                        <td>{{ sub.title }}</td>
-                        <td>{{ row.type_label }} &middot; {{ sub.locale|upper }}</td>
-                        <td class="text-nowrap">{{ row.date|date:"d.m.Y" }}</td>
-                        <td>
+                        <td data-label="{% trans 'Title' %}">{{ sub.title }}</td>
+                        <td data-label="{% trans 'Type' %}">{{ row.type_label }} &middot; {{ sub.locale|upper }}</td>
+                        <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
+                        <td data-label="{% trans 'Status' %}"><div>
                             {% comment %}The event's words for the same states: the model names them in English, untranslated
                             (review, 2026-12-06).{% endcomment %}
                             {% if sub.status == sub.Status.PENDING %}
@@ -537,8 +538,7 @@
                             {% if sub.status == sub.Status.REJECTED and sub.reviewer_note %}
                             <div class="text-muted small mt-1">{{ sub.reviewer_note }}</div>
                             {% endif %}
-                        </td>
-                        <td></td>
+                        </div></td>
                     </tr>
                     {% endwith %}{% endif %}
                     {% endfor %}
