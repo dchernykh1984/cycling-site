@@ -7,8 +7,8 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 
-from accounts import managing
-from accounts.models import User
+from accounts import managing, virtual_members
+from accounts.models import User, VirtualMember
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from tests.e2e.conftest import UPCOMING, inject_session
@@ -272,3 +272,55 @@ def test_the_buttons_of_the_card_of_who_manages_the_member_take_a_finger(page: P
     for button in buttons.all():
         box = button.bounding_box()
         assert box and round(box["height"], 1) >= 44, (button.inner_text(), box)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_list_s_kind_filter_shows_one_kind_or_both(page: Page, live_server, coach, anna):
+    """One list of both kinds (the maintainer, 2026-12-06): the filter by kind keeps the members with an account or
+    the people without one, and the team filter reaches both."""
+    managing.ask(anna, managing.issue_invite(coach).key)
+    managing.accept(coach, anna.pk)
+    virtual_members.consent(coach)
+    VirtualMember.objects.create(
+        owner=coach, last_name="Abenov", first_name="Boris", gender="M", birth_date=datetime.date(2013, 2, 3)
+    )
+    VirtualMember.objects.create(
+        owner=coach,
+        last_name="Kim",
+        first_name="Dana",
+        gender="F",
+        birth_date=datetime.date(2012, 8, 9),
+        team="Snow Leopards",
+    )
+    _sign_in(page, live_server, coach)
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    card = page.locator("#managing")
+    shown = card.locator(".virtual-people > li:visible")
+    expect(shown).to_have_count(3)
+    card.locator("#vm-kind").select_option("virtual")
+    expect(shown).to_have_count(2)
+    expect(shown).not_to_contain_text(["Ivanova Anna"])
+    card.locator("#vm-kind").select_option("account")
+    expect(shown).to_have_count(1)
+    expect(shown).to_contain_text("Ivanova Anna")
+    card.locator("#vm-kind").select_option("")
+    card.locator("#vm-team").select_option("Snow Leopards")  # Anna's and Dana's: one of each kind
+    expect(shown).to_have_count(2)
+    expect(card.locator(".vm-shown")).to_have_text("2")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_link_into_the_folded_card_opens_it_and_keeps_the_fold_the_member_chose(page: Page, live_server, coach, anna):
+    """The banner's "Answer" leads into the card: folded, it opened nothing a reader could see; opened by the link,
+    it also forgot the fold the member had chosen (review, 2026-12-06)."""
+    managing.ask(anna, managing.issue_invite(coach).key)
+    _sign_in(page, live_server, coach)
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    page.locator("#managing > summary").click()
+    expect(page.locator("#managing")).not_to_have_attribute("open", "")
+    page.goto(f"{live_server.url}/en/calendar/")
+    page.get_by_role("region", name="Waiting for your answer").get_by_role("link", name="Answer").click()
+    expect(page.locator("#managing")).to_have_attribute("open", "")
+    expect(page.locator("#managing-waiting")).to_be_visible()
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    expect(page.locator("#managing")).not_to_have_attribute("open", "")  # the member's fold, kept
