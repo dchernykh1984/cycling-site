@@ -427,15 +427,18 @@ def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(
           const off = d => Math.abs(gradeAt(T, mid + d) - gradeAt(T, mid - 30)) * 100;
           const felt = Math.max(...[-12, -6, 0, 6, 12].map(off));
           sampleAt(T, mid, o);
-          const clear = o.y - world.fair.stand(o.x + o.rx * 9, o.z + o.rz * 9);
+          const beside = world.fair.stand(o.x + o.rx * 9, o.z + o.rz * 9), clear = o.y - beside;
+          // the land under it at the road's own level less 1.2 m, as its walls and puddle are laid: it lost the arch
+          // twice, a metre lower (review, 2026-12-06)
+          const level = Math.abs(beside - (o.y - T.hump(mid) - 1.2)) < .3;
           me.s = mid - 40; me.v = 8; me.stats.gain = 0;
           const inp = { P: 200, cad: 85, mode: 'demo' };
           for (let i = 0; i < 400 && me.s < mid + 40; i++) advanceRide(.05, inp, clockT);
           const puddle = scene.getObjectByName('puddle');
-          return [arch > 2.2, felt < .5, clear > 3, me.stats.gain < arch / 2, !!puddle];
+          return [arch > 2.2, felt < .5, clear > 3, me.stats.gain < arch / 2, !!puddle, level];
         }"""
     )
-    assert seen == [True, True, True, True, True], seen
+    assert seen == [True, True, True, True, True, True], seen
 
 
 @pytest.mark.django_db(transaction=True)

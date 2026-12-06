@@ -32,14 +32,16 @@ function buildTrack(r) {
   }
   let gain = 0, minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
   for (let i = 0; i < N; i++) { if (i && Y[i] > Y[i - 1]) gain += Y[i] - Y[i - 1]; minY = Math.min(minY, Y[i]); maxY = Math.max(maxY, Y[i]); minX = Math.min(minX, X[i]); maxX = Math.max(maxX, X[i]); minZ = Math.min(minZ, Z[i]); maxZ = Math.max(maxZ, Z[i]); }
+  // a kids' route's humpbacked bridges (js/fairy.js fairyHumps): the road arched over each after the smoothing, which
+  // would spread a hump of a metre over 40 m into a swell of a few centimetres; its climb counted without them, its
+  // coarse points taken with them, so that nearest() and routeNearest() agree -- taken before, the land under a bridge
+  // lost its arch twice, a metre deep (review, 2026-12-06)
+  const hump = typeof fairyHumps === 'function' ? fairyHumps(r, D[N - 1]) : null;
+  if (hump) for (let i = 0; i < N; i++) Y[i] += hump(D[i]);
   const cx = [], cz = [], cy = [], cd = [];
   for (let i = 0; i < N; i += 8) { cx.push(X[i]); cz.push(Z[i]); cy.push(Y[i]); cd.push(D[i]); }
   const C = { x: Float32Array.from(cx), z: Float32Array.from(cz), y: Float32Array.from(cy), d: Float32Array.from(cd) };
   const L = D[N - 1], { again, over } = ridden(X, Z, D, L, r.width || 8);
-  // a kids' route's humpbacked bridges (js/fairy.js fairyHumps): the road arched over each after the smoothing, which
-  // would spread a hump of a metre over 40 m into a swell of a few centimetres
-  const hump = typeof fairyHumps === 'function' ? fairyHumps(r, L) : null;
-  if (hump) for (let i = 0; i < N; i++) Y[i] += hump(D[i]);
   // where each of the route's points lies along it: its bridges and tunnels are stretches between two of them. The
   // first time the route passes it: one that passes a place again later -- a loop turned back at its start comes back
   // onto its first point -- put the points of that turn at its very end, and their rider's line with them
