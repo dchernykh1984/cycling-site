@@ -12,7 +12,7 @@
    among them. How many of each there are, and the heights within each level, are the model's own choice. */
 // how far round the route the sky's clouds lie; none nearer its road than SKY_ROAD_M: it is ridden past, not through --
 // 90-400 m off, from the saddle they were grey faceted boulders (review, 2026-12-06)
-const SKY_REACH_M = 40000, SKY_ROAD_M = 800, SKY_NEAR_M = 3000;
+const SKY_REACH_M = 40000, SKY_ROAD_M = 800, SKY_NEAR_M = 3000, SKY_CHUNK_M = 20000;
 const SKY_SUN = new THREE.Vector3(-.55, .48, .38).normalize(); // the scene's sun (js/render.js initGL)
 const SKY_LIT = new THREE.Color(0xffffff), SKY_SHADE = new THREE.Color(0xb6c0cc), SKY_BASE = new THREE.Color(0x8e98a5);
 
@@ -86,9 +86,12 @@ function skyClouds(T, sky, land, grp) {
   }
   // in the haze the range behind them has (js/world.js farHaze): in the whole of it, at 30 km a cloud showed 80 % of its
   // colour and the range under it 31 % (review, 2026-12-06)
+  // In pieces SKY_CHUNK_M square, each drawn only when in the camera's view: one mesh, all of it was drawn every frame,
+  // 8-46 % of it in view (review, 2026-12-06)
   if (puffs.length) {
-    const mat = new THREE.MeshBasicMaterial({ vertexColors: true }); farHaze(mat);
-    const m = new THREE.Mesh(skyGeometry(puffs), mat); m.name = 'sky'; m.frustumCulled = false; grp.add(m);
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true }), chunks = new Map(); farHaze(mat);
+    puffs.forEach(p => { const k = Math.floor(p[0] / SKY_CHUNK_M) + ',' + Math.floor(p[2] / SKY_CHUNK_M); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(p); });
+    chunks.forEach(list => { const m = new THREE.Mesh(skyGeometry(list), mat); m.name = 'sky'; grp.add(m); });
   }
   // cirrus: thin streaks high up, along the upper wind, the light through them
   if (Ci && Ci.n) {

@@ -169,3 +169,28 @@ def test_cirrus_is_drawn_in_its_turn_by_distance_with_the_other_see_through_thin
         }"""
     )
     assert orders and set(orders) == {0}, orders
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_sky_is_drawn_in_pieces_and_only_those_in_view(page: Page, live_server):
+    # one mesh, all of the sky was drawn every frame, 8-46 % of it in view (review, 2026-12-06): from the route's start
+    # looking along it, only the pieces in the camera's view are drawn
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const w = buildWorld(ROUTES.find(r => r.id === 'center')), o = sampleAt(w.T, 0, {});
+          const cam = new THREE.PerspectiveCamera(98, 16 / 9, 1, 120000);
+          cam.position.set(o.x, o.y + 1.5, o.z); cam.lookAt(o.x + o.tx, o.y + 1.5, o.z + o.tz); cam.updateMatrixWorld();
+          const m4 = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+          const view = new THREE.Frustum().setFromProjectionMatrix(m4);
+          let all = 0, drawn = 0, culled = true;
+          scenery.traverse(m => {
+            if (m.name !== 'sky') return;
+            const n = m.geometry.index.count / 3; all += n; culled = culled && m.frustumCulled;
+            if (view.intersectsObject(m)) drawn += n;
+          });
+          return [culled, all, drawn];
+        }"""
+    )
+    culled, every, drawn = seen
+    assert culled and 0 < drawn < every * 0.75, seen
