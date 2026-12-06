@@ -183,10 +183,10 @@ function fairyWorld(T, route, seed) {
 }
 
 // The plants of every biome: each entry [kind, how many to 100 m of the route, nearest and farthest metres off the
-// road's edge, and times its size where its biome has it giant], placed at random within its stretch and off the road,
-// a kind that grows in clumps (its clump: how many) a clump at a time, one colour to a clump,
-// the shoulder, the sights and the water -- its river's too --; a tree's trunk among the scenery's trees.
-// stand(x, z): the ground as drawn there, a road's bank over the land too.
+// road's edge, and times its size where its biome has it giant], placed at random within its stretch, off the road,
+// its shoulder, the sights and the water -- its river's too --; a kind that grows in clumps (its clump: how many) a
+// clump at a time, one colour to a clump; a tree's trunk among the scenery's trees. stand(x, z): the ground as drawn
+// there, a road's bank over the land too.
 function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   fair.stand = stand; // the animals walk on it too
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
