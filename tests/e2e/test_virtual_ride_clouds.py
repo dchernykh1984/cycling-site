@@ -21,14 +21,14 @@ def _page(page: Page, live_server) -> None:
 
 @pytest.mark.django_db(transaction=True)
 def test_almaty_s_routes_carry_cumulus_altocumulus_and_cirrus_at_the_heights_they_keep(page: Page, live_server):
-    # the heights over the sea: a cumulus's flat base at the July air's condensation level over Almaty, 2.4-3.1 km;
+    # the heights over the sea: a cumulus's flat base at the July air's condensation level over Almaty, 2.40-3.16 km;
     # altocumulus within WMO's middle level, 2-7 km; cirrus within its high one, 5-13 km
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
           const sky = buildWorld(r).sky, by = k => sky.filter(c => c.kind === k);
           const within = (k, lo, hi) => by(k).length > 0 && by(k).every(c => c.y >= lo && c.y <= hi);
-          const cu = within('cumulus', 2400, 3100), ac = within('altocumulus', 2000, 7000);
+          const cu = within('cumulus', 2400, 3160), ac = within('altocumulus', 2000, 7000);
           return [r.id, cu, ac, within('cirrus', 5000, 13000)];
         }})"""
     )

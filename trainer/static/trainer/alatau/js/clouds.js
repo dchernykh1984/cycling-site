@@ -7,9 +7,9 @@
    Their heights: WMO's Cloud Atlas puts the high level (cirrus) at 5-13 km and the middle one (altocumulus) at 2-7 km in
    temperate latitudes; a cumulus's flat base lies where the rising air reaches its dew point, about 125 m over the
    ground for each degree the air is warmer than its dew point -- in Almaty's July (24.4 C on average, 30.5 C at the
-   day's warmest, 46 % humidity, the same table: a dew point near 12 C) 1.5-2.3 km over the city's 850 m, 2.4-3.1 km over
-   the sea. So the range's slopes stand in them in the afternoon, as its peaks do, and the Cosmostation road's top rises
-   among them. How many of each there are, and the heights within each level, are the model's own choice. */
+   day's warmest, 46 % humidity, the same table: a dew point near 12 C) 1.55-2.31 km over the city's 850 m, 2.40-3.16
+   km over the sea. So the range's slopes stand in them in the afternoon, as its peaks do, and the Cosmostation road's
+   top rises among them. How many of each there are, and the heights within each level, are the model's own choice. */
 // how far round the route the sky's clouds lie; none nearer its road than SKY_ROAD_M: it is ridden past, not through --
 // 90-400 m off, from the saddle they were grey faceted boulders (review, 2026-12-06)
 const SKY_REACH_M = 40000, SKY_ROAD_M = 800, SKY_NEAR_M = 3000, SKY_CHUNK_M = 20000;
