@@ -64,6 +64,8 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   `objects/<type>.js`.
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
   first point of a line.
+- **The sky.** A map's clouds (`sky`, `js/clouds.js`) as the place's climate has them: their kinds by its climate table,
+  a cumulus's flat base at the air's condensation level, the other kinds within WMO's levels; none on a road.
 - **The surface.** The asphalt as the place has it -- a circuit's light grey, a village road's patched
   one -- and gravel or concrete where tagged.
 

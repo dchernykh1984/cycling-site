@@ -1,0 +1,88 @@
+"""A real map's sky (js/clouds.js; the maintainer, 2026-12-06): Almaty's routes and its region's carry cumulus,
+altocumulus and cirrus at the heights they keep, the same on every ride, none on the road, and on the mountain road
+some at its own height, ridden past; the other maps keep their own skies."""
+
+import pytest
+from playwright.sync_api import Page
+
+# a browser without 3D builds the scene all the same
+_SCENE = """() => {
+  if (scene) return;
+  scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+}"""
+_ALMATY = "['almaty', 'almaty-region']"
+
+
+def _page(page: Page, live_server) -> None:
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    page.evaluate(_SCENE)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_almaty_s_routes_carry_cumulus_altocumulus_and_cirrus_at_the_heights_they_keep(page: Page, live_server):
+    # the heights over the sea: a cumulus's flat base at the July air's condensation level over Almaty, 2.4-3.1 km;
+    # altocumulus within WMO's middle level, 2-7 km; cirrus within its high one, 5-13 km
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
+          const sky = buildWorld(r).sky, by = k => sky.filter(c => c.kind === k);
+          const within = (k, lo, hi) => by(k).length > 0 && by(k).every(c => c.y >= lo && c.y <= hi);
+          const cu = within('cumulus', 2400, 3100), ac = within('altocumulus', 2000, 7000);
+          return [r.id, cu, ac, within('cirrus', 5000, 13000)];
+        }})"""
+    )
+    assert len(seen) == 8 and all(all(flags) for _, *flags in seen), seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_s_sky_is_the_same_on_every_ride_and_no_other_map_has_one(page: Page, live_server):
+    # a ride together's riders see one sky; the kids' map has clouds of its own, the other cities none yet
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => {{
+          const r = ROUTES.find(r => r.id === 'center'), once = JSON.stringify(buildWorld(r).sky);
+          const again = JSON.stringify(buildWorld(r).sky);
+          const kids = buildWorld(ROUTES.find(r => r.city === 'fairyland'), 1).sky;
+          const others = CITIES.filter(c => !{_ALMATY}.includes(c.id)).map(c => c.sky);
+          const none = kids === null && others.length > 0 && others.every(s => s === null);
+          return [once === again, once.length > 100, none];
+        }}"""
+    )
+    assert seen == [True, True, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_own_height(page: Page, live_server):
+    # ridden past, not through: no part of a cloud within 50 m of the road, a rider 3 m over it; the Cosmostation road
+    # climbs to 3.3 km, among the cumulus's bases, and passes some within 2 km
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
+          const w = buildWorld(r), T = w.T, v = new THREE.Vector3(), o = {{}};
+          let nearest = Infinity;
+          scenery.traverse(m => {{
+            if (m.name !== 'sky') return;
+            const pos = m.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {{
+              v.fromBufferAttribute(pos, i);
+              if (v.y > T.maxY + 60) continue; // over the road's highest point by more than the margin
+              const s = routeNearest(T, v.x, v.z).s;
+              for (let d = -40; d <= 40; d += 10) {{
+                sampleAt(T, s + d, o);
+                nearest = Math.min(nearest, Math.hypot(o.x - v.x, o.z - v.z, Math.max(0, o.y - v.y, v.y - o.y - 3)));
+              }}
+            }}
+          }});
+          let past = 0;
+          w.sky.filter(c => c.kind === 'cumulus').forEach(c => {{
+            for (let s = 0; s < T.L; s += 100) {{
+              sampleAt(T, s, o);
+              if (o.y >= c.y && o.y <= c.y + c.h && Math.hypot(o.x - c.x, o.z - c.z) < 2000) {{ past++; break; }}
+            }}
+          }});
+          return [r.id, Math.round(nearest), past];
+        }})"""
+    )
+    assert all(nearest >= 50 for _, nearest, _ in seen), seen
+    assert dict((r, past) for r, _, past in seen)["kosmostantsiya"] >= 3, seen

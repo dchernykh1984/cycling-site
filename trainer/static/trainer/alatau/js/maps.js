@@ -58,12 +58,14 @@
 // --, metres along its long axis and across it, the axis's bearing], ...]: the land rises into them past the road's
 // shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew for every ride; a
 // route without biomes is built as it always was.
+// A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
+// h: [metres] }, cirrus: { n, h } }): its clouds as real ones are, at their levels, the same on every ride (js/clouds.js).
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
 function addMap(map) {
   const routes = map.routes || [];
-  CITIES.push({ id: map.id, name: L(map.name) + (routes.length ? '' : ', ' + t('city.soon')), ready: routes.length > 0, origin: map.origin, mountains: map.mountains || null, relief: map.relief || null });
+  CITIES.push({ id: map.id, name: L(map.name) + (routes.length ? '' : ', ' + t('city.soon')), ready: routes.length > 0, origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null });
   // its name in the page's language, and in every language for what is written for all of them (an event)
   routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
   // a sight's name in the page's language, and in every language for an event's words (a ride's finish at it)

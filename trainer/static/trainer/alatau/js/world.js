@@ -446,6 +446,9 @@ function buildWorld(route, seed) {
   lms.forEach(lm => addLandmark(grp, lm, T, ground, land));
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
   if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
+  // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
+  const sky = !fair && mapOf(route).sky;
+  course.sky = sky ? skyClouds(T, sky, land, grp) : null;
   // --- старт и финиш ---
   course.arches = { both: addArch(grp, T, S0 + 8, t('arch.both')) };
 
