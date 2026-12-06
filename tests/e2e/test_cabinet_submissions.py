@@ -14,7 +14,11 @@ from tests.e2e.conftest import UPCOMING, inject_session
 @pytest.mark.parametrize("width", [360, 1280])
 def test_an_event_s_buttons_stay_in_the_section_and_nothing_scrolls_sideways(page: Page, live_server, width):
     member = User.objects.create_user(
-        username="sender", email="sender@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+        username="sender",
+        email="sender@test.local",
+        password="testpass123!",
+        role=User.Role.PARTICIPANT,
+        theme="orange",  # the site's own skin, where a small button is 32 px tall
     )
     Competition.objects.create(
         title_ru="A race turned down with a long name to wrap over its lines",
@@ -47,5 +51,6 @@ def test_an_event_s_buttons_stay_in_the_section_and_nothing_scrolls_sideways(pag
             own,
             box,
         )
+        assert round(own["height"], 1) >= 44, (button.inner_text(), own)  # a finger's room (review, 2026-12-06)
     # each value named beside it, the type a column of its own
     expect(table.locator("tbody tr").first.locator("td[data-label]")).to_have_count(4)
