@@ -191,6 +191,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   fair.stand = stand; // the animals walk on it too
   fairyPonds(fair, grp, stand); // first: nothing grows in them
   fairyBridges(fair, grp, W, stand); // and their water
+  fair.route.biomes.forEach((b, k, B) => { if (b.geysers) fairyGeysers(fair, grp, W, stand, b, b.m, k + 1 < B.length ? B[k + 1].m : fair.T.L); }); // nothing grows on them
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, at = {}, chunks = new Map(), models = {};
   B.forEach((b, k) => {
@@ -213,7 +214,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         const rot = def.face ? (sampleAt(T, closest.s, at), Math.atan2(at.x - x, at.z - z) + (turnAny / Math.PI - 1) * .25) : turnAny;
         // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
         // kept off by its middle alone (review, 2026-12-06)
-        if (fairyInRiver(b, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
+        if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
         if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
         const y = (def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z)) - (def.sink != null ? def.sink : .05);
         if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
@@ -263,7 +264,7 @@ function fairyAnimals(fair, grp, W, lms) {
         const colour = (def.colours || [null])[Math.floor(rnd() * (def.colours || [null]).length)], size = def.size || [1, 1], sc = (size[0] + rnd() * (size[1] - size[0])) * (e.scale || 1);
         const ph = rnd() * 100, turn = (rnd() - .5) * .6, where = e.in ? homes[e.in] || [] : [], home = where[Math.floor(rnd() * where.length)] || null;
         const pond = e.in === 'pond' ? home : null;
-        if (!here || (e.in && !home) || (!home && fairyInRiver(b, off0 * side, 2))) continue;
+        if (!here || (e.in && !home) || (!home && fairyInRiver(b, s, off0 * side, 2))) continue;
         sampleAt(T, s, o);
         // past the shoulder, its own size to spare, whatever its entry asks: a cat a metre off the road sat on its gravel
         const off = Math.max(off0, W / 2 + 2.5 + .4 * sc);
@@ -573,7 +574,17 @@ function fairyPonds(fair, grp, stand) {
     const g = fairyFigure(kit => {
       kit.cyl(rim, rim + .3, deep, 0xd9c08a, 0, -deep, 0, 28); // the bank, down into the land
       kit.disc(rim, 0xe6cf98, 0, -.02, 0, 28);
-      kit.disc(r, 0x3fb5e0, 0, .01, 0, 28); kit.disc(r * .6, 0x2fa0d0, 0, .015, 0, 24);
+      const lemonade = pd.drink === 'lemonade';
+      kit.disc(r, lemonade ? 0xffe066 : 0x3fb5e0, 0, .01, 0, 28); kit.disc(r * .6, lemonade ? 0xffd21f : 0x2fa0d0, 0, .015, 0, 24);
+      for (let i = 0; i < (pd.ice || 0); i++) { // big ice cubes, afloat
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 2.5), e = 1.2 + rnd() * .8;
+        kit.box(e, e * .8, e, 0xeaf9ff, Math.sin(a) * d, -e * .4, Math.cos(a) * d, rnd() * 6, (rnd() - .5) * .4, (rnd() - .5) * .4);
+      }
+      for (let i = 0; i < (pd.lemons || 0); i++) { // and slices of lemon
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 1.5), lx = Math.sin(a) * d, lz = Math.cos(a) * d, lr = .7 + rnd() * .5;
+        kit.disc(lr, 0xffd23f, lx, .05, lz, 14); kit.disc(lr * .84, 0xfff6b0, lx, .06, lz, 14);
+        for (let j = 0; j < 4; j++) kit.box(.05, .01, lr * 1.6, 0xffffff, lx, .065, lz, j * Math.PI / 4);
+      }
       for (let i = 0; i < (pd.lilies || 0); i++) {
         const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 1.2 * giant), lx = Math.sin(a) * d, lz = Math.cos(a) * d, pr = (.45 + rnd() * .35) * giant;
         kit.disc(pr, 0x3e9a3a, lx, .04, lz, 12); kit.box(.02, .01, pr, 0x2f7a2c, lx, .05, lz + pr / 2, rnd() * 6);
@@ -593,7 +604,52 @@ const fairyInPond = (fair, x, z, spare) => !!fair && fair.ponds.some(pd => Math.
 // stood inside its mushroom house (2026-12-06)
 const FAIRY_BIG_ROOM = 3;
 function fairyInBig(fair, x, z, spare) { return fair.bigs.some(b => Math.hypot(x - b.x, z - b.z) < b.r + spare); }
-function fairyInRiver(b, lateral, spare) { return !!b.river && Math.abs(lateral - b.river.off) < b.river.w / 2 + spare; }
+// A biome's tea geysers (b.geysers: { n, off: [nearest, farthest metres off the road's edge] }; the maintainer's
+// daughter, 2026-12-06): a mound of caramel round a pool of tea, its tea bursting up now and then and falling back, its
+// steam puffing -- each where the ride's seed puts it, its own time between bursts
+function fairyGeysers(fair, grp, W, stand, b, s0, s1) {
+  const { T, rnd, mats } = fair, o = {}, G = b.geysers;
+  for (let i = 0; i < G.n; i++) {
+    const s = s0 + 40 + rnd() * (s1 - s0 - 80), side = rnd() < .5 ? -1 : 1, off = W / 2 + G.off[0] + rnd() * (G.off[1] - G.off[0]);
+    sampleAt(T, s, o);
+    const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, top = 6 + rnd() * 8, period = 6 + rnd() * 5, ph = rnd() * period;
+    const g = new THREE.Group(); g.position.set(x, stand(x, z) - .1, z); g.name = 'geyser';
+    g.add(fairyFigure(kit => { kit.lathe([[0, 0], [3.2, 0], [2.4, .7], [1.3, 1.1], [1, 1.05], [0, .95]], 0xd9a066, 0, 0, 0, 14); kit.disc(1.05, 0x8b4513, 0, 1.08, 0, 14); }, null, mats));
+    const column = fairyFigure(kit => { kit.cyl(.9, .5, 1, 0xb5651d, 0, 0, 0, 9); kit.ball(.8, 0xd2a06a, 0, 1, 0, 1, .6, 1); }, null, mats);
+    column.position.y = 1.05; g.add(column);
+    const puffs = [0, 1, 2].map(j => { const p = fairyFigure(kit => kit.ball(.9, 0xffffff, 0, 0, 0, 1, .8, 1), null, mats); g.add(p); return p; });
+    g.userData.tick = t => {
+      const u = ((t + ph) % period + period) % period, burst = u < 3 ? Math.sin(Math.PI * u / 3) : 0, h = .15 + top * burst;
+      column.scale.set(1, h, 1);
+      puffs.forEach((p, j) => { const f = ((t * .25 + j / 3) % 1 + 1) % 1; p.position.set(Math.sin(j * 2.1) * .6, 1.2 + h + f * 6, Math.cos(j * 2.1) * .6); p.scale.setScalar((.4 + f * 1.6) * (.4 + burst * .8)); });
+    };
+    g.userData.tick(0); grp.add(g);
+    fair.ponds.push({ x, z, r: 3.2, water: stand(x, z), biome: fair.route.biomes.indexOf(b), puddle: true }); // nothing grows on it
+  }
+}
+// A route's clouds of cotton candy (route.clouds: { n, h: [lowest, highest metres over the land], c: [colours] }; the
+// maintainer's daughter, 2026-12-06), over its land, drifting to and fro in the wind
+function fairyClouds(fair, grp) {
+  const { T, rnd, mats, route } = fair, C = route.clouds; if (!C) return;
+  const g = fairyFigure(kit => {
+    for (let i = 0; i < C.n; i++) {
+      // over the land under it, its hills too: over the road's mean, a cloud stood in the ice cream mountains
+      const x = T.minX - 600 + rnd() * (T.maxX - T.minX + 1200), z = T.minZ - 600 + rnd() * (T.maxZ - T.minZ + 1200), y = Math.max(terrainH(T, x, z), (T.minY + T.maxY) / 2) + C.h[0] + rnd() * (C.h[1] - C.h[0]);
+      const c = C.c[Math.floor(rnd() * C.c.length)], big = 10 + rnd() * 12;
+      for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; kit.ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
+    }
+  }, null, mats);
+  g.name = 'clouds'; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * 120; g.position.z = Math.cos(t / 310) * 60; };
+  grp.add(g);
+}
+// whether a place s metres along the route, lateral metres right of the road's middle, is in its biome's river: one
+// that crosses the road (river.cross: metres into the biome, under a bridge there) runs on its other side after it
+function fairyInRiver(b, s, lateral, spare) {
+  const R = b.river; if (!R) return false;
+  if (R.cross == null) return Math.abs(lateral - R.off) < R.w / 2 + spare;
+  const at = b.m + R.cross, off = s < at ? R.off : -R.off;
+  return Math.abs(lateral - off) < R.w / 2 + spare || (Math.abs(s - at) < R.w / 2 + spare && Math.abs(lateral) < Math.abs(R.off) + R.w / 2 + spare);
+}
 // Each biome's river, from 30 m into its stretch to 30 m before its end, on the land; and its plates: little signs by
 // the road (b.plates: { m: metres into the biome, side: 1 right or -1 left, text: { ru, kk, en }, c: colour }), each
 // turned to the riders coming to it
@@ -602,16 +658,30 @@ function fairyWater(fair, grp, W, stand) {
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L;
     if (b.river) {
-      const P = [], I = [], C = [], col = new THREE.Color(b.river.c || '#5d3a1a');
-      for (let s = s0 + 30, i = 0; s <= s1 - 30; s += 4, i++) {
-        sampleAt(T, s, o);
-        [b.river.off - b.river.w / 2, b.river.off + b.river.w / 2].forEach(d => { const x = o.x + o.rx * d, z = o.z + o.rz * d; P.push(x, stand(x, z) + .06, z); C.push(col.r, col.g, col.b); });
-        if (i) { const a = 2 * i - 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+      const R = b.river, P = [], I = [], C = [], col = new THREE.Color(R.c || '#5d3a1a'), at = R.cross == null ? null : b.m + R.cross;
+      // a strip of water from s0 to s1, off metres right of the road's middle; or, across, from one side to the other
+      const strip = (a0, a1, off) => {
+        for (let s = a0, i = 0; s <= a1; s += 4, i++) {
+          sampleAt(T, s, o); const n = P.length / 3;
+          [off - R.w / 2, off + R.w / 2].forEach(d => { const x = o.x + o.rx * d, z = o.z + o.rz * d; P.push(x, stand(x, z) + .06, z); C.push(col.r, col.g, col.b); });
+          if (i) I.push(n - 2, n, n - 1, n - 1, n, n + 1);
+        }
+      };
+      if (at == null) strip(s0 + 30, s1 - 30, R.off);
+      else {
+        strip(s0 + 30, at - R.w / 2, R.off); strip(at + R.w / 2, s1 - 30, -R.off);
+        const reach = Math.abs(R.off) + R.w / 2;
+        for (let d = -reach, i = 0; d <= reach + 1e-6; d += 2, i++) {
+          const n = P.length / 3;
+          [at - R.w / 2, at + R.w / 2].forEach(s => { sampleAt(T, s, o); const x = o.x + o.rx * d, z = o.z + o.rz * d; P.push(x, stand(x, z) + .06, z); C.push(col.r, col.g, col.b); });
+          if (i) I.push(n - 2, n, n - 1, n - 1, n, n + 1);
+        }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
       g.setIndex(I); g.computeVertexNormals();
-      const m = new THREE.Mesh(g, mats.lit); m.name = 'river'; grp.add(m);
+      const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'river'; grp.add(m);
     }
+
     (b.plates || []).forEach(p => {
       // a board a metre high just past the shoulder, its words on two lines where they are long: 0.55 m high, a 9-year-old
       // riding by read a white strip (review, 2026-12-06)
@@ -635,6 +705,7 @@ function fairyWater(fair, grp, W, stand) {
       G.position.set(x, stand(x, z) - .2, z); G.rotation.y = Math.atan2(back.x - x, back.z - z); G.name = 'plate'; grp.add(G);
     });
   });
+  fairyClouds(fair, grp);
 }
 // a plate's words on one line, or on two of about even length where they run past n letters: never the second begun
 // with a dash, nor the first ended on a little word (a dash began the Russian plate's second line, "the" ended the
