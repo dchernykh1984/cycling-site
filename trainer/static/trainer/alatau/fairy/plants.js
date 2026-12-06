@@ -43,7 +43,7 @@ addPlant('mushroom', { size: [1.2, 2.2], tint: [0xe53935, 0xe53935, 0xc8762c, 0x
 addPlant('rock', { size: [.6, 1.8], tint: [0x9a9a96, 0x8a8478, 0xa8a196, 0x7e7c78], far: 300, sink: .2, build: k => { k.ball(.55, null, 0, .25, 0, 1.2, .7, 1, 6); } });
 
 // a little house of a kitty town, its walls one of its pastel colours, and a picket fence
-addPlant('cottage', { room: 2.7, size: [.9, 1.15], tint: [0xffb74d, 0xff8a65, 0x81c784, 0x64b5f6, 0xfff176, 0xf06292], far: 1200, build: k => {
+addPlant('cottage', { face: true, room: 2.7, size: [.9, 1.15], tint: [0xffb74d, 0xff8a65, 0x81c784, 0x64b5f6, 0xfff176, 0xf06292], far: 1200, build: k => {
   k.box(4, 2.6, 3.4, null); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, -.85, 0, .72); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, .85, 0, -.72);
   k.box(.5, 1.2, .5, 0x8d6e63, 1.1, 3, -.5); k.box(.9, 1.6, .08, 0x8d5a33, 0, 0, 1.72); k.ball(.05, 0xffd23f, .3, .8, 1.78);
   [-1.25, 1.25].forEach(x => { k.box(.8, .8, .08, 0xbfe6ff, x, 1.3, 1.72); k.box(.9, .2, .25, 0x6d4c33, x, 1.1, 1.8); [-.25, 0, .25].forEach((d, i) => k.ball(.1, [0xff4f6d, 0xffd23f, 0xb06cf0][i], x + d, 1.3, 1.85)); });
@@ -161,7 +161,7 @@ addPlant('wheat', { size: [.8, 1.3], far: 900, lean: .2, build: k => {
 addPlant('bigapple', { size: [.8, 1.3], far: 600, sink: .2, build: k => { k.ball(1.2, 0xd8302a, 0, 1.1, 0, 1, .9, 1, 12); k.cyl(.07, .05, .6, 0x5a3a20, 0, 2.05, 0); k.leaf(.4, .7, 0x4c9a2a, .05, 2.4, 0, .3, .5); } });
 addPlant('bigleaf', { size: [.8, 1.4], tint: [0xe6a33a, 0xd8742a, 0xc9452c, 0x9fbf3a], far: 500, sink: -.02, build: k => { k.leaf(1.6, 3, null, 0, .05, -1.5, .02, 0); k.cyl(.05, .05, 3, 0x7a5a2a, 0, .06, -1.5, 4, Math.PI / 2, 0); } });
 // a field mouse's home: a hill with a round door and two windows
-addPlant('burrow', { room: 4.3, size: [.9, 1.2], far: 700, sink: .4, build: k => {
+addPlant('burrow', { face: true, room: 4.3, size: [.9, 1.2], far: 700, sink: .4, build: k => {
   k.ball(3, 0x7a9a3a, 0, 0, 0, 1.4, .75, 1.2); k.disc(.8, 0x7a4a2a, 0, 1, 3.15, 14, -1.25); k.ball(.08, 0xffd23f, .45, 1.05, 3.2);
   [-1.6, 1.6].forEach(x => k.disc(.35, 0xfff1b8, x, 1.3, 2.85, 10, -1.1));
 } });
@@ -184,14 +184,14 @@ addPlant('snowman', { size: [.9, 1.2], far: 400, build: k => {
   k.cone(.06, .35, 0xff7a1f, 0, 1.92, .25, 6, Math.PI / 2); k.ball(.04, 0x222222, -.1, 2, .26); k.ball(.04, 0x222222, .1, 2, .26);
   k.cyl(.25, .25, .05, 0x2a2a2a, 0, 2.12, 0, 10); k.cyl(.17, .17, .3, 0x2a2a2a, 0, 2.15, 0, 10); k.torus(.43, .06, 0xe53935, 0, 1.55, 0, Math.PI * 2, Math.PI / 2);
 } });
-addPlant('igloo', { room: 3, size: [.9, 1.2], far: 900, sink: .1, build: k => {
+addPlant('igloo', { face: true, room: 3, size: [.9, 1.2], far: 900, sink: .1, build: k => {
   k.lathe([[2.4, 0], [2.3, .8], [2, 1.5], [1.4, 2.1], [.7, 2.4], [0, 2.5]], 0xf2f8ff, 0, 0, 0, 14);
   k.cyl(.75, .75, 1.2, 0xf2f8ff, 0, 0, 2.2, 10, Math.PI / 2); k.disc(.62, 0x3a4a5a, 0, .62, 2.83, 10, Math.PI / 2);
   for (let i = 1; i < 4; i++) k.torus(2.45 - i * .32, .02, 0xc5d8ea, 0, i * .6, 0, Math.PI * 2, Math.PI / 2);
 } });
 addPlant('redrock', { room: 7.5, size: [.7, 1.8], tint: [0xc4572e, 0xb04a28, 0xd06a3a], far: 1500, sink: .5, build: k => { k.ball(4, null, 0, 1, 0, 1.8, .6, 1, 10); k.ball(2.5, null, 3, .8, 1.2, 1.2, .7, 1); } });
 // the Kazakh steppe of home: a yurt, white felt and a red door
-addPlant('yurt', { room: 3.3, size: [.95, 1.1], far: 1200, build: k => {
+addPlant('yurt', { face: true, room: 3.3, size: [.95, 1.1], far: 1200, build: k => {
   k.cyl(3, 3, 2.2, 0xf4efe2, 0, 0, 0, 16); k.cone(3.25, 1.7, 0xe9e1cf, 0, 2.2, 0, 16); k.cyl(.45, .45, .25, 0x8a5a33, 0, 3.75, 0, 10);
   k.torus(3.02, .07, 0xc0392b, 0, 1.3, 0, Math.PI * 2, Math.PI / 2, 0, 0, 24); k.torus(3.02, .07, 0x2a5ab0, 0, 1.7, 0, Math.PI * 2, Math.PI / 2, 0, 0, 24);
   k.box(1.1, 1.7, .12, 0xc0392b, 0, 0, 3);
@@ -214,7 +214,7 @@ addPlant('donut', { size: [.8, 1.5], tint: [0xff8fc7, 0x8d5a3b, 0xfff3b0, 0x9be7
   k.torus(.75, .42, 0xd99a55, 0, 1.15, 0, Math.PI * 2, 0, 0, 0, 16); k.torus(.75, .38, null, 0, 1.15, .1, Math.PI * 2, 0, 0, 0, 16);
   [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffe14a].forEach((c, i) => k.box(.18, .05, .05, c, Math.sin(i * 1.6) * .8, 1.15 + Math.cos(i * 1.6) * .8, .5, i));
 } });
-addPlant('gingerhouse', { room: 2.8, size: [.9, 1.2], far: 1000, build: k => {
+addPlant('gingerhouse', { face: true, room: 2.8, size: [.9, 1.2], far: 1000, build: k => {
   k.box(4, 3, 3.4, 0xb5733a); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, -.85, 0, .75); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, .85, 0, -.75);
   k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, -.8, 0, .75); k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, .8, 0, -.75);
   k.box(.9, 1.6, .1, 0xff6fa8, 0, 0, 1.72); [-1.2, 1.2].forEach(x => k.box(.8, .8, .1, 0xfff1b8, x, 1.4, 1.72));

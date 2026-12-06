@@ -11,7 +11,8 @@ const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
 // instance takes; tint the colours an instance's tinted shapes take, one at random; far the metres from the camera it
 // is drawn within; trunk [metres, width] for a tree, whose trunk is drawn with the scenery's own trees (js/world.js
 // addTrees), so that the scene's checks of trees hold for it; lean radians it may lean; sink metres into the ground;
-// room the metres it spreads round its foot, kept off the road's shoulder by as much.
+// room the metres it spreads round its foot, kept off the road's shoulder by as much; face, a house's: its front (+z)
+// to the road -- turned any way, many showed the road a blank back wall (review, 2026-12-06).
 function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
 // An animal's model (fairy/animals.js): build(k) lays its shapes, the moving parts as k.part(name, x, y, z) -- wings,
 // legs, a tail, a head, an arm, by the start of their names --; colours the colour an animal takes, one at random;
@@ -201,7 +202,9 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         const spread = clump > 1 ? 2.5 * times : 0, s = cs + (rnd() - .5) * spread * 2, side = cside, off = Math.max(W / 2 + near, coff + (rnd() - .5) * spread * 2);
         sampleAt(T, s, o);
         const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, sc = size[0] + rnd() * (size[1] - size[0]);
-        const rot = rnd() * Math.PI * 2, lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
+        // a house turned with its door to the road, a little askew; anything else any way
+        const turnAny = rnd() * Math.PI * 2, rot = def.face ? Math.atan2(o.x - x, o.z - z) + (turnAny / Math.PI - 1) * .25 : turnAny;
+        const lean = (rnd() - .5) * (def.lean || 0), pick = clump > 1 ? cpick : rnd();
         if (s < s0 || s >= s1) continue;
         if (fairyBiome(route, T.L, routeNearest(T, x, z).s) !== k) continue; // across a bend, another biome's ground
         // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
