@@ -163,11 +163,20 @@ def test_the_kids_scene_stands_as_it_should(page: Page, live_server):
                   if (Math.hypot(up.x, up.z) > .03 && Math.abs(up.x) > .02 && Math.abs(up.z) > .02) out.ways++;
                 }
                 if (def.face) {
-                  const n = sampleAt(T, routeNearest(T, p.x, p.z).s, {}), dx = n.x - p.x, dz = n.z - p.z;
-                  const l = Math.hypot(dx, dz);
+                  // to the road's point nearest it, of all the route's: 16 m off, the coarse one was up to 58 degrees
+                  // away (review, 2026-12-06)
+                  const c = routeNearest(T, p.x, p.z).s, n = {};
+                  let best = Infinity, bs = c;
+                  for (let d = -40; d <= 40; d += .5) {
+                    sampleAt(T, c + d, n);
+                    const g = (n.x - p.x) ** 2 + (n.z - p.z) ** 2;
+                    if (g < best) { best = g; bs = c + d; }
+                  }
+                  sampleAt(T, bs, n);
+                  const dx = n.x - p.x, dz = n.z - p.z, l = Math.hypot(dx, dz);
                   ahead.set(0, 0, 1).applyQuaternion(q); out.houses++;
                   // turned to the road where it was set beside it: by a bend its nearest point lies further round
-                  if ((ahead.x * dx + ahead.z * dz) / l > .5) out.facing++;
+                  if ((ahead.x * dx + ahead.z * dz) / l > .9) out.facing++;
                 }
               }
             });

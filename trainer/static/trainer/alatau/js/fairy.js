@@ -221,8 +221,9 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         const closest = routeNearest(T, x, z);
         if (fairyBiome(route, T.L, closest.s) !== k) continue; // across a bend, another biome's ground
         // a house turned with its door to the road nearest it, a little askew -- by a hairpin, not to where it was set
-        // beside (Thumbelina's notch, 2026-12-06); anything else any way
-        const rot = def.face ? (sampleAt(T, closest.s, at), Math.atan2(at.x - x, at.z - z) + (turnAny / Math.PI - 1) * .25) : turnAny;
+        // beside (Thumbelina's notch, 2026-12-06); its nearest point sought a metre at a time 40 m round the coarse one,
+        // 32 m apart past 16 m from the road: doors stood up to 58 degrees off (review, 2026-12-06); anything else any way
+        const rot = def.face ? (fairyNearestOn(T, x, z, closest.s, at), Math.atan2(at.x - x, at.z - z) + (turnAny / Math.PI - 1) * .25) : turnAny;
         // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
         // kept off by its middle alone (review, 2026-12-06)
         if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
@@ -506,6 +507,12 @@ function fairyShade(pos, cols, nx, nz, cx, cz) {
     const gx = (y(i + 1, j) - y(i - 1, j)) / (2 * cx), gz = (y(i, j + 1) - y(i, j - 1)) / (2 * cz), k = 1 - Math.min(.32, Math.hypot(gx, gz) * .9), v = 3 * (i + w * j);
     cols[v] *= k; cols[v + 1] *= k; cols[v + 2] *= k;
   }
+}
+// the route's point nearest (x, z), sought a metre at a time within 40 m along of s, into o
+function fairyNearestOn(T, x, z, s, o) {
+  let best = Infinity, bs = s;
+  for (let d = -40; d <= 40; d++) { sampleAt(T, s + d, o); const q = (o.x - x) ** 2 + (o.z - z) ** 2; if (q < best) { best = q; bs = s + d; } }
+  return sampleAt(T, bs, o);
 }
 // the lowest ground round a big thing's foot, r metres out: a house or a dune on a slope stands into it, not over it
 function fairyFoot(stand, x, z, r) {
