@@ -817,6 +817,12 @@ main .event-photo-preview img { object-fit: contain; }
 .cabinet-table td.reg-actions::before {
     content: none;
 }
+/* its buttons take a finger: 44 px whatever height a skin gives a small button (orange's is 32) */
+.cabinet-table .btn {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+}
 /* Registering several people at once (issue #315): a person's form opens by its own button (issue #439),
    not by the tick. The box and the name are one label, in line, taking a tap across 44 px; the box is
    drawn with the skin's secondary colour, since an empty one is all that tells the reader there is
