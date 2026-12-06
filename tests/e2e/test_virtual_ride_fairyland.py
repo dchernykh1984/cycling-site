@@ -764,3 +764,30 @@ def test_every_kids_plant_lies_within_its_chunk_s_view_sphere(page: Page, live_s
         }"""
     )
     assert past == {}, past
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_low_cotton_candy_cloud_floats_clear_of_the_land_under_it(page: Page, live_server):
+    # hung 5 m over the lowest ground under it, a big one lay 10 m deep in a hillside (review, 2026-12-06)
+    _page(page, live_server)
+    deepest = page.evaluate(
+        """() => {
+          const v = new THREE.Vector3(), m = new THREE.Matrix4(); let deepest = -Infinity, n = 0;
+          for (const seed of [1, 2, 3]) {
+            const w = buildWorld(ROUTES.find(r => r.id === 'candy-kingdom'), seed);
+            scenery.traverse(o => {
+              if (!o.isInstancedMesh || o.userData.kind !== 'cottoncloud') return;
+              const pos = o.geometry.attributes.position;
+              for (let j = 0; j < o.count; j++, n++) {
+                o.getMatrixAt(j, m);
+                for (let i = 0; i < pos.count; i++) {
+                  v.fromBufferAttribute(pos, i).applyMatrix4(m);
+                  deepest = Math.max(deepest, w.fair.stand(v.x, v.z) - v.y);
+                }
+              }
+            });
+          }
+          return [n, +deepest.toFixed(2)];
+        }"""
+    )
+    assert deepest[0] > 100 and deepest[1] < 0, deepest
