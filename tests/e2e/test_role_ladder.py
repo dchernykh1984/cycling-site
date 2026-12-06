@@ -1,6 +1,10 @@
-"""The profile's role card: each role's name stands apart from the line on what it may do."""
+"""The profile's role card: each role's name stands apart from the line on what it may do, and its button counts
+down with the contact card's."""
+
+import re
 
 import pytest
+from django.utils import timezone
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -24,3 +28,20 @@ def test_a_roles_name_reads_apart_from_its_line(page: Page, live_server):
         name = row.locator(".role-name").evaluate(LOOK)
         line = row.locator(".role-about").evaluate(LOOK)
         assert name["color"] != line["color"] and name["size"] > line["size"], (name, line)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_role_and_contact_buttons_count_the_same_seconds_down(page: Page, live_server):
+    """Both write to one mailbox through one reservation. The contact card now sits above the role card
+    (the maintainer's order, 2026-12-06): the script counting both down comes after both buttons."""
+    member = User.objects.create_user(
+        username="e2e_waits",
+        email="e2e_waits@test.local",
+        password="testpass123!",
+        role=User.Role.PARTICIPANT,
+        last_mail_action_at=timezone.now(),
+    )
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    expect(page.locator("#contact-btn")).to_have_text(re.compile(r"^Contact site owners \(\d+:[0-5]\d\)$"))
+    expect(page.locator("#role-btn")).to_have_text(re.compile(r"^Request a role \(\d+:[0-5]\d\)$"))
