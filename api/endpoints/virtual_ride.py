@@ -806,8 +806,16 @@ def save_ride(request, payload: RideIn):
             records.rank_group(group)
             ride.refresh_from_db(fields=["place", "field_size"])
         if track:
-            # last, so a save that fails before it leaves no file behind
-            tracks.keep(ride, track, rr)
+            # last, so a save that fails before it leaves no file behind; one whose file fails saves nothing
+            try:
+                tracks.keep(ride, track, rr)
+            except tracks.NotWrittenError:
+                with _in_page_language(request):
+                    message = _(
+                        "The ride was not saved: the site could not write its track file. "
+                        "The site's administrators have been told."
+                    )
+                raise HttpError(HTTPStatus.SERVICE_UNAVAILABLE, message) from None
     # every service the member connected with its box on gets the ride; demo power is not a ride to show
     with _in_page_language(request):
         to_strava, to_intervals = services.send_saved(ride)
