@@ -422,23 +422,34 @@ function fairyWater(fair, grp, W, stand) {
       const m = new THREE.Mesh(g, mats.lit); m.name = 'river'; grp.add(m);
     }
     (b.plates || []).forEach(p => {
-      const s = s0 + p.m, side = p.side || 1, text = L(p.text), w = Math.max(1.4, text.length * .13 + .4);
+      // a board a metre high just past the shoulder, its words on two lines where they are long: 0.55 m high, a 9-year-old
+      // riding by read a white strip (review, 2026-12-06)
+      const s = s0 + p.m, side = p.side || 1, lines = fairyLines(L(p.text), FAIRY_PLATE_CHARS), w = clamp(Math.max(...lines.map(l => l.length)) * .2 + .5, 1.6, 3.6), h = lines.length > 1 ? 1.2 : .8;
       sampleAt(T, s, o);
-      const x = o.x + o.rx * (W / 2 + 3.2) * side, z = o.z + o.rz * (W / 2 + 3.2) * side, G = new THREE.Group();
-      const tex = canvasTex(512, Math.round(512 * .55 / w), (c, cw, ch) => {
-        c.fillStyle = p.c || '#ffffff'; c.fillRect(0, 0, cw, ch); c.strokeStyle = '#5a3a20'; c.lineWidth = ch * .1; c.strokeRect(0, 0, cw, ch);
+      const x = o.x + o.rx * (W / 2 + 2.9) * side, z = o.z + o.rz * (W / 2 + 2.9) * side, G = new THREE.Group();
+      const tex = canvasTex(1024, Math.round(1024 * h / w), (c, cw, ch) => {
+        c.fillStyle = p.c || '#ffffff'; c.fillRect(0, 0, cw, ch); c.strokeStyle = '#5a3a20'; c.lineWidth = ch * .07; c.strokeRect(0, 0, cw, ch);
         c.fillStyle = '#3a2a1a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        let size = ch * .5; c.font = '800 ' + size + 'px Golos Text, sans-serif';
-        while (c.measureText(text).width > cw * .88 && size > 8) { size *= .92; c.font = '800 ' + size + 'px Golos Text, sans-serif'; }
-        c.fillText(text, cw / 2, ch / 2);
+        let size = ch / lines.length * .7; c.font = '800 ' + size + 'px Golos Text, sans-serif';
+        while (lines.some(l => c.measureText(l).width > cw * .9) && size > 8) { size *= .93; c.font = '800 ' + size + 'px Golos Text, sans-serif'; }
+        lines.forEach((l, i) => c.fillText(l, cw / 2, ch * (i + .5) / lines.length));
       });
-      const board = new THREE.Mesh(new THREE.BoxGeometry(w, .55, .06), [mats.lit, mats.lit, mats.lit, mats.lit, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
-      board.position.y = 1.15; G.add(board);
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1.5, 6), new THREE.MeshLambertMaterial({ color: 0x6a4526 })); post.position.y = .55; G.add(post);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .07), [mats.lit, mats.lit, mats.lit, mats.lit, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+      board.position.y = 1.1 + h / 2; G.add(board);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.4 + h, 6), new THREE.MeshLambertMaterial({ color: 0x6a4526 })); post.position.y = (2.4 + h) / 2 - .4; G.add(post);
       const back = sampleAt(T, s - 25, {});
       G.position.set(x, stand(x, z) - .2, z); G.rotation.y = Math.atan2(back.x - x, back.z - z); G.name = 'plate'; grp.add(G);
     });
   });
+}
+// a plate's words on one line, or on two of about even length where they run past n letters
+const FAIRY_PLATE_CHARS = 16;
+function fairyLines(text, n) {
+  const words = text.split(' ');
+  if (text.length <= n || words.length < 2) return [text];
+  let best = null;
+  for (let i = 1; i < words.length; i++) { const a = words.slice(0, i).join(' '), b = words.slice(i).join(' '); if (!best || Math.max(a.length, b.length) < Math.max(best[0].length, best[1].length)) best = [a, b]; }
+  return best;
 }
 function fairyStarsDraw(fair, t, s) {
   const st = fair.stars, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), L = fair.T.L;
