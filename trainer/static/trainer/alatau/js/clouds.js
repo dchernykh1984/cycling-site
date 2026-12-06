@@ -97,7 +97,7 @@ function skyClouds(T, sky, land, grp) {
       const [x, z] = anywhere(), y = Ci.h[0] + rnd() * (Ci.h[1] - Ci.h[0]), long = 6000 + rnd() * 9000, wide = 900 + rnd() * 1800;
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .45 + rnd() * .35, depthWrite: false, side: THREE.DoubleSide });
       farHaze(mat); const m = new THREE.Mesh(new THREE.PlaneGeometry(long, wide), mat);
-      m.rotation.set(-Math.PI / 2, 0, wind + (rnd() - .5) * .6); m.position.set(x, y, z); m.name = 'cirrus'; m.renderOrder = 1; grp.add(m);
+      m.rotation.set(-Math.PI / 2, 0, wind + (rnd() - .5) * .6); m.position.set(x, y, z); m.name = 'cirrus'; grp.add(m); // sorted by distance with the other see-through things: drawn last, it lay over a ghost rider and the racetrack's fence (review, 2026-12-06)
       list.push({ kind: 'cirrus', x, y, z, w: long, h: 0 });
     }
   }
