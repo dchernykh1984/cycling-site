@@ -410,3 +410,29 @@ def test_a_kids_route_runs_across_hills_and_where_its_land_is_flat_so_is_the_lan
         flat,
     )
     assert seen == [[rid, True, True, True] for rid, *_ in seen], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(page: Page, live_server):
+    # a puddle and a little arched bridge over it on Thumbelina (the maintainer's daughter, 2026-12-06): the road rises
+    # over it in an arc and the land under it stays at the road's own level, its puddle there; the grade -- the
+    # trainer's -- and the ride's climb leave the arch out: a hump of 2.4 m over 30 m, a kick a trainer answers late
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "thumbelina")
+    seen = page.evaluate(
+        """() => {
+          const T = world.T, o = {}, b = world.route.biomes.find(x => x.bridges), mid = b.m + b.bridges[0].m;
+          const at = s => sampleAt(T, s, o).y;
+          const arch = at(mid) - (at(mid - 25) + at(mid + 25)) / 2;
+          const off = d => Math.abs(gradeAt(T, mid + d) - gradeAt(T, mid - 30)) * 100;
+          const felt = Math.max(...[-12, -6, 0, 6, 12].map(off));
+          sampleAt(T, mid, o);
+          const clear = o.y - world.fair.stand(o.x + o.rx * 9, o.z + o.rz * 9);
+          me.s = mid - 40; me.v = 8; me.stats.gain = 0;
+          const inp = { P: 200, cad: 85, mode: 'demo' };
+          for (let i = 0; i < 400 && me.s < mid + 40; i++) advanceRide(.05, inp, clockT);
+          const puddle = scene.getObjectByName('puddle');
+          return [arch > 2.2, felt < .5, clear > 3, me.stats.gain < arch / 2, !!puddle];
+        }"""
+    )
+    assert seen == [True, True, True, True, True], seen

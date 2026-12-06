@@ -190,6 +190,7 @@ function fairyWorld(T, route, seed) {
 function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   fair.stand = stand; // the animals walk on it too
   fairyPonds(fair, grp, stand); // first: nothing grows in them
+  fairyBridges(fair, grp, W, stand); // and their water
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, chunks = new Map(), models = {};
   B.forEach((b, k) => {
@@ -250,7 +251,7 @@ function fairyAnimals(fair, grp, W, lms) {
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     // where an animal may live on or over: a pond of its stretch, the route's volcano wherever it stands
-    const homes = { pond: fair.ponds.filter(pd => pd.biome === k), volcano: lms.filter(l => l.type === 'volcano') };
+    const homes = { pond: fair.ponds.filter(pd => pd.biome === k && !pd.puddle), volcano: lms.filter(l => l.type === 'volcano') };
     (b.animals || []).forEach(e => {
       const def = FAIRY_ANIMALS[e.k]; if (!def) return;
       for (let i = 0; i < (e.n || 1); i++) {
@@ -448,7 +449,7 @@ function fairyRelief(T) {
     return { x: p.x, z: p.z, h, ia: 1 / (a * a), ib: 1 / (b * b), ux: Math.sin(r), uz: -Math.cos(r), reach: 3 * a };
   });
   const R = { hills, base: [] }, o = {};
-  for (let s = 0; s < T.L; s += FAIRY_BASE_M) { sampleAt(T, s, o); R.base.push(o.x, o.z, o.y - 1.2 - fairyHillsAt(R, o.x, o.z)); }
+  for (let s = 0; s < T.L; s += FAIRY_BASE_M) { sampleAt(T, s, o); R.base.push(o.x, o.z, o.y - (T.hump ? T.hump(s) : 0) - 1.2 - fairyHillsAt(R, o.x, o.z)); }
   return R;
 }
 function fairyHillsAt(R, x, z) {
@@ -472,7 +473,7 @@ function fairyBase(R, x, z) {
 function fairyLand(T, x, z, n, h) {
   const R = T.fairyHills || (T.fairyHills = fairyRelief(T));
   const k = clamp((n.d - T.route.width / 2 - 2.5 - FAIRY_HILLS_FROM) / FAIRY_HILLS_OVER, 0, 1);
-  return k ? h + (fairyBase(R, x, z) + fairyHillsAt(R, x, z) - n.y + 1.2) * k * k * (3 - 2 * k) : h;
+  return k ? h + (fairyBase(R, x, z) + fairyHillsAt(R, x, z) - n.y + (T.hump ? T.hump(n.s) : 0) + 1.2) * k * k * (3 - 2 * k) : h;
 }
 // the land's colours darker on its slopes, by up to a third on the steepest: on pale ground -- ice, marshmallow -- the
 // light alone left the hills flat
@@ -488,6 +489,70 @@ function fairyFoot(stand, x, z, r) {
   let y = stand(x, z);
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; y = Math.min(y, stand(x + Math.sin(a) * r, z + Math.cos(a) * r)); }
   return y;
+}
+// A biome's humpbacked bridges (b.bridges: [{ m: metres into the biome to its middle, len: metres long, rise: metres its
+// middle stands over its ends, puddle: [metres across the road, along it] }]): the road arched over its water (the
+// maintainer's daughter, 2026-12-06), seen and ridden over but not felt -- buildTrack adds the arch to the road's
+// heights after their smoothing, and gradeAt and a ride's climb leave it out: a trainer answering a hump of a metre over
+// 40 m late would kick past it. fairyHumps(route, L): the arch at s metres, its spans in .spans; null where none.
+function fairyHumps(r, L) {
+  const list = [];
+  (r.biomes || []).forEach(b => (b.bridges || []).forEach(br => list.push({ s: b.m + br.m, half: br.len / 2, rise: br.rise })));
+  if (!list.length) return null;
+  const f = s => {
+    let y = 0;
+    for (const h of list) { const u = ((s - h.s) % L + L * 1.5) % L - L / 2; if (Math.abs(u) < h.half) y += h.rise * (1 + Math.cos(Math.PI * u / h.half)) / 2; }
+    return y;
+  };
+  f.spans = list.map(h => [h.s - h.half, h.s + h.half]);
+  return f;
+}
+// Each bridge: stone walls from the land up to its deck's edges, an arch's opening under its middle, the deck's
+// underside and its vault, a wooden railing along each side -- and its puddle across the road under it, no plant nor
+// animal in it (a pond of fair.ponds, no animal's home)
+function fairyBridges(fair, grp, W, stand) {
+  const { T, route } = fair, o = {}, P = [], C = [], I = [], edge = W / 2 + 2.5, stone = new THREE.Color(0xb9ab95), dark = new THREE.Color(0x8f8270), wood = new THREE.Color(0x8d5a33);
+  const quad = (a, b, c, d, col) => { const n = P.length / 3; [a, b, c, d].forEach(v => { P.push(v[0], v[1], v[2]); C.push(col.r, col.g, col.b); }); I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  route.biomes.forEach((b, k) => (b.bridges || []).forEach(br => {
+    const mid = b.m + br.m, half = br.len / 2;
+    sampleAt(T, mid, o);
+    const land = o.y - T.hump(mid) - 1.2, at = (s, side, up) => { sampleAt(T, s, o); return [o.x + o.rx * edge * side, o.y + up, o.z + o.rz * edge * side]; };
+    const steps = Math.ceil(br.len), opening = s => { sampleAt(T, s, o); const u = (s - mid) / half; return Math.max(0, o.y - .5 - land) * Math.sqrt(Math.max(0, 1 - u * u)); };
+    for (let i = 0; i < steps; i++) {
+      const s0 = mid - half + i * br.len / steps, s1 = s0 + br.len / steps;
+      [-1, 1].forEach(side => {
+        const t0 = at(s0, side, .05), t1 = at(s1, side, .05), b0 = at(s0, side, 0), b1 = at(s1, side, 0);
+        const low0 = land + opening(s0), low1 = land + opening(s1), e0 = at(s0, side, -.35), e1 = at(s1, side, -.35);
+        quad(t0, t1, e1, e0, dark); // the deck's edge
+        quad(e0, e1, [b1[0], Math.min(low1, e1[1]), b1[2]], [b0[0], Math.min(low0, e0[1]), b0[2]], stone); // the wall, its arch cut out of it
+        const r0 = at(s0, side * (1 - .03), .9), r1 = at(s1, side * (1 - .03), .9);
+        quad(r0, r1, [r1[0], r1[1] - .1, r1[2]], [r0[0], r0[1] - .1, r0[2]], wood); // the railing's top rail
+        const m0 = at(s0, side * (1 - .03), .5), m1 = at(s1, side * (1 - .03), .5);
+        quad(m0, m1, [m1[0], m1[1] - .08, m1[2]], [m0[0], m0[1] - .08, m0[2]], wood);
+        if (i % 3 === 0) { const p0 = at(s0, side * (1 - .03), 0), p1 = at(s0 + .2, side * (1 - .03), 0); quad([p0[0], p0[1], p0[2]], [p1[0], p1[1], p1[2]], [p1[0], p1[1] + .95, p1[2]], [p0[0], p0[1] + .95, p0[2]], wood); }
+      });
+      // the deck's underside, and the vault over the arch's opening
+      const l0 = at(s0, -1, -.35), l1 = at(s1, -1, -.35), r0 = at(s0, 1, -.35), r1 = at(s1, 1, -.35);
+      quad(l0, l1, r1, r0, dark);
+      const v0 = land + opening(s0), v1 = land + opening(s1);
+      if (v0 > land + .05 || v1 > land + .05) quad([l0[0], v0, l0[2]], [l1[0], v1, l1[2]], [r1[0], v1, r1[2]], [r0[0], v0, r0[2]], dark);
+    }
+    if (br.puddle) {
+      sampleAt(T, mid, o);
+      const [w, l] = br.puddle, x = o.x, z = o.z, rot = Math.atan2(-o.rz, o.rx); // its x across the road
+      const g = fairyFigure(kit => {
+        kit.disc(1.12, 0x8a6e52, 0, 0, 0, 28, 0, 0, w / 2, l / 2); // its muddy rim
+        kit.disc(1, 0x8fbcd4, 0, .02, 0, 28, 0, 0, w / 2, l / 2);
+        kit.disc(.6, 0x6fa4c4, .1, .03, -.05, 22, 0, 0, w / 2, l / 2);
+      }, null, fair.mats);
+      g.position.set(x, land + .05, z); g.rotation.y = rot; g.name = 'puddle'; grp.add(g);
+      fair.ponds.push({ x, z, r: Math.max(w, l) / 2 * 1.12, water: land + .07, biome: k, puddle: true });
+    }
+  }));
+  if (!P.length) return;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setIndex(I); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.name = 'bridge'; grp.add(m);
 }
 // A biome's ponds (b.ponds: [{ m: metres into it, off: metres right of the road's middle, r: its water's radius,
 // lilies: how many, giant: Thumbelina's, as big as rafts }]): the water over the highest land under it, a ring of sand,
