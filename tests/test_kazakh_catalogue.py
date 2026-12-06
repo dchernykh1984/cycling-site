@@ -18,7 +18,6 @@ AE, GH, Q, NG, OE, UU, UE, KZ_I = (
 PINNED = {
     "Resend confirmation email": (Q, KZ_I),
     "Role": (OE,),
-    "Appearance": (OE, KZ_I),
     "Theme": (Q,),
     "My submissions": (NG, KZ_I),
     "API access": (KZ_I,),
