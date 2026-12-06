@@ -4,6 +4,8 @@ import re
 
 import pytest
 from django.conf import settings
+from django.utils import translation
+from django.utils.translation import gettext
 from playwright.sync_api import Page, expect
 
 from accounts.models import User
@@ -153,3 +155,23 @@ def test_the_open_list_stays_on_the_screen(page: Page, live_server, where):
     assert box is not None
     width = page.evaluate("document.documentElement.clientWidth")
     assert box["x"] >= 0 and box["x"] + box["width"] <= width, (box, width)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_profiles_chooser_is_called_by_the_skin_it_shows(page: Page, live_server):
+    """On the profile the button's words are the skin's name, so a screen reader hears that name and a voice command
+    finds it (the interface's rule 8); the navbar's button, an icon alone, keeps the word Theme."""
+    member = User.objects.create_user(
+        username="e2e_named", email="e2e_named@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}/ru/accounts/profile/")
+    button = page.locator("main .skin-select > button")
+    expect(button).to_have_accessible_name(_start().names["ru"])
+    other = registry()[_other()]
+    pick(page, "main", other.key)
+    expect(button).to_have_accessible_name(other.names["ru"])
+    open_navbar_if_collapsed(page)
+    with translation.override("ru"):
+        theme = gettext("Theme")
+    expect(page.locator("nav .skin-select > button")).to_have_accessible_name(theme)
