@@ -45,6 +45,13 @@
 // "way": "there" a point of its first pass alone (the sprint's start and finish on Granfondo's way west, which its way
 // back passes on the avenue's other side). A route ridden there and back has a point at its far turn: a sight there,
 // else a sign of its own saying so, of that route alone.
+// A kids' map's route (maps/fairyland, js/fairy.js) is a run of biomes: "biomes" [{ m: metres where it begins, name,
+// icon: what stands on its sign, sign: the sign's colour, ground: [colours], verge: its shoulders' colour, plants:
+// [[kind, how many to 100 m, nearest and farthest metres off the road's edge, times its size], ...], animals: [{ k,
+// n: how many may be there, p: the chance each is, move: [ways], off: [metres], react, in: "pond", scale }], plates:
+// [{ m, side, text, c }], river: { off, w, c } }], its path's look ("look": { road, lines, side, land }) and its fun
+// ("fun": { stars, rainbows }). What grows where, and which animals are there, is drawn anew for every ride; a route
+// without biomes is built as it always was.
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];

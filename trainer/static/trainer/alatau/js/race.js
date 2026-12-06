@@ -133,7 +133,10 @@ function startRace() {
   showLoading(true);
   setTimeout(() => {
     $('#gl').classList.remove('hidden'); onResize();
-    if (!world || world.route.id !== route.id) buildWorld(route);
+    // a kids' map's route anew for each ride, what grows and lives on it drawn again (js/fairy.js); any other kept
+    const seed = rideSeed(route);
+    if (!world || world.route.id !== route.id || world.seed !== seed) buildWorld(route, seed);
+    fairyStart(world);
     // where this ride starts: a ride or race together at its host's start, any other where the member chose; the
     // arches go there (start-at.js)
     const startM = groupRide ? groupRide.startM || 0 : resolveStart(route).m;

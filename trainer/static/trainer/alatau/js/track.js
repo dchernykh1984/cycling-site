@@ -59,8 +59,9 @@ function buildTrack(r) {
       line[i] = src[k][3] + (src[k2][3] - src[k][3]) * f;
     }
   }
-  // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none }
-  const streets = (r.streets || []).map(([k, nm]) => ({ s: ptS[k] || 0, n: nm }));
+  // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
+  // kids' map's route its biomes, each from where it begins
+  const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
   const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line };
   T.half = narrowHalves(T, r);
   return T;

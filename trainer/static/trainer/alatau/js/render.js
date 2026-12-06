@@ -69,8 +69,14 @@ function onResize() {
 
 function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
 // a road's surface and markings across its width: edge lines, and between its lanes a two-way road's centre line and
-// dashes; a one-way carriageway's lanes parted by dashes alone
-function roadTexture(lanes, oneway) {
+// dashes; a one-way carriageway's lanes parted by dashes alone. A kids' map's route may have a path of its own look
+// ({ road: colour, lines: false }, js/maps.js): its colour, grained, and no lines where it says so
+function roadTexture(lanes, oneway, look) {
+  if (look && look.road) return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = look.road; g.fillRect(0, 0, w, h);
+    const r = rng(7); for (let i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.12)'; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); }
+    if (look.lines !== false) { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(4, 0, 4, h); g.fillRect(w - 8, 0, 4, h); }
+  });
   return canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = '#3a3c3f'; g.fillRect(0, 0, w, h);
     const r = rng(7); for (let i = 0; i < 2600; i++) { const c = 40 + r() * 40 | 0; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c + 3) + ',.55)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
