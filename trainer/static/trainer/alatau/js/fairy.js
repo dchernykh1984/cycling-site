@@ -245,11 +245,13 @@ function fairyAnimals(fair, grp, W, lms) {
       for (let i = 0; i < (e.n || 1); i++) {
         // drawn whether there or not, so the same seed gives the same world whatever an entry's chance
         const here = rnd() < (e.p == null ? 1 : e.p), moves = e.move || ['stand'], move = moves[Math.floor(rnd() * moves.length) % moves.length];
-        const s = s0 + rnd() * len, side = rnd() < .5 ? -1 : 1, off = W / 2 + (e.off ? e.off[0] + rnd() * (e.off[1] - e.off[0]) : 4 + rnd() * 20);
+        const s = s0 + rnd() * len, side = rnd() < .5 ? -1 : 1, off0 = W / 2 + (e.off ? e.off[0] + rnd() * (e.off[1] - e.off[0]) : 4 + rnd() * 20);
         const colour = (def.colours || [null])[Math.floor(rnd() * (def.colours || [null]).length)], size = def.size || [1, 1], sc = (size[0] + rnd() * (size[1] - size[0])) * (e.scale || 1);
         const ph = rnd() * 100, turn = (rnd() - .5) * .6, pond = e.in === 'pond' ? ponds[Math.floor(rnd() * ponds.length)] : null;
-        if (!here || (e.in === 'pond' && !pond) || (!pond && fairyInRiver(b, off * side, 2))) continue;
+        if (!here || (e.in === 'pond' && !pond) || (!pond && fairyInRiver(b, off0 * side, 2))) continue;
         sampleAt(T, s, o);
+        // past the shoulder, its own size to spare, whatever its entry asks: a cat a metre off the road sat on its gravel
+        const off = Math.max(off0, W / 2 + 2.5 + .4 * sc);
         const a = { kind: e.k, def, move, ph, sc, side, react: e.react || null, s, state: null, T };
         if (pond) {
           const rr = (pond.r - 1.5) * (.35 + rnd() * .5), ang = rnd() * Math.PI * 2;
@@ -259,6 +261,7 @@ function fairyAnimals(fair, grp, W, lms) {
           a.lane = off * side; // how far right of the road's middle it stands, for one that crosses the road
         }
         if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
+        else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
         grp.add(a.g); fair.animals.push(a);
       }
@@ -266,6 +269,16 @@ function fairyAnimals(fair, grp, W, lms) {
   });
 }
 
+// One that walks, hops or circles keeps off the road and its shoulder, its own size to spare: its circle or its line
+// made shorter till every place on it does -- a cat's circle of up to 11 m, its centre a metre or two off the road,
+// crossed the road in each of ten rides (review, 2026-12-06) --, and where none does, it stands
+function fairyKeepOff(a, T, W) {
+  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc, line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
+  const fits = () => a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * a.r, a.z + Math.cos(k * Math.PI / 4) * a.r))
+    : a.move === 'walk' || a.move === 'hop' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
+  for (let k = 0; k < 8 && !fits(); k++) { a.r *= .7; a.len *= .7; }
+  if (!fits()) a.move = 'stand';
+}
 // ---- how they move: each a function of the time, (a, t) => { x, z, up: metres over the ground, head: the way it
 // faces, gait: 0 standing to 1 at its pace, bank: a flier's roll } ----
 const FAIRY_TURN_S = 1.2;
