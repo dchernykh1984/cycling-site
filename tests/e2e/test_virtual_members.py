@@ -257,6 +257,10 @@ SHOWS_ITS_CHOICE_WHOLE = """(el) => {
 }"""
 
 
+# The same of a field's placeholder: the date filters' DD.MM.YYYY, beside their calendar's button.
+SHOWS_ITS_PLACEHOLDER_WHOLE = SHOWS_ITS_CHOICE_WHOLE.replace("el.options[el.selectedIndex].text", "el.placeholder")
+
+
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("width", [360, 1280])
 def test_the_filters_and_the_form_show_their_choices_whole_in_the_longest_language(
@@ -279,6 +283,11 @@ def test_the_filters_and_the_form_show_their_choices_whole_in_the_longest_langua
         for select in page.locator(selects).all():
             if not select.evaluate(SHOWS_ITS_CHOICE_WHOLE):
                 cut.append((path, select.get_attribute("id")))
+        # the date filters, two to a row beside their calendars, showed "DD.MM" of their placeholder on a desktop;
+        # a phone's row is the date field's own (_typed_date.html), as narrow in every form
+        for field in page.locator("#vm-born-from, #vm-born-to").all() if width > 992 else []:
+            if not field.evaluate(SHOWS_ITS_PLACEHOLDER_WHOLE):
+                cut.append((path, field.get_attribute("id")))
     page.locator("#rf-categories").click()
     page.locator("#rf-categories-menu label", has_text="Girls").click()
     named = page.locator("#rf-categories .mf-text")
