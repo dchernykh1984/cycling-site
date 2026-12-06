@@ -152,7 +152,8 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
                     <span>
                         <span class="fw-semibold">{{ person.last_name }} {{ person.first_name }}</span>
                         <span class="badge bg-secondary">{{ row.kind_label }}</span>
-                        {% if row.waiting %}<span class="badge bg-warning text-dark">{% trans "Waiting for your answer" %}</span>{% endif %}
+                        {% comment %}One person's request, in words for one: the line above the list says "Waiting for your answer" of them all.{% endcomment %}
+                        {% if row.waiting %}<span class="badge bg-warning text-dark">{% trans "Waiting for confirmation" %}</span>{% endif %}
                         {% comment %}Each row shows what its list showed: a request waiting its year of birth and team, a member
                         with an account their date of birth, gender, team and city, a person without one their Strava
                         and sports achievements as well.{% endcomment %}
