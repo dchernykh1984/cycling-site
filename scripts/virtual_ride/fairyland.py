@@ -35,7 +35,8 @@ R = 6371000.0  # the page's own Earth (js/track.js proj)
 STEP_M = 12.0  # between a route's points: the page draws its curve through them, a sample every 4 m
 SIGN_M = 10.0  # a biome's sign this far into it, the first one's past the start line (20 m)
 SIGN_OFF_M = 5.5  # and this far beyond the edge of the road's shoulder, 2.5 m of gravel
-# the hills: tried at random this many times, this many at most, each its mean radius between these metres
+# the hills: tried at random this many times, this many at most -- and then a few more, a biome left with none tried
+# for one (_cover) --, each its mean radius between these metres
 HILLS_TRIES, HILLS_MOST, HILL_R_M = 1500, 46, (160.0, 620.0)
 HILL_TOP = (0.12, 0.26)  # a hill's height, a share of its mean radius
 HILL_TOP_OFF = 0.65  # its top this many of its radii (along each of its axes) off the road at least
