@@ -18,8 +18,8 @@ const SKY_LIT = new THREE.Color(0xffffff), SKY_SHADE = new THREE.Color(0xb6c0cc)
 // a route's id as a number: its sky's seed
 function skySeed(id) { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 
-// The route's clouds, added to grp: [{ kind, x, y, z, w, h }] -- y a cloud's base, w its width, h its height. land(x, z)
-// is the ground as drawn there.
+// The route's clouds, added to grp: [{ kind, x, y, z, w, h }] -- y a cloud's base, w its width, h its height; a
+// cumulus's box round all its puffs and the puffs ([x, y, z, rx, ry, rz, base, core or bulge]). land(x, z) is the ground as drawn there.
 function skyClouds(T, sky, land, grp) {
   const rnd = rng(skySeed(T.route.id)), list = [], puffs = [], o = {}, road = [];
   for (let s = 0; s < T.L; s += 40) { sampleAt(T, s, o); road.push(o.x, o.y, o.z); }
@@ -42,15 +42,15 @@ function skyClouds(T, sky, land, grp) {
     let near = false;
     for (let i = 0; i < road.length && !near; i += 3) near = Math.hypot(road[i] - x, road[i + 2] - z) < SKY_NEAR_M + w / 2;
     const first = puffs.length;
-    skyCumulus(rnd, x, y0, z, w, h, puffs, tower, near ? [10, 7] : [7, 5]);
+    const tall = skyCumulus(rnd, x, y0, z, w, h, puffs, tower, near ? [10, 7] : [7, 5]);
     // no cloud inside a mountain, none on the road: by all its puffs, which bulge past its width
     const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity };
     for (let i = first; i < puffs.length; i++) {
       const [px, py, pz, rx, ry, rz] = puffs[i];
       box.x0 = Math.min(box.x0, px - rx); box.x1 = Math.max(box.x1, px + rx); box.y0 = Math.min(box.y0, py - ry); box.y1 = Math.max(box.y1, py + ry); box.z0 = Math.min(box.z0, pz - rz); box.z1 = Math.max(box.z1, pz + rz);
     }
-    if (land(x, z) > y0 + h * .5 || !clear(box)) { puffs.length = first; return false; }
-    list.push({ kind: 'cumulus', x, y: y0, z, w, h, box });
+    if (land(x, z) > y0 + tall * .5 || !clear(box)) { puffs.length = first; return false; }
+    list.push({ kind: 'cumulus', x, y: y0, z, w, h: tall, box, tower, puffs: puffs.slice(first).map(p => [...p.slice(0, 6), p[8]]) });
     return true;
   };
   // more over the range, where the slopes' warm air rises: a place is taken by how high its land stands
@@ -89,21 +89,38 @@ function skyClouds(T, sky, land, grp) {
   }
   return list;
 }
-// a cumulus's puffs, [x, y, z, rx, ry, rz, segments, rings] each: a flat base of wide puffs side by side, a core filling
-// its dome, and bulges round the dome's face, the low ones on the base -- stacked in layers, they stood as snowmen; a
-// tower is a dome taller than wide
-function skyCumulus(rnd, x, y0, z, w, h, puffs, tower, [seg, rings]) {
+// a cumulus's puffs, [x, y, z, rx, ry, rz, segments, rings] each, and its height as built: a flat base of wide puffs side
+// by side and a dome over it; a tower is domes stacked, each about as wide as it is tall and a little narrower up, its crown a cauliflower of
+// bulges -- one core 5.5 times taller than wide, it stood as a cigar with balls stuck on it (review, 2026-12-06)
+function skyCumulus(rnd, x, y0, z, w, h, puffs, tower, seg) {
   const n0 = 4 + Math.floor(rnd() * 4);
   for (let i = 0; i < n0; i++) {
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * w * .3, r = w * (.18 + rnd() * .08), ry = Math.min(r * .38, h * .3);
-    puffs.push([x + Math.sin(a) * d, y0 + ry, z + Math.cos(a) * d * .85, r, ry, r * .85, seg, rings]);
+    puffs.push([x + Math.sin(a) * d, y0 + ry, z + Math.cos(a) * d * .85, r, ry, r * .85, seg[0], seg[1], 'base']);
   }
+  if (!tower) { skyDome(rnd, x, y0, z, w, h, puffs, seg, 8 + Math.floor(rnd() * 8), 0); return h; }
+  // whole domes up to about the height asked, the last its crown: cut to the height, the crown was a stub
+  let crown = y0;
+  for (let j = 0, yj = y0, wj = w; j < 12; j++) {
+    const hj = wj * 1.05, last = yj + hj * .85 + wj * .92 * 1.05 > y0 + h;
+    skyDome(rnd, x + (rnd() - .5) * w * .1, yj, z + (rnd() - .5) * w * .1, wj, hj, puffs, seg, last ? 16 + Math.floor(rnd() * 6) : 8 + Math.floor(rnd() * 4), last ? .4 : 0);
+    crown = yj + hj;
+    if (last) break;
+    yj += hj * .85; wj *= .92;
+  }
+  return crown - y0; // its height as built
+}
+// a dome w wide and h tall on y0: a core filling it, its top under the bulges round its face -- reaching the dome's top,
+// its smooth end showed among them --, the bulges from the height `from` up (0 its foot, 1 its crown), the low ones on
+// its foot
+function skyDome(rnd, x, y0, z, w, h, puffs, [seg, rings], n, from) {
   const ax = w * .42, az = w * .36;
-  puffs.push([x, y0 + h * .5, z, ax * .8, h * .5, az * .8, seg, rings]);
-  const n = (tower ? 14 : 8) + Math.floor(rnd() * 8);
+  puffs.push([x, y0 + h * .46, z, ax * .8, h * .44, az * .8, seg, rings, 'core']);
+  const r0 = Math.min(w, h) * .25; // and a bulge on its crown, over the core's top whatever the others' places
+  puffs.push([x + (rnd() - .5) * w * .1, y0 + h - r0 * .9, z + (rnd() - .5) * w * .1, r0, r0 * .9, r0 * .95, seg, rings, 'bulge']);
   for (let i = 0; i < n; i++) {
-    const a = rnd() * Math.PI * 2, up = rnd(), out = Math.sqrt(1 - up * up), r = Math.min(w, h) * (.18 + rnd() * .12) * (1 - up * .3);
-    puffs.push([x + Math.sin(a) * out * (ax - r * .5), y0 + r * .9 + (h - r * 1.9) * up, z + Math.cos(a) * out * (az - r * .5), r, r * .9, r * .95, seg, rings]);
+    const a = rnd() * Math.PI * 2, up = from + rnd() * (1 - from), out = Math.sqrt(1 - up * up), r = Math.min(w, h) * (.18 + rnd() * .12) * (1 - up * .3);
+    puffs.push([x + Math.sin(a) * out * (ax - r * .5), y0 + r * .9 + (h - r * 1.9) * up, z + Math.cos(a) * out * (az - r * .5), r, r * .9, r * .95, seg, rings, 'bulge']);
   }
 }
 // the puffs in one mesh, their light set in their colours: white where the sun is on them, a blue grey in their shade,
