@@ -252,8 +252,11 @@ function makeRider(ch) {
   // compact frame's, so that its post still shows
   const BB = V(0, .3, .03), S = V(0, .78, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, .34, -.48), F = V(0, .34, .52);
   tube(BB, S, .022, mFrame); tube(S, H, .02, mFrame); tube(BB, Hb, .026, mFrame); tube(BB, R, .015, mFrame); tube(S, R, .013, mFrame); tube(Hb, F, .017, mFrame); tube(Hb, H, .028, mFrame);
-  tube(S, V(0, .86, -.2), .013, mDark);
-  const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .035, .26), mDark); saddle.position.set(0, .877, -.19); saddle.name = 'saddle'; g.add(saddle);
+  // within the seat's outline seen from behind, its tail and its underside, its nose out between the thighs: 26 cm long,
+  // 3.5 cm thick and 5 cm further back, its tail and its edge showed under the shorts, a black stripe (the maintainer,
+  // 2026-12-06)
+  tube(S, V(0, .882, -.185), .013, mDark);
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .025, .22), mDark); saddle.position.set(0, .894, -.14); saddle.name = 'saddle'; g.add(saddle);
   tube(H, V(0, .93, .49), .016, mDark); tube(V(-.21, .94, .5), V(.21, .94, .5), .013, mDark);
   [-1, 1].forEach(s => { tube(V(s * .21, .94, .5), V(s * .21, .86, .56), .012, mDark); tube(V(s * .21, .86, .56), V(s * .21, .82, .48), .012, mDark); });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 6, 24), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(.07, .3, .03); g.add(ring);
