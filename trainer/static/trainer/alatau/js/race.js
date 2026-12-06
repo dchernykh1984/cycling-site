@@ -231,8 +231,7 @@ function raceResult() {
   // the race's figures as they stood at its line, whatever is ridden after it
   const sx = [[fmtTime(t), tr('res.time')], [fmt1(distKm / (t / 3600)), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [st.nCad ? Math.round(st.sumCad / st.nCad) : '—', tr('res.avgCad')], [fmt1(st.maxV * 3.6), tr('res.maxKmh')], [Math.round(st.gain) + ' ' + tr('u.m'), tr('rec.gain')]];
   if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
-  // a kids' map's stars taken on the ride (js/fairy.js): counted on its screen alone, they came to nothing (review, 2026-12-06)
-  if (world.fair && world.fair.stars) sx.push([world.fair.starsGot, tr('res.stars')]);
+  fairyFigures(world, sx); // a kids' map's stars taken on the ride
   // its peaks and top pulse the race's too: saved with its cool-down, they took the cool-down's (review, 2026-12-05)
   ride.maxHR = st.maxHR || null;
   return { ride, list, place, sx, logAtLine: (me.powerLog || []).length };

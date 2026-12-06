@@ -535,6 +535,12 @@ function fairyPose(a, p, t) {
   if (p.breathe != null) a.g.scale.set(a.sc, a.sc * (1 + p.breathe * .03), a.sc);
   if (a.zzz) a.zzz.forEach((z, i) => { const f = ((t / 3 + i / 3) % 1 + 1) % 1; z.position.set(.4 + f * .8, 4.4 + f * 2.2, 2.6); z.material.opacity = Math.sin(f * Math.PI); });
 }
+// A ride's results' figures with its stars where its route has them -- a race's, a free ride's and a workout's: the free
+// ride's and the workout's showed none (review, 2026-12-06)
+function fairyFigures(w, sx) {
+  if (w && w.fair && w.fair.stars) sx.push([w.fair.starsGot, tr('res.stars')]);
+  return sx;
+}
 // A ride's start on a route with biomes: its stars counted from none, the HUD's count shown where the route has stars
 // and hidden on any other
 function fairyStart(w) {
