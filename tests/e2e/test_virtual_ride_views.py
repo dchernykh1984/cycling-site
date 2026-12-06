@@ -90,10 +90,11 @@ def test_first_person_comes_straight_in_and_shows_the_bars_for_the_figure_within
 @pytest.mark.django_db(transaction=True)
 def test_a_press_mid_flight_flies_on_and_a_quiet_switch_puts_a_camera_behind_where_it_trails(page: Page, live_server):
     _riding(page, live_server, "near")
-    # pressed again 0.2 s into the flight to the far view: on to first person from where it is, no jump
+    # pressed again 0.2 s into the flight to the far view: on to first person from where it is, no jump, and there
     trace = page.evaluate(_TRACE, [[0, 12], 60])
     steps = [abs(b[0] - a[0]) + abs(b[1] - a[1]) for a, b in itertools.pairwise(trace)]
     assert max(steps) < 0.35, (max(steps), trace[10:16])
+    assert abs(trace[-1][0]) < 0.05 and trace[-1][3], trace[-1]
     # a ride's start and the setup page switch quietly: no flight, and a camera behind at once where it trails at this
     # speed -- put at its place untrailed, it fell back from there over a second
     at_once = page.evaluate("() => { setView('chase', true); drawFrame(16); return camPlace(); }")
