@@ -951,34 +951,35 @@ def test_dragon_volcano_s_lands_hold_tents_banners_ruins_smoking_vents_and_bones
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_a_kids_route_starts_and_finishes_under_an_old_portal_its_words_in_runes(page: Page, live_server, lang: str):
     # the maintainer's daughter, 2026-12-06: an old abandoned portal, "start" and "finish" in runes on it; its pillars
-    # end under the lintel -- through it, their tops hid its words' ends -- and stand off the road
+    # end under the lintel -- through it, their tops hid its words' ends -- and stand off the road; and it is drawn in
+    # a few calls, its stone one mesh -- a mesh a block, it took 16-18 (review, 2026-12-06)
     page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(_SCENE)
     seen = page.evaluate(
         """() => {
           const a = buildWorld(ROUTES.find(r => r.id === 'thumbelina'), 3).arches.both, w = a.userData.w;
-          const lintel = a.getObjectByName('lintel'), at = a.position.clone(), turn = a.rotation.clone();
+          const at = a.position.clone(), turn = a.rotation.clone(), v = new THREE.Vector3();
           a.position.set(0, 0, 0); a.rotation.set(0, 0, 0); a.updateMatrixWorld(true);
-          const foot = new THREE.Box3().setFromObject(lintel).min.y;
-          let over = 0, onRoad = 0;
-          a.children.forEach(m => {
-            if (m === lintel || m.name === 'vine') return; // the vines hang from the lintel, in front of it
-            const b = new THREE.Box3().setFromObject(m);
-            if (b.max.y < foot - 1.2 || b.min.y > foot) {
-              const inner = Math.min(Math.abs(b.min.x), Math.abs(b.max.x));
-              if (inner < w / 2 + .2 && b.min.x * b.max.x > 0 && b.max.y < foot) onRoad++;
-              return;
+          const foot = new THREE.Box3().setFromObject(a.getObjectByName('lintel')).min.y;
+          let high = -Infinity, inner = Infinity, calls = 0;
+          a.getObjectByName('stone').traverse(m => {
+            if (!m.isMesh) return;
+            const pos = m.geometry.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+              v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+              high = Math.max(high, v.y); inner = Math.min(inner, Math.abs(v.x));
             }
-            // a pillar's top into the lintel
-            if (Math.abs((b.min.x + b.max.x) / 2) > w / 2 && b.max.y > foot + .01) over++;
           });
+          a.traverse(m => { if (m.isMesh) calls += m.geometry.groups.length || 1; });
           a.position.copy(at); a.rotation.copy(turn); a.updateMatrixWorld(true);
           const other = buildWorld(ROUTES.find(r => r.id === 'center')).arches.both;
-          return [a.userData.portal, a.userData.runes.join(''), a.userData.text.replace(/ /g, ''), over, onRoad,
-            other.userData.portal, !!other.getObjectByName('lintel')];
+          const words = a.userData.text.replace(/ /g, ''), over = +(high - foot).toFixed(3);
+          const off = +(inner - w / 2).toFixed(2);
+          return [a.userData.portal, a.userData.runes.join(''), words, over, off, calls, other.userData.portal,
+            !!other.getObjectByName('lintel')];
         }"""
     )
-    portal, runes, words, over, on_road, other_portal, other_lintel = seen
-    assert portal and runes == words and over == 0 and on_road == 0, seen
+    portal, runes, words, over, off_road, calls, other_portal, other_lintel = seen
+    assert portal and runes == words and over <= 0.01 and off_road >= 0.2 and calls <= 4, seen
     assert not other_portal and not other_lintel, seen

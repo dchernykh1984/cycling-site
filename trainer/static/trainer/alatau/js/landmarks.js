@@ -98,7 +98,7 @@ function archAt(T, s) {
 // height as the banner (below), the type smaller where they would not fit between the posts
 function archParts(g, w) {
   const { text, size } = g.userData;
-  g.children.slice().forEach(m => { g.remove(m); m.geometry.dispose(); [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
+  g.children.slice().forEach(c => { g.remove(c); c.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) [].concat(m.material).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); }); });
   if (g.userData.portal) { portalParts(g, w); g.userData.w = w; return; }
   const red = new THREE.MeshLambertMaterial({ color: 0xC3323B });
   [-1, 1].forEach(k => { const p = new THREE.Mesh(new THREE.BoxGeometry(.8, size.h, .8), red); p.position.set(k * (w / 2 + 1), size.h / 2, 0); g.add(p); });
@@ -137,29 +137,32 @@ const PORTAL_RUNES = {
 };
 const PORTAL_NARROW = { 'I': .3, '/': .3, ' ': .3 };
 function portalParts(g, w) {
-  const { text, size } = g.userData, stone = new THREE.MeshLambertMaterial({ color: PORTAL_STONE }), moss = new THREE.MeshLambertMaterial({ color: PORTAL_MOSS });
-  const r = rng(text.length * 131 + Math.round(w * 10)), block = (bw, bh, bd, x, y, z, m = stone, turn = 0) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), m); b.position.set(x, y, z); b.rotation.y = turn; g.add(b); return b;
-  };
+  const { text, size } = g.userData, mats = fairyMaterials(), r = rng(text.length * 131 + Math.round(w * 10));
+  // its stone in one mesh, its moss and vines in another, the lintel a third of two faces' kinds: a mesh a block, the
+  // portal took 16-18 draw calls where the banner took 1-3 (review, 2026-12-06)
+  const blocks = [], greens = [];
   // the pillars up to the lintel's foot -- through it, their tops hid its words' ends --, blocks a little askew, one of
-  // them chipped
+  // them chipped; a stone fallen at each one's foot
   const top = size.h - .1 - (size.band + .3) / 2;
   [-1, 1].forEach(k => {
     let y = 0;
     for (let i = 0; i < 5; i++) {
-      const bh = top / 5, jx = (r() - .5) * .14, jz = (r() - .5) * .14, chip = i === 2 && k > 0 ? .3 : 0;
-      block(1.3 - chip - (r() * .12), bh - .04, 1.15 - (r() * .1), k * (w / 2 + 1.1) + jx, y + bh / 2, jz, stone, (r() - .5) * .12);
-      if (r() < .45 && i < 4) block(.9, .12, .7, k * (w / 2 + 1.1) + jx, y + bh - .02, jz + .1, moss, r());
+      const bh = top / 5, jx = (r() - .5) * .14, jz = (r() - .5) * .14, chip = i === 2 && k > 0 ? .3 : 0, x = k * (w / 2 + 1.1) + jx;
+      blocks.push([1.3 - chip - r() * .12, bh - .04, 1.15 - r() * .1, x, y + .02, jz, (r() - .5) * .12]);
+      if (r() < .45 && i < 4) greens.push([.9, .12, .7, x, y + bh - .08, jz + .1, r()]);
       y += bh;
     }
-    block(.8, .5, .7, k * (w / 2 + 2.3) + r() * .3, .25, (r() - .5) * 1.4, stone, r() * 3); // a stone fallen at its foot
+    blocks.push([.8, .5, .7, k * (w / 2 + 2.3) + r() * .3, 0, (r() - .5) * 1.4, r() * 3]);
   });
-  // the lintel, cracked, its words on its faces; vines hanging from it
-  const tex = portalRunes(text, w + 3.2, size.band + .3);
-  const words = new THREE.MeshBasicMaterial({ map: tex });
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 3.2, size.band + .3, 1.1), [stone, stone, stone, stone, words, words]);
+  for (let i = 0; i < 4; i++) { const len = .8 + r() * 1.4; greens.push([.08, len, .08, (r() - .5) * (w + 2), size.h - .9 - r() * .5 - len / 2, .6, 0]); } // vines
+  [['stone', blocks, PORTAL_STONE], ['greenery', greens, PORTAL_MOSS]].forEach(([name, list, colour]) => {
+    const f = fairyFigure(k => list.forEach(([bw, bh, bd, x, y, z, turn]) => k.box(bw, bh, bd, colour, x, y, z, turn)), null, mats); f.name = name; g.add(f);
+  });
+  // the lintel, cracked, its words on its faces
+  const tex = portalRunes(text, w + 3.2, size.band + .3), geo = new THREE.BoxGeometry(w + 3.2, size.band + .3, 1.1);
+  geo.clearGroups(); geo.addGroup(0, 24, 0); geo.addGroup(24, 12, 1); // its sides and ends of stone, its two faces of words
+  const lintel = new THREE.Mesh(geo, [new THREE.MeshLambertMaterial({ color: PORTAL_STONE }), new THREE.MeshBasicMaterial({ map: tex })]);
   lintel.position.y = size.h - .1; lintel.name = 'lintel'; g.add(lintel); // level on both pillars: tilted, one ran into it
-  for (let i = 0; i < 4; i++) block(.08, .8 + r() * 1.4, .08, (r() - .5) * (w + 2), size.h - .9 - r() * .5, .6, moss).name = 'vine';
   g.userData.runes = tex.userData.runes;
 }
 // the lintel's face, m wide and h tall: worn stone, its words carved and glowing in runes; .userData.runes the letters
