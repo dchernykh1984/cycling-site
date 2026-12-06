@@ -473,12 +473,14 @@ def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(
             if (Math.abs(u) < 60) { first = Math.min(first, u); last = Math.max(last, u); }
           }
           const walled = first < -half - 3 && last > half + 3;
+          // and the ride's file has the road's own height there, as its climb does
+          me.s = mid; const filed = Math.abs(trackPoint({ P: 0, cad: 0, hr: 0 })[3] - ownY(mid)) < .15;
           // a rider's figure pitched by the arch as drawn, the trainer's grade left as it is
           const pitched = slopeAt(T, mid - 7.5) > .15 && Math.abs(slopeAt(T, mid - 60) - gradeAt(T, mid - 60)) < 1e-6;
-          return [arch > 2.2, felt0, clear > 3, climbed, !!puddle, level, pitched, walled];
+          return [arch > 2.2, felt0, clear > 3, climbed, !!puddle, level, pitched, walled, filed];
         }"""
     )
-    assert seen == [True, True, True, True, True, True, True, True], seen
+    assert seen == [True, True, True, True, True, True, True, True, True], seen
 
 
 @pytest.mark.django_db(transaction=True)
