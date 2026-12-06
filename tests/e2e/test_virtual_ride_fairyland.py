@@ -841,3 +841,31 @@ def test_every_band_of_a_kids_rainbow_comes_down_to_the_land(page: Page, live_se
         }"""
     )
     assert worst[0] > 100 and worst[1] <= 0, worst
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lemon_slice_on_the_lemonade_has_a_lemon_s_yellow_rind_darker_than_the_drink(page: Page, live_server):
+    # their rind olive green, the slices read as limes (review, 2026-12-06); as yellow as the drink, they vanished in it
+    _page(page, live_server)
+    rinds = page.evaluate(
+        """() => {
+          buildWorld(ROUTES.find(r => r.id === 'candy-kingdom'), 2);
+          const c = new THREE.Color(), hsl = {}, out = [];
+          const lum = col => [col.r, col.g, col.b].map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+            .reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0), drink = lum(new THREE.Color(0xfff59d));
+          scenery.traverse(o => {
+            if (o.name !== 'pond') return;
+            o.traverse(m => {
+              if (!m.isMesh || !m.geometry.attributes.color) return;
+              const pos = m.geometry.attributes.position, col = m.geometry.attributes.color;
+              for (let i = 0; i < pos.count; i++) {
+                if (Math.abs(pos.getY(i) - .05) > .001) continue; // a slice's rind, under its flesh
+                c.fromBufferAttribute(col, i); c.getHSL(hsl);
+                out.push([Math.round(hsl.h * 360), +((drink + .05) / (lum(c) + .05)).toFixed(2)]);
+              }
+            });
+          });
+          return out;
+        }"""
+    )
+    assert rinds and all(40 <= hue <= 60 and apart >= 1.3 for hue, apart in rinds), sorted(set(map(tuple, rinds)))
