@@ -377,7 +377,9 @@ class ProfileSectionTests(TestCase):
         page = self.client.get(self.profile)
         self.assertNotContains(page, first)
         self.assertContains(page, f"/en/accounts/managing/join/{managing.invite_of(self.coach).key}/")
-        self._post("account_managing_delete")
+        response = self._post("account_managing_delete")
+        # back at the card's top, where "Create link" is again: the link's place holds only its words now
+        self.assertRedirects(response, f"{self.profile}#managing", fetch_redirect_response=False)
         self.assertIsNone(managing.invite_of(self.coach))
         self.assertContains(self.client.get(self.profile), "Create link")
 

@@ -948,11 +948,13 @@ class ManagingActionView(ParticipantRequiredMixin, View):
         return redirect(f"{reverse('account_profile')}#{self._section(user)}")
 
     def _section(self, user) -> str:
-        """Where the page comes back (review, 2026-12-06): the link after an action on it, above the list it would
-        otherwise scroll past; the card of the reader's own managers while anybody is left in it, else the card above
-        it; the list after an answer or a removal."""
-        if self.action in ("issue", "delete"):
+        """Where the page comes back (review, 2026-12-06): the link made, above the list it would otherwise scroll
+        past; the card's top once it is deleted, where "Create link" is again; the card of the reader's own managers
+        while anybody is left in it, else the card above it; the list after an answer or a removal."""
+        if self.action == "issue":
             return "managing-link"
+        if self.action == "delete":
+            return "managing"
         if self.action == "leave":
             return "my-managers" if managing.managers(user).exists() else "managing"
         return "managed-members"
