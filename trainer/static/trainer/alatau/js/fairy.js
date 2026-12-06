@@ -252,7 +252,10 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
       im.frustumCulled = false; im.name = 'plants'; im.userData.kind = kind; grp.add(im);
       return im;
     });
-    fair.chunks.push({ meshes, x: cx, z: cz, r: r + 10, far: def.far || 300 });
+    // its sphere for the camera's view: over its plants' feet, high enough for its tallest
+    let y0 = Infinity, y1 = -Infinity, sc = 0; list.forEach(p => { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); sc = Math.max(sc, p.sc); });
+    const tall = FAIRY_CHUNK_TALL_M * sc;
+    fair.chunks.push({ meshes, x: cx, z: cz, r: r + 10, far: def.far || 300, y: (y0 + y1 + tall) / 2, R: Math.hypot(r + 10, (y1 - y0 + tall) / 2) });
   });
 }
 
@@ -814,9 +817,18 @@ function fairyStarsDraw(fair, t, s) {
 // ---- every frame, while riding a route with biomes (js/loop.js) ----
 // plants and animals drawn within their distance of the camera; the animals placed where their moves have them at
 // the time t; the sights' own ticks (a volcano's smoke); the stars turned and counted
+// the camera's view, kept between frames; a plant's height at its size 1, its chunk's sphere reaching over it
+const FAIRY_VIEW = new THREE.Frustum(), FAIRY_VIEW_M = new THREE.Matrix4(), FAIRY_VIEW_S = new THREE.Sphere(), FAIRY_CHUNK_TALL_M = 16;
 function fairyTick(w, now) {
   const fair = w.fair, cx = camera.position.x, cz = camera.position.z;
-  fair.chunks.forEach(c => { const v = Math.hypot(c.x - cx, c.z - cz) - c.r < c.far; c.meshes.forEach(m => { m.visible = v; }); });
+  // a chunk within its kind's distance and in the camera's view: drawn behind it too, 39 to 74 % of the plants'
+  // triangles were in chunks wholly out of view (review, 2026-12-06)
+  camera.updateMatrixWorld(); FAIRY_VIEW_M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); FAIRY_VIEW.setFromProjectionMatrix(FAIRY_VIEW_M);
+  fair.chunks.forEach(c => {
+    let v = Math.hypot(c.x - cx, c.z - cz) - c.r < c.far;
+    if (v && c.R != null) { FAIRY_VIEW_S.center.set(c.x, c.y, c.z); FAIRY_VIEW_S.radius = c.R; v = FAIRY_VIEW.intersectsSphere(FAIRY_VIEW_S); }
+    c.meshes.forEach(m => { m.visible = v; });
+  });
   const vm = me.vis || me, rider = riderPos(vm, {}), r = { x: rider.px, z: rider.pz, s: vm.s };
   fair.animals.forEach(a => {
     const far = a.far || a.def.far || 350, seen = Math.hypot(a.x - cx, a.z - cz) < far + (a.r || 0) + (a.len || 0);

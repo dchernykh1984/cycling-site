@@ -628,3 +628,25 @@ def test_a_little_elf_is_shorter_than_its_mushroom_house_s_door(page: Page, live
         }"""
     )
     assert seen == [True, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_plant_chunk_out_of_the_camera_s_view_is_not_drawn(page: Page, live_server):
+    # drawn behind the camera too, 39 to 74 % of the plants' triangles were for nothing (review, 2026-12-06): a chunk
+    # wholly behind it is hidden, and the one the rider rides through is drawn
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "flower-kitties")
+    seen = page.evaluate(
+        """() => {
+          me.s = 2500; me.vis = null; cam.cinit = false; cam.init = false;
+          for (let i = 0; i < 4; i++) drawFrame(50);
+          const ahead = new THREE.Vector3(); camera.getWorldDirection(ahead);
+          const p = camera.position, chunks = world.fair.chunks.filter(c => c.R != null);
+          const side = c => (c.x - p.x) * ahead.x + (c.y - p.y) * ahead.y + (c.z - p.z) * ahead.z;
+          const behind = chunks.filter(c => side(c) < -c.R && Math.hypot(c.x - p.x, c.z - p.z) - c.r < c.far);
+          const here = chunks.filter(c => Math.hypot(c.x - p.x, c.z - p.z) < c.r * .5 && c.far >= 300);
+          const hidden = behind.every(c => c.meshes.every(m => !m.visible));
+          return [behind.length > 0, hidden, here.some(c => c.meshes[0].visible)];
+        }"""
+    )
+    assert seen == [True, True, True], seen
