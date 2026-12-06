@@ -51,7 +51,7 @@ class ProfileSectionTests(TestCase):
     def test_it_sits_between_the_connected_services_and_the_submissions(self):
         body = self._page().content.decode()
         self.assertLess(body.index('id="services"'), body.index('id="role"'))
-        self.assertLess(body.index('id="role"'), body.index(">My submissions</h2>"))
+        self.assertLess(body.index('id="role"'), body.index(">Added by me</h2>"))
 
     def test_a_participant_is_offered_the_request_button(self):
         self.assertContains(self._page(), reverse("account_request_role"))

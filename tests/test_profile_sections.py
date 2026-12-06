@@ -25,7 +25,7 @@ ORDER = [
     'id="virtual-members"',  # inside it: the form to add a person without an account
     'id="services"',
     'id="role"',
-    ">My submissions</h2>",  # the events, articles and news sent, in one table
+    ">Added by me</h2>",  # the events, articles and news sent, in one table
     ">API access</div>",
     'id="service-accounts"',
 ]
