@@ -442,8 +442,8 @@ msgid "Delete"
 msgstr "Удалить"
 
 #: accounts/templates/accounts/profile.html:389
-msgid "My submissions"
-msgstr "Мои материалы"
+msgid "Added by me"
+msgstr "Добавленное мной"
 
 #: accounts/templates/accounts/profile.html:392
 #: knowledge/templates/knowledge/knowledge_index_page.html:24
@@ -482,8 +482,8 @@ msgid "Language"
 msgstr "Язык"
 
 #: accounts/templates/accounts/profile.html:432
-msgid "No submissions yet."
-msgstr "Подано материалов пока нет."
+msgid "Nothing added yet."
+msgstr "Пока ничего не добавлено."
 
 #: accounts/templates/accounts/profile.html:436
 msgid "API access"

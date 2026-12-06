@@ -467,7 +467,7 @@
         each with its type -- an article's or a news item's with its language --, those still to be seen to first. An
         event's date is the day it takes place, an article's or a news item's the day it was sent. Its rows read as
         cards, each value named beside it: five columns do not fit the profile's column, a desktop's either.{% endcomment %}
-        <h2 class="h5 mb-3 mt-2">{% trans "My submissions" %}</h2>
+        <h2 class="h5 mb-3 mt-2">{% trans "Added by me" %}</h2>
         <div class="mb-3">
             <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
                 + {% trans "Submit article" %}
@@ -546,7 +546,7 @@
             </table>
         </div>
         {% else %}
-        <p class="text-muted small">{% trans "No submissions yet." %}</p>
+        <p class="text-muted small">{% trans "Nothing added yet." %}</p>
         {% endif %}
 
         <div class="card mb-4">

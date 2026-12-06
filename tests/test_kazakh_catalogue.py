@@ -19,7 +19,7 @@ PINNED = {
     "Resend confirmation email": (Q, KZ_I),
     "Role": (OE,),
     "Theme": (Q,),
-    "My submissions": (NG, KZ_I),
+    "Added by me": (Q,),
     "API access": (KZ_I,),
     "Use this token to authenticate API requests: <code>Authorization: Bearer &lt;token&gt;</code>": (
         UU,
