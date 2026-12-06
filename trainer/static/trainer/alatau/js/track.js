@@ -36,7 +36,7 @@ function buildTrack(r) {
   // would spread a hump of a metre over 40 m into a swell of a few centimetres; its climb counted without them, its
   // coarse points taken with them, so that nearest() and routeNearest() agree -- taken before, the land under a bridge
   // lost its arch twice, a metre deep (review, 2026-12-06)
-  const hump = typeof fairyHumps === 'function' ? fairyHumps(r, D[N - 1]) : null;
+  const hump = typeof fairyHumps === 'function' ? fairyHumps(r, D[N - 1]) : null, Yroad = hump ? Float32Array.from(Y) : null;
   if (hump) for (let i = 0; i < N; i++) Y[i] += hump(D[i]);
   const cx = [], cz = [], cy = [], cd = [];
   for (let i = 0; i < N; i += 8) { cx.push(X[i]); cz.push(Z[i]); cy.push(Y[i]); cd.push(D[i]); }
@@ -68,7 +68,10 @@ function buildTrack(r) {
   // the streets it rides, each from the point where it begins (maps.js): { s, n: its names, null where none } -- on a
   // kids' map's route its biomes, each from where it begins
   const streets = r.streets ? r.streets.map(([k, nm]) => ({ s: ptS[k] || 0, n: nm })) : (r.biomes || []).map(b => ({ s: b.m, n: b.name }));
-  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line, hump };
+  const T = { route: r, origin: O, N, X, Y, Z, D, L, TX, TZ, streets, gain, minY, maxY, minX, maxX, minZ, maxZ, C, again, over, ptS, line, hump: null, Yroad };
+  // the arch at s as the road is drawn -- between its points as sampleAt lays it --, and the road's own height without
+  // it: what a trainer and the climb read (gradeAt, js/ride.js), so that nothing of it is felt (review, 2026-12-06)
+  if (hump) { T.hump = s => sampleAt(T, s, _hs).y - trackAlong(T, Yroad, s); T.hump.spans = hump.spans; }
   T.half = narrowHalves(T, r);
   return T;
 }
@@ -407,8 +410,17 @@ function sampleAt(T, s, o) {
 }
 const _ga = {}, _gb = {};
 function gradeAt(T, s) {
-  const a = s - 15, b = s + 15, h = T.hump; // a humpbacked bridge's arch seen, not felt (js/fairy.js fairyHumps)
-  return (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y - (h ? h(b) - h(a) : 0)) / (b - a);
+  const a = s - 15, b = s + 15; // a humpbacked bridge's arch seen, not felt: the road's own heights (js/fairy.js fairyHumps)
+  return T.Yroad ? (trackAlong(T, T.Yroad, b) - trackAlong(T, T.Yroad, a)) / (b - a) : (sampleAt(T, b, _gb).y - sampleAt(T, a, _ga).y) / (b - a);
+}
+// a value kept at each of the route's points, at s metres along it, between two points as sampleAt lays the heights
+// (not along: js/surroundings.js has one, and the later script's wins)
+const _hs = {};
+function trackAlong(T, A, s) {
+  s = ((s % T.L) + T.L) % T.L;
+  let lo = 0, hi = T.N - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= s) lo = m; else hi = m; }
+  return A[lo] + (A[hi] - A[lo]) * (s - T.D[lo]) / ((T.D[hi] - T.D[lo]) || 1);
 }
 function nearest(T, x, z) {
   const C = T.C; let best = 1e18, bi = 0;

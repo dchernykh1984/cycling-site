@@ -424,7 +424,15 @@ def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(
           const T = world.T, o = {}, b = world.route.biomes.find(x => x.bridges), mid = b.m + b.bridges[0].m;
           const at = s => sampleAt(T, s, o).y;
           const arch = at(mid) - (at(mid - 25) + at(mid + 25)) / 2;
-          const off = d => Math.abs(gradeAt(T, mid + d) - gradeAt(T, mid - 30)) * 100;
+          // the trainer's grade there the road's own, its heights without the arch: what was left of it came to 0.32 %
+          // and 0.77 m of climb a pass (review, 2026-12-06). Read here from the road's own points, not through the
+          // page's helper: one that read nothing gave a grade of 0 everywhere and passed its own check
+          const ownY = s => {
+            s = ((s % T.L) + T.L) % T.L; let i = 0; while (T.D[i + 1] <= s) i++;
+            return T.Yroad[i] + (T.Yroad[i + 1] - T.Yroad[i]) * (s - T.D[i]) / (T.D[i + 1] - T.D[i]);
+          };
+          const own = s => (ownY(s + 15) - ownY(s - 15)) / 30;
+          const off = d => Math.abs(gradeAt(T, mid + d) - own(mid + d)) * 100;
           const felt = Math.max(...[-12, -6, 0, 6, 12].map(off));
           sampleAt(T, mid, o);
           const beside = world.fair.stand(o.x + o.rx * 9, o.z + o.rz * 9), clear = o.y - beside;
@@ -434,8 +442,15 @@ def test_a_humpbacked_bridge_carries_the_road_over_its_puddle_seen_but_not_felt(
           me.s = mid - 40; me.v = 8; me.stats.gain = 0;
           const inp = { P: 200, cad: 85, mode: 'demo' };
           for (let i = 0; i < 400 && me.s < mid + 40; i++) advanceRide(.05, inp, clockT);
+          let climb = 0;
+          const rise = s => Math.max(0, ownY(s + .5) - ownY(s));
+          for (let s = mid - 40; s < me.s - .5; s += .5) climb += rise(s);
           const puddle = scene.getObjectByName('puddle');
-          return [arch > 2.2, felt < .5, clear > 3, me.stats.gain < arch / 2, !!puddle, level];
+          // and the road's own grade there, not nothing: the trainer is given the route's hills
+          let steepest = 0;
+          for (let s = 0; s < T.L; s += 50) steepest = Math.max(steepest, Math.abs(gradeAt(T, s)));
+          const felt0 = felt < .001 && steepest > .003, climbed = Math.abs(me.stats.gain - climb) < .05 && climb > 0;
+          return [arch > 2.2, felt0, clear > 3, climbed, !!puddle, level];
         }"""
     )
     assert seen == [True, True, True, True, True, True], seen
