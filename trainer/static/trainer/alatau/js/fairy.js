@@ -160,7 +160,7 @@ function fairyWorld(T, route, seed) {
     return g.length < 2 ? out.copy(g[0]) : out.copy(g[i]).lerp(g[i + 1], v - i);
   };
   const fair = {
-    seed, rnd, mats: fairyMaterials(), T, route, chunks: [], animals: [], ticks: [], stars: null, starsGot: 0, rainbows: [], plates: [],
+    seed, rnd, mats: fairyMaterials(), T, route, chunks: [], animals: [], ticks: [], stars: null, starsGot: 0, rainbows: [], plates: [], ponds: [],
     land: land.getHex(), side: look.side ? hex(look.side).getHex() : null,
     verge: s => verges[fairyBiome(route, L, s)],
     // the land's colour at (x, z), n the route's nearest point: its biome's ground in patches of its two colours,
@@ -189,6 +189,7 @@ function fairyWorld(T, route, seed) {
 // there, a road's bank over the land too.
 function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   fair.stand = stand; // the animals walk on it too
+  fairyPonds(fair, grp, stand); // first: nothing grows in them
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, chunks = new Map(), models = {};
   B.forEach((b, k) => {
@@ -209,7 +210,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         if (fairyBiome(route, T.L, routeNearest(T, x, z).s) !== k) continue; // across a bend, another biome's ground
         // kept off by its own room too, the metres it spreads round its foot: a dune 51 m long lay over the road's edge,
         // kept off by its middle alone (review, 2026-12-06)
-        if (fairyInRiver(b, off * side, 1.5 + (def.room || 0) * sc) || tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
+        if (fairyInRiver(b, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
+        if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
         const y = stand(x, z) - (def.sink != null ? def.sink : .05);
         if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
         const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M);
@@ -246,8 +248,8 @@ function fairyAnimals(fair, grp, W, lms) {
   const { T, route, rnd, mats } = fair, B = route.biomes, o = {};
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
-    // the sights an animal may live on or over: a pond of its stretch, the route's volcano wherever it stands
-    const homes = { pond: lms.filter(l => l.type === 'pond' && fairyBiome(route, T.L, l.s) === k), volcano: lms.filter(l => l.type === 'volcano') };
+    // where an animal may live on or over: a pond of its stretch, the route's volcano wherever it stands
+    const homes = { pond: fair.ponds.filter(pd => pd.biome === k), volcano: lms.filter(l => l.type === 'volcano') };
     (b.animals || []).forEach(e => {
       const def = FAIRY_ANIMALS[e.k]; if (!def) return;
       for (let i = 0; i < (e.n || 1); i++) {
@@ -272,9 +274,10 @@ function fairyAnimals(fair, grp, W, lms) {
         }
         // a flier over its own place; one of a volcano's over its crater, its smoke round it -- the route's description
         // has dragons circling over it, and none came within 734 m of it (review, 2026-12-06)
+        if (!home && fairyInPond(fair, a.x, a.z, .5 * sc)) continue; // none walks on a pond's water
         // low over its rim, so as to be seen from the road a kilometre off: 40-140 m over it, a 2.5 times dragon was a
-        // speck of 5-18 px (review, 2026-12-06)
-        // and drawn as far as the volcano is: they blinked out 2.5 km off, the volcano still in view (review, 2026-12-06)
+        // speck of 5-18 px (review, 2026-12-06); and drawn as far as the volcano is: they blinked out 2.5 km off, the
+        // volcano still in view (review, 2026-12-06)
         if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300); }
         else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
@@ -295,7 +298,7 @@ function fairyKeepOff(a, T, W) {
 }
 // whether every place of its circle or its line keeps off the road and its shoulder
 function fairyFits(a, T, W) {
-  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc, line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
+  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc && !fairyInPond(T.fair, x, z, .3 * a.sc), line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
   return a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * a.r, a.z + Math.cos(k * Math.PI / 4) * a.r))
     : a.move === 'walk' || a.move === 'hop' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
 }
@@ -431,6 +434,36 @@ function fairyFun(fair, grp, W, stand) {
     g.rotation.y = Math.atan2(-o.rz, o.rx); g.name = 'rainbow'; grp.add(g); fair.rainbows.push({ s, g });
   }
 }
+// A biome's ponds (b.ponds: [{ m: metres into it, off: metres right of the road's middle, r: its water's radius,
+// lilies: how many, giant: Thumbelina's, as big as rafts }]): the water over the highest land under it, a ring of sand,
+// its bank going down below the lowest, and on it its lilies where the ride's seed puts them. The biome's own, no sight
+// of the map: a pond named apart from its biome read as two ponds in the route's list and as it was told (review,
+// 2026-12-06). Its ducks swim on it at its water's height (fairyAnimals).
+const FAIRY_POND_SHORE_M = 1.6;
+function fairyPonds(fair, grp, stand) {
+  const { T, route, rnd, mats } = fair, o = {};
+  route.biomes.forEach((b, k) => (b.ponds || []).forEach(pd => {
+    sampleAt(T, b.m + pd.m, o);
+    const x = o.x + o.rx * pd.off, z = o.z + o.rz * pd.off, r = pd.r, rim = r + FAIRY_POND_SHORE_M;
+    let hi = -Infinity, lo = Infinity;
+    for (let i = 0; i <= 12; i++) for (const f of [0, .5, 1]) { const a = i / 12 * Math.PI * 2, y = stand(x + Math.sin(a) * rim * f, z + Math.cos(a) * rim * f); hi = Math.max(hi, y); lo = Math.min(lo, y); }
+    const water = hi + .12, deep = water - lo + .6, giant = pd.giant ? 3.2 : 1;
+    const g = fairyFigure(kit => {
+      kit.cyl(rim, rim + .3, deep, 0xd9c08a, 0, -deep, 0, 28); // the bank, down into the land
+      kit.disc(rim, 0xe6cf98, 0, -.02, 0, 28);
+      kit.disc(r, 0x3fb5e0, 0, .01, 0, 28); kit.disc(r * .6, 0x2fa0d0, 0, .015, 0, 24);
+      for (let i = 0; i < (pd.lilies || 0); i++) {
+        const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (r - 1.2 * giant), lx = Math.sin(a) * d, lz = Math.cos(a) * d, pr = (.45 + rnd() * .35) * giant;
+        kit.disc(pr, 0x3e9a3a, lx, .04, lz, 12); kit.box(.02, .01, pr, 0x2f7a2c, lx, .05, lz + pr / 2, rnd() * 6);
+        if (rnd() < .45) { const c = rnd() < .6 ? 0xffffff : 0xff9cc8; for (let j = 0; j < 6; j++) kit.leaf(pr * .32, pr * .5, c, lx, .06, lz, .7, j * Math.PI / 3); kit.ball(pr * .1, 0xffd23f, lx, .1, lz); }
+      }
+    }, null, mats);
+    g.position.set(x, water, z); g.name = 'pond'; grp.add(g);
+    fair.ponds.push({ x, z, r, water, biome: k });
+  }));
+}
+// whether (x, z) lies on a pond or its sand, `spare` metres to spare
+const fairyInPond = (fair, x, z, spare) => !!fair && fair.ponds.some(pd => Math.hypot(x - pd.x, z - pd.z) < pd.r + FAIRY_POND_SHORE_M + spare);
 // A biome's river beside the road (b.river: { off: metres right of the road's middle, the left's negative, w: its
 // width, c: its colour} -- the candy kingdom's chocolate): whether a place lateral metres right of the middle lies in
 // it, or within `spare` of its banks

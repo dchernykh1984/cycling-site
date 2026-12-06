@@ -49,9 +49,9 @@
 // icon: what stands on its sign, sign: the sign's colour, ground: [colours], verge: its shoulders' colour, plants:
 // [[kind, how many to 100 m, nearest and farthest metres off the road's edge, times its size], ...], animals: [{ k,
 // n: how many may be there, p: the chance each is, move: [ways], off: [metres], react, in: "pond" or "volcano",
-// scale }], plates: [{ m, side, text, c }], river: { off, w, c } }], its path's look ("look": { road, lines, side,
-// land }) and its fun ("fun": { stars, rainbows }). What grows where, and which animals are there, is drawn anew for
-// every ride; a route without biomes is built as it always was.
+// scale }], plates: [{ m, side, text, c }], river: { off, w, c }, ponds: [{ m, off, r, lilies, giant }] }], its path's
+// look ("look": { road, lines, side, land }) and its fun ("fun": { stars, rainbows }). What grows where, and which
+// animals are there, is drawn anew for every ride; a route without biomes is built as it always was.
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
