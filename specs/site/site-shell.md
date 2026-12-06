@@ -582,8 +582,8 @@ that grow in it -- how many to 100 m of road, how near and how far off it, how m
 animals that may live there -- how many, the chance each is there, the ways it may move --, little signs by the road, a
 river -- one may cross the road -- and ponds -- a biome's own, its water lilies (or a lemonade pond's ice and lemon
 slices) anew each ride, no sight of their own --, humpbacked bridges, the road arched over a puddle or a river: seen
-and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; Dragon Volcano's lands hold knights' tents and banners, ruined towers, smoking vents and a dragon's
-bones; every route starts and finishes under an old abandoned portal of mossy stone, its words carved in
+and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; Dragon Volcano's lands hold knights' tents and banners, ruined towers, smoking vents, a dragon's
+bones in the fire fields and by its lair, and boulders up the Stony Valley's slopes; every route starts and finishes under an old abandoned portal of mossy stone, its words carved in
 runes on its lintel, faintly glowing; every route has
 clouds over its land, as fits it -- the Candy Kingdom's of cotton candy, low ones too, clear of the land under them, grey ones over Dragon Volcano's
 mountains --, and none overhead along a biome of a clear sky (a desert), seen far off over the next lands. Its road, heights and biomes never change; where each plant grows, which animals are there today and which way
