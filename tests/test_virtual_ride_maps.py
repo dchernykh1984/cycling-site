@@ -24,6 +24,13 @@ RIDDEN = {"center", "medeu", "oldtown", "kyrbaltabay-tuganbay"}  # the last live
 # What world.js draws along a route
 SCENERIES = {"city", "gorge", "steppe", "racetrack"}
 OBJECTS = trainer_page.PAGE.parent / "alatau" / "objects"
+# The kids' map's plants and animals (js/fairy.js), the ways its animals move and what one does as the rider comes
+FAIRY = trainer_page.PAGE.parent / "alatau" / "fairy"
+MOVES = {"stand", "sleep", "walk", "hop", "circle", "swim", "fly", "flutter"}
+REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
+# The empty steppe its routes lie in (scripts/virtual_ride/fairyland.py): no road, track or place on OpenStreetMap
+EMPTY_STEPPE = ((45.55, 45.80), (71.28, 71.85))
+COLOUR = r"^#[0-9a-f]{6}$"
 
 
 def _listed() -> list[str]:
@@ -481,6 +488,77 @@ class ObjectsTests(SimpleTestCase):
         used = {sight["type"] for data in trainer_page.maps().values() for sight in data.get("landmarks", [])}
         self.assertTrue(used)
         self.assertLessEqual(used, {path.stem for path in trainer_page.local_files() if path.parent == OBJECTS})
+
+
+def _added(what: str) -> set[str]:
+    """The kinds of plant or animal the kids' map's files add: addPlant('<kind>', ...) or addAnimal('<kind>', ...)."""
+    pattern = re.compile(rf"^add{what}\('([\w-]+)', ", re.MULTILINE)
+    return {kind for path in FAIRY.glob("*.js") for kind in pattern.findall(path.read_text(encoding="utf-8"))}
+
+
+def _kids() -> list[dict]:
+    return [route for route in _routes() if "biomes" in route]
+
+
+class KidsMapTests(SimpleTestCase):
+    """The kids' map (the maintainer, 2026-12-06): five imaginary loops of 10 to 15 km in the empty steppe, their
+    biomes stretches of them with their own ground, plants and animals, drawn anew each ride -- and no other map's."""
+
+    def test_only_the_kids_map_grows_and_lives_anew_each_ride(self):
+        # "no randomness in the maps there are: leave them as they are"
+        for folder, data in trainer_page.maps().items():
+            for route in data.get("routes", []):
+                if folder != "fairyland":
+                    self.assertFalse({"biomes", "fun", "look"} & set(route), route["id"])
+        self.assertEqual(len(_kids()), 5)
+
+    def test_the_page_loads_every_file_of_the_kids_map_after_its_registry(self):
+        files = trainer_page.local_files()
+        listed = [path for path in files if path.parent == FAIRY]
+        self.assertEqual(sorted(path.name for path in listed), sorted(path.name for path in FAIRY.glob("*.js")))
+        registry = files.index(trainer_page.PAGE.parent / "alatau/js/fairy.js")
+        self.assertTrue(all(files.index(path) > registry for path in listed))
+
+    def test_a_kids_route_is_a_loop_of_10_to_15_km_in_the_empty_steppe(self):
+        (south, north), (west, east) = EMPTY_STEPPE
+        for route in _kids():
+            pts = route["pts"]
+            length = sum(_km({"lat": a[0], "lon": a[1]}, b) for a, b in itertools.pairwise([*pts, pts[0]]))
+            self.assertTrue(10 <= length <= 15, (route["id"], length))
+            self.assertTrue(all(south < lat < north and west < lon < east for lat, lon, *_ in pts), route["id"])
+
+    def test_a_biome_names_what_the_page_draws(self):
+        plants, animals = _added("Plant"), _added("Animal")
+        self.assertTrue(plants and animals)
+        for route in _kids():
+            starts = [biome["m"] for biome in route["biomes"]]
+            self.assertEqual((starts[0], starts), (0, sorted(set(starts))), route["id"])
+            for value in route["look"].values():
+                if isinstance(value, str):
+                    self.assertRegex(value, COLOUR, route["id"])
+            for biome in route["biomes"]:
+                self.assertEqual(set(biome["name"]), {"ru", "kk", "en"}, route["id"])
+                self.assertIn(biome["icon"], plants | animals, route["id"])
+                for colour in [biome["sign"], *biome["ground"]]:
+                    self.assertRegex(colour, COLOUR, route["id"])
+                for kind, per100, near, far, *times in biome["plants"]:
+                    self.assertIn(kind, plants, route["id"])
+                    self.assertTrue(per100 > 0 and 0 <= near < far and all(t > 0 for t in times), (route["id"], kind))
+                for animal in biome.get("animals", []):
+                    self.assertIn(animal["k"], animals, route["id"])
+                    self.assertTrue(animal["move"] and set(animal["move"]) <= MOVES, (route["id"], animal["k"]))
+                    self.assertTrue(animal["n"] >= 1 and 0 < animal["p"] <= 1, (route["id"], animal["k"]))
+                    self.assertIn(animal.get("react", "look"), REACTIONS, route["id"])
+                    self.assertIn(animal.get("in", "pond"), {"pond"}, route["id"])
+                for plate in biome.get("plates", []):
+                    self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
+
+    def test_every_biome_has_a_sign_named_after_it_that_a_ride_may_start_at(self):
+        sights = trainer_page.maps()["fairyland"]["landmarks"]
+        for route in _kids():
+            signs = [sight for sight in sights if sight["type"] == "signpost" and sight["routes"] == [route["id"]]]
+            self.assertEqual([sign["name"] for sign in signs], [biome["name"] for biome in route["biomes"]])
+            self.assertEqual([point["id"] for point in route["points"]], [sign["id"] for sign in signs])
 
 
 def _off_way(p, way, kx):

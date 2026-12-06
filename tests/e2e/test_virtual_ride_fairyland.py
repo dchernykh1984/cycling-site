@@ -1,0 +1,191 @@
+"""The kids' map (maps/fairyland, js/fairy.js; the maintainer, 2026-12-06): its routes' biomes grow plants and keep
+animals, drawn anew for each ride from its seed -- the riders of a ride together share one -- on a road, heights and
+biomes that never change; a route of any other map is built as it was whatever the seed; and two of its routes carry
+stars over the road, taken as the rider rides through them."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+
+# a browser without 3D builds the scene all the same
+_SCENE = """() => {
+  if (scene) return;
+  scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+}"""
+
+
+def _page(page: Page, live_server) -> None:
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    page.evaluate(_SCENE)
+
+
+def _riding(page: Page, route: str) -> None:
+    """A free ride under way on the route, its world from a seed of the test's own."""
+    page.evaluate(
+        f"""() => {{
+          window.rideSeed = r => r.biomes ? 11 : null;
+          pickRoute('{route}'); settings.mode = 'free'; $('#bots').value = '0'; startRace();
+        }}"""
+    )
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; drawFrame(16); }")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_route_grows_and_lives_anew_for_each_ride_on_a_road_that_never_changes(page: Page, live_server):
+    # "today a hedgehog is here, yesterday there was none": the same seed, the same world; another, another world
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const plants = () => {
+            const m = new THREE.Matrix4(), p = new THREE.Vector3(), out = [];
+            scenery.traverse(o => {
+              if (!o.isInstancedMesh || o.name !== 'plants') return;
+              for (let i = 0; i < o.count; i += 5) {
+                o.getMatrixAt(i, m); p.setFromMatrixPosition(m); out.push(p.x.toFixed(2), p.z.toFixed(2));
+              }
+            });
+            return out.join();
+          };
+          const animals = () => world.fair.animals.map(a => a.kind + a.move + a.x.toFixed(1)).join();
+          const road = w => Array.from(w.T.X).concat(Array.from(w.T.Y)).join();
+          return ROUTES.filter(r => r.biomes).map(r => {
+            const one = buildWorld(r, 1), way = road(one), p1 = plants(), a1 = animals();
+            buildWorld(r, 1);
+            const same = plants() === p1 && animals() === a1;
+            const two = buildWorld(r, 2), other = plants() !== p1 && animals() !== a1;
+            return [r.id, p1.length > 0, same, other, road(two) === way];
+          });
+        }"""
+    )
+    assert len(seen) == 5 and all(row[1:] == [True, True, True, True] for row in seen), seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_riders_of_a_ride_together_share_its_world_and_a_ride_alone_gets_a_new_one(page: Page, live_server):
+    _page(page, live_server)
+    seeds = page.evaluate(
+        """() => {
+          const kids = ROUTES.find(r => r.biomes), other = ROUTES.find(r => !r.biomes), was = groupRide;
+          groupRide = { gid: 17 }; const a = rideSeed(kids), b = rideSeed(kids);
+          groupRide = { gid: 18 }; const c = rideSeed(kids);
+          groupRide = null; const d = rideSeed(kids), e = rideSeed(kids);
+          const none = rideSeed(other);
+          groupRide = was;
+          return { together: a === b, apart: a !== c, alone: d !== e, none };
+        }"""
+    )
+    assert seeds == {"together": True, "apart": True, "alone": True, "none": None}, seeds
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_route_of_any_other_map_is_built_alike_whatever_the_seed(page: Page, live_server):
+    # (the maintainer) the maps there were keep their trees where they stood: nothing of the kids' map runs on them
+    _page(page, live_server)
+    alike = page.evaluate(
+        """() => ['sokol', 'kyrbaltabay-tuganbay', 'institute'].map(id => {
+          const r = ROUTES.find(x => x.id === id), m = new THREE.Matrix4();
+          const trunks = () => {
+            const t = scenery.children.find(o => o.name === 'trunks'), out = [];
+            for (let i = 0; i < t.count; i++) {
+              t.getMatrixAt(i, m); out.push(m.elements.map(v => v.toFixed(3)).join());
+            }
+            return out.join(';');
+          };
+          const w1 = buildWorld(r, 1), a = trunks(), n1 = scenery.children.length;
+          const w2 = buildWorld(r, 2), b = trunks(), n2 = scenery.children.length;
+          const kinds = ['plants', 'animal', 'stars', 'rainbow', 'plate', 'river'];
+          let kids = 0; scenery.traverse(o => { if (kinds.includes(o.name)) kids++; });
+          return [id, a === b, n1 === n2, w1.seed === null && w2.seed === null && !w2.fair, kids, rideSeed(r)];
+        })"""
+    )
+    assert all(row[1:] == [True, True, True, 0, None] for row in alike), alike
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_plant_grows_only_in_a_biome_that_has_it_and_off_the_road(page: Page, live_server):
+    _page(page, live_server)
+    faults = page.evaluate(
+        """() => ROUTES.filter(r => r.biomes).flatMap(r => {
+          const T = buildWorld(r, 5).T, m = new THREE.Matrix4(), p = new THREE.Vector3(), out = [];
+          scenery.traverse(o => {
+            if (!o.isInstancedMesh || o.name !== 'plants') return;
+            const kind = o.userData.kind;
+            for (let i = 0; i < o.count; i++) {
+              o.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+              const n = routeNearest(T, p.x, p.z), b = r.biomes[fairyBiome(r, T.L, n.s)];
+              if (!b.plants.some(e => e[0] === kind)) out.push(r.id + ': ' + kind + ' in ' + b.name.en);
+              if (n.d < r.width / 2 + 2.5) out.push(r.id + ': ' + kind + ' ' + n.d.toFixed(1) + ' m from the route');
+            }
+          });
+          return out.slice(0, 5);
+        })"""
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Page, live_server):
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const r = ROUTES.find(x => x.id === 'thumbelina');
+          const there = seed => {
+            buildWorld(r, seed); return world.fair.animals.map(a => a.kind + Math.round(a.s)).join();
+          };
+          const rides = [1, 2, 3, 4].map(there);
+          // each moving one where its way has it now and a few seconds on; a flier high over the land
+          const faults = [], still = ['stand', 'sleep'];
+          ROUTES.filter(x => x.biomes).forEach(x => buildWorld(x, 3).fair.animals.forEach(a => {
+            const p0 = FAIRY_MOVES[a.move](a, 0), p1 = FAIRY_MOVES[a.move](a, 3), what = x.id + ': ' + a.kind + ' ';
+            const moved = Math.hypot(p1.x - p0.x, p1.z - p0.z) > .05;
+            if (!still.includes(a.move) && !moved) faults.push(what + a.move + ' stood');
+            if (a.move === 'fly' && p0.up < 5) faults.push(what + 'flew ' + p0.up.toFixed(1) + ' m up');
+            if (a.move === 'swim' && a.y == null) faults.push(what + 'swam off its pond');
+          }));
+          return { differ: new Set(rides).size === rides.length, faults: faults.slice(0, 5) };
+        }"""
+    )
+    assert seen == {"differ": True, "faults": []}, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_animals_stand_on_the_land_and_the_volcano_smokes_as_the_frames_go(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "dragon-volcano")
+    seen = page.evaluate(
+        """() => {
+          const fair = world.fair, volcano = fair.ticks[0], puff = volcano.children[volcano.children.length - 1];
+          // the camera by it: one far off is not drawn
+          const walker = fair.animals.find(a => a.move === 'walk');
+          me.s = walker.s; drawFrame(16);
+          const x0 = walker.g.position.x, y0 = puff.position.y;
+          for (let i = 0; i < 20; i++) drawFrame(100);
+          const p = walker.g.position, ground = fair.stand(p.x, p.z);
+          return [walker.g.visible, Math.abs(p.x - x0) > .05, Math.abs(p.y - ground) < .01, puff.position.y !== y0];
+        }"""
+    )
+    assert seen == [True, True, True, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "around-the-world")
+    expect(page.locator("#hudStars")).to_be_visible()
+    seen = page.evaluate(
+        """() => {
+          const fair = world.fair, first = fair.stars.list[0];
+          for (let s = first.s - 30; s <= first.s + 3; s += .5) { me.s = s; drawFrame(16); }
+          const one = fair.starsGot, text = $('#hudStars').textContent;
+          me.s += 2000; drawFrame(16); // a jump, not a ride through: none taken
+          return [one, text, fair.starsGot];
+        }"""
+    )
+    assert seen == [1, "\u2605 Stars: 1", 1], seen
+    # a route without stars hides the count
+    page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#hudStars")).to_be_hidden()
