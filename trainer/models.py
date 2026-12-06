@@ -219,19 +219,12 @@ class RideTrack(models.Model):
     Each point is ``[t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]``. The
     position is the trainer page's route at the rider's distance -- a place on the map, not a GPS fix.
 
-    The points and the RR intervals are kept packed in a file on the media disk (``trainer.tracks``): ``on_disk``. A
-    track saved before that is in ``points`` and ``rr`` until the site moves it, marked ``on_disk`` once its file
-    reads back the same; the columns go with the migration that follows the move (CLAUDE.md, "Pending follow-up").
+    The points, and the RR intervals of the rider's heart when their page wrote them ("Write HRV": a ride that has them
+    goes to Strava and intervals.icu as a FIT file, which has a place for them, trainer.fit), are kept packed in a file
+    on the media disk (``trainer.tracks``): the row says the ride has one.
     """
 
     ride = models.OneToOneField(VirtualRide, on_delete=models.CASCADE, primary_key=True, related_name="track")
-    points = models.JSONField(null=True, blank=True)
-    # the RR intervals of the rider's heart, ms, one after another, when their page wrote them ("Write HRV"): a ride
-    # that has them goes to Strava and intervals.icu as a FIT file, which has a place for them (trainer.fit)
-    rr = models.JSONField(default=list, blank=True)
-    # each new column keeps its default in the database too: the release still serving while Render's pre-deploy
-    # migrates writes rows without it (review, 2026-12-06; protocols.Protocol.section did the same)
-    on_disk = models.BooleanField(default=False, db_default=False)
 
     def __str__(self) -> str:
         return f"track of {self.ride_id}"

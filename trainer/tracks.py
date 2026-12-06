@@ -107,7 +107,7 @@ def keep(ride: VirtualRide, points: list, rr: list) -> RideTrack:
     except OSError as error:
         alarms.report(logger, "track-write", "the track of ride %s cannot be written: the ride is not saved", ride.pk)
         raise NotWrittenError from error
-    return RideTrack.objects.create(ride=ride, on_disk=True)
+    return RideTrack.objects.create(ride=ride)
 
 
 def read(track: RideTrack) -> tuple[list, list] | None:
