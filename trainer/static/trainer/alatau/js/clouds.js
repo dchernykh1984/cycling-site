@@ -84,13 +84,19 @@ function skyClouds(T, sky, land, grp) {
       puffs.push([px, y + rnd() * 60, pz, r * (1 + rnd() * .4), r * .38, r, 6, 4]);
     }
   }
-  if (puffs.length) { const m = new THREE.Mesh(skyGeometry(puffs), new THREE.MeshBasicMaterial({ vertexColors: true })); m.name = 'sky'; m.frustumCulled = false; grp.add(m); }
+  // in the haze the range behind them has (js/world.js farHaze): in the whole of it, at 30 km a cloud showed 80 % of its
+  // colour and the range under it 31 % (review, 2026-12-06)
+  if (puffs.length) {
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true }); farHaze(mat);
+    const m = new THREE.Mesh(skyGeometry(puffs), mat); m.name = 'sky'; m.frustumCulled = false; grp.add(m);
+  }
   // cirrus: thin streaks high up, along the upper wind, the light through them
   if (Ci && Ci.n) {
     const tex = skyWisps(), wind = rnd() * Math.PI;
     for (let i = 0; i < Ci.n; i++) {
       const [x, z] = anywhere(), y = Ci.h[0] + rnd() * (Ci.h[1] - Ci.h[0]), long = 6000 + rnd() * 9000, wide = 900 + rnd() * 1800;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(long, wide), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .45 + rnd() * .35, depthWrite: false, side: THREE.DoubleSide }));
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .45 + rnd() * .35, depthWrite: false, side: THREE.DoubleSide });
+      farHaze(mat); const m = new THREE.Mesh(new THREE.PlaneGeometry(long, wide), mat);
       m.rotation.set(-Math.PI / 2, 0, wind + (rnd() - .5) * .6); m.position.set(x, y, z); m.name = 'cirrus'; m.renderOrder = 1; grp.add(m);
       list.push({ kind: 'cirrus', x, y, z, w: long, h: 0 });
     }
