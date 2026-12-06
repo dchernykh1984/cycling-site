@@ -320,12 +320,12 @@ class ProfileSectionTests(TestCase):
         self.assertNotContains(response, 'id="my-managers"')
         self.assertNotContains(response, 'id="managed-members"')
 
-    def test_the_sections_are_one_card_between_the_connected_services_and_the_role(self):
+    def test_the_sections_are_one_card_between_the_virtual_rides_and_the_connected_services(self):
         page = self.client.get(self.profile).content.decode()
         card = page.index('id="managing"')
-        self.assertLess(page.index('id="services"'), card)
+        self.assertLess(page.index('id="virtual-rides"'), card)
         self.assertLess(card, page.index('id="my-managers"'))
-        self.assertLess(page.index('id="managed-members"'), page.index('id="role"'))
+        self.assertLess(page.index('id="managed-members"'), page.index('id="services"'))
 
     def test_the_link_is_made_shared_made_new_and_deleted(self):
         response = self._post("account_managing_issue")
