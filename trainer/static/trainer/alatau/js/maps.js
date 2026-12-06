@@ -47,15 +47,16 @@
 // else a sign of its own saying so, of that route alone.
 // A kids' map's route (maps/fairyland, js/fairy.js) is a run of biomes: "biomes" [{ m: metres where it begins, name,
 // icon: what stands on its sign, sign: the sign's colour, ground: [colours], verge: its shoulders' colour, plants:
-// [[kind, how many to 100 m, nearest and farthest metres off the road's edge, times its size], ...], animals: [{ k,
-// n: how many may be there, p: the chance each is, move: [ways], off: [metres], react, in: "pond" or "volcano",
-// scale }], plates: [{ m, side, text, c }], river: { off, w, c, cross: metres in, where it crosses the road }, ponds: [{
-// m, off, r, lilies, giant, drink: 'lemonade', ice, lemons }], bridges: [{ m, len, rise, puddle: [across, along] }] -- the
-// road arched over a puddle or a river, seen and not felt --, geysers: { n, off }, windmills: { n, off } }], its clouds ("clouds": { n, h, c }), its path's
-// look ("look": { road, lines, side, land }), its fun ("fun": { stars, rainbows }) and its land's hills ("hills": [[lat,
-// lon, metres high -- a hollow's below --, metres along its long axis and across it, the axis's bearing], ...]: the land
-// rises into them past the road's shoulder, js/fairy.js fairyLand). What grows where, and which
-// animals are there, is drawn anew for every ride; a route without biomes is built as it always was.
+// [[kind, how many to 100 m, nearest and farthest metres off the road's edge, times its size], ...], animals: [{ k, n:
+// how many may be there, p: the chance each is, move: [ways], off: [metres], react, in: "pond" or "volcano", scale }],
+// plates: [{ m, side, text, c }], river: { off, w, c, cross: metres in, where it crosses the road }, ponds: [{ m, off,
+// r, lilies, giant, drink: 'lemonade', ice, lemons }], bridges: [{ m, len, rise, puddle: [across, along] }] -- the road
+// arched over a puddle or a river, seen and not felt --, geysers: { n, off }, windmills: { n, off } }], its clouds
+// ("clouds": { n, h, c }), its path's look ("look": { road, lines, side, land, peaks: [rock, snow metres over the road]
+// }), its fun ("fun": { stars, rainbows }) and its land's hills ("hills": [[lat, lon, metres high -- a hollow's below
+// --, metres along its long axis and across it, the axis's bearing], ...]: the land rises into them past the road's
+// shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew for every ride; a
+// route without biomes is built as it always was.
 // A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
