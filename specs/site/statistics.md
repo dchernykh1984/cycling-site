@@ -50,7 +50,8 @@ with no third party, and keeps only daily sums.
      events whose files take the most -- documents, route, poster, materials, protocols -- each linked, a
      deleted one marked and unlinked, and the 50 members they count to: an event's files to the member
      who added it, whoever uploaded them (the site keeps no uploader per file), with the gallery photos
-     each uploaded and the tracks of their virtual rides (`trainer/tracks.py`; the maintainer, 2026-12-06).
+     each uploaded and the tracks of their virtual rides (`trainer/tracks.py`; the maintainer, 2026-12-06),
+     wherever `RIDE_TRACKS_DIR` keeps them -- the media disk unless it names another.
      Measured on the disk as the page is opened; a file missing from it takes nothing.
 4. A chart of one point (today's robots, a first day) is not drawn: its tile says the number.
 
