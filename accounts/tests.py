@@ -442,6 +442,28 @@ class ProfileViewTests(TestCase):
                     self.assertNotEqual(said, english)
                     self.assertIn(f"{said} &middot; RU", page)
 
+    def test_the_status_of_an_article_or_a_news_item_sent_is_in_the_page_s_language(self):
+        """Their statuses came as the model's English words, beside an event's translated ones (review, 2026-12-06)."""
+        from knowledge.models import DraftSubmission
+
+        for status in DraftSubmission.Status:
+            DraftSubmission.objects.create(
+                author=self.user,
+                submission_type=DraftSubmission.SubmissionType.NEWS,
+                locale="ru",
+                title=status,
+                body="Text",
+                status=status,
+            )
+        self.client.force_login(self.user)
+        for lang in ("ru", "kk"):
+            with self.subTest(lang), translation.override(lang):
+                page = self.client.get(reverse("account_profile")).content.decode()
+                for english in ("Pending", "Approved", "Rejected"):
+                    self.assertNotEqual(gettext(english), english)
+                    self.assertIn(f">{gettext(english)}</span>", page)
+                    self.assertNotIn(f">{english}</span>", page)
+
     def test_profile_shows_unverified_warning_without_confirmed_email(self):
         self.client.force_login(self.user)
         response = self.client.get(reverse("account_profile"))
