@@ -289,12 +289,17 @@ function fairyAnimals(fair, grp, W, lms) {
 // made shorter till every place on it does -- a cat's circle of up to 11 m, its centre a metre or two off the road,
 // crossed the road in each of ten rides (review, 2026-12-06) --, and where none does, it stands
 function fairyKeepOff(a, T, W) {
-  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc, line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
-  const fits = () => a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * a.r, a.z + Math.cos(k * Math.PI / 4) * a.r))
-    : a.move === 'walk' || a.move === 'hop' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
-  for (let k = 0; k < 8 && !fits(); k++) { a.r *= .7; a.len *= .7; }
-  if (!fits()) a.move = 'stand';
+  for (let k = 0; k < 8 && !fairyFits(a, T, W); k++) { a.r *= .7; a.len *= .7; }
+  if (!fairyFits(a, T, W)) a.move = 'stand';
 }
+// whether every place of its circle or its line keeps off the road and its shoulder
+function fairyFits(a, T, W) {
+  const clear = (x, z) => routeGap(T, x, z) > W / 2 + 2.5 + .4 * a.sc, line = f => [a.x + Math.sin(a.dir) * a.len * f, a.z + Math.cos(a.dir) * a.len * f];
+  return a.move === 'circle' ? [0, 1, 2, 3, 4, 5, 6, 7].every(k => clear(a.x + Math.sin(k * Math.PI / 4) * a.r, a.z + Math.cos(k * Math.PI / 4) * a.r))
+    : a.move === 'walk' || a.move === 'hop' ? [-.5, -.25, 0, .25, .5].every(f => clear(...line(f))) : true;
+}
+// where its moves have it at the time t, on its own clock: stopped while it watched the rider
+const fairyMove = (a, t) => (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t - (a.paused || 0));
 // three Zs over a sleeper's head, rising and fading one after another (fairyPose)
 function fairyZzz(g) {
   const tex = canvasTex(64, 64, (c, w, h) => {
@@ -352,7 +357,12 @@ function fairyToAndFro(a, t, v, hop) {
 const FAIRY_REACT_M = 35, FAIRY_RUN_S = 5, FAIRY_TAKEOFF_M = 8;
 // The animal stands at (x, z) at the time t: its moves go on from there, its line or its circle moved with it -- moved
 // back to where they had been, a fled zebra jumped up to 10 m as it settled, in front of the rider (review, 2026-12-06)
-function fairyRebase(a, t, x, z) { const q = (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); a.x += x - q.x; a.z += z - q.z; }
+// -- and where that line or circle would now reach the road or its shoulder, it stands there: moved whole after each
+// rider, a gummy bear's circle came onto the road within a lap (review, 2026-12-06)
+function fairyRebase(a, t, x, z) {
+  const q = fairyMove(a, t); a.x += x - q.x; a.z += z - q.z;
+  if (!fairyFits(a, a.T, a.T.route.width)) { a.move = 'stand'; a.x = x; a.z = z; }
+}
 function fairyReact(a, p, t, rider) {
   const dx = rider.x - p.x, dz = rider.z - p.z, d = Math.hypot(dx, dz);
   // one crossing the road does so ahead of the rider, not behind them
@@ -362,8 +372,8 @@ function fairyReact(a, p, t, rider) {
   const since = t - st.at;
   if (a.react === 'look' || a.react === 'wave') {
     // it stops where it is to watch the rider -- its moves going on under it, it slid 7 to 17 m with its legs still
-    // (review, 2026-12-06) --, and once they are gone goes on from there
-    if (d > FAIRY_REACT_M * 1.5) { fairyRebase(a, t, st.from.x, st.from.z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
+    // (review, 2026-12-06) --, and once they are gone goes on from there: its moves' clock stood while it watched
+    if (d > FAIRY_REACT_M * 1.5) { a.paused = (a.paused || 0) + t - st.at; a.state = null; return fairyMove(a, t); }
     return Object.assign(p, { x: st.from.x, z: st.from.z, up: 0, head: Math.atan2(dx, dz), gait: 0, waving: a.react === 'wave' ? Math.sin(t * 8) : null });
   }
   if (a.react === 'flee' || a.react === 'takeoff') {
@@ -375,7 +385,7 @@ function fairyReact(a, p, t, rider) {
     if (st.stop || routeGap(a.T, x, z) < W / 2 + 2.5 + .4 * a.sc) { st.stop = st.stop || st.last || { x: st.from.x, z: st.from.z }; x = st.stop.x; z = st.stop.z; }
     st.last = { x, z };
     // settled where it ran to, the rider gone: its moves go on from there
-    if (k >= 1 && d > FAIRY_REACT_M) { fairyRebase(a, t, x, z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
+    if (k >= 1 && d > FAIRY_REACT_M) { fairyRebase(a, t, x, z); a.state = null; return fairyMove(a, t); }
     const up = a.react === 'takeoff' ? 4 * FAIRY_TAKEOFF_M * k * (1 - k) : Math.abs(Math.sin(since * 5)) * (a.def.hop || 0) * (1 - k);
     return Object.assign(p, { x, z, up, head: st.away, gait: k < 1 ? 1 : 0 });
   }
@@ -384,7 +394,7 @@ function fairyReact(a, p, t, rider) {
     // side, and there once the rider is gone (a crosser stands: tests/test_virtual_ride_maps.py)
     const k = clamp(since / 3, 0, 1), o = sampleAt(a.T, a.s, {}), to = -a.lane, x1 = o.x + o.rx * to, z1 = o.z + o.rz * to;
     const x = st.from.x + (x1 - st.from.x) * k, z = st.from.z + (z1 - st.from.z) * k;
-    if (k >= 1 && Math.hypot(rider.x - x, rider.z - z) > 60) { a.lane = to; fairyRebase(a, t, x, z); a.state = null; return (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, t); }
+    if (k >= 1 && Math.hypot(rider.x - x, rider.z - z) > 60) { a.lane = to; fairyRebase(a, t, x, z); a.state = null; return fairyMove(a, t); }
     return Object.assign(p, { x, z, up: 0, head: Math.atan2(x1 - st.from.x, z1 - st.from.z), gait: k < 1 ? 1 : 0 });
   }
   return p;
@@ -496,7 +506,7 @@ function fairyTick(w, now) {
   fair.animals.forEach(a => {
     const far = a.def.far || 350, seen = Math.hypot(a.x - cx, a.z - cz) < far + (a.r || 0) + (a.len || 0);
     a.g.visible = seen; if (!seen) return;
-    let p = (FAIRY_MOVES[a.move] || FAIRY_MOVES.stand)(a, now);
+    let p = fairyMove(a, now);
     if (a.react) p = fairyReact(a, p, now, r);
     const y = a.y != null ? a.y : fairyStandOn(fair, p.x, p.z);
     a.g.position.set(p.x, y + (p.up || 0), p.z); a.g.rotation.set(0, p.head, p.bank || 0, 'YXZ');

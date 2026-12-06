@@ -165,38 +165,50 @@ def test_an_animal_is_there_one_ride_and_not_another_and_moves_its_way(page: Pag
 @pytest.mark.django_db(transaction=True)
 def test_an_animal_of_the_site_s_own_routes_heeds_the_rider_as_they_pass(page: Page, live_server):
     # (an idea of our own, its two routes) it turns to watch them, waves, runs off, flies up and down again or crosses
-    # the road ahead, and goes on from where it ended up -- never jumping
+    # the road ahead, and goes on from where it ended up -- never jumping, and lap after lap never onto the road: moved
+    # whole after each rider, a gummy bear's circle came onto it within a lap (review, 2026-12-06)
     _page(page, live_server)
     seen = page.evaluate(
         """() => {
           const out = {};
           for (const id of ['around-the-world', 'candy-kingdom']) for (let seed = 1; seed <= 3; seed++) {
-            const w = buildWorld(ROUTES.find(r => r.id === id), seed), T = w.T, o = {};
+            const w = buildWorld(ROUTES.find(r => r.id === id), seed), T = w.T, o = {}, edge = w.route.width / 2 + 2.5;
             w.fair.animals.filter(a => a.react).forEach(a => {
               const none = { reacted: 0, jump: 0, up: 0, held: 0, waved: 0, crossed: 0, fled: 0, onRoad: 0 };
-              const lane = a.lane, rec = out[a.react] = out[a.react] || none;
-              let t = 100, last = null, jump = 0, up = 0, waved = false, held = true, start = null;
-              let ran = 0, near = Infinity;
-              for (let s = a.s - 80; s < a.s + 160; s += .15, t += .05) { // a rider at 3 m/s, 20 frames a second
-                sampleAt(T, s, o);
-                const p = fairyReact(a, FAIRY_MOVES[a.move](a, t), t, { x: o.x + o.rx * 1.5, z: o.z + o.rz * 1.5, s });
-                if (last) jump = Math.max(jump, Math.hypot(p.x - last.x, p.z - last.z));
-                up = Math.max(up, p.up || 0); waved = waved || p.waving != null;
-                if (a.state && !start) start = { x: p.x, z: p.z };
-                if (a.state && Math.hypot(p.x - start.x, p.z - start.z) > .01) held = false;
-                if (a.state) {
+              const rec = out[a.react] = out[a.react] || none;
+              let t = 100, last = null, jump = 0, up = 0, waved = false, held = true, start = null, reacted = false;
+              let ran = 0, near = Infinity, lane = a.lane, flips = 0;
+              const at = (p, framed) => { // framed: a step of a frame's 0.05 s, where a jump would show
+                if (last && framed) jump = Math.max(jump, Math.hypot(p.x - last.x, p.z - last.z));
+                if (a.state && !start) { start = { x: p.x, z: p.z }; reacted = true; }
+                if (!a.state) start = null;
+                if (start) {
+                  if (Math.hypot(p.x - start.x, p.z - start.z) > .01) held = false;
                   ran = Math.max(ran, Math.hypot(p.x - start.x, p.z - start.z));
-                  near = Math.min(near, routeGap(T, p.x, p.z));
                 }
-                last = p;
+                // a crosser crosses it
+                if (!(a.react === 'cross' && a.state)) near = Math.min(near, routeGap(T, p.x, p.z));
+                if (Math.sign(a.lane) !== Math.sign(lane)) { flips++; lane = a.lane; }
+                up = Math.max(up, p.up || 0); waved = waved || p.waving != null; last = p;
+              };
+              for (let lap = 0; lap < 3; lap++) {
+                // a rider at 3 m/s, 20 frames a second, past it; then a minute of it on its own before the next lap
+                for (let s = a.s - 80; s < a.s + 160; s += .15, t += .05) {
+                  sampleAt(T, s, o);
+                  const rider = { x: o.x + o.rx * 1.5, z: o.z + o.rz * 1.5, s };
+                  at(fairyReact(a, fairyMove(a, t), t, rider), true);
+                }
+                const away = { x: 1e6, z: 1e6, s: a.s + T.L / 2 };
+                for (let k = 0; k < 120; k++, t += .5) at(fairyReact(a, fairyMove(a, t), t, away), false);
+                last = null;
               }
-              if (!start) return; // it was never near enough to the rider
+              if (!reacted) return; // it was never near enough to the rider
               rec.reacted++; rec.jump = Math.max(rec.jump, +jump.toFixed(2)); rec.up = Math.max(rec.up, +up.toFixed(1));
               if (held) rec.held++;
               if (waved) rec.waved++;
-              if (Math.sign(a.lane) !== Math.sign(lane)) rec.crossed++;
+              if (flips) rec.crossed++;
               if (ran > 2) rec.fled++;
-              if (a.react !== 'cross' && near < w.route.width / 2 + 2.5) rec.onRoad++; // a crosser crosses it
+              if (near < edge) rec.onRoad++;
             });
           }
           return out;
