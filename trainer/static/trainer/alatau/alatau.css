@@ -540,8 +540,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #gear{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
   #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 250px);font-size:18px;max-width:92%}
   /* the map card two lines taller with a kids' route's stars (js/fairy.js): the words said over it moved up as much --
-     they covered its grade strip, 44 px of it (review, 2026-12-06) */
-  #hud.stars-on #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 292px)}
+     they covered its grade strip, 44 px of it (review, 2026-12-06) --, but not while the countdown shows, whose digits
+     they then ran across (js/hud.js showCount) */
+  #hud.stars-on:not(.counting) #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 292px)}
   #profile{height:52px}
 }
 
