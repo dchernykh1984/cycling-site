@@ -60,7 +60,15 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
-          const w = buildWorld(r), T = w.T, v = new THREE.Vector3(), o = {{}};
+          const w = buildWorld(r), T = w.T, v = new THREE.Vector3(), o = {{}}, cells = new Map(), K = 1000;
+          // every stretch of the road, 20 m apart, in squares of a kilometre: a serpentine's stretch above or below
+          // counts as well as the nearest one along it (review, 2026-12-06)
+          for (let s = 0; s < T.L; s += 20) {{
+            sampleAt(T, s, o);
+            const k = Math.floor(o.x / K) + ',' + Math.floor(o.z / K);
+            if (!cells.has(k)) cells.set(k, []);
+            cells.get(k).push([o.x, o.y, o.z]);
+          }}
           let nearest = Infinity;
           scenery.traverse(m => {{
             if (m.name !== 'sky') return;
@@ -68,10 +76,11 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
             for (let i = 0; i < pos.count; i++) {{
               v.fromBufferAttribute(pos, i);
               if (v.y > T.maxY + 700) continue; // over the road's highest point by more than the margin
-              const s = routeNearest(T, v.x, v.z).s;
-              for (let d = -40; d <= 40; d += 10) {{
-                sampleAt(T, s + d, o);
-                nearest = Math.min(nearest, Math.hypot(o.x - v.x, o.z - v.z, Math.max(0, o.y - v.y, v.y - o.y - 3)));
+              const cx = Math.floor(v.x / K), cz = Math.floor(v.z / K);
+              for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {{
+                (cells.get((cx + a) + ',' + (cz + b)) || []).forEach(([x, y, z]) => {{
+                  nearest = Math.min(nearest, Math.hypot(x - v.x, z - v.z, Math.max(0, y - v.y, v.y - y - 3)));
+                }});
               }}
             }}
           }});
