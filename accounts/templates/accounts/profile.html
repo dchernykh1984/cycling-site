@@ -102,14 +102,192 @@
                     {% include "accounts/_named.html" with named=preferred_sports %}</p>
                 {% endif %}
                 {% if preferred_places.names %}
-                <p class="mb-0"><strong>{% trans "Preferred locations" %}:</strong>
+                <p class="mb-1"><strong>{% trans "Preferred locations" %}:</strong>
                     {% include "accounts/_named.html" with named=preferred_places %}</p>
+                {% endif %}
+                {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
+                <div class="d-flex align-items-center gap-2"><strong>{% trans "Theme" %}:</strong> {% include "_skin_select.html" with with_name=True %}</div>
                 {% endif %}
             </div>
             <div class="card-footer">
                 <a href="{% url 'account_profile_edit' %}" class="btn btn-sm btn-outline-primary">{% trans "Edit profile" %}</a>
             </div>
         </div>
+
+        {% comment %}The cabinet's sections in the maintainer's order (2026-12-06): the profile above with the theme as
+        its last line, then the owners' contact, active registrations, race photos, all registrations, the virtual ride,
+        managing, people without an account, connected services, the role, submitted events, submissions, the API
+        and the owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
+        services and the role ladder; every other section needs a confirmed account.{% endcomment %}
+        {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
+        <div class="card mb-4">
+            <div class="card-header">{% trans "Contact site owners" %}</div>
+            <div class="card-body">
+                <p class="mb-2 small text-muted">{% trans "Have a question or a request? Send a message to the people who run the site." %}</p>
+                <a id="contact-btn"
+                   href="{% url 'account_contact_owners' %}"
+                   class="btn btn-sm btn-outline-primary{% if contact_cooldown_seconds %} disabled{% endif %}"
+                   {% if contact_cooldown_seconds %}aria-disabled="true" tabindex="-1"{% endif %}
+                   data-cooldown="{{ contact_cooldown_seconds }}"
+                   data-label="{% trans 'Contact site owners' %}">
+                    {% trans "Contact site owners" %}
+                </a>
+            </div>
+        </div>
+
+        {% if active_registrations %}
+        <h2 class="h5 mb-1">{% trans "Active registrations" %}</h2>
+        <p class="text-muted small mb-3">{% trans "Registration is still open: these entries can be changed or cancelled." %}</p>
+        {% comment %}One card per row: the profile's content column is about 550px wide, and two cards
+        across it leave each title wrapping over five lines with the buttons stacked underneath.{% endcomment %}
+        <div class="row row-cols-1 g-3 mb-4">
+            {% for reg in active_registrations %}
+            <div class="col">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>
+                            <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
+                        </div>
+                        {% if reg.user_id != user.pk %}<div class="small">{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}</div>{% endif %}
+                        {% if reg.category %}<div class="text-muted small">{{ reg.category.name }}</div>{% endif %}
+                        <div class="mt-2">
+                            {% if reg.is_approved %}
+                            <span class="badge bg-success">{% trans "Approved" %}</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
+                            {% endif %}
+                            {% if reg.competition.require_payment %}
+                            {% if reg.is_paid %}
+                            <span class="badge bg-success">{% trans "Paid" %}</span>
+                            {% else %}
+                            <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <a href="{% url 'registrations:edit_registration' reg.competition.pk reg.pk %}"
+                               class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
+                            <form method="post" action="{% url 'registrations:delete_registration' reg.competition.pk reg.pk %}"
+                                  onsubmit="return confirm('{% if reg.user_id == user.pk %}{% trans "Cancel your registration?" %}{% else %}{% trans "Cancel this registration?" %}{% endif %}')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Cancel registration" %}</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% my_race_photos as race_photos %}
+        {% if race_photos %}
+        <h2 class="h5 mb-2">{% trans "My race photos" %}</h2>
+        <div class="mb-4">{% include "event_photos/_registration_cards.html" with cards=race_photos with_event=True %}</div>
+        {% endif %}
+
+        <h2 class="h5 mb-3">{% trans "My registrations" %}</h2>
+        {% if registrations %}
+        <div class="table-responsive mb-3">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>{% trans "Event" %}</th>
+                        <th>{% trans "Date" %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for reg in registrations %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'competition_detail' reg.competition.pk %}">{{ reg.competition.title }}</a>
+                            {% comment %}A clean entry says nothing extra -- the two columns are what keeps this
+                            table on a phone screen. Anything the reader would be surprised by (turned down, still
+                            waiting, not paid) still gets its word, and the category, the protocols and the start
+                            list are all one click away on the event's own page.{% endcomment %}
+                            {% if reg.is_rejected %}
+                            <span class="badge bg-danger">{% trans "Rejected" %}</span>
+                            {% if reg.rejection_note %}<div class="text-muted small mt-1">{{ reg.rejection_note }}</div>{% endif %}
+                            {% else %}
+                            {% if not reg.is_approved %}<span class="badge bg-warning text-dark">{% trans "Pending" %}</span>{% endif %}
+                            {% if reg.competition.require_payment and not reg.is_paid %}
+                            <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="text-nowrap">{{ reg.competition.date_start|date:"d.m.Y" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted small">{% trans "No registrations yet." %}</p>
+        {% endif %}
+        {% endif %}
+
+        {% comment %}Virtual ride (trainer/): the member's records, derived from the rides the trainer page
+        saved through /api/v1/virtual-ride/rides. Any confirmed member can ride, whatever their role; an
+        unconfirmed account rides as a guest.{% endcomment %}
+        {% if virtual_ride %}
+        <div class="card mb-4" id="virtual-rides">
+            <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                <span>{% trans "Virtual rides" %}</span>
+                <a href="{% url 'virtual_ride' %}" class="small">{% trans "Ride" %}</a>
+            </div>
+            <div class="card-body">
+                {% if virtual_ride.rides %}
+                <div class="row g-2 mb-3 text-center small">
+                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.rides }}</div><div class="text-muted">{% blocktrans count counter=virtual_ride.rides %}ride{% plural %}rides{% endblocktrans %}</div></div>
+                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.distance_km }} {% trans "km" %}</div><div class="text-muted">{% trans "ridden" %}</div></div>
+                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.elevation_m }} {% trans "m" %}</div><div class="text-muted">{% trans "climbed" %}</div></div>
+                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.time_label }}</div><div class="text-muted">{% trans "in the saddle" %}</div></div>
+                </div>
+                {% if virtual_ride.routes %}
+                <h3 class="h6">{% trans "Best times" %}</h3>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm small mb-0">
+                        <thead><tr><th>{% trans "Route" %}</th><th class="text-end">{% trans "Time" %}</th><th class="text-end">{% trans "Attempts" %}</th></tr></thead>
+                        <tbody>
+                            {% for best in virtual_ride.routes %}
+                            <tr>
+                                <td>{{ best.route_name }}<div class="text-muted">{{ best.finished_at|date:"d.m.Y" }}</div></td>
+                                <td class="text-end">{{ best.time_label }}{% if best.best_avg_power_w %}<div class="text-muted">{{ best.best_avg_power_w }} {% trans "W" context "watts" %}</div>{% endif %}</td>
+                                <td class="text-end">{{ best.attempts }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+                <h3 class="h6">{% trans "Peak power and top speed" %}</h3>
+                <ul class="list-inline small mb-3">
+                    <li class="list-inline-item">{% trans "5 s" %}: <b>{% if virtual_ride.peaks.peak_5s_w %}{{ virtual_ride.peaks.peak_5s_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
+                    <li class="list-inline-item">{% trans "1 min" %}: <b>{% if virtual_ride.peaks.peak_1m_w %}{{ virtual_ride.peaks.peak_1m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
+                    <li class="list-inline-item">{% trans "5 min" %}: <b>{% if virtual_ride.peaks.peak_5m_w %}{{ virtual_ride.peaks.peak_5m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
+                    <li class="list-inline-item">{% trans "20 min" %}: <b>{% if virtual_ride.peaks.peak_20m_w %}{{ virtual_ride.peaks.peak_20m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
+                    <li class="list-inline-item">{% trans "Top speed" %}: <b>{% if virtual_ride.max_speed_kmh %}{{ virtual_ride.max_speed_kmh|floatformat:1 }} {% trans "km/h" %}{% else %}&mdash;{% endif %}</b></li>
+                </ul>
+                <h3 class="h6">{% trans "Recent rides" %}</h3>
+                <ul class="list-unstyled small mb-0">
+                    {% for ride in virtual_ride.recent %}
+                    <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
+                        <span><span class="text-muted">{{ ride.finished_at|date:"d.m.Y" }}</span> {{ ride.route_name|default:ride.route }}, {{ ride.kind_label|lower }}{% if ride.group.competition %} {% blocktrans context "a virtual race's event, in quotes" with title=ride.group.competition.title %}"{{ title }}"{% endblocktrans %}{% endif %}{% if ride.place and ride.field_size and ride.field_size > 1 %}, {{ ride.place }}/{{ ride.field_size }}{% endif %}{% if ride.power_source == ride.PowerSource.DEMO %}, {% trans "demo" %}{% endif %}{% if ride.wind_ms %}, {% trans "wind" %}{% endif %}{% if ride.start_m %}, {% blocktrans with km=ride.start_km %}start at km {{ km }}{% endblocktrans %}{% endif %}</span>
+                        {% comment %}Each piece stays whole and the pieces wrap: a ride on both services is wider than a phone in one line.{% endcomment %}
+                        <span class="text-end"><span class="text-nowrap">{{ ride.time_label }}, {{ ride.distance_km }} {% trans "km" %}</span>{% if ride.strava.activity_url %}, <a href="{{ ride.strava.activity_url }}" class="fw-semibold text-nowrap" target="_blank" rel="noopener">View on Strava</a>{% endif %}{% if ride.intervals.activity_url %}, <a href="{{ ride.intervals.activity_url }}" class="fw-semibold text-nowrap" target="_blank" rel="noopener">{% trans "View on intervals.icu" %}</a>{% endif %}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if managing %}{% include "accounts/_managing.html" %}{% endif %}
+        {% if virtual %}{% include "accounts/_virtual_members.html" %}{% endif %}
 
         {% comment %}Connected services (the maintainer, 2026-12-05): one card connects every service the site works with,
         each saying what connecting it gives -- the sign-in providers (issue #237), Strava's one connection also sending
@@ -211,10 +389,6 @@
             </div>
         </div>
 
-        {% if managing %}{% include "accounts/_managing.html" %}{% endif %}
-        {% if virtual %}{% include "accounts/_virtual_members.html" %}{% endif %}
-        {% if service_accounts is not None %}{% include "accounts/_service_accounts.html" %}{% endif %}
-
         {% comment %}
         The whole ladder, not just the rung the reader is on: "Role: Participant" says nothing
         about what else exists, what it would allow, or that stepping down is possible at all.
@@ -260,20 +434,6 @@
         </div>
 
         {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
-        <div class="card mb-4">
-            <div class="card-header">{% trans "Contact site owners" %}</div>
-            <div class="card-body">
-                <p class="mb-2 small text-muted">{% trans "Have a question or a request? Send a message to the people who run the site." %}</p>
-                <a id="contact-btn"
-                   href="{% url 'account_contact_owners' %}"
-                   class="btn btn-sm btn-outline-primary{% if contact_cooldown_seconds %} disabled{% endif %}"
-                   {% if contact_cooldown_seconds %}aria-disabled="true" tabindex="-1"{% endif %}
-                   data-cooldown="{{ contact_cooldown_seconds }}"
-                   data-label="{% trans 'Contact site owners' %}">
-                    {% trans "Contact site owners" %}
-                </a>
-            </div>
-        </div>
         <script>
         // Both buttons write to the same mailbox through the same reservation, so both count the
         // same seconds down.
@@ -302,168 +462,6 @@
             }, 1000);
         });
         </script>
-        {% endif %}
-
-        {% comment %}Virtual ride (trainer/): the member's records, derived from the rides the trainer page
-        saved through /api/v1/virtual-ride/rides. Any confirmed member can ride, whatever their role, so it
-        sits above the role-gated part of the cabinet; an unconfirmed account rides as a guest.{% endcomment %}
-        {% if virtual_ride %}
-        <div class="card mb-4" id="virtual-rides">
-            <div class="card-header d-flex justify-content-between align-items-center gap-2">
-                <span>{% trans "Virtual rides" %}</span>
-                <a href="{% url 'virtual_ride' %}" class="small">{% trans "Ride" %}</a>
-            </div>
-            <div class="card-body">
-                {% if virtual_ride.rides %}
-                <div class="row g-2 mb-3 text-center small">
-                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.rides }}</div><div class="text-muted">{% blocktrans count counter=virtual_ride.rides %}ride{% plural %}rides{% endblocktrans %}</div></div>
-                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.distance_km }} {% trans "km" %}</div><div class="text-muted">{% trans "ridden" %}</div></div>
-                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.elevation_m }} {% trans "m" %}</div><div class="text-muted">{% trans "climbed" %}</div></div>
-                    <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.time_label }}</div><div class="text-muted">{% trans "in the saddle" %}</div></div>
-                </div>
-                {% if virtual_ride.routes %}
-                <h3 class="h6">{% trans "Best times" %}</h3>
-                <div class="table-responsive mb-3">
-                    <table class="table table-sm small mb-0">
-                        <thead><tr><th>{% trans "Route" %}</th><th class="text-end">{% trans "Time" %}</th><th class="text-end">{% trans "Attempts" %}</th></tr></thead>
-                        <tbody>
-                            {% for best in virtual_ride.routes %}
-                            <tr>
-                                <td>{{ best.route_name }}<div class="text-muted">{{ best.finished_at|date:"d.m.Y" }}</div></td>
-                                <td class="text-end">{{ best.time_label }}{% if best.best_avg_power_w %}<div class="text-muted">{{ best.best_avg_power_w }} {% trans "W" context "watts" %}</div>{% endif %}</td>
-                                <td class="text-end">{{ best.attempts }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% endif %}
-                <h3 class="h6">{% trans "Peak power and top speed" %}</h3>
-                <ul class="list-inline small mb-3">
-                    <li class="list-inline-item">{% trans "5 s" %}: <b>{% if virtual_ride.peaks.peak_5s_w %}{{ virtual_ride.peaks.peak_5s_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "1 min" %}: <b>{% if virtual_ride.peaks.peak_1m_w %}{{ virtual_ride.peaks.peak_1m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "5 min" %}: <b>{% if virtual_ride.peaks.peak_5m_w %}{{ virtual_ride.peaks.peak_5m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "20 min" %}: <b>{% if virtual_ride.peaks.peak_20m_w %}{{ virtual_ride.peaks.peak_20m_w }} {% trans "W" context "watts" %}{% else %}&mdash;{% endif %}</b></li>
-                    <li class="list-inline-item">{% trans "Top speed" %}: <b>{% if virtual_ride.max_speed_kmh %}{{ virtual_ride.max_speed_kmh|floatformat:1 }} {% trans "km/h" %}{% else %}&mdash;{% endif %}</b></li>
-                </ul>
-                <h3 class="h6">{% trans "Recent rides" %}</h3>
-                <ul class="list-unstyled small mb-0">
-                    {% for ride in virtual_ride.recent %}
-                    <li class="d-flex justify-content-between gap-2 py-1 border-bottom">
-                        <span><span class="text-muted">{{ ride.finished_at|date:"d.m.Y" }}</span> {{ ride.route_name|default:ride.route }}, {{ ride.kind_label|lower }}{% if ride.group.competition %} {% blocktrans context "a virtual race's event, in quotes" with title=ride.group.competition.title %}"{{ title }}"{% endblocktrans %}{% endif %}{% if ride.place and ride.field_size and ride.field_size > 1 %}, {{ ride.place }}/{{ ride.field_size }}{% endif %}{% if ride.power_source == ride.PowerSource.DEMO %}, {% trans "demo" %}{% endif %}{% if ride.wind_ms %}, {% trans "wind" %}{% endif %}{% if ride.start_m %}, {% blocktrans with km=ride.start_km %}start at km {{ km }}{% endblocktrans %}{% endif %}</span>
-                        {% comment %}Each piece stays whole and the pieces wrap: a ride on both services is wider than a phone in one line.{% endcomment %}
-                        <span class="text-end"><span class="text-nowrap">{{ ride.time_label }}, {{ ride.distance_km }} {% trans "km" %}</span>{% if ride.strava.activity_url %}, <a href="{{ ride.strava.activity_url }}" class="fw-semibold text-nowrap" target="_blank" rel="noopener">View on Strava</a>{% endif %}{% if ride.intervals.activity_url %}, <a href="{{ ride.intervals.activity_url }}" class="fw-semibold text-nowrap" target="_blank" rel="noopener">{% trans "View on intervals.icu" %}</a>{% endif %}</span>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
-        {# Unverified users (GUEST) get a minimal cabinet: profile data + the resend block #}
-        {# above. Everything below requires a confirmed account (participant+). #}
-        {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
-        <div class="card mb-4">
-            <div class="card-header">{% trans "Appearance" %}</div>
-            <div class="card-body d-flex align-items-center gap-3">
-                <span>{% trans "Theme" %}:</span>
-                {% include "_skin_select.html" with with_name=True %}
-            </div>
-        </div>
-
-        {% my_race_photos as race_photos %}
-        {% if race_photos %}
-        <h2 class="h5 mb-2">{% trans "My race photos" %}</h2>
-        <div class="mb-4">{% include "event_photos/_registration_cards.html" with cards=race_photos with_event=True %}</div>
-        {% endif %}
-
-        {% if active_registrations %}
-        <h2 class="h5 mb-1">{% trans "Active registrations" %}</h2>
-        <p class="text-muted small mb-3">{% trans "Registration is still open: these entries can be changed or cancelled." %}</p>
-        {% comment %}One card per row: the profile's content column is about 550px wide, and two cards
-        across it leave each title wrapping over five lines with the buttons stacked underneath.{% endcomment %}
-        <div class="row row-cols-1 g-3 mb-4">
-            {% for reg in active_registrations %}
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                            <a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>
-                            <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
-                        </div>
-                        {% if reg.user_id != user.pk %}<div class="small">{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}</div>{% endif %}
-                        {% if reg.category %}<div class="text-muted small">{{ reg.category.name }}</div>{% endif %}
-                        <div class="mt-2">
-                            {% if reg.is_approved %}
-                            <span class="badge bg-success">{% trans "Approved" %}</span>
-                            {% else %}
-                            <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
-                            {% endif %}
-                            {% if reg.competition.require_payment %}
-                            {% if reg.is_paid %}
-                            <span class="badge bg-success">{% trans "Paid" %}</span>
-                            {% else %}
-                            <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
-                            {% endif %}
-                            {% endif %}
-                        </div>
-                        <div class="d-flex flex-wrap gap-2 mt-3">
-                            <a href="{% url 'registrations:edit_registration' reg.competition.pk reg.pk %}"
-                               class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
-                            <form method="post" action="{% url 'registrations:delete_registration' reg.competition.pk reg.pk %}"
-                                  onsubmit="return confirm('{% if reg.user_id == user.pk %}{% trans "Cancel your registration?" %}{% else %}{% trans "Cancel this registration?" %}{% endif %}')">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Cancel registration" %}</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-
-        <h2 class="h5 mb-3">{% trans "My registrations" %}</h2>
-        {% if registrations %}
-        <div class="table-responsive mb-3">
-            <table class="table table-sm">
-                <thead>
-                    <tr>
-                        <th>{% trans "Event" %}</th>
-                        <th>{% trans "Date" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for reg in registrations %}
-                    <tr>
-                        <td>
-                            <a href="{% url 'competition_detail' reg.competition.pk %}">{{ reg.competition.title }}</a>
-                            {% comment %}A clean entry says nothing extra -- the two columns are what keeps this
-                            table on a phone screen. Anything the reader would be surprised by (turned down, still
-                            waiting, not paid) still gets its word, and the category, the protocols and the start
-                            list are all one click away on the event's own page.{% endcomment %}
-                            {% if reg.is_rejected %}
-                            <span class="badge bg-danger">{% trans "Rejected" %}</span>
-                            {% if reg.rejection_note %}<div class="text-muted small mt-1">{{ reg.rejection_note }}</div>{% endif %}
-                            {% else %}
-                            {% if not reg.is_approved %}<span class="badge bg-warning text-dark">{% trans "Pending" %}</span>{% endif %}
-                            {% if reg.competition.require_payment and not reg.is_paid %}
-                            <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
-                            {% endif %}
-                            {% endif %}
-                        </td>
-                        <td class="text-nowrap">{{ reg.competition.date_start|date:"d.m.Y" }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <p class="text-muted small">{% trans "No registrations yet." %}</p>
-        {% endif %}
 
         <h2 class="h5 mb-3 mt-2">{% trans "Events I submitted" %}</h2>
         {% if my_competitions %}
@@ -588,6 +586,8 @@
             </div>
         </div>
         {% endif %}
+
+        {% if service_accounts is not None %}{% include "accounts/_service_accounts.html" %}{% endif %}
 
         <hr>
         <a href="{% url 'account_logout' %}" class="btn btn-outline-secondary btn-sm">{% trans "Log out" %}</a>
