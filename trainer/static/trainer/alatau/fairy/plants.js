@@ -1,0 +1,223 @@
+'use strict';
+/* What grows on the kids' maps (js/fairy.js addPlant): each plant a few shapes, its foot at 0, in metres at its usual
+   size -- a giant one, Thumbelina's grass, as tall as the rider sees it. A colour of null is the instance's own, one of
+   its tint at random. A tree's trunk [height, width] is drawn with the scenery's trees, inside its own. */
+const PL_GREENS = [0x5fae36, 0x6dbb3c, 0x7cc94a, 0x8fd35a, 0x58a53a];
+const PL_PETALS = [0xff6fa8, 0xff4f6d, 0xb06cf0, 0xffffff, 0xffd23f, 0xff9a3c, 0x6fa8ff, 0xf75cd3];
+
+// ---- grass, flowers, bushes ----
+addPlant('grass', { size: [1.1, 1.9], tint: PL_GREENS, far: 160, build: k => { for (let i = 0; i < 6; i++) k.blade(.07, .35 + (i % 3) * .1, null, Math.cos(i * 2.4) * .08, Math.sin(i * 2.4) * .08, .5, i * 1.05); } });
+addPlant('flower', { size: [2.2, 3.2], tint: PL_PETALS, far: 260, lean: .2, clump: 9, build: k => {
+  k.cyl(.015, .012, .3, 0x4c9a2a, 0, 0, 0, 3); k.leaf(.08, .16, 0x5fae36, 0, .08, 0, .7, .5); k.leaf(.08, .15, 0x5fae36, 0, .14, 0, .7, 3.4);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; k.ball(.07, null, Math.sin(a) * .075, .32, Math.cos(a) * .075, 1, .3, 1.5, 4); }
+  k.ball(.045, 0xffcf2e, 0, .335, 0, 1, .6, 1, 4);
+} });
+addPlant('tulip', { size: [2, 3], tint: [0xff3b5c, 0xff7ab2, 0xffd23f, 0xff8a3c, 0xc04de0, 0xffffff], far: 260, clump: 8, build: k => {
+  k.cyl(.012, .01, .38, 0x4c9a2a, 0, 0, 0, 3); k.leaf(.07, .22, 0x5fae36, 0, .02, 0, 1.1, 0); k.leaf(.07, .2, 0x5fae36, 0, .02, 0, 1.1, Math.PI);
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; k.ball(.045, null, Math.sin(a) * .03, .43, Math.cos(a) * .03, .8, 1.6, .8, 4); }
+} });
+addPlant('sunflower', { size: [.8, 1.2], far: 260, build: k => {
+  k.cyl(.035, .025, 1.7, 0x4c9a2a); k.leaf(.2, .3, 0x5fae36, 0, .7, 0, .5, .4); k.leaf(.2, .28, 0x5fae36, 0, 1.1, 0, .5, 3.6);
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.ball(.09, 0xffc928, Math.sin(a) * .2, 1.75 + Math.cos(a) * .2, .03, .5, .5, .15, 4); }
+  k.ball(.14, 0x6b3f1f, 0, 1.75, .05, 1, 1, .4, 6);
+} });
+addPlant('bush', { size: [.7, 1.4], tint: PL_GREENS, far: 320, build: k => { k.ball(.55, null, 0, .45, 0, 1, .8, 1); k.ball(.4, null, .35, .4, .2); k.ball(.42, null, -.3, .38, -.15); } });
+// a bush of berries: raspberries, blueberries, currants -- each bush its own
+addPlant('berries', { size: [1.2, 1.8], tint: [0xe0244f, 0x3f51d8, 0x8e1538, 0xff5a5f], far: 300, build: k => {
+  k.ball(.5, 0x3f8f2e, 0, .45, 0, 1, .85, 1, 6); k.ball(.36, 0x4c9a35, .32, .4, .18, 1, 1, 1, 6); k.ball(.38, 0x468f30, -.28, .38, -.16, 1, 1, 1, 6);
+  for (let i = 0; i < 16; i++) { const a = i * 2.4, h = .25 + (i % 5) * .13, r = .5 - Math.abs(h - .45) * .4; k.ball(.075, null, Math.sin(a) * r, h, Math.cos(a) * r, 1, 1, 1, 4); }
+} });
+addPlant('strawberry', { size: [1.3, 2], far: 140, clump: 5, build: k => {
+  for (let i = 0; i < 3; i++) k.leaf(.12, .16, 0x4c9a2a, 0, .03, 0, .4, i * 2.1);
+  [[.12, .04], [-.08, .1], [.02, -.13]].forEach(([x, z]) => { k.cone(.045, .09, 0xe8243c, x, .02, z, 7, Math.PI); k.cone(.03, .03, 0x3e8a24, x, .1, z, 5); });
+} });
+addPlant('fern', { size: [.8, 1.4], tint: PL_GREENS, far: 200, build: k => { for (let i = 0; i < 7; i++) k.blade(.16, .8, null, 0, 0, 1, i * .9, 0); } });
+addPlant('reed', { size: [.8, 1.3], far: 220, build: k => {
+  for (let i = 0; i < 5; i++) { const x = Math.cos(i * 2.3) * .15, z = Math.sin(i * 2.3) * .15, h = 1.2 + (i % 3) * .25; k.cyl(.012, .01, h, 0x6f9a3a, x, 0, z, 4); k.cyl(.035, .035, .25, 0x6a3f22, x, h - .3, z, 6); }
+  for (let i = 0; i < 4; i++) k.blade(.05, 1.1, 0x7aa83f, 0, 0, .4, i * 1.6);
+} });
+addPlant('mushroom', { size: [1.2, 2.2], tint: [0xe53935, 0xe53935, 0xc8762c, 0x9b5a2a], far: 160, clump: 4, build: k => {
+  k.cyl(.035, .03, .16, 0xf4efe2); k.lathe([[0, 0], [.12, 0], [.11, .05], [.06, .09], [0, .1]], null, 0, .15, 0, 9);
+  [[.05, .02], [-.04, .05], [0, -.06], [.06, -.04]].forEach(([x, z]) => k.ball(.012, 0xffffff, x, .225, z, 1, 1, 1, 4));
+} });
+addPlant('rock', { size: [.6, 1.8], tint: [0x9a9a96, 0x8a8478, 0xa8a196, 0x7e7c78], far: 300, sink: .2, build: k => { k.ball(.55, null, 0, .25, 0, 1.2, .7, 1, 6); } });
+
+// a little house of a kitty town, its walls one of its pastel colours, and a picket fence
+addPlant('cottage', { size: [.9, 1.15], tint: [0xffb74d, 0xff8a65, 0x81c784, 0x64b5f6, 0xfff176, 0xf06292], far: 1200, build: k => {
+  k.box(4, 2.6, 3.4, null); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, -.85, 0, .72); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, .85, 0, -.72);
+  k.box(.5, 1.2, .5, 0x8d6e63, 1.1, 3, -.5); k.box(.9, 1.6, .08, 0x8d5a33, 0, 0, 1.72); k.ball(.05, 0xffd23f, .3, .8, 1.78);
+  [-1.25, 1.25].forEach(x => { k.box(.8, .8, .08, 0xbfe6ff, x, 1.3, 1.72); k.box(.9, .2, .25, 0x6d4c33, x, 1.1, 1.8); [-.25, 0, .25].forEach((d, i) => k.ball(.1, [0xff4f6d, 0xffd23f, 0xb06cf0][i], x + d, 1.3, 1.85)); });
+} });
+addPlant('fence', { size: [.9, 1.1], far: 400, build: k => {
+  for (let i = 0; i < 9; i++) { k.box(.12, .9, .05, 0xffffff, -2 + i * .5, 0, 0); k.cone(.085, .15, 0xffffff, -2 + i * .5, .9, 0, 4); }
+  k.box(4.3, .1, .05, 0xffffff, 0, .25, -.05); k.box(4.3, .1, .05, 0xffffff, 0, .65, -.05);
+} });
+
+// ---- trees ----
+addPlant('birch', { size: [.85, 1.25], far: 1200, trunk: [3.6, .55], build: k => {
+  k.cyl(.17, .12, 5.2, 0xf3f1ea);
+  for (let i = 0; i < 6; i++) k.box(.18, .05, .18, 0x2c2a28, 0, .6 + i * .75, 0, i);
+  [[0, 5.2, 0, 1.5], [.7, 4.3, .3, 1.05], [-.6, 4.5, -.2, 1.1], [.1, 6.1, -.2, 1]].forEach(([x, y, z, r]) => k.ball(r, 0x8ccf4d, x, y, z, 1, 1.15, 1));
+} });
+addPlant('oak', { size: [.85, 1.3], far: 1200, trunk: [2.8, .85], build: k => {
+  k.cyl(.3, .22, 3.4, 0x6d4c33);
+  [[0, 4.4, 0, 2.1], [1.4, 3.8, .4, 1.4], [-1.3, 3.9, -.3, 1.5], [.3, 3.7, 1.3, 1.4], [-.2, 5.4, -.4, 1.4]].forEach(([x, y, z, r]) => k.ball(r, 0x4f9a30, x, y, z));
+} });
+addPlant('apple', { size: [.85, 1.2], far: 1000, trunk: [2, .8], build: k => {
+  k.cyl(.24, .18, 2.4, 0x6d4c33);
+  [[0, 3.2, 0, 1.6], [1, 2.8, .3, 1.1], [-.9, 2.9, -.2, 1.15]].forEach(([x, y, z, r]) => k.ball(r, 0x5aa83a, x, y, z, 1, 1, 1, 7));
+  for (let i = 0; i < 14; i++) { const a = i * 2.39, h = 2.3 + (i % 4) * .45; k.ball(.13, 0xe0302a, Math.sin(a) * 1.55, h, Math.cos(a) * 1.55, 1, 1, 1, 4); }
+} });
+// a cherry tree in blossom, pink all over
+addPlant('sakura', { size: [.9, 1.3], tint: [0xff9ec8, 0xffb3d6, 0xff8cbf, 0xffc4e0, 0xf9a3cf], far: 1200, trunk: [2.4, .8], build: k => {
+  k.cyl(.26, .17, 2.8, 0x5a3a2c); k.cyl(.12, .08, 1.6, 0x5a3a2c, 0, 2.2, 0, 5, 0, .6); k.cyl(.12, .08, 1.6, 0x5a3a2c, 0, 2.2, 0, 5, 0, -.65);
+  [[0, 3.7, 0, 1.7], [1.3, 3.4, .3, 1.25], [-1.3, 3.4, -.2, 1.3], [.4, 3.2, 1.2, 1.1], [-.3, 4.4, -.6, 1.2], [.6, 4.3, -.9, 1]].forEach(([x, y, z, r]) => k.ball(r, null, x, y, z, 1, .85, 1));
+} });
+addPlant('fir', { size: [.8, 1.35], far: 1400, trunk: [1.2, .6], build: k => {
+  k.cyl(.2, .15, 1.4, 0x4a3426); k.cone(1.9, 3.2, 0x2f6b3a, 0, 1, 0, 8); k.cone(1.5, 2.8, 0x2d6638, 0, 2.6, 0, 8); k.cone(1, 2.4, 0x2b5f35, 0, 4.1, 0, 8);
+} });
+// a dark forest's: a fir all but black, and a bare tree with crooked branches
+addPlant('darkfir', { size: [.9, 1.5], far: 1400, trunk: [1.2, .6], build: k => {
+  k.cyl(.2, .15, 1.4, 0x2e241e); k.cone(2.1, 3.6, 0x1d3a2a, 0, 1, 0, 7); k.cone(1.6, 3, 0x1b3527, 0, 2.9, 0, 7); k.cone(1.05, 2.6, 0x19301f, 0, 4.6, 0, 7);
+} });
+addPlant('deadtree', { size: [.8, 1.3], far: 900, trunk: [3, .7], build: k => {
+  k.cyl(.25, .12, 4.2, 0x4b4038);
+  [[2.2, .8, .3], [2.8, -.9, -.4], [3.4, .6, -1.2], [3.6, -.5, 1.1], [2.5, .2, 1.3]].forEach(([y, rz, rx]) => k.cyl(.08, .03, 1.8, 0x4b4038, 0, y, 0, 4, rx, rz));
+} });
+addPlant('palm', { size: [.85, 1.25], far: 1300, trunk: [2, .5], build: k => {
+  for (let i = 0; i < 7; i++) k.cyl(.2 - i * .012, .19 - i * .012, 1.05, 0x8a6a44, i * i * .02, i * .98, 0, 6, 0, -i * .035);
+  const tx = 36 * .02, ty = 6.9;
+  for (let i = 0; i < 8; i++) k.blade(.55, 2.8, 0x3f9a3a, tx, 0, 1.7, i * Math.PI / 4, 0, ty);
+  [[.2, .1], [-.15, .15], [0, -.2]].forEach(([x, z]) => k.ball(.17, 0x6b4a2a, tx + x, ty - .2, z));
+} });
+addPlant('acacia', { size: [.85, 1.25], far: 1500, trunk: [2.2, .55], build: k => {
+  k.cyl(.16, .1, 3, 0x5e4632); k.cyl(.08, .06, 1.6, 0x5e4632, 0, 2.6, 0, 5, 0, .8); k.cyl(.08, .06, 1.6, 0x5e4632, 0, 2.6, 0, 5, 0, -.8);
+  k.ball(2.6, 0x6f8f2e, 0, 4.1, 0, 1, .25, 1); k.ball(1.6, 0x7a9a35, 1.6, 3.9, .3, 1, .25, 1); k.ball(1.7, 0x6a8a2c, -1.6, 3.95, -.2, 1, .25, 1);
+} });
+addPlant('eucalyptus', { size: [.85, 1.3], far: 1300, trunk: [3.5, .55], build: k => {
+  k.cyl(.2, .13, 5.5, 0xd9cdb8);
+  [[0, 6, 0, 1.4], [.9, 5.2, .3, 1], [-.8, 5.4, -.3, 1.05], [.2, 6.9, -.2, .9]].forEach(([x, y, z, r]) => k.ball(r, 0x8aa38a, x, y, z, 1, 1.3, 1));
+} });
+addPlant('lollipop', { size: [.8, 1.3], tint: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xc46bff], far: 900, trunk: [2.2, .3], build: k => {
+  k.cyl(.07, .07, 2.6, 0xffffff, 0, 0, 0, 6); k.disc(.95, null, 0, 3.25, .03, 18, Math.PI / 2); k.disc(.95, null, 0, 3.25, -.03, 18, Math.PI / 2);
+  for (let i = 1; i < 4; i++) k.torus(i * .23, .045, 0xffffff, 0, 3.25, 0, Math.PI * 2, 0, 0, 0, 18);
+} });
+
+// ---- a dragon's land ----
+addPlant('boulder', { size: [.8, 2.6], tint: [0x8a5a44, 0x7a4c3a, 0x9a6a50, 0x6e5a50], far: 900, sink: .5, build: k => { k.ball(1, null, 0, .55, 0, 1.3, .8, 1); k.ball(.6, null, .7, .4, .3, 1, .9, 1.1); } });
+addPlant('crystal', { size: [.6, 1.6], tint: [0xb06cf0, 0x45d6ff, 0xff6fd8, 0x7cf0c0], far: 500, lean: .3, build: k => {
+  [[0, 0, 0, 1.5], [.25, .1, .5, 1], [-.22, -.15, -.4, 1.1], [.1, -.25, .35, .8]].forEach(([x, z, rz, h]) => { k.cyl(.12, .12, h, null, x, 0, z, 6, 0, rz); k.cone(.12, .3, null, x + Math.sin(-rz) * h, Math.cos(rz) * h, z, 6, 0, rz); });
+} });
+addPlant('lavarock', { size: [.7, 1.8], far: 600, sink: .3, build: k => {
+  k.ball(.8, 0x2a2624, 0, .4, 0, 1.3, .7, 1); k.ball(.5, 0x312b28, .6, .3, .2);
+  k.glow(() => { k.box(1.2, .06, .1, 0xff6a00, 0, .62, 0, .4); k.box(.7, .06, .1, 0xff9a1f, .3, .5, .3, 1.9); });
+} });
+addPlant('lavapool', { size: [.8, 2], far: 700, sink: -.03, build: k => {
+  k.disc(1.6, 0x1f1b1a, 0, 0, 0, 14); k.glow(() => { k.disc(1.25, 0xff5a00, 0, .02, 0, 14); k.disc(.7, 0xffb21f, .2, .04, -.1, 12); });
+} });
+addPlant('egg', { size: [.8, 1.4], tint: [0x5bd15b, 0xa86bff, 0xffc928, 0xff5a5a, 0x45c3ff], far: 400, build: k => {
+  k.ball(.45, null, 0, .55, 0, 1, 1.35, 1);
+  [[.3, .7, .2], [-.25, .45, .3], [.05, .9, -.33], [-.3, .8, -.15]].forEach(([x, y, z]) => k.ball(.09, 0xffffff, x, y, z, 1, 1, .4));
+} });
+addPlant('gold', { size: [.8, 1.5], far: 500, build: k => {
+  k.cone(1.1, .8, 0xe8b923, 0, 0, 0, 12);
+  for (let i = 0; i < 8; i++) { const a = i * .8; k.cyl(.16, .16, .04, 0xf5cf3a, Math.sin(a) * 1.1, 0, Math.cos(a) * 1.1, 10); }
+  k.ball(.18, 0xe0244f, .2, .78, .1, 1, .8, 1); k.ball(.15, 0x2fb7ff, -.25, .62, .25, 1, .8, 1);
+} });
+
+// ---- Thumbelina's land, where the rider is as small as she was ----
+addPlant('giantgrass', { size: [.7, 1.4], tint: PL_GREENS, far: 900, build: k => {
+  k.blade(.55, 6, null, 0, 0, .7, 0); k.blade(.45, 4.6, null, .3, .2, .5, 2.2); k.blade(.5, 5.4, null, -.3, -.1, .9, 4.1);
+} });
+addPlant('clover', { size: [.8, 1.4], far: 700, build: k => {
+  k.cyl(.07, .06, 2, 0x5c9e34, 0, 0, 0, 5, .1, 0);
+  for (let i = 0; i < 3; i++) k.leaf(.9, 1, 0x6cbf3f, 0, 2, 0, .15, i * Math.PI * 2 / 3);
+} });
+addPlant('clovertop', { size: [.8, 1.3], tint: [0xffffff, 0xf7b2d9, 0xe58fd0], far: 600, build: k => {
+  k.cyl(.06, .05, 2.6, 0x5c9e34); for (let i = 0; i < 14; i++) { const a = i * 2.4, h = (i % 4) * .1; k.cone(.06, .3, null, Math.sin(a) * .18, 2.5 + h, Math.cos(a) * .18, 4, Math.cos(a) * .9, -Math.sin(a) * .9); }
+  k.ball(.25, null, 0, 2.75, 0);
+} });
+addPlant('dandelion', { size: [.8, 1.3], far: 800, build: k => {
+  k.cyl(.07, .06, 4, 0x6aaf3a); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; k.ball(.22, 0xffd21f, Math.sin(a) * .45, 4.05 + Math.cos(a) * .1, Math.cos(a) * .45, .6, .6, 1.3, 4); }
+  k.ball(.4, 0xffc400, 0, 4.1, 0, 1, .6, 1);
+} });
+addPlant('puff', { size: [.8, 1.3], far: 800, build: k => { k.cyl(.07, .06, 4.2, 0x6aaf3a); k.ball(.95, 0xf8f8f2, 0, 4.9, 0, 1, 1, 1, 10); k.ball(.2, 0xd8d2c0, 0, 4.9, 0); } });
+addPlant('daisy', { size: [.8, 1.4], far: 900, lean: .15, build: k => {
+  k.cyl(.08, .07, 3.6, 0x5c9e34); k.leaf(.5, 1.2, 0x5fae36, 0, .8, 0, .5, 1); k.leaf(.5, 1.1, 0x5fae36, 0, 1.6, 0, .5, 4);
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; k.leaf(.32, .95, 0xffffff, Math.sin(a) * .3, 3.65, Math.cos(a) * .3, -.15, a); }
+  k.ball(.38, 0xffcf1f, 0, 3.7, 0, 1, .45, 1);
+} });
+// Thumbelina's trees: their stems the scenery's trunks, inside them
+addPlant('giantmushroom', { size: [.7, 1.6], tint: [0xe53935, 0xff7043, 0xc8762c, 0xb06cf0, 0x45a3ff], far: 1000, trunk: [2.6, 1.3], build: k => {
+  k.cyl(.5, .38, 3.2, 0xf4efe2, 0, 0, 0, 10); k.lathe([[0, 0], [2.2, 0], [2.1, .6], [1.4, 1.3], [0, 1.6]], null, 0, 3, 0, 14);
+  [[.9, .6], [-.7, .9], [.2, -1.1], [-1, -.5], [1.2, -.6]].forEach(([x, z]) => k.ball(.22, 0xffffff, x, 3.95, z, 1, .5, 1));
+} });
+addPlant('wheat', { size: [.8, 1.3], far: 900, lean: .2, build: k => {
+  for (let i = 0; i < 3; i++) {
+    const x = (i - 1) * .5, h = 5 + i * .6; k.cyl(.07, .05, h, 0xd9b44a, x, 0, i * .2, 5);
+    for (let j = 0; j < 8; j++) { const a = j * 1.57; k.ball(.17, 0xe9c35a, x + Math.sin(a) * .12, h + j * .16, i * .2 + Math.cos(a) * .12, .8, 1.5, .8, 4); }
+  }
+} });
+addPlant('bigapple', { size: [.8, 1.3], far: 600, sink: .2, build: k => { k.ball(1.2, 0xd8302a, 0, 1.1, 0, 1, .9, 1, 12); k.cyl(.07, .05, .6, 0x5a3a20, 0, 2.05, 0); k.leaf(.4, .7, 0x4c9a2a, .05, 2.4, 0, .3, .5); } });
+addPlant('bigleaf', { size: [.8, 1.4], tint: [0xe6a33a, 0xd8742a, 0xc9452c, 0x9fbf3a], far: 500, sink: -.02, build: k => { k.leaf(1.6, 3, null, 0, .05, -1.5, .02, 0); k.cyl(.05, .05, 3, 0x7a5a2a, 0, .06, -1.5, 4, Math.PI / 2, 0); } });
+// a field mouse's home: a hill with a round door and two windows
+addPlant('burrow', { size: [.9, 1.2], far: 700, sink: .4, build: k => {
+  k.ball(3, 0x7a9a3a, 0, 0, 0, 1.4, .75, 1.2); k.disc(.8, 0x7a4a2a, 0, 1, 3.15, 14, -1.25); k.ball(.08, 0xffd23f, .45, 1.05, 3.2);
+  [-1.6, 1.6].forEach(x => k.disc(.35, 0xfff1b8, x, 1.3, 2.85, 10, -1.1));
+} });
+
+// ---- around the world ----
+addPlant('savannagrass', { size: [.8, 1.4], tint: [0xd8b84a, 0xc9a43c, 0xe0c35a], far: 300, build: k => { for (let i = 0; i < 7; i++) k.blade(.1, 1 + (i % 3) * .3, null, Math.cos(i * 2.4) * .12, Math.sin(i * 2.4) * .12, .45, i * .9); } });
+addPlant('feathergrass', { size: [.8, 1.3], far: 260, build: k => { for (let i = 0; i < 6; i++) k.blade(.05, .9 + (i % 2) * .3, 0xd9dccb, Math.cos(i * 2.4) * .1, Math.sin(i * 2.4) * .1, .9, i * 1.1); } });
+addPlant('jungleleaf', { size: [.8, 1.5], tint: [0x2e8b3a, 0x3fa34a, 0x1f7a35], far: 400, build: k => { for (let i = 0; i < 6; i++) k.leaf(.9, 1.9, null, 0, .1 + (i % 2) * .3, 0, .7, i * 1.05); } });
+addPlant('cactus', { size: [.8, 1.4], far: 700, build: k => {
+  k.cyl(.32, .3, 3.4, 0x3f8f45, 0, 0, 0, 8); k.ball(.3, 0x3f8f45, 0, 3.4, 0, 1, .6, 1);
+  k.cyl(.2, .2, .7, 0x3f8f45, .3, 1.4, 0, 7, 0, -Math.PI / 2); k.cyl(.2, .19, 1.2, 0x3f8f45, .95, 1.4, 0, 7); k.ball(.2, 0x3f8f45, .95, 2.6, 0, 1, .6, 1);
+  k.cyl(.18, .18, .6, 0x3f8f45, -.3, 1.9, 0, 7, 0, Math.PI / 2); k.cyl(.18, .17, .9, 0x3f8f45, -.85, 1.9, 0, 7); k.ball(.18, 0x3f8f45, -.85, 2.8, 0, 1, .6, 1);
+  k.ball(.12, 0xff4f8a, 0, 3.62, 0); k.ball(.1, 0xffd23f, .95, 2.75, 0);
+} });
+addPlant('dune', { size: [.7, 1.6], far: 1600, sink: 1, build: k => { k.ball(10, 0xe4c27a, 0, 0, 0, 1.6, .32, 1, 12); k.ball(6, 0xdcb86e, 6, 0, 3, 1.4, .3, 1, 10); } });
+addPlant('pyramid', { size: [.8, 1.2], far: 4000, sink: .5, build: k => { k.cone(28, 34, 0xdcbf7e, 0, 0, 0, 4); k.cone(5, 6, 0xf3dc8a, 0, 28, 0, 4); } });
+addPlant('iceberg', { size: [.6, 1.8], tint: [0xe8f6ff, 0xcfeeff, 0xb8e4ff], far: 1200, sink: .4, build: k => { k.cone(3, 5, null, 0, 0, 0, 5); k.cone(2.2, 3.4, null, 2, 0, 1, 5); k.cone(1.8, 2.6, null, -1.8, 0, -.8, 5); } });
+addPlant('snowman', { size: [.9, 1.2], far: 400, build: k => {
+  k.ball(.6, 0xffffff, 0, .5, 0); k.ball(.42, 0xffffff, 0, 1.3, 0); k.ball(.3, 0xffffff, 0, 1.9, 0);
+  k.cone(.06, .35, 0xff7a1f, 0, 1.92, .25, 6, Math.PI / 2); k.ball(.04, 0x222222, -.1, 2, .26); k.ball(.04, 0x222222, .1, 2, .26);
+  k.cyl(.25, .25, .05, 0x2a2a2a, 0, 2.12, 0, 10); k.cyl(.17, .17, .3, 0x2a2a2a, 0, 2.15, 0, 10); k.torus(.43, .06, 0xe53935, 0, 1.55, 0, Math.PI * 2, Math.PI / 2);
+} });
+addPlant('igloo', { size: [.9, 1.2], far: 900, sink: .1, build: k => {
+  k.lathe([[2.4, 0], [2.3, .8], [2, 1.5], [1.4, 2.1], [.7, 2.4], [0, 2.5]], 0xf2f8ff, 0, 0, 0, 14);
+  k.cyl(.75, .75, 1.2, 0xf2f8ff, 0, 0, 2.2, 10, Math.PI / 2); k.disc(.62, 0x3a4a5a, 0, .62, 2.83, 10, Math.PI / 2);
+  for (let i = 1; i < 4; i++) k.torus(2.45 - i * .32, .02, 0xc5d8ea, 0, i * .6, 0, Math.PI * 2, Math.PI / 2);
+} });
+addPlant('redrock', { size: [.7, 1.8], tint: [0xc4572e, 0xb04a28, 0xd06a3a], far: 1500, sink: .5, build: k => { k.ball(4, null, 0, 1, 0, 1.8, .6, 1, 10); k.ball(2.5, null, 3, .8, 1.2, 1.2, .7, 1); } });
+// the Kazakh steppe of home: a yurt, white felt and a red door
+addPlant('yurt', { size: [.95, 1.1], far: 1200, build: k => {
+  k.cyl(3, 3, 2.2, 0xf4efe2, 0, 0, 0, 16); k.cone(3.25, 1.7, 0xe9e1cf, 0, 2.2, 0, 16); k.cyl(.45, .45, .25, 0x8a5a33, 0, 3.75, 0, 10);
+  k.torus(3.02, .07, 0xc0392b, 0, 1.3, 0, Math.PI * 2, Math.PI / 2, 0, 0, 24); k.torus(3.02, .07, 0x2a5ab0, 0, 1.7, 0, Math.PI * 2, Math.PI / 2, 0, 0, 24);
+  k.box(1.1, 1.7, .12, 0xc0392b, 0, 0, 3);
+} });
+
+// ---- the candy kingdom ----
+addPlant('candycane', { size: [.8, 1.3], far: 600, build: k => {
+  for (let i = 0; i < 10; i++) k.cyl(.12, .12, .3, i % 2 ? 0xffffff : 0xe53935, 0, i * .3, 0, 8);
+  k.torus(.42, .12, 0xe53935, -.42, 3, 0, Math.PI, 0, 0, 0, 12); k.torus(.42, .07, 0xffffff, -.42, 3, .06, Math.PI, 0, 0, 0, 12);
+} });
+addPlant('gumdrop', { size: [.7, 1.6], tint: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xc46bff, 0xffe14a], far: 400, build: k => { k.lathe([[0, 0], [.7, 0], [.68, .3], [.5, .65], [.25, .85], [0, .9]], null, 0, 0, 0, 12); } });
+addPlant('cupcake', { size: [.8, 1.5], tint: [0xffb3d1, 0xb3e5ff, 0xd7b3ff, 0xfff0b3], far: 500, build: k => {
+  k.cyl(.75, 1, 1.1, null, 0, 0, 0, 12); k.ball(1.05, 0xfff4f8, 0, 1.25, 0, 1, .5, 1, 12); k.ball(.75, 0xffd1e3, 0, 1.6, 0, 1, .6, 1, 12); k.ball(.25, 0xe0244f, 0, 2.05, 0);
+} });
+addPlant('icecream', { size: [.8, 1.6], tint: [0xffb3d1, 0xa8e6cf, 0xfff3b0, 0xc9a7ff, 0x8d5a3b], far: 1600, build: k => {
+  k.cone(1.6, 6, 0xd9a35a, 0, 6, 0, 10, Math.PI); k.ball(1.9, null, 0, 6.6, 0, 1, .9, 1, 12); k.ball(1.5, 0xfff7f0, 0, 8.2, 0, 1, .9, 1, 12); k.ball(.4, 0xe0244f, 0, 9.6, 0);
+} });
+addPlant('marshmallow', { size: [.7, 1.5], tint: [0xffffff, 0xffd1e3, 0xd7f0ff], far: 500, build: k => { k.cyl(.6, .6, .9, null, 0, 0, 0, 12); k.ball(.6, null, 0, .9, 0, 1, .25, 1, 12); } });
+addPlant('donut', { size: [.8, 1.5], tint: [0xff8fc7, 0x8d5a3b, 0xfff3b0, 0x9be7ff], far: 500, build: k => {
+  k.torus(.75, .42, 0xd99a55, 0, 1.15, 0, Math.PI * 2, 0, 0, 0, 16); k.torus(.75, .38, null, 0, 1.15, .1, Math.PI * 2, 0, 0, 0, 16);
+  [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffe14a].forEach((c, i) => k.box(.18, .05, .05, c, Math.sin(i * 1.6) * .8, 1.15 + Math.cos(i * 1.6) * .8, .5, i));
+} });
+addPlant('gingerhouse', { size: [.9, 1.2], far: 1000, build: k => {
+  k.box(4, 3, 3.4, 0xb5733a); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, -.85, 0, .75); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, .85, 0, -.75);
+  k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, -.8, 0, .75); k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, .8, 0, -.75);
+  k.box(.9, 1.6, .1, 0xff6fa8, 0, 0, 1.72); [-1.2, 1.2].forEach(x => k.box(.8, .8, .1, 0xfff1b8, x, 1.4, 1.72));
+  [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffe14a].forEach((c, i) => k.ball(.16, c, -1.5 + i, 3.05, 1.75));
+} });
+addPlant('chocorock', { size: [.7, 1.6], tint: [0x6b3f1f, 0x7a4a26, 0x5a3218], far: 600, sink: .2, build: k => { k.box(1.6, .7, 1, null, 0, 0, 0, .3); k.box(.7, .1, .45, 0x8a5a33, -.35, .7, 0, .3); k.box(.7, .1, .45, 0x8a5a33, .4, .7, .1, .3); } });
