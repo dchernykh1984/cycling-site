@@ -703,7 +703,12 @@ function fairyClouds(fair, grp, lms) {
       const y = land + up;
       if (clearAt.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < FAIRY_CLEAR_M)) continue;
       const c = C.c[Math.floor(rnd() * C.c.length)];
-      for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; kit.ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
+      // lit by nothing, as a cloud shines in the sky, its underside a shade greyer: lit as the land is, seen from below
+      // they were grey and black lumps against the sky (review, 2026-12-06)
+      kit.glow(() => {
+        for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; kit.ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
+        kit.ball(big * 1.3, new THREE.Color(c).multiplyScalar(.86).getHex(), x, y - big * .35, z, 1.2, .35, 1, 8);
+      });
     }
   }, null, mats);
   g.name = 'clouds'; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * FAIRY_DRIFT_M[0]; g.position.z = Math.cos(t / 310) * FAIRY_DRIFT_M[1]; };
