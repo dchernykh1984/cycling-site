@@ -504,6 +504,16 @@ def _kids() -> list[dict]:
     return [route for route in _routes() if "biomes" in route]
 
 
+def _generator():
+    """scripts/virtual_ride/fairyland.py, the kids' map's generator, as a module."""
+    path = trainer_page.PAGE.parents[3] / "scripts" / "virtual_ride" / "fairyland.py"
+    spec = importlib.util.spec_from_file_location("fairyland", path)
+    assert spec is not None and spec.loader is not None
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    return tool
+
+
 def _reach(route: dict) -> list[float]:
     """A loop as the mini-map draws it, north up: its farthest reach from the middle of its area in each of 36
     directions, as a share of their mean."""
@@ -558,6 +568,43 @@ class KidsMapTests(SimpleTestCase):
             apart = math.sqrt(sum((x - y) ** 2 for x, y in zip(ra, rb, strict=True)) / len(ra))
             self.assertGreater(apart, 0.13, (a, b))
 
+    def test_a_kids_route_has_hills_round_it_and_none_where_its_land_is_flat(self):
+        # the routes lay on a plain (the maintainer, 2026-12-06): each biome with hills (its relief in the generator)
+        # has one 10 m high or more within 600 m of its road; no hill tops the road -- its top 0.6 of its radii off it
+        # at least, the road on its slope; and along a flat biome's road the hills come to under 1 m up to 300 m out
+        tool = _generator()
+        for route in _kids():
+            o, relief, starts = route["origin"], tool.SHAPES[route["id"]]["relief"], [b["m"] for b in route["biomes"]]
+            k = math.cos(math.radians(o["lat"]))
+
+            def metres(lat, lon, o=o, k=k):
+                return (lon - o["lon"]) * math.pi / 180 * tool.R * k, (lat - o["lat"]) * math.pi / 180 * tool.R
+
+            road = [metres(lat, lon) for lat, lon, *_ in route["pts"]]
+            hills = [(*metres(lat, lon), h, a, b, bearing) for lat, lon, h, a, b, bearing in route["hills"]]
+            biome = [max(j for j, m in enumerate(starts) if m <= i * tool.STEP_M) for i in range(len(road))]
+            for j, share in enumerate(relief):
+                stretch = [p for p, b in zip(road, biome, strict=True) if b == j]
+                if share:
+                    high = [h for h in hills if h[2] >= 10 and min(math.dist(h[:2], p) for p in stretch) < 600]
+                    self.assertTrue(high, (route["id"], route["biomes"][j]["name"]["en"]))
+                    continue
+                for i, p in enumerate(road):
+                    if biome[i] != j:
+                        continue
+                    a, b = road[i - 1], road[(i + 1) % len(road)]
+                    d = math.dist(a, b)
+                    for off in (-300, -150, 0, 150, 300):
+                        x, y = p[0] + (b[1] - a[1]) / d * off, p[1] - (b[0] - a[0]) / d * off
+                        self.assertLess(abs(sum(tool.bump(h, x, y)[0] for h in hills)), 1, (route["id"], i, off))
+            for cx, cy, _h, a, b, bearing in hills:
+                ux, uy = math.sin(math.radians(bearing)), math.cos(math.radians(bearing))
+                q = min(
+                    ((x - cx) * ux + (y - cy) * uy) ** 2 / a**2 + ((x - cx) * uy - (y - cy) * ux) ** 2 / b**2
+                    for x, y in road
+                )
+                self.assertGreater(q, 0.6**2, (route["id"], cx, cy))
+
     def test_a_biome_names_what_the_page_draws(self):
         plants, animals = _added("Plant"), _added("Animal")
         self.assertTrue(plants and animals)
@@ -597,11 +644,7 @@ class KidsMapTests(SimpleTestCase):
     def test_the_generator_lays_the_kids_map_as_it_is_byte_for_byte(self):
         # scripts/virtual_ride/fairyland.py, rerun on the map's file, keeps everything written there and lays the same
         # loops and signs again
-        path = trainer_page.PAGE.parents[3] / "scripts" / "virtual_ride" / "fairyland.py"
-        spec = importlib.util.spec_from_file_location("fairyland", path)
-        assert spec is not None and spec.loader is not None
-        tool = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(tool)
+        tool = _generator()
         kept = trainer_page.MAPS / "fairyland" / "map.js"
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / "map.js"

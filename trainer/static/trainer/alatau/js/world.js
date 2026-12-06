@@ -74,7 +74,7 @@ function routeLand(T, x, z, n) {
     if (real != null) { const k = clamp((n.d - T.route.width / 2 - GORGE_FROM) / GORGE_OVER, 0, 1); h += (real - 1.2 - h) * k * k * (3 - 2 * k); }
     else if (n.d > 45) { const k = n.d - 45, f = clamp((n.s - 1200) / 3000, .12, 1); h += f * (k * .46 + fbm(x * .004, z * .004) * Math.min(1, k / 120) * 70); }
   } else if (n.d > 70) { h += (fbm(x * .003, z * .003) - .5) * 5 * Math.min(1, (n.d - 70) / 250); }
-  return h;
+  return T.route.hills ? fairyLand(T, x, z, n, h) : h; // a kids' route's hills (js/fairy.js)
 }
 // The ground as drawn: the height of the terrain's grid at a point, each cell split along the diagonal three.js's
 // PlaneGeometry splits it on, (ix, iz+1)-(ix+1, iz). terrainH is the shape the grid samples; between its vertices,
@@ -238,6 +238,7 @@ function buildWorld(route, seed) {
   lms.forEach(lm => { const pad = PADS[lm.type] && PADS[lm.type](lm, T); if (pad) sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, pad); });
   turningCircles(T, route).forEach(c => sinkUnderPad(pos, x0, z0, x1, z1, nx, nz, { ring: c.ring, margin: 1, y: c.y - .1 }));
   if (gorge && route.water) carveRivers(T, route.water, pos, x0, z0, x1, z1, nx, nz, W + 2 * 2.5);
+  if (route.hills) fairyShade(pos, cols, nx, nz, (x1 - x0) / nx, (z1 - z0) / nz); // its slopes a shade darker (js/fairy.js)
   tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
   const landMesh = new THREE.Mesh(tg, landMaterial(T, W)); landMesh.name = 'land'; grp.add(landMesh);
   const ground = groundOf(pos, x0, z0, x1, z1, nx, nz);
@@ -254,6 +255,8 @@ function buildWorld(route, seed) {
   // under a map's relief, its lowest ground: the plain shows only past the relief's edge
   const rel = mapOf(route).relief;
   under.rotation.x = -Math.PI / 2; under.position.y = rel ? Math.min(T.minY - 30, reliefLow(rel) - 100) : T.minY - 30; grp.add(under);
+  // a kids' route's hollows go deeper than that: it lies under the lowest of them
+  if (route.hills) { let low = Infinity; for (let i = 0; i < pos.count; i++) low = Math.min(low, pos.getY(i)); under.position.y = Math.min(under.position.y, low - 5); }
 
   // --- дорога, тротуары ---
   // offsets right of the middle, a number or one per point (null: nothing there); `own` (a sample's quad to the next)
