@@ -311,21 +311,58 @@ class ProfileSectionTests(TestCase):
                 self.assertContains(page, f"{timezone.localtime(invite.expires_at):%d.%m.%Y}")
                 self.assertContains(page, "17.04.2009")
 
-    def test_a_confirmed_member_sees_both_sections_and_an_unconfirmed_one_neither(self):
+    def test_a_confirmed_member_sees_the_card_and_an_unconfirmed_one_does_not(self):
         response = self.client.get(self.profile)
-        self.assertContains(response, 'id="my-managers"')
         self.assertContains(response, 'id="managed-members"')
+        self.assertNotContains(response, 'id="my-managers"')  # nobody manages the coach: no card of it
         self.client.force_login(_user_with_role("guest", User.Role.GUEST))
         response = self.client.get(self.profile)
-        self.assertNotContains(response, 'id="my-managers"')
         self.assertNotContains(response, 'id="managed-members"')
 
-    def test_the_sections_are_one_card_between_the_virtual_rides_and_the_connected_services(self):
+    def test_who_manages_the_member_is_a_card_of_its_own_after_theirs_between_the_rides_and_the_services(self):
+        """The maintainer, 2026-12-06: the reverse list is a small card of its own, after the card of the people the
+        member handles, and only while there is anybody in it."""
+        managing.ask(self.coach, managing.issue_invite(self.anna).key)
         page = self.client.get(self.profile).content.decode()
         card = page.index('id="managing"')
         self.assertLess(page.index('id="virtual-rides"'), card)
-        self.assertLess(card, page.index('id="my-managers"'))
-        self.assertLess(page.index('id="managed-members"'), page.index('id="services"'))
+        self.assertLess(card, page.index('id="managed-members"'))
+        self.assertLess(page.index('id="managed-members"'), page.index('id="my-managers"'))
+        self.assertLess(page.index('id="my-managers"'), page.index('id="services"'))
+        self.assertIn(">Who may manage my registrations and photos</div>", page)  # the card's own header
+
+    def test_one_list_holds_both_kinds_the_requests_waiting_first_then_by_name(self):
+        """The maintainer, 2026-12-06: one list of the people the member handles -- with an account or without, each
+        marked so --, the requests waiting for an answer first, the rest by name; a request shows the year of birth
+        alone, as its table did."""
+        from accounts import virtual_members
+        from accounts.models import VirtualMember
+
+        invite = managing.issue_invite(self.coach)
+        managing.ask(self.anna, invite.key)
+        managing.accept(self.coach, self.anna.pk)
+        zoe = _user("zoe")
+        zoe.first_name, zoe.last_name, zoe.birth_date = "Zoe", "Zaitseva", datetime.date(2011, 5, 6)
+        zoe.save()
+        managing.ask(zoe, invite.key)
+        virtual_members.consent(self.coach)
+        boris = VirtualMember.objects.create(
+            owner=self.coach, last_name="Abenov", first_name="Boris", gender="M", birth_date=datetime.date(2013, 2, 3)
+        )
+        page = self.client.get(self.profile).content.decode()
+        rows = [
+            page.index(f'id="member-{zoe.pk}"'),
+            page.index(f'id="vm-{boris.pk}"'),
+            page.index(f'id="member-{self.anna.pk}"'),
+        ]
+        self.assertEqual(rows, sorted(rows))  # Zaitseva waiting, then Abenov and Ivanova by name
+        self.assertLess(page.index('id="managing-waiting"'), rows[0])
+        self.assertEqual(page.count(">With an account</span>"), 2)
+        self.assertEqual(page.count(">Without an account</span>"), 1)
+        waiting = page[rows[0] : rows[1]]
+        self.assertIn("2011", waiting)
+        self.assertNotIn("06.05.2011", waiting)  # a request waiting is not shown the whole date
+        self.assertIn("17.04.2009", page[rows[2] :])
 
     def test_the_link_is_made_shared_made_new_and_deleted(self):
         response = self._post("account_managing_issue")
@@ -462,9 +499,9 @@ class ProfileSectionTests(TestCase):
                 for text in (
                     gettext("Managing registrations and photos"),
                     gettext("Who may manage my registrations and photos"),
-                    gettext("Whose registrations and photos I manage"),
+                    gettext("Add a person"),
                     translation.pgettext("a person from a list", "Remove"),
                 ):
                     self.assertContains(page, text)
-                for heading in ("Managing registrations and photos", "Whose registrations and photos I manage"):
+                for heading in ("Managing registrations and photos", "With an account", "Without an account"):
                     self.assertNotEqual(gettext(heading), heading)

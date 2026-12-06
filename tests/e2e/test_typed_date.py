@@ -126,7 +126,7 @@ def test_the_card_s_span_of_dates_of_birth_is_typed_as_well(page: Page, live_ser
         VirtualMember.objects.create(owner=member, last_name=last, first_name="A", gender="F", birth_date=born)
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    card = page.locator("#virtual-members")
+    card = page.locator("#managing")
     shown = card.locator(".virtual-people > li:visible")
     expect(shown).to_have_count(3)
     card.locator("#vm-born-from").press_sequentially("01012012")

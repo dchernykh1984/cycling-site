@@ -21,8 +21,8 @@ ORDER = [
     ">My race photos</h2>",
     ">My registrations</h2>",
     'id="virtual-rides"',
-    'id="managing"',
-    'id="virtual-members"',
+    'id="managing"',  # the people whose registrations and photos the member handles, of both kinds in one card
+    'id="virtual-members"',  # inside it: the form to add a person without an account
     'id="services"',
     'id="role"',
     ">Events I submitted</h2>",

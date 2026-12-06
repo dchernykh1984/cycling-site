@@ -116,8 +116,9 @@
 
         {% comment %}The cabinet's sections in the maintainer's order (2026-12-06): the profile above with the theme as
         its last line, then the owners' contact, active registrations, race photos, all registrations, the virtual ride,
-        managing, people without an account, connected services, the role, submitted events, submissions, the API
-        and the owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
+        the people whose registrations and photos the reader handles -- with an account or without, in one card -- and
+        who may manage the reader's, connected services, the role, submitted events, submissions, the API and the
+        owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
         services and the role ladder; every other section needs a confirmed account.{% endcomment %}
         {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
         <div class="card mb-4">
@@ -286,8 +287,7 @@
         </div>
         {% endif %}
 
-        {% if managing %}{% include "accounts/_managing.html" %}{% endif %}
-        {% if virtual %}{% include "accounts/_virtual_members.html" %}{% endif %}
+        {% if managing %}{% include "accounts/_managing.html" %}{% include "accounts/_my_managers.html" %}{% endif %}
 
         {% comment %}Connected services (the maintainer, 2026-12-05): one card connects every service the site works with,
         each saying what connecting it gives -- the sign-in providers (issue #237), Strava's one connection also sending
