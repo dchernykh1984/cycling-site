@@ -1,7 +1,8 @@
 """Who and what takes the media disk (the maintainer, 2026-12-02): the events whose files take the most -- their
 documents, route, poster, materials and protocols -- and the people: an event's files count to the member who added
-it, whoever uploaded them (the site keeps no uploader per file), with the gallery photos they uploaded. Measured on
-the disk at the moment of asking; a file missing from it takes nothing."""
+it, whoever uploaded them (the site keeps no uploader per file), with the gallery photos they uploaded and the tracks
+of their virtual rides (trainer.tracks; the maintainer, 2026-12-06). Measured on the disk at the moment of asking; a
+file missing from it takes nothing."""
 
 from collections import defaultdict
 
@@ -12,6 +13,8 @@ from calendar_app import files
 from calendar_app.models import Competition, CompetitionMaterial
 from gallery.models import Photo
 from protocols.models import Protocol, ProtocolVersion
+from trainer import tracks
+from trainer.models import RideTrack
 
 #: How many events and people each list names (the maintainer, 2026-12-02).
 TOP = 50
@@ -44,6 +47,8 @@ def tops(limit: int = TOP) -> dict:
     for user_id, image, thumbnail in Photo.objects.values_list("uploaded_by_id", "image", "thumbnail"):
         if user_id:
             people[user_id] += files.size(image) + files.size(thumbnail)
+    for user_id, ride_id in RideTrack.objects.values_list("ride__user_id", "ride_id"):
+        people[user_id] += tracks.size(ride_id)
     ranked_events = sorted(events, key=lambda event: -sizes[event.pk])[:limit]
     ranked_people = sorted((pk for pk in people if people[pk]), key=lambda pk: -people[pk])[:limit]
     users = get_user_model().objects.in_bulk(ranked_people)

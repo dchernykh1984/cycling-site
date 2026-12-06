@@ -6033,8 +6033,10 @@ msgid "Who takes the most of the disk"
 msgstr "Дискіде кім ең көп орын алады"
 
 #: stats/templates/stats/dashboard.html
-msgid "The files of the events a member added, whoever uploaded them, and the gallery photos they uploaded."
-msgstr "Қатысушы қосқан іс-шаралардың файлдары (оларды кім жүктесе де) және ол жүктеген галерея фотолары."
+msgid ""
+"The files of the events a member added, whoever uploaded them, "
+"the gallery photos they uploaded and the tracks of their virtual rides."
+msgstr "Қатысушы қосқан іс-шаралардың файлдары (оларды кім жүктесе де), ол жүктеген галерея фотолары және оның виртуалды заездтерінің тректері."
 
 #: stats/templates/stats/dashboard.html
 msgid "Nobody keeps a file."
