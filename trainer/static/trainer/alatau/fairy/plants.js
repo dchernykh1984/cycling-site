@@ -270,7 +270,7 @@ addPlant('cottoncandy', { room: 0.8, size: [.85, 1.3], tint: [0xffa6d6, 0xff8ac8
 } });
 // its room its whole spread: kept off the road by its middle alone, one in ten hung over the asphalt at head height
 // (review, 2026-12-06)
-addPlant('cottoncloud', { room: 3.6, size: [1.3, 2.6], far: 1500, sink: -5, build: k => {
+addPlant('cottoncloud', { room: 3.6, size: [1.3, 2.6], far: 1500, float: 3.8, build: k => {
   // lit by nothing, as the sky's clouds (fairyClouds): lit, it was a dark lump against the sky
   k.glow(() => [[0, 0, 0, 2.2], [1.9, -.3, .4, 1.6], [-1.8, -.2, -.3, 1.7], [.6, .9, -.5, 1.5], [-.7, .8, .6, 1.4], [2.9, -.6, -.2, 1.1], [-2.8, -.5, .4, 1.1]].forEach(([x, y, z, r], i) => k.ball(r, [0xffc8e6, 0xffb3dc, 0xffd6ec, 0xf5c8ff][i % 4], x, y, z, 1, .8, 1, 7)));
 } });

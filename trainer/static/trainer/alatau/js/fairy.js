@@ -12,7 +12,8 @@ const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
 // is drawn within; trunk [metres, width] for a tree, whose trunk is drawn with the scenery's own trees (js/world.js
 // addTrees), so that the scene's checks of trees hold for it; lean radians it may lean; sink metres into the ground;
 // room the metres it spreads round its foot, kept off the road's shoulder by as much; face, a house's: its front (+z)
-// to the road -- turned any way, many showed the road a blank back wall (review, 2026-12-06).
+// to the road -- turned any way, many showed the road a blank back wall (review, 2026-12-06); float, a low cloud's:
+// metres its foot hangs over the highest ground under it, times its size.
 function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
 // An animal's model (fairy/animals.js): build(k) lays its shapes, the moving parts as k.part(name, x, y, z) -- wings,
 // legs, a tail, a head, an arm, by the start of their names --; colours the colour an animal takes, one at random;
@@ -238,6 +239,9 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
           if (door - foot > FAIRY_PLINTH_M * sc) continue;
           foot = door;
         }
+        // a low cloud over the highest ground under its spread: 5 m over the lowest, a big one lay 10 m deep in a
+        // hillside (review, 2026-12-06)
+        if (def.float) foot = fairyFoot(stand, x, z, def.room * sc, Math.max) + def.float * sc;
         const y = foot - (def.sink != null ? def.sink : .05);
         if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
         if (def.face || (def.room || 0) >= FAIRY_BIG_ROOM) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
@@ -542,10 +546,11 @@ function fairyNearestOn(T, x, z, s, o) {
   for (let d = -40; d <= 40; d++) { sampleAt(T, s + d, o); const q = (o.x - x) ** 2 + (o.z - z) ** 2; if (q < best) { best = q; bs = s + d; } }
   return sampleAt(T, bs, o);
 }
-// the lowest ground round a big thing's foot, r metres out: a house or a dune on a slope stands into it, not over it
-function fairyFoot(stand, x, z, r) {
+// the lowest ground round a big thing's foot, r metres out: a house or a dune on a slope stands into it, not over it;
+// the highest with pick Math.max
+function fairyFoot(stand, x, z, r, pick = Math.min) {
   let y = stand(x, z);
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; y = Math.min(y, stand(x + Math.sin(a) * r, z + Math.cos(a) * r)); }
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; y = pick(y, stand(x + Math.sin(a) * r, z + Math.cos(a) * r)); }
   return y;
 }
 // A biome's humpbacked bridges (b.bridges: [{ m: metres into the biome to its middle, len: metres long, rise: metres its
