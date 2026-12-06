@@ -588,7 +588,7 @@ mountains --, and none overhead along a biome of a clear sky (a desert), seen fa
 each moves are drawn anew for every ride from the ride's seed -- a ride together's from its id, so its riders see one
 world -- (`js/fairy.js`), and a route of any other map is built as before whatever the seed. Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
-mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater) or
+mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater, a giant leader over them breathing fire now and then) or
 flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
 them, wave, run off or take off and come down short of the road, or cross the road ahead from where they stand --, and
 go on from where they ended up. Every route there carries stars over the road, about one to 100 m, taken as the rider
