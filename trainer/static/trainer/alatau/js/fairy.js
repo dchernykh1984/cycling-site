@@ -191,7 +191,11 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
   fair.stand = stand; // the animals walk on it too
   fairyPonds(fair, grp, stand); // first: nothing grows in them
   fairyBridges(fair, grp, W, stand); // and their water
-  fair.route.biomes.forEach((b, k, B) => { if (b.geysers) fairyGeysers(fair, grp, W, stand, b, b.m, k + 1 < B.length ? B[k + 1].m : fair.T.L); }); // nothing grows on them
+  fair.route.biomes.forEach((b, k, B) => { // nothing grows on them
+    const s1 = k + 1 < B.length ? B[k + 1].m : fair.T.L;
+    if (b.geysers) fairyGeysers(fair, grp, W, stand, b, b.m, s1);
+    if (b.windmills) fairyWindmills(fair, grp, W, stand, b, b.m, s1);
+  });
   const { T, route, rnd, mats } = fair, B = route.biomes, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), col = new THREE.Color();
   const o = {}, at = {}, chunks = new Map(), models = {};
   B.forEach((b, k) => {
@@ -254,7 +258,7 @@ function fairyAnimals(fair, grp, W, lms) {
   B.forEach((b, k) => {
     const s0 = b.m, s1 = k + 1 < B.length ? B[k + 1].m : T.L, len = s1 - s0;
     // where an animal may live on or over: a pond of its stretch, the route's volcano wherever it stands
-    const homes = { pond: fair.ponds.filter(pd => pd.biome === k && !pd.puddle), volcano: lms.filter(l => l.type === 'volcano') };
+    const homes = { pond: fair.ponds.filter(pd => pd.biome === k && !pd.nohome), volcano: lms.filter(l => l.type === 'volcano') };
     (b.animals || []).forEach(e => {
       const def = FAIRY_ANIMALS[e.k]; if (!def) return;
       for (let i = 0; i < (e.n || 1); i++) {
@@ -512,7 +516,7 @@ function fairyHumps(r, L) {
 }
 // Each bridge: stone walls from the land up to its deck's edges, an arch's opening under its middle, the deck's
 // underside and its vault, a wooden railing along each side -- and its puddle across the road under it, no plant nor
-// animal in it (a pond of fair.ponds, no animal's home)
+// animal in it (a pond of fair.ponds that is no animal's home, nohome; so are a geyser's and a windmill's feet)
 function fairyBridges(fair, grp, W, stand) {
   const { T, route } = fair, o = {}, P = [], C = [], I = [], edge = W / 2 + 2.5, stone = new THREE.Color(0xb9ab95), dark = new THREE.Color(0x8f8270), wood = new THREE.Color(0x8d5a33);
   const quad = (a, b, c, d, col) => { const n = P.length / 3; [a, b, c, d].forEach(v => { P.push(v[0], v[1], v[2]); C.push(col.r, col.g, col.b); }); I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
@@ -549,7 +553,7 @@ function fairyBridges(fair, grp, W, stand) {
         kit.disc(.6, 0x6fa4c4, .1, .03, -.05, 22, 0, 0, w / 2, l / 2);
       }, null, fair.mats);
       g.position.set(x, land + .05, z); g.rotation.y = rot; g.name = 'puddle'; grp.add(g);
-      fair.ponds.push({ x, z, r: Math.max(w, l) / 2 * 1.12, water: land + .07, biome: k, puddle: true });
+      fair.ponds.push({ x, z, r: Math.max(w, l) / 2 * 1.12, water: land + .07, biome: k, nohome: true });
     }
   }));
   if (!P.length) return;
@@ -624,7 +628,31 @@ function fairyGeysers(fair, grp, W, stand, b, s0, s1) {
       puffs.forEach((p, j) => { const f = ((t * .25 + j / 3) % 1 + 1) % 1; p.position.set(Math.sin(j * 2.1) * .6, 1.2 + h + f * 6, Math.cos(j * 2.1) * .6); p.scale.setScalar((.4 + f * 1.6) * (.4 + burst * .8)); });
     };
     g.userData.tick(0); grp.add(g);
-    fair.ponds.push({ x, z, r: 3.2, water: stand(x, z), biome: fair.route.biomes.indexOf(b), puddle: true }); // nothing grows on it
+    fair.ponds.push({ x, z, r: 3.2, water: stand(x, z), biome: fair.route.biomes.indexOf(b), nohome: true }); // nothing grows on it
+  }
+}
+// A biome's windmills (b.windmills: { n, off: [nearest, farthest metres off the road's edge] }; the tulip fields'), each
+// turned to the road, its four sails going round in the wind
+function fairyWindmills(fair, grp, W, stand, b, s0, s1) {
+  const { T, rnd, mats } = fair, o = {}, M = b.windmills;
+  for (let i = 0; i < M.n; i++) {
+    const s = s0 + 40 + rnd() * (s1 - s0 - 80), side = rnd() < .5 ? -1 : 1, off = W / 2 + M.off[0] + rnd() * (M.off[1] - M.off[0]), speed = .5 + rnd() * .5, ph = rnd() * 6;
+    sampleAt(T, s, o);
+    const x = o.x + o.rx * off * side, z = o.z + o.rz * off * side, g = new THREE.Group();
+    g.position.set(x, fairyFoot(stand, x, z, 2.4) - .1, z); g.rotation.y = Math.atan2(o.x - x, o.z - z); g.name = 'windmill';
+    g.add(fairyFigure(kit => {
+      kit.cyl(2.4, 1.5, 9, 0xf4eee0, 0, 0, 0, 10); kit.cyl(2.5, 2.5, .6, 0x8d6e63, 0, 0, 0, 10);
+      kit.cone(1.9, 2.4, 0xb5482a, 0, 9, 0, 10); kit.box(1, 1.8, .1, 0x6d4c33, 0, 0, 2.38); kit.ball(.4, 0x9ad0ff, 0, 5.5, 1.9, 1, 1, .3);
+    }, null, mats));
+    const sails = fairyFigure(kit => {
+      kit.ball(.35, 0x6d4c33, 0, 0, 0);
+      // each sail from the hub outward: a box turns about its foot
+      for (let j = 0; j < 4; j++) { const a = j * Math.PI / 2; kit.box(.15, 6.2, .1, 0x6d4c33, 0, 0, 0, 0, 0, -a); kit.box(1.1, 5.4, .06, 0xfafafa, Math.sin(a) * .6 + Math.cos(a) * .6, Math.cos(a) * .6 - Math.sin(a) * .6, -.05, 0, 0, -a); }
+    }, null, mats);
+    sails.position.set(0, 8.6, 1.9); g.add(sails);
+    g.userData.tick = t => { sails.rotation.z = -(t * speed + ph); };
+    g.userData.tick(0); grp.add(g);
+    fair.ponds.push({ x, z, r: 2.6, water: stand(x, z), biome: fair.route.biomes.indexOf(b), nohome: true });
   }
 }
 // A route's clouds of cotton candy (route.clouds: { n, h: [lowest, highest metres over the land], c: [colours] }; the
