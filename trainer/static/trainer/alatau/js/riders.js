@@ -247,10 +247,13 @@ function makeRider(ch) {
     const hub = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 8), mDark); hub.rotation.z = Math.PI / 2; hub.position.set(0, .34, z); g.add(hub);
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; tube(V(0, .34, z), V(0, .34 + Math.sin(a) * .3, z + Math.cos(a) * .3), .004, mRim); }
   });
-  const BB = V(0, .3, .03), S = V(0, .82, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, .34, -.48), F = V(0, .34, .52);
+  // the saddle under the rider's seat, its top 2 cm into the seat's lowest point and the rest of it below: set at the
+  // hips' height, its tail stuck out of the rider's bottom (the maintainer, 2026-12-06); the seat cluster lower, as a
+  // compact frame's, so that its post still shows
+  const BB = V(0, .3, .03), S = V(0, .78, -.16), H = V(0, .86, .41), Hb = V(0, .74, .45), R = V(0, .34, -.48), F = V(0, .34, .52);
   tube(BB, S, .022, mFrame); tube(S, H, .02, mFrame); tube(BB, Hb, .026, mFrame); tube(BB, R, .015, mFrame); tube(S, R, .013, mFrame); tube(Hb, F, .017, mFrame); tube(Hb, H, .028, mFrame);
-  tube(S, V(0, .95, -.2), .013, mDark);
-  const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .035, .26), mDark); saddle.position.set(0, .965, -.19); g.add(saddle);
+  tube(S, V(0, .86, -.2), .013, mDark);
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .035, .26), mDark); saddle.position.set(0, .877, -.19); saddle.name = 'saddle'; g.add(saddle);
   tube(H, V(0, .93, .49), .016, mDark); tube(V(-.21, .94, .5), V(.21, .94, .5), .013, mDark);
   [-1, 1].forEach(s => { tube(V(s * .21, .94, .5), V(s * .21, .86, .56), .012, mDark); tube(V(s * .21, .86, .56), V(s * .21, .82, .48), .012, mDark); });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 6, 24), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(.07, .3, .03); g.add(ring);
@@ -258,7 +261,7 @@ function makeRider(ch) {
   // wider in the hips, slimmer in the arms and legs, with a bust and a long ponytail from under the helmet
   const she = !!ch.female, fig = she ? FEMALE_FIGURE : MALE_FIGURE;
   const bw = ch.build || 1, hip = V(0, 1.0, -.17), sh = V(0, 1.36, .23);
-  ball(hip, .14, mBib).scale.set(fig.hips * bw, .9, 1.1);
+  const seat = ball(hip, .14, mBib); seat.scale.set(fig.hips * bw, .9, 1.1); seat.name = 'seat';
   const torso = tube(hip, sh, .155, mJersey, fig.chest); torso.scale.x = fig.torso * bw; torso.scale.z = .85 * bw;
   ball(sh, .135, mBody).scale.set(fig.shoulders * bw, .8, .9);
   if (she) { // the bust, on the front of the torso as it leans over the bars, in the jersey's colour there
