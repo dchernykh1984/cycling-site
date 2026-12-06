@@ -212,7 +212,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         // kept off by its middle alone (review, 2026-12-06)
         if (fairyInRiver(b, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
         if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
-        const y = stand(x, z) - (def.sink != null ? def.sink : .05);
+        const y = (def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z)) - (def.sink != null ? def.sink : .05);
         if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
         const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M);
         if (!chunks.has(key)) chunks.set(key, { kind, list: [] });
@@ -433,6 +433,60 @@ function fairyFun(fair, grp, W, stand) {
     g.position.set(o.x, Math.min(stand(o.x + o.rx * R, o.z + o.rz * R), stand(o.x - o.rx * R, o.z - o.rz * R)) - .5, o.z);
     g.rotation.y = Math.atan2(-o.rz, o.rx); g.name = 'rainbow'; grp.add(g); fair.rainbows.push({ s, g });
   }
+}
+// A kids' route's land (the maintainer: the routes lay on a plain, 2026-12-06): its hills, ridges and hollows, the
+// route's own (route.hills: [lat, lon, metres high -- a hollow's below --, metres along its long axis and across it,
+// that axis's bearing]), each h exp(-(along / a)^2 - (across / b)^2), on a base the road's heights spread over the
+// land less the hills' there: the land meets the road where it runs, and where it runs along a slope rises on its one
+// side and falls on the other. The land takes their shape FAIRY_HILLS_FROM metres past the shoulder, wholly
+// FAIRY_HILLS_OVER further: the signs and plants by the road stand on level ground.
+const FAIRY_HILLS_FROM = 5, FAIRY_HILLS_OVER = 35, FAIRY_BASE_M = 40;
+function fairyRelief(T) {
+  const hills = T.route.hills.map(([lat, lon, h, a, b, deg]) => {
+    const p = proj(lat, lon, T.origin), r = deg * Math.PI / 180;
+    return { x: p.x, z: p.z, h, ia: 1 / (a * a), ib: 1 / (b * b), ux: Math.sin(r), uz: -Math.cos(r), reach: 3 * a };
+  });
+  const R = { hills, base: [] }, o = {};
+  for (let s = 0; s < T.L; s += FAIRY_BASE_M) { sampleAt(T, s, o); R.base.push(o.x, o.z, o.y - 1.2 - fairyHillsAt(R, o.x, o.z)); }
+  return R;
+}
+function fairyHillsAt(R, x, z) {
+  let y = 0;
+  for (const H of R.hills) {
+    const dx = x - H.x, dz = z - H.z;
+    if (Math.abs(dx) > H.reach || Math.abs(dz) > H.reach) continue;
+    const al = dx * H.ux + dz * H.uz, ac = dz * H.ux - dx * H.uz;
+    y += H.h * Math.exp(-al * al * H.ia - ac * ac * H.ib);
+  }
+  return y;
+}
+// the base at (x, z): the road's points' levels, each weighed by 1 / (its distance^2 + 30^2)^2 -- the nearest road's
+// level beside it, the land between two of the loop's sides theirs blended
+function fairyBase(R, x, z) {
+  const B = R.base; let num = 0, den = 0;
+  for (let i = 0; i < B.length; i += 3) { const dx = x - B[i], dz = z - B[i + 1], q = dx * dx + dz * dz + 900, w = 1 / (q * q); num += w * B[i + 2]; den += w; }
+  return num / den;
+}
+// the land at (x, z), h as the route's land has it there and n its nearest point
+function fairyLand(T, x, z, n, h) {
+  const R = T.fairyHills || (T.fairyHills = fairyRelief(T));
+  const k = clamp((n.d - T.route.width / 2 - 2.5 - FAIRY_HILLS_FROM) / FAIRY_HILLS_OVER, 0, 1);
+  return k ? h + (fairyBase(R, x, z) + fairyHillsAt(R, x, z) - n.y + 1.2) * k * k * (3 - 2 * k) : h;
+}
+// the land's colours darker on its slopes, by up to a third on the steepest: on pale ground -- ice, marshmallow -- the
+// light alone left the hills flat
+function fairyShade(pos, cols, nx, nz, cx, cz) {
+  const w = nx + 1, y = (i, j) => pos.getY(clamp(i, 0, nx) + w * clamp(j, 0, nz));
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const gx = (y(i + 1, j) - y(i - 1, j)) / (2 * cx), gz = (y(i, j + 1) - y(i, j - 1)) / (2 * cz), k = 1 - Math.min(.32, Math.hypot(gx, gz) * .9), v = 3 * (i + w * j);
+    cols[v] *= k; cols[v + 1] *= k; cols[v + 2] *= k;
+  }
+}
+// the lowest ground round a big thing's foot, r metres out: a house or a dune on a slope stands into it, not over it
+function fairyFoot(stand, x, z, r) {
+  let y = stand(x, z);
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; y = Math.min(y, stand(x + Math.sin(a) * r, z + Math.cos(a) * r)); }
+  return y;
 }
 // A biome's ponds (b.ponds: [{ m: metres into it, off: metres right of the road's middle, r: its water's radius,
 // lilies: how many, giant: Thumbelina's, as big as rafts }]): the water over the highest land under it, a ring of sand,

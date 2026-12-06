@@ -8,16 +8,21 @@ cat's head, a lily pad, two hemispheres, a heart: each its own, told apart at a 
 maintainer: the five loops looked alike, 2026-12-06) -- a closed centripetal Catmull-Rom curve through them pushed a
 little left and right of its way, as long as asked, a point every STEP_M metres; its heights are the steppe's own at
 its origin (SRTM 30 m through OpenTopoData, at the origin alone) with gentle hills of its own: made up, as the whole
-map is. Each biome's sign is written where the biome begins, on the right of the way, named as the biome is; every
-other sight with an "at" ([metres along its route, metres right of the road's middle]) where that puts it. Everything
-else in the map's file -- the names, the biomes, what grows and lives in them -- is kept as written. Rerun
-route_points.py after it: the signs' points move with them.
+map is. Round it the land rises into hills, ridges and hollows of its own, written as the route's "hills" (the
+maintainer: the routes lay on a plain, 2026-12-06) -- made up too, at random from the route's id, so that a rerun lays
+the same: none on the road, its tops off it, so that it runs across their slopes; none within reach of a flat biome's
+land, 300 m to each side of its road (a savanna, the steppe, a pond, a river); none under a sight that stands on the
+land, and none whose foot runs past the land the page lays round the route. Each biome's sign is written where the
+biome begins, on the right of the way, named as the biome is; every other sight with an "at" ([metres along its route,
+metres right of the road's middle]) where that puts it. Everything else in the map's file -- the names, the biomes,
+what grows and lives in them -- is kept as written. Rerun route_points.py after it: the signs' points move with them.
 
 Rerun on the same file, it gives the same file byte for byte.
 """
 
 import json
 import math
+import random
 import re
 from pathlib import Path
 from typing import Any
@@ -29,6 +34,14 @@ R = 6371000.0  # the page's own Earth (js/track.js proj)
 STEP_M = 12.0  # between a route's points: the page draws its curve through them, a sample every 4 m
 SIGN_M = 10.0  # a biome's sign this far into it, the first one's past the start line (20 m)
 SIGN_OFF_M = 5.5  # and this far beyond the edge of the road's shoulder, 2.5 m of gravel
+# the hills: tried at random this many times, this many at most, each its mean radius between these metres
+HILLS_TRIES, HILLS_MOST, HILL_R_M = 1500, 46, (160.0, 620.0)
+HILL_TOP_OFF = 0.65  # its top this many of its radii (along each of its axes) off the road at least
+HILL_REACH = 2.2  # radii: past this a hill is under 1 % of its height
+SLOPE_MOST = 0.42  # the land's fall across the road at most where its biome's hills are whole
+RISE_MOST_M = 40.0  # and how far the hills may lift the land under the road off the base round it
+FLAT_M = 300.0  # a flat biome's land as far to each side of its road: no hill reaches it
+LAND_MARGIN_M = 1600.0  # js/world.js: the land laid this far round a route's box, the hills' feet within it
 
 
 def at(bearing: float, r: float = 1.0) -> tuple[float, float]:
@@ -84,6 +97,8 @@ SHAPES: dict[str, dict[str, Any]] = {
             (0.5, -0.64),
         ],
         "wobble": [(7, 16, 0.4), (12, 7, 1.3)],
+        # the hills of each biome, in its order: 0 none -- flat as such land is --, 1 whole, more for mountains
+        "relief": [0.8, 1.0, 1.2, 0.9, 1.2],
         "hills": [(1, 26, -2.4), (2, 10, 0.9), (3, 5, 0.5)],
     },
     "flower-kitties": {
@@ -116,6 +131,8 @@ SHAPES: dict[str, dict[str, Any]] = {
         "start": 15,
         "wobble": [(9, 10, 2.1)],
         # gentle rollers: about 2.5 % at most, 58 m a lap -- at first 1.2 %, a flat road (review, 2026-12-06)
+        # a summer plain: soft hills, none by the pond
+        "relief": [0.8, 0.7, 0.0, 0.8, 0.5, 0.9],
         "hills": [(3, 8, 0.3), (7, 3, 1.7)],
     },
     "thumbelina": {
@@ -143,6 +160,8 @@ SHAPES: dict[str, dict[str, Any]] = {
             at(330),
         ],
         "wobble": [(8, 12, 0.9), (13, 6, 2.2)],
+        # none round the pond
+        "relief": [0.8, 0.7, 1.0, 0.0, 0.7, 0.8],
         "hills": [(2, 3, 1.0), (4, 1.5, 0.2)],
     },
     "around-the-world": {
@@ -152,6 +171,8 @@ SHAPES: dict[str, dict[str, Any]] = {
         # the world's two halves, joined at their waist
         "outline": [at(b, 1 + 0.42 * math.cos(math.radians(2 * (b - 60)))) for b in range(0, 360, 15)],
         "wobble": [(6, 22, 1.7), (11, 9, 0.2)],
+        # the savanna and the steppe of home flat, as they are
+        "relief": [0.0, 0.9, 0.7, 1.0, 0.8, 0.0],
         "hills": [(2, 7, 0.6), (3, 4, 2.4), (6, 1.5, 0.3), (14, 0.8, 0.0)],
     },
     "candy-kingdom": {
@@ -161,6 +182,8 @@ SHAPES: dict[str, dict[str, Any]] = {
         "outline": heart(),
         "start": 3,
         "wobble": [(8, 12, 0.6)],
+        # none by the river; the ice cream mountains higher
+        "relief": [0.8, 0.0, 1.2, 0.5, 1.6],
         "hills": [(2, 5, 2.0), (4, 3, 0.7), (8, 2.2, 1.1)],
     },
 }
@@ -245,6 +268,93 @@ def heights(shape: dict, n: int) -> list[float]:
     ]
 
 
+def bump(hill: tuple, x: float, y: float) -> tuple[float, float, float]:
+    """A hill's height at (x, y), metres east and north, and its slope there (d/dx, d/dy): h exp(-(along / a)^2 -
+    (across / b)^2), a along its long axis, b across it -- the page's own (js/fairy.js fairyHillsAt)."""
+    cx, cy, h, a, b, bearing = hill
+    t = math.radians(bearing)
+    ux, uy = math.sin(t), math.cos(t)
+    along, across = (x - cx) * ux + (y - cy) * uy, (x - cx) * uy - (y - cy) * ux
+    e = h * math.exp(-((along / a) ** 2) - (across / b) ** 2)
+    ga, gc = -2 * along / a**2 * e, -2 * across / b**2 * e
+    return e, ga * ux + gc * uy, ga * uy - gc * ux
+
+
+def hills(route: dict, shape: dict, line: list[tuple[float, float]], avoid: list) -> list[tuple]:
+    """The route's hills in metres round its origin, (x, y, h, a, b, bearing): tried at random from its id, each kept
+    if its top is off the road, no flat biome's road within its reach, no sight of `avoid` ((x, y), radius) under it,
+    its foot on the land the page lays, and the land across the road no steeper, nor lifted further, than its biome's
+    hills allow. A hollow's h is below. Its height its biome's share, the least of those within its reach; a ridge goes
+    on from one hill to the next at times."""
+    rnd = random.Random(route["id"])  # noqa: S311 -- made-up hills, the same each run, no secret
+    starts = [biome["m"] for biome in route["biomes"]]
+    road = []  # x, y, the way's right (x, y), its biomes' hills
+    for i in range(0, len(line), 4):
+        before, after = line[i - 1], line[(i + 1) % len(line)]
+        d = math.dist(before, after)
+        k = max(j for j, m in enumerate(starts) if m <= i * STEP_M)
+        road.append((*line[i], (after[1] - before[1]) / d, -(after[0] - before[0]) / d, shape["relief"][k]))
+    flat = [  # a flat biome's land, up to FLAT_M to each side of its road
+        (x + rx * off, y + ry * off)
+        for x, y, rx, ry, share in road
+        if share == 0
+        for off in (-FLAT_M, -FLAT_M / 2, 0, FLAT_M / 2, FLAT_M)
+    ]
+    x0, x1 = min(x for x, _ in line), max(x for x, _ in line)
+    y0, y1 = min(y for _, y in line), max(y for _, y in line)
+    out: list[tuple] = []
+    rise, fall = [0.0] * len(road), [(0.0, 0.0)] * len(road)
+    ridge = None
+    for _ in range(HILLS_TRIES):
+        if len(out) >= HILLS_MOST:
+            break
+        r = math.exp(rnd.uniform(*map(math.log, HILL_R_M)))
+        stretch = rnd.uniform(1.0, 2.2)
+        a, b = r * math.sqrt(stretch), r / math.sqrt(stretch)
+        if ridge and rnd.random() < 0.6:  # on along the last one's line, a little turned
+            px, py, axis, pa = ridge
+            bearing = axis + rnd.uniform(-25, 25)
+            step = (pa + a) * rnd.uniform(0.55, 0.8)
+            cx, cy = px + math.sin(math.radians(axis)) * step, py + math.cos(math.radians(axis)) * step
+        else:
+            cx, cy, bearing = rnd.uniform(x0 - 800, x1 + 800), rnd.uniform(y0 - 800, y1 + 800), rnd.uniform(0, 180)
+        hollow = rnd.random() < 0.15
+        top = r * rnd.uniform(0.12, 0.26) * (-0.55 if hollow else 1.0)
+        room = LAND_MARGIN_M - HILL_REACH * a
+        ridge = None
+        if not (x0 - room < cx < x1 + room and y0 - room < cy < y1 + room):
+            continue
+        if any(math.dist((cx, cy), at) < radius + 150 + HILL_REACH * a for at, radius in avoid):
+            continue
+        t = math.radians(bearing)
+        ux, uy = math.sin(t), math.cos(t)
+        reach = [
+            (((p[0] - cx) * ux + (p[1] - cy) * uy) / a) ** 2 + (((p[0] - cx) * uy - (p[1] - cy) * ux) / b) ** 2
+            for p in road
+        ]
+        if min(reach) < HILL_TOP_OFF**2:
+            continue
+        if any(
+            ((x - cx) * ux + (y - cy) * uy) ** 2 / a**2 + ((x - cx) * uy - (y - cy) * ux) ** 2 / b**2 < HILL_REACH**2
+            for x, y in flat
+        ):
+            continue
+        within = [p[4] for p, q in zip(road, reach, strict=True) if q < HILL_REACH**2]
+        hill = (cx, cy, top * (min(within) if within else 1.0), a, b, bearing)
+        add = [bump(hill, p[0], p[1]) for p in road]
+        new_rise = [f + v[0] for f, v in zip(rise, add, strict=True)]
+        new_fall = [(g[0] + v[1], g[1] + v[2]) for g, v in zip(fall, add, strict=True)]
+        if any(
+            abs(g[0] * p[2] + g[1] * p[3]) > SLOPE_MOST * max(p[4], 0.3) or abs(f) > RISE_MOST_M * max(p[4], 0.3)
+            for p, f, g in zip(road, new_rise, new_fall, strict=True)
+        ):
+            continue
+        rise, fall = new_rise, new_fall
+        out.append(hill)
+        ridge = (cx, cy, bearing, a)
+    return out
+
+
 def to_map(origin: tuple[float, float], x: float, y: float) -> tuple[float, float]:
     """Metres east (x) and north (y) of the origin back to latitude and longitude, as the page's unproj does."""
     lat0, lon0 = origin
@@ -293,6 +403,16 @@ def main() -> None:
         route["pts"] = [
             [round(c, 6) for c in to_map(shape["origin"], x, y)] + [round(h, 1)]
             for (x, y), h in zip(line, heights(shape, len(line)), strict=True)
+        ]
+        # the sights placed beside it that stand on the land over a radius (the volcano): no hill rises under them
+        stood = [s for s in sights if "at" in s and s["routes"][0] == route["id"] and s.get("r", 0) >= 100]
+        avoid = []
+        for sight in stood:
+            x, y, tx, ty = along(line, sight["at"][0])
+            avoid.append(((x + ty * sight["at"][1], y - tx * sight["at"][1]), sight["r"]))
+        route["hills"] = [
+            [*(round(c, 6) for c in to_map(shape["origin"], cx, cy)), round(h, 1), round(a), round(b), round(bearing)]
+            for cx, cy, h, a, b, bearing in hills(route, shape, line, avoid)
         ]
         right = route["width"] / 2 + 2.5 + SIGN_OFF_M  # past the shoulder's gravel
         for biome in route["biomes"]:

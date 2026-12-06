@@ -7,6 +7,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.test_virtual_ride_maps import _generator
 
 # a browser without 3D builds the scene all the same
 _SCENE = """() => {
@@ -373,3 +374,32 @@ def test_a_ride_together_taken_up_again_keeps_its_stars(page: Page, live_server)
     page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     expect(page.locator("#hudStars")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_route_runs_across_hills_and_where_its_land_is_flat_so_is_the_land(page: Page, live_server):
+    # the routes lay on a plain (the maintainer, 2026-12-06): the land as drawn round each route rises 15 m or more
+    # over the road within 500 m of it, and in places lies 8 m or more higher 60 m on one side than 60 m on the other --
+    # the road along a slope; along a flat biome's road (a savanna, the steppe of home, a pond, a river, a village:
+    # its relief 0 in scripts/virtual_ride/fairyland.py) it stays within 4 m of the road's own ground 200 m out
+    _page(page, live_server)
+    flat = {rid: [k for k, v in enumerate(shape["relief"]) if v == 0] for rid, shape in _generator().SHAPES.items()}
+    seen = page.evaluate(
+        """(flat) => ROUTES.filter(r => r.biomes).map(r => {
+          buildWorld(r, 7);
+          const T = world.T, stand = world.fair.stand, o = {}, B = r.biomes;
+          let rise = 0, across = 0, off = 0;
+          for (let s = 0; s < T.L; s += 25) {
+            sampleAt(T, s, o);
+            const at = d => stand(o.x + o.rx * d, o.z + o.rz * d), k = fairyBiome(r, T.L, s);
+            for (const d of [-500, -400, -300, -200, -100, 100, 200, 300, 400, 500]) rise = Math.max(rise, at(d) - o.y);
+            if (Math.abs(at(60) - at(-60)) >= 8) across++;
+            const from = B[k].m, to = k + 1 < B.length ? B[k + 1].m : T.L;
+            if (flat[r.id].includes(k) && s - from > 400 && to - s > 400)
+              for (const d of [-200, -100, -50, 50, 100, 200]) off = Math.max(off, Math.abs(at(d) - o.y + 1.2));
+          }
+          return [r.id, rise >= 15, across >= 4, off <= 4];
+        })""",
+        flat,
+    )
+    assert seen == [[rid, True, True, True] for rid, *_ in seen], seen
