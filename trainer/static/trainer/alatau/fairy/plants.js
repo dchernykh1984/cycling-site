@@ -175,7 +175,8 @@ addPlant('elfhouse', { face: true, room: 3, size: [.85, 1.15], tint: [0xe53935, 
     k.ball(.15, 0xffd23f, 1.05, 1.32, 1.75);
   });
   k.cyl(.05, .05, 1.25, 0x5a3a20, 1.05, 0, 1.75, 5);
-  [[0, 1.95, .38], [.25, 2.6, .32], [-.1, 3.2, .3]].forEach(([x, z, r]) => k.cyl(r, r, .5, 0xb8ad9a, x, -.47, z, 9));
+  // stepping stones set deep: where the land falls before the door, half a metre left one 0.2 m over it (review)
+  [[0, 1.95, .38], [.25, 2.6, .32], [-.1, 3.2, .3]].forEach(([x, z, r]) => k.cyl(r, r, .9, 0xb8ad9a, x, -.87, z, 9));
 } });
 addPlant('wheat', { room: 0.7, size: [.8, 1.3], far: 900, lean: .2, build: k => {
   for (let i = 0; i < 3; i++) {
