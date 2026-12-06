@@ -60,9 +60,11 @@ function trackToSave() {
 }
 // [t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]: the route's place on the map, not a GPS fix;
 // t_s the ride's real time, its pauses in (pausedT)
+// its height the road's own: a humpbacked bridge's arch, left out of the ride's climb, rose 2.4 m and fell again in the
+// file's records (review, 2026-12-06)
 function trackPoint(inp) {
-  const o = riderPos(me, {}), ll = unproj(o.px, o.pz, world.T.origin);
-  return [Math.round((raceT + pausedT) * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(o.y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
+  const o = riderPos(me, {}), ll = unproj(o.px, o.pz, world.T.origin), y = o.y - (world.T.hump ? world.T.hump(me.s) : 0);
+  return [Math.round((raceT + pausedT) * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
     Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, Math.round(clamp(inp.P || 0, 0, 3000)), Math.round(clamp(inp.cad || 0, 0, 250)), Math.round(clamp(inp.hr || 0, 0, 260))];
 }
 /* ---- выполнение плана во время заезда ---- */
