@@ -223,7 +223,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
     const meshes = [[parts.lit, mats.inst, false], [parts.tint, mats.instTint, true], [parts.glow, mats.instGlow, false]].filter(m => m[0]).map(([geo, mat, tinted]) => {
       const im = new THREE.InstancedMesh(geo, mat, list.length);
       list.forEach((p, i) => {
-        M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.lean, p.rot, 0)), S.set(p.sc, p.sc, p.sc)); im.setMatrixAt(i, M);
+        // leant, then turned: turned first, every plant leant north or south (review, 2026-12-06)
+        M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.lean, p.rot, 0, 'YXZ')), S.set(p.sc, p.sc, p.sc)); im.setMatrixAt(i, M);
         if (tinted) { const t = def.tint || [0xffffff]; col.set(t[Math.floor(p.pick * t.length) % t.length]); im.setColorAt(i, col); }
       });
       im.frustumCulled = false; im.name = 'plants'; im.userData.kind = kind; grp.add(im);
