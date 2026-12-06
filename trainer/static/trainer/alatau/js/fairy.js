@@ -627,9 +627,6 @@ function fairyPonds(fair, grp, stand) {
 }
 // whether (x, z) lies on a pond or its sand, `spare` metres to spare
 const fairyInPond = (fair, x, z, spare) => !!fair && fair.ponds.some(pd => Math.hypot(x - pd.x, z - pd.z) < pd.r + FAIRY_POND_SHORE_M + spare);
-// A biome's river beside the road (b.river: { off: metres right of the road's middle, the left's negative, w: its
-// width, c: its colour} -- the candy kingdom's chocolate): whether a place lateral metres right of the middle lies in
-// it, or within `spare` of its banks
 // A house, a dune, a pyramid -- a plant with a face or this much room at its foot -- is no place for an animal: an elf
 // stood inside its mushroom house (2026-12-06)
 const FAIRY_BIG_ROOM = 3;

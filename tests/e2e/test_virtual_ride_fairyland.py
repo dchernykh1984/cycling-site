@@ -512,7 +512,7 @@ def test_the_candy_kingdom_has_its_river_across_geysers_lemonade_and_clouds(page
             for (let t = 0; t < 12; t += .5) { o.userData.tick(t); hs.push(o.children[1].scale.y); }
             if (Math.max(...hs) > 5 && Math.min(...hs) < 1) bursts++;
           });
-          const pond = fair.ponds.find(p => !p.puddle && (B[p.biome].ponds || [])[0] && B[p.biome].ponds[0].drink);
+          const pond = fair.ponds.find(p => !p.nohome && (B[p.biome].ponds || [])[0] && B[p.biome].ponds[0].drink);
           const bears = fair.animals.filter(a => a.kind === 'ringbear');
           const on = a => a.y === pond.water && Math.hypot(a.x - pond.x, a.z - pond.z) < pond.r;
           const afloat = bears.length && bears.every(on);
