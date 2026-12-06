@@ -421,7 +421,7 @@ class ProfileViewTests(TestCase):
         # the article waits: first; then the settled ones by their dates, 2 July before 1 May
         self.assertEqual([row.event or row.draft for row in response.context["my_submissions"]], [article, event, news])
         page = response.content.decode()
-        self.assertEqual(page.count('class="table table-sm my-submissions"'), 1)
+        self.assertEqual(page.count("my-submissions"), 1)
         self.assertIn("02.07.2026", page)  # the event's own day
         self.assertIn("01.05.2026", page)  # the day the news item was sent
         self.assertIn("Sent article", page)
