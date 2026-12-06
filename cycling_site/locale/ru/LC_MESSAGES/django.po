@@ -4233,12 +4233,6 @@ msgstr "Убрать"
 msgid "Withdraw"
 msgstr "Отозвать"
 
-msgid "Nobody yet. When you open someone's link and allow it, they are listed here."
-msgstr "Пока никого. Когда вы откроете чью-то ссылку и разрешите, этот человек появится здесь."
-
-msgid "Whose registrations and photos I manage"
-msgstr "Чьими заявками и фото я управляю"
-
 msgid "Stop managing this person's registrations and photos?"
 msgstr "Перестать управлять заявками и фото этого человека?"
 
@@ -6325,3 +6319,11 @@ msgid ""
 "The ride was not saved: the site could not write its track file. The site's "
 "administrators have been told."
 msgstr "Заезд не сохранён: сайт не смог записать файл его трека. Администраторы сайта уже знают об этом."
+
+#: accounts/views.py
+msgid "With an account"
+msgstr "С аккаунтом"
+
+#: accounts/views.py
+msgid "Without an account"
+msgstr "Без аккаунта"

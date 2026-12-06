@@ -100,7 +100,7 @@ class HandOverTests(TestCase):
         self._ask(keep_manager=True)
         answer = self._confirm()
 
-        self.assertRedirects(answer, f"{_url('account_profile')}#virtual-members", fetch_redirect_response=False)
+        self.assertRedirects(answer, f"{_url('account_profile')}#managed-members", fetch_redirect_response=False)
         self.assertFalse(VirtualMember.objects.filter(pk=self.kid.pk).exists())
         # An event both were entered for keeps both entries; a race to come is not withdrawn
         for entry in (own, kids, riders):

@@ -751,16 +751,15 @@ main .event-photo-preview img { object-fit: contain; }
 }
 /* Managing registrations and photos (issue #315): the profile's buttons and the link's page are tapped
    on phones -- 44 px whatever height the skin gives a button. */
-.managing .btn, .managing-join .btn,
-.virtual-members .btn {
+.managing .btn, .managing-join .btn {
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
 }
-/* The people without accounts (issue #438): the card folds by its header, which is tapped as the
-   buttons are, and its filters take a finger too. The header stays a list item: its triangle is what
-   says the card folds. */
-.virtual-members > summary {
+/* The people whose registrations and photos the member handles, with an account or without (issues #315 and #438,
+   one card since 2026-12-06): the card folds by its header, which is tapped as the buttons are, and its filters take
+   a finger too. The header stays a list item: its triangle is what says the card folds. */
+.managing > summary {
     min-height: 2.75rem;
     cursor: pointer;
 }
@@ -768,62 +767,12 @@ main .event-photo-preview img { object-fit: contain; }
 .virtual-filters .form-select {
     min-height: 2.75rem;
 }
-/* The form to add a person opens by a button: the button is the fold's header, with no triangle of
-   its own beside the words. */
-.virtual-add-fold > summary {
-    list-style: none;
-}
-.virtual-add-fold > summary::-webkit-details-marker {
-    display: none;
-}
 /* The owner's list of the home page's cards is tapped on phones too: 44 px whatever height the skin
    gives a button. */
 .home-cards .btn {
     min-height: 2.75rem;
     display: inline-flex;
     align-items: center;
-}
-/* The tables of members and requests read as cards at every width, each column named beside its
-   value, as the participant list does on a phone: the profile's column is too narrow for their
-   columns even on a desktop, where the buttons at the end of a row would scroll out of sight. */
-.managing-table,
-.managing-table tbody,
-.managing-table tr {
-    display: block;
-    width: 100%;
-}
-.managing-table thead {
-    display: none;
-}
-.managing-table tr {
-    margin-bottom: 1rem;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--bs-border-color);
-    border-radius: 0.375rem;
-}
-.managing-table td {
-    display: flex;
-    gap: 0.75rem;
-    justify-content: space-between;
-    align-items: baseline;
-    border: 0;
-    padding: 0.2rem 0;
-    text-align: right;
-}
-.managing-table td::before {
-    content: attr(data-label);
-    flex: 0 0 7rem;
-    font-weight: 600;
-    text-align: left;
-    color: var(--bs-secondary-color);
-}
-.managing-table td.reg-actions {
-    display: block;
-    text-align: left;
-    margin-top: 0.25rem;
-}
-.managing-table td.reg-actions::before {
-    content: none;
 }
 /* Registering several people at once (issue #315): a person's form opens by its own button (issue #439),
    not by the tick. The box and the name are one label, in line, taking a tap across 44 px; the box is

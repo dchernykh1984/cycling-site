@@ -4230,12 +4230,6 @@ msgstr "Алып тастау"
 msgid "Withdraw"
 msgstr "Қайтарып алу"
 
-msgid "Nobody yet. When you open someone's link and allow it, they are listed here."
-msgstr "Әзірге ешкім жоқ. Біреудің сілтемесін ашып, рұқсат берсеңіз, ол осында шығады."
-
-msgid "Whose registrations and photos I manage"
-msgstr "Кімнің тіркелулері мен фотоларын басқарамын"
-
 msgid "Stop managing this person's registrations and photos?"
 msgstr "Бұл адамның тіркелулері мен фотоларын басқаруды тоқтатасыз ба?"
 
@@ -6309,3 +6303,11 @@ msgid ""
 "The ride was not saved: the site could not write its track file. The site's "
 "administrators have been told."
 msgstr "Заезд сақталмады: сайт оның трек файлын жаза алмады. Сайт әкімшілеріне бұл туралы хабарланды."
+
+#: accounts/views.py
+msgid "With an account"
+msgstr "Тіркелгісі бар"
+
+#: accounts/views.py
+msgid "Without an account"
+msgstr "Тіркелгісі жоқ"

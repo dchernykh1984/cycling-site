@@ -3,6 +3,7 @@ import logging
 import uuid
 from datetime import timedelta
 from http import HTTPStatus
+from types import SimpleNamespace
 from typing import ClassVar
 
 from allauth.account.models import EmailAddress
@@ -313,6 +314,35 @@ def _virtual_context(request, form=None):
     }
 
 
+# The two kinds of people in the profile's one list of those whose registrations and photos the reader handles
+WITH_ACCOUNT, WITHOUT_ACCOUNT = "account", "virtual"
+# The query that opens the form to add a person on the profile, as the reader's word on their data leads there
+ADD_OPEN = "add"
+
+
+def _people(managing_context, virtual_context) -> dict:
+    """The one list of the people whose registrations and photos the reader handles (the maintainer, 2026-12-06):
+    the requests waiting for the reader's answer first, as they came, then the members they manage and the people
+    without an account they added, by name, each with its kind; and the teams among them, for the list's filter."""
+    kinds = {WITH_ACCOUNT: gettext("With an account"), WITHOUT_ACCOUNT: gettext("Without an account")}
+
+    def row(person, kind, waiting=False):
+        return SimpleNamespace(
+            person=person, kind=kind, kind_label=kinds[kind], virtual=kind == WITHOUT_ACCOUNT, waiting=waiting
+        )
+
+    waiting = [row(managed.member, WITH_ACCOUNT, waiting=True) for managed in managing_context["waiting"]]
+    rest = [row(managed.member, WITH_ACCOUNT) for managed in managing_context["members"]]
+    rest += [row(person, WITHOUT_ACCOUNT) for person in virtual_context["people"]]
+    rest.sort(key=lambda r: (r.person.last_name.casefold(), r.person.first_name.casefold(), r.kind, r.person.pk))
+    rows = waiting + rest
+    return {
+        "rows": rows,
+        "kinds": list(kinds.items()),
+        "teams": sorted({r.person.team for r in rows if r.person.team}, key=str.casefold),
+    }
+
+
 # The profile names this many of a member's preferred places or sports, and counts the rest: a few hundred places,
 # one after another, stretched it far down the page (the maintainer, 2026-12-04)
 PREFERENCES_NAMED = 5
@@ -371,6 +401,9 @@ class ProfileView(TemplateView):
             context["virtual_ride"] = profile_context(user)
             context["managing"] = _managing_context(self.request, user)
             context["virtual"] = _virtual_context(self.request)
+            context["people"] = _people(context["managing"], context["virtual"])
+            # the form to add a person opens where the reader's word on their data led (VirtualMembersConsentView)
+            context["add_open"] = ADD_OPEN in self.request.GET
             if roles.at_least(user, roles.MARK_SERVICE_ACCOUNTS):
                 context["service_accounts"] = list(service_accounts.candidates())
         from knowledge.models import DraftSubmission
@@ -900,7 +933,8 @@ class ManagingActionView(ParticipantRequiredMixin, View):
 
 
 def _to_virtual_members():
-    return f"{reverse('account_profile')}#virtual-members"
+    """The profile's one list of people (the maintainer, 2026-12-06), where an action on a person brings the reader."""
+    return f"{reverse('account_profile')}#managed-members"
 
 
 class PrivacyConsentView(LoginRequiredMixin, FormView):
@@ -936,7 +970,8 @@ class VirtualMembersConsentView(ParticipantRequiredMixin, View):
 
     def post(self, request):
         virtual_members.consent(request.user)
-        return redirect(_to_virtual_members())
+        # given to add someone: the form is there, open
+        return redirect(f"{reverse('account_profile')}?{ADD_OPEN}=1#virtual-members")
 
 
 class VirtualMemberAddView(ParticipantRequiredMixin, ProfileView):
@@ -958,9 +993,10 @@ class VirtualMemberAddView(ParticipantRequiredMixin, ProfileView):
         elif form.is_valid():
             person = form.save()
             messages.success(request, gettext("%(name)s is added.") % {"name": person})
-            return redirect(_to_virtual_members())
+            return redirect(f"{reverse('account_profile')}#vm-{person.pk}")
         context = self.get_context_data()
         context["virtual"] = _virtual_context(request, form)
+        context["people"] = _people(context["managing"], context["virtual"])
         return self.render_to_response(context)
 
 

@@ -76,31 +76,35 @@ def _event(organizer):
 
 @pytest.mark.django_db(transaction=True)
 def test_the_card_takes_the_members_word_first_and_then_adds_a_person(page: Page, live_server, coach):
+    """ "Add a person" asks first for the member's word on these people's data, and the word given brings the form,
+    open (the maintainer, 2026-12-06)."""
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    card = page.locator("#virtual-members")
+    card = page.locator("#managing")
     expect(card.locator(".virtual-add")).to_have_count(0)
-    card.get_by_role("button", name="I am authorized to handle their personal data").click()
-    card = page.locator("#virtual-members")
-    # The page the word leads to scrolls itself to the card -- smoothly, after it has loaded -- and a tap aimed
-    # meanwhile lands wherever the scroll left the button (a slow phone, CI). The fold opens from the keyboard
-    # instead, as for anybody who uses one: no place on the screen to miss.
+    word = card.get_by_role("button", name="I am authorized to handle their personal data")
+    expect(word).to_be_hidden()
+    card.get_by_role("button", name="Add a person").click()
+    expect(word).to_be_visible()
+    word.click()
+    card = page.locator("#managing")
+    # The page the word leads to scrolls itself to the form -- smoothly, after it has loaded -- and a tap aimed
+    # meanwhile lands wherever the scroll left the button (a slow phone, CI): the keys go from the keyboard instead,
+    # as for anybody who uses one, with no place on the screen to miss.
     expect(card).to_contain_text("Added: 0 of 10")
-    # the form waits folded under its button
-    expect(card.locator("#id_last_name")).to_be_hidden()
-    card.locator(".virtual-add-fold > summary").press("Enter")
+    expect(card.locator("#id_last_name")).to_be_visible()
     card.locator("#id_last_name").fill("Sokolova")
     card.locator("#id_first_name").fill("Dana")
     card.locator("#id_gender").select_option("F")
     card.locator("#id_birth_date").fill("2012-03-04")
     card.locator("#id_strava_link").fill("https://www.strava.com/athletes/42")
-    # The same scroll may still be going on: the button is pressed from the keyboard too.
     card.get_by_role("button", name="Add", exact=True).press("Enter")
-    expect(page.locator("#virtual-members .virtual-people")).to_contain_text("Sokolova Dana")
-    expect(page.locator("#virtual-members .virtual-people a", has_text="Strava")).to_have_attribute(
+    expect(page.locator("#managing .virtual-people")).to_contain_text("Sokolova Dana")
+    expect(page.locator("#managing .virtual-people")).to_contain_text("Without an account")
+    expect(page.locator("#managing .virtual-people a", has_text="Strava")).to_have_attribute(
         "href", "https://www.strava.com/athletes/42"
     )
-    expect(page.locator("#virtual-members")).to_contain_text("Added: 1 of 10")
+    expect(page.locator("#managing")).to_contain_text("Added: 1 of 10")
     expect(page.locator("#id_last_name")).to_be_hidden()
     assert VirtualMember.objects.filter(owner=coach, last_name="Sokolova", first_name="Dana").exists()
 
@@ -112,7 +116,7 @@ def test_the_cards_filters_find_a_name_in_either_script_a_team_and_a_span_of_bir
     _section(coach)
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    card = page.locator("#virtual-members")
+    card = page.locator("#managing")
     shown = card.locator(".virtual-people > li:visible")
     card.locator("#vm-name").fill(SOKOLOVA_CYRILLIC)
     expect(shown).to_have_count(1)
@@ -131,12 +135,12 @@ def test_the_cards_filters_find_a_name_in_either_script_a_team_and_a_span_of_bir
 def test_the_card_folded_once_stays_folded_in_this_browser(page: Page, live_server, coach):
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    card = page.locator("#virtual-members")
+    card = page.locator("#managing")
     expect(card).to_have_attribute("open", "")
-    card.locator("summary").click()
+    card.locator("> summary").click()
     page.reload()
-    expect(page.locator("#virtual-members")).not_to_have_attribute("open", "")
-    expect(page.locator("#virtual-members .card-body")).to_be_hidden()
+    expect(page.locator("#managing")).not_to_have_attribute("open", "")
+    expect(page.locator("#managing .card-body")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -218,8 +222,7 @@ def test_on_a_phone_the_card_and_the_filters_take_a_tap_and_nothing_scrolls_side
     for path, controls in (
         (
             "/accounts/profile/",
-            "#virtual-members > summary, .virtual-members .btn, .virtual-filters .form-control, "
-            ".virtual-filters .form-select",
+            "#managing > summary, .managing .btn, .virtual-filters .form-control, .virtual-filters .form-select",
         ),
         (
             f"/competitions/{comp.pk}/register/",
@@ -271,8 +274,8 @@ def test_the_filters_and_the_form_show_their_choices_whole_in_the_longest_langua
         (f"/kk/competitions/{comp.pk}/register/", "#rf-team"),
     ):
         page.goto(f"{live_server.url}{path}")
-        if page.locator(".virtual-add-fold > summary").count():
-            page.locator(".virtual-add-fold > summary").click()
+        if page.locator('[data-bs-target="#virtual-members"]').count():
+            page.locator('[data-bs-target="#virtual-members"]').click()
         for select in page.locator(selects).all():
             if not select.evaluate(SHOWS_ITS_CHOICE_WHOLE):
                 cut.append((path, select.get_attribute("id")))
@@ -295,8 +298,8 @@ def test_what_the_card_and_the_page_add_reads_in_this_skin(page: Page, live_serv
     _sign_in(page, live_server, coach)
     toggle = f"#person-v{people['sokolova'].pk} .register-person-toggle"
     checks = (
-        ("/en/accounts/profile/", "card header", "#virtual-members > summary", ("rest",)),
-        ("/en/accounts/profile/", "count", "#virtual-members > summary .badge", ("rest",)),
+        ("/en/accounts/profile/", "card header", "#managing > summary", ("rest",)),
+        ("/en/accounts/profile/", "count", "#managing > summary .badge", ("rest",)),
         ("/en/accounts/profile/", "muted text", ".virtual-people .text-muted", ("rest",)),
         # Delete is the site's outline-danger, as everywhere a member removes something: its red is the
         # skin's, short of 4.5:1 in light and orange alike, and stays theirs to change.

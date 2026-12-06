@@ -78,7 +78,7 @@ def test_the_banner_leads_to_the_requests_and_goes_once_each_is_answered(page: P
     # aimed meanwhile lands wherever the scroll left the button (webkit, iPhone, CI). The keyboard has no
     # place to miss.
     page.locator("#managed-members").get_by_role("button", name=re.compile(r"^Accept")).press("Enter")
-    expect(page.locator("#managed-members table").first).to_contain_text("Taraz")
+    expect(page.locator(f"#member-{anna.pk}")).to_contain_text("Taraz")  # accepted: a member's whole line
     expect(page.get_by_role("region", name="Waiting for your answer")).to_have_count(0)
 
 
@@ -87,9 +87,9 @@ def test_the_link_goes_from_one_profile_to_the_other(page: Page, live_server, co
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
     page.get_by_role("button", name="Create link").click()
-    link = page.locator("#managed-members code").inner_text()
+    link = page.locator("#managing-link code").inner_text()
     assert re.search(r"/en/accounts/managing/join/[0-9a-f-]{36}/$", link), link
-    expect(page.locator("#managed-members .share-btn")).to_have_attribute("data-share-url", link)
+    expect(page.locator("#managing-link .share-btn")).to_have_attribute("data-share-url", link)
 
     _sign_in(page, live_server, anna)
     page.goto(link)
@@ -100,11 +100,12 @@ def test_the_link_goes_from_one_profile_to_the_other(page: Page, live_server, co
 
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    waiting = page.locator("#managed-members table").first
+    waiting = page.locator(f"#member-{anna.pk}")  # a request, first in the one list, marked as waiting
     expect(waiting).to_contain_text("Ivanova")
     expect(waiting).to_contain_text("2010")
+    expect(waiting).to_contain_text("Waiting for your answer")
     page.get_by_role("button", name="Accept: Ivanova Anna").click()
-    expect(page.locator("#managed-members table").first).to_contain_text("Taraz")
+    expect(page.locator(f"#member-{anna.pk}")).to_contain_text("Taraz")
     assert managing.acts_for(coach, anna.pk)
 
 
@@ -248,6 +249,6 @@ def test_the_buttons_of_a_member_and_a_request_stay_in_sight(page: Page, live_se
     page.goto(f"{live_server.url}/kk/accounts/profile/")
     section = page.locator("#managed-members").bounding_box()
     assert section
-    for button in page.locator("#managed-members .managing-table .btn").all():
+    for button in page.locator("#managed-members .virtual-people .btn").all():
         box = button.bounding_box()
         assert box and box["x"] + box["width"] <= section["x"] + section["width"] + 1, (button.inner_text(), box)

@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}Who may manage the reader's registrations and photos, or asks to (issue #315): a card of its own, only
+while there is anybody, right after the card of the people the reader handles (the maintainer, 2026-12-06).{% endcomment %}
+{% if managing.managers %}
+<div class="card mb-4" id="my-managers">
+    <div class="card-header">{% trans "Who may manage my registrations and photos" %}</div>
+    <div class="card-body">
+        <ul class="list-group">
+            {% for row in managing.managers %}
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap">
+                <span>{{ row.manager.public_display_name }}{% if not row.accepted_at %} <span class="badge bg-warning text-dark">{% trans "Waiting for confirmation" %}</span>{% endif %}</span>
+                <form method="post" action="{% url 'account_managing_leave' row.manager_id %}"
+                      {% if row.accepted_at %}onsubmit="return confirm('{% filter escapejs %}{% trans "Take back this person's right to manage your registrations and photos?" %}{% endfilter %}')"{% endif %}>
+                    {% csrf_token %}
+                    {% if row.accepted_at %}{% trans "Remove" context "a person from a list" as act %}{% else %}{% trans "Withdraw" as act %}{% endif %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="{{ act }}: {{ row.manager.public_display_name }}">{{ act }}</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}

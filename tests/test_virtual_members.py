@@ -336,11 +336,32 @@ class ProfileCardTests(TestCase):
     def test_the_form_to_add_a_person_is_folded_until_asked_for_and_comes_back_open_with_mistakes(self):
         virtual_members.consent(self.coach)
         page = self.client.get(self._url("account_profile"))
-        self.assertContains(page, '<details class="virtual-add-fold border-top pt-3">')
+        self.assertContains(page, '<div class="collapse mt-3" id="virtual-members">')
         refused = self._add(strava_link="not a link")
-        self.assertContains(refused, '<details class="virtual-add-fold border-top pt-3" open>')
+        self.assertContains(refused, '<div class="collapse show mt-3" id="virtual-members">')
         self.assertIn("strava_link", refused.context["virtual"]["form"].errors)
         self.assertFalse(VirtualMember.objects.exists())
+
+    def test_the_word_on_the_data_is_asked_by_the_button_and_then_opens_the_form(self):
+        """The maintainer, 2026-12-06: "Add a person" is always there; without the member's word on these people's data
+        it opens that question first, and the word given brings the form, open."""
+        page = self.client.get(self._url("account_profile"))
+        self.assertContains(page, 'data-bs-target="#virtual-members"')
+        self.assertContains(page, self._url("account_virtual_consent"))
+        self.assertNotContains(page, self._url("account_virtual_add"))
+        given = self.client.post(self._url("account_virtual_consent"))
+        self.assertRedirects(
+            given, self._url("account_profile") + "?add=1#virtual-members", fetch_redirect_response=False
+        )
+        opened = self.client.get(self._url("account_profile") + "?add=1")
+        self.assertContains(opened, '<div class="collapse show mt-3" id="virtual-members">')
+        self.assertContains(opened, self._url("account_virtual_add"))
+
+    def test_a_person_added_is_where_the_page_comes_back(self):
+        virtual_members.consent(self.coach)
+        response = self._add()
+        person = VirtualMember.objects.get()
+        self.assertRedirects(response, self._url("account_profile") + f"#vm-{person.pk}", fetch_redirect_response=False)
 
     def test_a_person_keeps_a_strava_link_and_the_card_links_to_it(self):
         virtual_members.consent(self.coach)
