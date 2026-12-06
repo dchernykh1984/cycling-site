@@ -125,7 +125,8 @@ addPlant('lavapool', { room: 1.7, size: [.8, 2], far: 700, sink: -.03, build: k 
   k.disc(1.6, 0x1f1b1a, 0, 0, 0, 14); k.glow(() => { k.disc(1.25, 0xff5a00, 0, .02, 0, 14); k.disc(.7, 0xffb21f, .2, .04, -.1, 12); });
 } });
 // Dragon Volcano's land less empty (the maintainer's daughter, 2026-12-06): knights' tents and banners on the meadow,
-// ruined towers on the slopes, smoking vents in the fire fields, a dragon's bones by its lair
+// ruined towers on the slopes, smoking vents in the fire fields, a dragon's bones by its lair -- each one's room as far as
+// its model reaches: the bones' and a ruin's fallen blocks lay on the shoulder (review, 2026-12-06)
 addPlant('tent', { room: 2.4, size: [.9, 1.2], tint: [0xc0392b, 0x2a5ab0, 0xe0a020, 0x3f8f45], far: 900, build: k => {
   k.cyl(1.8, 1.8, 2, null, 0, 0, 0, 12); k.cone(2.15, 1.9, 0xf4efe2, 0, 2, 0, 12);
   [0, 1, 2, 3, 4, 5].forEach(i => k.box(.18, 1.95, .05, 0xf4efe2, Math.sin(i * 1.047) * 1.81, 0, Math.cos(i * 1.047) * 1.81, i * 1.047));
@@ -135,18 +136,18 @@ addPlant('banner', { room: 0.9, size: [.9, 1.2], tint: [0xc0392b, 0x2a5ab0, 0x7b
   k.cyl(.08, .06, 5.2, 0x6d4c33, 0, 0, 0, 6); k.box(1.5, .09, .09, 0x6d4c33, 0, 4.75, 0); k.cone(.12, .3, 0xffd23f, 0, 5.2, 0, 6);
   k.box(1.25, 2, .04, null, 0, 2.75, .06); k.cone(.63, .5, null, 0, 2.75, .06, 3, Math.PI, 0); k.box(.45, .45, .05, 0xffd23f, 0, 3.6, .09, .785);
 } });
-addPlant('ruin', { room: 3.4, size: [.8, 1.4], far: 2500, sink: .3, build: k => {
+addPlant('ruin', { room: 4.5, size: [.8, 1.4], far: 2500, sink: .3, build: k => {
   k.cyl(2.3, 2, 6.5, 0x8a8178, 0, 0, 0, 10); k.cyl(2.05, 1.95, .5, 0x7a7168, 0, 6.5, 0, 10);
   [[0, 1.4], [1.2, .7], [2.4, 1.1], [3.6, .4], [4.8, 1.6]].forEach(([a, h]) => k.box(.9, h, .6, 0x8a8178, Math.sin(a) * 1.75, 7, Math.cos(a) * 1.75, a));
   k.box(.7, 1.3, .2, 0x2a2622, 0, 3.2, 1.95); k.box(1, 1.9, .2, 0x2a2622, 0, 0, 2.05);
   [[1.6, 2, .8], [-1.3, 4.5, 1.2], [.4, 1.2, -2.1], [-1.9, .6, -.6]].forEach(([x, y, z]) => k.ball(.55, 0x5f8a3a, x, y, z, 1, .45, 1, 6));
   [[3.2, 1.6], [-3, -2.4], [2.5, -3]].forEach(([x, z], i) => k.box(.9, .6, .7, 0x8a8178, x, 0, z, i));
 } });
-addPlant('fumarole', { room: 1.9, size: [.8, 1.4], far: 900, sink: .1, build: k => {
+addPlant('fumarole', { room: 2.4, size: [.8, 1.4], far: 900, sink: .1, build: k => {
   k.cone(1.7, 1.1, 0x3a3330, 0, 0, 0, 9); k.glow(() => k.disc(.5, 0xff7a1a, 0, 1.02, 0, 9));
   [[0, 1.6, 0, .55], [.2, 2.6, .1, .8], [-.1, 3.8, .3, 1.05], [.3, 5.2, .5, 1.3], [.6, 6.8, .8, 1.5]].forEach(([x, y, z, r]) => k.ball(r, 0xb9b4ad, x, y, z, 1, .85, 1, 7));
 } });
-addPlant('bones', { room: 3, size: [.8, 1.3], far: 600, build: k => {
+addPlant('bones', { room: 4.4, size: [.8, 1.3], far: 600, build: k => {
   k.cyl(.14, .1, 4.6, 0xe8e0c8, 0, .25, -2.3, 6, Math.PI / 2);
   for (let i = 0; i < 5; i++) k.torus(1 - i * .12, .07, 0xe8e0c8, 0, .25, -1.7 + i * .7 - 1.6, Math.PI, 0, Math.PI / 2, 0, 10);
   k.ball(.6, 0xe8e0c8, 0, .55, 2.5, 1, .8, 1.2); k.cone(.4, 1, 0xe8e0c8, 0, .45, 3.1, 6, Math.PI / 2);
