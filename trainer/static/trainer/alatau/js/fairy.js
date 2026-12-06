@@ -274,7 +274,8 @@ function fairyAnimals(fair, grp, W, lms) {
         // has dragons circling over it, and none came within 734 m of it (review, 2026-12-06)
         // low over its rim, so as to be seen from the road a kilometre off: 40-140 m over it, a 2.5 times dragon was a
         // speck of 5-18 px (review, 2026-12-06)
-        if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.r = (home.r || 600) * (.25 + rnd() * .3); }
+        // and drawn as far as the volcano is: they blinked out 2.5 km off, the volcano still in view (review, 2026-12-06)
+        if (def.fly && home && !pond) { a.h = (home.h || 300) + 20 + rnd() * 50; a.r = (home.r || 600) * (.25 + rnd() * .3); a.far = home.reach || (home.far ? 14000 : 1300); }
         else if (def.fly) { a.h = def.fly[0] + rnd() * (def.fly[1] - def.fly[0]); a.r = def.loop ? def.loop[0] + rnd() * (def.loop[1] - def.loop[0]) : 30 + rnd() * 60; }
         else if (!pond) fairyKeepOff(a, T, W);
         a.g = fairyFigure(def.build, colour, mats); a.g.scale.setScalar(sc); a.g.name = 'animal'; a.g.userData.kind = e.k;
@@ -504,7 +505,7 @@ function fairyTick(w, now) {
   fair.chunks.forEach(c => { const v = Math.hypot(c.x - cx, c.z - cz) - c.r < c.far; c.meshes.forEach(m => { m.visible = v; }); });
   const vm = me.vis || me, rider = riderPos(vm, {}), r = { x: rider.px, z: rider.pz, s: vm.s };
   fair.animals.forEach(a => {
-    const far = a.def.far || 350, seen = Math.hypot(a.x - cx, a.z - cz) < far + (a.r || 0) + (a.len || 0);
+    const far = a.far || a.def.far || 350, seen = Math.hypot(a.x - cx, a.z - cz) < far + (a.r || 0) + (a.len || 0);
     a.g.visible = seen; if (!seen) return;
     let p = fairyMove(a, now);
     if (a.react) p = fairyReact(a, p, now, r);
