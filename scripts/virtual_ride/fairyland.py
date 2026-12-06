@@ -3,13 +3,15 @@ steppe of Betpak-Dala, so that a ride's track lands there on Strava, on nobody's
 
     python scripts/virtual_ride/fairyland.py
 
-For each route of SHAPES it lays the loop through control points round its origin -- a circle pushed in and out by
-the shape's waves, a closed centripetal Catmull-Rom curve through them -- as long as asked, a point every STEP_M
-metres; its heights are the steppe's own at its origin (SRTM 30 m through OpenTopoData, at the origin alone) with
-gentle hills of its own: made up, as the whole map is. Each biome's sign is written where the biome begins, on the
-right of the way, named as the biome is; every other sight with an "at" ([metres along its route, metres right of
-the road's middle]) where that puts it. Everything else in the map's file -- the names, the biomes, what grows and
-lives in them -- is kept as written. Rerun route_points.py after it: the signs' points move with them.
+For each route of SHAPES it lays the loop round its origin through the control points of its outline -- a volcano, a
+cat's head, a lily pad, two hemispheres, a heart: each its own, told apart at a glance on the mini-map (the
+maintainer: the five loops looked alike, 2026-12-06) -- a closed centripetal Catmull-Rom curve through them pushed a
+little left and right of its way, as long as asked, a point every STEP_M metres; its heights are the steppe's own at
+its origin (SRTM 30 m through OpenTopoData, at the origin alone) with gentle hills of its own: made up, as the whole
+map is. Each biome's sign is written where the biome begins, on the right of the way, named as the biome is; every
+other sight with an "at" ([metres along its route, metres right of the road's middle]) where that puts it. Everything
+else in the map's file -- the names, the biomes, what grows and lives in them -- is kept as written. Rerun
+route_points.py after it: the signs' points move with them.
 
 Rerun on the same file, it gives the same file byte for byte.
 """
@@ -27,28 +29,92 @@ R = 6371000.0  # the page's own Earth (js/track.js proj)
 STEP_M = 12.0  # between a route's points: the page draws its curve through them, a sample every 4 m
 SIGN_M = 10.0  # a biome's sign this far into it, the first one's past the start line (20 m)
 SIGN_OFF_M = 5.5  # and this far beyond the edge of the road's shoulder, 2.5 m of gravel
-CONTROLS = 360  # a loop's control points: close enough for its bends
+
+
+def at(bearing: float, r: float = 1.0) -> tuple[float, float]:
+    """A point r from the middle on a bearing, degrees clockwise from north: x east, y north."""
+    a = math.radians(bearing)
+    return r * math.sin(a), r * math.cos(a)
+
+
+def heart(n: int = 26) -> list[tuple[float, float]]:
+    """A heart's outline, clockwise from its notch: the classic curve's points with its notch and its tip rounded --
+    a cusp would be a turn on the spot."""
+    out = []
+    for i in range(n):
+        if i in (1, n - 1):
+            continue  # the lobes' sides falling into the notch, as steep as a cusp
+        t = 2 * math.pi * i / n
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        if i == 0:
+            x, y = 0.0, 4.8  # the notch
+        if i == n // 2:
+            y = -16.2  # the tip
+        out.append((x / 16, y / 16))
+    return out
+
 
 # Empty steppe: OpenStreetMap has no road, track or place within the box 71.28-71.85 E, 45.55-45.80 N (its API's map
 # call, 2026-12-06), the nearest an unpaved road at 71.15-71.24 E. Base heights: SRTM 30 m at each origin.
-# The loop runs clockwise seen from above, from the north. waves: (k, a, phase) -- its radius times 1 + a cos(k angle +
-# phase); bends: (where, a, width) -- a bend out (a > 0) or in, a times the radius, `where` and `width` parts of the
-# lap: the turns a rider feels; hills: (k, metres, phase) -- k hills a lap, sine waves over its length.
+# outline: control points about a unit from the middle (x east, y north), clockwise seen from above; start: the one the
+# lap starts at; wobble: (k, metres, phase) -- the road pushed right of its way by metres times sin(k laps + phase),
+# so that no stretch is ruled straight; hills: (k, metres, phase) -- k hills a lap, sine waves over its length.
 SHAPES: dict[str, dict[str, Any]] = {
     "dragon-volcano": {
         "origin": (45.620, 71.400),
         "base": 399,
         "length": 12000,
-        "waves": [(2, 0.22, 0.4), (3, 0.08, 1.9), (5, 0.04, 0.7)],
-        "bends": [(0.12, 0.07, 0.0081), (0.3, -0.06, 0.009), (0.47, 0.06, 0.0072), (0.85, -0.07, 0.009)],
+        # a volcano: its foot, its flanks and its crater's rim, the lap starting on its foot
+        "outline": [
+            (0.0, -0.62),
+            (-0.5, -0.64),
+            (-0.95, -0.6),
+            (-0.74, -0.2),
+            (-0.5, 0.25),
+            (-0.32, 0.62),
+            (-0.24, 0.82),
+            (-0.1, 0.72),
+            (0.1, 0.72),
+            (0.24, 0.82),
+            (0.32, 0.62),
+            (0.5, 0.25),
+            (0.74, -0.2),
+            (0.95, -0.6),
+            (0.5, -0.64),
+        ],
+        "wobble": [(7, 16, 0.4), (12, 7, 1.3)],
         "hills": [(1, 26, -2.4), (2, 10, 0.9), (3, 5, 0.5)],
     },
     "flower-kitties": {
         "origin": (45.620, 71.560),
         "base": 394,
         "length": 11000,
-        "waves": [(2, 0.18, 1.1), (3, 0.1, 0.2), (4, 0.04, 2.5)],
-        "bends": [(0.08, 0.05, 0.0081), (0.29, -0.06, 0.009), (0.55, 0.05, 0.009), (0.78, -0.05, 0.0081)],
+        # a cat's head, from its chin: its cheeks, its ears -- Kitty Town between them
+        "outline": [
+            (0.0, -1.0),
+            (-0.45, -0.92),
+            (-0.85, -0.62),
+            (-1.08, -0.15),
+            (-1.05, 0.35),
+            (-0.85, 0.72),
+            (-0.72, 1.18),
+            (-0.62, 1.42),
+            (-0.48, 1.2),
+            (-0.32, 0.92),
+            (0.0, 0.88),
+            (0.32, 0.92),
+            (0.48, 1.2),
+            (0.62, 1.42),
+            (0.72, 1.18),
+            (0.85, 0.72),
+            (1.05, 0.35),
+            (1.08, -0.15),
+            (0.85, -0.62),
+            (0.45, -0.92),
+        ],
+        "start": 15,
+        "wobble": [(9, 10, 2.1)],
         # gentle rollers: about 2.5 % at most, 58 m a lap -- at first 1.2 %, a flat road (review, 2026-12-06)
         "hills": [(3, 8, 0.3), (7, 3, 1.7)],
     },
@@ -56,37 +122,45 @@ SHAPES: dict[str, dict[str, Any]] = {
         "origin": (45.620, 71.720),
         "base": 393,
         "length": 10500,
-        "waves": [(2, 0.2, 2.2), (3, 0.12, 0.9), (5, 0.05, 1.4), (7, 0.025, 0.3)],
-        "bends": [
-            (0.06, 0.05, 0.0067),
-            (0.2, -0.05, 0.0067),
-            (0.38, 0.06, 0.0081),
-            (0.58, -0.05, 0.0067),
-            (0.72, 0.05, 0.0067),
-            (0.9, -0.05, 0.0072),
+        # a lily pad, Thumbelina's boat: a round leaf with a notch cut to its middle
+        "outline": [
+            at(0),
+            at(30),
+            at(60),
+            at(90),
+            at(114),
+            at(122, 0.64),
+            at(128, 0.36),
+            at(135, 0.27),
+            at(142, 0.36),
+            at(148, 0.64),
+            at(156),
+            at(180),
+            at(210),
+            at(240),
+            at(270),
+            at(300),
+            at(330),
         ],
+        "wobble": [(8, 12, 0.9), (13, 6, 2.2)],
         "hills": [(2, 3, 1.0), (4, 1.5, 0.2)],
     },
     "around-the-world": {
         "origin": (45.735, 71.470),
         "base": 409,
         "length": 14000,
-        "waves": [(2, 0.25, 0.0), (3, 0.09, 1.2), (4, 0.05, 2.9), (6, 0.02, 0.4)],
-        "bends": [
-            (0.1, 0.06, 0.0072),
-            (0.26, -0.05, 0.0081),
-            (0.44, 0.05, 0.0072),
-            (0.62, -0.06, 0.009),
-            (0.88, 0.05, 0.0072),
-        ],
+        # the world's two halves, joined at their waist
+        "outline": [at(b, 1 + 0.42 * math.cos(math.radians(2 * (b - 60)))) for b in range(0, 360, 15)],
+        "wobble": [(6, 22, 1.7), (11, 9, 0.2)],
         "hills": [(2, 7, 0.6), (3, 4, 2.4), (6, 1.5, 0.3), (14, 0.8, 0.0)],
     },
     "candy-kingdom": {
         "origin": (45.735, 71.650),
         "base": 416,
         "length": 12500,
-        "waves": [(2, 0.16, 2.8), (3, 0.13, 0.6), (5, 0.05, 1.8)],
-        "bends": [(0.15, -0.06, 0.0081), (0.33, 0.05, 0.0072), (0.61, -0.05, 0.0081), (0.83, 0.06, 0.0072)],
+        "outline": heart(),
+        "start": 3,
+        "wobble": [(8, 12, 0.6)],
         "hills": [(2, 5, 2.0), (4, 3, 0.7), (8, 2.2, 1.1)],
     },
 }
@@ -117,30 +191,41 @@ def catmull_rom(points: list[tuple[float, float]], per: int = 60) -> list[tuple[
     return out
 
 
+def wobbled(curve: list[tuple[float, float]], wobble: list) -> list[tuple[float, float]]:
+    """The closed curve pushed right of its way (left where negative) by its wobble's sines over its length."""
+    along, total = [0.0], 0.0
+    for a, b in zip(curve, curve[1:] + curve[:1], strict=True):
+        total += math.dist(a, b)
+        along.append(total)
+    out, n = [], len(curve)
+    for i, (x, y) in enumerate(curve):
+        a, b = curve[i - 1], curve[(i + 1) % n]
+        tx, ty = b[0] - a[0], b[1] - a[1]
+        d = math.hypot(tx, ty) or 1.0
+        off = sum(m * math.sin(2 * math.pi * k * along[i] / total + ph) for k, m, ph in wobble)
+        out.append((x + ty / d * off, y - tx / d * off))
+    return out
+
+
 def loop(shape: dict) -> list[tuple[float, float]]:
     """The route's loop in metres east and north of its origin, a point every STEP_M, as long as its shape asks."""
+    first = shape.get("start", 0)
+    ctrl = shape["outline"][first:] + shape["outline"][:first]
+    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ctrl, ctrl[1:] + ctrl[:1], strict=True)) > 0:
+        raise ValueError("an outline runs clockwise: its middle on the rider's right")
 
-    def bend(f, where, width):
-        d = (f - where + 0.5) % 1 - 0.5  # the shortest way round the lap
-        return math.exp(-((d / width) ** 2))
+    def curve(scale):
+        return wobbled(catmull_rom([(x * scale, y * scale) for x, y in ctrl], 40), shape.get("wobble", []))
 
-    def controls(radius):
-        pts = []
-        for i in range(CONTROLS):
-            a, f = i / CONTROLS * 2 * math.pi, i / CONTROLS
-            r = 1 + sum(amp * math.cos(k * a + ph) for k, amp, ph in shape["waves"])
-            r += sum(amp * bend(f, where, width) for where, amp, width in shape.get("bends", []))
-            pts.append((radius * r * math.sin(a), radius * r * math.cos(a)))
-        return pts
-
-    radius = shape["length"] / (2 * math.pi)
-    for _ in range(4):  # the curve's length grows with the radius: scaled to the length asked
-        curve = catmull_rom(controls(radius))
-        length = sum(math.dist(a, b) for a, b in zip(curve, curve[1:] + curve[:1], strict=True))
-        radius *= shape["length"] / length
-    curve = catmull_rom(controls(radius), 25)
-    out, carried = [curve[0]], 0.0
-    for a, b in zip(curve, curve[1:] + curve[:1], strict=True):
+    scale = shape["length"] / (2 * math.pi)  # an outline is about a unit from its middle
+    for _ in range(
+        5
+    ):  # the curve's length grows with its scale, the wobble's a little less: scaled to the length asked
+        line = curve(scale)
+        scale *= shape["length"] / sum(math.dist(a, b) for a, b in zip(line, line[1:] + line[:1], strict=True))
+    line = curve(scale)
+    out, carried = [line[0]], 0.0
+    for a, b in zip(line, line[1:] + line[:1], strict=True):
         d = math.dist(a, b)
         while carried + d >= STEP_M:
             f = (STEP_M - carried) / d
