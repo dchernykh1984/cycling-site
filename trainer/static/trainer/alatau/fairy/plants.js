@@ -99,7 +99,8 @@ addPlant('eucalyptus', { size: [.85, 1.3], far: 1300, trunk: [3.5, .55], build: 
   [[0, 6, 0, 1.4], [.9, 5.2, .3, 1], [-.8, 5.4, -.3, 1.05], [.2, 6.9, -.2, .9]].forEach(([x, y, z, r]) => k.ball(r, 0x8aa38a, x, y, z, 1, 1.3, 1));
 } });
 addPlant('lollipop', { size: [.8, 1.3], tint: [0xff3b6b, 0x45c3ff, 0x7be04a, 0xffb02e, 0xc46bff], far: 900, trunk: [2.2, .2], build: k => {
-  k.cyl(.07, .07, 2.6, 0xffffff, 0, 0, 0, 6); // the scenery's trunk inside it: at .3 wide, its brown showed round its foot k.disc(.95, null, 0, 3.25, .03, 18, Math.PI / 2); k.disc(.95, null, 0, 3.25, -.03, 18, Math.PI / 2);
+  // its stick white over the scenery's trunk inside it: at .3 wide, that one's brown showed round its foot
+  k.cyl(.07, .07, 2.6, 0xffffff, 0, 0, 0, 6); k.disc(.95, null, 0, 3.25, .03, 18, Math.PI / 2); k.disc(.95, null, 0, 3.25, -.03, 18, Math.PI / 2);
   for (let i = 1; i < 4; i++) k.torus(i * .23, .045, 0xffffff, 0, 3.25, 0, Math.PI * 2, 0, 0, 0, 18);
 } });
 
