@@ -491,3 +491,26 @@ def test_every_kids_route_has_clouds_over_its_land_and_none_over_a_clear_sky(pag
         })"""
     )
     assert seen == [[rid, True, True, 0] for rid, *_ in seen], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_house_s_roof_rises_to_its_ridge(page: Page, live_server):
+    # a cottage's and a gingerbread house's roof halves met at the eaves, the roof upside down (the maintainer,
+    # 2026-12-06): its eaves a metre or more below its ridge
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => ['cottage', 'gingerhouse'].map(kind => {
+          const [parts] = fairyModel(FAIRY_PLANTS[kind].build), ys = { ridge: -Infinity, eaves: -Infinity };
+          ['lit', 'tint'].forEach(n => {
+            const g = parts[n], P = g && g.attributes.position;
+            for (let i = 0; P && i < P.count; i++) {
+              const y = P.getY(i), z = Math.abs(P.getZ(i));
+              if (y < 2) continue; // the door and the windows left out
+              if (z < .3) ys.ridge = Math.max(ys.ridge, y);
+              if (z > 1.6) ys.eaves = Math.max(ys.eaves, y);
+            }
+          });
+          return [kind, ys.ridge - ys.eaves > 1];
+        })"""
+    )
+    assert seen == [["cottage", True], ["gingerhouse", True]], seen
