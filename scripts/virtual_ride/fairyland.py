@@ -173,8 +173,8 @@ SHAPES: dict[str, dict[str, Any]] = {
         # the world's two halves, joined at their waist
         "outline": [at(b, 1 + 0.42 * math.cos(math.radians(2 * (b - 60)))) for b in range(0, 360, 15)],
         "wobble": [(6, 22, 1.7), (11, 9, 0.2)],
-        # the savanna and the steppe of home flat, as they are
-        "relief": [0.0, 0.9, 0.7, 1.0, 0.8, 0.0],
+        # the savanna, the tulip fields, the island's beach and the steppe of home flat, as they are
+        "relief": [0.0, 0.9, 0.7, 0.0, 0.4, 1.0, 0.8, 0.9, 0.0, 0.8, 0.2, 0.0],
         "hills": [(2, 7, 0.6), (3, 4, 2.4), (6, 1.5, 0.3), (14, 0.8, 0.0)],
     },
     "candy-kingdom": {
@@ -287,7 +287,7 @@ def level(route: dict, road: list[tuple]) -> list[tuple[float, float]]:
     bridge's place, its puddle on level ground. road: hills()'s, every fourth point of the line."""
     flat = [
         (x + rx * off, y + ry * off)
-        for x, y, rx, ry, share in road
+        for x, y, rx, ry, share, _ in road
         if share == 0
         for off in (-FLAT_M, -FLAT_M / 2, 0, FLAT_M / 2, FLAT_M)
     ]
@@ -296,80 +296,119 @@ def level(route: dict, road: list[tuple]) -> list[tuple[float, float]]:
             at = biome["m"] + bridge["m"]
             flat += [
                 (x + rx * off, y + ry * off)
-                for i, (x, y, rx, ry, _) in enumerate(road)
+                for i, (x, y, rx, ry, *_) in enumerate(road)
                 if abs(i * 4 * STEP_M - at) < bridge["len"] / 2 + BRIDGE_FLAT_M
                 for off in (-BRIDGE_FLAT_M, -BRIDGE_FLAT_M / 2, 0, BRIDGE_FLAT_M / 2, BRIDGE_FLAT_M)
             ]
     return flat
 
 
+class Land:
+    """The hills laid so far round a route: its road (x, y, the way's right (x, y), its biome's share of hills, its
+    biome), the places none may reach, the sights none may rise under, the box the land is laid round, and what the
+    hills do at each road point -- how high they lift it, their slope there."""
+
+    def __init__(self, route: dict, shape: dict, line: list[tuple[float, float]], avoid: list) -> None:
+        starts = [biome["m"] for biome in route["biomes"]]
+        self.road = []
+        for i in range(0, len(line), 4):
+            before, after = line[i - 1], line[(i + 1) % len(line)]
+            d = math.dist(before, after)
+            k = max(j for j, m in enumerate(starts) if m <= i * STEP_M)
+            self.road.append((*line[i], (after[1] - before[1]) / d, -(after[0] - before[0]) / d, shape["relief"][k], k))
+        self.flat, self.avoid = level(route, self.road), avoid
+        self.box = (min(x for x, _ in line), max(x for x, _ in line), min(y for _, y in line), max(y for _, y in line))
+        self.rise, self.fall = [0.0] * len(self.road), [(0.0, 0.0)] * len(self.road)
+
+    def lay(self, cx: float, cy: float, top: float, a: float, b: float, bearing: float) -> tuple | None:
+        """The hill at (cx, cy), its height its biome's share of top, laid if it may be; None if not."""
+        x0, x1, y0, y1 = self.box
+        room = LAND_MARGIN_M - HILL_REACH * a
+        if not (x0 - room < cx < x1 + room and y0 - room < cy < y1 + room):
+            return None
+        if any(math.dist((cx, cy), at) < radius + 150 + HILL_REACH * a for at, radius in self.avoid):
+            return None
+        ux, uy = math.sin(math.radians(bearing)), math.cos(math.radians(bearing))
+
+        def reach(x: float, y: float) -> float:
+            return ((x - cx) * ux + (y - cy) * uy) ** 2 / a**2 + ((x - cx) * uy - (y - cy) * ux) ** 2 / b**2
+
+        near = [reach(p[0], p[1]) for p in self.road]
+        if min(near) < HILL_TOP_OFF**2 or any(reach(x, y) < HILL_REACH**2 for x, y in self.flat):
+            return None
+        within = [p[4] for p, q in zip(self.road, near, strict=True) if q < HILL_REACH**2]
+        hill = (cx, cy, top * (min(within) if within else 1.0), a, b, bearing)
+        add = [bump(hill, p[0], p[1]) for p in self.road]
+        rise = [f + v[0] for f, v in zip(self.rise, add, strict=True)]
+        fall = [(g[0] + v[1], g[1] + v[2]) for g, v in zip(self.fall, add, strict=True)]
+        if any(
+            abs(g[0] * p[2] + g[1] * p[3]) > SLOPE_MOST * max(p[4], 0.3) or abs(f) > RISE_MOST_M * max(p[4], 0.3)
+            for p, f, g in zip(self.road, rise, fall, strict=True)
+        ):
+            return None
+        self.rise, self.fall = rise, fall
+        return hill
+
+
+def _size(rnd: random.Random) -> tuple[float, float, float]:
+    """A hill's mean radius and its two: along its long axis and across it."""
+    r = math.exp(rnd.uniform(*map(math.log, HILL_R_M)))
+    stretch = rnd.uniform(1.0, 2.2)
+    return r, r * math.sqrt(stretch), r / math.sqrt(stretch)
+
+
+def _beside(rnd: random.Random, p: tuple, r: float) -> tuple[float, float, float]:
+    """A place one to two of a hill's radii off a road point, and its long axis's bearing."""
+    turn, away = rnd.uniform(0, 2 * math.pi), r * rnd.uniform(1.0, 2.0)
+    return p[0] + math.cos(turn) * away, p[1] + math.sin(turn) * away, rnd.uniform(0, 180)
+
+
+def _cover(rnd: random.Random, land: "Land", shape: dict, out: list[tuple]) -> None:
+    """Each hilly biome left with no hill of 10 m within 600 m of its road is tried for one beside it."""
+    for k, share in enumerate(shape["relief"]):
+        stretch = [p for p in land.road if p[5] == k]
+        for _ in range(HILLS_TRIES // 3 if share and stretch else 0):
+            if any(h[2] >= 10 and min(math.dist(h[:2], p[:2]) for p in stretch) < 600 for h in out):
+                break
+            r, a, b = _size(rnd)
+            cx, cy, bearing = _beside(rnd, stretch[rnd.randrange(len(stretch))], r)
+            hill = land.lay(cx, cy, r * rnd.uniform(0.15, 0.26), a, b, bearing)
+            if hill:
+                out.append(hill)
+
+
 def hills(route: dict, shape: dict, line: list[tuple[float, float]], avoid: list) -> list[tuple]:
     """The route's hills in metres round its origin, (x, y, h, a, b, bearing): tried at random from its id, each kept
     if its top is off the road, no flat biome's road within its reach, no sight of `avoid` ((x, y), radius) under it,
     its foot on the land the page lays, and the land across the road no steeper, nor lifted further, than its biome's
-    hills allow. A hollow's h is below. Its height its biome's share, the least of those within its reach; a ridge goes
-    on from one hill to the next at times."""
+    hills allow. A hollow's h is below. Its height its biome's share, the least of those within its reach; half are
+    tried beside a hilly biome's road, and a biome left with no hill of 10 m within 600 m of its road is tried for one
+    after (the Land of Ice had none between two flat lands); a ridge goes on from one hill to the next at times."""
     rnd = random.Random(route["id"])  # noqa: S311 -- made-up hills, the same each run, no secret
-    starts = [biome["m"] for biome in route["biomes"]]
-    road = []  # x, y, the way's right (x, y), its biomes' hills
-    for i in range(0, len(line), 4):
-        before, after = line[i - 1], line[(i + 1) % len(line)]
-        d = math.dist(before, after)
-        k = max(j for j, m in enumerate(starts) if m <= i * STEP_M)
-        road.append((*line[i], (after[1] - before[1]) / d, -(after[0] - before[0]) / d, shape["relief"][k]))
-    flat = level(route, road)
-    x0, x1 = min(x for x, _ in line), max(x for x, _ in line)
-    y0, y1 = min(y for _, y in line), max(y for _, y in line)
+    land = Land(route, shape, line, avoid)
+    hilly = [p for p in land.road if p[4] > 0] or land.road
+    x0, x1, y0, y1 = land.box
     out: list[tuple] = []
-    rise, fall = [0.0] * len(road), [(0.0, 0.0)] * len(road)
     ridge = None
     for _ in range(HILLS_TRIES):
         if len(out) >= HILLS_MOST:
             break
-        r = math.exp(rnd.uniform(*map(math.log, HILL_R_M)))
-        stretch = rnd.uniform(1.0, 2.2)
-        a, b = r * math.sqrt(stretch), r / math.sqrt(stretch)
+        r, a, b = _size(rnd)
         if ridge and rnd.random() < 0.6:  # on along the last one's line, a little turned
             px, py, axis, pa = ridge
-            bearing = axis + rnd.uniform(-25, 25)
             step = (pa + a) * rnd.uniform(0.55, 0.8)
-            cx, cy = px + math.sin(math.radians(axis)) * step, py + math.cos(math.radians(axis)) * step
+            spot = (px + math.sin(math.radians(axis)) * step, py + math.cos(math.radians(axis)) * step)
+            cx, cy, bearing = *spot, axis + rnd.uniform(-25, 25)
+        elif rnd.random() < 0.5:
+            cx, cy, bearing = _beside(rnd, hilly[rnd.randrange(len(hilly))], r)
         else:
             cx, cy, bearing = rnd.uniform(x0 - 800, x1 + 800), rnd.uniform(y0 - 800, y1 + 800), rnd.uniform(0, 180)
-        hollow = rnd.random() < 0.15
-        top = r * rnd.uniform(0.12, 0.26) * (-0.55 if hollow else 1.0)
-        room = LAND_MARGIN_M - HILL_REACH * a
-        ridge = None
-        if not (x0 - room < cx < x1 + room and y0 - room < cy < y1 + room):
-            continue
-        if any(math.dist((cx, cy), at) < radius + 150 + HILL_REACH * a for at, radius in avoid):
-            continue
-        t = math.radians(bearing)
-        ux, uy = math.sin(t), math.cos(t)
-        reach = [
-            (((p[0] - cx) * ux + (p[1] - cy) * uy) / a) ** 2 + (((p[0] - cx) * uy - (p[1] - cy) * ux) / b) ** 2
-            for p in road
-        ]
-        if min(reach) < HILL_TOP_OFF**2:
-            continue
-        if any(
-            ((x - cx) * ux + (y - cy) * uy) ** 2 / a**2 + ((x - cx) * uy - (y - cy) * ux) ** 2 / b**2 < HILL_REACH**2
-            for x, y in flat
-        ):
-            continue
-        within = [p[4] for p, q in zip(road, reach, strict=True) if q < HILL_REACH**2]
-        hill = (cx, cy, top * (min(within) if within else 1.0), a, b, bearing)
-        add = [bump(hill, p[0], p[1]) for p in road]
-        new_rise = [f + v[0] for f, v in zip(rise, add, strict=True)]
-        new_fall = [(g[0] + v[1], g[1] + v[2]) for g, v in zip(fall, add, strict=True)]
-        if any(
-            abs(g[0] * p[2] + g[1] * p[3]) > SLOPE_MOST * max(p[4], 0.3) or abs(f) > RISE_MOST_M * max(p[4], 0.3)
-            for p, f, g in zip(road, new_rise, new_fall, strict=True)
-        ):
-            continue
-        rise, fall = new_rise, new_fall
-        out.append(hill)
-        ridge = (cx, cy, bearing, a)
+        top = r * rnd.uniform(0.12, 0.26) * (-0.55 if rnd.random() < 0.15 else 1.0)
+        hill = land.lay(cx, cy, top, a, b, bearing)
+        ridge = (cx, cy, bearing, a) if hill else None
+        if hill:
+            out.append(hill)
+    _cover(rnd, land, shape, out)
     return out
 
 

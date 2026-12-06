@@ -568,6 +568,7 @@ sank 7.6 cm into the asphalt; a turning circle lies a centimetre over the road r
 3200 m.
 **The kids' map.** (the maintainer, 2026-12-06) Fairyland, a tab of its own after the region's, carries five routes for
 children -- Dragon Volcano, Flowers and Kitties and Thumbelina, as they were asked for, and two of the site's own,
+(Around the World in twelve lands, the Candy Kingdom in nine, a new one every 1 to 1.4 km)
 Around the World and Candy Kingdom --, each an imaginary loop of 10 to 15 km laid in the empty steppe of Betpak-Dala,
 where OpenStreetMap has no road, track or place, so a ride's track lands there on Strava, each in a shape of its own on
 the mini-map -- a volcano, a cat's head, a lily pad, two hemispheres, a heart; its heights are SRTM's at its origin with
