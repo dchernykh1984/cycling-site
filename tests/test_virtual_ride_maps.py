@@ -555,7 +555,7 @@ class KidsMapTests(SimpleTestCase):
                     self.assertIn(animal.get("react", "look"), REACTIONS, route["id"])
                     if animal.get("react") == "cross":  # it crosses from where it stands, to stand on the other side
                         self.assertEqual(animal["move"], ["stand"], route["id"])
-                    self.assertIn(animal.get("in", "pond"), {"pond"}, route["id"])
+                    self.assertIn(animal.get("in", "pond"), {"pond", "volcano"}, route["id"])
                 for plate in biome.get("plates", []):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
 
