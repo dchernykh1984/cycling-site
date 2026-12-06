@@ -7,16 +7,18 @@ const PL_PETALS = [0xff6fa8, 0xff4f6d, 0xb06cf0, 0xffffff, 0xffd23f, 0xff9a3c, 0
 
 // ---- grass, flowers, bushes ----
 addPlant('grass', { size: [1.1, 1.9], tint: PL_GREENS, far: 160, build: k => { for (let i = 0; i < 6; i++) k.blade(.07, .35 + (i % 3) * .1, null, Math.cos(i * 2.4) * .08, Math.sin(i * 2.4) * .08, .5, i * 1.05); } });
-addPlant('flower', { size: [2.2, 3.2], tint: PL_PETALS, far: 260, lean: .2, clump: 9, build: k => {
+// the small ones drawn within 160 m, where they are more than specks: a frame of Flower Meadow drew 1.02 M triangles
+// (review, 2026-12-06)
+addPlant('flower', { size: [2.2, 3.2], tint: PL_PETALS, far: 160, lean: .2, clump: 9, build: k => {
   k.cyl(.015, .012, .3, 0x4c9a2a, 0, 0, 0, 3); k.leaf(.08, .16, 0x5fae36, 0, .08, 0, .7, .5); k.leaf(.08, .15, 0x5fae36, 0, .14, 0, .7, 3.4);
   for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; k.ball(.07, null, Math.sin(a) * .075, .32, Math.cos(a) * .075, 1, .3, 1.5, 4); }
   k.ball(.045, 0xffcf2e, 0, .335, 0, 1, .6, 1, 4);
 } });
-addPlant('tulip', { size: [2, 3], tint: [0xff3b5c, 0xff7ab2, 0xffd23f, 0xff8a3c, 0xc04de0, 0xffffff], far: 260, clump: 8, build: k => {
+addPlant('tulip', { size: [2, 3], tint: [0xff3b5c, 0xff7ab2, 0xffd23f, 0xff8a3c, 0xc04de0, 0xffffff], far: 160, clump: 8, build: k => {
   k.cyl(.012, .01, .38, 0x4c9a2a, 0, 0, 0, 3); k.leaf(.07, .22, 0x5fae36, 0, .02, 0, 1.1, 0); k.leaf(.07, .2, 0x5fae36, 0, .02, 0, 1.1, Math.PI);
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; k.ball(.045, null, Math.sin(a) * .03, .43, Math.cos(a) * .03, .8, 1.6, .8, 4); }
 } });
-addPlant('sunflower', { size: [.8, 1.2], far: 260, build: k => {
+addPlant('sunflower', { size: [.8, 1.2], far: 200, build: k => {
   k.cyl(.035, .025, 1.7, 0x4c9a2a); k.leaf(.2, .3, 0x5fae36, 0, .7, 0, .5, .4); k.leaf(.2, .28, 0x5fae36, 0, 1.1, 0, .5, 3.6);
   for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.ball(.09, 0xffc928, Math.sin(a) * .2, 1.75 + Math.cos(a) * .2, .03, .5, .5, .15, 4); }
   k.ball(.14, 0x6b3f1f, 0, 1.75, .05, 1, 1, .4, 6);
@@ -59,8 +61,10 @@ addPlant('fence', { room: 2.2, size: [.9, 1.1], far: 400, build: k => {
 // ---- trees ----
 addPlant('birch', { size: [.85, 1.25], far: 1200, trunk: [3.6, .55], build: k => {
   k.cyl(.17, .12, 5.2, 0xf3f1ea);
-  for (let i = 0; i < 6; i++) k.box(.18, .05, .18, 0x2c2a28, 0, .6 + i * .75, 0, i);
-  [[0, 5.2, 0, 1.5], [.7, 4.3, .3, 1.05], [-.6, 4.5, -.2, 1.1], [.1, 6.1, -.2, 1]].forEach(([x, y, z, r]) => k.ball(r, 0x8ccf4d, x, y, z, 1, 1.15, 1));
+  // three marks on its bark and its crown's balls a little coarser: a birch grove is seen a kilometre off, and a frame
+  // drew a quarter of a million of their triangles (review, 2026-12-06)
+  for (let i = 0; i < 3; i++) k.box(.18, .05, .18, 0x2c2a28, 0, .8 + i * 1.3, 0, i);
+  [[0, 5.2, 0, 1.5], [.7, 4.3, .3, 1.05], [-.6, 4.5, -.2, 1.1], [.1, 6.1, -.2, 1]].forEach(([x, y, z, r]) => k.ball(r, 0x8ccf4d, x, y, z, 1, 1.15, 1, 6));
 } });
 addPlant('oak', { room: 2.2, size: [.85, 1.3], far: 1200, trunk: [2.8, .85], build: k => {
   k.cyl(.3, .22, 3.4, 0x6d4c33);
