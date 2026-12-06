@@ -598,3 +598,20 @@ def test_a_rainbow_stands_high_over_the_rider_on_a_slope_too(page: Page, live_se
         }"""
     )
     assert low > 3.3, low
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_little_elf_is_shorter_than_its_mushroom_house_s_door(page: Page, live_server):
+    # Thumbelina's "little elves" stood 4-5 m tall, three times their doors (review, 2026-12-06): every elf shorter
+    # than the door of the smallest of their houses
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const w = buildWorld(ROUTES.find(r => r.id === 'thumbelina'), 3);
+          const box = new THREE.Box3(), size = new THREE.Vector3();
+          const elves = w.fair.animals.filter(a => a.kind === 'elf').map(a => box.setFromObject(a.g).getSize(size).y);
+          const door = (1.3 + .45) * FAIRY_PLANTS.elfhouse.size[0]; // its arch's top, at the smallest house's size
+          return [elves.length > 0, Math.max(...elves) < door];
+        }"""
+    )
+    assert seen == [True, True], seen
