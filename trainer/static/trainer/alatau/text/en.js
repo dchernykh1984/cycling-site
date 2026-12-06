@@ -243,7 +243,7 @@ const TEXT_EN = {
     "hud.avgPower": "Average power: {w} W",
     "hud.avgCad": "Step average cadence: {c} rpm",
     "hud.near": "Nearby",
-    "hud.stars": "Stars: {n}",
+    "hud.stars": "Stars",
     "hud.hrZone": "bpm, zone\u00a0{z}",
     "hud.lapToast": "Lap {n}",
     "map.north": "N",

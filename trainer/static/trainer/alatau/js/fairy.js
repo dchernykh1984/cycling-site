@@ -467,8 +467,8 @@ function fairyTick(w, now) {
   fair.ticks.forEach(o => o.userData.tick(now));
   if (fair.stars) {
     fairyStarsDraw(fair, now, me.s);
-    const el = $('#hudStars'), text = '\u2605 ' + t('hud.stars', { n: fair.starsGot });
-    if (el && el.textContent !== text) el.textContent = text;
+    const el = $('#hudStars b'), n = String(fair.starsGot);
+    if (el && el.textContent !== n) el.textContent = n;
   }
 }
 // The stars the rider rode through on a step of the ride (js/loop.js, its "moved"), from `from` to `to` metres, each
@@ -504,5 +504,5 @@ function fairyPose(a, p, t) {
 function fairyStart(w) {
   const fair = w && w.fair, el = $('#hudStars');
   if (fair && fair.stars) fair.starsGot = 0;
-  if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.textContent = ''; }
+  if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.querySelector('b').textContent = '0'; }
 }

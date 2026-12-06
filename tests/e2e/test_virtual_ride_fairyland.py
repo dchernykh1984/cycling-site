@@ -230,7 +230,7 @@ def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, l
           const fair = world.fair, first = fair.stars.list[0];
           me.s = first.s - 10; me.v = 8;
           while (me.s < first.s + 3) drawFrame(50);
-          const one = fair.starsGot, text = $('#hudStars').textContent;
+          const one = fair.starsGot, text = ['i', 'span', 'b'].map(e => $('#hudStars ' + e).textContent);
           me.s += 2000; drawFrame(16); // a jump, not a ride through: none taken
           const jumped = fair.starsGot;
           // the ride's steps alone, no frame drawn -- a hidden page's: the next star taken all the same
@@ -241,7 +241,7 @@ def test_a_star_is_taken_as_the_rider_rides_through_it_and_counted(page: Page, l
           return [one, text, jumped, fair.starsGot];
         }"""
     )
-    assert seen == [1, "\u2605 Stars: 1", 1, 2], seen
+    assert seen == [1, ["\u2605", "Stars", "1"], 1, 2], seen
     # a route without stars hides the count
     page.evaluate("() => { startMenu(); pickRoute('thumbelina'); startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
