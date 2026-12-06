@@ -54,8 +54,9 @@ def test_a_route_s_sky_is_the_same_on_every_ride_and_no_other_map_has_one(page: 
 
 @pytest.mark.django_db(transaction=True)
 def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_own_height(page: Page, live_server):
-    # ridden past, not through: no part of a cloud within 50 m of the road, a rider 3 m over it; the Cosmostation road
-    # climbs to 3.3 km, among the cumulus's bases, and passes some within 2 km
+    # ridden past, not through: no part of a cloud within 700 m of the road, a rider 3 m over it -- 90-400 m off, they
+    # were grey faceted boulders from the saddle (review, 2026-12-06); the Cosmostation road climbs to 3.3 km, among
+    # the cumulus's bases, and passes some within 3.5 km
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
@@ -66,7 +67,7 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
             const pos = m.geometry.attributes.position;
             for (let i = 0; i < pos.count; i++) {{
               v.fromBufferAttribute(pos, i);
-              if (v.y > T.maxY + 60) continue; // over the road's highest point by more than the margin
+              if (v.y > T.maxY + 700) continue; // over the road's highest point by more than the margin
               const s = routeNearest(T, v.x, v.z).s;
               for (let d = -40; d <= 40; d += 10) {{
                 sampleAt(T, s + d, o);
@@ -78,13 +79,13 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
           w.sky.filter(c => c.kind === 'cumulus').forEach(c => {{
             for (let s = 0; s < T.L; s += 100) {{
               sampleAt(T, s, o);
-              if (o.y >= c.y && o.y <= c.y + c.h && Math.hypot(o.x - c.x, o.z - c.z) < 2000) {{ past++; break; }}
+              if (o.y >= c.y && o.y <= c.y + c.h && Math.hypot(o.x - c.x, o.z - c.z) < 3500) {{ past++; break; }}
             }}
           }});
           return [r.id, Math.round(nearest), past];
         }})"""
     )
-    assert all(nearest >= 50 for _, nearest, _ in seen), seen
+    assert all(nearest >= 700 for _, nearest, _ in seen), seen
     assert dict((r, past) for r, _, past in seen)["kosmostantsiya"] >= 3, seen
 
 

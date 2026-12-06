@@ -10,8 +10,9 @@
    day's warmest, 46 % humidity, the same table: a dew point near 12 C) 1.5-2.3 km over the city's 850 m, 2.4-3.1 km over
    the sea. So the range's slopes stand in them in the afternoon, as its peaks do, and the Cosmostation road's top rises
    among them. How many of each there are, and the heights within each level, are the model's own choice. */
-// how far round the route the sky's clouds lie; none nearer its road than SKY_ROAD_M: it is ridden past, not through
-const SKY_REACH_M = 40000, SKY_ROAD_M = 60, SKY_NEAR_M = 3000;
+// how far round the route the sky's clouds lie; none nearer its road than SKY_ROAD_M: it is ridden past, not through --
+// 90-400 m off, from the saddle they were grey faceted boulders (review, 2026-12-06)
+const SKY_REACH_M = 40000, SKY_ROAD_M = 800, SKY_NEAR_M = 3000;
 const SKY_SUN = new THREE.Vector3(-.55, .48, .38).normalize(); // the scene's sun (js/render.js initGL)
 const SKY_LIT = new THREE.Color(0xffffff), SKY_SHADE = new THREE.Color(0xb6c0cc), SKY_BASE = new THREE.Color(0x8e98a5);
 
@@ -59,11 +60,11 @@ function skyClouds(T, sky, land, grp) {
     if (rnd() < .25 + Math.max(0, land(x, z) - 900) / 2000 && cumulus(x, z, false)) n++;
   }
   for (let i = 0, n = 0; n < (Cu.towers || 0) && i < 400; i++) { const [x, z] = anywhere(); if (land(x, z) > 2200 && cumulus(x, z, true)) n++; }
-  // where the road climbs to their level, a few by it: ridden past on the slope
+  // where the road climbs to their level, a few by it, 1.5-3 km off: ridden past on the slope
   const high = [];
   for (let i = 0; i < road.length; i += 3) if (road[i + 1] > Cu.base[0] - 300) high.push(i);
   for (let i = 0, n = 0; high.length && n < (Cu.byRoad || 0) && i < 400; i++) {
-    const k = high[Math.floor(rnd() * high.length)], a = rnd() * Math.PI * 2, d = 250 + rnd() * 1200;
+    const k = high[Math.floor(rnd() * high.length)], a = rnd() * Math.PI * 2, d = 1500 + rnd() * 1500;
     if (cumulus(road[k] + Math.sin(a) * d, road[k + 2] + Math.cos(a) * d, false)) n++;
   }
   // altocumulus: patches of small cloudlets, in rows a few hundred metres apart
