@@ -488,9 +488,11 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **E-mail address / social account** (allauth): the ways a member signs in.
 - **Virtual ride** (`trainer.VirtualRide`): one finished ride with its route key and name, kind
   (race, cadence plan, free ride), times, distance, power and its source, place, peak powers; the
-  records are computed from these, never stored. Its track (`trainer.RideTrack`, a point a second:
-  time, the route's place on the map, height, distance, speed, power, cadence, pulse) and what
-  became of it at Strava (`trainer.StravaUpload`: processing, the activity, or the reason).
+  records are computed from these, never stored. Its track -- a point a second: time, the route's
+  place on the map, height, distance, speed, power, cadence, pulse, and the heart's RR intervals
+  when the page wrote them -- is a packed file on the media disk's private part (`trainer.tracks`),
+  `trainer.RideTrack` marking that the ride has one; and what became of it at Strava
+  (`trainer.StravaUpload`: processing, the activity, or the reason).
 - **Strava connection** (`trainer.StravaConnection`): the member's upload grant, one per member.
 - **Manager's link** (`accounts.ManagerInvite`): a member's key for the people they will manage, one
   per member, and when it was made.
