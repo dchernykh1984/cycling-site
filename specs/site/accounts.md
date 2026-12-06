@@ -1,13 +1,14 @@
 # Site Specification: Accounts, roles and the profile
 
 **Status**: Baseline -- describes the site as it works today
-**Verified against**: `main` on 2026-10-21; managing another member's registrations (issue #315) against branch `315-managing-registrations` on 2026-10-28, its card and banner against `353-event-assistant` on 2026-10-29; the role checks in one module; the cabinet's one card of people and one table of submissions against branch `cabinet-people-and-submissions` on 2026-12-06
+**Verified against**: `main` on 2026-10-21; managing another member's registrations (issue #315) against branch `315-managing-registrations` on 2026-10-28, its card and banner against `353-event-assistant` on 2026-10-29; the role checks in one module
 against branch `roles-in-one-module` on 2026-10-31; people without accounts and the privacy question (issue #438)
 against branch `438-virtual-members` on 2026-11-05; changing the sign-in address and handing a person over
 to a mentor against branch `profile-change-email` on 2026-11-12; the profile's name and its place in the menu against
 branch feat/menu-my-account on 2026-11-21, on a desktop's row too against branch
 menu-cabinet-desktop-deploy-schedule on 2026-11-22; the order of the profile's sections and its theme line against
-branch cabinet-section-order on 2026-12-06
+branch cabinet-section-order on 2026-12-06; the cabinet's one card of people and one table of submissions against
+branch cabinet-people-and-submissions on 2026-12-06
 **Code**: `accounts/` (models, roles, views, adapters, access, signals, managing),
 `accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`,
 `api/endpoints/managing.py`, `accounts/virtual_members.py`, `accounts/transfers.py`, `accounts/forms.py`,
