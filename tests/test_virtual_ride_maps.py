@@ -559,6 +559,14 @@ class KidsMapTests(SimpleTestCase):
                 for plate in biome.get("plates", []):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
 
+    def test_a_biome_s_pond_lies_clear_of_the_road(self):
+        # its own, no sight (review, 2026-12-06): clear of the road, its shoulder and its 1.6 m of sand
+        ponds = [(route, pond) for route in _kids() for biome in route["biomes"] for pond in biome.get("ponds", [])]
+        self.assertEqual(len(ponds), 2)
+        for route, pond in ponds:
+            self.assertTrue(pond["r"] > 0 and pond["m"] >= 0 and pond.get("lilies", 0) >= 0, route["id"])
+            self.assertGreater(abs(pond["off"]), route["width"] / 2 + 2.5 + pond["r"] + 1.6, route["id"])
+
     def test_the_generator_lays_the_kids_map_as_it_is_byte_for_byte(self):
         # scripts/virtual_ride/fairyland.py, rerun on the map's file, keeps everything written there and lays the same
         # loops and signs again
