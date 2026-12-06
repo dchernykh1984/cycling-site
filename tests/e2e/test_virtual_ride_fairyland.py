@@ -687,3 +687,47 @@ def test_a_kids_ride_s_star_count_stays_clear_of_the_demo_panel_on_a_phone_held_
             }"""
         )
         assert seen == [True, True, True, "12"], (width, seen)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_house_stands_at_its_door_s_ground_on_a_plinth_down_its_slope(page: Page, live_server):
+    # stood at the lowest ground round it, a house's door faced the road's bank or a slope up to it, buried up to 2.2 m
+    # (review, 2026-12-06): its floor is the ground before its door, its plinth reaching the ground behind it
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
+          const ahead = new THREE.Vector3(), out = { houses: 0, buried: 0, hanging: 0, plinths: [] };
+          for (const [kind, def] of Object.entries(FAIRY_PLANTS).filter(([, d]) => d.face)) {
+            let low = 0;
+            Object.values(fairyModel(def.build)[0]).forEach(g => {
+              if (g && g.attributes) g.computeBoundingBox(), low = Math.min(low, g.boundingBox.min.y);
+            });
+            if (low > -2.2) out.plinths.push(kind);
+          }
+          for (const r of ROUTES.filter(r => r.biomes)) {
+            const w = buildWorld(r, 4), stand = w.fair.stand;
+            scenery.traverse(o => {
+              if (!o.isInstancedMesh || o.name !== 'plants' || o.material !== w.fair.mats.inst) return;
+              const def = FAIRY_PLANTS[o.userData.kind];
+              if (!def.face) return;
+              for (let i = 0; i < o.count; i++) {
+                o.getMatrixAt(i, m); m.decompose(p, q, k);
+                const floor = p.y + (def.sink != null ? def.sink : .05), f = def.room * k.x;
+                ahead.set(0, 0, 1).applyQuaternion(q); out.houses++;
+                // the ground from its front wall to past its door's step, a quarter of a metre at a time
+                for (let d = .45 * f; d <= 1.1 * f; d += .25) {
+                  if (stand(p.x + ahead.x * d, p.z + ahead.z * d) > floor + .3) { out.buried++; break; }
+                }
+                // and none lower round it than its plinth reaches
+                for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+                  const g = stand(p.x + Math.sin(a) * f * .8, p.z + Math.cos(a) * f * .8);
+                  if (g < floor - 2.5 * k.x) { out.hanging++; break; }
+                }
+              }
+            });
+          }
+          return out;
+        }"""
+    )
+    assert seen["houses"] > 100 and seen["buried"] == 0 and seen["hanging"] == 0 and not seen["plinths"], seen

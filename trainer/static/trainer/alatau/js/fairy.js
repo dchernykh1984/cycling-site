@@ -228,7 +228,17 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         // kept off by its middle alone (review, 2026-12-06)
         if (fairyInRiver(b, s, off * side, 1.5 + (def.room || 0) * sc) || fairyInPond(fair, x, z, .5 + (def.room || 0) * sc)) continue;
         if (tooClose(x, z, W / 2 + Math.max(near, def.trunk ? 4 : 2.8, 2.8 + (def.room || 0) * sc))) continue;
-        const y = (def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z)) - (def.sink != null ? def.sink : .05);
+        let foot = def.room ? fairyFoot(stand, x, z, def.room * sc) : stand(x, z);
+        if (def.face) {
+          // a house at its door's ground, its plinth (its model's, FAIRY_PLINTH_M deep) down to the ground behind it:
+          // at the lowest ground round it, its door faced the road's bank or a slope up to it, buried up to 2.2 m
+          // (review, 2026-12-06); where the land falls further than its plinth goes, no house
+          const f = def.room * sc, dx = Math.sin(rot), dz = Math.cos(rot);
+          const door = Math.max(stand(x + dx * f * .6, z + dz * f * .6), stand(x + dx * f, z + dz * f));
+          if (door - foot > FAIRY_PLINTH_M * sc) continue;
+          foot = door;
+        }
+        const y = foot - (def.sink != null ? def.sink : .05);
         if (def.trunk) trees.push({ x, z, y: y + .05 - ROOT_M, k: 'fairy', s: sc, trunk: def.trunk[0] * sc, tw: def.trunk[1] * sc });
         if (def.face || (def.room || 0) >= FAIRY_BIG_ROOM) fair.bigs.push({ x, z, r: (def.room || 0) * sc }); // no animal stands in it
         const key = kind + ':' + Math.floor(s / FAIRY_CHUNK_M);
@@ -640,6 +650,8 @@ const fairyInPond = (fair, x, z, spare) => !!fair && fair.ponds.some(pd => Math.
 // A house, a dune, a pyramid -- a plant with a face or this much room at its foot -- is no place for an animal: an elf
 // stood inside its mushroom house (2026-12-06)
 const FAIRY_BIG_ROOM = 3;
+// how far the land may fall under a house from its door's ground: its model's plinth goes half a metre further
+const FAIRY_PLINTH_M = 2;
 function fairyInBig(fair, x, z, spare) { return fair.bigs.some(b => Math.hypot(x - b.x, z - b.z) < b.r + spare); }
 // A biome's tea geysers (b.geysers: { n, off: [nearest, farthest metres off the road's edge] }; the maintainer's
 // daughter, 2026-12-06): a mound of caramel round a pool of tea, its tea bursting up now and then and falling back, its

@@ -595,7 +595,7 @@ go on from where they ended up. Every route there carries stars over the road, a
 rides through them -- counted by the ride's steps, a hidden page's too, none for a start further on -- and shown under
 the map -- on a phone held sideways under the grade, the demo power panel lying over the card's foot -- and on the
 ride's results, and rainbows at new places each ride. A plant keeps its spread on the ground off the shoulder --
-Thumbelina's giant grass and flowers may lean over the road high above it --; houses face the road. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
+Thumbelina's giant grass and flowers may lean over the road high above it --; houses face the road, each at its door's ground on a plinth reaching the land behind it. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;
 the maintainer, 2026-11-29): from its start, from a kilometre the member types, or where they finished last time on

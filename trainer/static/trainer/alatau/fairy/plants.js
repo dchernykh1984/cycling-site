@@ -45,10 +45,11 @@ addPlant('mushroom', { size: [1.2, 2.2], tint: [0xe53935, 0xe53935, 0xc8762c, 0x
 addPlant('rock', { room: 0.7, size: [.6, 1.8], tint: [0x9a9a96, 0x8a8478, 0xa8a196, 0x7e7c78], far: 300, sink: .2, build: k => { k.ball(.55, null, 0, .25, 0, 1.2, .7, 1, 6); } });
 
 // a little house of a kitty town, its walls one of its pastel colours, and a picket fence
+// a house (face) stands at its door's ground on a plinth 2.5 m deep, seen where the land falls behind it (js/fairy.js)
 addPlant('cottage', { face: true, room: 2.7, size: [.9, 1.15], tint: [0xffb74d, 0xff8a65, 0x81c784, 0x64b5f6, 0xfff176, 0xf06292], far: 1200, build: k => {
   // its roof's two halves meeting at the ridge -- they met at the eaves, the roof upside down (the maintainer, 2026-12-06) --
   // and its gables closed
-  k.box(4, 2.6, 3.4, null); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, -.85, 0, -.72); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, .85, 0, .72);
+  k.box(4, 2.6, 3.4, null); k.box(4, 2.5, 3.4, 0x9c9284, 0, -2.5); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, -.85, 0, -.72); k.box(4.4, .2, 2.3, 0xc0392b, 0, 3.15, .85, 0, .72);
   [-2, 2].forEach(x => k.blade(3.4, 1.3, null, x, 0, 0, Math.PI / 2, 0, 2.6));
   k.box(.5, 1.2, .5, 0x8d6e63, 1.1, 3, -.5); k.box(.9, 1.6, .08, 0x8d5a33, 0, 0, 1.72); k.ball(.05, 0xffd23f, .3, .8, 1.78);
   [-1.25, 1.25].forEach(x => { k.box(.8, .8, .08, 0xbfe6ff, x, 1.3, 1.72); k.box(.9, .2, .25, 0x6d4c33, x, 1.1, 1.8); [-.25, 0, .25].forEach((d, i) => k.ball(.1, [0xff4f6d, 0xffd23f, 0xb06cf0][i], x + d, 1.3, 1.85)); });
@@ -163,7 +164,7 @@ addPlant('giantmushroom', { room: 2.2, size: [.7, 1.6], tint: [0xe53935, 0xff704
 // an elf's house in a big mushroom (the maintainer's daughter, 2026-12-06): its stem the walls, a round-topped door and
 // two round windows lit warm, a lantern by the door, stepping stones to it; its cap the roof, dotted white, a chimney
 addPlant('elfhouse', { face: true, room: 3, size: [.85, 1.15], tint: [0xe53935, 0xff7043, 0xb06cf0, 0x45a3ff, 0xffb02e], far: 1000, trunk: [3.2, 2.6], build: k => {
-  k.cyl(1.35, 1.15, 3.4, 0xf4efe2, 0, 0, 0, 12);
+  k.cyl(1.35, 1.15, 3.4, 0xf4efe2, 0, 0, 0, 12); k.cyl(1.35, 1.35, 2.5, 0xf4efe2, 0, -2.5, 0, 12);
   k.lathe([[0, 0], [3, 0], [2.9, .7], [2.1, 1.6], [1, 2.1], [0, 2.2]], null, 0, 3.2, 0, 16);
   [[1.5, .9, 4], [-1.3, 1.2, 4], [.4, -1.8, 4], [-1.7, -.6, 4], [1.8, -.8, 4], [-.3, 1.95, 3.9], [.5, .3, 5.3], [-.7, -.5, 5.2]].forEach(([x, z, y]) => k.ball(.3, 0xffffff, x, y, z, 1, .45, 1));
   k.cyl(.16, .16, .8, 0x8d6e63, 1.1, 4.6, -.7, 6);
@@ -174,7 +175,7 @@ addPlant('elfhouse', { face: true, room: 3, size: [.85, 1.15], tint: [0xe53935, 
     k.ball(.15, 0xffd23f, 1.05, 1.32, 1.75);
   });
   k.cyl(.05, .05, 1.25, 0x5a3a20, 1.05, 0, 1.75, 5);
-  [[0, 1.95, .38], [.25, 2.6, .32], [-.1, 3.2, .3]].forEach(([x, z, r]) => k.disc(r, 0xb8ad9a, x, .03, z, 9));
+  [[0, 1.95, .38], [.25, 2.6, .32], [-.1, 3.2, .3]].forEach(([x, z, r]) => k.cyl(r, r, .5, 0xb8ad9a, x, -.47, z, 9));
 } });
 addPlant('wheat', { room: 0.7, size: [.8, 1.3], far: 900, lean: .2, build: k => {
   for (let i = 0; i < 3; i++) {
@@ -209,14 +210,14 @@ addPlant('snowman', { room: 0.6, size: [.9, 1.2], far: 400, build: k => {
   k.cyl(.25, .25, .05, 0x2a2a2a, 0, 2.12, 0, 10); k.cyl(.17, .17, .3, 0x2a2a2a, 0, 2.15, 0, 10); k.torus(.43, .06, 0xe53935, 0, 1.55, 0, Math.PI * 2, Math.PI / 2);
 } });
 addPlant('igloo', { face: true, room: 3, size: [.9, 1.2], far: 900, sink: .1, build: k => {
-  k.lathe([[2.4, 0], [2.3, .8], [2, 1.5], [1.4, 2.1], [.7, 2.4], [0, 2.5]], 0xf2f8ff, 0, 0, 0, 14);
+  k.lathe([[2.4, 0], [2.3, .8], [2, 1.5], [1.4, 2.1], [.7, 2.4], [0, 2.5]], 0xf2f8ff, 0, 0, 0, 14); k.cyl(2.4, 2.4, 2.5, 0xf2f8ff, 0, -2.5, 0, 14);
   k.cyl(.75, .75, 1.2, 0xf2f8ff, 0, 0, 2.2, 10, Math.PI / 2); k.disc(.62, 0x3a4a5a, 0, .62, 2.83, 10, Math.PI / 2);
   for (let i = 1; i < 4; i++) k.torus(2.45 - i * .32, .02, 0xc5d8ea, 0, i * .6, 0, Math.PI * 2, Math.PI / 2);
 } });
 addPlant('redrock', { room: 7.5, size: [.7, 1.8], tint: [0xc4572e, 0xb04a28, 0xd06a3a], far: 1500, sink: .5, build: k => { k.ball(4, null, 0, 1, 0, 1.8, .6, 1, 10); k.ball(2.5, null, 3, .8, 1.2, 1.2, .7, 1); } });
 // the Kazakh steppe of home: a yurt, white felt and a red door
 addPlant('yurt', { face: true, room: 3.3, size: [.95, 1.1], far: 1200, build: k => {
-  k.cyl(3, 3, 2.2, 0xf4efe2, 0, 0, 0, 16); k.cone(3.25, 1.7, 0xe9e1cf, 0, 2.2, 0, 16); k.cyl(.45, .45, .25, 0x8a5a33, 0, 3.75, 0, 10);
+  k.cyl(3, 3, 2.2, 0xf4efe2, 0, 0, 0, 16); k.cyl(3, 3, 2.5, 0x9c9284, 0, -2.5, 0, 16); k.cone(3.25, 1.7, 0xe9e1cf, 0, 2.2, 0, 16); k.cyl(.45, .45, .25, 0x8a5a33, 0, 3.75, 0, 10);
   k.torus(3.02, .07, 0xc0392b, 0, 1.3, 0, Math.PI * 2, Math.PI / 2, 0, 0, 24); k.torus(3.02, .07, 0x2a5ab0, 0, 1.7, 0, Math.PI * 2, Math.PI / 2, 0, 0, 24);
   k.box(1.1, 1.7, .12, 0xc0392b, 0, 0, 3);
 } });
@@ -240,7 +241,7 @@ addPlant('donut', { room: 1.2, size: [.8, 1.5], tint: [0xff8fc7, 0x8d5a3b, 0xfff
 } });
 addPlant('gingerhouse', { face: true, room: 2.8, size: [.9, 1.2], far: 1000, build: k => {
   // its roof the right way up, its icing over it, its gables closed (as the cottage's)
-  k.box(4, 3, 3.4, 0xb5733a); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, -.85, 0, -.75); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, .85, 0, .75);
+  k.box(4, 3, 3.4, 0xb5733a); k.box(4, 2.5, 3.4, 0x9a5a2c, 0, -2.5); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, -.85, 0, -.75); k.box(4.6, .25, 2.5, 0xffffff, 0, 3.6, .85, 0, .75);
   k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, -.8, 0, -.75); k.box(4.4, .4, 2.4, 0x9a5a2c, 0, 3.45, .8, 0, .75);
   [-2, 2].forEach(x => k.blade(3.4, 1.3, 0xb5733a, x, 0, 0, Math.PI / 2, 0, 3));
   k.box(.9, 1.6, .1, 0xff6fa8, 0, 0, 1.72); [-1.2, 1.2].forEach(x => k.box(.8, .8, .1, 0xfff1b8, x, 1.4, 1.72));
@@ -274,7 +275,7 @@ addPlant('cottoncloud', { room: 3.6, size: [1.3, 2.6], far: 1500, sink: -5, buil
   k.glow(() => [[0, 0, 0, 2.2], [1.9, -.3, .4, 1.6], [-1.8, -.2, -.3, 1.7], [.6, .9, -.5, 1.5], [-.7, .8, .6, 1.4], [2.9, -.6, -.2, 1.1], [-2.8, -.5, .4, 1.1]].forEach(([x, y, z, r], i) => k.ball(r, [0xffc8e6, 0xffb3dc, 0xffd6ec, 0xf5c8ff][i % 4], x, y, z, 1, .8, 1, 7)));
 } });
 addPlant('teapot', { face: true, room: 2.4, size: [.85, 1.2], tint: [0xffffff, 0xffe0f0, 0xd8ecff, 0xfff2c4], far: 1000, build: k => {
-  k.ball(1.6, null, 0, 1.45, 0, 1, .9, 1, 12); k.cyl(1.05, 1.15, .25, null, 0, 0, 0, 12);
+  k.ball(1.6, null, 0, 1.45, 0, 1, .9, 1, 12); k.cyl(1.05, 1.15, .25, null, 0, 0, 0, 12); k.cyl(1.05, 1.05, 2.5, null, 0, -2.5, 0, 12);
   k.ball(.85, null, 0, 2.7, 0, 1, .45, 1, 10); k.ball(.22, 0xff6fa8, 0, 3.15, 0);
   k.cyl(.3, .16, 1.8, null, 0, 1, 1.25, 7, .95); k.torus(.62, .16, null, 0, 1.6, -1.55, Math.PI * 1.3, 0, Math.PI / 2, Math.PI * .35, 10);
   [0, 1, 2, 3, 4].forEach(i => k.ball(.16, [0xff6fa8, 0x45c3ff, 0x7be04a, 0xffd23f, 0xb06cf0][i], Math.sin(i * 1.26) * 1.55, 1.5, Math.cos(i * 1.26) * 1.55));
