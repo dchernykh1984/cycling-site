@@ -88,6 +88,7 @@ $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettin
 // in its protocol, no way back (trainer.live.abandons) -- so it asks first, saved or not. Before one's start the ride
 // waits for its member again; a ride together takes them back.
 function pauseButtons() {
+  notLeaving(); // opened anew, or its start passing: whatever was pressed before is asked again
   const nothing = phase !== 'race', save = $('#btnFinish');
   save.disabled = nothing;
   // the line saying why describes the button only while it is greyed out: hidden, it was still read out with it
@@ -96,12 +97,24 @@ function pauseButtons() {
 }
 // leaving now leaves a group race for good: past one's own start, its line not crossed yet
 const leavesRace = () => !!groupRide && groupRide.kind === 'race' && phase === 'race' && me.finishT == null;
+// Asked in the pause itself: a first press says under the buttons what leaving does, a second of the same button
+// does it. A browser's dialog stopped the ride behind it, the race's clock running on, and could end full screen.
+let leaveArmed = null;
+function sureToLeave(btn) {
+  if (leaveArmed === btn) return true;
+  leaveArmed = btn;
+  const said = $('#pauseLeave');
+  said.classList.remove('hidden'); said.textContent = t('pause.leaveRace', { button: btn.textContent });
+  return false;
+}
+function notLeaving() { leaveArmed = null; $('#pauseLeave').classList.add('hidden'); $('#pauseLeave').textContent = ''; }
 $('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); } };
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
-$('#btnFinish').onclick = () => {
+$('#btnFinish').onclick = e => {
   if (phase !== 'race') return;
   const leaving = leavesRace();
-  if (leaving && !confirm(t('pause.leaveRace'))) return;
+  if (leaving && !sureToLeave(e.currentTarget)) return;
+  notLeaving();
   $('#pauseM').classList.add('hidden'); paused = false;
   if (me.cooling) saveRace(); // a race over: its result and its cool-down
   else if (rideMode === 'free') finishFree();
@@ -111,9 +124,10 @@ $('#btnFinish').onclick = () => {
   else saveUnfinished(); // a race before its line, alone or with a group: kept as ridden
   if (leaving) mpLeave(groupRide.gid);
 };
-$('#btnQuit').onclick = () => {
+$('#btnQuit').onclick = e => {
   const leaving = leavesRace();
-  if (leaving && !confirm(t('pause.leaveRace'))) return;
+  if (leaving && !sureToLeave(e.currentTarget)) return;
+  notLeaving();
   if (leaving) mpLeave(groupRide.gid);
   else if (groupRide) mpForgetRide(); // left unsaved: the ride kept to come back to is not brought back
   $('#pauseM').classList.add('hidden'); $('#count').classList.add('hidden'); startMenu();
