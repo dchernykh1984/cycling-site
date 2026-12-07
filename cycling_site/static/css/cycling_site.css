@@ -669,12 +669,12 @@ main .event-photo-preview img { object-fit: contain; }
     align-items: center;
 }
 .map-links .dropdown-item { display: flex; }
-/* An event's Edit and Clone under its title (issue #611) answer a tap across 44 px, whatever height the skin
-   gives a small button. */
-.event-manage .btn {
-    min-height: 2.75rem;
-    display: inline-flex;
-    align-items: center;
+/* An event's Edit and Clone under its title (issue #611) keep a small button's size, as the page's other tools,
+   and answer a tap across 44 px around each, centred, without growing -- as "Add to calendar" does. */
+.event-manage .btn { position: relative; }
+.event-manage .btn::after {
+    content: ""; position: absolute; top: 50%; height: 2.75rem; transform: translateY(-50%);
+    left: min(0px, calc((100% - 2.75rem) / 2)); right: min(0px, calc((100% - 2.75rem) / 2));
 }
 /* A map's pins and clusters (#387, cycling_site/templates/_map_markers.html): Leaflet's pin sits at the
    foot of a 44 px square that answers the tap -- the square alone: the shadow reaching past it takes no
