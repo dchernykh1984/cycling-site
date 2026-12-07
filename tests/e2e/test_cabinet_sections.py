@@ -108,3 +108,26 @@ def test_the_cabinet_with_people_loads_without_a_script_error(page: Page, live_s
     page.wait_for_load_state("load")
     expect(page.locator("#people-filters")).to_be_attached()
     assert not errors, errors
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_filters_a_browser_brings_back_on_back_still_narrow_the_list(page: Page, live_server, member):
+    # Chromium fills the fields back in only after the page's load (review, 2026-12-07)
+    virtual_members.consent(member)
+    for last_name, team in (("Sokolova", "Eagles"), ("Kim", "")):
+        born = datetime.date(2012, 3, 4)
+        VirtualMember.objects.create(
+            owner=member, last_name=last_name, first_name="A", gender="F", birth_date=born, team=team
+        )
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    card = page.locator("#managing")
+    card.locator("#people-filters > summary").click()
+    card.locator("#vm-team").select_option("Eagles")
+    expect(card.locator(".vm-shown")).to_have_text("1")
+    page.goto(f"{live_server.url}/en/calendar/")
+    page.go_back()
+    expect(card.locator("#vm-team")).to_have_value("Eagles")  # the browser brings it back
+    expect(card.locator(".virtual-people > li:visible")).to_have_count(1)
+    expect(card.locator(".vm-shown")).to_have_text("1")
+    expect(card.locator(".people-filter-count")).to_have_text("1")

@@ -304,8 +304,9 @@ reasons and what was typed are inside.{% endcomment %}
     inForce.hidden = !used;
   }
   [name, team, kind, from, to].forEach(function (input) { if (input) input.addEventListener('input', apply); });
-  // once the page's own scripts -- typedDateIso -- have loaded: a browser may bring the fields back filled
-  window.addEventListener('DOMContentLoaded', apply);
+  // once the page has loaded, its own scripts -- typedDateIso -- with it: a browser brings the fields back filled
+  // by then, Chromium only after the load itself, and pageshow comes after it and after a return from its cache
+  window.addEventListener('pageshow', apply);
 })();
 </script>
 {% endif %}
