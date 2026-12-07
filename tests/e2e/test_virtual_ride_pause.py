@@ -141,6 +141,21 @@ def test_a_group_race_left_on_its_line_before_its_start_asks_nothing_and_takes_o
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_group_s_start_passing_with_the_pause_open_brings_its_save_alive(page: Page, live_server):
+    """A group's pause stops nothing: its start passes with the pause open, and Save comes alive with it."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_GATHERED, ["race", "center", False])
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnPause")
+    expect(page.locator("#btnFinish")).to_be_disabled()
+    page.evaluate("() => { groupRide.startAt = groupRide.raceAt = Date.now() - 100; cdT = .05; drawFrame(100); }")
+    assert page.evaluate("phase") == "race"
+    expect(page.locator("#pauseM")).to_be_visible()
+    expect(page.locator("#btnFinish")).to_be_enabled()
+    expect(page.locator("#pauseNothing")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_together_left_asks_nothing_and_takes_one_back(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)

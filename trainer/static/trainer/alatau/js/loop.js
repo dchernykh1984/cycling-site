@@ -15,7 +15,8 @@ let lapSaidAt = -Infinity;
 const SIGHT_SAID_S = 4.5;
 let sightSaidTo = -Infinity;
 Object.assign(rideHooks, {
-  go: () => updateModeUI(),
+  // the pause stays open over a group's start, which it does not stop: its Save comes alive with it
+  go: () => { updateModeUI(); pauseButtons(); },
   lap: n => { lapSaidAt = clockT; toast(t('hud.lapToast', { n }), LAP_SAID_S); },
   // a sight is said once the lap's number and the sight before it have been: said at once, it took their place before
   // anyone read them (two by Al-Farabi's tunnel, told together before its cutting)
