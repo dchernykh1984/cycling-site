@@ -920,7 +920,7 @@ function fairyStarsDraw(fair, t, s) {
 const EGG_EVERY_S = 12, EGG_FAR_M = 400; // drawn as far as the plant eggs are (fairy/plants.js)
 // its turn, seconds into it: rocking till ROCK, its cap off till OPEN, the baby up in its shell till UP, looking round
 // till LOOK, hopping out till HOP, burrowing till DUG; the next egg rising over RISE after that
-const EGG_T = { ROCK: 2.4, OPEN: 2.9, UP: 3.4, LOOK: 7, HOP: 7.6, DUG: 9.8, RISE: 2.5 }, EGG_HOP_M = .9;
+const EGG_T = { ROCK: 2.4, OPEN: 2.9, UP: 3.4, LOOK: 7, HOP: 7.6, DUG: 9.8, RISE: 2.5 }, EGG_HOP_M = .9, EGG_CAP_M = .85;
 // The plant egg's shape (a ball of .45 m, 1.35 times as tall, its middle .55 m up), in two: its shell up to the crack at
 // EGG_CRACK_M, with teeth along it, and its cap, with teeth down from it -- each's teeth inside the other while whole
 const EGG_R = .45, EGG_MID = .55, EGG_TALL = 1.35, EGG_CRACK_M = .7;
@@ -958,7 +958,10 @@ function fairyEggs(fair, grp, W) {
       // facing the road, so that its baby looks at the riders and hops towards them -- onto the land there, a road's
       // bank rising to it
       const face = Math.atan2(-o.rx * side, -o.rz * side) + turn, lx = x + Math.sin(face) * EGG_HOP_M * sc, lz = z + Math.cos(face) * EGG_HOP_M * sc;
-      places.push({ s, x, z, y: fairyStandOn(fair, x, z), sc, face, land: fairyStandOn(fair, lx, lz) });
+      // and its cap lands EGG_CAP_M to its side, on the land there: at the egg's height it sank into a bank or hung
+      // over it (review, 2026-12-07)
+      const y = fairyStandOn(fair, x, z), cx = x + Math.cos(face) * EGG_CAP_M * sc, cz = z - Math.sin(face) * EGG_CAP_M * sc;
+      places.push({ s, x, z, y, sc, face, land: fairyStandOn(fair, lx, lz), capY: fairyStandOn(fair, cx, cz) - y });
       i++;
     }
   });
@@ -1000,7 +1003,8 @@ function fairyEggsTick(fair, t, cx, cz) {
       if (u < T.ROCK) rock = Math.sin(u * 14) * .16 * u / T.ROCK;
       else { // its cap off to the side, an arc, landing upside down by the shell
         const f = Math.min(1, (u - T.ROCK) / (T.OPEN - T.ROCK)), capTall = EGG_MID + EGG_R * EGG_TALL - EGG_CRACK_M;
-        cap.position.set(.85 * f, EGG_CRACK_M + (capTall + .02 - EGG_CRACK_M) * f + 2 * f * (1 - f), 0); cap.rotation.z = -Math.PI * f;
+        cap.position.set(EGG_CAP_M * f, EGG_CRACK_M + (capTall + .02 + p.capY / p.sc - EGG_CRACK_M) * f + 2 * f * (1 - f), 0);
+        cap.rotation.z = -Math.PI * f;
       }
       if (u > T.HOP) up = -1.4 * eggEase((u - T.HOP) / (T.DUG - T.HOP)); // the shell goes down with its baby
       fairyBaby(eg, eg.babies[N % eg.babies.length], p, u, t);
