@@ -161,6 +161,17 @@ class LeavingTests(TestCase):
 
 
 class LeftRidersCrossingsTests(RaceTestCase):
+    def test_a_rider_past_the_line_of_a_race_with_protocols_stays_on_its_start_list(self):
+        group_id = self.make().json()["id"]
+        anna = self.rider("anna", self.elite)
+        self.join(anna, group_id)
+        GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(minutes=10))
+        GroupRideMember.objects.filter(group_id=group_id, user=anna).update(
+            seen_at=timezone.now(), distance_m=9000, finished_s=540.0
+        )
+        self.assertEqual(self.client_of(anna).post(f"{API}/groups/{group_id}/leave").status_code, 409)
+        self.assertTrue(GroupRideMember.objects.filter(group_id=group_id, user=anna, left_at=None).exists())
+
     def test_a_rider_who_left_a_race_with_protocols_takes_no_more_crossings(self):
         group_id = self.make().json()["id"]
         anna = self.rider("anna", self.elite)

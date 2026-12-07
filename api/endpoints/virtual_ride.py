@@ -1355,6 +1355,10 @@ def leave_group(request, group_id: int):
         mine.left_at = timezone.now()
         mine.save(update_fields=["left_at"])
         return _answer(opened, request.auth)
+    # a race with protocols keeps on its start list everyone who rode it past their start: one past its line has their
+    # finish in its streams, which a start list without their bib would leave nobody's
+    if mine is not None and opened.competition_id is not None and live.rode_past_start(opened, mine):
+        raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
     if opened.mode == GroupRide.Mode.ITT and opened.start_at <= timezone.now():
         raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
     with transaction.atomic():
