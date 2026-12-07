@@ -1716,8 +1716,8 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     request.session.pop(EVENT_DRAFT, None)
                 if not_held:
                     messages.warning(request, not_held)
-                # The new event's own page, where it can be shared straight away (issue #611); its author
-                # may open it while it waits for review, as after an edit.
+                # The new event's own page (issue #611): a published one is shared from there straight away,
+                # one waiting for review opens for its author alone, as after an edit, with no share button.
                 return redirect("competition_detail", pk=comp.pk)
         return render(request, self.template_name, self._error_context(request, form, reg_form, is_organizer))
 
