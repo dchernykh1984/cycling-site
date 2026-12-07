@@ -739,15 +739,12 @@ main .event-photo-preview img { object-fit: contain; }
 }
 /* So are the address's and the password's buttons in the profile's own block. */
 .profile-sign-in-buttons .btn { min-height: 2.75rem; }
-/* The profile's link to the virtual ride is tapped on phones: 44 px, reaching into the header's
-   padding so the header keeps the height of the others. */
-#virtual-rides .card-header a {
+/* The cabinet's button to the virtual ride, its section's first line, is tapped on phones: 44 px whatever height
+   the skin gives a button. */
+.virtual-ride-go {
     min-height: 2.75rem;
-    min-width: 2.75rem;
-    margin: calc(-1 * var(--bs-card-cap-padding-y)) 0;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
 }
 /* Managing registrations and photos (issue #315): the profile's buttons and the link's page are tapped
    on phones -- 44 px whatever height the skin gives a button. */
