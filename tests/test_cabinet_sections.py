@@ -124,7 +124,7 @@ class ApiTests(TestCase):
             self.client.put(f"{SECTIONS_URL}/role", {"open": False}, content_type="application/json").status_code, 401
         )
 
-    def test_a_guest_keeps_folds_through_the_page_s_session_and_nothing_else_of_the_api(self):
+    def test_a_guest_keeps_folds_through_the_page_s_session_and_nothing_else_of_the_api_reads_it(self):
         guest = User.objects.create_user(username="g@x.kz", email="g@x.kz", password="pw", role=User.Role.GUEST)
         browser = Client(enforce_csrf_checks=True)
         browser.force_login(guest)
@@ -138,4 +138,5 @@ class ApiTests(TestCase):
         self.assertEqual(put(Section.ROLE).status_code, 403)  # the session alone, without the page's token
         guest.refresh_from_db()
         self.assertEqual(guest.cabinet_sections, {"services": False})
-        self.assertEqual(browser.get("/api/v1/virtual-ride/settings").status_code, 401)  # the rest: confirmed only
+        self.assertEqual(browser.get(SECTIONS_URL).status_code, 401)  # reading them all is a confirmed member's
+        self.assertEqual(browser.get("/api/v1/virtual-ride/settings").status_code, 401)  # as the rest of the API
