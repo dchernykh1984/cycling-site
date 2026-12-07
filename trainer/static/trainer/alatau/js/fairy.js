@@ -1017,10 +1017,12 @@ function fairyEggsTick(fair, t, cx, cz) {
 // in a hop, and down into the ground, wriggling, nose first
 function fairyBaby(eg, g, p, u, t) {
   const T = EGG_T, sc = p.sc * .65; // smaller than the babies about the lair, and out of an egg of its size
-  if (u < T.ROCK + .15 || u >= T.DUG) return;
+  // up from just under the rim once its cap is off: risen from deep, it lay outside its shell's pointed foot on a bank,
+  // its head on the land beside it (review, 2026-12-07)
+  if (u < T.OPEN || u >= T.DUG) return;
   // y: metres over the ground at the shell, then, from the hop's middle, over the land it lands on (p.land)
   let fwd = 0, y = .22, head = p.face, bank = 0, pitch = 0, gait = 0, base = p.y;
-  if (u < T.UP) y = -.5 + .72 * eggEase((u - T.ROCK - .15) / (T.UP - T.ROCK - .15));
+  if (u < T.UP) y = -.2 + .42 * eggEase((u - T.OPEN) / (T.UP - T.OPEN));
   // round and back once, facing the road again as it hops: ended 24 degrees off, it turned at once (review, 2026-12-07)
   else if (u < T.LOOK) { head += .8 * Math.sin((u - T.UP) * Math.PI * 2 / (T.LOOK - T.UP)); gait = u > 4.6 && u < 5.4 ? 1 : 0; }
   else if (u < T.HOP) {

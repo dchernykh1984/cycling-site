@@ -1090,6 +1090,7 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
           const at = (u, c) => fairyEggsTick(fair, t0 + u, c.x, c.z), out = () => eg.babies.filter(g => g.visible);
           const seen = {{}};
           at(1, p); seen.rocks = egg(N).visible && egg(N).rotation.z !== 0 && out().length === 0;
+          at(EGG_T.OPEN - .05, p); seen.capFirst = out().length === 0; // its baby up once its cap is off
           at(5, p); const b = out();
           seen.hatched = b.length === 1 && egg(N).userData.parts.cap.position.x > .5
             && Math.hypot(b[0].position.x - p.x, b[0].position.z - p.z) < 1;
