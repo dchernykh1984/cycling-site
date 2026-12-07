@@ -102,7 +102,9 @@ reasons and what was typed are inside.{% endcomment %}
             {% comment %}The filters: a name in any script, a team, the kind, a span of dates of birth -- a request
             waiting is shown its year of birth alone, and a span of dates leaves it out. Folded until the member opens
             them, the account keeping the fold (the maintainer, 2026-12-07); folded, their header still says how many
-            are in force, and the count of those shown stays under it.{% endcomment %}
+            are in force, and the count of those shown stays under it. A fold within the card, as the cabinet's
+            sections fold, not the calendar's "Filters" button, which opens a page's whole filter panel on a phone
+            (the interface skill's principle 14 and its pattern "Cabinet section").{% endcomment %}
             {% section_open SECTIONS.PEOPLE_FILTERS as filters_open %}
             <details class="people-filters mb-2" id="{{ SECTIONS.PEOPLE_FILTERS }}" data-section="{{ SECTIONS.PEOPLE_FILTERS }}"{% if filters_open %} open{% endif %}>
             <summary>{% trans "Filters" %} <span class="badge bg-secondary people-filter-count" hidden></span></summary>
