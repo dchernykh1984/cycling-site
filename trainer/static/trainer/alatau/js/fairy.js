@@ -29,7 +29,7 @@ function addAnimal(kind, def) { FAIRY_ANIMALS[kind] = def; }
 // worlds at one moment.
 const FAIRY_DAY_MS = 86400e3;
 let fairyRideDay = 0; // the day of the seed drawn last, ms: the ride's clock counts from it (fairyStart)
-const fairySiteNow = () => Date.now() + (typeof MP !== 'undefined' ? MP.offset || 0 : 0);
+function fairySiteNow() { return Date.now() + (typeof MP !== 'undefined' ? MP.offset || 0 : 0); }
 function fairyDay() {
   const g = typeof groupRide !== 'undefined' ? groupRide : null;
   const at = g && (g.raceAt ?? g.startAt) != null ? (g.raceAt ?? g.startAt) + (MP.offset || 0) : fairySiteNow();
@@ -43,12 +43,13 @@ function rideSeed(route) {
   let h = 2166136261; for (const ch of route.id + '@' + fairyRideDay) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h >>> 0;
 }
-// The time of the ride's day, seconds, that its animals, smoke and eggs go by: the site's time at the ride's start,
-// then on with the page's own clock (js/loop.js clockT, a sleep counted in), as every other page goes on with its own
-// -- the same moment on all of them. Before a ride's start, the page's clock.
+// The time of the ride's day, seconds, that its animals, smoke and eggs go by: the site's time each frame, the same
+// moment on every page. Set at the ride's start and gone on with the page's own clock, it ran ahead by the time a slow
+// page took to build the world, and fell behind by a sleep of under a minute (review, 2026-12-07). Before a ride's
+// start, the page's clock.
 function fairyClock(w) {
   const f = w.fair;
-  return f.t0 != null ? f.t0 + (clockT - f.c0) : clockT;
+  return f.day != null ? (fairySiteNow() - f.day) / 1000 : clockT;
 }
 
 // ---- the kit a model is laid out with ----
@@ -1104,11 +1105,11 @@ function fairyFigures(w, sx) {
   if (w && w.fair && w.fair.stars) sx.push([w.fair.starsGot, tr('res.stars')]);
   return sx;
 }
-// A ride's start on a route with biomes: its clock set to the real time of its day, its stars counted from none, the
-// HUD's count shown where the route has stars and hidden on any other
+// A ride's start on a route with biomes: its clock set to count from its day, its stars counted from none, the HUD's
+// count shown where the route has stars and hidden on any other
 function fairyStart(w) {
   const fair = w && w.fair, el = $('#hudStars');
-  if (fair) { fair.t0 = (fairySiteNow() - (fairyRideDay || fairyDay())) / 1000; fair.c0 = clockT; } // set to its day's time
+  if (fair) fair.day = fairyRideDay || fairyDay(); // its clock counts from its day (fairyClock)
   if (fair && fair.stars) fair.starsGot = 0;
   if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.querySelector('b').textContent = '0'; }
   $('#hud').classList.toggle('stars-on', !!(fair && fair.stars)); // the words said over the map card make room for them
