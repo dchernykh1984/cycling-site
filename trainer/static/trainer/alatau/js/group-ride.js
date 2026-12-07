@@ -78,6 +78,12 @@ function mpKeepRide() {
   catch (e) { try { localStorage.setItem(RESUME_KEY, JSON.stringify(Object.assign(slot, { rr: [] }))); } catch (e2) { mpForgetRide(); } }
 }
 function mpForgetRide() { try { localStorage.removeItem(RESUME_KEY); } catch (e) {} }
+// A group race left by hand past one's own start (the maintainer, 2026-12-07): the site keeps the rider out of it --
+// did not finish, no way back -- and nothing of it is kept here to come back to
+function mpLeave(gid) {
+  mpForgetRide();
+  Site.post('/groups/' + gid + '/leave').then(() => mpSchedule(50)).catch(mpFailed); // the lobby says it failed
+}
 // back where the page went off: the last place the site knew of the rider, the race's clock having run on as for a rider
 // who fell there (startRace: a ride entered after its start runs from it); what this browser kept of the ride carries
 // on, the stretch since it was kept counted in its distance
@@ -217,7 +223,8 @@ const MP_STARTING_MS = 30e3;
 const fmtCountdown = sec => { const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), p2 = n => String(n).padStart(2, '0'); return (d ? t('cd.days', { d }) + ' ' : '') + (d || h ? t('cd.hours', { h }) + ' ' : '') + (d || h || m ? t('cd.minutes', { m: d || h ? p2(m) : m }) + ' ' : '') + t('cd.seconds', { s: d || h || m ? p2(sec % 60) : sec % 60 }); };
 // the member's own ride or race to start: within the hour, and under way only for the moments the page takes them onto
 // its line by itself -- one ridden since is done with, and "Start" and gathering are theirs again (a card joins it late)
-function mpMyGroup() { const now = Date.now(); return MP.groups.find(g => g.is_member && mpStartLocal(g) - now < MP_HOUR && now < mpStartOf(g) + MP_ENTER_AFTER_MS); }
+// never one the member left by hand (mpLeave): it takes them no more
+function mpMyGroup() { const now = Date.now(); return MP.groups.find(g => g.is_member && !g.left && mpStartLocal(g) - now < MP_HOUR && now < mpStartOf(g) + MP_ENTER_AFTER_MS); }
 // a race an event holds that the member is registered for and has not come to the line of yet: registering is
 // joining it, and its line takes them in (mpEnter)
 const mpRegistered = g => !g.is_member && !!(g.event && g.event.registered);
@@ -262,7 +269,7 @@ async function mpJoinEnter(g) {
 function mpStartTarget() {
   if (typeof MP === 'undefined' || MP.status !== 'on') return null;
   const now = Date.now(), ridden = g => MP.started.has(g.id) && now >= mpStartOf(g);
-  const linked = LINKED && MP.groups.find(g => g.id === LINKED && mpStartLocal(g) - now < MP_HOUR && !ridden(g));
+  const linked = LINKED && MP.groups.find(g => g.id === LINKED && !g.left && mpStartLocal(g) - now < MP_HOUR && !ridden(g));
   return linked || mpMyGroup() || null;
 }
 // the ride takes its member onto its line by itself from MP_ENTER_BEFORE_MS before their start to MP_ENTER_AFTER_MS after;
@@ -583,6 +590,9 @@ function renderMP() {
     const back = late && g.resume_m != null ? { km: fmt1(Math.max(0, g.resume_m - COURSE_S0 - (g.start_m || 0)) / 1000) } : null;
     go.classList.toggle('hidden', !counting && !unregistered && !late); go.textContent = unregistered ? t('mp.register') : back ? t('mp.resume', back) : late ? t('mp.joinLate') : t('mp.toStart');
     go.onclick = unregistered ? () => window.open(langPath(g.event.register_url), '_top') : late ? () => { MP.started.delete(g.id); mpJoinEnter(g); } : () => { if (!MP.started.has(g.id)) { MP.refused.delete(g.id); mpEnter(g); } };
+    // left by hand past its start: said, and nothing more offered (the maintainer, 2026-12-07)
+    go.disabled = !!g.left;
+    if (g.left) { go.classList.remove('hidden'); go.textContent = t('mp.left'); go.onclick = null; }
     const share = card.querySelector('.share'); share.textContent = t('mp.share'); share.onclick = () => mpShare(g);
     // its Discord room, when its host opened one: a voice channel on the club's server
     const room = card.querySelector('.discord'); room.classList.toggle('hidden', !g.discord_invite_url);
@@ -593,9 +603,11 @@ function renderMP() {
     // a race an event holds is its registered riders': theirs see who else is, anyone else is sent to register
     else if (ev && ev.registered) { btn.textContent = t('mp.registered'); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
     else if (ev) { btn.textContent = t('mp.register'); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
-    else if (g.is_member) { btn.textContent = t('mp.leave'); btn.onclick = () => mpAction('/groups/' + g.id + '/leave'); }
+    // a race under way they rode and have not finished: leaving it here is leaving it for good, asked first as the pause asks
+    else if (g.is_member) { btn.textContent = t('mp.leave'); btn.onclick = () => { if (late && g.kind !== 'ride' && g.resume_m != null && g.resume_finished_s == null && !confirm(t('pause.leaveRace'))) return; mpAction('/groups/' + g.id + '/leave'); }; }
     else { btn.textContent = t('mp.join'); btn.disabled = mpClash(g); btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
-    btn.classList.toggle('hidden', late && !g.is_member && !g.is_host && !ev); // under way, its first button joins
+    // under way, its first button joins; left, nothing to leave again -- its host still runs it
+    btn.classList.toggle('hidden', (!!g.left && !g.is_host) || (late && !g.is_member && !g.is_host && !ev));
   });
   // one race to wait for at a time; one at a date and time keeps an hour from the others, as the site checks
   create.disabled = !mpKind() || !!MP.eventBusy || (!!mine && $('#mpDelay').value !== 'at');

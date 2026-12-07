@@ -259,11 +259,16 @@ their place, "Menu" or "Ride", and the slider, named "Menu: music volume" and "R
 differs between the menu and a ride reads as two settings, not one that jumps. The pause's three buttons keep one row
 on a 360 px phone in every language (a modal's card wider there and its buttons' words at 13 px; "Back to the menu"
 was cut off at its edge) and take two rows on a 320 px one. Their words say what each does (the maintainer,
-2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so): "Finish and save" ends a ride
-without a finish of its own -- a free ride, a workout, a ride together on a loop -- and saves it, offered once
-something is ridden (not on its start line; a free ride under a minute is not kept, which the pause says); "Leave
-unsaved" leaves keeping nothing -- a race over and cooled down saved with "Finish and save" too, its cool-down in it, or
-left unsaved. It offers a member who
+2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so), and the pause offers the same three
+whatever the ride and its moment (the maintainer, 2026-12-07): "Resume"; "Finish and save" -- greyed out on the start
+line, where nothing is ridden yet, the pause saying so -- saves the ride as ridden: a free ride (not one under a minute, as the pause says), a
+workout, a ride together on a loop, a race over and cooled down with its cool-down in it, and a race before its line,
+alone with bots or gathered, finishing where it was left, so it sets no time on its route and takes no place; "Leave
+unsaved" leaves keeping nothing. A group race left past one's own start, saved or not, asks first: as telling its
+judges "I'm done", its rider has left it for good -- did not finish in its protocol, the bib and the crossings made
+kept, no more taken, no way back, its card saying "You left this race" (`tests/test_leaving_a_race.py`,
+`tests/e2e/test_virtual_ride_pause.py`); before one's own start, or from a ride together, they may come back. It
+offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
