@@ -80,9 +80,12 @@ def test_a_kids_route_is_one_world_a_day_for_every_rider_drawn_anew_at_midnight_
           groupRide = null; const a = rideSeed(kids[0]), b = rideSeed(kids[0]), c = rideSeed(kids[1]);
           MP.offset = was[1] + toMidnight - 1000; const tonight = rideSeed(kids[0]); // a second before midnight UTC
           MP.offset = was[1] + toMidnight + 1000; const tomorrow = rideSeed(kids[0]); // and one past it
-          // started two seconds before midnight, joined three past it
-          groupRide = { gid: 17, raceAt: Date.now() - 5000, startAt: Date.now() - 5000 };
-          MP.offset = was[1] + toMidnight + 3000; const together = rideSeed(kids[0]);
+          // started on the server two seconds before midnight, joined three past it, the member's own start, staggered,
+          // past it too
+          MP.offset = was[1] + toMidnight + 3000;
+          const local = Date.now();
+          groupRide = { gid: 17, startUtc: local + MP.offset - 5000, raceAt: local, startAt: local + 9000 };
+          const together = rideSeed(kids[0]);
           [groupRide, MP.offset] = was;
           return { today: a === b && a === tonight, routes: a !== c, tomorrow: tomorrow !== a, together: together === a,
             none: rideSeed(other) };

@@ -196,7 +196,7 @@ async function mpPoll() {
       // on a race's line until its start: its host may change its wind, and a time trial's riders' starts move as
       // others come to the line (its order is by category, then bib); gone from the answer before it, it was cancelled
       const g = (res.groups || []).find(x => x.id === groupRide.gid);
-      if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; groupRide.finishM = g.finish_m ?? null; groupRide.controls = g.controls || []; }
+      if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.startUtc = Date.parse(g.start_at); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; groupRide.finishM = g.finish_m ?? null; groupRide.controls = g.controls || []; }
       else if (Date.now() < groupRide.raceAt - MP_GONE_MARGIN_MS) { startMenu(); mpNote(t('mp.linkCancelled')); }
     }
     if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); } else mpSyncRemotes();
@@ -248,7 +248,7 @@ async function mpEnter(g) {
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
-  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null, resumeFinishedS: g.resume_finished_s ?? null };
+  groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), startUtc: Date.parse(g.start_at), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null, resumeFinishedS: g.resume_finished_s ?? null };
   routeSel = g.route; renderMenu(); startRace();
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
