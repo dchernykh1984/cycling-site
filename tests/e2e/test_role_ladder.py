@@ -43,5 +43,5 @@ def test_the_role_and_contact_buttons_count_the_same_seconds_down(page: Page, li
     )
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    expect(page.locator("#contact-btn")).to_have_text(re.compile(r"^Contact site owners \(\d+:[0-5]\d\)$"))
+    expect(page.locator("#contact-btn")).to_have_text(re.compile(r"^Write to the site owners \(\d+:[0-5]\d\)$"))
     expect(page.locator("#role-btn")).to_have_text(re.compile(r"^Request a role \(\d+:[0-5]\d\)$"))

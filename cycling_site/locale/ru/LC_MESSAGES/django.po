@@ -6327,3 +6327,7 @@ msgstr "Новость"
 #: accounts/templates/accounts/profile.html
 msgid "My details"
 msgstr "Мои данные"
+
+#: accounts/templates/accounts/profile.html
+msgid "Write to the site owners"
+msgstr "Написать владельцам сайта"

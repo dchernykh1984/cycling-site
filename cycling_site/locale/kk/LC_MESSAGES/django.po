@@ -6311,3 +6311,7 @@ msgstr "Жаңалық"
 #: accounts/templates/accounts/profile.html
 msgid "My details"
 msgstr "Менің деректерім"
+
+#: accounts/templates/accounts/profile.html
+msgid "Write to the site owners"
+msgstr "Сайт иелеріне жазу"

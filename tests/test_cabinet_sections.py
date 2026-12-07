@@ -69,6 +69,12 @@ class PageTests(TestCase):
         self.assertTrue(asked.select_one("#managing").has_attr("open"))
         self.assertFalse(self._folds()[Section.MANAGING.value])  # the fold kept, otherwise
 
+    def test_the_contact_button_is_named_apart_from_its_section(self):
+        # two controls of one screen never share a name (the interface's rule 12): the header folds, the button writes
+        page = BeautifulSoup(self.client.get(PROFILE).content, "html.parser")
+        header = page.select_one(f"#{Section.CONTACT.value} > summary").get_text(strip=True)
+        self.assertNotEqual(header, page.select_one("#contact-btn").get_text(strip=True))
+
     def test_a_section_the_enum_lacks_is_an_error_not_a_fold(self):
         # a key mistyped in a template reads as "": it fails the page rather than folding a section silently
         template = Template("{% load cabinet %}{% section_open SECTIONS.MANAGIN as open %}")
