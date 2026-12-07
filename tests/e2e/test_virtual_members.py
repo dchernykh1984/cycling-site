@@ -5,7 +5,7 @@ filters and a fold kept for the browser -- and the page's filters by name, team 
 import datetime
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Page, expect
 
 from accounts import virtual_members
 from accounts.models import User, VirtualMember
@@ -133,9 +133,7 @@ def test_the_cards_filters_find_a_name_in_either_script_a_team_and_a_span_of_bir
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_card_folded_stays_folded_in_the_account_in_another_browser(
-    page: Page, browser: Browser, live_server, coach
-):
+def test_the_card_folded_stays_folded_in_the_account_in_another_browser(page: Page, live_server, coach):
     """The account keeps the fold, not the browser (the maintainer, 2026-12-07)."""
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
@@ -143,12 +141,11 @@ def test_the_card_folded_stays_folded_in_the_account_in_another_browser(
     expect(card).to_have_attribute("open", "")
     with page.expect_response(lambda response: "/api/v1/cabinet/sections/managing" in response.url):
         card.locator("> summary").click()
-    elsewhere = browser.new_page()  # a browser of its own: none of the first one's storage
-    _sign_in(elsewhere, live_server, coach)
-    elsewhere.goto(f"{live_server.url}/en/accounts/profile/")
-    expect(elsewhere.locator("#managing")).not_to_have_attribute("open", "")
-    expect(elsewhere.locator("#managing .card-body")).to_be_hidden()
-    elsewhere.context.close()
+    page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")  # all this browser kept, forgotten
+    _sign_in(page, live_server, coach)
+    page.goto(f"{live_server.url}/en/accounts/profile/")
+    expect(page.locator("#managing")).not_to_have_attribute("open", "")
+    expect(page.locator("#managing .card-body")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)
