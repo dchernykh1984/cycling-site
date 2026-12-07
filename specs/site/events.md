@@ -18,7 +18,8 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`,
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`, `test_kept_files.py` (unit and e2e),
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
-`test_map_links_menu.py`, `test_route_track.py`, `test_event_edit_and_clone_at_hand.py`
+`test_map_links_menu.py`, `test_route_track.py`, `test_event_edit_and_clone_at_hand.py`,
+`test_event_form_picture_place.py`
 **Related**: [calendar](calendar.md), [registrations](registrations.md), [protocols](protocols.md), [ratings](ratings.md) (the organizer's rating beside an event, and what its participants think),
 [locations](locations.md), [events agents](events-agents.md), [gallery](gallery.md)
 
@@ -54,7 +55,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    24 hours, and with its member's account (`calendar_app/uploads.py`, `_upload_on_pick.html`; the maintainer, 2026-12-02). Without the
    page's script a file goes with the form, at most 100 MB a save together, as before. For link previews an
    image and a line of text per language (up to 200 characters; a chat shows about the first 80 and
-   cuts the rest, the form says so).
+   cuts the rest, the form says so); the image is asked right after the descriptions, before the dates, on the
+   form for a new event and on the edit form (issue #611).
 3. **Given** an invalid field -- a missing title or date, a link longer than its column, an end
    before the start, an over-long category name, a category's birth bound the birth mode cannot
    read, a registration deadline after the event -- **Then** the form comes back with a translated
