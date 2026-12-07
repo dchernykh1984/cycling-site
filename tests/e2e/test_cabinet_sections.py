@@ -88,3 +88,18 @@ def test_the_filters_are_folded_until_opened_and_folded_still_say_how_many_narro
     expect(in_force).to_have_text("1")
     expect(card.locator(".virtual-people > li:visible")).to_have_count(1)
     expect(card.locator(".vm-shown")).to_have_text("1")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_cabinet_with_people_loads_without_a_script_error(page: Page, live_server, member):
+    # the filters' count was set before the page's own scripts had loaded (review, 2026-12-07)
+    virtual_members.consent(member)
+    born = datetime.date(2012, 3, 4)
+    VirtualMember.objects.create(owner=member, last_name="Kim", first_name="A", gender="F", birth_date=born)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    page.wait_for_load_state("load")
+    expect(page.locator("#people-filters")).to_be_attached()
+    assert not errors, errors
