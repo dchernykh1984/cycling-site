@@ -170,9 +170,11 @@ One page for every device, no separate version for phones or tablets.
       not -- and nobody had chosen that (the maintainer, 2026-12-07: "a zoo of elements"). A reader
       learns one look for a kind; another look reads as another kind of thing.
     - Example: a new section of the cabinet is a `<details class="card mb-4 cabinet-section">`, its
-      key in `accounts.cabinet.Section`, its header the `<summary class="card-header">` with a list's
-      count beside the title -- never an `h2` over a table. Before drawing anything, find how the site
-      draws its kind already (the patterns below, the pages that have one) and draw it so.
+      key from `accounts.cabinet.Section` its `id` and `data-section`, open as `{% section_open %}`
+      says; its header the `<summary class="card-header">` holding the title as an
+      `<h2 class="cabinet-section-title">` with a list's count beside it -- never a bare `h2` over a
+      table. Before drawing anything, find how the site draws its kind already (the patterns below,
+      the pages that have one) and draw it so.
     - Check: `test_every_section_is_one_folding_card` in `tests/test_profile_sections.py` for the
       cabinet; review for the rest.
 
