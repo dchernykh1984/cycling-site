@@ -24,7 +24,8 @@ function addAnimal(kind, def) { FAIRY_ANIMALS[kind] = def; }
 
 // One world a day (the maintainer, 2026-12-07): a route with biomes is drawn anew at midnight UTC, the same that day
 // on every page -- a ride keeps the day it started in, a ride together the day of its start, whenever its riders
-// joined -- and needs no server: the day is the site's time (the page's clock set by the server's, js/group-ride.js),
+// joined -- and needs no server: the day is the site's time (the page's clock, set by the server's once the page is
+// connected, js/group-ride.js),
 // the seed the route's id and the day. A day by each rider's own midnight would give riders of two time zones two
 // worlds at one moment.
 const FAIRY_DAY_MS = 86400e3;
@@ -910,12 +911,12 @@ function fairyStarsDraw(fair, t, s) {
 
 // ---- eggs that hatch (the maintainer, 2026-12-07) ----
 // A biome's eggs { k: the animal that hatches, n: how many lie there at a time, off: [nearest, farthest] metres off the
-// road's edge }: drawn as its plant eggs are, among them, each at one of twice as many places. One at a time over the
+// road's edge, none nearer than its shoulder and its baby's hop }: drawn as its plant eggs are, among them, each at one of twice as many places. One at a time over the
 // whole map, every EGG_EVERY_S seconds of the day's time, an egg rocks, its cap flies off, its baby rises in its shell,
 // looks round, hops out towards the road and burrows into the ground, the shell going down with it -- and as it hides,
 // an egg rises out of the ground at a place where none lies. Its places from the day's seed and its turn from the
-// day's time: one hatching on every page at one moment, whoever rides there. About one or two seen a lap: 12 s each,
-// on a stretch of the road a rider sees ~150 m of.
+// day's time: one hatching on every page at one moment, whoever rides there. About one or two seen a lap on average:
+// 12 s each, on a stretch of the road a rider sees ~150 m of at 25 km/h.
 const EGG_EVERY_S = 12, EGG_FAR_M = 400; // drawn as far as the plant eggs are (fairy/plants.js)
 // its turn, seconds into it: rocking till ROCK, its cap off till OPEN, the baby up in its shell till UP, looking round
 // till LOOK, hopping out till HOP, burrowing till DUG; the next egg rising over RISE after that
@@ -945,7 +946,7 @@ function fairyEggs(fair, grp, W) {
   let kind = null, n = 0;
   B.forEach((b, j) => {
     const e = b.eggs; if (!e || !FAIRY_ANIMALS[e.k]) return;
-    kind = kind || e.k; n += e.n;
+    kind = kind || e.k; n += e.n; // one kind for the map's eggs: its first biome's with them
     const s0 = b.m, s1 = j + 1 < B.length ? B[j + 1].m : T.L;
     for (let i = 0, tries = 0; i < 2 * e.n && tries < 50 * e.n; tries++) {
       const s = s0 + rnd() * (s1 - s0), side = rnd() < .5 ? -1 : 1, sc = .8 + rnd() * .6;
@@ -964,7 +965,7 @@ function fairyEggs(fair, grp, W) {
   if (!n || places.length <= n) return;
   const tints = FAIRY_PLANTS.egg ? FAIRY_PLANTS.egg.tint : [0x5bd15b, 0xa86bff, 0xffc928, 0xff5a5a, 0x45c3ff];
   const hide = g => { g.visible = false; g.name = 'egg'; grp.add(g); return g; };
-  // n eggs lie at a time and one rises as the one hatched goes: n + 1 to draw them, each its own colour
+  // n eggs lie at a time and one rises as the one hatched goes: n + 1 to draw them, in the plant eggs' colours in turn
   const slots = Array.from({ length: n + 1 }, (_, i) => hide(fairyEggFigure(tints[i % tints.length], mats)));
   const def = FAIRY_ANIMALS[kind], babies = (def.colours || [null]).map(c => hide(fairyFigure(def.build, c, mats)));
   fair.eggs = { places, n, kind, def, slots, babies, seq: [], rnd: rng((fair.seed ^ 0x6b43a9b5) >>> 0) };
