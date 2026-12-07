@@ -84,7 +84,8 @@ const Records = {
       Object.assign(rr, { time: ride.time, date: now, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
     }
     if (!ride.demo) {
-      if (ride.avgPower > (rr.avgPower || 0)) { if (prev && prev.avgPower) news.push(t('rec.avgPower', { w: ride.avgPower })); rr.avgPower = ride.avgPower; }
+      // the route's best average power from a ride that may set its time, as the site counts it (records.route_bests)
+      if (timed && ride.avgPower > (rr.avgPower || 0)) { if (prev && prev.avgPower) news.push(t('rec.avgPower', { w: ride.avgPower })); rr.avgPower = ride.avgPower; }
       PEAKS.forEach(([k, sec, label]) => {
         if (powerLog.length < sec) return;
         let sum = 0, best = 0; for (let i = 0; i < powerLog.length; i++) { sum += powerLog[i]; if (i >= sec) sum -= powerLog[i - sec]; if (i >= sec - 1) best = Math.max(best, sum / sec); }
