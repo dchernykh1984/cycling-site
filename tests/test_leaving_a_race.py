@@ -102,14 +102,15 @@ class LeavingTests(TestCase):
         group.refresh_from_db()
         self.assertEqual((group.host_id, group.cancelled), (self.host.pk, False))
 
-    def test_a_ride_saved_after_leaving_keeps_the_races_wind(self):
-        group = self.group(wind_ms=8.0, wind_from_deg=90)
+    def test_a_ride_saved_after_leaving_keeps_the_races_wind_and_start(self):
+        group = self.group(wind_ms=8.0, wind_from_deg=90, start_m=500)
         self.rode(group, self.anna)
         self.leave(self.anna, group)
-        ride = _ride(group_id=group.pk, wind_ms=0, wind_from_deg=0)
+        ride = _ride(group_id=group.pk, wind_ms=0, wind_from_deg=0, start_m=0, finish_m=2400)
         _client_of(self.anna).post(f"{API}/rides", ride, content_type="application/json")
         saved = VirtualRide.objects.get(user=self.anna)
-        self.assertEqual((saved.group_id, saved.wind_ms, saved.wind_from_deg), (None, 8.0, 90))
+        got = (saved.group_id, saved.wind_ms, saved.wind_from_deg, saved.start_m, saved.finish_m)
+        self.assertEqual(got, (None, 8.0, 90, 500, 2400))  # ended where they left it, not at the race's finish
 
     def test_a_rider_who_left_is_off_the_others_road_at_once(self):
         group = self.group()
