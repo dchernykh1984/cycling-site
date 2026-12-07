@@ -762,6 +762,16 @@ main .event-photo-preview img { object-fit: contain; }
     min-height: 2.75rem;
     cursor: pointer;
 }
+/* A section's title is its heading, the page's outline for a screen reader, drawn as the header's own text whatever a
+   skin gives an h2. */
+.cabinet-section-title {
+    display: inline;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+}
 .cabinet-section.card:not([open]) > .card-header {
     border-bottom: 0;
     border-radius: var(--bs-card-inner-border-radius);
