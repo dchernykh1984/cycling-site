@@ -501,18 +501,23 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   waiting ones and an event turned down first, an article or a news item turned down by its date with the rest;
   API access; the owners' service accounts. The confirmation block stays above them and Log out below.
 - **FR-ACC-020**: The cabinet's sections look alike and fold (the maintainer, 2026-12-07): every one is a card that
-  folds by its header (`<details class="card cabinet-section">`, its header the `<summary>`), a list's header with
-  its count -- active registrations, race photos (the photos, not the races), all registrations, the people managed,
-  who may manage the
-  member's, what they added. Each is open until the member folds it; the filters of the people they manage are
-  folded until opened, their header counting the filters in force, the list narrowed and its "Shown" line kept
-  when folded. The account keeps each fold (`User.cabinet_sections`, only what differs from the default; the keys
-  are `accounts.cabinet.Section`) and the page renders it: nothing moves after loading. The page keeps a fold as
-  the member taps a header -- a browser opening a section for a link into it or for its find in the page keeps
-  nothing -- through `PUT /api/v1/cabinet/sections/{section}` `{"open": bool}` (422 for a key the cabinet has not),
-  which takes a guest's session too: their own view of their own page. `GET /api/v1/cabinet/sections` reads them all
-  for a confirmed member's token or session, as the rest of the API.
-  `tests/test_profile_sections.py` fails a section drawn any other way.
+  folds by its header (`<details class="card cabinet-section">`, its header the `<summary>` holding the title as an
+  `h2`), a list's header with its count -- active registrations, race photos (the photos, not the races), all
+  registrations, the people managed, who may manage the member's, what they added. Each is open until the member
+  folds it; the filters of the people they manage are folded until opened, their header counting the filters in
+  force, the list narrowed and its "Shown" line kept when folded. The account keeps each fold
+  (`User.cabinet_sections`, only what differs from the default; the keys are `accounts.cabinet.Section`) and the page
+  renders it: nothing moves after loading.
+  - The page keeps a fold as the member taps a header -- a browser opening a section for a link into it or for its
+    find in the page keeps nothing -- through `PUT /api/v1/cabinet/sections/{section}` `{"open": bool}` (422 for a
+    key the cabinet has not), which answers that one fold and takes a guest's session too: their own view of their
+    own page. A section's folds go one after another, so two quick taps keep the last.
+    `GET /api/v1/cabinet/sections` reads them all for a confirmed member's token or session, as the rest of the API.
+  - A link into a folded section -- a page loaded at its anchor, as a redirect lands, the anchor changed, or the
+    link to the anchor the address names already tapped again -- opens it and every fold around its target, the
+    kept folds unchanged. The form to add a person opens the managing card when asked for or sent back with
+    mistakes.
+  - `tests/test_profile_sections.py` fails a section drawn any other way.
 
 ## Key Entities
 
