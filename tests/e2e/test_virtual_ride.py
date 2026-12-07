@@ -2415,7 +2415,6 @@ def test_the_pause_s_buttons_fit_a_phone(page: Page, live_server, lang: str, wid
     page.set_viewport_size({"width": width, "height": 740})
     _trainer_in_its_menu(page, live_server, lang)
     _in_a_ride_paused(page)
-    page.evaluate("$('#btnFinish').classList.remove('hidden')")  # all three, as a ride with a finish has them
     buttons = page.evaluate(_PAUSE_BUTTONS)
     assert len(buttons) == 3
     assert all(b["fits"] and b["lines"] <= 2 for b in buttons), buttons
@@ -2428,7 +2427,7 @@ def test_the_pause_s_buttons_fit_a_phone(page: Page, live_server, lang: str, wid
 def test_the_pause_says_which_button_saves_the_ride_and_which_leaves_it_unsaved(page: Page, live_server):
     """(the maintainer, 2026-12-04) "Back to the menu" kept nothing of a free ride, and nothing said so: one button
     finishes the ride and saves it, the other leaves it unsaved, as their words say. On its start line, nothing ridden,
-    there is nothing to save."""
+    there is nothing to save: the button is greyed out, and the pause says why."""
     _trainer_in_its_menu(page, live_server)
     # pressed in the page: on the test's frames, Playwright's own click waited for a frame never drawn
     press = "id => document.getElementById(id).click()"
@@ -2437,12 +2436,15 @@ def test_the_pause_says_which_button_saves_the_ride_and_which_leaves_it_unsaved(
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate(press, "btnPause")
-    expect(page.locator("#btnFinish")).to_be_hidden()
+    expect(page.locator("#btnFinish")).to_be_disabled()
+    expect(page.locator("#pauseNothing")).to_have_text(page.evaluate("t('pause.nothing')"))
     expect(page.locator("#btnQuit")).to_have_text("Leave unsaved")
     page.evaluate(press, "btnResume")
     assert page.evaluate(ride) == ["race", True]
     page.evaluate(press, "btnPause")
     expect(page.locator("#btnFinish")).to_have_text("Finish and save")
+    expect(page.locator("#btnFinish")).to_be_enabled()
+    expect(page.locator("#pauseNothing")).to_be_hidden()
     page.evaluate(press, "btnQuit")
     assert page.evaluate("[phase, Records.data.history.length]") == ["menu", 0]
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
@@ -2965,8 +2967,9 @@ def test_ending_a_workout_still_waiting_for_the_pedals_leaves_with_nothing_saved
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate("drawFrame(200)")
     page.click("#btnPause")
-    # nothing ridden, nothing to save: no button says it would, and leaving keeps nothing
-    expect(page.locator("#btnFinish")).to_be_hidden()
+    # nothing ridden, nothing to save: the button greyed out, the pause saying why, and leaving keeps nothing
+    expect(page.locator("#btnFinish")).to_be_disabled()
+    expect(page.locator("#pauseNothing")).to_be_visible()
     page.click("#btnQuit")
     assert page.evaluate("phase") == "menu"
     assert page.evaluate("Records.data.history.length") == 0

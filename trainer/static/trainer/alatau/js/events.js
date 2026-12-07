@@ -82,25 +82,40 @@ $('#plTpl').onclick = () => { const d = defaultPlan(); settings.plan.steps = d.s
 $('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').value; saveSettings(); Trainer.last = -10; });
 // ERG on or off for the rest of the workout: the trainer holds the power, or follows the grade while the rider holds it
 $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettings(); Trainer.last = -10; updateModeUI(); toast(settings.erg ? t('erg.on') : t('erg.off'), 3); };
-// What the pause offers, said as it is (the maintainer, 2026-12-04: "Back to the menu" kept nothing, and nothing said so):
-// to finish a ride without a finish of its own and save it, once something is ridden -- on its start line there is
-// nothing to keep -- or a race over and cooled down, saved with its cool-down (the maintainer, 2026-12-05), and to
-// leave it without saving
+// What the pause offers, the same three whatever the ride and its moment (the maintainer, 2026-12-07): back to the
+// ride, save it, leave it unsaved. Saving waits for the start -- on its line nothing is ridden yet, and the window says
+// so. A group race left by hand past one's own start is left for good, as telling its judges "I'm done": did not finish
+// in its protocol, no way back (trainer.live.abandons) -- so it asks first, saved or not. Before one's start the ride
+// waits for its member again; a ride together takes them back.
 function pauseButtons() {
-  const own = rideMode === 'free' || rideMode === 'plan' || (world && world.endless && me.finishT == null);
-  $('#btnFinish').classList.toggle('hidden', !(phase === 'race' && (own || me.cooling)));
+  const nothing = phase !== 'race';
+  $('#btnFinish').disabled = nothing;
+  $('#pauseNothing').classList.toggle('hidden', !nothing);
 }
+// leaving now leaves a group race for good: past one's own start, its line not crossed yet
+const leavesRace = () => !!groupRide && groupRide.kind === 'race' && phase === 'race' && me.finishT == null;
 $('#btnPause').onclick = () => { if (phase === 'race' || phase === 'countdown') { paused = !groupRide; pauseButtons(); $('#pauseM').classList.remove('hidden'); pauseFind(); } };
 $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hidden'); };
 $('#btnFinish').onclick = () => {
+  if (phase !== 'race') return;
+  const leaving = leavesRace();
+  if (leaving && !confirm(t('pause.leaveRace'))) return;
   $('#pauseM').classList.add('hidden'); paused = false;
   if (me.cooling) saveRace(); // a race over: its result and its cool-down
   else if (rideMode === 'free') finishFree();
-  else if (rideMode === 'plan' && phase === 'race') finishWorkout();
-  // a ride together on a loop ends when its rider ends it, saved then
-  else if (world && world.endless && phase === 'race' && me.finishT == null) { me.finishT = raceT; finishRace(); }
+  else if (rideMode === 'plan') finishWorkout();
+  // a ride together on a loop ends when its rider ends it, saved then: back in, it takes them from its start
+  else if (world && world.endless && me.finishT == null) { me.finishT = raceT; finishRace(); }
+  else saveUnfinished(); // a race before its line, alone or with a group: kept as ridden
+  if (leaving) mpLeave(groupRide.gid);
 };
-$('#btnQuit').onclick = () => { $('#pauseM').classList.add('hidden'); $('#count').classList.add('hidden'); startMenu(); };
+$('#btnQuit').onclick = () => {
+  const leaving = leavesRace();
+  if (leaving && !confirm(t('pause.leaveRace'))) return;
+  if (leaving) mpLeave(groupRide.gid);
+  else if (groupRide) mpForgetRide(); // left unsaved: the ride kept to come back to is not brought back
+  $('#pauseM').classList.add('hidden'); $('#count').classList.add('hidden'); startMenu();
+};
 $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide = null; startRace(); }; // a group race is ridden once: again is alone
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };
 $('#btnPhoto').onclick = enterPhoto;

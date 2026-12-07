@@ -1,0 +1,170 @@
+"""The pause offers the same three whatever the ride and its moment (the maintainer, 2026-12-07): back to the ride,
+save it, leave it unsaved. A race left before its line is kept as ridden, with no time on its route; a group race left
+past one's own start, saved or not, asks first and is left for good -- before one's start, or from a ride together,
+one may come back."""
+
+import re
+
+import pytest
+from playwright.sync_api import Dialog, Page, expect
+
+from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_cooldown import _GATHERED, _riding
+
+# a member signed in, and every call the page posts to the site caught -- its position on the road aside --, answered
+# as a saved ride with nothing more
+_CATCH_POSTS = """() => { Records.synced = true; mpSchedule = () => {}; globalThis.posts = [];
+    Site.post = (url, body) => {
+        if (url !== '/presence') posts.push([url, body || null]);
+        return Promise.resolve({ ride: { id: 1 }, records: [] });
+    };
+    Site.get = () => new Promise(() => {}); }"""
+
+
+class _Dialogs:
+    """The dialogs the page opens: their words kept, each answered as `agree` stands then."""
+
+    def __init__(self, page: Page):
+        self.said: list[str] = []
+        self.agree = False
+        page.on("dialog", self.answer)
+
+    def answer(self, dialog: Dialog) -> None:
+        self.said.append(dialog.message)
+        if self.agree:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_race_with_bots_left_before_its_line_is_kept_as_ridden_with_no_time_on_its_route(page: Page, live_server):
+    """A race had no Save before its line, and a member who paused one lost the ride: the pause saves it as ridden --
+    not on its start line, where nothing is ridden yet, as it says -- finishing where it was left, so it sets no time
+    on its route and takes no place; alone with bots it asks nothing."""
+    _trainer_in_its_menu(page, live_server)
+    dialogs = _Dialogs(page)
+    page.evaluate(_CATCH_POSTS)
+    page.evaluate("() => { settings.mode = 'race'; settings.bots = 2; routeSel = 'center'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnPause")
+    expect(page.locator("#btnFinish")).to_be_disabled()
+    expect(page.locator("#pauseNothing")).to_have_text(page.evaluate("t('pause.nothing')"))
+    page.click("#btnResume")
+    # two minutes in, 900 m past its line
+    page.evaluate(
+        "() => { phase = 'race'; cdT = -1; raceT = 120; me.stats.t = 120; me.stats.dist = 900; me.s = world.S0 + 900; }"
+    )
+    page.click("#btnPause")
+    expect(page.locator("#btnFinish")).to_be_enabled()
+    expect(page.locator("#pauseNothing")).to_be_hidden()
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    expect(page.locator("#resTitle")).to_have_text(page.evaluate("t('res.unfinished')"))
+    assert dialogs.said == []
+    sent = page.evaluate("posts.map(([url, b]) => [url, b.kind, b.group_id, b.start_m, b.finish_m, b.place])")
+    assert sent == [["/rides", "race", None, 0, 900, None]], sent
+    kept = page.evaluate("[phase, Records.data.history[0].finishM, Records.best('center')]")
+    assert kept == ["done", 900, None], kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_race_saved_before_its_line_asks_first_and_is_left_for_good(page: Page, live_server):
+    """Saved by hand past one's own start, a group race is over for its rider, as telling its judges "I'm done": did
+    not finish in its protocol, no way back. The pause asks first -- refused, nothing happens --; agreed, the ride is
+    kept as ridden, out of the group's places, and the site is told the rider left."""
+    _trainer_in_its_menu(page, live_server)
+    dialogs = _Dialogs(page)
+    _riding(page, "race", "center")
+    page.evaluate(_CATCH_POSTS)
+    page.evaluate("() => { me.s = world.S0 + 1500; me.stats.dist = 1500; }")
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]
+    assert page.evaluate("[phase, posts.length]") == ["race", 0]
+    expect(page.locator("#pauseM")).to_be_visible()
+    dialogs.agree = True
+    page.click("#btnFinish")
+    expect(page.locator("#resTitle")).to_have_text(page.evaluate("t('res.unfinished')"))
+    sent = page.evaluate("posts.map(([url, b]) => [url, b && b.group_id, b && b.finish_m])")
+    assert sent == [["/rides", None, 1500], ["/groups/9/leave", None, None]], sent
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_good(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    dialogs = _Dialogs(page)
+    _riding(page, "race", "center")
+    page.evaluate(_CATCH_POSTS)
+    page.click("#btnPause")
+    page.click("#btnQuit")
+    assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]
+    assert page.evaluate("[phase, posts.length]") == ["race", 0]
+    dialogs.agree = True
+    page.click("#btnQuit")
+    got = page.evaluate("[phase, Records.data.history.length, posts.map(p => p[0])]")
+    assert got == ["menu", 0, ["/groups/9/leave"]], got
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_race_left_on_its_line_before_its_start_asks_nothing_and_takes_one_back(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    dialogs = _Dialogs(page)
+    page.evaluate(_GATHERED, ["race", "center", False])
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(_CATCH_POSTS)
+    page.click("#btnPause")
+    expect(page.locator("#btnFinish")).to_be_disabled()
+    page.click("#btnQuit")
+    assert dialogs.said == []
+    assert page.evaluate("[phase, posts.length]") == ["menu", 0]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_together_left_asks_nothing_and_takes_one_back(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    dialogs = _Dialogs(page)
+    _riding(page, "ride", "center")
+    page.evaluate(_CATCH_POSTS)
+    page.click("#btnPause")
+    page.click("#btnQuit")
+    assert dialogs.said == []
+    assert page.evaluate("[phase, posts.length]") == ["menu", 0]
+
+
+# a race on the Central loop under way for ten minutes, its member the page's rider: `resume_m` where they come back
+# to it, `left` whether they left it by hand
+_CARD = """({ resume_m, left }) => {
+    MP.offset = 0; MP.status = 'on'; mpSchedule = () => {};
+    Records.me = Object.assign({}, Records.me || {}, { authenticated: true, user_id: 1 });
+    MP.groups = [{ id: 9, route: 'center', route_name: 'Center', host: { user_id: 2, name: 'Organizer' },
+        is_member: true, is_host: false, members: [{ user_id: 1, name: 'Anna' }, { user_id: 2, name: 'Organizer' }],
+        cancelled: false, wind_ms: 0, wind_from_deg: 0, start_at: new Date(Date.now() - 600e3).toISOString(),
+        kind: 'race', mode: 'group', group_gap_s: 0, itt_interval_s: 30, draft_between_groups: true, loop: true,
+        start_m: 0, finish_m: null, controls: [], resume_m, resume_finished_s: null, left }];
+    renderMP();
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_card_of_a_race_left_says_so_and_takes_its_rider_no_more(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CARD, {"resume_m": None, "left": True})
+    card = page.locator('#mpGroups .mp-group[data-gid="9"]')
+    expect(card.locator(".go")).to_have_text(page.evaluate("t('mp.left')"))
+    expect(card.locator(".go")).to_be_disabled()
+    expect(card.locator(".act")).to_have_class(re.compile(r"\bhidden\b"))  # nothing to leave again
+    assert page.evaluate("[mpMyGroup() || null, mpStartTarget()]") == [None, None]  # no line takes them by itself
+
+
+@pytest.mark.django_db(transaction=True)
+def test_leaving_a_race_one_rode_from_its_card_asks_first(page: Page, live_server):
+    """Leaving from its card a race one rode and has not finished is leaving it for good too: asked as the pause
+    asks."""
+    _trainer_in_its_menu(page, live_server)
+    dialogs = _Dialogs(page)
+    page.evaluate(_CARD, {"resume_m": 3020, "left": False})
+    page.evaluate(_CATCH_POSTS)
+    page.locator('#mpGroups .mp-group[data-gid="9"] .act').evaluate("b => b.click()")
+    assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]
+    assert page.evaluate("posts.length") == 0

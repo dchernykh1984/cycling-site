@@ -180,7 +180,6 @@ function startRace() {
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = first.f; gearR = first.r; } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
     $('#planList').classList.toggle('hidden', !planMode); $('#target').classList.toggle('hidden', !planMode); planListIdx = -2;
-    $('#btnFinish').classList.toggle('hidden', !(planMode || freeMode || world.endless));
     $('#pauseHint').textContent = freeMode ? t('pause.free') : planMode ? t('pause.plan') : t('pause.race');
     // once the countdown's "go" is gone (3.999 + 0.8 s): said while it showed, the words kept its lower place over a
     // kids' route's map card to their end
@@ -237,6 +236,29 @@ function raceResult() {
   // its peaks and top pulse the race's too: saved with its cool-down, they took the cool-down's (review, 2026-12-05)
   ride.maxHR = st.maxHR || null;
   return { ride, list, place, sx, logAtLine: (me.powerLog || []).length };
+}
+// A race left before its line (the maintainer, 2026-12-07): kept as it was ridden -- its km and time -- finishing where
+// it was left (finishM), so it sets no time on its route, with no place; a group race's out of the group's places, its
+// rider out of the race (mpLeave). Sent to Strava and intervals.icu as any ride the member saves.
+function saveUnfinished() {
+  const st = me.stats, t = raceT, km = st.dist / 1000, T = world.T, past = me.s - world.S00;
+  phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
+  const avgP = Math.round(st.sumP / Math.max(1, st.t));
+  const at = Math.round(T.loop ? ((past % T.L) + T.L) % T.L : Math.max(0, past));
+  const ride = { id: Date.now().toString(36), date: Date.now(), kind: 'race', route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00, finishM: at, whole: false };
+  ride.maxHR = st.maxHR || null;
+  const rec = Records.add(ride, me.powerLog || []);
+  $('#resTitle').textContent = tr('res.unfinished');
+  $('#resSub').textContent = tr('res.unfinishedSub', { route: world.route.name });
+  $('#resRec').innerHTML = rec.news.length ? '<b>' + tr('res.newRecords') + '</b><ul>' + rec.news.map(n => '<li>' + n + '</li>').join('') + '</ul>' : '';
+  $('#resRec').classList.toggle('hidden', !rec.news.length);
+  const sx = [[fmtTime(t), tr('res.time')], [fmt1(km) + ' ' + tr('u.km'), tr('res.dist')], [fmt1(ride.avgSpeed), tr('res.avgKmh')], [avgP + ' ' + tr('u.w'), st.real ? tr('res.avgPower') : tr('res.avgPowerEst')], [ride.avgCad || '\u2014', tr('res.avgCad')], [ride.gain + ' ' + tr('u.m'), tr('rec.gain')]];
+  if (st.nHR) sx.push([Math.round(st.sumHR / st.nHR) + ' / ' + st.maxHR, tr('res.hr')]);
+  fairyFigures(world, sx); // a kids' map's stars taken on the ride
+  $('#resStats').innerHTML = sx.map(s => '<div class="stat"><div class="v">' + s[0] + '</div><div class="u">' + s[1] + '</div></div>').join('');
+  $('#resList').innerHTML = '';
+  $('#resEvent').classList.add('hidden');
+  $('#resM').classList.remove('hidden');
 }
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
 // with the track ridden till now, a cool-down's too -- and its results shown, at once or `wait` ms later
