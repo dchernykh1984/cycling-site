@@ -8,7 +8,7 @@ from django.test import Client, TestCase
 from django.utils import timezone
 
 from accounts.models import User
-from protocols.models import FinishTimesUpload
+from protocols.models import FinishTimesUpload, StartListUpload
 from registrations.tests import make_user
 from tests.test_virtual_race import RaceTestCase
 from tests.test_virtual_ride_api import _ride
@@ -87,6 +87,20 @@ class LeavingTests(TestCase):
         saved = _client_of(self.anna).post(f"{API}/rides", _ride(group_id=group.pk), content_type="application/json")
         self.assertEqual(saved.status_code, 201)
         self.assertIsNone(VirtualRide.objects.get(user=self.anna).group_id)  # their own ride, out of its places
+
+    def test_a_race_saved_as_ones_own_ride_and_then_left_is_left_for_good(self):
+        """The page's order on Save: the ride kept as the rider's own, out of the group, then the race left."""
+        group = self.group()
+        self.rode(group, self.anna)
+        _client_of(self.anna).post(f"{API}/rides", _ride(finish_m=1200), content_type="application/json")
+        self.assertTrue(self.leave(self.anna, group).json()["left"])
+
+    def test_a_host_who_leaves_their_race_for_good_still_hosts_it(self):
+        group = self.group()  # its host rode it past its start
+        self.rode(group, self.anna)
+        self.assertTrue(self.leave(self.host, group).json()["left"])
+        group.refresh_from_db()
+        self.assertEqual((group.host_id, group.cancelled), (self.host.pk, False))
 
     def test_a_ride_saved_after_leaving_keeps_the_races_wind(self):
         group = self.group(wind_ms=8.0, wind_from_deg=90)
@@ -182,6 +196,29 @@ class LeftRidersCrossingsTests(RaceTestCase):
         crossed = {"point": 0, "at_ms": int(at.timestamp() * 1000), "last": False}
         body = {"status": "lobby", "group_id": group_id, "crossings": [crossed]}
         self.client_of(rider).post(f"{API}/presence", body, content_type="application/json")
+
+    def test_a_rider_who_left_stays_on_the_start_list_as_others_join(self):
+        """Did not finish: the protocols' program names so a rider on its start list with no finish."""
+        group_id = self.make().json()["id"]
+        anna = self.rider("anna", self.elite)
+        self.join(anna, group_id)
+        GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(minutes=10))
+        GroupRideMember.objects.filter(group_id=group_id, user=anna).update(seen_at=timezone.now(), distance_m=3000)
+        self.client_of(anna).post(f"{API}/groups/{group_id}/leave")
+        self.join(self.rider("bob", self.elite), group_id)  # a latecomer: the start list written again
+        self.assertEqual([line.split("#")[0] for line in self.stream(StartListUpload)], ["11", "12"])
+
+    def test_leaving_before_ones_categorys_start_lets_one_back_with_the_same_bib(self):
+        group_id = self.make(group_gap_s=300).json()["id"]
+        eve = self.rider("eve", self.women)
+        self.join(eve, group_id)
+        # the race started two minutes ago, the women start three minutes on: eve on her line
+        GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(minutes=2))
+        GroupRideMember.objects.filter(group_id=group_id, user=eve).update(seen_at=timezone.now(), distance_m=0)
+        bib = GroupRideMember.objects.get(group_id=group_id, user=eve).bib
+        self.assertFalse(self.client_of(eve).post(f"{API}/groups/{group_id}/leave").json()["left"])
+        self.assertEqual(self.join(eve, group_id).status_code, 200)
+        self.assertEqual(GroupRideMember.objects.get(group_id=group_id, user=eve).bib, bib)
 
     def test_a_crossing_made_before_leaving_counts_though_it_comes_after(self):
         group_id = self.make().json()["id"]
