@@ -508,8 +508,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   when folded. The account keeps each fold (`User.cabinet_sections`, only what differs from the default; the keys
   are `accounts.cabinet.Section`) and the page renders it: nothing moves after loading. The page keeps a fold as
   the member taps a header -- a browser opening a section for a link into it or for its find in the page keeps
-  nothing -- through `GET /api/v1/cabinet/sections` and `PUT /api/v1/cabinet/sections/{section}` `{"open": bool}`
-  (422 for a key the cabinet has not), which take a guest's session too: their own view of their own page.
+  nothing -- through `PUT /api/v1/cabinet/sections/{section}` `{"open": bool}` (422 for a key the cabinet has not),
+  which takes a guest's session too: their own view of their own page. `GET /api/v1/cabinet/sections` reads them all
+  for a confirmed member's token or session, as the rest of the API.
   `tests/test_profile_sections.py` fails a section drawn any other way.
 
 ## Key Entities
