@@ -107,20 +107,25 @@ def test_a_kids_route_s_animals_go_by_the_site_s_time_of_its_day(page: Page, liv
     seen = page.evaluate(
         """() => {
           const r = world.route, day = 86400e3, got = [], tick = fairyTick, was = [MP.offset, groupRide];
+          const now = () => (Date.now() + MP.offset - world.fair.day) / 1000; // the site's time of the ride's day
           fairyTick = (w, t) => { got.push(t); return tick(w, t); };
-          drawFrame(16); const real = (Date.now() + MP.offset) % day / 1000;
-          MP.offset += 3600e3; drawFrame(16); MP.offset = was[0];
+          // what a frame hands on lies between the site's time just before it and just after it -- read after it
+          // alone, it was a frame's drawing behind, 0.84 s in WebKit (CI, 2026-12-07) -- and goes with the site's
+          // clock, an hour on with it
+          const within = (t, from, to) => t >= from - .01 && t <= to + .01;
+          const b0 = now(); drawFrame(16); const a0 = now();
+          MP.offset += 3600e3; const b1 = now(); drawFrame(16); const a1 = now(); MP.offset = was[0];
           // a ride together started 2 s before midnight UTC, joined 3 s after it: its day's, 86403 s into it
           const site = Date.now() + MP.offset, midnight = Math.ceil(site / day) * day;
           MP.offset += midnight + 3000 - site;
           groupRide = { gid: 9, startUtc: midnight - 2000, raceAt: midnight - 2000 - MP.offset, startAt: Date.now() };
           rideSeed(r); fairyStart(world); const late = fairyClock(world);
           [MP.offset, groupRide] = was; rideSeed(r); fairyStart(world); fairyTick = tick;
-          return [Math.abs(got[0] - real), got[1] - got[0], late];
+          return [within(got[0], b0, a0), within(got[1], b1, a1) && b1 - b0 > 3599, late];
         }"""
     )
-    off, hour, late = seen
-    assert off < 0.5 and abs(hour - 3600) < 0.5 and abs(late - 86403) < 0.5, seen
+    first, hour_on, late = seen
+    assert first and hour_on and abs(late - 86403) < 0.5, seen
 
 
 @pytest.mark.django_db(transaction=True)
