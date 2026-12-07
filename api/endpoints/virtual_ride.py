@@ -1364,7 +1364,8 @@ def leave_group(request, group_id: int):
         GroupRideMember.objects.filter(group=group, user=request.auth).delete()
         announced = Competition.objects.filter(virtual_ride=group.pk, is_deleted=False).exists()
         if group.host_id == request.auth.pk and group.competition_id is None and not announced:
-            heir = group.memberships.order_by("joined_at", "pk").first()
+            # the next who joined and is still in it: one who left it for good runs it no more than they ride it
+            heir = group.memberships.filter(left_at__isnull=True).order_by("joined_at", "pk").first()
             if heir is None:
                 group.cancelled = True
             else:
