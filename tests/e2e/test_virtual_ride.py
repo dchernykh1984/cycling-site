@@ -2427,12 +2427,13 @@ def test_the_pause_s_buttons_fit_a_phone(page: Page, live_server, lang: str, wid
 def test_the_pause_says_which_button_saves_the_ride_and_which_leaves_it_unsaved(page: Page, live_server):
     """(the maintainer, 2026-12-04) "Back to the menu" kept nothing of a free ride, and nothing said so: one button
     finishes the ride and saves it, the other leaves it unsaved, as their words say. On its start line, nothing ridden,
-    there is nothing to save: the button is greyed out, and the pause says why."""
+    there is nothing to save: the button is greyed out, and the pause says why. A ride of any length is kept (the
+    maintainer, 2026-12-07: one under a minute was dropped, unsaid)."""
     _trainer_in_its_menu(page, live_server)
     # pressed in the page: on the test's frames, Playwright's own click waited for a frame never drawn
     press = "id => document.getElementById(id).click()"
-    # a minute and ten seconds ridden, 600 m: more than a ride must be to be kept
-    ride = "() => { phase = 'race'; raceT = 70; me.stats.t = 70; me.stats.dist = 600; return [phase, raceT >= 70]; }"
+    # twenty seconds ridden, 150 m: under the minute a ride once had to be to be kept
+    ride = "() => { phase = 'race'; raceT = 20; me.stats.t = 20; me.stats.dist = 150; return [phase, raceT >= 20]; }"
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate(press, "btnPause")

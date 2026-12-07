@@ -292,7 +292,7 @@ const TEXT_EN = {
     "gear.up": "Harder gear",
     "pause.title": "Pause",
     "pause.race": "The timer is stopped. Your rivals wait too.",
-    "pause.free": "The timer is stopped. A ride shorter than a minute is not saved.",
+    "pause.free": "The timer is stopped.",
     "pause.plan": "The timer and the plan are stopped. You can finish the workout early and save it.",
     "pause.planOver": "The timer is stopped. The plan is complete: you can save the workout.",
     "pause.group": "A race does not stop: the clock runs and the others ride on.",
