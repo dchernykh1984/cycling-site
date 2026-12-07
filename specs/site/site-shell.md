@@ -261,7 +261,7 @@ on a 360 px phone in every language (a modal's card wider there and its buttons'
 was cut off at its edge) and take two rows on a 320 px one. Their words say what each does (the maintainer,
 2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so), and the pause offers the same three
 whatever the ride and its moment (the maintainer, 2026-12-07): "Resume"; "Finish and save" -- greyed out on the start
-line, where nothing is ridden yet, the pause saying so -- saves the ride as ridden: a free ride (not one under a minute, as the pause says), a
+line, where nothing is ridden yet, the pause saying so -- saves the ride as ridden: a free ride of any length, a
 workout, a ride together on a loop, a race over and cooled down with its cool-down in it, and a race before its line,
 alone with bots or gathered, finishing where it was left, so it sets no time on its route and takes no place; "Leave
 unsaved" leaves keeping nothing. A group race left past one's own start, saved or not, asks first: as telling its
