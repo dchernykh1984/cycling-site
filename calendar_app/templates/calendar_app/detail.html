@@ -60,6 +60,15 @@
       <span><strong>{% trans "Disciplines" %}:</strong> {{ competition.disciplines_label }}</span>
       {% endif %}
     </div>
+    {% if can_edit %}
+    {% comment %}Under the title, on a phone's first screen, not below the description and the discussion: the
+    author's two usual steps -- correct the event, or copy it for the next one (issue #611). The rest stays at the
+    foot.{% endcomment %}
+    <div class="event-manage d-flex flex-wrap gap-2 mb-3" id="event-manage">
+      <a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
+      <a href="{% url 'calendar_submit' %}?clone={{ competition.pk }}" class="btn btn-outline-secondary btn-sm">{% trans "Clone" %}</a>
+    </div>
+    {% endif %}
     {% if competition.status == competition.Status.PENDING_APPROVAL %}
     <div class="alert alert-warning py-2 mb-4">
       <strong>{% trans "Awaiting moderation." %}</strong>
@@ -418,11 +427,6 @@
 
     {% if can_edit %}
     <div class="mt-3 d-flex flex-wrap gap-2">
-      <a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">
-        {% trans "Edit event" %}
-      </a>
-      <a href="{% url 'calendar_submit' %}?clone={{ competition.pk }}" class="btn btn-outline-secondary btn-sm">
-        {% trans "Clone" %}</a>
       <a href="{% url 'ratings:summary' competition.pk %}" class="btn btn-outline-secondary btn-sm">
         {% trans "What the participants think" %}</a>
       {% if competition.status == competition.Status.REJECTED %}

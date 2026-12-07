@@ -669,6 +669,13 @@ main .event-photo-preview img { object-fit: contain; }
     align-items: center;
 }
 .map-links .dropdown-item { display: flex; }
+/* An event's Edit and Clone under its title (issue #611) answer a tap across 44 px, whatever height the skin
+   gives a small button. */
+.event-manage .btn {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+}
 /* A map's pins and clusters (#387, cycling_site/templates/_map_markers.html): Leaflet's pin sits at the
    foot of a 44 px square that answers the tap -- the square alone: the shadow reaching past it takes no
    taps from a neighbour; a cluster is a 44 px disc with its count, in the skin's colours. Leaflet's
