@@ -123,9 +123,12 @@ def service_account_missing(request):
         return {}
     from accounts import roles, service_accounts
 
-    if not roles.at_least(user, roles.MARK_SERVICE_ACCOUNTS):
+    if not roles.at_least(user, roles.MARK_SERVICE_ACCOUNTS) or service_accounts.marked().exists():
         return {}
-    return {"service_account_missing": not service_accounts.marked().exists()}
+    from accounts.cabinet import Section
+
+    # the banner leads to the cabinet's section of the service accounts
+    return {"service_account_missing": f"{reverse('account_profile')}#{Section.SERVICE_ACCOUNTS.value}"}
 
 
 def review_requests(request):
