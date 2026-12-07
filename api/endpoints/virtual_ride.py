@@ -1355,6 +1355,8 @@ def leave_group(request, group_id: int):
     if mine is not None and live.abandons(opened, mine):
         mine.left_at = timezone.now()
         mine.save(update_fields=["left_at"])
+        # off the others' road at once, not with their page's next call
+        LiveRider.objects.filter(user=request.auth, group=opened).update(group=None)
         return _answer(opened, request.auth)
     # a race with protocols keeps on its start list everyone who rode it past their start: one past its line has their
     # finish in its streams, which a start list without their bib would leave nobody's
