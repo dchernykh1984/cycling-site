@@ -795,16 +795,17 @@ def save_ride(request, payload: RideIn):
     rr = data.pop("rr") or []
     group = None
     if group_id is not None:
-        group = get_object_or_404(GroupRide, pk=group_id)
-        if not group.memberships.filter(user=request.auth).exists():
+        joined = get_object_or_404(GroupRide, pk=group_id)
+        mine = joined.memberships.filter(user=request.auth).first()
+        if mine is None:
             raise HttpError(HTTPStatus.FORBIDDEN, "You did not ride in this group race")
-        if group.memberships.filter(user=request.auth, left_at__isnull=False).exists():
-            group = None  # left by hand, the race is over for them: their ride is their own, out of its places
-    if group is not None:
-        # a group race is ridden in its host's wind, from its start and to its finish, whatever a page says
-        data.update(
-            wind_ms=group.wind_ms, wind_from_deg=group.wind_from_deg, start_m=group.start_m, finish_m=group.finish_m
-        )
+        # a group race is ridden in its host's wind and from its start, whatever a page says
+        data.update(wind_ms=joined.wind_ms, wind_from_deg=joined.wind_from_deg, start_m=joined.start_m)
+        # and to its finish -- but by one who left it by hand: their ride is their own, out of its places, ended where
+        # they left it
+        if mine.left_at is None:
+            group = joined
+            data.update(finish_m=joined.finish_m)
     with transaction.atomic():
         if group is not None:
             # Members finishing together take turns, so each ranking sees the rides saved before it.

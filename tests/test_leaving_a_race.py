@@ -88,6 +88,15 @@ class LeavingTests(TestCase):
         self.assertEqual(saved.status_code, 201)
         self.assertIsNone(VirtualRide.objects.get(user=self.anna).group_id)  # their own ride, out of its places
 
+    def test_a_ride_saved_after_leaving_keeps_the_races_wind(self):
+        group = self.group(wind_ms=8.0, wind_from_deg=90)
+        self.rode(group, self.anna)
+        self.leave(self.anna, group)
+        ride = _ride(group_id=group.pk, wind_ms=0, wind_from_deg=0)
+        _client_of(self.anna).post(f"{API}/rides", ride, content_type="application/json")
+        saved = VirtualRide.objects.get(user=self.anna)
+        self.assertEqual((saved.group_id, saved.wind_ms, saved.wind_from_deg), (None, 8.0, 90))
+
     def test_the_others_do_not_see_a_rider_who_left_stood_on_the_road(self):
         group = self.group()
         self.rode(group, self.anna)
