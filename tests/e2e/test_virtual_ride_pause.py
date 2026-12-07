@@ -113,8 +113,10 @@ def test_a_group_race_saved_before_its_line_asks_first_and_is_left_for_good(page
     page.click("#btnResume")  # not now: asked anew the next time
     page.click("#btnPause")
     expect(said).to_be_hidden()
-    page.click("#btnFinish")
+    page.dblclick("#btnFinish")  # a double click answers nothing: its second half came before the words were read
+    expect(said).to_be_visible()
     assert page.evaluate("posts.length") == 0
+    page.wait_for_timeout(900)
     page.click("#btnFinish")
     expect(page.locator("#resTitle")).to_have_text(page.evaluate("t('res.unfinished')"))
     sent = page.evaluate("posts.map(([url, b]) => [url, b && b.group_id, b && b.finish_m])")
@@ -136,6 +138,7 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
     page.click("#btnQuit")
     expect(said).to_have_text(page.evaluate(_ASKED, "pause.quit"))
     assert page.evaluate("[phase, posts.length]") == ["race", 0]
+    page.wait_for_timeout(900)  # a press of its own, not a double click's second half
     page.click("#btnQuit")
     got = page.evaluate("[phase, Records.data.history.length, posts.map(p => p[0])]")
     assert got == ["menu", 0, ["/groups/9/leave"]], got
