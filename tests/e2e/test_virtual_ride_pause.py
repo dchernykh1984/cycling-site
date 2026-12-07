@@ -132,16 +132,17 @@ def test_a_ride_together_left_asks_nothing_and_takes_one_back(page: Page, live_s
     assert page.evaluate("[phase, posts.length]") == ["menu", 0]
 
 
-# a race on the Central loop under way for ten minutes, its member the page's rider: `resume_m` where they come back
-# to it, `left` whether they left it by hand
-_CARD = """({ resume_m, left }) => {
+# a race on the Central loop under way for ten minutes, its member the page's rider: `left` whether they left it by
+# hand, `abandons` whether leaving it now would be that (the site says)
+_CARD = """({ left, abandons }) => {
     MP.offset = 0; MP.status = 'on'; mpSchedule = () => {};
     Records.me = Object.assign({}, Records.me || {}, { authenticated: true, user_id: 1 });
     MP.groups = [{ id: 9, route: 'center', route_name: 'Center', host: { user_id: 2, name: 'Organizer' },
         is_member: true, is_host: false, members: [{ user_id: 1, name: 'Anna' }, { user_id: 2, name: 'Organizer' }],
         cancelled: false, wind_ms: 0, wind_from_deg: 0, start_at: new Date(Date.now() - 600e3).toISOString(),
         kind: 'race', mode: 'group', group_gap_s: 0, itt_interval_s: 30, draft_between_groups: true, loop: true,
-        start_m: 0, finish_m: null, controls: [], resume_m, resume_finished_s: null, left }];
+        start_m: 0, finish_m: null, controls: [], resume_m: abandons ? 3020 : null, resume_finished_s: null, left,
+        abandons }];
     renderMP();
 }"""
 
@@ -149,7 +150,7 @@ _CARD = """({ resume_m, left }) => {
 @pytest.mark.django_db(transaction=True)
 def test_the_card_of_a_race_left_says_so_and_takes_its_rider_no_more(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_CARD, {"resume_m": None, "left": True})
+    page.evaluate(_CARD, {"left": True, "abandons": False})
     card = page.locator('#mpGroups .mp-group[data-gid="9"]')
     expect(card.locator(".go")).to_have_text(page.evaluate("t('mp.left')"))
     expect(card.locator(".go")).to_be_disabled()
@@ -163,7 +164,7 @@ def test_leaving_a_race_one_rode_from_its_card_asks_first(page: Page, live_serve
     asks."""
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)
-    page.evaluate(_CARD, {"resume_m": 3020, "left": False})
+    page.evaluate(_CARD, {"left": False, "abandons": True})
     page.evaluate(_CATCH_POSTS)
     page.locator('#mpGroups .mp-group[data-gid="9"] .act').evaluate("b => b.click()")
     assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]

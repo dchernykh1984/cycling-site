@@ -603,8 +603,9 @@ function renderMP() {
     // a race an event holds is its registered riders': theirs see who else is, anyone else is sent to register
     else if (ev && ev.registered) { btn.textContent = t('mp.registered'); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
     else if (ev) { btn.textContent = t('mp.register'); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
-    // a race under way they rode and have not finished: leaving it here is leaving it for good, asked first as the pause asks
-    else if (g.is_member) { btn.textContent = t('mp.leave'); btn.onclick = () => { if (late && g.kind !== 'ride' && g.resume_m != null && g.resume_finished_s == null && !confirm(t('pause.leaveRace'))) return; mpAction('/groups/' + g.id + '/leave'); }; }
+    // a race they rode past their own start and have not finished: leaving it here is leaving it for good, asked first
+    // as the pause asks -- when the site says so (abandons)
+    else if (g.is_member) { btn.textContent = t('mp.leave'); btn.onclick = () => { if (g.abandons && !confirm(t('pause.leaveRace'))) return; mpAction('/groups/' + g.id + '/leave'); }; }
     else { btn.textContent = t('mp.join'); btn.disabled = mpClash(g); btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
     // under way, its first button joins; left, nothing to leave again -- its host still runs it
     btn.classList.toggle('hidden', (!!g.left && !g.is_host) || (late && !g.is_member && !g.is_host && !ev));

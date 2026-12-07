@@ -58,12 +58,14 @@ class LeavingTests(TestCase):
     def test_a_race_left_after_the_riders_start_is_over_for_them(self):
         group = self.group()
         self.rode(group, self.anna)
+        self.assertTrue(_client_of(self.anna).get(f"{API}/groups/{group.pk}").json()["abandons"])  # the page asks
         answer = self.leave(self.anna, group).json()
         self.assertTrue(answer["left"])
         self.assertIsNone(answer["resume_m"])  # nowhere to come back to
         self.assertIsNotNone(GroupRideMember.objects.get(group=group, user=self.anna).left_at)  # kept, marked left
         self.assertEqual(self.join(self.anna, group).status_code, 409)
         self.assertTrue(_client_of(self.anna).get(f"{API}/groups/{group.pk}").json()["left"])
+        self.assertFalse(_client_of(self.anna).get(f"{API}/groups/{group.pk}").json()["abandons"])  # nothing to leave
 
     def test_leaving_a_race_again_does_not_free_the_rider_to_join_it(self):
         group = self.group()
@@ -127,6 +129,15 @@ class LeavingTests(TestCase):
         GroupRideMember.objects.filter(group=group, user=self.anna).update(finished_s=612.4)
         self.assertFalse(self.leave(self.anna, group).json()["left"])
         self.assertFalse(GroupRideMember.objects.filter(group=group, user=self.anna).exists())
+
+    def test_a_rider_who_stood_on_its_line_and_went_back_before_the_start_leaves_as_before(self):
+        group = self.group()
+        GroupRideMember.objects.create(  # seen on its line a minute before its start, then gone back to the menu
+            group=group, user=self.anna, seen_at=group.start_at - timedelta(minutes=1), distance_m=1000
+        )
+        self.assertFalse(_client_of(self.anna).get(f"{API}/groups/{group.pk}").json()["abandons"])
+        self.assertFalse(self.leave(self.anna, group).json()["left"])
+        self.assertEqual(self.join(self.anna, group).status_code, 200)
 
     def test_a_race_never_ridden_is_left_as_before(self):
         group = self.group()
