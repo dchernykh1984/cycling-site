@@ -173,6 +173,8 @@ def rode_past_start(group: GroupRide, membership: GroupRideMember | None) -> boo
     stood on its line and went back to the menu before it."""
     if membership is None or group.kind != GroupRide.Kind.RACE or membership.seen_at is None:
         return False
+    if membership.seen_at < group.start_at:  # no one's own start is before the race's: its order not asked for
+        return False
     return membership.seen_at >= group.start_at + timedelta(seconds=race.start_offset_s(group, membership))
 
 
