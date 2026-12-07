@@ -1,6 +1,6 @@
 """E2E for the people without accounts a member adds (issue #438) and the registration page that enters
 them (issues #439, #440): the profile's card -- the member's word first, then the people, their
-filters and a fold kept for the browser -- and the page's filters by name, team and category."""
+filters and the fold the account keeps -- and the page's filters by name, team and category."""
 
 import datetime
 
