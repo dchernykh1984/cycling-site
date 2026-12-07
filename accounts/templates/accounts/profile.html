@@ -197,7 +197,7 @@
         {% if race_photos %}
         {% section_open SECTIONS.RACE_PHOTOS as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.RACE_PHOTOS }}" data-section="{{ SECTIONS.RACE_PHOTOS }}"{% if open %} open{% endif %}>
-            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "My race photos" %}</h2> <span class="badge bg-secondary">{{ race_photos|length }}</span></summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "My race photos" %}</h2> <span class="badge bg-secondary">{{ race_photos|photos_in }}</span></summary>
             <div class="card-body">{% include "event_photos/_registration_cards.html" with cards=race_photos with_event=True %}</div>
         </details>
         {% endif %}

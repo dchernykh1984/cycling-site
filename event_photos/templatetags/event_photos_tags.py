@@ -53,6 +53,13 @@ def my_race_photos(context):
     )
 
 
+@register.filter
+def photos_in(cards) -> int:
+    """How many photos the cards of my_race_photos hold together: the number beside the cabinet's section (the
+    maintainer, 2026-12-07), which a count of the cards -- the races -- read as photos."""
+    return sum(card["count"] for card in cards)
+
+
 @register.simple_tag
 def photo_thumb_url(photo):
     return reverse("event_photos:thumb", args=[photo.album.competition_id, photo.pk, photo.source_sha256[:16]])
