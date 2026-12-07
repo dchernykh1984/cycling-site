@@ -101,8 +101,9 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
     # on offer is asked only of those who have not been in it.
     tried_skins = models.JSONField(default=list, blank=True)
     # How the member left the cabinet's sections (accounts.cabinet): a section's key -> open, kept only where it
-    # differs from the section's own default.
-    cabinet_sections = models.JSONField(default=dict, blank=True)
+    # differs from the section's own default. Its default is the database's too: the release before, still serving
+    # while the migration runs, makes members without naming the column (specs/site/operations.md).
+    cabinet_sections = models.JSONField(default=dict, db_default={}, blank=True)
     # Timestamp of the last rate-limited outgoing mail action (confirmation email at
     # signup/resend and the contact-owners message). Shared cooldown across all of them.
     last_mail_action_at = models.DateTimeField(null=True, blank=True)
