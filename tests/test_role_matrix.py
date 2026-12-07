@@ -113,7 +113,7 @@ PLACES_HOME_ACCOUNTS = {
     "user admin: privileges":       "n       n     n         n         n       y       y",
     "teams in the admin":           "n       n     n         n         y       y       y",
     "API assistant on news":        "401     403   403       403       201     201     201",
-    # the cabinet's folds, kept for every member, a guest too (the maintainer, 2026-12-07)
+    # keeping a fold of the cabinet, asked by token as every row here; a guest's session: test_cabinet_sections.py
     "API cabinet: fold a section":  "401     200   200       200       200     200     200",
 }
 
