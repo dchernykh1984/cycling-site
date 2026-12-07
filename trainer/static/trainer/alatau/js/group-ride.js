@@ -238,7 +238,8 @@ function mpMyGroup() { const now = Date.now(); return MP.groups.find(g => g.is_m
 // a race an event holds that the member is registered for and has not come to the line of yet: registering is
 // joining it, and its line takes them in (mpEnter)
 const mpRegistered = g => !g.is_member && !!(g.event && g.event.registered);
-const mpClash = g => MP.groups.some(o => o.is_member && o.id !== g.id && Math.abs(Date.parse(o.start_at) - Date.parse(g.start_at)) < MP_HOUR);
+// a race left for good is over for its rider: it keeps them from no other (review, 2026-12-07)
+const mpClash = g => MP.groups.some(o => o.is_member && !o.left && o.id !== g.id && Math.abs(Date.parse(o.start_at) - Date.parse(g.start_at)) < MP_HOUR);
 // the start the menu asks for: { start_in_s }, or { start_at, at } at a date and time on the member's own clock, or
 // null for a moment too soon, too far or not filled in
 function mpWhen() {

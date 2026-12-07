@@ -227,6 +227,22 @@ def test_the_card_of_a_race_left_says_so_and_takes_its_rider_no_more(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_left_for_good_keeps_its_rider_from_no_other_race_within_the_hour(page: Page, live_server):
+    """Its rider stays its member, marked left: it greyed out Join on another race starting within an hour of it."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CARD, {"left": True, "abandons": False})
+    page.evaluate(
+        """() => { const at = new Date(Date.now() + 20 * 60e3).toISOString();
+            MP.groups.push(Object.assign({}, MP.groups[0], { id: 10, is_member: false, left: false, start_at: at,
+                members: [{ user_id: 2, name: 'Organizer' }] }));
+            renderMP(); }"""
+    )
+    join = page.locator('#mpGroups .mp-group[data-gid="10"] .act')
+    expect(join).to_have_text(page.evaluate("t('mp.join')"))
+    expect(join).to_be_enabled()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_lobby_s_next_list_keeps_a_race_left_until_the_site_answers(page: Page, live_server):
     """The lobby asks again moments after leaving: an answer from before the site took the leave put "Continue" back
     on the card for a call, a way back into the race."""
