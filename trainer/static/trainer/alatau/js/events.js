@@ -128,8 +128,8 @@ $('#btnQuit').onclick = e => {
   const leaving = leavesRace();
   if (leaving && !sureToLeave(e.currentTarget)) return;
   notLeaving();
+  // a ride together left unsaved keeps what the browser kept of it: its card's "Continue" carries it on, track and all
   if (leaving) mpLeave(groupRide.gid);
-  else if (groupRide) mpForgetRide(); // left unsaved: the ride kept to come back to is not brought back
   $('#pauseM').classList.add('hidden'); $('#count').classList.add('hidden'); startMenu();
 };
 $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide = null; startRace(); }; // a group race is ridden once: again is alone
