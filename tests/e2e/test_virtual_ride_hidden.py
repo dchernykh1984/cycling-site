@@ -91,7 +91,7 @@ def test_a_pause_is_in_the_track_at_its_real_time_and_the_track_ends_as_the_ride
     ride is saved; the ride's own time leaves its pauses out."""
     _trainer_in_its_menu(page, live_server)
     _riding(page)
-    # five minutes in -- a free ride under a minute is not kept -- on a power meter: a demo's ride sends no track
+    # five minutes in, on a power meter: a demo's ride sends no track
     page.evaluate("() => { raceT = 300; readInput = () => ({ P: 200, cad: 85, mode: 'power', hr: 140, rr: [] }); }")
     page.evaluate(_FRAMES, 30)
     page.click("#btnPause")
