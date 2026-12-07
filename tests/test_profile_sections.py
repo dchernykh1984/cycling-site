@@ -2,6 +2,8 @@
 and every one of them looks alike: a card that folds by its header (2026-12-07)."""
 
 import datetime
+import itertools
+import re
 
 from bs4 import BeautifulSoup
 from django.urls import reverse
@@ -88,6 +90,17 @@ class CabinetOrderTests(EventPhotosTestCase):
                 header = block.find(recursive=False)
                 self.assertEqual(header.name, "summary")
                 self.assertIn("card-header", header["class"])
+                self.assertIsNotNone(header.find("h2", class_="cabinet-section-title"))  # its title, a heading
+
+    def test_the_headings_go_down_a_level_at_a_time(self):
+        """A screen reader moves by headings: the page's h1, each section's title an h2, what is inside them h3 --
+        a level skipped reads as a section missing (review, 2026-12-07)."""
+        page = BeautifulSoup(self._cabinet_with_every_section(), "html.parser")
+        column = page.find("details", attrs={"data-section": Section.DETAILS.value}).parent
+        levels = [int(heading.name[1]) for heading in column.find_all(re.compile(r"^h[1-6]$"))]
+        self.assertEqual(levels[0], 1)
+        self.assertEqual([b for a, b in itertools.pairwise(levels) if b > a + 1], [], levels)
+        self.assertEqual(levels.count(2), len([s for s in Section if s != Section.PEOPLE_FILTERS]))
 
     def test_a_guest_sees_the_profile_without_the_theme_the_services_and_the_role(self):
         guest = User.objects.create_user(username="g@x.kz", email="g@x.kz", password="pw", role=User.Role.GUEST)

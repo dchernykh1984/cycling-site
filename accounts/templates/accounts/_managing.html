@@ -9,7 +9,7 @@ below (accounts/_my_managers.html). A section of the cabinet: it folds, the acco
 {% comment %}Open, whatever the fold, where the form to add a person is asked for or sent back with mistakes: its
 reasons and what was typed are inside.{% endcomment %}
 <details class="card mb-4 managing cabinet-section" id="{{ SECTIONS.MANAGING }}" data-section="{{ SECTIONS.MANAGING }}"{% if open or add_open or virtual.form.errors %} open{% endif %}>
-    <summary class="card-header">{% trans "Managing registrations and photos" %}{% if people.rows %} <span class="badge bg-secondary">{{ people.rows|length }}</span>{% endif %}</summary>
+    <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Managing registrations and photos" %}</h2>{% if people.rows %} <span class="badge bg-secondary">{{ people.rows|length }}</span>{% endif %}</summary>
     <div class="card-body">
         {% comment %}The two buttons in one row: the link, made here when there is none, and the form to add a
         person, which asks first for the reader's word on these people's data where it was not given (the maintainer,

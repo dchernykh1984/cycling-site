@@ -54,7 +54,7 @@
         folded section opens it, the fold kept as it was: the script at the page's end.{% endcomment %}
         {% section_open SECTIONS.DETAILS as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.DETAILS }}" data-section="{{ SECTIONS.DETAILS }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "My details" %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "My details" %}</h2></summary>
             <div class="card-body">
                 {% comment %}The change sits beside the address it changes, where a typo shows. The new
                 address counts only once confirmed, through the link sent to it (ACCOUNT_CHANGE_EMAIL).
@@ -128,7 +128,7 @@
         {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
         {% section_open SECTIONS.CONTACT as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.CONTACT }}" data-section="{{ SECTIONS.CONTACT }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "Contact site owners" %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Contact site owners" %}</h2></summary>
             <div class="card-body">
                 <p class="mb-2 small text-muted">{% trans "Have a question or a request? Send a message to the people who run the site." %}</p>
                 <a id="contact-btn"
@@ -145,7 +145,7 @@
         {% if active_registrations %}
         {% section_open SECTIONS.ACTIVE_REGISTRATIONS as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.ACTIVE_REGISTRATIONS }}" data-section="{{ SECTIONS.ACTIVE_REGISTRATIONS }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "Active registrations" %} <span class="badge bg-secondary">{{ active_registrations|length }}</span></summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Active registrations" %}</h2> <span class="badge bg-secondary">{{ active_registrations|length }}</span></summary>
             <div class="card-body">
                 <p class="text-muted small mb-3">{% trans "Registration is still open: these entries can be changed or cancelled." %}</p>
                 {% comment %}One card per row: the profile's content column is about 550px wide, and two cards
@@ -197,14 +197,14 @@
         {% if race_photos %}
         {% section_open SECTIONS.RACE_PHOTOS as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.RACE_PHOTOS }}" data-section="{{ SECTIONS.RACE_PHOTOS }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "My race photos" %} <span class="badge bg-secondary">{{ race_photos|length }}</span></summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "My race photos" %}</h2> <span class="badge bg-secondary">{{ race_photos|length }}</span></summary>
             <div class="card-body">{% include "event_photos/_registration_cards.html" with cards=race_photos with_event=True %}</div>
         </details>
         {% endif %}
 
         {% section_open SECTIONS.REGISTRATIONS as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.REGISTRATIONS }}" data-section="{{ SECTIONS.REGISTRATIONS }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "My registrations" %}{% if registrations %} <span class="badge bg-secondary">{{ registrations|length }}</span>{% endif %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "My registrations" %}</h2>{% if registrations %} <span class="badge bg-secondary">{{ registrations|length }}</span>{% endif %}</summary>
             <div class="card-body">
                 {% if registrations %}
                 <div class="table-responsive">
@@ -253,7 +253,7 @@
         {% if virtual_ride %}
         {% section_open SECTIONS.VIRTUAL_RIDES as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.VIRTUAL_RIDES }}" data-section="{{ SECTIONS.VIRTUAL_RIDES }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "Virtual rides" %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Virtual rides" %}</h2></summary>
             <div class="card-body">
                 {% comment %}The way to the ride is the body's first line: a link inside the header would be a control
                 inside the control that folds it.{% endcomment %}
@@ -318,7 +318,7 @@
         plain success and warning ones read under 4.5:1 on the light skins' white (the interface's rule 11).{% endcomment %}
         {% section_open SECTIONS.SERVICES as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.SERVICES }}" data-section="{{ SECTIONS.SERVICES }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "Connected services" %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Connected services" %}</h2></summary>
             <div class="card-body">
                 <p class="mb-3 small text-muted">
                     {% trans "Connect several of those that sign you in, so that losing one does not lock you out." %}
@@ -416,7 +416,7 @@
         {% endcomment %}
         {% section_open SECTIONS.ROLE as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.ROLE }}" data-section="{{ SECTIONS.ROLE }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "Role" %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Role" %}</h2></summary>
             <div class="card-body">
                 {% comment %}A role's name in the page's own text colour -- the reader's own in bold, with its badge --,
                 and below it, smaller and muted, the line on what it may do: the line is a hint, the name is the
@@ -491,7 +491,7 @@
         cards, each value named beside it: five columns do not fit the profile's column, a desktop's either.{% endcomment %}
         {% section_open SECTIONS.ADDED_BY_ME as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.ADDED_BY_ME }}" data-section="{{ SECTIONS.ADDED_BY_ME }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "Added by me" %}{% if my_submissions %} <span class="badge bg-secondary">{{ my_submissions|length }}</span>{% endif %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Added by me" %}</h2>{% if my_submissions %} <span class="badge bg-secondary">{{ my_submissions|length }}</span>{% endif %}</summary>
             <div class="card-body">
                 <div class="mb-3">
                     <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
@@ -578,7 +578,7 @@
 
         {% section_open SECTIONS.API as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.API }}" data-section="{{ SECTIONS.API }}"{% if open %} open{% endif %}>
-            <summary class="card-header">{% trans "API access" %}</summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "API access" %}</h2></summary>
             <div class="card-body">
                 <p class="mb-2 small text-muted">
                     {% blocktrans %}Use this token to authenticate API requests: <code>Authorization: Bearer &lt;token&gt;</code>{% endblocktrans %}

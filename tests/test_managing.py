@@ -329,7 +329,7 @@ class ProfileSectionTests(TestCase):
         self.assertLess(card, page.index('id="managed-members"'))
         self.assertLess(page.index('id="managed-members"'), page.index('id="my-managers"'))
         self.assertLess(page.index('id="my-managers"'), page.index('id="services"'))
-        self.assertIn('<summary class="card-header">Who may manage my registrations and photos', page)  # its own header
+        self.assertIn('<h2 class="cabinet-section-title">Who may manage my registrations and photos</h2>', page)
 
     def test_one_list_holds_both_kinds_the_requests_waiting_first_then_by_name(self):
         """The maintainer, 2026-12-06: one list of the people the member handles -- with an account or without, each
