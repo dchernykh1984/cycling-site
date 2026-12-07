@@ -268,8 +268,10 @@ def record_crossing(race, member, point: int, at: datetime, last: bool) -> bool:
     more crossings of the point than the rider has laps: a page sends one a lap, so a stream never grows past them."""
     if not writing(race) or not member.bib or not 0 <= point <= MAX_POINTS:
         return False
-    if member.left_at is not None and at > member.left_at:
-        return False  # a rider who left the race takes no crossing after it: theirs end where they left it
+    # a rider who left the race takes no crossing after it, theirs ending where they left it -- the page's estimate of
+    # the site's clock allowed for, as against now: it stops riding the race as it leaves
+    if member.left_at is not None and at > member.left_at + CLOCK_SLACK:
+        return False
     if member.registration is None or member.registration.is_rejected:  # off the start list: FPG would not know them
         return False
     start = race.start_at + timedelta(seconds=start_offset_s(race, member))

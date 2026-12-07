@@ -226,12 +226,14 @@ class LeftRidersCrossingsTests(RaceTestCase):
         self.join(anna, group_id)
         GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(minutes=10))
         GroupRideMember.objects.filter(group_id=group_id, user=anna).update(seen_at=timezone.now(), distance_m=3000)
-        crossed = timezone.now() - timedelta(seconds=2)
         self.client_of(anna).post(f"{API}/groups/{group_id}/leave")
-        self.crossing(anna, group_id, crossed)
-        self.assertEqual(len(self.stream(FinishTimesUpload)), 1)
-        self.crossing(anna, group_id, timezone.now())  # one after leaving: none
-        self.assertEqual(len(self.stream(FinishTimesUpload)), 1)
+        left = timezone.now() - timedelta(seconds=30)
+        GroupRideMember.objects.filter(group_id=group_id, user=anna).update(left_at=left)
+        self.crossing(anna, group_id, left - timedelta(seconds=10))  # made before leaving
+        self.crossing(anna, group_id, left + timedelta(seconds=2))  # by a page whose clock runs ahead of the site's
+        self.assertEqual(len(self.stream(FinishTimesUpload)), 2)
+        self.crossing(anna, group_id, timezone.now())  # long after leaving: none
+        self.assertEqual(len(self.stream(FinishTimesUpload)), 2)
 
     def test_a_rider_past_the_line_of_a_race_with_protocols_stays_on_its_start_list(self):
         group_id = self.make().json()["id"]
