@@ -160,6 +160,22 @@ One page for every device, no separate version for phones or tablets.
     - Example: `var(--bs-border-color)` in a template, never `#dee2e6`.
     - Check: pre-commit `no-hex-colours-in-templates`.
 
+14. **One kind of thing, one look.** Elements of one kind are drawn alike wherever they appear: every
+    section of the cabinet is the same card folding by its header; a filter button, a status, a list
+    or an action of one kind looks the same on every page. Drawing a thing of a kind the site already
+    draws in another way needs a weighty reason, put to the maintainer and agreed before it is built,
+    never after; the template's comment then names the reason.
+    - Why: the cabinet grew a section at a time over six months, each in the look of its day -- a card
+      with a header, a bare heading over a table, a heading over cards, one card folding and the rest
+      not -- and nobody had chosen that (the maintainer, 2026-12-07: "a zoo of elements"). A reader
+      learns one look for a kind; another look reads as another kind of thing.
+    - Example: a new section of the cabinet is a `<details class="card mb-4 cabinet-section">`, its
+      key in `accounts.cabinet.Section`, its header the `<summary class="card-header">` with a list's
+      count beside the title -- never an `h2` over a table. Before drawing anything, find how the site
+      draws its kind already (the patterns below, the pages that have one) and draw it so.
+    - Check: `test_every_section_is_one_folding_card` in `tests/test_profile_sections.py` for the
+      cabinet; review for the rest.
+
 ## Look
 
 The look is described as qualities with a measure and patterns with a name, not as "like site X".
@@ -198,6 +214,7 @@ seen, and where it lives or will live here.
 | **Article contents** | Where an article or a news item holds `[toc]`: a box of links to its sections, h3 under h2, after the lead; a 44px row each on a phone, and a section linked to stops below the sticky menu. | Wikipedia | `cycling_site/contents.py` |
 | **Map cluster** | Pins that crowd gather into a disc with their count, 44 px, which opens into them with a tap; a pin answers across a 44 px square and is named by its place. | 2GIS, Yandex Maps | `_map_markers.html` |
 | **Typed date** | A date typed as DD.MM.YYYY on a numeric keyboard, the dots put in as the digits come; a "Calendar" button beside it opens the browser's calendar on the date typed; a date that cannot be read is named under the field before the form goes. Not the browser's bare date field: typing into it failed for many, and its calendar opened decades from a date of birth (coaches, 2026-11-26). | Material Design's date input | `_typed_date.html`; the profile, people without accounts, registration |
+| **Cabinet section** | A card that folds by its header: the title, a list's count beside it; open until the member folds it, the account keeping the fold, a link into it opening it. Every section of the cabinet is one (principle 14). | Wikipedia's sections on a phone | `accounts/cabinet.py`, `{% section_open %}` |
 
 A pattern not in this table gets a name, a row here and a partial of its own before it appears on a
 second page.
@@ -210,6 +227,8 @@ second page.
 - Turn two filters on and switch tabs: are the filters still in force?
 - Look at it in the dark skin: does every control say what it does and, if it toggles, whether it
   is on?
+- Is each thing drawn as the site already draws its kind (principle 14), and any second look agreed
+  with the maintainer before it was built?
 - Empty it (a period with nothing on): does it say so and offer the next step?
 - Run the checks below.
 
