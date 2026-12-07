@@ -1,7 +1,8 @@
 """The kids' map (maps/fairyland, js/fairy.js; the maintainer, 2026-12-06): its routes' biomes grow plants and keep
-animals, drawn anew for each ride from its seed -- the riders of a ride together share one -- on a road, heights and
-biomes that never change; a route of any other map is built as it was whatever the seed; and its routes carry stars
-over the road, taken as the rider rides through them."""
+animals, drawn anew each day from its seed -- one world that day for every rider, its animals going by the day's real
+time (the maintainer, 2026-12-07) -- on a road, heights and biomes that never change; a route of any other
+map is built as it was whatever the seed; and its routes carry stars over the road, taken as the rider rides through
+them."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -65,20 +66,43 @@ def test_a_kids_route_grows_and_lives_anew_for_each_ride_on_a_road_that_never_ch
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_riders_of_a_ride_together_share_its_world_and_a_ride_alone_gets_a_new_one(page: Page, live_server):
+def test_a_kids_route_is_one_world_a_day_for_every_rider_drawn_anew_at_midnight_utc(page: Page, live_server):
+    # (the maintainer, 2026-12-07) a world of a ride's own put two riders side by side in two worlds: one a day, for
+    # every rider anywhere, anew at midnight UTC on the site's time; a ride together keeps the day of its start,
+    # whoever joins it after midnight
     _page(page, live_server)
     seeds = page.evaluate(
         """() => {
-          const kids = ROUTES.find(r => r.biomes), other = ROUTES.find(r => !r.biomes), was = groupRide;
-          groupRide = { gid: 17 }; const a = rideSeed(kids), b = rideSeed(kids);
-          groupRide = { gid: 18 }; const c = rideSeed(kids);
-          groupRide = null; const d = rideSeed(kids), e = rideSeed(kids);
-          const none = rideSeed(other);
-          groupRide = was;
-          return { together: a === b, apart: a !== c, alone: d !== e, none };
+          const kids = ROUTES.filter(r => r.biomes), other = ROUTES.find(r => !r.biomes), was = [groupRide, MP.offset];
+          const day = 86400e3, now = Date.now() + MP.offset, toMidnight = day - now % day;
+          groupRide = null; const a = rideSeed(kids[0]), b = rideSeed(kids[0]), c = rideSeed(kids[1]);
+          MP.offset = was[1] + toMidnight - 1000; const tonight = rideSeed(kids[0]); // a second before midnight UTC
+          MP.offset = was[1] + toMidnight + 1000; const tomorrow = rideSeed(kids[0]); // and one past it
+          // started two seconds before midnight, joined three past it
+          groupRide = { gid: 17, raceAt: Date.now() - 5000, startAt: Date.now() - 5000 };
+          MP.offset = was[1] + toMidnight + 3000; const together = rideSeed(kids[0]);
+          [groupRide, MP.offset] = was;
+          return { today: a === b && a === tonight, routes: a !== c, tomorrow: tomorrow !== a, together: together === a,
+            none: rideSeed(other) };
         }"""
     )
-    assert seeds == {"together": True, "apart": True, "alone": True, "none": None}, seeds
+    assert seeds == {"today": True, "routes": True, "tomorrow": True, "together": True, "none": None}, seeds
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_kids_route_s_animals_go_by_the_real_time_of_its_day(page: Page, live_server):
+    # (the maintainer, 2026-12-07) each page counted from its own opening, two riders side by side saw one dragon in
+    # two places: the ride's clock is the site's time of its day, going on with the frames
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "dragon-volcano")
+    off, went = page.evaluate(
+        """() => {
+          const real = ((Date.now() + MP.offset) % 86400e3) / 1000, at = fairyClock(world);
+          for (let i = 0; i < 10; i++) drawFrame(100);
+          return [Math.abs(at - real), fairyClock(world) - at];
+        }"""
+    )
+    assert off < 5 and abs(went - 1) < 0.01, (off, went)
 
 
 @pytest.mark.django_db(transaction=True)

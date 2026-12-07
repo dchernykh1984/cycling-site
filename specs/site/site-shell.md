@@ -601,8 +601,10 @@ bones in the fire fields and by its lair, and boulders up the Stony Valley's slo
 runes on its lintel, faintly glowing; every route has
 clouds over its land, as fits it -- the Candy Kingdom's of cotton candy, low ones too, clear of the land under them, grey ones over Dragon Volcano's
 mountains --, and none overhead along a biome of a clear sky (a desert), seen far off over the next lands. Its road, heights and biomes never change; where each plant grows, which animals are there today and which way
-each moves are drawn anew for every ride from the ride's seed -- a ride together's from its id, so its riders see one
-world -- (`js/fairy.js`), and a route of any other map is built as before whatever the seed. Each biome's sign
+each moves are drawn anew every day at midnight UTC, from the route's id and the day, and they move by the real time of
+that day: one world that day for every rider anywhere, alone or together, one dragon in one place on every screen -- a
+ride keeps the day it started in, a ride together the day of its start (the maintainer, 2026-12-07; `js/fairy.js`) --,
+and a route of any other map is built as before whatever the seed (`tests/e2e/test_virtual_ride_fairyland.py`). Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
 mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater, a giant leader over them breathing fire now and then) or
 flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch
