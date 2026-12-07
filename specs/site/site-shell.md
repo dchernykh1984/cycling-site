@@ -587,7 +587,7 @@ there is a run of biomes (`biomes`, `js/maps.js`): each from `m` metres on, with
 that grow in it -- how many to 100 m of road, how near and how far off it, how much bigger than their usual size --, the
 animals that may live there -- how many, the chance each is there, the ways it may move --, little signs by the road, a
 river -- one may cross the road -- and ponds -- a biome's own, its water lilies (or a lemonade pond's ice and lemon
-slices) anew each ride, no sight of their own --, humpbacked bridges, the road arched over a puddle or a river: seen
+slices) anew each day, no sight of their own --, humpbacked bridges, the road arched over a puddle or a river: seen
 and ridden over, but left out of the grade a trainer is given and of the ride's climb --, and tea geysers; Dragon Volcano's lands hold knights' tents and banners, ruined towers, smoking vents, a dragon's
 bones in the fire fields and by its lair, and boulders up the Stony Valley's slopes; every route starts and finishes under an old abandoned portal of mossy stone, its words carved in
 runes on its lintel, faintly glowing; every route has
@@ -608,7 +608,7 @@ them, wave, run off or take off and come down short of the road, or cross the ro
 go on from where they ended up. Every route there carries stars over the road, about one to 100 m, taken as the rider
 rides through them -- counted by the ride's steps, a hidden page's too, none for a start further on -- and shown under
 the map -- on a phone held sideways under the grade, the demo power panel lying over the card's foot -- and on the
-ride's results, and rainbows at new places each ride. A plant keeps its spread on the ground off the shoulder --
+ride's results, and rainbows at new places each day. A plant keeps its spread on the ground off the shoulder --
 Thumbelina's giant grass and flowers may lean over the road high above it --; houses face the road, each at its door's ground on a plinth reaching the land behind it. Plants are drawn within their kind's distance of the camera, animals within theirs. Tests:
 `tests/test_virtual_ride_maps.py`, `tests/e2e/test_virtual_ride_fairyland.py`.
 The route block chooses where a ride starts along the route (`js/start-at.js`, `tests/e2e/test_virtual_ride_start_at.py`;

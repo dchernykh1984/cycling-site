@@ -558,7 +558,7 @@ def _reach(route: dict) -> list[float]:
 
 class KidsMapTests(SimpleTestCase):
     """The kids' map (the maintainer, 2026-12-06): five imaginary loops of 10 to 15 km in the empty steppe, their
-    biomes stretches of them with their own ground, plants and animals, drawn anew each ride -- and no other map's."""
+    biomes stretches of them with their own ground, plants and animals, drawn anew each day -- and no other map's."""
 
     def test_only_the_kids_map_grows_and_lives_anew_each_ride(self):
         # "no randomness in the maps there are: leave them as they are"
