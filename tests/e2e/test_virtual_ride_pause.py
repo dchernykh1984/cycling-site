@@ -88,26 +88,37 @@ def test_a_race_left_a_lap_on_names_where_it_was_left_on_the_loop(page: Page, li
     assert page.evaluate("posts[0][1].finish_m") == 700
 
 
+# what the pause says a press of the button `key` names would do: leave the race for good
+_ASKED = "key => t('pause.leaveRace', { button: t(key) })"
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_group_race_saved_before_its_line_asks_first_and_is_left_for_good(page: Page, live_server):
     """Saved by hand past one's own start, a group race is over for its rider, as telling its judges "I'm done": did
-    not finish in its protocol, no way back. The pause asks first -- refused, nothing happens --; agreed, the ride is
-    kept as ridden, out of the group's places, and the site is told the rider left."""
+    not finish in its protocol, no way back. The pause asks first, in itself -- a browser's dialog stopped the ride
+    behind it --: a first press says so, Resume forgets it, a second press of the same button keeps the ride as
+    ridden, out of the group's places, and tells the site the rider left."""
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)
     _riding(page, "race", "center")
     page.evaluate(_CATCH_POSTS)
     page.evaluate("() => { me.s = world.S0 + 1500; me.stats.dist = 1500; }")
+    said = page.locator("#pauseLeave")
     page.click("#btnPause")
+    expect(said).to_be_hidden()
     page.click("#btnFinish")
-    assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]
+    expect(said).to_have_text(page.evaluate(_ASKED, "pause.finish"))
     assert page.evaluate("[phase, posts.length]") == ["race", 0]
-    expect(page.locator("#pauseM")).to_be_visible()
-    dialogs.agree = True
+    page.click("#btnResume")  # not now: asked anew the next time
+    page.click("#btnPause")
+    expect(said).to_be_hidden()
+    page.click("#btnFinish")
+    assert page.evaluate("posts.length") == 0
     page.click("#btnFinish")
     expect(page.locator("#resTitle")).to_have_text(page.evaluate("t('res.unfinished')"))
     sent = page.evaluate("posts.map(([url, b]) => [url, b && b.group_id, b && b.finish_m])")
     assert sent == [["/rides", None, 1500], ["/groups/9/leave", None, None]], sent
+    assert dialogs.said == []
 
 
 @pytest.mark.django_db(transaction=True)
@@ -116,14 +127,16 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
     dialogs = _Dialogs(page)
     _riding(page, "race", "center")
     page.evaluate(_CATCH_POSTS)
+    said = page.locator("#pauseLeave")
     page.click("#btnPause")
+    page.click("#btnFinish")  # Save pressed once, then the other button: that one is asked for
     page.click("#btnQuit")
-    assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]
+    expect(said).to_have_text(page.evaluate(_ASKED, "pause.quit"))
     assert page.evaluate("[phase, posts.length]") == ["race", 0]
-    dialogs.agree = True
     page.click("#btnQuit")
     got = page.evaluate("[phase, Records.data.history.length, posts.map(p => p[0])]")
     assert got == ["menu", 0, ["/groups/9/leave"]], got
+    assert dialogs.said == []
 
 
 @pytest.mark.django_db(transaction=True)
@@ -202,5 +215,5 @@ def test_leaving_a_race_one_rode_from_its_card_asks_first(page: Page, live_serve
     page.evaluate(_CARD, {"left": False, "abandons": True})
     page.evaluate(_CATCH_POSTS)
     page.locator('#mpGroups .mp-group[data-gid="9"] .act').evaluate("b => b.click()")
-    assert dialogs.said == [page.evaluate("t('pause.leaveRace')")]
+    assert dialogs.said == [page.evaluate("t('mp.leaveRace')")]
     assert page.evaluate("posts.length") == 0

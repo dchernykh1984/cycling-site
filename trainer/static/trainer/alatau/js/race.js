@@ -221,7 +221,7 @@ function finishRace() {
   world.coolSayAt = clockT + RACE_OVER_S; // then the reminder, on the ride's clock (updateHUD)
 }
 // the race over at its line and its rider cooling down: what the screen and the pause say
-function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); }
+function coolDownOn() { me.cooling = true; $('#pauseHint').textContent = t('pause.cool'); notLeaving(); }
 // The race's result as it stands at its line (me.finishT): the ride to keep, the list and the rider's place in it, the
 // figures shown, and how much of the power log is the race's
 function raceResult() {

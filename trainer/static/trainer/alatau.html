@@ -312,6 +312,8 @@
     <div class="row2"><button class="btn" id="btnResume" type="button" data-t="pause.resume"></button><button class="btn" id="btnFinish" type="button" data-t="pause.finish"></button><button class="btn" id="btnQuit" type="button" data-t="pause.quit"></button></div>
     <!-- why saving waits: on the start line, nothing is ridden yet -->
     <p class="hint hidden" id="pauseNothing" data-t="pause.nothing"></p>
+    <!-- a group race left past one's start is left for good: said after a first press, a second of it leaves -->
+    <p class="hint warn hidden" id="pauseLeave" role="alert"></p>
     <!-- under its buttons, which it never moves: the search, then the remembered devices not connected -- above them it
          pushed them off a phone held sideways, and under its words its own button lay below the card there -->
     <div class="findbox hidden" id="pauseFind">
