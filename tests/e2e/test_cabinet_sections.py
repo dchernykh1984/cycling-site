@@ -55,15 +55,18 @@ def test_a_section_folded_is_folded_in_another_browser_and_opened_again_is_open(
 
 @pytest.mark.django_db(transaction=True)
 def test_a_link_into_a_folded_section_opens_it_and_the_fold_stays(page: Page, live_server, member):
-    # where connecting or disconnecting a service comes back to
+    # where connecting or disconnecting a service comes back to: a page loaded at the anchor, as a redirect lands
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}{PROFILE}")
     with page.expect_response(_kept):
         page.locator("#services > summary").click()
+    page.goto(f"{live_server.url}/en/calendar/")
     page.goto(f"{live_server.url}{PROFILE}#services")
     expect(page.locator("#services")).to_have_attribute("open", "")
     page.goto(f"{live_server.url}{PROFILE}")
     expect(page.locator("#services")).not_to_have_attribute("open", "")
+    page.goto(f"{live_server.url}{PROFILE}#services")  # the same page, its anchor changed
+    expect(page.locator("#services")).to_have_attribute("open", "")
 
 
 @pytest.mark.django_db(transaction=True)
