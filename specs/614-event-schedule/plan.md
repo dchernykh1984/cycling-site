@@ -197,7 +197,8 @@ Clarifications) are the maintainer's to answer; none of them is a violation.*
 10. `specs/site/`: `events.md` (the form, the copy, the page, Story 6's entry, the draft, Key Entities,
     and Q3's exception if it is one), `calendar.md` (the subscription's entry), `api.md` (the field),
     `assistant.md` and `events-agents.md` (what they fill); the `interface` skill's "Time first for a
-    ride" row names the schedule.
+    ride" row names the schedule. The specifications of #398 and #344, which say events carry no time,
+    stay as the record of those features; `specs/site/` is what holds the site as it then works.
 
 ## Tests
 
