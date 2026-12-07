@@ -175,15 +175,22 @@ def test_a_group_s_start_passing_with_the_pause_open_brings_its_save_alive(page:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_ride_together_left_asks_nothing_and_takes_one_back(page: Page, live_server):
+def test_a_ride_together_left_unsaved_asks_nothing_and_keeps_it_to_carry_on(page: Page, live_server):
+    """Left unsaved, a ride together is not left: nothing asked, nothing told the site, and what the browser kept of
+    it stays for its card's "Continue" to carry on, track and all."""
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)
     _riding(page, "ride", "center")
     page.evaluate(_CATCH_POSTS)
+    page.evaluate("localStorage.setItem('alatau:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000 }))")
     page.click("#btnPause")
     page.click("#btnQuit")
     assert dialogs.said == []
-    assert page.evaluate("[phase, posts.length]") == ["menu", 0]
+    assert page.evaluate("[phase, posts.length, JSON.parse(localStorage.getItem('alatau:resume')).gid]") == [
+        "menu",
+        0,
+        9,
+    ]
 
 
 # a race on the Central loop under way for ten minutes, its member the page's rider: `left` whether they left it by
