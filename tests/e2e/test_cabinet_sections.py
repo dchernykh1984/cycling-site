@@ -134,3 +134,18 @@ def test_the_filters_a_browser_brings_back_on_back_still_narrow_the_list(page: P
     expect(card.locator(".virtual-people > li:visible")).to_have_count(1)
     expect(card.locator(".vm-shown")).to_have_text("1")
     expect(card.locator(".people-filter-count")).to_have_text("1")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_link_to_the_section_the_address_already_names_opens_it_again(page: Page, live_server, owner):
+    # the owners' banner leads to the service accounts; folded there, its link tapped again fires no hashchange
+    inject_session(page, live_server, owner)
+    page.goto(f"{live_server.url}{PROFILE}")
+    choose = page.get_by_role("region", name="Service accounts").get_by_role("link", name="Choose")
+    choose.click()
+    expect(page.locator("#service-accounts")).to_have_attribute("open", "")
+    with page.expect_response(_kept):
+        page.locator("#service-accounts > summary").click()
+    expect(page.locator("#service-accounts")).not_to_have_attribute("open", "")
+    choose.click()
+    expect(page.locator("#service-accounts")).to_have_attribute("open", "")

@@ -638,6 +638,11 @@
   }
   openFor();
   window.addEventListener('hashchange', openFor);
+  // a link to the anchor the address names already fires no hashchange: tapped again, it opens the folds all the same
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a[href*="#"]');
+    if (link && link.hash === location.hash && link.pathname === location.pathname) setTimeout(openFor);
+  });
 })();
 </script>
 {% endblock %}
