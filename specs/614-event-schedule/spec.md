@@ -1,0 +1,289 @@
+# Feature Specification: An optional schedule for an event
+
+**Feature Branch**: `614-event-schedule`
+
+**Created**: 2026-12-07
+
+**Status**: Draft -- the questions below wait for the maintainer; no code until they approve this and the plan
+
+**Input**: Issue #614, "An event: an optional schedule, its first row the start" (retitled on
+2026-12-07, when a schedule was agreed with the maintainer in place of a separate "Start time"
+field). An event carries only its days and its times are written in its description, so the entry a
+phone's calendar gets lasts the whole day -- #398 recorded that as the maintainer's choice -- while
+under announcements in chats the question asked most is "what time?". The issue asks for an optional
+schedule: rows of a time and a short text; the first row labelled "Start" in advance, so that a ride
+needs only its time; a race's items added with a plus (05:00 the start at Halyk Arena, 09:00 the shop
+in Tuganbai, 12:00 the expected finish); the first row's time on the first screen of the event's page,
+in the ready text for a chat and in the phone's calendar, in the zone of the event's place (#344);
+whole days without a schedule; the agents filling it only with what their source says; in the API an
+optional field older programs do not notice (principle XI).
+
+## Decisions taken (the maintainer, 2026-12-07)
+
+- **#398's choice is revisited**: an event may carry its times (the `interface` skill's "Time first
+  for a ride" records the same old choice).
+- **A schedule rather than one time**: an optional section of rows, each a time and a short line,
+  added with a plus. The first row comes ready as the start, so a ride gives one time, or none; a race
+  adds rows.
+- **The first row is the start**: its time is what the event's page shows on its first screen, what
+  the ready text for a chat (issue #613) gives, and where the phone's calendar entry begins. An event
+  without a schedule stays whole days, as now.
+- **The events agents fill the schedule too**, with what their source says and nothing more
+  (principle I).
+
+## Clarifications
+
+### Session 2026-12-07
+
+Put to the maintainer and not answered yet; each waits with the option proposed.
+
+- Q1: How long should the phone's calendar entry be? It decides what a phone shows and what the tests
+  pin. -> A: [NEEDS CLARIFICATION]. Proposed: from the first row to the last; with one row, a one-day
+  event's entry is the moment of its start and a multi-day event's runs to the end of its last day.
+  Other options: always the moment of the start; one fixed length for every event.
+- Q2: For an event over several days, does a row name its day? It decides whether a stage race can
+  have a schedule for each day. -> A: [NEEDS CLARIFICATION]. Proposed: yes -- one of the event's
+  days, the first unless chosen; a ride that ends after midnight puts its finish on the next day.
+  Other option: every row is on the first day, and other days' times stay in the description.
+- Q3: Is a row's text one line as its author writes it, like a material's caption (an exception to
+  principle IV, recorded in `specs/site/events.md`), or three languages, like the title? It decides
+  how heavy each row is on a phone. -> A: [NEEDS CLARIFICATION]. Proposed: one line as written.
+
+## User Scenarios & Testing
+
+### User Story 1 - A reader sees when it starts and what happens when (Priority: P1)
+
+A rider opens an event's page from a chat and sees its start and the rest of its schedule without
+reading the description.
+
+**Why this priority**: "what time?" is the question asked most under announcements (issue #614).
+
+**Independent Test**: one event with a schedule of three rows and one without; the first page shows
+the schedule with its start on the first screen, on a phone as on a desktop; the second is as today.
+
+**Acceptance Scenarios**:
+
+1. **Given** an event with a schedule, **When** a reader opens its page, **Then** the schedule stands
+   right under the line of dates, its rows in order of day and time, each its time and its text; its
+   first row is on the page's first screen, a phone's as a desktop's.
+2. **Given** the schedule, **Then** it says once that its times are the local time at the event's
+   place, with that zone's UTC offset ("UTC+5").
+3. **Given** a reader whose browser has told the site its zone, **When** its offset differs from the
+   place's at the start, **Then** the first row also gives the start in the reader's time, with the
+   day when that is another day -- the rule the registration deadline follows (issue #344).
+4. **Given** an event without a schedule, **Then** its page is exactly as today.
+
+---
+
+### User Story 2 - An organizer gives the times once (Priority: P1)
+
+**Why this priority**: nothing can show a time nobody entered.
+
+**Independent Test**: add an event with a one-row schedule, then one with four rows; edit, copy and
+clear them; each page and each form shows what was saved.
+
+**Acceptance Scenarios**:
+
+1. **Given** anyone who may add or edit an event, **Then** the form has an optional "Schedule" after
+   the dates, saying its times are the local time at the event's place and that the first row is the
+   start: one row ready -- its time empty, "Start" in place of its text -- and a plus that adds a row.
+   Each row has a time in hours and minutes and a short text, and goes with its "x".
+2. **Given** the ready row left without a time, **Then** the event has no schedule.
+3. **Given** a row with a time, **Then** it is kept, with or without a text; a first row without one
+   reads "Start", in the reader's language.
+4. **Given** a row with a text and no time, a time that is not a time of day, more than 20 rows or a
+   text over 100 characters, **Then** the form comes back with a translated error beside the row and
+   keeps everything entered.
+5. **Given** rows written in any order, **Then** they are kept and shown in order of day and time; the
+   first is the start.
+6. **Given** a saved schedule, **Then** moving the event to other days moves its rows with it, each
+   keeping its time and its day within the event; moving it to a place in another zone reads the same
+   times there; a saved row taken out with its "x" can be brought back until the form is saved, as a
+   material can.
+7. **Given** an event copied -- "copy" today, the quick repeat of issue #613 -- **Then** the copy keeps
+   the schedule; the dates are what the organizer changes.
+8. **Given** the event assistant (issue #353), **When** the organizer tells it the times, **Then** it
+   fills the schedule, as it fills the dates.
+
+---
+
+### User Story 3 - The calendar entry begins at the start (Priority: P2)
+
+**Why this priority**: what the issue asks of the calendar; a whole-day entry does not say when to be
+there.
+
+**Independent Test**: the calendar file of an event with a schedule and of one without, read in
+calendars set to the place's zone and to others.
+
+**Acceptance Scenarios**:
+
+1. **Given** an event with a schedule, **When** a reader adds it with "Add to calendar", **Then** the
+   entry begins at the first row's moment -- its time at the place, in the place's zone -- which the
+   reader's calendar shows in the reader's own zone; it ends as Q1 decides.
+2. **Given** an event without a schedule, **Then** the entry is whole days, exactly as today.
+3. **Given** the calendar subscription and the API's file of the event
+   (`GET /api/v1/competitions/{id}/ics`), **Then** they carry the same entry as the event's own file:
+   one builder makes all three (issue #398).
+
+---
+
+### User Story 4 - The ready text for a chat names the start (Priority: P2)
+
+**Why this priority**: the text goes where the question is asked.
+
+**Independent Test**: the ready text of an event with a schedule and of one without.
+
+**Acceptance Scenarios**:
+
+1. **Given** the ready text for a chat that issue #613 adds, **When** the event has a schedule,
+   **Then** the text names the start's time; **when** it has none, **Then** the text has no time rather
+   than an empty one. The wording and the order are #613's.
+
+---
+
+### User Story 5 - The events agents fill the schedule from their source (Priority: P2)
+
+**Why this priority**: the maintainer asked for it with the schedule itself (2026-12-07).
+
+**Independent Test**: the agents read recorded announcements -- one naming a meeting time and a
+start, one naming no time -- with the model's answers recorded too; no agent runs against the live
+sources or the model provider, since every run costs money.
+
+**Acceptance Scenarios**:
+
+1. **Given** a source that names times -- a meeting at 06:45, a start at 07:00 --, **Then** the event
+   the agent proposes carries them as rows, in the source's words.
+2. **Given** a source that names no time, **Then** the event has no schedule: a time is never guessed
+   from the kind of event or from last week's.
+3. **Given** an event the agents propose, **Then** it waits for review as now; the agents change no
+   event already on the site.
+
+---
+
+### User Story 6 - A program reads and writes the schedule (Priority: P2)
+
+**Why this priority**: what an organizer does on the site, a program can do through the API
+(principle VII).
+
+**Independent Test**: create, read, replace and clear a schedule through the API; repeat the requests
+of a client that does not know the field.
+
+**Acceptance Scenarios**:
+
+1. **Given** an API client, **Then** every event the API returns -- the list, the detail, the answer to
+   a create or a patch -- carries `schedule`: its rows in order, each its time at the place and its
+   text (and its day, Q2); an empty list when there is none.
+2. **Given** a client creating or patching an event, **Then** it may send `schedule`; a patch's
+   schedule replaces the whole list, a patch without one leaves it as it was, and an empty list
+   removes it.
+3. **Given** a client written before this change, **Then** it sends and gets what it did, with one
+   field more that it ignores, and its patches never touch the schedule (principle XI).
+4. **Given** a row without a time, a time finer than a minute or with a zone, a text over 100
+   characters or more than 20 rows, **Then** the answer is a 422 naming the row and the field.
+
+---
+
+### User Story 7 - An event made from a virtual race starts at the race's time (Priority: P3)
+
+**Why this priority**: the site already knows the moment; the organizer should not type it again
+(principle XIII).
+
+**Independent Test**: gather a race with the calendar box ticked; the event form opens with its start
+filled in.
+
+**Acceptance Scenarios**:
+
+1. **Given** the virtual ride hands the event form a draft for a ride or race with a start (the draft
+   already dates the event by that start at its venue, `specs/site/events.md` Story 1.6), **Then** the
+   form opens with the ready row's time filled from the same moment at the same place.
+
+---
+
+### Edge Cases
+
+- A place without coordinates anywhere up its chain, or no place: the times are read in UTC, as the
+  deadline is (issue #344), and the page says "UTC".
+- A time the clocks skip at the place that day (they move forward) is read with the offset before the
+  jump, so "02:30" begins at 03:30 by the new clock; a time the clocks pass twice (they move back) is
+  the first of the two.
+- With days on rows (Q2): an event's dates shortened past a row's day are refused with an error
+  naming the row, rather than the row dropped.
+- Registration without a deadline still closes at the end of the event's last day at its place: a
+  schedule changes nothing in registration.
+- A hidden, invite-only or pending event: its schedule goes wherever the event goes and nowhere else.
+- A row taken out of the form is erased when the form is saved; a deleted event keeps its rows with
+  it, hidden as it is.
+- An event stored before this change has no schedule: its page, its calendar entry and its API
+  answers stay as they are, apart from the new field, empty.
+
+## Requirements
+
+### Functional Requirements
+
+- **FR-001**: An event may carry an optional schedule of up to 20 rows; a row is a time of day -- hours
+  and minutes, the clock at the event's place --, a text of up to 100 characters (as Q3 decides), and
+  its day within the event (as Q2 decides). No zone is stored: it is worked out from the place on
+  every use (principle VIII, issue #344).
+- **FR-002**: The rows are ordered by day and time; the first is the event's start.
+- **FR-003**: Whoever may add or edit an event may set, change and remove its schedule, on the site and
+  through the API, under the rules that hold for its dates.
+- **FR-004**: The event's page shows the schedule under its dates, the first row on the first screen,
+  its times at the place with the zone's UTC offset said once, and the start also in the reader's
+  zone when the offsets differ (issue #344's rule for a time bound to an event).
+- **FR-005**: The event's calendar entry -- its own file, the subscription and the API's file, all from
+  one builder -- begins at the first row's moment when there is a schedule and is whole days when there
+  is none; with a schedule, it ends as Q1 decides.
+- **FR-006**: A copy of an event keeps its schedule.
+- **FR-007**: The ready text for a chat (issue #613) takes the start's time from the schedule, and
+  leaves the time out when there is none.
+- **FR-008**: The API carries the schedule as the optional field `schedule` in every event it returns,
+  and takes it in a create and a patch; a wrong row is a 422 naming the row and the field. Nothing
+  else in v1 changes (principle XI).
+- **FR-009**: The events agents fill the schedule only with the times their source states, in its
+  words; a time is never guessed (principle I); they change no event already on the site (principle
+  II).
+- **FR-010**: The event assistant fills the schedule when the organizer names times.
+- **FR-011**: A draft from the virtual ride fills the ready row's time from its ride's or race's start
+  at the venue, as it fills the date (principle XIII).
+- **FR-012**: Every word the feature adds -- the section's name and hint, the ready row's "Start", the
+  buttons, the errors -- reads in Russian, Kazakh and English (principle IV).
+- **FR-013**: Every control has an accessible name -- each row's time and text, the plus, each "x" --
+  and is reached by keyboard and, on a phone, by a tap across 44 px; the schedule on the page is a list
+  a screen reader reads as one (principle XII).
+- **FR-014**: Events stored before the change are not altered: no schedule is made for them or read out
+  of their descriptions (principles I and IX).
+
+### Key Entities
+
+- **Event** (existing, `specs/site/events.md`): may carry a schedule. Its days stay its dates, its zone
+  its place's.
+- **Schedule row** (new): belongs to one event -- a time of day, a short text and, as Q2 decides, its
+  day within the event; ordered by day and time. Taken out of the form, a row is erased; it stays with
+  its event while the event exists, deleted or not.
+
+## Success Criteria
+
+### Measurable Outcomes
+
+- **SC-001**: On every browser and device the browser tests run on, phones included, a reader sees an
+  event's start without scrolling.
+- **SC-002**: An event with a schedule, added to calendars set to three zones -- the place's, one east
+  of it and one west -- begins at the same moment in each.
+- **SC-003**: A ride's organizer gives its start by filling one field: the ready row's time.
+- **SC-004**: Every event stored before the change has the same page, calendar entry and API answer as
+  before, but for an empty schedule.
+- **SC-005**: A program that worked with the API before the change works unchanged.
+- **SC-006**: Given recorded announcements with and without times, the events the agents propose carry
+  exactly the times the texts state, and none where they state none.
+
+## Assumptions
+
+- The first row is the start whatever it says -- the meeting before the start, or the start itself, as
+  the organizer writes it; later starts (categories or distances starting apart) are rows of their own.
+- Not in this change, each able to follow on its own: the list, the grid, the map and the phone's list
+  show no time and do not sort by it; the line a chat shows under a pasted link and the page's meta
+  description keep their date and place; search engines' structured data keep the day; the calendar
+  entry's own description keeps its summary.
+- Issue #613 adds the ready text and the quick repeat; whichever of the two lands second joins them.
+- How the phones' calendars show the entry is not tried on real devices yet, as #398's own file was
+  not.
