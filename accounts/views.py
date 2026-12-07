@@ -918,7 +918,7 @@ class JoinManagerView(LoginRequiredMixin, View):
             return self._page(request, invite, outcome)
         name = invite.manager.public_display_name
         messages.success(request, gettext("Your request is waiting for %(name)s to accept it.") % {"name": name})
-        return redirect(f"{reverse('account_profile')}#my-managers")
+        return redirect(f"{reverse('account_profile')}#{cabinet.Section.MY_MANAGERS.value}")
 
 
 class ManagingActionView(ParticipantRequiredMixin, View):
@@ -955,9 +955,9 @@ class ManagingActionView(ParticipantRequiredMixin, View):
         if self.action == "issue":
             return "managing-link"
         if self.action == "delete":
-            return "managing"
+            return cabinet.Section.MANAGING.value
         if self.action == "leave":
-            return "my-managers" if managing.managers(user).exists() else "managing"
+            return (cabinet.Section.MY_MANAGERS if managing.managers(user).exists() else cabinet.Section.MANAGING).value
         return "managed-members"
 
 
@@ -1184,4 +1184,4 @@ class ServiceAccountsView(LoginRequiredMixin, View):
             return HttpResponseForbidden()
         service_accounts.mark([int(value) for value in request.POST.getlist("account") if value.isdecimal()])
         messages.success(request, gettext("Saved."))
-        return redirect(f"{reverse('account_profile')}#service-accounts")
+        return redirect(f"{reverse('account_profile')}#{cabinet.Section.SERVICE_ACCOUNTS.value}")

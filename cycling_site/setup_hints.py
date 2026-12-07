@@ -28,6 +28,8 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.urls import reverse
 
+from accounts.cabinet import Section
+
 PREFERENCES = "preferences"
 REGISTRATION_DATA = "registration_data"
 SIGNIN_METHODS = "signin_methods"
@@ -118,7 +120,7 @@ def current_hint(request) -> dict | None:
             f"{reverse('account_profile_edit')}#calendar-defaults",
         ),
         (REGISTRATION_DATA, lambda: _has_registration_data(user), reverse("account_profile_edit")),
-        (SIGNIN_METHODS, lambda: _has_a_second_way_in(user), f"{reverse('account_profile')}#services"),
+        (SIGNIN_METHODS, lambda: _has_a_second_way_in(user), f"{reverse('account_profile')}#{Section.SERVICES.value}"),
         (STRAVA, lambda: bool(user.strava_link), f"{reverse('account_profile_edit')}#strava-link"),
     )
     for key, is_done, url in checks:
