@@ -1,0 +1,382 @@
+# Feature Specification: Repeat a regular event in a few taps, and a ready text for the chat
+
+**Feature Branch**: `613-quick-repeat`
+
+**Created**: 2026-12-07
+
+**Status**: Draft, for the maintainer's review before any code is written
+
+**Input**: Issue #613. A regular event -- a weekly ride, a Wednesday run -- is repeated today through
+"Clone": find last week's event, scroll its page to the bottom, clone it, find the date in the form,
+save at the bottom of the form, and the calendar opens rather than the new event. The picture and
+the files are not copied, and only who may edit an event may clone it. "Share" hands over the title
+and the link alone. The issue asks for a "Repeat" list at the top of the calendar's add page -- the
+member's last few distinct events -- and "Repeat" beside an event's title; a repeat filled in as last
+time, its day the nearest same weekday, "Publish" opening the new event's page; everything copied,
+the picture, the files and the registration included, from one's own event and from someone else's;
+hidden and invite-only events not offered to others; "Share" handing over the day, the time, the
+place, the title and the link, and copying that text on a computer; the repeat as one API request.
+The aim: from the calendar to an announcement in a chat in seven taps, typing nothing.
+
+The issue records what was decided with the maintainer on 7 December (translated from Russian):
+
+> - By default any member from participant up may repeat a public ride; a participant's copy waits
+>   for review, as now.
+> - The original's author is shown a banner that the ride was repeated, with a hint about the
+>   "Forbid others to repeat" box.
+> - With that box ticked the rule stays as before: only the author, admins and above may repeat.
+> - The terms of use may need an edit.
+
+It builds on #611 (the new event's page opens after saving, Edit and Clone stand under the title,
+the picture field moves up) and uses #614's optional start time where an event has one.
+
+## Clarifications
+
+### Session 2026-12-07
+
+The first question was answered by the maintainer. The others are asked in the pull request; until
+they are answered, the requirements carry the proposal and the marker.
+
+- Q: May every member who can add events repeat someone else's public event, and what does such a
+  copy take? Today only who may edit an event may copy it (`specs/site/events.md`, Story 1.5;
+  `tests/test_clone_competition.py`). -> A: Yes, by default: every member from participant up may
+  repeat any public event, and the copy takes what a copy of one's own event takes, its picture and
+  files included (its registration settings and categories: the fifth question); a participant's
+  copy waits for review, as their other events do. The event's form gets a box with which its author
+  forbids others to repeat it -- ticked, only who may edit the event repeats it, as today -- and the
+  author is told when someone else repeats their event, with a reminder of the box (decided with the
+  maintainer on 2026-12-07, recorded in issue #613 and quoted above).
+- Q: Does a repeat through the API follow the site's rule -- a participant may repeat, an
+  organizer's copy is published at once -- or the API's rule for a new event: organizers only, and an
+  organizer's event waits for review (`specs/site/api.md`, Story 1.2)? -> A: NEEDS CLARIFICATION
+- Q: On a computer the event's "Share" copies the text, as the issue asks. Should every share button
+  follow the one rule -- the share sheet on a phone or a tablet, the clipboard on a computer -- or
+  only the event's, the others keeping the system's share sheet wherever the browser has one?
+  -> A: NEEDS CLARIFICATION
+- Q: Do the terms of use need a line saying that other members may repeat a public event unless its
+  author forbids it, and in what words? -> A: NEEDS CLARIFICATION (raised by the maintainer; the
+  wording is theirs)
+- Q: Does a copy of someone else's event take its registration settings and categories too, as a
+  copy of one's own does? The draft copies them, as it copies the rest. -> A: NEEDS CLARIFICATION
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Repeat my regular event from the calendar (Priority: P1)
+
+A member who leads a weekly ride opens the calendar on a phone, taps "+", picks the ride from the
+"Repeat" list and publishes it: three taps, nothing typed, and the new event's page is open.
+
+**Why this priority**: it is the issue's main path; without it regular rides stay in the chats.
+
+**Independent Test**: a browser test on a phone, signed in as a member with a past ride, counts the
+taps from the calendar to the new event's page and types nothing.
+
+**Acceptance Scenarios**:
+
+1. **Given** a member with events of their own to repeat, **When** they tap the calendar's "+" (on a
+   wide screen, "Submit event"), **Then** the page opens with a "Repeat" list of up to five of their
+   events, the most recent first, each row naming the event, its weekday and its place, and with a
+   "New event" button that opens the empty form.
+2. **Given** several of their events with the same title at the same place on the same weekday --
+   last Sunday's ride and the one the Sunday before --, **Then** the list shows them as one row, the
+   most recent.
+3. **Given** a member with nothing of their own to repeat, **Then** "+" opens the empty form, as today,
+   with no extra tap.
+4. **When** the member taps a row, **Then** the repeat card opens filled in as last time, its day the
+   nearest same weekday (FR-005), with one button that publishes it.
+5. **When** they tap that button, **Then** the new event is made and its page opens: published at once
+   for an organizer, awaiting review for a participant, as the form does today.
+
+---
+
+### User Story 2 - Repeat an event from its page (Priority: P1)
+
+On an event's page "Repeat" stands under the title, where #611 puts Clone. Repeat, then Publish:
+two taps.
+
+**Why this priority**: it is the way in for an event the member has not repeated yet -- one the events
+agents brought in, or a ride the member now leads -- and the shortest path from a link in a chat.
+
+**Independent Test**: on a phone, from an event's page, the new event's page is open after two taps.
+
+**Acceptance Scenarios**:
+
+1. **Given** someone who may edit the event, **Then** "Repeat" stands under its title, whatever its
+   review state, as Clone does today; it replaces Clone.
+2. **Given** a member who may add events and someone else's public event -- approved, neither hidden
+   nor invite-only -- whose author has not forbidden others to repeat it, **Then** "Repeat" is there
+   too. An event whose author forbade it, someone else's hidden, invite-only or unapproved event, and
+   a visitor who is not signed in get none.
+3. **Given** the repeat card, **Then** it says what will be copied and what will not, and links to the
+   full event form, filled in as the card would publish it, for anything more to change. For someone
+   else's event it also says that the copy will be the member's own and that the event's author will
+   be told.
+
+---
+
+### User Story 3 - The copy is complete, and each event keeps its own files (Priority: P1)
+
+The copy needs no retyping: what made the event repeated is there. Editing or deleting either event
+afterwards never breaks the other.
+
+**Why this priority**: an incomplete copy sends the member back to the form, and a file shared by two
+events is lost by both when one of them drops it.
+
+**Independent Test**: repeat an event with a picture, documents and registration categories; check
+the copy; delete the original and replace a file of the copy; both keep what is theirs.
+
+**Acceptance Scenarios**:
+
+1. **Given** an event the member may repeat, their own or someone else's, **Then** the copy carries
+   its titles, descriptions and link-preview lines in every language, its event types and
+   disciplines, its place, its links (announcement, registration, route, regulations), invite-only,
+   whether others may repeat it, its link-preview picture, its announcement, regulations and route
+   files, and -- for a member who may run registration, as the form decides today -- its
+   registration settings and categories [NEEDS CLARIFICATION: the fifth question, for someone
+   else's event].
+2. **Given** either, **Then** the copy carries nothing that belongs to the edition repeated: not its
+   results (link or file), materials, comments, entries, favorites, reports, ratings, protocols, top
+   mark or virtual race. It gets an upload token of its own and, when invite-only, an invitation link
+   of its own, which nobody has opened yet.
+3. **Given** the copy, **When** either event is edited -- a file replaced or removed -- or deleted,
+   **Then** the other's picture and files stay whole.
+
+---
+
+### User Story 4 - Hand the event to a chat (Priority: P1)
+
+After publishing, the new event's page is open, and "Share" hands over a text ready for the chat, in
+the page's language, for example:
+
+```
+13 December, Sunday, 08:00
+Medeu, Almaty
+Sunday ride
+https://universalbicycle.team/en/calendar/123/
+```
+
+**Why this priority**: the announcement in the chat is what riders read; a link alone makes the
+leader type the day, the time and the place again.
+
+**Independent Test**: on a phone the share sheet receives the whole text; on a computer the clipboard
+holds it; in each of the three languages.
+
+**Acceptance Scenarios**:
+
+1. **Given** an event's page with "Share", **When** the reader taps it on a phone or a tablet, **Then**
+   the device's share sheet receives one text: the day with its weekday, and the start time when the
+   event has one (#614); the place; the title; the link -- in this order.
+2. **Given** a computer, **When** the reader clicks "Share", **Then** the same text is copied and the
+   button says so for a moment.
+3. **Given** an invite-only event, **Then** the text carries its invitation link; only the people who
+   may edit the event get the button, as today.
+4. **Given** an event awaiting review or hidden, or an invitee, **Then** there is no button, as today.
+5. **Given** an event with no start time, **Then** the day stands alone; with no place, the place line
+   is left out.
+
+---
+
+### User Story 5 - An author keeps their event from being repeated (Priority: P2)
+
+Most authors do not mind; one who does ticks one box on the event's form.
+
+**Why this priority**: it is what makes repeating open to everyone acceptable (the maintainer,
+2026-12-07).
+
+**Independent Test**: tick the box on an event; another member gets no "Repeat" on it, and the card
+and the API refuse them; its author and an admin still repeat it.
+
+**Acceptance Scenarios**:
+
+1. **Given** the event form, adding or editing, **Then** a box "Forbid others to repeat", with a line
+   saying what it does, is there for whoever fills the form in, unticked by default.
+2. **Given** the box ticked, **Then** only who may edit the event repeats it -- its author, admins and
+   above --, as every event is today; other members get no "Repeat", and the card and the API refuse
+   them.
+3. **Given** copies made before the box was ticked, **Then** they stay as they are: the box stops
+   new repeats only.
+
+---
+
+### User Story 6 - An author learns their event was repeated (Priority: P2)
+
+When another member repeats an event, its author hears of it, with a reminder of the box.
+
+**Why this priority**: the author sees what was made from their event and can report a copy or stop
+further ones (the maintainer, 2026-12-07).
+
+**Independent Test**: another member repeats an event and the copy is published; the event's author
+sees the notice on the next page they open; each of its two buttons ends it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a copy of the member's event made by someone else, **When** the copy is public,
+   **Then** on every page, in the place and the look of the site's other reminders, the member sees
+   that their event was repeated: where to -- the copy as a link, with its day and who made it --, a
+   line saying that a copy they object to can be reported from its page, as any event can, and a
+   reminder that the box keeps others from repeating the event. Two buttons answer it: one ticks the
+   box on their event, the other only hides the notice; either ends it.
+2. **Given** a copy awaiting review, hidden or invite-only, **Then** nothing is said until the member
+   may open it.
+3. **Given** the member's own repeats of their own events, **Then** there is no notice.
+4. **Given** several copies, **Then** a few are named at a time, the newest first, the next ones
+   coming as these are answered.
+
+---
+
+### User Story 7 - A program repeats an event (Priority: P2)
+
+A member's program -- a club's bot, say -- repeats a ride with one request and gets the new event back.
+
+**Why this priority**: what a member does on the site a program can do (principle VII); the site's
+own path comes first.
+
+**Independent Test**: one API request with a member's token makes the copy and answers with it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a member's token, **When** a program asks to repeat an event, optionally naming the day,
+   **Then** the copy is made by the same rules as on the site -- who may, what is copied, the default
+   day -- and comes back as the event's detail [NEEDS CLARIFICATION: the second question].
+2. **Given** an event the caller may not see, **Then** the answer is that there is no such event; one
+   they see but may not repeat is refused; a day on which they already have that event is refused,
+   naming it.
+3. **Given** an event, **Then** a program reads and writes whether others may repeat it, as it reads
+   and writes the event's other fields, and reads which event a copy was made from.
+
+---
+
+### Edge Cases
+
+- The day: the first day on the original's weekday that is today or later at the event's place and
+  later than the original's own first day -- so last Sunday's ride goes to the coming Sunday, and a
+  ride already published for the coming Sunday goes to the Sunday after.
+- A multi-day event keeps its length; the registration deadline keeps its distance from the start, as
+  the wall-clock at the event's place; the start time (#614) stays as it was.
+- Another day is chosen on the card itself, under the form's checks; anything else -- the route, the
+  title, a file -- is changed in the full form the card links to.
+- A second tap on the button, or a program retrying, makes no second copy: a repeat onto a day on
+  which the member already has an event with the same title at the same place is refused, with a link
+  to that event.
+- Copied files count as the same files uploaded would: against a participant's caps
+  (`specs/site/events.md`, FR-EVT-003a) and against the room on the disk. When they do not fit,
+  nothing is published: the card says why, in the form's words, and its full form lets the member
+  leave files out. A file missing from the disk is not copied, and the card says so.
+- A place that can no longer take an event is refused as on the form, and the full form offers
+  another. An organizer's repeat onto a city or a region still awaiting approval waits for review, as
+  on the form.
+- A participant's repeat awaits review, so its page has no "Share" until it is approved, as today.
+- The original edited or deleted after the repeat: the copy keeps what it was given. A deleted
+  original's author is not told of copies made from it.
+- A copy of a copy tells the author of the event it was made from, not the author of the first one.
+- An event the events agents brought in: a member repeats it once from its page; the copy is the
+  member's, and from then on it is in their "Repeat" list.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+- **FR-001**: The calendar's add page -- "+" on a phone, "Submit event" on a wide screen, and the home
+  page's add buttons, which lead to the same page -- opens with "Repeat" when the member has events of
+  their own to repeat, and with a "New event" button that opens the empty form. A member with none
+  gets the empty form at once. A form opened from a draft or from the repeat card, or sent back with
+  an error, opens as the form, as today.
+- **FR-002**: The "Repeat" list holds the events the member added that are neither deleted, hidden nor
+  rejected; events with the same title at the same place on the same weekday are one row, the one with
+  the latest first day; at most five rows, ordered by that day, latest first, each naming the event,
+  its weekday and its place.
+- **FR-003**: "Repeat" stands under an event's title, where #611 puts Clone, which it replaces: for
+  whoever may edit the event, and for every member from participant up on a public event whose author
+  has not forbidden others to repeat it.
+- **FR-004**: The repeat card shows the event as it will be published -- its title, place, picture, day
+  and start time (#614) -- and what will and will not be copied; for someone else's event, that the
+  copy will be the member's own and that the event's author will be told. It asks only for the day
+  (and the start time, #614), both filled in. One button publishes it, named for what will happen to
+  this copy: "Publish" when it is published at once, "Submit for review" when it will wait. A link
+  opens the full event form filled in as the card would publish it, the original's picture and files
+  shown there as kept files, each of which may be removed or replaced.
+- **FR-005**: The day is the first day on the original's weekday that is today or later at the event's
+  place and later than the original's first day. A multi-day event keeps its length, the registration
+  deadline keeps its distance from the start as the wall-clock at the place, and the start time (#614)
+  stays.
+- **FR-006**: The copy carries what User Story 3, scenario 1 lists, whoever's the event, and nothing
+  that scenario 2 excludes [NEEDS CLARIFICATION: the fifth question, for the registration of
+  someone else's event].
+- **FR-007**: Files are copied, never shared: each event keeps files of its own, so that replacing,
+  removing or deleting one event's files leaves the other's whole (constitution, principle IX).
+  Copies count against a participant's caps and the disk's room as uploads do.
+- **FR-008**: The copy is the repeating member's own event. Whether it is published at once or waits
+  for review is decided as for an event added through the form. After the card, the new event's page
+  opens.
+- **FR-009**: A repeat onto a day on which the member already has an event with the same title at the
+  same place is refused, naming that event.
+- **FR-010**: An event's "Share" hands over one text, made by the site in the page's language: the day
+  with its weekday and the start time when there is one (#614), the place (the venue and its city,
+  each where it has a name of its own, else the nearest place above that has one), the title, and the
+  link "Share" hands over today -- the event's address, or an invite-only event's invitation link.
+  Lines with nothing to say are left out.
+- **FR-011**: On a phone or a tablet "Share" opens the device's share sheet with the text; on a
+  computer it copies the text and says so for a moment [NEEDS CLARIFICATION: the third question --
+  every share button, or the event's alone].
+- **FR-012**: The API repeats an event in one request, by the same rules as the site, and answers with
+  the new event's detail [NEEDS CLARIFICATION: the second question].
+- **FR-013**: The event form has the box "Forbid others to repeat" for whoever fills it in, unticked
+  by default and kept as the author leaves it. Ticked, only who may edit the event repeats
+  it. The API reads and writes the box with the event's other fields.
+- **FR-014**: The author of an event that someone else repeated is told as User Story 6 says: once the
+  copy is public, on every page, in the site's reminders, a few copies at a time, newest first, until
+  each is answered by ticking the box or by hiding the notice.
+- **FR-015**: Every word the feature adds exists in Russian, Kazakh and English. On the phones the
+  browser suite runs on, the "Repeat" list, the card's button and "Share" are on the first screen
+  without scrolling; every control answers a tap across 44 px and is named in words.
+
+### Key Entities *(include if feature involves data)*
+
+- **Event**: the copy is a new event whose author is the repeating member. An event also keeps
+  whether its author lets others repeat it, the event it was copied from (none for an event added
+  through the form), and whether that event's author has answered the notice about it.
+- **"Repeat" row**: one of the member's events -- the most recent of those sharing its title, place and
+  weekday -- named by its title, weekday and place; drawn from the member's events each time.
+- **Chat text**: made from the event when its page is shown, in the page's language; not stored.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: On a phone a member publishes a repeat of their regular event in 3 taps from the calendar
+  and in 2 from an event's page, typing 0 characters.
+- **SC-002**: After publishing, the new event's page is open with "Share" on the first screen of a
+  phone.
+- **SC-003**: From the calendar to the announcement sent in a chat app: 7 taps (the 3 above, then
+  "Share", the app, the chat, "Send") and 0 characters typed.
+- **SC-004**: The text names the day with its weekday, the start time when set, the place, the title
+  and the link, in each of the three languages.
+- **SC-005**: On a computer one click puts the whole text on the clipboard and says so.
+- **SC-006**: A program repeats an event with 1 request.
+- **SC-007**: Deleting either event, or replacing or removing one of its files, leaves every file of
+  the other whole.
+- **SC-008**: An author sees the notice on the first page they open after someone else's copy of their
+  event is published, and 1 tap there keeps others from repeating the event again.
+
+## Assumptions
+
+- #611 is merged first: the new event's page opens after saving, and Edit and Clone stand under the
+  title. This feature turns Clone into Repeat.
+- #614 adds the optional start time. Until it lands, the card asks for the day alone and the text names
+  the day alone; where an event has a start time, both use it.
+- "Three to five" in the issue is read as at most five rows; fewer when the member has fewer.
+- The card asks for the day and the time only. A route, a title or a file is changed in the full form,
+  one tap further: changing the route link on the card while the copied route file kept drawing the
+  old track would put the wrong line on the map.
+- The people let into an invite-only original are not let into the copy: the copy's own invitation
+  link, which "Share" hands over, lets them in again. An invitation is not reused silently for another
+  event (constitution, principle XIII).
+- Events that exist today may be repeated by others, as the maintainer chose for the default; none of
+  them is changed.
+- The "Repeat" list groups by title, place and weekday rather than by the event a copy was made from:
+  that also groups the events cloned before this feature.
+- The notice names who made the copy as the site names members elsewhere -- beside their comments and
+  in the calendar's organizer filter.
+- Out of scope: the terms of use's own wording (the fourth question); the events agents proposing a
+  ride a member has already published themselves; a quick "I'm going"; moving or cancelling an event;
+  filling the form from an announcement pasted from a chat.
