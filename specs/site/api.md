@@ -267,7 +267,8 @@ and protocols with the event's upload token. The API has no language prefix.
   and `/intervals/workouts`, the workouts planned there: [accounts](accounts.md), FR-ACC-015), `/services/` (the
   profile's card of connected services, [accounts](accounts.md), Story 3), `/managing/` ([accounts](accounts.md)),
   `/assistant/` ([event assistant](assistant.md)), `/stats/` ([statistics](statistics.md)),
-  `/version/` (the commit the site runs). A
+  `/version/` (the commit the site runs), `/cabinet/` (the folds of the member's cabinet: the one router that takes a
+  guest's session too, [accounts](accounts.md) FR-ACC-020). A
   start-list upload also records which registration got which bib, from the lines' trailing `r<id>`
   field; its response is unchanged.
 - **FR-API-002**: Personal tokens belong to participants and up (generated on the profile); the

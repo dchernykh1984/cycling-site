@@ -8,12 +8,14 @@ to a mentor against branch `profile-change-email` on 2026-11-12; the profile's n
 branch feat/menu-my-account on 2026-11-21, on a desktop's row too against branch
 menu-cabinet-desktop-deploy-schedule on 2026-11-22; the order of the profile's sections and its theme line against
 branch cabinet-section-order on 2026-12-06; the cabinet's one card of people and one table of submissions against
-branch cabinet-people-and-submissions on 2026-12-06
+branch cabinet-people-and-submissions on 2026-12-06; its folding sections against branch feat/cabinet-sections-fold on
+2026-12-07
 **Code**: `accounts/` (models, roles, views, adapters, access, signals, managing),
 `accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`,
 `api/endpoints/managing.py`, `accounts/virtual_members.py`, `accounts/transfers.py`, `accounts/forms.py`,
 `accounts/middleware.py`, `api/endpoints/virtual_members.py`, `trainer/services.py`, `trainer/sending.py`,
-`trainer/limits.py`, `trainer/tracks.py`
+`trainer/limits.py`, `trainer/tracks.py`, `accounts/cabinet.py`, `accounts/templatetags/cabinet.py`,
+`api/endpoints/cabinet.py`
 **Tests**: `accounts/tests.py`, `tests/test_role_request.py`, `tests/test_user_display.py`, `tests/test_profile_name.py`,
 `tests/test_menu_profile_link.py`, `tests/e2e/test_menu_profile.py`,
 `tests/test_oauth_callback.py`, `tests/test_save_filter_preferences.py`, `tests/test_skin_choice.py`,
@@ -28,7 +30,8 @@ branch cabinet-people-and-submissions on 2026-12-06
 `tests/test_virtual_member_transfer.py`, `tests/e2e/test_virtual_member_transfer.py`,
 `tests/test_change_email.py`, `tests/e2e/test_change_email.py`, `tests/e2e/test_role_ladder.py`,
 `tests/test_sign_in_limits.py`, `tests/test_admin_sign_in.py`, `tests/test_account_mail_safety.py`,
-`tests/test_account_mail_language.py`, `tests/test_profile_sections.py`
+`tests/test_account_mail_language.py`, `tests/test_profile_sections.py`, `tests/test_cabinet_sections.py`,
+`tests/e2e/test_cabinet_sections.py`
 **Related**: [setup hints](site-shell.md), [skins](skins.md), [registrations](registrations.md), [ratings](ratings.md) (the agents' service account, marked by an owner)
 
 ## Overview
@@ -230,6 +233,8 @@ once; confirming the address unlocks everything that writes.
    - A recent ride on the "Virtual rides" card links to its activity on each service that has it.
    - Once intervals.icu is connected, the workouts planned there for today and the next seven days
      are offered on the virtual ride's plan screen and ridden by their power ([site shell](site-shell.md)).
+7. **Given** a member -- a guest too -- taps a section's header in the cabinet, **Then** the section folds or
+   opens, and their account keeps it so: another browser, another day shows it the same (FR-ACC-020).
 
 ### Story 7 -- Manage another member's registrations and photos (P2)
 
@@ -281,7 +286,9 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 
 1. **Given** a confirmed member, **Then** the people without an account are in the managing card's one
    list (story 7, the maintainer, 2026-12-06), marked "Without an account"; the card folds by its
-   header, once folded stays folded in that browser, and opens again for a link into it.
+   header as every section of the cabinet does, the account keeping the fold, and opens again for a link
+   into it (FR-ACC-020). Its filters are folded until the member opens them, their header counting those
+   in force.
 2. **Given** the member has not given their word, **Then** "Add a person" opens what it is for and the
    button "I am authorized to handle their personal data", not the form; the word is given once, by
    the button or through the API, is never taken back, and brings the member back to the form, open.
@@ -486,17 +493,28 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     each part's links in its own language (`translate_url`): anybody could have asked for it, so
     nothing the account holds chooses its language.
 - **FR-ACC-019**: The profile's sections come in the maintainer's order (2026-12-06), each shown to whom it was
-  before: the profile's data, its last line the theme (the skin chooser, which had a card of its own); contacting
+  before: the profile's data -- "My details" --, its last line the theme (the skin chooser, which had a card of its own); contacting
   the owners; active registrations; race photos; all registrations; the virtual ride; managing registrations and
   photos -- with an account or without, one card --, then who may manage the member's, while anybody does;
   connected services; the role; the submissions -- events, articles and news in one table, each with its type, an
   article's or a news item's with its language, the event's date its own and the others' the day they were sent;
   waiting ones and an event turned down first, an article or a news item turned down by its date with the rest;
   API access; the owners' service accounts. The confirmation block stays above them and Log out below.
+- **FR-ACC-020**: The cabinet's sections look alike and fold (the maintainer, 2026-12-07): every one is a card that
+  folds by its header (`<details class="card cabinet-section">`, its header the `<summary>`), a list's header with
+  its count -- active registrations, race photos, all registrations, the people managed, who may manage the
+  member's, what they added. Each is open until the member folds it; the filters of the people they manage are
+  folded until opened, their header counting the filters in force, the list narrowed and its "Shown" line kept
+  when folded. The account keeps each fold (`User.cabinet_sections`, only what differs from the default; the keys
+  are `accounts.cabinet.Section`) and the page renders it: nothing moves after loading. The page keeps a fold as
+  the member taps a header -- a browser opening a section for a link into it or for its find in the page keeps
+  nothing -- through `GET /api/v1/cabinet/sections` and `PUT /api/v1/cabinet/sections/{section}` `{"open": bool}`
+  (422 for a key the cabinet has not), which take a guest's session too: their own view of their own page.
+  `tests/test_profile_sections.py` fails a section drawn any other way.
 
 ## Key Entities
 
-- **User**: role, profile data (names, gender, birth date, team, city, Strava link, sports achievements), preferred
+- **User**: the cabinet's folds (`cabinet_sections`), role, profile data (names, gender, birth date, team, city, Strava link, sports achievements), preferred
   locations / directions / disciplines / event types, autosave flag, skin (`theme`), preferred
   language, API token, dismissed setup hints, time of the last mail sent on their behalf; when they
   agreed to the privacy policy and whether a provider's account still waits to be asked; when they
