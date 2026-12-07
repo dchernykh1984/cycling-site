@@ -302,7 +302,8 @@ below (accounts/_my_managers.html). A section of the cabinet: it folds, the acco
     inForce.hidden = !used;
   }
   [name, team, kind, from, to].forEach(function (input) { if (input) input.addEventListener('input', apply); });
-  apply();  // a browser may bring the fields back filled, coming back to the page
+  // once the page's own scripts -- typedDateIso -- have loaded: a browser may bring the fields back filled
+  window.addEventListener('DOMContentLoaded', apply);
 })();
 </script>
 {% endif %}
