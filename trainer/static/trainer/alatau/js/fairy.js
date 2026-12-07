@@ -987,8 +987,10 @@ const eggEase = f => f * f * (3 - 2 * f);
 // EGG_FAR_M of the camera at (cx, cz)
 function fairyEggsTick(fair, t, cx, cz) {
   const eg = fair.eggs; if (!eg) return;
-  // a day's time, whatever a clock gave: its hatchings are counted from the day's start
-  if (!(t >= 0 && t < 3 * 86400)) t = ((t % 86400) + 86400) % 86400;
+  // a day's time: before its start -- riders on the line of a ride together that starts just after midnight -- the eggs
+  // lie as they will at it; wrapped to the day's end, they all moved at once at midnight (review, 2026-12-07). A clock
+  // days on, or none, is taken within a day
+  if (!(t >= 0) || !Number.isFinite(t)) t = 0; else if (t >= 3 * 86400) t %= 86400;
   const C = EGG_EVERY_S, T = EGG_T, N = Math.floor(t / C), n = eg.n;
   eg.slots.forEach(g => { g.visible = false; });
   eg.babies.forEach(g => { g.visible = false; });
