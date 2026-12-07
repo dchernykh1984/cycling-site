@@ -1,9 +1,10 @@
-{% load i18n %}
+{% load cabinet i18n %}
 {% comment %}Who may manage the reader's registrations and photos, or asks to (issue #315): a card of its own, only
 while there is anybody, right after the card of the people the reader handles (the maintainer, 2026-12-06).{% endcomment %}
 {% if managing.managers %}
-<div class="card mb-4 managing" id="my-managers">
-    <div class="card-header">{% trans "Who may manage my registrations and photos" %}</div>
+{% section_open SECTIONS.MY_MANAGERS as open %}
+<details class="card mb-4 managing cabinet-section" id="{{ SECTIONS.MY_MANAGERS }}" data-section="{{ SECTIONS.MY_MANAGERS }}"{% if open %} open{% endif %}>
+    <summary class="card-header">{% trans "Who may manage my registrations and photos" %} <span class="badge bg-secondary">{{ managing.managers|length }}</span></summary>
     <div class="card-body">
         <ul class="list-group">
             {% for row in managing.managers %}
@@ -19,5 +20,5 @@ while there is anybody, right after the card of the people the reader handles (t
             {% endfor %}
         </ul>
     </div>
-</div>
+</details>
 {% endif %}

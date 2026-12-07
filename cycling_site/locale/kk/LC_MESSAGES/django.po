@@ -6307,3 +6307,7 @@ msgstr "Білім қорының мақаласы"
 msgctxt "a submission's type"
 msgid "News item"
 msgstr "Жаңалық"
+
+#: accounts/templates/accounts/profile.html
+msgid "My details"
+msgstr "Менің деректерім"

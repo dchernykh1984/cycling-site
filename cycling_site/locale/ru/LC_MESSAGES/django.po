@@ -6323,3 +6323,7 @@ msgstr "Статья базы знаний"
 msgctxt "a submission's type"
 msgid "News item"
 msgstr "Новость"
+
+#: accounts/templates/accounts/profile.html
+msgid "My details"
+msgstr "Мои данные"

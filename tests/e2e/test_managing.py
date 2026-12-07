@@ -183,6 +183,8 @@ def test_on_a_phone_every_button_takes_a_tap_and_nothing_scrolls_sideways(
         ),
     ):
         page.goto(f"{live_server.url}/{lang}{path}")
+        if page.locator("#people-filters:not([open]) > summary").count():
+            page.locator("#people-filters > summary").click()  # the filters' buttons too, measured open
         assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
         for control in page.locator(controls).all():
             box = control.bounding_box()
@@ -297,6 +299,7 @@ def test_the_list_s_kind_filter_shows_one_kind_or_both(page: Page, live_server, 
     card = page.locator("#managing")
     shown = card.locator(".virtual-people > li:visible")
     expect(shown).to_have_count(3)
+    card.locator("#people-filters > summary").click()  # the filters are folded until opened
     card.locator("#vm-kind").select_option("virtual")
     expect(shown).to_have_count(2)
     expect(shown).not_to_contain_text(["Ivanova Anna"])
@@ -316,7 +319,8 @@ def test_a_link_into_the_folded_card_opens_it_and_keeps_the_fold_the_member_chos
     managing.ask(anna, managing.issue_invite(coach).key)
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    page.locator("#managing > summary").click()
+    with page.expect_response(lambda response: "/api/v1/cabinet/sections/managing" in response.url):
+        page.locator("#managing > summary").click()  # the account keeps the fold
     expect(page.locator("#managing")).not_to_have_attribute("open", "")
     page.goto(f"{live_server.url}/en/calendar/")
     page.get_by_role("region", name="Waiting for your answer").get_by_role("link", name="Answer").click()
@@ -333,7 +337,8 @@ def test_answer_on_the_profile_itself_keeps_the_fold_the_member_chose(page: Page
     managing.ask(anna, managing.issue_invite(coach).key)
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
-    page.locator("#managing > summary").click()
+    with page.expect_response(lambda response: "/api/v1/cabinet/sections/managing" in response.url):
+        page.locator("#managing > summary").click()  # the account keeps the fold
     page.reload()
     expect(page.locator("#managing")).not_to_have_attribute("open", "")
     page.get_by_role("region", name="Waiting for your answer").get_by_role("link", name="Answer").click()

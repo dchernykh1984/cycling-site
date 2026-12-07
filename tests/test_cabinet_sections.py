@@ -1,15 +1,19 @@
-"""The member's account keeps how the cabinet's sections were left (the maintainer, 2026-12-07): every section open
-until folded, the filters of the people one handles folded until opened, read and kept through the API
-(accounts.cabinet, api/endpoints/cabinet.py), a guest's folds too."""
+"""The cabinet's sections fold by their headers, and the member's account keeps each fold (the maintainer,
+2026-12-07): every section open until folded, the filters of the people one handles folded until opened -- on the
+page and through the API (accounts.cabinet, api/endpoints/cabinet.py), a guest's folds too."""
 
+import datetime
 import re
 import uuid
 
+from bs4 import BeautifulSoup
+from django.template import Context, Template
 from django.test import Client, TestCase
 from django.urls import reverse
 
+from accounts import cabinet, virtual_members
 from accounts.cabinet import Section
-from accounts.models import User
+from accounts.models import User, VirtualMember
 from tests.language_urls import in_language
 
 SECTIONS_URL = "/api/v1/cabinet/sections"
@@ -25,6 +29,41 @@ def _member(username, role=User.Role.PARTICIPANT):
 
 def _token(member) -> dict:
     return {"HTTP_AUTHORIZATION": f"Bearer {member.api_token}"}
+
+
+class PageTests(TestCase):
+    def setUp(self):
+        self.coach = _member("coach")
+        virtual_members.consent(self.coach)  # a person added: the card lists people, and so has its filters
+        VirtualMember.objects.create(
+            owner=self.coach, last_name="Pak", first_name="Timur", gender="M", birth_date=datetime.date(2012, 7, 7)
+        )
+        self.client.force_login(self.coach)
+
+    def _folds(self) -> dict[str, bool]:
+        page = BeautifulSoup(self.client.get(PROFILE).content, "html.parser")
+        sections = page.select("details[data-section]")
+        return {str(details["data-section"]): details.has_attr("open") for details in sections}
+
+    def test_every_section_is_open_and_the_filters_folded_until_the_member_folds_them(self):
+        folds = self._folds()
+        self.assertIs(folds.pop(Section.PEOPLE_FILTERS.value), False)
+        self.assertIn(Section.MANAGING.value, folds)
+        self.assertTrue(all(folds.values()), folds)
+
+    def test_the_page_shows_each_section_as_the_account_keeps_it(self):
+        cabinet.keep(self.coach, Section.ROLE, False)
+        cabinet.keep(self.coach, Section.PEOPLE_FILTERS, True)
+        folds = self._folds()
+        self.assertIs(folds[Section.ROLE.value], False)
+        self.assertIs(folds[Section.PEOPLE_FILTERS.value], True)
+        self.assertIs(folds[Section.MANAGING.value], True)
+
+    def test_a_section_the_enum_lacks_is_an_error_not_a_fold(self):
+        # a key mistyped in a template reads as "": it fails the page rather than folding a section silently
+        template = Template("{% load cabinet %}{% section_open SECTIONS.MANAGIN as open %}")
+        with self.assertRaises(ValueError):
+            template.render(Context({"user": self.coach, "SECTIONS": Section}))
 
 
 class ApiTests(TestCase):

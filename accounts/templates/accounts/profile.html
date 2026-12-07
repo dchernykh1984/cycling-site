@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n event_photos_tags roles socialaccount %}
+{% load cabinet i18n event_photos_tags roles socialaccount %}
 
 {% block title %}{% trans "Profile" context "a member's own page" %}{% endblock %}
 
@@ -49,7 +49,12 @@
         </script>
         {% endif %}
 
-        <div class="card mb-4">
+        {% comment %}Every section is a card that folds by its header (the maintainer, 2026-12-07): open until the member
+        folds it, the account keeping how it was left (accounts.cabinet), a list's header with its count. A link into a
+        folded section opens it, the fold kept as it was: the script at the page's end.{% endcomment %}
+        {% section_open SECTIONS.DETAILS as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.DETAILS }}" data-section="{{ SECTIONS.DETAILS }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "My details" %}</summary>
             <div class="card-body">
                 {% comment %}The change sits beside the address it changes, where a typo shows. The new
                 address counts only once confirmed, through the link sent to it (ACCOUNT_CHANGE_EMAIL).
@@ -112,7 +117,7 @@
             <div class="card-footer">
                 <a href="{% url 'account_profile_edit' %}" class="btn btn-sm btn-outline-primary">{% trans "Edit profile" %}</a>
             </div>
-        </div>
+        </details>
 
         {% comment %}The cabinet's sections in the maintainer's order (2026-12-06): the profile above with the theme as
         its last line, then the owners' contact, active registrations, race photos, all registrations, the virtual ride,
@@ -121,8 +126,9 @@
         list --, the API and the owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
         services and the role ladder; every other section needs a confirmed account.{% endcomment %}
         {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
-        <div class="card mb-4">
-            <div class="card-header">{% trans "Contact site owners" %}</div>
+        {% section_open SECTIONS.CONTACT as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.CONTACT }}" data-section="{{ SECTIONS.CONTACT }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "Contact site owners" %}</summary>
             <div class="card-body">
                 <p class="mb-2 small text-muted">{% trans "Have a question or a request? Send a message to the people who run the site." %}</p>
                 <a id="contact-btn"
@@ -134,110 +140,124 @@
                     {% trans "Contact site owners" %}
                 </a>
             </div>
-        </div>
+        </details>
 
         {% if active_registrations %}
-        <h2 class="h5 mb-1">{% trans "Active registrations" %}</h2>
-        <p class="text-muted small mb-3">{% trans "Registration is still open: these entries can be changed or cancelled." %}</p>
-        {% comment %}One card per row: the profile's content column is about 550px wide, and two cards
-        across it leave each title wrapping over five lines with the buttons stacked underneath.{% endcomment %}
-        <div class="row row-cols-1 g-3 mb-4">
-            {% for reg in active_registrations %}
-            <div class="col">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                            <a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>
-                            <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
-                        </div>
-                        {% if reg.user_id != user.pk %}<div class="small">{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}</div>{% endif %}
-                        {% if reg.category %}<div class="text-muted small">{{ reg.category.name }}</div>{% endif %}
-                        <div class="mt-2">
-                            {% if reg.is_approved %}
-                            <span class="badge bg-success">{% trans "Approved" %}</span>
-                            {% else %}
-                            <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
-                            {% endif %}
-                            {% if reg.competition.require_payment %}
-                            {% if reg.is_paid %}
-                            <span class="badge bg-success">{% trans "Paid" %}</span>
-                            {% else %}
-                            <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
-                            {% endif %}
-                            {% endif %}
-                        </div>
-                        <div class="d-flex flex-wrap gap-2 mt-3">
-                            <a href="{% url 'registrations:edit_registration' reg.competition.pk reg.pk %}"
-                               class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
-                            <form method="post" action="{% url 'registrations:delete_registration' reg.competition.pk reg.pk %}"
-                                  onsubmit="return confirm('{% if reg.user_id == user.pk %}{% trans "Cancel your registration?" %}{% else %}{% trans "Cancel this registration?" %}{% endif %}')">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Cancel registration" %}</button>
-                            </form>
+        {% section_open SECTIONS.ACTIVE_REGISTRATIONS as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.ACTIVE_REGISTRATIONS }}" data-section="{{ SECTIONS.ACTIVE_REGISTRATIONS }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "Active registrations" %} <span class="badge bg-secondary">{{ active_registrations|length }}</span></summary>
+            <div class="card-body">
+                <p class="text-muted small mb-3">{% trans "Registration is still open: these entries can be changed or cancelled." %}</p>
+                {% comment %}One card per row: the profile's content column is about 550px wide, and two cards
+                across it leave each title wrapping over five lines with the buttons stacked underneath.{% endcomment %}
+                <div class="row row-cols-1 g-3">
+                    {% for reg in active_registrations %}
+                    <div class="col">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <a href="{% url 'competition_detail' reg.competition.pk %}" class="fw-semibold">{{ reg.competition.title }}</a>
+                                    <span class="text-nowrap text-muted small">{{ reg.competition.date_start|date:"d.m.Y" }}</span>
+                                </div>
+                                {% if reg.user_id != user.pk %}<div class="small">{% if reg.is_relay %}{{ reg.participant_names|safe }}{% else %}{{ reg.last_name }} {{ reg.first_name }}{% endif %}</div>{% endif %}
+                                {% if reg.category %}<div class="text-muted small">{{ reg.category.name }}</div>{% endif %}
+                                <div class="mt-2">
+                                    {% if reg.is_approved %}
+                                    <span class="badge bg-success">{% trans "Approved" %}</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
+                                    {% endif %}
+                                    {% if reg.competition.require_payment %}
+                                    {% if reg.is_paid %}
+                                    <span class="badge bg-success">{% trans "Paid" %}</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <a href="{% url 'registrations:edit_registration' reg.competition.pk reg.pk %}"
+                                       class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
+                                    <form method="post" action="{% url 'registrations:delete_registration' reg.competition.pk reg.pk %}"
+                                          onsubmit="return confirm('{% if reg.user_id == user.pk %}{% trans "Cancel your registration?" %}{% else %}{% trans "Cancel this registration?" %}{% endif %}')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Cancel registration" %}</button>
+                                    </form>
+                                </div>
+                            </div>
                         </div>
                     </div>
+                    {% endfor %}
                 </div>
             </div>
-            {% endfor %}
-        </div>
+        </details>
         {% endif %}
 
         {% my_race_photos as race_photos %}
         {% if race_photos %}
-        <h2 class="h5 mb-2">{% trans "My race photos" %}</h2>
-        <div class="mb-4">{% include "event_photos/_registration_cards.html" with cards=race_photos with_event=True %}</div>
+        {% section_open SECTIONS.RACE_PHOTOS as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.RACE_PHOTOS }}" data-section="{{ SECTIONS.RACE_PHOTOS }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "My race photos" %} <span class="badge bg-secondary">{{ race_photos|length }}</span></summary>
+            <div class="card-body">{% include "event_photos/_registration_cards.html" with cards=race_photos with_event=True %}</div>
+        </details>
         {% endif %}
 
-        <h2 class="h5 mb-3">{% trans "My registrations" %}</h2>
-        {% if registrations %}
-        <div class="table-responsive mb-3">
-            <table class="table table-sm">
-                <thead>
-                    <tr>
-                        <th>{% trans "Event" %}</th>
-                        <th>{% trans "Date" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for reg in registrations %}
-                    <tr>
-                        <td>
-                            <a href="{% url 'competition_detail' reg.competition.pk %}">{{ reg.competition.title }}</a>
-                            {% comment %}A clean entry says nothing extra -- the two columns are what keeps this
-                            table on a phone screen. Anything the reader would be surprised by (turned down, still
-                            waiting, not paid) still gets its word, and the category, the protocols and the start
-                            list are all one click away on the event's own page.{% endcomment %}
-                            {% if reg.is_rejected %}
-                            <span class="badge bg-danger">{% trans "Rejected" %}</span>
-                            {% if reg.rejection_note %}<div class="text-muted small mt-1">{{ reg.rejection_note }}</div>{% endif %}
-                            {% else %}
-                            {% if not reg.is_approved %}<span class="badge bg-warning text-dark">{% trans "Pending" %}</span>{% endif %}
-                            {% if reg.competition.require_payment and not reg.is_paid %}
-                            <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
-                            {% endif %}
-                            {% endif %}
-                        </td>
-                        <td class="text-nowrap">{{ reg.competition.date_start|date:"d.m.Y" }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <p class="text-muted small">{% trans "No registrations yet." %}</p>
-        {% endif %}
+        {% section_open SECTIONS.REGISTRATIONS as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.REGISTRATIONS }}" data-section="{{ SECTIONS.REGISTRATIONS }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "My registrations" %}{% if registrations %} <span class="badge bg-secondary">{{ registrations|length }}</span>{% endif %}</summary>
+            <div class="card-body">
+                {% if registrations %}
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Event" %}</th>
+                                <th>{% trans "Date" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for reg in registrations %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'competition_detail' reg.competition.pk %}">{{ reg.competition.title }}</a>
+                                    {% comment %}A clean entry says nothing extra -- the two columns are what keeps this
+                                    table on a phone screen. Anything the reader would be surprised by (turned down, still
+                                    waiting, not paid) still gets its word, and the category, the protocols and the start
+                                    list are all one click away on the event's own page.{% endcomment %}
+                                    {% if reg.is_rejected %}
+                                    <span class="badge bg-danger">{% trans "Rejected" %}</span>
+                                    {% if reg.rejection_note %}<div class="text-muted small mt-1">{{ reg.rejection_note }}</div>{% endif %}
+                                    {% else %}
+                                    {% if not reg.is_approved %}<span class="badge bg-warning text-dark">{% trans "Pending" %}</span>{% endif %}
+                                    {% if reg.competition.require_payment and not reg.is_paid %}
+                                    <span class="badge bg-warning text-dark">{% trans "Not paid" %}</span>
+                                    {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap">{{ reg.competition.date_start|date:"d.m.Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">{% trans "No registrations yet." %}</p>
+                {% endif %}
+            </div>
+        </details>
         {% endif %}
 
         {% comment %}Virtual ride (trainer/): the member's records, derived from the rides the trainer page
         saved through /api/v1/virtual-ride/rides. Any confirmed member can ride, whatever their role; an
         unconfirmed account rides as a guest.{% endcomment %}
         {% if virtual_ride %}
-        <div class="card mb-4" id="virtual-rides">
-            <div class="card-header d-flex justify-content-between align-items-center gap-2">
-                <span>{% trans "Virtual rides" %}</span>
-                <a href="{% url 'virtual_ride' %}" class="small">{% trans "Ride" %}</a>
-            </div>
+        {% section_open SECTIONS.VIRTUAL_RIDES as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.VIRTUAL_RIDES }}" data-section="{{ SECTIONS.VIRTUAL_RIDES }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "Virtual rides" %}</summary>
             <div class="card-body">
+                {% comment %}The way to the ride is the body's first line: a link inside the header would be a control
+                inside the control that folds it.{% endcomment %}
+                <p class="mb-3"><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary">{% trans "Ride" %}</a></p>
                 {% if virtual_ride.rides %}
                 <div class="row g-2 mb-3 text-center small">
                     <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.rides }}</div><div class="text-muted">{% blocktrans count counter=virtual_ride.rides %}ride{% plural %}rides{% endblocktrans %}</div></div>
@@ -284,7 +304,7 @@
                 <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
                 {% endif %}
             </div>
-        </div>
+        </details>
         {% endif %}
 
         {% if managing %}{% include "accounts/_managing.html" %}{% include "accounts/_my_managers.html" %}{% endif %}
@@ -296,8 +316,9 @@
         it). Strava keeps its own "Connect with Strava" button, as its brand guidelines ask; a sign-in from before its
         connection took the rides is told to connect it again. Its words of state come in the -emphasis colours: the
         plain success and warning ones read under 4.5:1 on the light skins' white (the interface's rule 11).{% endcomment %}
-        <div class="card mb-4" id="{{ services.card }}">
-            <div class="card-header">{% trans "Connected services" %}</div>
+        {% section_open SECTIONS.SERVICES as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.SERVICES }}" data-section="{{ SECTIONS.SERVICES }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "Connected services" %}</summary>
             <div class="card-body">
                 <p class="mb-3 small text-muted">
                     {% trans "Connect several of those that sign you in, so that losing one does not lock you out." %}
@@ -387,14 +408,15 @@
                     {% endif %}
                 </div>
             </div>
-        </div>
+        </details>
 
         {% comment %}
         The whole ladder, not just the rung the reader is on: "Role: Participant" says nothing
         about what else exists, what it would allow, or that stepping down is possible at all.
         {% endcomment %}
-        <div class="card mb-4" id="role">
-            <div class="card-header">{% trans "Role" %}</div>
+        {% section_open SECTIONS.ROLE as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.ROLE }}" data-section="{{ SECTIONS.ROLE }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "Role" %}</summary>
             <div class="card-body">
                 {% comment %}A role's name in the page's own text colour -- the reader's own in bold, with its badge --,
                 and below it, smaller and muted, the line on what it may do: the line is a hint, the name is the
@@ -431,7 +453,7 @@
                 <span class="small text-muted ms-2">{% trans "Including a lower one." %}</span>
             </div>
             {% endif %}
-        </div>
+        </details>
 
         {% if user|role_at_least:ROLES.Role.PARTICIPANT %}
         <script>
@@ -467,90 +489,96 @@
         each with its type -- an article's or a news item's with its language --, those still to be seen to first. An
         event's date is the day it takes place, an article's or a news item's the day it was sent. Its rows read as
         cards, each value named beside it: five columns do not fit the profile's column, a desktop's either.{% endcomment %}
-        <h2 class="h5 mb-3 mt-2">{% trans "Added by me" %}</h2>
-        <div class="mb-3">
-            <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
-                + {% trans "Submit article" %}
-            </a>
-        </div>
-        {% if my_submissions %}
-        <div class="table-responsive mb-3">
-            <table class="table table-sm cabinet-table my-submissions">
-                <thead>
-                    <tr>
-                        <th>{% trans "Title" %}</th>
-                        <th>{% trans "Type" %}</th>
-                        <th>{% trans "Date" %}</th>
-                        <th>{% trans "Status" %}</th>
-                        <th>{% trans "Actions" %}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in my_submissions %}
-                    {% if row.event %}{% with comp=row.event %}
-                    <tr>
-                        <td data-label="{% trans 'Title' %}"><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
-                        <td data-label="{% trans 'Type' %}">{{ row.type_label }}</td>
-                        <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
-                        <td data-label="{% trans 'Status' %}"><div>
-                            {% if comp.status == comp.Status.REJECTED %}
-                            <span class="badge bg-danger">{% trans "Rejected" %}</span>
-                            {% if comp.rejection_reason %}
-                            <div class="text-muted small mt-1">{{ comp.rejection_reason }}</div>
-                            {% endif %}
-                            {% elif comp.status == comp.Status.APPROVED %}
-                            <span class="badge bg-success">{% trans "Approved" %}</span>
-                            {% else %}
-                            <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
-                            {% endif %}
-                        </div></td>
-                        <td class="reg-actions">
-                            <a href="{% url 'competition_edit' comp.pk %}"
-                               class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
-                            {% if comp.status == comp.Status.REJECTED %}
-                            <form method="post" action="{% url 'competition_resubmit' comp.pk %}" class="d-inline">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-primary btn-sm">{% trans "Resubmit" %}</button>
-                            </form>
-                            {% endif %}
-                            <form method="post" action="{% url 'competition_delete' comp.pk %}" class="d-inline"
-                                  onsubmit="return confirm('{% trans "Delete this event?" %}')">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Delete" %}</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% endwith %}{% else %}{% with sub=row.draft %}
-                    <tr>
-                        <td data-label="{% trans 'Title' %}">{{ sub.title }}</td>
-                        <td data-label="{% trans 'Type' %}">{{ row.type_label }} &middot; {{ sub.locale|upper }}</td>
-                        <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
-                        <td data-label="{% trans 'Status' %}"><div>
-                            {% comment %}The event's words for the same states: the model names them in English, untranslated
-                            (review, 2026-12-06).{% endcomment %}
-                            {% if sub.status == sub.Status.PENDING %}
-                            <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
-                            {% elif sub.status == sub.Status.APPROVED %}
-                            <span class="badge bg-success">{% trans "Approved" %}</span>
-                            {% else %}
-                            <span class="badge bg-danger">{% trans "Rejected" %}</span>
-                            {% endif %}
-                            {% if sub.status == sub.Status.REJECTED and sub.reviewer_note %}
-                            <div class="text-muted small mt-1">{{ sub.reviewer_note }}</div>
-                            {% endif %}
-                        </div></td>
-                    </tr>
-                    {% endwith %}{% endif %}
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <p class="text-muted small">{% trans "Nothing added yet." %}</p>
-        {% endif %}
+        {% section_open SECTIONS.ADDED_BY_ME as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.ADDED_BY_ME }}" data-section="{{ SECTIONS.ADDED_BY_ME }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "Added by me" %}{% if my_submissions %} <span class="badge bg-secondary">{{ my_submissions|length }}</span>{% endif %}</summary>
+            <div class="card-body">
+                <div class="mb-3">
+                    <a href="{% url 'knowledge_submit' %}" class="btn btn-sm btn-outline-primary">
+                        + {% trans "Submit article" %}
+                    </a>
+                </div>
+                {% if my_submissions %}
+                <div class="table-responsive">
+                    <table class="table table-sm cabinet-table my-submissions mb-0">
+                        <thead>
+                            <tr>
+                                <th>{% trans "Title" %}</th>
+                                <th>{% trans "Type" %}</th>
+                                <th>{% trans "Date" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th>{% trans "Actions" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in my_submissions %}
+                            {% if row.event %}{% with comp=row.event %}
+                            <tr>
+                                <td data-label="{% trans 'Title' %}"><a href="{% url 'competition_detail' comp.pk %}">{{ comp.title }}</a></td>
+                                <td data-label="{% trans 'Type' %}">{{ row.type_label }}</td>
+                                <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
+                                <td data-label="{% trans 'Status' %}"><div>
+                                    {% if comp.status == comp.Status.REJECTED %}
+                                    <span class="badge bg-danger">{% trans "Rejected" %}</span>
+                                    {% if comp.rejection_reason %}
+                                    <div class="text-muted small mt-1">{{ comp.rejection_reason }}</div>
+                                    {% endif %}
+                                    {% elif comp.status == comp.Status.APPROVED %}
+                                    <span class="badge bg-success">{% trans "Approved" %}</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
+                                    {% endif %}
+                                </div></td>
+                                <td class="reg-actions">
+                                    <a href="{% url 'competition_edit' comp.pk %}"
+                                       class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
+                                    {% if comp.status == comp.Status.REJECTED %}
+                                    <form method="post" action="{% url 'competition_resubmit' comp.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-primary btn-sm">{% trans "Resubmit" %}</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="post" action="{% url 'competition_delete' comp.pk %}" class="d-inline"
+                                          onsubmit="return confirm('{% trans "Delete this event?" %}')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">{% trans "Delete" %}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endwith %}{% else %}{% with sub=row.draft %}
+                            <tr>
+                                <td data-label="{% trans 'Title' %}">{{ sub.title }}</td>
+                                <td data-label="{% trans 'Type' %}">{{ row.type_label }} &middot; {{ sub.locale|upper }}</td>
+                                <td class="text-nowrap" data-label="{% trans 'Date' %}">{{ row.date|date:"d.m.Y" }}</td>
+                                <td data-label="{% trans 'Status' %}"><div>
+                                    {% comment %}The event's words for the same states: the model names them in English, untranslated
+                                    (review, 2026-12-06).{% endcomment %}
+                                    {% if sub.status == sub.Status.PENDING %}
+                                    <span class="badge bg-warning text-dark">{% trans "Pending" %}</span>
+                                    {% elif sub.status == sub.Status.APPROVED %}
+                                    <span class="badge bg-success">{% trans "Approved" %}</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">{% trans "Rejected" %}</span>
+                                    {% endif %}
+                                    {% if sub.status == sub.Status.REJECTED and sub.reviewer_note %}
+                                    <div class="text-muted small mt-1">{{ sub.reviewer_note }}</div>
+                                    {% endif %}
+                                </div></td>
+                            </tr>
+                            {% endwith %}{% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted small mb-0">{% trans "Nothing added yet." %}</p>
+                {% endif %}
+            </div>
+        </details>
 
-        <div class="card mb-4">
-            <div class="card-header">{% trans "API access" %}</div>
+        {% section_open SECTIONS.API as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.API }}" data-section="{{ SECTIONS.API }}"{% if open %} open{% endif %}>
+            <summary class="card-header">{% trans "API access" %}</summary>
             <div class="card-body">
                 <p class="mb-2 small text-muted">
                     {% blocktrans %}Use this token to authenticate API requests: <code>Authorization: Bearer &lt;token&gt;</code>{% endblocktrans %}
@@ -571,7 +599,7 @@
                 </form>
                 <a href="/api/v1/docs" class="btn btn-sm btn-outline-info ms-2" target="_blank">{% trans "API docs (Swagger)" %}</a>
             </div>
-        </div>
+        </details>
         {% endif %}
 
         {% if service_accounts is not None %}{% include "accounts/_service_accounts.html" %}{% endif %}
@@ -580,4 +608,36 @@
         <a href="{% url 'account_logout' %}" class="btn btn-outline-secondary btn-sm">{% trans "Log out" %}</a>
     </div>
 </div>
+{% url 'api_v1:my_sections' as sections_url %}
+<script>
+(function () {
+  // The member's account keeps how each section was left (PUT /api/v1/cabinet/sections/<key>), and only the member's
+  // own tap on its header counts: a browser opens a section itself for a link into it and for its find in the page.
+  var csrf = '{{ csrf_token }}', url = '{{ sections_url }}/';
+  document.querySelectorAll('details[data-section]').forEach(function (section) {
+    var byReader = false;
+    section.querySelector(':scope > summary').addEventListener('click', function () { byReader = true; });
+    section.addEventListener('toggle', function () {
+      if (!byReader) return;
+      byReader = false;
+      fetch(url + section.dataset.section, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        keepalive: true,  // a fold tapped just before leaving the page is kept too
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+        body: JSON.stringify({open: section.open}),
+      }).catch(function () { /* offline: the page keeps the fold, the account the one before */ });
+    });
+  });
+  // A link into a folded section -- the banner's "Answer", the way back from an action -- opens it and every fold
+  // around its place, the folds the member chose kept.
+  function openFor() {
+    var target = null;
+    try { target = location.hash && document.querySelector(location.hash); } catch (e) { /* not a selector */ }
+    for (var node = target; node; node = node.parentElement) if (node.tagName === 'DETAILS') node.open = true;
+  }
+  openFor();
+  window.addEventListener('hashchange', openFor);
+})();
+</script>
 {% endblock %}

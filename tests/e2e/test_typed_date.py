@@ -129,6 +129,7 @@ def test_the_card_s_span_of_dates_of_birth_is_typed_as_well(page: Page, live_ser
     card = page.locator("#managing")
     shown = card.locator(".virtual-people > li:visible")
     expect(shown).to_have_count(3)
+    card.locator("#people-filters > summary").click()  # the filters are folded until opened
     card.locator("#vm-born-from").press_sequentially("01012012")
     card.locator("#vm-born-to").press_sequentially("31122012")
     expect(card.locator("#vm-born-to")).to_have_value("31.12.2012")

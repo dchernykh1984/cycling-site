@@ -1,10 +1,14 @@
-"""The cabinet's sections come in the order the maintainer set (2026-12-06), the theme inside the profile's card."""
+"""The cabinet's sections come in the order the maintainer set (2026-12-06), the theme inside the profile's card,
+and every one of them looks alike: a card that folds by its header (2026-12-07)."""
 
 import datetime
 
+from bs4 import BeautifulSoup
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts import managing
+from accounts.cabinet import Section
 from accounts.models import User
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration
@@ -13,26 +17,26 @@ from tests.test_event_photos import EventPhotosTestCase, _index, _photo
 
 # Each section by a mark only it carries, in the order the page shows them.
 ORDER = [
-    "<strong>Email:</strong>",  # the profile's data
-    'class="skin-name"',  # the theme, the data's last line
-    ">Edit profile</a>",  # the profile card's footer
-    ">Contact site owners</div>",
-    ">Active registrations</h2>",
-    ">My race photos</h2>",
-    ">My registrations</h2>",
+    "<strong>Email:</strong>",  # the member's details
+    'class="skin-name"',  # the theme, the details' last line
+    ">Edit profile</a>",  # the details' footer
+    'id="contact"',
+    'id="active-registrations"',
+    'id="race-photos"',
+    'id="registrations"',
     'id="virtual-rides"',
     'id="managing"',  # the people whose registrations and photos the member handles, of both kinds in one card
     'id="virtual-members"',  # inside it: the form to add a person without an account
     'id="services"',
     'id="role"',
-    ">Added by me</h2>",  # the events, articles and news sent, in one table
-    ">API access</div>",
+    'id="added-by-me"',  # the events, articles and news sent, in one table
+    'id="api"',
     'id="service-accounts"',
 ]
 
 
 class CabinetOrderTests(EventPhotosTestCase):
-    def test_every_section_comes_in_the_maintainers_order(self):
+    def _cabinet_with_every_section(self) -> str:
         # an owner sees every section: the service accounts are theirs alone
         owner = User.objects.create_user(username="o@x.kz", email="o@x.kz", password="pw", role=User.Role.OWNER)
         ridden = self._registration()  # a race ridden, with a photo of its bib: the race photos
@@ -54,14 +58,36 @@ class CabinetOrderTests(EventPhotosTestCase):
             birth_date=datetime.date(1990, 1, 1),
             gender="M",
         )
+        coach = User.objects.create_user(username="c@x.kz", email="c@x.kz", password="pw", role=User.Role.PARTICIPANT)
+        managing.ask(owner, managing.issue_invite(coach).key)  # somebody asks to manage the owner's: who may manage
         self.client.force_login(owner)
+        return self.client.get(in_language(reverse("account_profile"), "en")).content.decode()
 
-        page = self.client.get(in_language(reverse("account_profile"), "en")).content.decode()
+    def test_every_section_comes_in_the_maintainers_order(self):
+        page = self._cabinet_with_every_section()
 
         at = {mark: page.find(mark) for mark in ORDER}
         self.assertNotIn(-1, at.values(), at)
         self.assertEqual(sorted(ORDER, key=at.__getitem__), ORDER)
         self.assertLess(at[ORDER[-1]], page.rindex('href="/en/accounts/logout/"'))  # Log out stays last
+
+    def test_every_section_is_one_folding_card(self):
+        """The cabinet's sections look alike (the maintainer, 2026-12-07): each block of the page's column is a card
+        folding by its header, kept under its key -- never a list under a bare heading, never a card of another kind.
+        A section added any other way, or left out of cabinet.Section, fails here."""
+        page = BeautifulSoup(self._cabinet_with_every_section(), "html.parser")
+        column = page.find("details", attrs={"data-section": Section.DETAILS.value}).parent
+        blocks = [block for block in column.find_all(recursive=False) if block.name not in ("h1", "script", "hr", "a")]
+
+        nested = {Section.PEOPLE_FILTERS}  # inside the card of the people the member handles
+        self.assertEqual([block.get("data-section") for block in blocks], [s.value for s in Section if s not in nested])
+        for block in blocks:
+            with self.subTest(block.get("data-section")):
+                self.assertEqual(block.name, "details")
+                self.assertLessEqual({"card", "cabinet-section"}, set(block["class"]))
+                header = block.find(recursive=False)
+                self.assertEqual(header.name, "summary")
+                self.assertIn("card-header", header["class"])
 
     def test_a_guest_sees_the_profile_without_the_theme_the_services_and_the_role(self):
         guest = User.objects.create_user(username="g@x.kz", email="g@x.kz", password="pw", role=User.Role.GUEST)
