@@ -4,11 +4,13 @@ page and through the API (accounts.cabinet, api/endpoints/cabinet.py), a guest's
 
 import datetime
 import re
+import threading
 import uuid
 
 from bs4 import BeautifulSoup
+from django.db import connection, transaction
 from django.template import Context, Template
-from django.test import Client, TestCase
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from accounts import cabinet, virtual_members
@@ -140,3 +142,31 @@ class ApiTests(TestCase):
         self.assertEqual(guest.cabinet_sections, {"services": False})
         self.assertEqual(browser.get(SECTIONS_URL).status_code, 401)  # reading them all is a confirmed member's
         self.assertEqual(browser.get("/api/v1/virtual-ride/settings").status_code, 401)  # as the rest of the API
+
+
+class TwoTabsTests(TransactionTestCase):
+    def test_two_tabs_folding_at_once_keep_both_folds(self):
+        """keep reads the member's row under its lock: a second tab's fold waits for the first's and adds to it,
+        never writing its stale copy over it."""
+        member = _member("tabs")
+        holding, release = threading.Event(), threading.Event()
+
+        def first_tab():
+            # a fold being kept: the row locked, its own fold written as the lock is let go
+            try:
+                with transaction.atomic():
+                    User.objects.select_for_update().get(pk=member.pk)
+                    holding.set()
+                    release.wait(10)
+                    User.objects.filter(pk=member.pk).update(cabinet_sections={Section.ROLE.value: False})
+            finally:
+                connection.close()
+
+        tab = threading.Thread(target=first_tab)
+        tab.start()
+        self.assertTrue(holding.wait(10))
+        threading.Timer(0.5, release.set).start()
+        cabinet.keep(member, Section.API, False)  # waits for the first tab's lock, then adds its own fold
+        tab.join(10)
+        member.refresh_from_db()
+        self.assertEqual(member.cabinet_sections, {Section.ROLE.value: False, Section.API.value: False})
