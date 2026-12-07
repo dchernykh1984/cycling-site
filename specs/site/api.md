@@ -77,17 +77,21 @@ and protocols with the event's upload token. The API has no language prefix.
    or an admin, changes its wind until the start (`PATCH /groups/{id}` with `wind_ms`, at most 30, and
    `wind_from_deg`: 403 for anyone else, 409 once started, 422 beyond), and a rider on its line before the start
    gets the race back from `/presence` -- its wind, their own start. A time trial without an event starts its riders
-   in the order they joined; one under way keeps it (409 on leaving). A rider who leaves a race past their own start
-   (`POST /groups/{id}/leave`, seen riding it) has left it for good: the membership stays, marked left -- did not
-   finish in its protocol, the bib and the crossings made kept, no more taken, out of its results and `/presence` --,
-   the group says so to them (`left`), joining again answers 409, and a ride they save takes no place in it
-   (`tests/test_leaving_a_race.py`). `GET /groups` and `/presence` list a ride or
+   in the order they joined; one under way keeps it (409 on leaving, but for leaving it for good). A rider seen on a
+   race's road past their own start who leaves it before its line (`POST /groups/{id}/leave`) has left it for good:
+   the membership stays, marked left -- did not finish in its protocol, the bib and the crossings made till then
+   kept, none after taken, out of its results and `/presence` at once --, the group says so to them (`left`, and
+   beforehand `abandons`: leaving now would be that), joining again answers 409, a second leave changes nothing, and
+   a ride they save takes the race's wind and start but no place in it; a host who left still hosts it, and one who
+   leaves hands it to a rider still in it. One past its line, or with a ride of it saved, leaves as before, but a
+   race with protocols keeps them on its start list (409) (`tests/test_leaving_a_race.py`). `GET /groups` and
+   `/presence` list a ride or
    race, and `POST /groups/{id}/join` takes a rider into it, after its start too, until none of its riders has ridden
    it for two hours and never after the day after its start, as its Discord room lasts (409 then); `/presence` gives
    each rider only the riders they see (site shell), and names for everyone on the page the kind and mode of the
    group they ride in (`group_kind`, `group_mode`; null riding without one). A member's place riding a ride or race is
    kept with their membership: a group's `resume_m` is where the asking member comes back to it after their page went
-   off -- null when they never rode it, saved a ride of it, or it closed --, `resume_finished_s` their time at its line
+   off -- null when they never rode it, saved a ride of it, left it for good, or it closed --, `resume_finished_s` their time at its line
    when they had passed it (the `finished_s` their page sent, kept for the cool-down before they save), and `/presence`
    lists its members whose page went off on its road (`away`: stood at their last `distance_m`, speed and power 0,
    `finished_s` their time at the line). A ride or race an event's page opens stays its
