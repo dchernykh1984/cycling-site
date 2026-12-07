@@ -200,7 +200,7 @@ def test_the_profile_link_to_the_ride_is_big_enough_to_tap(page: Page, live_serv
     inject_session(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 740})
     page.goto(f"{live_server.url}/kk/accounts/profile/")
-    link = page.locator("#virtual-rides .card-header a")
+    link = page.locator("#virtual-rides .virtual-ride-go")  # the section's first line, out of its folding header
     link.scroll_into_view_if_needed()  # a tap is measured where it can land: on screen
     wide, high = link.evaluate(_REACH)
     assert wide >= 44 and high >= 44, (wide, high)
