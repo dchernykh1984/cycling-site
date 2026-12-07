@@ -1021,13 +1021,14 @@ function fairyBaby(eg, g, p, u, t) {
   // y: metres over the ground at the shell, then, from the hop's middle, over the land it lands on (p.land)
   let fwd = 0, y = .22, head = p.face, bank = 0, pitch = 0, gait = 0, base = p.y;
   if (u < T.UP) y = -.5 + .72 * eggEase((u - T.ROCK - .15) / (T.UP - T.ROCK - .15));
-  else if (u < T.LOOK) { head += .8 * Math.sin((u - T.UP) * 1.9); gait = u > 4.6 && u < 5.4 ? 1 : 0; }
+  // round and back once, facing the road again as it hops: ended 24 degrees off, it turned at once (review, 2026-12-07)
+  else if (u < T.LOOK) { head += .8 * Math.sin((u - T.UP) * Math.PI * 2 / (T.LOOK - T.UP)); gait = u > 4.6 && u < 5.4 ? 1 : 0; }
   else if (u < T.HOP) {
     const f = (u - T.LOOK) / (T.HOP - T.LOOK); fwd = EGG_HOP_M * f; gait = 1;
     base = p.y + (p.land - p.y) * f; y = .22 * (1 - f) + 2.2 * f * (1 - f);
   } else {
     const f = (u - T.HOP) / (T.DUG - T.HOP); fwd = EGG_HOP_M; base = p.land; gait = .4;
-    y = -1.5 * f * Math.sqrt(f); bank = Math.sin(u * 22) * .4; pitch = .55 * Math.min(1, f * 4);
+    y = -1.5 * f * Math.sqrt(f); bank = Math.sin((u - T.HOP) * 22) * .4; pitch = .55 * Math.min(1, f * 4); // from upright
   }
   g.visible = true;
   g.position.set(p.x + Math.sin(p.face) * fwd * p.sc, base + y * p.sc, p.z + Math.cos(p.face) * fwd * p.sc);
