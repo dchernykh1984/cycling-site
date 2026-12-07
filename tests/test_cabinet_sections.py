@@ -3,14 +3,16 @@
 page and through the API (accounts.cabinet, api/endpoints/cabinet.py), a guest's folds too."""
 
 import datetime
+import pathlib
 import re
 import threading
 import uuid
 
 from bs4 import BeautifulSoup
+from django.conf import settings
 from django.db import connection, transaction
 from django.template import Context, Template
-from django.test import Client, TestCase, TransactionTestCase
+from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase
 from django.urls import reverse
 
 from accounts import cabinet, virtual_members
@@ -171,3 +173,10 @@ class TwoTabsTests(TransactionTestCase):
         tab.join(10)
         member.refresh_from_db()
         self.assertEqual(member.cabinet_sections, {Section.ROLE.value: False, Section.API.value: False})
+
+
+class TrainerLinkTests(SimpleTestCase):
+    def test_the_trainer_links_the_virtual_rides_section_by_its_key(self):
+        # the trainer's own script cannot read the enum: a key renamed fails here, not a link landing at the page's top
+        script = pathlib.Path(settings.BASE_DIR, "trainer/static/trainer/alatau/js/records.js").read_text()
+        self.assertIn(f"'#{Section.VIRTUAL_RIDES.value}'", script)
