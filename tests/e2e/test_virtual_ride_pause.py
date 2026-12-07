@@ -54,7 +54,8 @@ def test_a_race_with_bots_left_before_its_line_is_kept_as_ridden_with_no_time_on
     page.click("#btnResume")
     # two minutes in, 900 m past its line
     page.evaluate(
-        "() => { phase = 'race'; cdT = -1; raceT = 120; me.stats.t = 120; me.stats.dist = 900; me.s = world.S0 + 900; }"
+        """() => { phase = 'race'; cdT = -1; raceT = 120; me.stats.t = 120; me.stats.dist = 900; me.s = world.S0 + 900;
+            me.stats.sumP = 120 * 250; }"""
     )
     page.click("#btnPause")
     expect(page.locator("#btnFinish")).to_be_enabled()
@@ -66,8 +67,8 @@ def test_a_race_with_bots_left_before_its_line_is_kept_as_ridden_with_no_time_on
     assert dialogs.said == []
     sent = page.evaluate("posts.map(([url, b]) => [url, b.kind, b.group_id, b.start_m, b.finish_m, b.place])")
     assert sent == [["/rides", "race", None, 0, 900, None]], sent
-    kept = page.evaluate("[phase, Records.data.history[0].finishM, Records.best('center')]")
-    assert kept == ["done", 900, None], kept
+    kept = page.evaluate("[phase, Records.data.history[0].finishM, Records.best('center'), Records.data.routes.center]")
+    assert kept == ["done", 900, None, {"attempts": 0}], kept  # nor its best average power: 250 W over 900 m
 
 
 @pytest.mark.django_db(transaction=True)
