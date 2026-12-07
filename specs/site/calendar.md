@@ -24,8 +24,9 @@ Three views of the same published events -- a month grid, a list and a map -- sh
 filters, carried in the address so a filtered view can be bookmarked and shared. Subscriptions
 (iCalendar, RSS, Atom) give the same events to calendar apps and readers. The view a reader opened last is kept in a
 cookie of their browser's own (`cal_view`, a year): the menu's and the footer's Calendar, the way back from an event
-and the page after an event is saved or deleted lead to it, the month's for a reader who never chose; a link straight
-to one view still opens that view (`calendar_app/last_view.py`, `tests/test_last_calendar_view.py`).
+and the page after an event is deleted lead to it, the month's for a reader who never chose; a link straight to one
+view still opens that view (`calendar_app/last_view.py`, `tests/test_last_calendar_view.py`). A new event, once
+saved, opens its own page instead ([events](events.md), issue #611).
 
 ## User Scenarios
 
