@@ -615,17 +615,21 @@
   // own tap on its header counts: a browser opens a section itself for a link into it and for its find in the page.
   var csrf = '{{ csrf_token }}', url = '{{ sections_url }}/';
   document.querySelectorAll('details[data-section]').forEach(function (section) {
-    var byReader = false;
+    var byReader = false, sent = Promise.resolve();
     section.querySelector(':scope > summary').addEventListener('click', function () { byReader = true; });
     section.addEventListener('toggle', function () {
       if (!byReader) return;
       byReader = false;
-      fetch(url + section.dataset.section, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        keepalive: true,  // a fold tapped just before leaving the page is kept too
-        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
-        body: JSON.stringify({open: section.open}),
+      var open = section.open;
+      // one after another: two quick taps reach the account in their order, the last one kept
+      sent = sent.then(function () {
+        return fetch(url + section.dataset.section, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          keepalive: true,  // a fold tapped just before leaving the page is kept too
+          headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+          body: JSON.stringify({open: open}),
+        });
       }).catch(function () { /* offline: the page keeps the fold, the account the one before */ });
     });
   });
