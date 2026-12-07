@@ -180,6 +180,7 @@ function startRace() {
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = first.f; gearR = first.r; } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
     $('#planList').classList.toggle('hidden', !planMode); $('#target').classList.toggle('hidden', !planMode); planListIdx = -2;
+    $('#resEvent').classList.add('hidden'); // an earlier race's event is not this ride's: only a race its event holds links it
     $('#pauseHint').textContent = freeMode ? t('pause.free') : planMode ? t('pause.plan') : t('pause.race');
     // once the countdown's "go" is gone (3.999 + 0.8 s): said while it showed, the words kept its lower place over a
     // kids' route's map card to their end
@@ -257,7 +258,6 @@ function saveUnfinished() {
   fairyFigures(world, sx); // a kids' map's stars taken on the ride
   $('#resStats').innerHTML = sx.map(s => '<div class="stat"><div class="v">' + s[0] + '</div><div class="u">' + s[1] + '</div></div>').join('');
   $('#resList').innerHTML = '';
-  $('#resEvent').classList.add('hidden');
   $('#resM').classList.remove('hidden');
 }
 // The race's result kept -- in the member's records, on the site and, as the member chose, at Strava and intervals.icu,
