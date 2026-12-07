@@ -5,7 +5,7 @@ folded until opened, and folded still say how many narrow the list."""
 import datetime
 
 import pytest
-from playwright.sync_api import Browser, Page, expect
+from playwright.sync_api import Page, expect
 
 from accounts import virtual_members
 from accounts.models import User, VirtualMember
@@ -25,10 +25,16 @@ def _kept(response) -> bool:
     return "/api/v1/cabinet/sections/" in response.url
 
 
+def _as_another_browser(page: Page, live_server, member) -> None:
+    """All this browser kept -- its cookies, its storage -- forgotten and the member signed in again: what the page
+    shows then is the account's. The same page, so the suite's routes and timeouts stay with it."""
+    page.evaluate("() => { localStorage.clear(); sessionStorage.clear(); }")
+    page.context.clear_cookies()
+    inject_session(page, live_server, member)
+
+
 @pytest.mark.django_db(transaction=True)
-def test_a_section_folded_is_folded_in_another_browser_and_opened_again_is_open(
-    page: Page, browser: Browser, live_server, member
-):
+def test_a_section_folded_is_folded_in_another_browser_and_opened_again_is_open(page: Page, live_server, member):
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}{PROFILE}")
     expect(page.locator("#role")).to_have_attribute("open", "")
@@ -36,15 +42,14 @@ def test_a_section_folded_is_folded_in_another_browser_and_opened_again_is_open(
         page.locator("#role > summary").click()
     expect(page.locator("#role .card-body")).to_be_hidden()
 
-    elsewhere = browser.new_page()  # a browser of its own: none of the first one's storage
-    inject_session(elsewhere, live_server, member)
-    elsewhere.goto(f"{live_server.url}{PROFILE}")
-    expect(elsewhere.locator("#role")).not_to_have_attribute("open", "")
-    expect(elsewhere.locator("#details")).to_have_attribute("open", "")  # the others as they were
-    with elsewhere.expect_response(_kept):
-        elsewhere.locator("#role > summary").click()
-    elsewhere.context.close()
-    page.reload()
+    _as_another_browser(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    expect(page.locator("#role")).not_to_have_attribute("open", "")
+    expect(page.locator("#details")).to_have_attribute("open", "")  # the others as they were
+    with page.expect_response(_kept):
+        page.locator("#role > summary").click()
+    _as_another_browser(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
     expect(page.locator("#role")).to_have_attribute("open", "")
 
 
