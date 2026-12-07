@@ -1,7 +1,7 @@
 """Where the author of a new event lands once the form is saved (issue #611).
 
-On the page of the event just made -- published, or waiting for review -- rather than in the calendar: from
-there it is shared straight away, and its author need not look for it among the others.
+On the page of the event just made rather than in the calendar, where its author would look for it among the
+others: a published one is shared from there straight away; one waiting for review says that it waits.
 """
 
 import datetime

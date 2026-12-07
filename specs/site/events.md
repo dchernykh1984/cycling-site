@@ -86,9 +86,10 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    forms show the link, nobody types it, the API names it as `virtual_ride_url` -- and, an organizer's, holds a race; what is not a drawable track, someone
    else's race or a ride is taken by none (`calendar_app/draft.py`). "Virtual ride" is a type of event of its own
    (`tests/test_event_draft.py`).
-7. **Given** the form is saved, **Then** the new event's own page opens, in the form's language --
-   published, or waiting for review as its author sees it -- rather than the calendar, so it can be shared
-   straight away (issue #611, `tests/test_event_page_after_saving.py`).
+7. **Given** the form is saved, **Then** the new event's own page opens, in the form's language, rather than
+   the calendar: a published one is shared from there straight away; one waiting for review opens for its author
+   and its moderators alone, says that it waits, and offers no share button -- its link would open for nobody it
+   was sent to (issue #611, `tests/test_event_page_after_saving.py`).
 
 ### Story 2 -- Review (P1)
 
