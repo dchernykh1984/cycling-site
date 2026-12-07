@@ -2,8 +2,8 @@
 
 Each view keeps its URL's name in a cookie of the browser's own as it is drawn (``remember``); the links that lead to
 the calendar from elsewhere on the site (its menu, its footer, the way back from an event) and the page after an event
-is saved or deleted take the reader to that view (``url``), the month's for one who never chose. A link straight to one
-view still opens that view.
+is deleted take the reader to that view (``url``), the month's for one who never chose. A link straight to one view
+still opens that view. A new event, once saved, opens its own page instead (issue #611).
 """
 
 from django.urls import reverse

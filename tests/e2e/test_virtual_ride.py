@@ -2650,7 +2650,7 @@ def test_an_organizer_s_race_becomes_an_event_with_its_registration_track_start_
         page.wait_for_url(lambda url: "/calendar/submit/" not in url, timeout=30_000)
     except PlaywrightTimeoutError:
         refused = page.locator(".text-danger, .alert-danger, .invalid-feedback").all_inner_texts()
-        raise AssertionError(f"the form stayed: {refused}") from None  # off the form, to the calendar
+        raise AssertionError(f"the form stayed: {refused}") from None  # off the form, to the new event's page
     race.refresh_from_db()
     event = race.competition
     assert event is not None and event.title_en == "Virtual race: Central loop"

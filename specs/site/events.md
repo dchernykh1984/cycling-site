@@ -13,13 +13,14 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_competition_link_order.py`, `tests/test_event_form_fields.py`,
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
 `tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_upload_on_pick.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
+`tests/test_event_page_after_saving.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
 `tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`,
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`, `test_kept_files.py` (unit and e2e),
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
 `test_map_links_menu.py`, `test_route_track.py`, `test_event_edit_and_clone_at_hand.py`,
-`test_event_form_picture_place.py`
+`test_event_form_picture_place.py`, `test_event_after_saving.py`
 **Related**: [calendar](calendar.md), [registrations](registrations.md), [protocols](protocols.md), [ratings](ratings.md) (the organizer's rating beside an event, and what its participants think),
 [locations](locations.md), [events agents](events-agents.md), [gallery](gallery.md)
 
@@ -85,6 +86,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    forms show the link, nobody types it, the API names it as `virtual_ride_url` -- and, an organizer's, holds a race; what is not a drawable track, someone
    else's race or a ride is taken by none (`calendar_app/draft.py`). "Virtual ride" is a type of event of its own
    (`tests/test_event_draft.py`).
+7. **Given** the form is saved, **Then** the new event's own page opens, in the form's language --
+   published, or waiting for review as its author sees it -- rather than the calendar, so it can be shared
+   straight away (issue #611, `tests/test_event_page_after_saving.py`).
 
 ### Story 2 -- Review (P1)
 
