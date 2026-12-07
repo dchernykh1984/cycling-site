@@ -113,6 +113,8 @@ PLACES_HOME_ACCOUNTS = {
     "user admin: privileges":       "n       n     n         n         n       y       y",
     "teams in the admin":           "n       n     n         n         y       y       y",
     "API assistant on news":        "401     403   403       403       201     201     201",
+    # the cabinet's folds, kept for every member, a guest too (the maintainer, 2026-12-07)
+    "API cabinet: fold a section":  "401     200   200       200       200     200     200",
 }
 
 PEOPLE_WITHOUT_ACCOUNTS = {
@@ -451,6 +453,13 @@ def api_assistant_on_news(site, v):
     return str(v.post_json("/api/v1/assistant/conversations", {"kind": "news"}).status_code)
 
 
+def api_fold_a_section(site, v):
+    body = {"open": False}
+    return str(
+        v.program.put("/api/v1/cabinet/sections/role", body, content_type="application/json", **v.headers).status_code
+    )
+
+
 # -- people without accounts -------------------------------------------------------------------------
 
 
@@ -653,6 +662,7 @@ class RoleMatrixTests(TestCase):
                 "user admin: privileges": user_admin_privileges,
                 "teams in the admin": teams_in_the_admin,
                 "API assistant on news": api_assistant_on_news,
+                "API cabinet: fold a section": api_fold_a_section,
             },
             PLACES_HOME_ACCOUNTS,
         )
