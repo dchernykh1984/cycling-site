@@ -6,7 +6,9 @@ waiting for an answer first, each row with its kind and what may be done with it
 over to a mentor or into an account of their own. The reverse -- who may manage the reader's -- is a card of its own
 below (accounts/_my_managers.html). A section of the cabinet: it folds, the account keeping the fold.{% endcomment %}
 {% section_open SECTIONS.MANAGING as open %}
-<details class="card mb-4 managing cabinet-section" id="{{ SECTIONS.MANAGING }}" data-section="{{ SECTIONS.MANAGING }}"{% if open %} open{% endif %}>
+{% comment %}Open, whatever the fold, where the form to add a person is asked for or sent back with mistakes: its
+reasons and what was typed are inside.{% endcomment %}
+<details class="card mb-4 managing cabinet-section" id="{{ SECTIONS.MANAGING }}" data-section="{{ SECTIONS.MANAGING }}"{% if open or add_open or virtual.form.errors %} open{% endif %}>
     <summary class="card-header">{% trans "Managing registrations and photos" %}{% if people.rows %} <span class="badge bg-secondary">{{ people.rows|length }}</span>{% endif %}</summary>
     <div class="card-body">
         {% comment %}The two buttons in one row: the link, made here when there is none, and the form to add a

@@ -59,6 +59,16 @@ class PageTests(TestCase):
         self.assertIs(folds[Section.PEOPLE_FILTERS.value], True)
         self.assertIs(folds[Section.MANAGING.value], True)
 
+    def test_a_person_sent_back_with_mistakes_or_asked_for_opens_the_folded_card(self):
+        cabinet.keep(self.coach, Section.MANAGING, False)
+        refused = self.client.post(reverse("account_virtual_add"), {"last_name": "", "first_name": "Dana"})
+        page = BeautifulSoup(refused.content, "html.parser")
+        self.assertTrue(page.select("[data-error-for]"))  # its reasons beside the fields, inside the card
+        self.assertTrue(page.select_one("#managing").has_attr("open"))
+        asked = BeautifulSoup(self.client.get(f"{PROFILE}?add=1").content, "html.parser")  # the consent's way back
+        self.assertTrue(asked.select_one("#managing").has_attr("open"))
+        self.assertFalse(self._folds()[Section.MANAGING.value])  # the fold kept, otherwise
+
     def test_a_section_the_enum_lacks_is_an_error_not_a_fold(self):
         # a key mistyped in a template reads as "": it fails the page rather than folding a section silently
         template = Template("{% load cabinet %}{% section_open SECTIONS.MANAGIN as open %}")
