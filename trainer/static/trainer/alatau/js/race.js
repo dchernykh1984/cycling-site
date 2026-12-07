@@ -244,7 +244,7 @@ function saveUnfinished() {
   const st = me.stats, t = raceT, km = st.dist / 1000, T = world.T, past = me.s - world.S00;
   phase = 'done'; rememberEnd(); // where it ended, kept now: a page closed on its results never goes back to the menu
   const avgP = Math.round(st.sumP / Math.max(1, st.t));
-  const at = Math.round(T.loop ? ((past % T.L) + T.L) % T.L : Math.max(0, past));
+  const at = Math.round(((past % T.L) + T.L) % T.L); // on the loop, past its line too: a lap or two on (rememberEnd)
   const ride = { id: Date.now().toString(36), date: Date.now(), kind: 'race', route: world.route.id, time: Math.round(t * 10) / 10, dist: Math.round(km * 100) / 100, avgSpeed: Math.round(km / Math.max(t / 3600, 1e-6) * 10) / 10, avgPower: avgP, real: st.real, demo: st.demoT > st.t * .5, maxSpeed: Math.round(st.maxV * 36) / 10, gain: Math.round(st.gain), avgCad: st.nCad ? Math.round(st.sumCad / st.nCad) : null, avgHR: st.nHR ? Math.round(st.sumHR / st.nHR) : null, place: 1, of: 1, char: settings.char, wind: rideWind, startM: world.S0 - world.S00, finishM: at, whole: false };
   ride.maxHR = st.maxHR || null;
   const rec = Records.add(ride, me.powerLog || []);

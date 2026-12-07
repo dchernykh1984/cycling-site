@@ -69,6 +69,24 @@ def test_a_race_with_bots_left_before_its_line_is_kept_as_ridden_with_no_time_on
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_left_a_lap_on_names_where_it_was_left_on_the_loop(page: Page, live_server):
+    """Left past its line a lap on -- a race of laps, or one started from a km on -- it ended on the loop, not
+    further than the loop is long."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CATCH_POSTS)
+    page.evaluate("() => { settings.mode = 'race'; settings.bots = 0; routeSel = 'center'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -1; raceT = 900; me.stats.t = 900; me.stats.dist = world.T.L + 700;
+            me.s = world.S0 + world.T.L + 700; }"""
+    )
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    assert page.evaluate("posts[0][1].finish_m") == 700
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_group_race_saved_before_its_line_asks_first_and_is_left_for_good(page: Page, live_server):
     """Saved by hand past one's own start, a group race is over for its rider, as telling its judges "I'm done": did
     not finish in its protocol, no way back. The pause asks first -- refused, nothing happens --; agreed, the ride is
