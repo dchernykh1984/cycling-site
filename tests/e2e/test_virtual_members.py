@@ -5,7 +5,7 @@ filters and a fold kept for the browser -- and the page's filters by name, team 
 import datetime
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 from accounts import virtual_members
 from accounts.models import User, VirtualMember
@@ -118,6 +118,7 @@ def test_the_cards_filters_find_a_name_in_either_script_a_team_and_a_span_of_bir
     page.goto(f"{live_server.url}/en/accounts/profile/")
     card = page.locator("#managing")
     shown = card.locator(".virtual-people > li:visible")
+    card.locator("#people-filters > summary").click()  # the filters are folded until opened
     card.locator("#vm-name").fill(SOKOLOVA_CYRILLIC)
     expect(shown).to_have_count(1)
     expect(shown).to_contain_text("Sokolova Dana")
@@ -132,15 +133,22 @@ def test_the_cards_filters_find_a_name_in_either_script_a_team_and_a_span_of_bir
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_card_folded_once_stays_folded_in_this_browser(page: Page, live_server, coach):
+def test_the_card_folded_stays_folded_in_the_account_in_another_browser(
+    page: Page, browser: Browser, live_server, coach
+):
+    """The account keeps the fold, not the browser (the maintainer, 2026-12-07)."""
     _sign_in(page, live_server, coach)
     page.goto(f"{live_server.url}/en/accounts/profile/")
     card = page.locator("#managing")
     expect(card).to_have_attribute("open", "")
-    card.locator("> summary").click()
-    page.reload()
-    expect(page.locator("#managing")).not_to_have_attribute("open", "")
-    expect(page.locator("#managing .card-body")).to_be_hidden()
+    with page.expect_response(lambda response: "/api/v1/cabinet/sections/managing" in response.url):
+        card.locator("> summary").click()
+    elsewhere = browser.new_page()  # a browser of its own: none of the first one's storage
+    _sign_in(elsewhere, live_server, coach)
+    elsewhere.goto(f"{live_server.url}/en/accounts/profile/")
+    expect(elsewhere.locator("#managing")).not_to_have_attribute("open", "")
+    expect(elsewhere.locator("#managing .card-body")).to_be_hidden()
+    elsewhere.context.close()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -222,7 +230,8 @@ def test_on_a_phone_the_card_and_the_filters_take_a_tap_and_nothing_scrolls_side
     for path, controls in (
         (
             "/accounts/profile/",
-            "#managing > summary, .managing .btn, .virtual-filters .form-control, .virtual-filters .form-select",
+            ".cabinet-section > summary, #people-filters > summary, .managing .btn, .virtual-filters .form-control, "
+            ".virtual-filters .form-select",
         ),
         (
             f"/competitions/{comp.pk}/register/",
@@ -231,6 +240,8 @@ def test_on_a_phone_the_card_and_the_filters_take_a_tap_and_nothing_scrolls_side
         ),
     ):
         page.goto(f"{live_server.url}/{lang}{path}")
+        if page.locator("#people-filters:not([open]) > summary").count():
+            page.locator("#people-filters > summary").click()  # measured open, as the form to add a person is
         assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
         for control in page.locator(controls).all():
             # a control folded away (the form to add a person) is measured once it is opened
@@ -280,6 +291,7 @@ def test_the_filters_and_the_form_show_their_choices_whole_in_the_longest_langua
         page.goto(f"{live_server.url}{path}")
         if page.locator('[data-bs-target="#virtual-members"]').count():
             page.locator('[data-bs-target="#virtual-members"]').click()
+            page.locator("#people-filters > summary").click()  # the filters are folded until opened
         for select in page.locator(selects).all():
             if not select.evaluate(SHOWS_ITS_CHOICE_WHOLE):
                 cut.append((path, select.get_attribute("id")))
@@ -309,6 +321,7 @@ def test_what_the_card_and_the_page_add_reads_in_this_skin(page: Page, live_serv
     checks = (
         ("/en/accounts/profile/", "card header", "#managing > summary", ("rest",)),
         ("/en/accounts/profile/", "count", "#managing > summary .badge", ("rest",)),
+        ("/en/accounts/profile/", "filters header", "#people-filters > summary", ("rest",)),
         ("/en/accounts/profile/", "muted text", ".virtual-people .text-muted", ("rest",)),
         # Delete is the site's outline-danger, as everywhere a member removes something: its red is the
         # skin's, short of 4.5:1 in light and orange alike, and stays theirs to change.

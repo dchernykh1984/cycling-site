@@ -2173,7 +2173,7 @@ class SigninMethodsCardTests(TestCase):
         SocialAccount.objects.create(user=self.user, provider="strava", uid="1", extra_data={"id": 1})
         page = self.client.get(reverse("account_profile")).content.decode()
         start = page.index('id="services"')
-        card = page[start : page.index('<div class="card mb-4"', start)]
+        card = page[start : page.index("</details>", start)]
         self.assertIn("text-success-emphasis", card)
         self.assertIn("text-warning-emphasis", card)
         self.assertNotRegex(card, r'class="[^"]*\btext-(success|warning)"')

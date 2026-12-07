@@ -22,7 +22,7 @@ from django.utils.translation import gettext, gettext_lazy, pgettext
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
-from accounts import managing, roles, service_accounts, transfers, virtual_members
+from accounts import cabinet, managing, roles, service_accounts, transfers, virtual_members
 from accounts.access import (
     EMAIL_CONFIRMATION_REQUIRED_MESSAGE,
     ParticipantRequiredMixin,
@@ -58,7 +58,7 @@ def signin_providers() -> list[tuple[str, str]]:
 
 
 #: the profile's card of connected services, where connecting and disconnecting one come back to
-SERVICES_CARD = "services"
+SERVICES_CARD = cabinet.Section.SERVICES.value
 
 
 def _ways_in(linked: int, password_ready: bool) -> int:
@@ -409,6 +409,7 @@ class ProfileView(TemplateView):
         context = super().get_context_data(**kwargs)
         context["user"] = self.request.user
         user = self.request.user
+        context["SECTIONS"] = cabinet.Section  # each section's key, for {% section_open %} and the page's script
         context["has_verified_email"] = (
             roles.role_at_least(user, User.Role.ORGANIZER)
             or EmailAddress.objects.filter(user=user, verified=True).exists()

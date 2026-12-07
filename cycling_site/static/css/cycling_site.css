@@ -756,12 +756,21 @@ main .event-photo-preview img { object-fit: contain; }
     display: inline-flex;
     align-items: center;
 }
-/* The people whose registrations and photos the member handles, with an account or without (issues #315 and #438,
-   one card since 2026-12-06): the card folds by its header, which is tapped as the buttons are, and its filters take
-   a finger too. The header stays a list item: its triangle is what says the card folds. */
-.managing > summary {
+/* The cabinet's sections and the filters of the people the member handles (the maintainer, 2026-12-07): each folds by
+   its header, which is tapped as the buttons are. The header stays a list item: its triangle is what says it folds.
+   Folded, a section is its header alone: no line under it, the card's corners round it -- above the skins' own
+   rounding of a card's first header. */
+.cabinet-section > summary,
+.people-filters > summary {
     min-height: 2.75rem;
     cursor: pointer;
+}
+.cabinet-section.card:not([open]) > .card-header {
+    border-bottom: 0;
+    border-radius: var(--bs-card-inner-border-radius);
+}
+.people-filters > summary {
+    padding-block: .5rem;
 }
 .virtual-filters .form-control,
 .virtual-filters .form-select {

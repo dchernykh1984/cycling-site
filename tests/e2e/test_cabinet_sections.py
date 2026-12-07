@@ -1,0 +1,90 @@
+"""The cabinet's sections fold by their headers and the account keeps each fold, in any browser the member signs in on
+(the maintainer, 2026-12-07); a link into a folded section opens it; the filters of the people a member handles are
+folded until opened, and folded still say how many narrow the list."""
+
+import datetime
+
+import pytest
+from playwright.sync_api import Browser, Page, expect
+
+from accounts import virtual_members
+from accounts.models import User, VirtualMember
+from tests.e2e.conftest import inject_session
+
+PROFILE = "/en/accounts/profile/"
+
+
+@pytest.fixture
+def member(db):
+    return User.objects.create_user(
+        username="folder", email="folder@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+
+
+def _kept(response) -> bool:
+    return "/api/v1/cabinet/sections/" in response.url
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_section_folded_is_folded_in_another_browser_and_opened_again_is_open(
+    page: Page, browser: Browser, live_server, member
+):
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    expect(page.locator("#role")).to_have_attribute("open", "")
+    with page.expect_response(_kept):
+        page.locator("#role > summary").click()
+    expect(page.locator("#role .card-body")).to_be_hidden()
+
+    elsewhere = browser.new_page()  # a browser of its own: none of the first one's storage
+    inject_session(elsewhere, live_server, member)
+    elsewhere.goto(f"{live_server.url}{PROFILE}")
+    expect(elsewhere.locator("#role")).not_to_have_attribute("open", "")
+    expect(elsewhere.locator("#details")).to_have_attribute("open", "")  # the others as they were
+    with elsewhere.expect_response(_kept):
+        elsewhere.locator("#role > summary").click()
+    elsewhere.context.close()
+    page.reload()
+    expect(page.locator("#role")).to_have_attribute("open", "")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_link_into_a_folded_section_opens_it_and_the_fold_stays(page: Page, live_server, member):
+    # where connecting or disconnecting a service comes back to
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    with page.expect_response(_kept):
+        page.locator("#services > summary").click()
+    page.goto(f"{live_server.url}{PROFILE}#services")
+    expect(page.locator("#services")).to_have_attribute("open", "")
+    page.goto(f"{live_server.url}{PROFILE}")
+    expect(page.locator("#services")).not_to_have_attribute("open", "")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_filters_are_folded_until_opened_and_folded_still_say_how_many_narrow_the_list(
+    page: Page, live_server, member
+):
+    virtual_members.consent(member)
+    for last_name, team in (("Sokolova", "Eagles"), ("Kim", "")):
+        born = datetime.date(2012, 3, 4)
+        VirtualMember.objects.create(
+            owner=member, last_name=last_name, first_name="A", gender="F", birth_date=born, team=team
+        )
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    card = page.locator("#managing")
+    filters = card.locator("#people-filters")
+    in_force = filters.locator(".people-filter-count")
+    expect(filters).not_to_have_attribute("open", "")
+    expect(card.locator("#vm-name")).to_be_hidden()
+    expect(in_force).to_be_hidden()
+    filters.locator("> summary").click()
+    card.locator("#vm-team").select_option("Eagles")
+    expect(in_force).to_have_text("1")
+    filters.locator("> summary").click()  # folded again: the list stays narrowed, and the header says so
+    expect(card.locator("#vm-team")).to_be_hidden()
+    expect(in_force).to_be_visible()
+    expect(in_force).to_have_text("1")
+    expect(card.locator(".virtual-people > li:visible")).to_have_count(1)
+    expect(card.locator(".vm-shown")).to_have_text("1")

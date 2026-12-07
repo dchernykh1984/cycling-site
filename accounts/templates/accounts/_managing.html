@@ -1,11 +1,12 @@
-{% load i18n %}
+{% load cabinet i18n %}
 {% comment %}The people whose registrations and photos the reader handles, in one card (the maintainer, 2026-12-06;
 issues #315 and #438): the two ways one comes in -- the reader's link, which a member with an account opens and asks
 through, and a person without an account the reader adds -- as two buttons; then one list of both kinds, the requests
 waiting for an answer first, each row with its kind and what may be done with it, a person without an account handed
 over to a mentor or into an account of their own. The reverse -- who may manage the reader's -- is a card of its own
-below (accounts/_my_managers.html). A card that folds away and stays folded for this browser.{% endcomment %}
-<details class="card mb-4 managing" id="managing" open>
+below (accounts/_my_managers.html). A section of the cabinet: it folds, the account keeping the fold.{% endcomment %}
+{% section_open SECTIONS.MANAGING as open %}
+<details class="card mb-4 managing cabinet-section" id="{{ SECTIONS.MANAGING }}" data-section="{{ SECTIONS.MANAGING }}"{% if open %} open{% endif %}>
     <summary class="card-header">{% trans "Managing registrations and photos" %}{% if people.rows %} <span class="badge bg-secondary">{{ people.rows|length }}</span>{% endif %}</summary>
     <div class="card-body">
         {% comment %}The two buttons in one row: the link, made here when there is none, and the form to add a
@@ -97,8 +98,13 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
             {% endif %}
             {% if people.rows %}
             {% comment %}The filters: a name in any script, a team, the kind, a span of dates of birth -- a request
-            waiting is shown its year of birth alone, and a span of dates leaves it out.{% endcomment %}
-            <div class="row g-2 mb-2 virtual-filters">
+            waiting is shown its year of birth alone, and a span of dates leaves it out. Folded until the member opens
+            them, the account keeping the fold (the maintainer, 2026-12-07); folded, their header still says how many
+            are in force, and the count of those shown stays under it.{% endcomment %}
+            {% section_open SECTIONS.PEOPLE_FILTERS as filters_open %}
+            <details class="people-filters mb-2" id="{{ SECTIONS.PEOPLE_FILTERS }}" data-section="{{ SECTIONS.PEOPLE_FILTERS }}"{% if filters_open %} open{% endif %}>
+            <summary>{% trans "Filters" %} <span class="badge bg-secondary people-filter-count" hidden></span></summary>
+            <div class="row g-2 mt-0 virtual-filters">
                 <div class="col-12">
                     <label for="vm-name" class="form-label small mb-1">{% trans "Last or first name" %}</label>
                     <input type="search" id="vm-name" class="form-control" autocomplete="off">
@@ -130,6 +136,7 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
                     {{ virtual.filters.born_to }}
                 </div>
             </div>
+            </details>
             <p class="small text-muted mb-2" aria-live="polite">{% blocktrans with all=people.rows|length %}Shown: <span class="vm-shown">{{ all }}</span> of {{ all }}{% endblocktrans %}</p>
             {% if managing.waiting %}
             <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="managing-waiting">
@@ -264,27 +271,6 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
         </section>
     </div>
 </details>
-<script>
-(function () {
-  // Remembered for this browser: folded once, the card stays folded, people or none -- but a link into it, the
-  // banner's "Answer" or the way back from an action on a person, opens it, the fold the reader chose kept. Only the
-  // reader's own tap on the header is remembered: a browser opens the card itself for a link on the same page, and
-  // for its find in the page (review, 2026-12-06).
-  var card = document.getElementById('managing'), byReader = false;
-  try { if (localStorage.getItem('managing-folded') === '1') card.open = false; } catch (e) { /* no storage */ }
-  card.querySelector(':scope > summary').addEventListener('click', function () { byReader = true; });
-  card.addEventListener('toggle', function () {
-    if (!byReader) return;
-    byReader = false;
-    try { localStorage.setItem('managing-folded', card.open ? '0' : '1'); } catch (e) { /* no storage */ }
-  });
-  function openFor() {
-    try { if (location.hash && card.querySelector(location.hash)) card.open = true; } catch (e) { /* not a selector */ }
-  }
-  openFor();
-  window.addEventListener('hashchange', openFor);
-})();
-</script>
 {% if people.rows %}
 {% include "_search_words_js.html" %}
 <script>
@@ -296,7 +282,7 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
   rows.forEach(function (row) { row.searchWords = window.cascadeSearchWords(row.dataset.name).join(' '); });
   var name = card.querySelector('#vm-name'), team = card.querySelector('#vm-team'), kind = card.querySelector('#vm-kind');
   var from = card.querySelector('#vm-born-from'), to = card.querySelector('#vm-born-to');
-  var shown = card.querySelector('.vm-shown');
+  var shown = card.querySelector('.vm-shown'), inForce = card.querySelector('.people-filter-count');
   function apply() {
     var words = window.cascadeSearchWords(name.value), count = 0;
     var after = window.typedDateIso(from), before = window.typedDateIso(to);
@@ -310,8 +296,13 @@ below (accounts/_my_managers.html). A card that folds away and stays folded for 
       if (fits) count += 1;
     });
     shown.textContent = count;
+    // the header of the folded filters says how many narrow the list
+    var used = [words.length, team && team.value, kind.value, after, before].filter(Boolean).length;
+    inForce.textContent = used;
+    inForce.hidden = !used;
   }
   [name, team, kind, from, to].forEach(function (input) { if (input) input.addEventListener('input', apply); });
+  apply();  // a browser may bring the fields back filled, coming back to the page
 })();
 </script>
 {% endif %}
