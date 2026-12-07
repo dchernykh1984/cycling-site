@@ -23,6 +23,13 @@ class FoldIn(Schema):
     open: bool
 
 
+class FoldOut(Schema):
+    """The one section kept: a guest's session, which may not read the folds, learns no other one through here."""
+
+    section: cabinet.Section
+    open: bool
+
+
 @router.get("/sections", response=SectionsOut, auth=member_auth, summary="My cabinet's sections, open or folded")
 def my_sections(request):
     return {"sections": cabinet.folds(request.auth)}
@@ -30,9 +37,9 @@ def my_sections(request):
 
 @router.put(
     "/sections/{section}",
-    response=SectionsOut,
+    response=FoldOut,
     auth=fold_auth,
     summary="Keep one of my cabinet's sections open or folded",
 )
 def keep_section(request, section: cabinet.Section, payload: FoldIn):
-    return {"sections": cabinet.keep(request.auth, section, payload.open)}
+    return {"section": section, "open": cabinet.keep(request.auth, section, payload.open)[section.value]}

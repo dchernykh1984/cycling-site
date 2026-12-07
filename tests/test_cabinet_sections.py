@@ -103,7 +103,7 @@ class ApiTests(TestCase):
 
         kept = put(Section.ROLE, False)
         self.assertEqual(kept.status_code, 200)
-        self.assertIs(kept.json()["sections"][Section.ROLE.value], False)
+        self.assertEqual(kept.json(), {"section": Section.ROLE.value, "open": False})  # that one alone
         put(Section.PEOPLE_FILTERS, True)  # a second fold beside the first
         self.member.refresh_from_db()
         self.assertEqual(self.member.cabinet_sections, {"role": False, "people-filters": True})
@@ -136,7 +136,8 @@ class ApiTests(TestCase):
         def put(section, **headers):
             return browser.put(f"{SECTIONS_URL}/{section}", {"open": False}, content_type="application/json", **headers)
 
-        self.assertEqual(put(Section.SERVICES, HTTP_X_CSRFTOKEN=csrf).status_code, 200)
+        kept = put(Section.SERVICES, HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(kept.json(), {"section": Section.SERVICES.value, "open": False})  # no other fold read through
         self.assertEqual(put(Section.ROLE).status_code, 403)  # the session alone, without the page's token
         guest.refresh_from_db()
         self.assertEqual(guest.cabinet_sections, {"services": False})
