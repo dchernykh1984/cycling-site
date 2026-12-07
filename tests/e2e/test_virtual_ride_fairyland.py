@@ -1118,6 +1118,13 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
             most = Math.max(most, out().length); outS += out().length * .1;
           }}
           seen.oneAtATime = most === 1; seen.outShare = +(outS / 120).toFixed(2);
+          // seconds before its day's start the eggs lie as they will at it: wrapped to the day's end, they all moved
+          // at once at midnight (review, 2026-12-07)
+          const first = fairyEggPlace(eg, 0), lie = t => {{
+            fairyEggsTick(fair, t, first.x, first.z);
+            return eg.slots.map(g => g.visible && g.position.toArray().join()).join();
+          }};
+          seen.beforeTheDay = lie(-3) === lie(0);
           // its turn as it ends looking round, and its roll as it starts to burrow, with no jump: they jumped 24 and 15
           // degrees (review, 2026-12-07)
           const pose = u => {{ at(u, p); const g = out()[0]; return [g.rotation.y, g.rotation.z]; }};
