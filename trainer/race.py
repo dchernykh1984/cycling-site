@@ -266,8 +266,8 @@ def record_crossing(race, member, point: int, at: datetime, last: bool) -> bool:
     """One crossing of point 0 (the start-finish line) or a control point, written once; False when it is not the
     race's to write -- no token, no bib, a point out of range, a moment before the rider's start or ahead of now, or
     more crossings of the point than the rider has laps: a page sends one a lap, so a stream never grows past them."""
-    if not writing(race) or not member.bib or not 0 <= point <= MAX_POINTS:
-        return False
+    if not writing(race) or not member.bib or not 0 <= point <= MAX_POINTS or member.left_at is not None:
+        return False  # a rider who left the race takes no more crossings: theirs end where they left it
     if member.registration is None or member.registration.is_rejected:  # off the start list: FPG would not know them
         return False
     start = race.start_at + timedelta(seconds=start_offset_s(race, member))

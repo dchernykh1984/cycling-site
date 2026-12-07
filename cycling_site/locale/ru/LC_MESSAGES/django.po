@@ -4058,6 +4058,10 @@ msgstr "У вас уже есть групповая гонка, которая 
 msgid "This group race has already started"
 msgstr "Эта групповая гонка уже началась"
 
+#: api/endpoints/virtual_ride.py:1325
+msgid "You left this race: there is no way back into it"
+msgstr "Вы сошли с этой гонки: вернуться в неё нельзя"
+
 #: api/endpoints/virtual_ride.py:322
 msgid "Only the host can cancel this group race"
 msgstr "Отменить групповую гонку может только организатор"
