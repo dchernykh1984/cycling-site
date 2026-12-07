@@ -46,7 +46,7 @@ Put to the maintainer and not answered yet; each waits with the option proposed.
   days, the first unless chosen; a ride that ends after midnight puts its finish on the next day.
   Other option: every row is on the first day, and other days' times stay in the description.
 - Q3: Is a row's text one line as its author writes it, like a material's caption (an exception to
-  principle IV, recorded in `specs/site/events.md`), or three languages, like the title? It decides
+  principle IV, to be recorded in `specs/site/events.md`), or three languages, like the title? It decides
   how heavy each row is on a phone. -> A: [NEEDS CLARIFICATION]. Proposed: one line as written.
 
 ## User Scenarios & Testing
