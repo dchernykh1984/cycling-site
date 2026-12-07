@@ -364,18 +364,19 @@ class CompetitionDetailViewTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_the_edit_button_is_translated_in_every_locale(self):
-        """The calendar carries hikes and rides, not only races, so the button says "event".
+        """The button under the title says "Edit" in the page's language: short enough to share a phone's
+        row with "Clone" in every language (issue #611), and never "competition" -- the calendar carries
+        hikes and rides, not only races.
 
-        Renaming the msgid is the half of that change a test can hold on to: miss the catalogue
-        and the Russian page quietly serves the English source instead.
+        Miss the catalogue and the Russian page quietly serves the English source instead.
         """
         self.client.force_login(self.owner)
         for lang in ("ru", "kk"):
             with self.subTest(lang=lang), translation_override(lang):
-                label = gettext("Edit event")
-                self.assertNotEqual(label, "Edit event", "no translation in the catalogue")
+                label = gettext("Edit")
+                self.assertNotEqual(label, "Edit", "no translation in the catalogue")
                 response = self.client.get(in_language(self.url, lang))
-                self.assertContains(response, label)
+                self.assertContains(response, f">{label}</a>")
 
     def test_token_hidden_from_anonymous(self):
         response = self.client.get(self.url)
