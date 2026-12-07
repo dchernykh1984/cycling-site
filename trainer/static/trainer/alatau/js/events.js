@@ -110,6 +110,7 @@ function sureToLeave(btn) {
   leaveArmed = btn;
   const said = $('#pauseLeave');
   said.classList.remove('hidden'); said.textContent = t('pause.leaveRace', { button: btn.textContent });
+  said.scrollIntoView({ block: 'nearest' }); // a phone held sideways scrolls the card: its last line was out of view
   return false;
 }
 function notLeaving() { leaveArmed = null; $('#pauseLeave').classList.add('hidden'); $('#pauseLeave').textContent = ''; }
