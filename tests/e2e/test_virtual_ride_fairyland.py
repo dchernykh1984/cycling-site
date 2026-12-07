@@ -24,10 +24,12 @@ def _page(page: Page, live_server) -> None:
 
 
 def _riding(page: Page, route: str) -> None:
-    """A free ride under way on the route, its world from a seed of the test's own."""
+    """A free ride under way on the route, its world from a seed of the test's own, its time going on with the test's
+    frames: what moves on a kids' map goes by the site's time (fairyClock), which the frames' clock does not move."""
     page.evaluate(
         f"""() => {{
           window.rideSeed = r => r.biomes ? 11 : null;
+          const base = fairySiteNow(), p0 = performance.now(); fairySiteNow = () => base + (performance.now() - p0);
           pickRoute('{route}'); settings.mode = 'free'; $('#bots').value = '0'; startRace();
         }}"""
     )
@@ -90,19 +92,30 @@ def test_a_kids_route_is_one_world_a_day_for_every_rider_drawn_anew_at_midnight_
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_kids_route_s_animals_go_by_the_real_time_of_its_day(page: Page, live_server):
+def test_a_kids_route_s_animals_go_by_the_site_s_time_of_its_day(page: Page, live_server):
     # (the maintainer, 2026-12-07) each page counted from its own opening, two riders side by side saw one dragon in
-    # two places: the ride's clock is the site's time of its day, going on with the frames
+    # two places: what moves goes by the site's time of the ride's day, read each frame -- set once at the start, it ran
+    # ahead by the time a slow page took to build the world (review, 2026-12-07)
     _trainer_in_its_menu(page, live_server)
-    _riding(page, "dragon-volcano")
-    off, went = page.evaluate(
+    page.evaluate("() => { pickRoute('dragon-volcano'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    seen = page.evaluate(
         """() => {
-          const real = ((Date.now() + MP.offset) % 86400e3) / 1000, at = fairyClock(world);
-          for (let i = 0; i < 10; i++) drawFrame(100);
-          return [Math.abs(at - real), fairyClock(world) - at];
+          const r = world.route, day = 86400e3, got = [], tick = fairyTick, was = [MP.offset, groupRide];
+          fairyTick = (w, t) => { got.push(t); return tick(w, t); };
+          drawFrame(16); const real = (Date.now() + MP.offset) % day / 1000;
+          MP.offset += 3600e3; drawFrame(16); MP.offset = was[0];
+          // a ride together started 2 s before midnight UTC, joined 3 s after it: its day's, 86403 s into it
+          const site = Date.now() + MP.offset, midnight = Math.ceil(site / day) * day;
+          MP.offset += midnight + 3000 - site;
+          groupRide = { gid: 9, startUtc: midnight - 2000, raceAt: midnight - 2000 - MP.offset, startAt: Date.now() };
+          rideSeed(r); fairyStart(world); const late = fairyClock(world);
+          [MP.offset, groupRide] = was; rideSeed(r); fairyStart(world); fairyTick = tick;
+          return [Math.abs(got[0] - real), got[1] - got[0], late];
         }"""
     )
-    assert off < 5 and abs(went - 1) < 0.01, (off, went)
+    off, hour, late = seen
+    assert off < 0.5 and abs(hour - 3600) < 0.5 and abs(late - 86403) < 0.5, seen
 
 
 @pytest.mark.django_db(transaction=True)
