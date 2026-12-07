@@ -1438,24 +1438,25 @@ def presence(request, payload: PresenceIn):
     group_id = data.pop("group_id")
     crossings = data.pop("crossings")
     sampled_at = live.sample_time(data.pop("at_ms"), now)
-    group = None
+    member = None
     if group_id is not None:
-        group = (  # never one the rider left: their crossings and place stay where they left it
-            GroupRide.objects.select_related("competition")
-            .filter(pk=group_id, cancelled=False, memberships__user=request.auth, memberships__left_at__isnull=True)
+        member = (
+            GroupRideMember.objects.select_related("group__competition", "registration__category")
+            .filter(group_id=group_id, group__cancelled=False, user=request.auth)
             .first()
         )
+    # never a race the rider left: their place stays where they left it, the crossings they made till then still taken
+    group = member.group if member is not None and member.left_at is None else None
     me_row, _created = LiveRider.objects.update_or_create(
         user=request.auth, defaults={**data, "group": group, "updated_at": now, "sampled_at": sampled_at}
     )
     if group is not None and data["status"] == LiveRider.Status.RIDE:
         live.mark_ridden(group, now)
         live.keep_place(group, request.auth, data["distance_m"], data["finished_s"], now)
-    if group is not None and group.competition_id and crossings:
-        member = group.memberships.select_related("registration", "registration__category").get(user=request.auth)
+    if member is not None and member.group.competition_id and crossings:
         for c in crossings:
             at = datetime.fromtimestamp(c["at_ms"] / 1000, tz=UTC)
-            race.record_crossing(group, member, c["point"], at, c["last"])
+            race.record_crossing(member.group, member, c["point"], at, c["last"])
     bibs = {}
     if group is not None and group.competition_id:
         for m in group.memberships.select_related("registration", "registration__category"):

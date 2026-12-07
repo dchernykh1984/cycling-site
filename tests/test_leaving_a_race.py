@@ -161,6 +161,25 @@ class LeavingTests(TestCase):
 
 
 class LeftRidersCrossingsTests(RaceTestCase):
+    def crossing(self, rider, group_id, at):
+        """The rider's page sending a crossing of the line, made at `at`, with its next call."""
+        crossed = {"point": 0, "at_ms": int(at.timestamp() * 1000), "last": False}
+        body = {"status": "lobby", "group_id": group_id, "crossings": [crossed]}
+        self.client_of(rider).post(f"{API}/presence", body, content_type="application/json")
+
+    def test_a_crossing_made_before_leaving_counts_though_it_comes_after(self):
+        group_id = self.make().json()["id"]
+        anna = self.rider("anna", self.elite)
+        self.join(anna, group_id)
+        GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(minutes=10))
+        GroupRideMember.objects.filter(group_id=group_id, user=anna).update(seen_at=timezone.now(), distance_m=3000)
+        crossed = timezone.now() - timedelta(seconds=2)
+        self.client_of(anna).post(f"{API}/groups/{group_id}/leave")
+        self.crossing(anna, group_id, crossed)
+        self.assertEqual(len(self.stream(FinishTimesUpload)), 1)
+        self.crossing(anna, group_id, timezone.now())  # one after leaving: none
+        self.assertEqual(len(self.stream(FinishTimesUpload)), 1)
+
     def test_a_rider_past_the_line_of_a_race_with_protocols_stays_on_its_start_list(self):
         group_id = self.make().json()["id"]
         anna = self.rider("anna", self.elite)
@@ -182,7 +201,8 @@ class LeftRidersCrossingsTests(RaceTestCase):
         member = GroupRideMember.objects.get(group=group, user=anna)
         self.assertTrue(race.record_crossing(group, member, 0, timezone.now() - timedelta(minutes=2), False))
         self.client_of(anna).post(f"{API}/groups/{group_id}/leave")
+        GroupRideMember.objects.filter(pk=member.pk).update(left_at=timezone.now() - timedelta(seconds=30))
         member.refresh_from_db()
         self.assertEqual(member.bib, "11")  # the bib stays the rider's
-        self.assertFalse(race.record_crossing(group, member, 0, timezone.now() - timedelta(minutes=1), False))
+        self.assertFalse(race.record_crossing(group, member, 0, timezone.now() - timedelta(seconds=10), False))
         self.assertEqual(len(self.stream(FinishTimesUpload)), 1)  # the one from before it left
