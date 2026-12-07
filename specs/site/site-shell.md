@@ -261,14 +261,17 @@ on a 360 px phone in every language (a modal's card wider there and its buttons'
 was cut off at its edge) and take two rows on a 320 px one. Their words say what each does (the maintainer,
 2026-12-04: "Back to the menu" kept nothing of a free ride, and nothing said so), and the pause offers the same three
 whatever the ride and its moment (the maintainer, 2026-12-07): "Resume"; "Finish and save" -- greyed out on the start
-line, where nothing is ridden yet, the pause saying so -- saves the ride as ridden: a free ride of any length, a
-workout, a ride together on a loop, a race over and cooled down with its cool-down in it, and a race before its line,
-alone with bots or gathered, finishing where it was left, so it sets no time on its route and takes no place; "Leave
-unsaved" leaves keeping nothing. A group race left past one's own start, saved or not, asks first: as telling its
-judges "I'm done", its rider has left it for good -- did not finish in its protocol, the bib and the crossings made
-kept, no more taken, no way back, its card saying "You left this race" (`tests/test_leaving_a_race.py`,
-`tests/e2e/test_virtual_ride_pause.py`); before one's own start, or from a ride together, they may come back. It
-offers a member who
+line, where nothing is ridden yet, the pause saying so, and alive once a group's start passes with it open -- saves the
+ride as ridden: a free ride of any length, a workout, a ride together on a loop, a race over and cooled down with its
+cool-down in it, and a race before its line, alone with bots or gathered, ending where it was left on the loop and
+titled "Race stopped before the finish", so it sets no time or best average power on its route and takes no place;
+"Leave unsaved" saves nothing -- a ride together's card offers to carry it on. A group race left past one's own start,
+saved or not, asks first, in the pause itself -- a first press says what it does, a second of the same button does it;
+a browser's dialog stopped the ride behind it --: as telling its judges "I'm done", its rider has left it for good --
+did not finish in its protocol, the bib and the crossings made till then kept, none after taken, no way back, its card
+saying "You left this race" at once --, and its card's "Leave" asks the same while the site says leaving would be that
+(`tests/test_leaving_a_race.py`, `tests/e2e/test_virtual_ride_pause.py`); before one's own start, or from a ride
+together, they may come back. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
 the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
