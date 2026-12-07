@@ -99,9 +99,14 @@ function pauseButtons() {
 const leavesRace = () => !!groupRide && groupRide.kind === 'race' && phase === 'race' && me.finishT == null;
 // Asked in the pause itself: a first press says under the buttons what leaving does, a second of the same button
 // does it. A browser's dialog stopped the ride behind it, the race's clock running on, and could end full screen.
-let leaveArmed = null;
+// The second is a press of its own, LEAVE_SURE_MS after the one before: a double click or tap, or a held key's
+// repeats, answered at once a question never read (review, 2026-12-07).
+const LEAVE_SURE_MS = 800;
+let leaveArmed = null, leaveArmedAt = 0;
 function sureToLeave(btn) {
-  if (leaveArmed === btn) return true;
+  const now = Date.now(), last = leaveArmedAt;
+  leaveArmedAt = now;
+  if (leaveArmed === btn) return now - last >= LEAVE_SURE_MS;
   leaveArmed = btn;
   const said = $('#pauseLeave');
   said.classList.remove('hidden'); said.textContent = t('pause.leaveRace', { button: btn.textContent });
