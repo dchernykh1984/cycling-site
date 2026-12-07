@@ -1107,6 +1107,11 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
             most = Math.max(most, out().length); outS += out().length * .1;
           }}
           seen.oneAtATime = most === 1; seen.outShare = +(outS / 120).toFixed(2);
+          // its turn as it ends looking round, and its roll as it starts to burrow, with no jump: they jumped 24 and 15
+          // degrees (review, 2026-12-07)
+          const pose = u => {{ at(u, p); const g = out()[0]; return [g.rotation.y, g.rotation.z]; }};
+          const jump = (u, k) => Math.abs(pose(u + .002)[k] - pose(u - .002)[k]);
+          seen.smooth = jump(EGG_T.LOOK, 0) < .03 && jump(EGG_T.HOP, 1) < .03;
           return seen;
         }}"""
     )
