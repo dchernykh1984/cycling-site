@@ -64,6 +64,7 @@ api = NinjaAPI(
 
 
 def _register_routers() -> None:
+    from api.endpoints.cabinet import router as cabinet_router
     from api.endpoints.competitions import router as competitions_router
     from api.endpoints.content import knowledge_router, news_router
     from api.endpoints.disciplines import event_types_router
@@ -120,6 +121,7 @@ def _register_routers() -> None:
     api.add_router("/ratings/", ratings_router)
     api.add_router("/version/", version_router)
     api.add_router("/uploads/", uploads_router)
+    api.add_router("/cabinet/", cabinet_router)
 
 
 _register_routers()

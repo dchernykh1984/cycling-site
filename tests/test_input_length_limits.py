@@ -120,6 +120,8 @@ SCHEMA_TARGETS = {
     "api.endpoints.virtual_ride.GroupWindIn": None,
     # The trainer page's settings go into one JSON column, bounded at 64 KB of JSON by keep_settings.
     "api.endpoints.virtual_ride.TrainerSettingsIn": None,
+    # A cabinet section's fold is a flag, its key one of an enum's: no text column.
+    "api.endpoints.cabinet.FoldIn": None,
     # A box on or off is a flag; nothing lands in a text column (issue #471).
     # The intervals.icu key is bounded at 200 and kept sealed in a text column, never as given.
     "api.endpoints.virtual_ride.IntervalsConnectIn": None,

@@ -109,7 +109,12 @@ class TrimmingMigrationTests(TransactionTestCase):
     def migrate(self, target):
         executor = MigrationExecutor(db)
         executor.migrate(target)
-        return executor.loader.project_state(target).apps.get_model("socialaccount", "SocialAccount")
+        self.apps = executor.loader.project_state(target).apps  # the models as the schema stands at the target
+        return self.apps.get_model("socialaccount", "SocialAccount")
+
+    def member(self, name):
+        """A member as the schema stands at the target: a column a later migration adds is not there yet."""
+        return self.apps.get_model("accounts", "User").objects.create(username=name, email=f"{name}@example.com")
 
     def migrate_to_latest(self):
         """Every app at its latest migration again: a later test on this worker meets the whole schema."""
@@ -119,7 +124,7 @@ class TrimmingMigrationTests(TransactionTestCase):
     def test_a_strava_link_made_before_keeps_the_id_and_the_name_only(self):
         try:
             accounts = self.migrate(BEFORE)
-            user = _member("d")
+            user = self.member("d")
             accounts.objects.create(user_id=user.pk, provider="strava", uid="777", extra_data=PROFILE)
             github = {"id": 5, "login": "other", "bio": "codes"}
             accounts.objects.create(user_id=user.pk, provider="github", uid="5", extra_data=github)
@@ -132,7 +137,7 @@ class TrimmingMigrationTests(TransactionTestCase):
     def test_google_and_github_links_made_before_keep_what_the_site_uses(self):
         try:
             accounts = self.migrate(TRIMMED)
-            user = _member("f")
+            user = self.member("f")
             accounts.objects.create(user_id=user.pk, provider="google", uid="g1", extra_data=GOOGLE)
             accounts.objects.create(user_id=user.pk, provider="github", uid="5", extra_data=GITHUB)
             accounts = self.migrate(ALL_TRIMMED)
