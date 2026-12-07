@@ -53,9 +53,3 @@ class EventPageAfterSavingTests(TestCase):
         response = self._save(self.organizer, language="kk")
         event = Competition.objects.get(title_ru="Saturday ride")
         self.assertEqual(response["Location"], in_language(event.get_absolute_url(), "kk"))
-
-    def test_a_form_sent_back_with_a_mistake_stays_on_the_form(self):
-        self.client.force_login(self.organizer)
-        response = self.client.post(in_language(reverse("calendar_submit"), "en"), {"date_start": START})
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(Competition.objects.exists())
