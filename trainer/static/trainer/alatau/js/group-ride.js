@@ -82,7 +82,11 @@ function mpForgetRide() { try { localStorage.removeItem(RESUME_KEY); } catch (e)
 // did not finish, no way back -- and nothing of it is kept here to come back to
 function mpLeave(gid) {
   mpForgetRide();
-  Site.post('/groups/' + gid + '/leave').then(() => mpSchedule(50)).catch(mpFailed); // the lobby says it failed
+  const g = MP.groups.find(x => x.id === gid);
+  if (g) g.left = true; // its card says so at once, not after the site's answer, and takes no press back into it
+  // kept alive: a page closed at once still tells the site; one that failed leaves the card as the site has it -- its
+  // Leave asks and leaves --, the lobby saying why
+  Site.req('POST', '/groups/' + gid + '/leave', {}, true).then(() => mpSchedule(50)).catch(e => { if (g) g.left = false; mpFailed(e); });
 }
 // back where the page went off: the last place the site knew of the rider, the race's clock having run on as for a rider
 // who fell there (startRace: a ride entered after its start runs from it); what this browser kept of the ride carries

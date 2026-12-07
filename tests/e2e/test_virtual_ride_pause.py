@@ -14,11 +14,11 @@ from tests.e2e.test_virtual_ride_cooldown import _GATHERED, _riding
 # a member signed in, and every call the page posts to the site caught -- its position on the road aside --, answered
 # as a saved ride with nothing more
 _CATCH_POSTS = """() => { Records.synced = true; mpSchedule = () => {}; globalThis.posts = [];
-    Site.post = (url, body) => {
+    Site.req = (method, url, body) => {
+        if (method !== 'POST') return new Promise(() => {});
         if (url !== '/presence') posts.push([url, body || null]);
         return Promise.resolve({ ride: { id: 1 }, records: [] });
-    };
-    Site.get = () => new Promise(() => {}); }"""
+    }; }"""
 
 
 class _Dialogs:
@@ -126,7 +126,9 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)
     _riding(page, "race", "center")
+    page.evaluate(_CARD, {"left": False, "abandons": True})  # the lobby's list, its card in it
     page.evaluate(_CATCH_POSTS)
+    page.evaluate("localStorage.setItem('alatau:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000 }))")
     said = page.locator("#pauseLeave")
     page.click("#btnPause")
     page.click("#btnFinish")  # Save pressed once, then the other button: that one is asked for
@@ -137,6 +139,9 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
     got = page.evaluate("[phase, Records.data.history.length, posts.map(p => p[0])]")
     assert got == ["menu", 0, ["/groups/9/leave"]], got
     assert dialogs.said == []
+    # nothing of it kept to come back to, and its card says so at once
+    assert page.evaluate("localStorage.getItem('alatau:resume')") is None
+    expect(page.locator('#mpGroups .mp-group[data-gid="9"] .go')).to_have_text(page.evaluate("t('mp.left')"))
 
 
 @pytest.mark.django_db(transaction=True)
