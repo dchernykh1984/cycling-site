@@ -1065,15 +1065,17 @@ def test_dragon_volcano_s_lair_keeps_a_dozen_eggs_by_its_road_the_same_on_every_
           const w = buildWorld(r, 5), eg = w.fair.eggs, to = k + 1 < r.biomes.length ? r.biomes[k + 1].m : w.T.L;
           const inLair = eg.places.every(p => p.s >= lair.m && p.s < to);
           const clear = Math.min(...eg.places.map(p => routeGap(w.T, p.x, p.z))) - (r.width / 2 + 2.5);
+          const apartM = (p, i) => eg.places.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.z - q.z));
+          const nearest = Math.min(...eg.places.flatMap(apartM));
           const turns = e => Array.from({{ length: 300 }}, (_, m) => fairyEggPlace(e, m).s).join();
           const once = turns(eg), same = turns(buildWorld(r, 5).fair.eggs) === once;
           let apart = true; // the n lying and the one rising, at n + 1 places
           const lying = m => new Set(Array.from({{ length: eg.n + 1 }}, (_, i) => fairyEggPlace(eg, m + i))).size;
           for (let m = 0; m < 300; m++) apart = apart && lying(m) === eg.n + 1;
-          return [eg.n, eg.places.length, inLair, clear > 0, same, apart];
+          return [eg.n, eg.places.length, inLair, clear > 0, nearest >= 5, same, apart];
         }}"""
     )
-    assert seen == [12, 24, True, True, True, True], seen
+    assert seen == [12, 24, True, True, True, True, True], seen
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1091,7 +1093,10 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
           at(5, p); const b = out();
           seen.hatched = b.length === 1 && egg(N).userData.parts.cap.position.x > .5
             && Math.hypot(b[0].position.x - p.x, b[0].position.z - p.z) < 1;
-          at(9, p); seen.burrows = out().length === 1 && out()[0].position.y < p.land;
+          // going down with its shell, out where it hopped to, nearer the road
+          at(9, p); const d = out()[0], gap = o => routeGap(w.T, o.x, o.z);
+          seen.burrows = out().length === 1 && d.position.y < p.land && egg(N).position.y < p.y
+            && gap(d.position) < gap(p) - .5;
           at(10.2, p); seen.gone = out().length === 0 && !egg(N).visible;
           at(10.6, q); seen.rises = egg(N + eg.n).visible && egg(N + eg.n).position.y < q.y;
           at(12.5, q); seen.risen = Math.abs(egg(N + eg.n).position.y - q.y) < 1e-6;
