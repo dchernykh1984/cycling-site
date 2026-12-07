@@ -264,3 +264,18 @@ def test_a_ride_after_a_race_its_event_holds_shows_no_link_to_that_event(page: P
     page.click("#btnFinish")
     expect(page.locator("#resM")).to_be_visible()
     expect(page.locator("#resEvent")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_leaving_does_is_in_view_on_a_phone_held_sideways(page: Page, live_server):
+    """On a small phone held sideways the pause's card scrolls: the words a first press says were below its edge."""
+    page.set_viewport_size({"width": 667, "height": 320})
+    _trainer_in_its_menu(page, live_server, "kk")
+    _riding(page, "race", "center")
+    page.click("#btnPause")
+    page.evaluate("document.getElementById('btnFinish').click()")
+    box = page.evaluate(
+        """() => { const s = $('#pauseLeave').getBoundingClientRect(), c = $('#pauseLeave').closest('.card');
+            const r = c.getBoundingClientRect(); return [s.bottom <= r.bottom + 1, s.top >= r.top - 1]; }"""
+    )
+    assert box == [True, True], box
