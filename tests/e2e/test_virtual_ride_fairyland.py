@@ -1132,4 +1132,5 @@ def test_a_rider_meets_one_or_two_hatchings_a_lap(page: Page, live_server):
           }});
         }}"""
     )
-    assert 0.7 <= sum(laps) / len(laps) <= 3.5, laps
+    # on average: a lap meets none or up to seven; every 7 s instead of 12 would come to three and more
+    assert 0.7 <= sum(laps) / len(laps) <= 3.0, laps
