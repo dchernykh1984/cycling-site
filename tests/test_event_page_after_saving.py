@@ -45,7 +45,9 @@ class EventPageAfterSavingTests(TestCase):
         self.assertRedirects(response, in_language(event.get_absolute_url(), "en"), fetch_redirect_response=False)
         page = self.client.get(response["Location"])
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Awaiting moderation.")
+        # the wait said first, under the title, then what its author may do about it
+        html = page.content.decode()
+        self.assertLess(html.index("Awaiting moderation."), html.index('id="event-manage"'))
 
     def test_the_event_opens_in_the_language_the_form_was_saved_in(self):
         response = self._save(self.organizer, language="kk")

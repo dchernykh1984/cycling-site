@@ -669,8 +669,9 @@ main .event-photo-preview img { object-fit: contain; }
     align-items: center;
 }
 .map-links .dropdown-item { display: flex; }
-/* An event's Edit and Clone under its title (issue #611) keep a small button's size, as the page's other tools,
-   and answer a tap across 44 px around each, centred, without growing -- as "Add to calendar" does. */
+/* An event's Edit and Clone under its title, and Resubmit in its rejection (issue #611), keep a small button's
+   size, as the page's other tools, and answer a tap across 44 px around each, centred, without growing -- as
+   "Add to calendar" does. */
 .event-manage .btn { position: relative; }
 .event-manage .btn::after {
     content: ""; position: absolute; top: 50%; height: 2.75rem; transform: translateY(-50%);

@@ -60,15 +60,6 @@
       <span><strong>{% trans "Disciplines" %}:</strong> {{ competition.disciplines_label }}</span>
       {% endif %}
     </div>
-    {% if can_edit %}
-    {% comment %}Under the title, on a phone's first screen, not below the description and the discussion: the two
-    usual steps of whoever may edit the event, its author or a manager -- correct it, or copy it for the next one
-    (issue #611). The rest of their tools stays at the foot.{% endcomment %}
-    <div class="event-manage d-flex flex-wrap gap-2 mb-3" id="event-manage">
-      <a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
-      <a href="{% url 'calendar_submit' %}?clone={{ competition.pk }}" class="btn btn-outline-secondary btn-sm">{% trans "Clone" %}</a>
-    </div>
-    {% endif %}
     {% if competition.status == competition.Status.PENDING_APPROVAL %}
     <div class="alert alert-warning py-2 mb-4">
       <strong>{% trans "Awaiting moderation." %}</strong>
@@ -89,6 +80,23 @@
       <div class="mt-1">{% trans "Reason" %}: {{ competition.rejection_reason }}</div>
       {% endif %}
       {% endwith %}
+      {% if can_edit %}
+      {# the way back to review beside its reasons, not at the foot: an edit alone leaves the event rejected #}
+      <form method="post" action="{% url 'competition_resubmit' competition.pk %}" class="event-manage mt-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">{% trans "Resubmit for review" %}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if can_edit %}
+    {% comment %}Under the title and the event's state -- what its author reads first once it is saved -- on a phone's
+    first screen, not below the description and the discussion: the two usual steps of whoever may edit the event,
+    its author or a manager -- correct it, or copy it for the next one (issue #611). The rest of their tools stays at
+    the foot.{% endcomment %}
+    <div class="event-manage d-flex flex-wrap gap-2 mb-3" id="event-manage">
+      <a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
+      <a href="{% url 'calendar_submit' %}?clone={{ competition.pk }}" class="btn btn-outline-secondary btn-sm">{% trans "Clone" %}</a>
     </div>
     {% endif %}
     {% comment %}Reported event (issue #233): admins+ see who flagged it and why, and can dismiss the
@@ -429,12 +437,6 @@
     <div class="mt-3 d-flex flex-wrap gap-2">
       <a href="{% url 'ratings:summary' competition.pk %}" class="btn btn-outline-secondary btn-sm">
         {% trans "What the participants think" %}</a>
-      {% if competition.status == competition.Status.REJECTED %}
-      <form method="post" action="{% url 'competition_resubmit' competition.pk %}" class="d-inline">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-primary btn-sm">{% trans "Resubmit for review" %}</button>
-      </form>
-      {% endif %}
       {% if is_manager %}
       <form method="post" action="{% url 'competition_hide' competition.pk %}" class="d-inline">
         {% csrf_token %}
