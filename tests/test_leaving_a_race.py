@@ -97,6 +97,13 @@ class LeavingTests(TestCase):
         saved = VirtualRide.objects.get(user=self.anna)
         self.assertEqual((saved.group_id, saved.wind_ms, saved.wind_from_deg), (None, 8.0, 90))
 
+    def test_a_rider_who_left_is_off_the_others_road_at_once(self):
+        group = self.group()
+        self.rode(group, self.anna)
+        LiveRider.objects.create(user=self.anna, status=LiveRider.Status.RIDE, route="center", group=group)
+        self.leave(self.anna, group)
+        self.assertIsNone(LiveRider.objects.get(user=self.anna).group_id)
+
     def test_the_others_do_not_see_a_rider_who_left_stood_on_the_road(self):
         group = self.group()
         self.rode(group, self.anna)
