@@ -30,6 +30,10 @@ optional field older programs do not notice (principle XI).
   without a schedule stays whole days, as now.
 - **The events agents fill the schedule too**, with what their source says and nothing more
   (principle I).
+- **Virtual rides count too**: an event made on the virtual ride page comes with its ride and that
+  ride's Discord room, which only that page makes; copying such an event and adding a schedule must
+  take them into account, the schedule's start coming from that page as the event's other fields do
+  (Story 7).
 
 ## Clarifications
 
@@ -69,7 +73,7 @@ the schedule with its start on the first screen, on a phone as on a desktop; the
 2. **Given** the schedule, **Then** it says once that its times are the local time at the event's
    place, with that zone's UTC offset ("UTC+5").
 3. **Given** a reader whose browser has told the site its zone, **When** its offset differs from the
-   place's at the start, **Then** the first row also gives the start in the reader's time, with the
+   place's at the start, **Then** the start's row also gives it in the reader's time, with the
    day when that is another day -- the rule the registration deadline follows (issue #344).
 4. **Given** an event without a schedule, **Then** its page is exactly as today.
 
@@ -89,7 +93,7 @@ clear them; each page and each form shows what was saved.
    start: one row ready -- its time empty, "Start" in place of its text -- and a plus that adds a row.
    Each row has a time in hours and minutes and a short text, and goes with its "x".
 2. **Given** the ready row left without a time, **Then** the event has no schedule.
-3. **Given** a row with a time, **Then** it is kept, with or without a text; a first row without one
+3. **Given** a row with a time, **Then** it is kept, with or without a text; the start without one
    reads "Start", in the reader's language.
 4. **Given** a row with a text and no time, a time that is not a time of day, more than 20 rows or a
    text over 100 characters, **Then** the form comes back with a translated error beside the row and
@@ -101,7 +105,8 @@ clear them; each page and each form shows what was saved.
    times there; a saved row taken out with its "x" can be brought back until the form is saved, as a
    material can.
 7. **Given** an event copied -- "copy" today, the quick repeat of issue #613 -- **Then** the copy keeps
-   the schedule; the dates are what the organizer changes.
+   the schedule as the event's page shows it, a virtual ride's start among its rows (Story 7); the
+   dates are what the organizer changes.
 8. **Given** the event assistant (issue #353), **When** the organizer tells it the times, **Then** it
    fills the schedule, as it fills the dates.
 
@@ -172,10 +177,12 @@ of a client that does not know the field.
 
 1. **Given** an API client, **Then** every event the API returns -- the list, the detail, the answer to
    a create or a patch -- carries `schedule`: its rows in order, each its time at the place and its
-   text (and its day, Q2); an empty list when there is none.
+   text (and its day, Q2); an empty list when there is none. It carries `start_at` too: the moment the
+   event starts, with its place's UTC offset -- its first row's, or its virtual ride's (Story 7) --,
+   or null when it has none.
 2. **Given** a client creating or patching an event, **Then** it may send `schedule`; a patch's
    schedule replaces the whole list, a patch without one leaves it as it was, and an empty list
-   removes it.
+   removes it. `start_at` is only read.
 3. **Given** a client written before this change, **Then** it sends and gets what it did, with one
    field more that it ignores, and its patches never touch the schedule (principle XI).
 4. **Given** a row without a time, a time finer than a minute or with a zone, a text over 100
@@ -183,19 +190,34 @@ of a client that does not know the field.
 
 ---
 
-### User Story 7 - An event made from a virtual race starts at the race's time (Priority: P3)
+### User Story 7 - A virtual ride's event starts when its ride does (Priority: P2)
 
-**Why this priority**: the site already knows the moment; the organizer should not type it again
-(principle XIII).
+**Why this priority**: an event made on the virtual ride page comes with its ride and the ride's
+Discord room, made only there (the maintainer, 2026-12-07); the ride's start is set there once, and
+the event should neither ask for it again (principle XIII) nor keep a copy of it that could drift
+(principle VIII).
 
-**Independent Test**: gather a race with the calendar box ticked; the event form opens with its start
-filled in.
+**Independent Test**: gather a race at a date and time with the calendar box ticked; the event form
+shows the race's start, fixed; saved, the event's page, its calendar file, the ready text and the API
+give that start; another race gathered for the event moves it; a copy of the event keeps it as a row
+of its own.
 
 **Acceptance Scenarios**:
 
-1. **Given** the virtual ride hands the event form a draft for a ride or race with a start (the draft
-   already dates the event by that start at its venue, `specs/site/events.md` Story 1.6), **Then** the
-   form opens with the ready row's time filled from the same moment at the same place.
+1. **Given** an event ridden in a virtual ride or race -- made on the virtual ride page, or holding a
+   race gathered for it there (`specs/site/events.md` Story 1.6) --, **Then** it starts at the ride's
+   start, read from the ride and kept nowhere else: the event's page, its calendar entry, the ready
+   text for a chat and the API give the ride's moment, its time at the event's place.
+2. **Given** the event form opened from the virtual ride page, or such an event's edit form, **Then**
+   in place of the ready row the schedule shows the ride's start as its row "Start", fixed, saying
+   that it is the virtual ride's and that another start comes only with another ride gathered on that
+   page -- a ride's start never changes once gathered; the organizer's rows, added with the plus,
+   stand with it in order of time.
+3. **Given** the ride cancelled, **Then** the event still starts at its start, as its page still opens
+   it; a race gathered for the event in its place brings its own start.
+4. **Given** a copy of such an event, **Then** the copy is ridden in no ride -- a ride and its Discord
+   room are gathered only on the virtual ride page --: the start it keeps is a row of its own, which
+   its organizer may change.
 
 ---
 
@@ -213,8 +235,11 @@ filled in.
 - A hidden, invite-only or pending event: its schedule goes wherever the event goes and nowhere else.
 - A row taken out of the form is erased when the form is saved; a deleted event keeps its rows with
   it, hidden as it is.
+- An event whose dates leave out its virtual ride's day -- moved since, or holding a race gathered
+  for another day -- still starts at the ride's start; the page names that day beside its time.
 - An event stored before this change has no schedule: its page, its calendar entry and its API
-  answers stay as they are, apart from the new field, empty.
+  answers stay as they are, apart from the new fields, empty -- unless it is ridden in a virtual ride,
+  whose start it now shows (Story 7). Nothing stored changes either way.
 
 ## Requirements
 
@@ -224,7 +249,8 @@ filled in.
   and minutes, the clock at the event's place --, a text of up to 100 characters (as Q3 decides), and
   its day within the event (as Q2 decides). No zone is stored: it is worked out from the place on
   every use (principle VIII, issue #344).
-- **FR-002**: The rows are ordered by day and time; the first is the event's start.
+- **FR-002**: The rows are ordered by day and time; the first is the event's start, unless the event
+  is ridden in a virtual ride (FR-011).
 - **FR-003**: Whoever may add or edit an event may set, change and remove its schedule, on the site and
   through the API, under the rules that hold for its dates.
 - **FR-004**: The event's page shows the schedule under its dates, the first row on the first screen,
@@ -233,30 +259,39 @@ filled in.
 - **FR-005**: The event's calendar entry -- its own file, the subscription and the API's file, all from
   one builder -- begins at the first row's moment when there is a schedule and is whole days when there
   is none; with a schedule, it ends as Q1 decides.
-- **FR-006**: A copy of an event keeps its schedule.
+- **FR-006**: A copy of an event keeps its schedule as the event's page shows it: the start of one
+  ridden in a virtual ride becomes a row of the copy's own, since a copy is ridden in no ride.
 - **FR-007**: The ready text for a chat (issue #613) takes the start's time from the schedule, and
   leaves the time out when there is none.
 - **FR-008**: The API carries the schedule as the optional field `schedule` in every event it returns,
-  and takes it in a create and a patch; a wrong row is a 422 naming the row and the field. Nothing
-  else in v1 changes (principle XI).
+  and takes it in a create and a patch; a wrong row is a 422 naming the row and the field. Every
+  event it returns also carries `start_at`, which is only read: the moment the event starts, or null.
+  Nothing else in v1 changes (principle XI).
 - **FR-009**: The events agents fill the schedule only with the times their source states, in its
   words; a time is never guessed (principle I); they change no event already on the site (principle
   II).
 - **FR-010**: The event assistant fills the schedule when the organizer names times.
-- **FR-011**: A draft from the virtual ride fills the ready row's time from its ride's or race's start
-  at the venue, as it fills the date (principle XIII).
+- **FR-011**: An event ridden in a virtual ride or race starts at the ride's start, read from the
+  ride on every use and stored nowhere else (principles VIII and XIII); its forms show it as the
+  schedule's row "Start", fixed, and another start comes only with another ride gathered on the
+  virtual ride page. A cancelled ride still gives its event its start; a race gathered for the event
+  in its place gives its own.
 - **FR-012**: Every word the feature adds -- the section's name and hint, the ready row's "Start", the
   buttons, the errors -- reads in Russian, Kazakh and English (principle IV).
 - **FR-013**: Every control has an accessible name -- each row's time and text, the plus, each "x" --
   and is reached by keyboard and, on a phone, by a tap across 44 px; the schedule on the page is a list
   a screen reader reads as one (principle XII).
 - **FR-014**: Events stored before the change are not altered: no schedule is made for them or read out
-  of their descriptions (principles I and IX).
+  of their descriptions (principles I and IX); one ridden in a virtual ride shows its ride's start,
+  read from the ride (FR-011).
 
 ### Key Entities
 
 - **Event** (existing, `specs/site/events.md`): may carry a schedule. Its days stay its dates, its zone
-  its place's.
+  its place's; ridden in a virtual ride, its start is the ride's.
+- **Virtual ride or race** (existing, `specs/site/site-shell.md`): gathered on the virtual ride page
+  with a start that never changes and, for an organizer, a Discord room; the event ridden in it starts
+  at its start.
 - **Schedule row** (new): belongs to one event -- a time of day, a short text and, as Q2 decides, its
   day within the event; ordered by day and time. Taken out of the form, a row is erased; it stays with
   its event while the event exists, deleted or not.
@@ -271,10 +306,13 @@ filled in.
   of it and one west -- begins at the same moment in each.
 - **SC-003**: A ride's organizer gives its start by filling one field: the ready row's time.
 - **SC-004**: Every event stored before the change has the same page, calendar entry and API answer as
-  before, but for an empty schedule.
+  before, but for an empty schedule -- and, for one ridden in a virtual ride, its ride's start.
 - **SC-005**: A program that worked with the API before the change works unchanged.
 - **SC-006**: Given recorded announcements with and without times, the events the agents propose carry
   exactly the times the texts state, and none where they state none.
+- **SC-007**: Every event ridden in a virtual ride starts -- on its page, in its calendar entry, in
+  the ready text and through the API -- at the moment its ride starts; no form or request sets
+  another.
 
 ## Assumptions
 
@@ -285,5 +323,10 @@ filled in.
   description keep their date and place; search engines' structured data keep the day; the calendar
   entry's own description keeps its summary.
 - Issue #613 adds the ready text and the quick repeat; whichever of the two lands second joins them.
+  What a repeat of an event ridden in a virtual ride offers is #613's to say; whatever it is, a copy
+  is ridden in no ride (FR-006).
+- The words the virtual ride page writes into its event -- the description and the picture's line --
+  keep naming the start on the host's clock with its offset, as today; the schedule gives the same
+  moment at the event's place.
 - How the phones' calendars show the entry is not tried on real devices yet, as #398's own file was
   not.
