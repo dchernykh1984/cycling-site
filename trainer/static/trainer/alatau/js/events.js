@@ -88,8 +88,10 @@ $('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettin
 // in its protocol, no way back (trainer.live.abandons) -- so it asks first, saved or not. Before one's start the ride
 // waits for its member again; a ride together takes them back.
 function pauseButtons() {
-  const nothing = phase !== 'race';
-  $('#btnFinish').disabled = nothing;
+  const nothing = phase !== 'race', save = $('#btnFinish');
+  save.disabled = nothing;
+  // the line saying why describes the button only while it is greyed out: hidden, it was still read out with it
+  if (nothing) save.setAttribute('aria-describedby', 'pauseNothing'); else save.removeAttribute('aria-describedby');
   $('#pauseNothing').classList.toggle('hidden', !nothing);
 }
 // leaving now leaves a group race for good: past one's own start, its line not crossed yet
