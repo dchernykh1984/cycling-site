@@ -30,9 +30,12 @@ function addAnimal(kind, def) { FAIRY_ANIMALS[kind] = def; }
 const FAIRY_DAY_MS = 86400e3;
 let fairyRideDay = 0; // the day of the seed drawn last, ms: the ride's clock counts from it (fairyStart)
 function fairySiteNow() { return Date.now() + (typeof MP !== 'undefined' ? MP.offset || 0 : 0); }
+// a ride together's day is its start's on the server (startUtc), the same for all of its members: taken from their
+// own clocks, a start at midnight could fall on two days as their offsets moved (review, 2026-12-07)
 function fairyDay() {
   const g = typeof groupRide !== 'undefined' ? groupRide : null;
-  const at = g && (g.raceAt ?? g.startAt) != null ? (g.raceAt ?? g.startAt) + (MP.offset || 0) : fairySiteNow();
+  const at = g && Number.isFinite(g.startUtc) ? g.startUtc
+    : g && (g.raceAt ?? g.startAt) != null ? (g.raceAt ?? g.startAt) + (MP.offset || 0) : fairySiteNow();
   return Math.floor(at / FAIRY_DAY_MS) * FAIRY_DAY_MS;
 }
 // The ride's seed on a route with biomes: its route's and its day's. null for a route without biomes, whose world is
