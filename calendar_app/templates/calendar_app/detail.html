@@ -61,9 +61,9 @@
       {% endif %}
     </div>
     {% if can_edit %}
-    {% comment %}Under the title, on a phone's first screen, not below the description and the discussion: the
-    author's two usual steps -- correct the event, or copy it for the next one (issue #611). The rest stays at the
-    foot.{% endcomment %}
+    {% comment %}Under the title, on a phone's first screen, not below the description and the discussion: the two
+    usual steps of whoever may edit the event, its author or a manager -- correct it, or copy it for the next one
+    (issue #611). The rest of their tools stays at the foot.{% endcomment %}
     <div class="event-manage d-flex flex-wrap gap-2 mb-3" id="event-manage">
       <a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
       <a href="{% url 'calendar_submit' %}?clone={{ competition.pk }}" class="btn btn-outline-secondary btn-sm">{% trans "Clone" %}</a>
