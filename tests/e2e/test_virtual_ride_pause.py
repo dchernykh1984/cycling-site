@@ -223,3 +223,21 @@ def test_leaving_a_race_one_rode_from_its_card_asks_first(page: Page, live_serve
     page.locator('#mpGroups .mp-group[data-gid="9"] .act').evaluate("b => b.click()")
     assert dialogs.said == [page.evaluate("t('mp.leaveRace')")]
     assert page.evaluate("posts.length") == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_after_a_race_its_event_holds_shows_no_link_to_that_event(page: Page, live_server):
+    """The results of a race an event holds link its page; a free ride after it kept showing that link."""
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "race", "center", event=True)
+    page.evaluate("() => { me.s = world.FIN - .5; drawFrame(200); }")  # over its line, cooling down
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resEvent")).to_be_visible()
+    page.evaluate("() => { startMenu(); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; raceT = 30; me.stats.t = 30; me.stats.dist = 200; }")
+    page.click("#btnPause")
+    page.click("#btnFinish")
+    expect(page.locator("#resM")).to_be_visible()
+    expect(page.locator("#resEvent")).to_be_hidden()
