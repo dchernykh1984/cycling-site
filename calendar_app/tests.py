@@ -3600,6 +3600,17 @@ class ResubmitCompetitionViewTests(TestCase):
         self.assertIn(f"/{comp.pk}/resubmit/", html)  # the Resubmit-for-review form is shown
         self.assertIn("Fix the date", html)  # the reason appears in the rejection history
 
+    def test_the_way_back_to_review_stands_with_the_reasons_above_edit_and_clone(self):
+        """The rejection, its reason and Resubmit first under the title, Edit and Clone after them (issue #611):
+        with Edit moved up and Resubmit left at the page's foot, an author who had fixed the event looked for the
+        way back to review -- an edit alone leaves it rejected."""
+        self.client.force_login(self.author)
+        html = self.client.get(reverse("competition_detail", args=[self.comp.pk])).content.decode()
+        resubmit = f'/{self.comp.pk}/resubmit/"'
+        self.assertEqual(html.count(resubmit), 1)
+        self.assertLess(html.index("Fix it"), html.index(resubmit))
+        self.assertLess(html.index(resubmit), html.index('id="event-manage"'))
+
     def test_participant_author_can_edit_and_delete_own(self):
         self.client.force_login(self.author)
         self.assertEqual(self.client.get(reverse("competition_edit", args=[self.comp.pk])).status_code, 200)
