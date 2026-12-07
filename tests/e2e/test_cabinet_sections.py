@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from accounts import virtual_members
+from accounts.cabinet import Section
 from accounts.models import User, VirtualMember
 from tests.e2e.conftest import inject_session
 
@@ -149,3 +150,27 @@ def test_a_link_to_the_section_the_address_already_names_opens_it_again(page: Pa
     expect(page.locator("#service-accounts")).not_to_have_attribute("open", "")
     choose.click()
     expect(page.locator("#service-accounts")).to_have_attribute("open", "")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_quick_taps_on_a_header_reach_the_account_in_their_order(page: Page, live_server, member):
+    # a fold's PUT goes once the one before it has answered: the account ends as the last tap left the section
+    inject_session(page, live_server, member)
+    page.goto(f"{live_server.url}{PROFILE}")
+    held = []
+    page.route(f"**/api/v1/cabinet/sections/{Section.ROLE.value}", lambda route: held.append(route))
+    header = page.locator("#role > summary")
+    header.click()  # folded, its PUT held on the way
+    header.click()  # open again at once
+    expect(page.locator("#role")).to_have_attribute("open", "")
+    page.wait_for_timeout(500)
+    assert len(held) == 1  # the second waits for the first's answer
+    held[0].continue_()
+    for _ in range(100):
+        if len(held) == 2:
+            break
+        page.wait_for_timeout(100)
+    with page.expect_response(_kept):
+        held[1].continue_()
+    member.refresh_from_db()
+    assert member.cabinet_sections == {}  # open: the section's default, nothing kept
