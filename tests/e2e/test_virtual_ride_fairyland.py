@@ -1091,6 +1091,16 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
           const seen = {{}};
           at(1, p); seen.rocks = egg(N).visible && egg(N).rotation.z !== 0 && out().length === 0;
           at(EGG_T.OPEN - .05, p); seen.capFirst = out().length === 0; // its baby up once its cap is off
+          // its cap lies upside down on the land where it fell, its height over it -- the egg's whose cap falls the
+          // furthest up or down a bank among the next 60
+          const slope = m => Math.abs(fairyEggPlace(eg, m).capY);
+          let M = N;
+          for (let m = N; m < N + 60; m++) if (slope(m) > slope(M)) M = m;
+          const pm = fairyEggPlace(eg, M), capTall = (EGG_MID + EGG_R * EGG_TALL - EGG_CRACK_M) * pm.sc;
+          fairyEggsTick(fair, M * EGG_EVERY_S + 5, pm.x, pm.z);
+          const cap = egg(M).userData.parts.cap.getWorldPosition(new THREE.Vector3());
+          const lies = Math.abs(cap.y - capTall - fair.stand(cap.x, cap.z));
+          seen.capDown = slope(M) > .05 && lies < .02 * pm.sc + .01;
           at(5, p); const b = out();
           seen.hatched = b.length === 1 && egg(N).userData.parts.cap.position.x > .5
             && Math.hypot(b[0].position.x - p.x, b[0].position.z - p.z) < 1;
