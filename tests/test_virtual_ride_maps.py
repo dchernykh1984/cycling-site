@@ -687,6 +687,16 @@ class KidsMapTests(SimpleTestCase):
                 for plate in biome.get("plates", []):
                     self.assertEqual(set(plate["text"]), {"ru", "kk", "en"}, route["id"])
 
+    def test_a_biome_s_eggs_say_how_many_lie_where_and_what_hatches_from_them(self):
+        # Dragon Volcano's lair (the maintainer, 2026-12-07): how many lie at a time, how far past the road's edge, and
+        # the animal that hatches from them
+        eggs = [(route["id"], biome["eggs"]) for route in _kids() for biome in route["biomes"] if "eggs" in biome]
+        animals = _added("Animal")
+        self.assertTrue(eggs)
+        for route, egg in eggs:
+            self.assertIn(egg["k"], animals, route)
+            self.assertTrue(egg["n"] >= 1 and 0 <= egg["off"][0] < egg["off"][1], route)
+
     def test_a_biome_s_pond_lies_clear_of_the_road(self):
         # its own, no sight (review, 2026-12-06): clear of the road, its shoulder and its 1.6 m of sand -- the
         # water-lily pond, Thumbelina's and the Candy Kingdom's lemonade

@@ -445,7 +445,7 @@ function buildWorld(route, seed) {
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
   lms.forEach(lm => addLandmark(grp, lm, T, ground, land));
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
-  if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
+  if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
   // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
   const sky = !fair && mapOf(route).sky;
   course.sky = sky ? skyClouds(T, sky, land, grp) : null;
