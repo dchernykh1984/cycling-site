@@ -9,9 +9,9 @@ from bs4 import BeautifulSoup
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts import managing
+from accounts import managing, virtual_members
 from accounts.cabinet import Section
-from accounts.models import User
+from accounts.models import User, VirtualMember
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration
 from tests.language_urls import in_language
@@ -82,6 +82,27 @@ class CabinetOrderTests(EventPhotosTestCase):
         ridden.save(update_fields=["user"])
         self._bib(ridden, "12")
         self._publish(_index([_photo(n, [("12", "accepted", "ocr")]) for n in (1, 2, 3)]))
+        self.client.force_login(member)
+        page = BeautifulSoup(self.client.get(in_language(reverse("account_profile"), "en")).content, "html.parser")
+        self.assertEqual(page.select_one(f"#{Section.RACE_PHOTOS.value} > summary .badge").get_text(strip=True), "3")
+
+    def test_a_photo_of_two_people_the_member_looks_after_counts_once(self):
+        """A coach's group shot shows two of the people they look after: one photo, counted once (review,
+        2026-12-07) -- the cards say each person's, the header how many photos there are."""
+        member = User.objects.create_user(username="c@x.kz", email="c@x.kz", password="pw", role=User.Role.PARTICIPANT)
+        own = self._registration()
+        own.user = member
+        own.save(update_fields=["user"])
+        self._bib(own, "12")
+        virtual_members.consent(member)
+        born = datetime.date(2014, 1, 1)
+        kid = VirtualMember.objects.create(owner=member, last_name="Kim", first_name="A", gender="F", birth_date=born)
+        theirs = CompetitionRegistration.objects.create(
+            competition=self.race, first_name="A", last_name="Kim", birth_date=born, gender="F", virtual_member=kid
+        )
+        self._bib(theirs, "13")
+        both, alone = [("12", "accepted", "ocr"), ("13", "accepted", "ocr")], [("12", "accepted", "ocr")]
+        self._publish(_index([_photo(1, both), _photo(2, alone), _photo(3, alone)]))
         self.client.force_login(member)
         page = BeautifulSoup(self.client.get(in_language(reverse("account_profile"), "en")).content, "html.parser")
         self.assertEqual(page.select_one(f"#{Section.RACE_PHOTOS.value} > summary .badge").get_text(strip=True), "3")

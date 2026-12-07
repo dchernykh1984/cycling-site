@@ -1,7 +1,14 @@
 from django import template
 from django.urls import reverse
 
-from event_photos.actions import declared_in_force, declared_summary, registration_summary, with_photos
+from event_photos.actions import (
+    declared_in_force,
+    declared_photos,
+    declared_summary,
+    registration_photos,
+    registration_summary,
+    with_photos,
+)
 from event_photos.models import DeclaredBib, ExternalAlbum
 from event_photos.permissions import can_manage_albums, can_see_event, looked_after
 from event_photos.views import visible_albums
@@ -55,9 +62,16 @@ def my_race_photos(context):
 
 @register.filter
 def photos_in(cards) -> int:
-    """How many photos the cards of my_race_photos hold together: the number beside the cabinet's section (the
-    maintainer, 2026-12-07), which a count of the cards -- the races -- read as photos."""
-    return sum(card["count"] for card in cards)
+    """How many photos the cards of my_race_photos hold together, each once: the number beside the cabinet's section
+    (the maintainer, 2026-12-07), which a count of the cards -- the races -- read as photos. A photo of two people the
+    member looks after, a coach's group shot, is on both their cards and is one photo."""
+    seen: set[int] = set()
+    for card in cards:
+        photos = (
+            registration_photos(card["registration"]) if "registration" in card else declared_photos(card["declared"])
+        )
+        seen.update(photos.values_list("pk", flat=True))
+    return len(seen)
 
 
 @register.simple_tag
