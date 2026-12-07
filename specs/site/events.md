@@ -20,7 +20,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`, `test_kept_files.py` (unit and e2e),
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
 `test_map_links_menu.py`, `test_route_track.py`, `test_event_edit_and_clone_at_hand.py`,
-`test_event_form_picture_place.py`, `test_event_after_saving.py`
+`test_event_form_picture_place.py`
 **Related**: [calendar](calendar.md), [registrations](registrations.md), [protocols](protocols.md), [ratings](ratings.md) (the organizer's rating beside an event, and what its participants think),
 [locations](locations.md), [events agents](events-agents.md), [gallery](gallery.md)
 
