@@ -24,12 +24,14 @@ def _page(page: Page, live_server) -> None:
 
 
 def _riding(page: Page, route: str) -> None:
-    """A free ride under way on the route, its world from a seed of the test's own, its time going on with the test's
-    frames: what moves on a kids' map goes by the site's time (fairyClock), which the frames' clock does not move."""
+    """A free ride under way on the route, its world from a seed of the test's own and its time from the start of the
+    day, going on with the test's frames: what moves on a kids' map goes by the site's time (fairyClock), which the
+    frames' clock does not move -- and from the time of day the test ran at, a hedgehog's four seconds took in its
+    turn now and then, and it stood (CI, 2026-12-07)."""
     page.evaluate(
         f"""() => {{
           window.rideSeed = r => r.biomes ? 11 : null;
-          const base = fairySiteNow(), p0 = performance.now(); fairySiteNow = () => base + (performance.now() - p0);
+          const day = fairyDay(), p0 = performance.now(); fairySiteNow = () => day + (performance.now() - p0);
           pickRoute('{route}'); settings.mode = 'free'; $('#bots').value = '0'; startRace();
         }}"""
     )
