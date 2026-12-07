@@ -18,7 +18,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`,
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`, `test_kept_files.py` (unit and e2e),
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
-`test_map_links_menu.py`, `test_route_track.py`
+`test_map_links_menu.py`, `test_route_track.py`, `test_event_edit_and_clone_at_hand.py`
 **Related**: [calendar](calendar.md), [registrations](registrations.md), [protocols](protocols.md), [ratings](ratings.md) (the organizer's rating beside an event, and what its participants think),
 [locations](locations.md), [events agents](events-agents.md), [gallery](gallery.md)
 
@@ -63,9 +63,10 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 4. **Given** an organizer, **Then** they may also enable registration on the site, choose its mode
    and options (see [registrations](registrations.md)), and make the event invite-only;
    participants are not offered these.
-5. **Given** someone who may edit an event, **Then** "copy" opens the form filled from it --
-   registration settings, categories and the link preview text included, dates and last year's
-   results not.
+5. **Given** someone who may edit an event, **Then** its page offers "Edit" and "Clone" under the
+   title, on a phone's first screen, in one row in every language, each answering a tap across 44 px
+   (issue #611; the rest of their tools stays at the foot); "Clone" opens the form filled from it --
+   registration settings, categories and the link preview text included, dates and last year's results not.
 6. **Given** another page hands the form a draft (the virtual ride's calendar box, "Add it to the calendar as an
    event", ticked when a ride or race is gathered: a POST to
    `/<lang>/calendar/submit/draft/` with the titles, link preview lines and descriptions in each language,
