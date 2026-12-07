@@ -34,8 +34,9 @@ the picture field moves up) and uses #614's optional start time where an event h
 
 ### Session 2026-12-07
 
-The first question was answered by the maintainer. The others are asked in the pull request; until
-they are answered, the requirements carry the proposal and the marker.
+The first, the fourth and the fifth questions were answered by the maintainer; the sixth comes from
+the maintainer's remark of the same day. The others are asked in the pull request; until they are
+answered, the requirements carry the proposal and the marker.
 
 - Q: May every member who can add events repeat someone else's public event, and what does such a
   copy take? Today only who may edit an event may copy it (`specs/site/events.md`, Story 1.5;
@@ -54,10 +55,25 @@ they are answered, the requirements carry the proposal and the marker.
   only the event's, the others keeping the system's share sheet wherever the browser has one?
   -> A: NEEDS CLARIFICATION
 - Q: Do the terms of use need a line saying that other members may repeat a public event unless its
-  author forbids it, and in what words? -> A: NEEDS CLARIFICATION (raised by the maintainer; the
-  wording is theirs)
+  author forbids it, and in what words? -> A: Yes, drafted for the maintainer's review (2026-12-07):
+  a paragraph of its own under "Events and content you publish", its Russian and Kazakh in the pull
+  request's description (this file is ASCII), the date at the top of the page changed with it:
+
+  > Unless you tick "Forbid others to repeat" on the event's form, other members may repeat a public
+  > event you published: publish a copy of it, with its text, picture and files, as their own event
+  > on another day.
 - Q: Does a copy of someone else's event take its registration settings and categories too, as a
-  copy of one's own does? The draft copies them, as it copies the rest. -> A: NEEDS CLARIFICATION
+  copy of one's own does? -> A: Yes, as a clone of one's own event takes them today: for a member who
+  may run registration, as the form decides, and never the entries (settled with the maintainer on
+  2026-12-07).
+- Q: An event made on the virtual ride page has its ride or race, and the ride's Discord room, made
+  there (the maintainer's remark, 2026-12-07): its page opens the ride, an organizer's holds the
+  race, and its text links to the ride and, while the room is open, invites to it. Clone copies that
+  text but not the ride, so a clone opens no ride, links to the old one, names its day in its
+  link-preview line, and keeps the room's invitation after the room is gone. How is such an event
+  repeated? -> A: NEEDS CLARIFICATION. The draft: on the virtual ride page, as FR-016 says. The other
+  way: the site gathers the ride and opens the room itself, and writes the copy's text and picture
+  anew.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -132,14 +148,18 @@ the copy; delete the original and replace a file of the copy; both keep what is 
    disciplines, its place, its links (announcement, registration, route, regulations), invite-only,
    whether others may repeat it, its link-preview picture, its announcement, regulations and route
    files, and -- for a member who may run registration, as the form decides today -- its
-   registration settings and categories [NEEDS CLARIFICATION: the fifth question, for someone
-   else's event].
+   registration settings and categories.
 2. **Given** either, **Then** the copy carries nothing that belongs to the edition repeated: not its
    results (link or file), materials, comments, entries, favorites, reports, ratings, protocols, top
    mark or virtual race. It gets an upload token of its own and, when invite-only, an invitation link
    of its own, which nobody has opened yet.
 3. **Given** the copy, **When** either event is edited -- a file replaced or removed -- or deleted,
    **Then** the other's picture and files stay whole.
+4. **Given** an event tied to a virtual ride or race -- its page opens one, or it holds one --,
+   **When** the member repeats it, **Then** the virtual ride page opens with the original's ride
+   filled in for the copy's day, and its "Gather", then the form's button, make the copy with a ride
+   or race of its own and, when asked for, a Discord room of its own; the original's ride, riders,
+   bibs and room are left as they are [NEEDS CLARIFICATION: the sixth question].
 
 ---
 
@@ -243,6 +263,8 @@ own path comes first.
    naming it.
 3. **Given** an event, **Then** a program reads and writes whether others may repeat it, as it reads
    and writes the event's other fields, and reads which event a copy was made from.
+4. **Given** an event tied to a virtual ride or race, **Then** the answer names the virtual ride page
+   it is repeated on, and no copy is made [NEEDS CLARIFICATION: the sixth question].
 
 ---
 
@@ -271,6 +293,10 @@ own path comes first.
 - A copy of a copy tells the author of the event it was made from, not the author of the first one.
 - An event the events agents brought in: a member repeats it once from its page; the copy is the
   member's, and from then on it is in their "Repeat" list.
+- An event tied to a virtual ride or race: the copy never takes its ride, race or Discord room, nor
+  the text that names them. The virtual ride page refuses a gathering as it does today -- another of
+  the member's rides within the hour, too many waiting -- and then nothing is made; a ride no longer
+  on the site leaves the page's form unfilled, saying so.
 
 ## Requirements *(mandatory)*
 
@@ -300,8 +326,7 @@ own path comes first.
   deadline keeps its distance from the start as the wall-clock at the place, and the start time (#614)
   stays.
 - **FR-006**: The copy carries what User Story 3, scenario 1 lists, whoever's the event, and nothing
-  that scenario 2 excludes [NEEDS CLARIFICATION: the fifth question, for the registration of
-  someone else's event].
+  that scenario 2 excludes; an event tied to a virtual ride or race is copied as FR-016 says.
 - **FR-007**: Files are copied, never shared: each event keeps files of its own, so that replacing,
   removing or deleting one event's files leaves the other's whole (constitution, principle IX).
   Copies count against a participant's caps and the disk's room as uploads do.
@@ -329,6 +354,16 @@ own path comes first.
 - **FR-015**: Every word the feature adds exists in Russian, Kazakh and English. On the phones the
   browser suite runs on, the "Repeat" list, the card's button and "Share" are on the first screen
   without scrolling; every control answers a tap across 44 px and is named in words.
+- **FR-016**: An event tied to a virtual ride or race -- its page opens one, or it holds one -- is
+  repeated on the virtual ride page, where rides, races and their Discord rooms are made: its
+  "Repeat", in the list, under its title and in the full form, opens that page with the gather form
+  filled in as the original's ride was -- the route, a ride or a race, its settings -- and the start
+  on the copy's day (FR-005) at the original's time, the Discord box as the member left it.
+  "Gather" makes the new ride or race, its room when the box is ticked, and the copy's form, as an
+  event is made there today: the words, picture, track and venue are the page's, written for the new
+  ride, and the original's registration settings, categories, other files, links and box come as
+  FR-006 says. The copy never shares the original's ride, race, riders, bibs or room, nor names them.
+  The API refuses such a repeat and names the page [NEEDS CLARIFICATION: the sixth question].
 
 ### Key Entities *(include if feature involves data)*
 
@@ -377,6 +412,9 @@ own path comes first.
   that also groups the events cloned before this feature.
 - The notice names who made the copy as the site names members elsewhere -- beside their comments and
   in the calendar's organizer filter.
-- Out of scope: the terms of use's own wording (the fourth question); the events agents proposing a
-  ride a member has already published themselves; a quick "I'm going"; moving or cancelling an event;
-  filling the form from an announcement pasted from a chat.
+- SC-001, SC-003 and SC-006 count events not tied to a virtual ride: such an event takes one tap
+  more, "Gather" on the virtual ride page, and the API names that page rather than repeat it
+  (FR-016).
+- Out of scope: the events agents proposing a ride a member has already published themselves; a
+  quick "I'm going"; moving or cancelling an event; filling the form from an announcement pasted
+  from a chat.

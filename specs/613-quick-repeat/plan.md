@@ -16,7 +16,9 @@ the member has one. Three fields on the event carry the maintainer's rule of 202
 box against repeats by others, the event a copy was made from, and whether that event's author has
 answered the notice about the copy, which the site's reminders show them. The event page's "Share"
 receives its text from the server, and the share script hands it to the share sheet on a phone or to
-the clipboard on a computer.
+the clipboard on a computer. An event tied to a virtual ride is repeated on the virtual ride page,
+where its ride and Discord room are made (decision 14), and the terms of use get the paragraph the
+spec proposes (decision 15).
 
 ## Technical Context
 
@@ -43,24 +45,27 @@ from what the event's page already loads
 **Constraints**: ASCII source files; every word in ru, kk and en; no new setting
 
 **Scale/Scope**: two new pages (the add page's list, the repeat card), one reminder, one box on the
-event form, one endpoint, one change to the share script, the event page's button
+event form, one endpoint, one change to the share script, the event page's button; the virtual ride
+page's gather form filled for a repeat; a paragraph in the terms of use
 
 ## Constitution Check
 
-*Checked before the design and again after it; nothing to justify.*
+*Checked before the design and again after it; one exception, under Complexity Tracking.*
 
 - **I (facts)**: the copy carries the original's own data, and the text says only what the event's
   fields say; nothing is composed or guessed.
 - **II (the maintainer's decisions)**: who may repeat whose event is the maintainer's decision of
   2026-12-07, which replaces the rule pinned in `specs/site/events.md` and its tests. A repeat only
   adds an event, and the migration rewrites no row: no approved event is changed. The light and dark
-  themes are untouched: the new controls are the skins' existing buttons and reminders.
+  themes are untouched: the new controls are the skins' existing buttons and reminders. The terms of
+  use change by the paragraph the maintainer asked for, in the words they approve.
 - **III (tests)**: every rule has a unit test named after its behaviour; browser tests on the phones
   count the taps and press no key; the clone and share tests that pin today's rules change with the
   decision and the answers; coverage stays at 90% or above.
 - **IV (languages)**: the new words in the three catalogues; the text in the page's language, its
   months and weekdays from Django's catalogues as the calendar's list of days writes them
-  (`calendar_date_words`), so Russian and Kazakh forms come out as they do there.
+  (`calendar_date_words`), so Russian and Kazakh forms come out as they do there. The virtual ride
+  page's new line goes into that page's own three texts (`trainer/static/trainer/alatau/text/`).
 - **V (small changes)**: one commit per change; the `specs/site/` files below are updated in the same
   pull request.
 - **VI (anywhere)**: nothing about a club, a city, a sport or a day of the week is written into the
@@ -73,7 +78,9 @@ event form, one endpoint, one change to the share script, the event page's butto
   `repeated_from_ids`, so a program finds the copies of an event as its author's notice names them.
   The "Repeat" list is a shortcut over the member's own events, which `GET /competitions/` already
   gives them. The chat text is made from fields the API already serves; the API does not carry the
-  text itself.
+  text itself. An event tied to a virtual ride is the exception: the API refuses it and names the
+  page, whose ride a program gathers with `POST /api/v1/virtual-ride/groups` as the page does
+  (decision 14, Complexity Tracking).
 - **VIII (one fact, one home)**: the event a copy was made from is stored once, on the copy; the
   "Repeat" list still derives its rows from titles, places and weekdays (decision 1), a rule rather
   than a fact. The rules live once, in `calendar_app/repeat.py`, for the card, the form and the API;
@@ -83,7 +90,8 @@ event form, one endpoint, one change to the share script, the event page's butto
   copied, never shared (decision 3), so deleting an event or replacing a file removes only that
   event's own (`calendar_app/files.py`). The copies are written in the transaction that writes the
   row; when it fails, the copies already written are deleted, so no file is left that no row names.
-  The original is only read; the box on it changes only by its author's hand.
+  The original is only read; the box on it changes only by its author's hand. Its virtual ride or
+  race, their riders and bibs, and its Discord room are never touched by a copy.
 - **X (inputs checked, privacy)**: the day is a date under the form's checks; ids are integers; a
   member asking for someone else's hidden, invite-only or unapproved event they may not open gets a
   404 on the card and in the API, never a sign that it exists. The notice names a copy only once its
@@ -173,6 +181,25 @@ event form, one endpoint, one change to the share script, the event page's butto
     Anyone but the original's author gets a 404 there.
 13. **The API**, `POST /api/v1/competitions/{id}/repeat`, calls `repeat.copy` with the token's member
     (contract below).
+14. **An event tied to a virtual ride is repeated on the virtual ride page** (the sixth question).
+    `repeat.ride_of(event)` names the ride its page opens (`virtual_ride`) or the race it holds. For
+    such an event every door -- the list's row, "Repeat" under its title, `?repeat=` and `?clone=`
+    -- leads to `/<lang>/virtual-ride/?repeat=<event>&ride=<ride>&start=<time>`, the start being the
+    copy's day (decision 2) at the ride's wall-clock at the event's place. The page
+    (`trainer/static/trainer/alatau/js/group-ride.js`) reads the ride
+    (`GET /api/v1/virtual-ride/groups/{id}`), fills the gather form with its route, kind, mode, wind,
+    start and finish, checkpoints, gaps and ghosts, sets the start, and ticks "Add it to the calendar
+    as an event"; the Discord box stays as the member left it. "Gather" posts `/groups` under its own
+    rules -- an hour between a host's rides, `live.MAX_WAITING`, rooms for organizers -- and sends the
+    event's draft with `repeat`. `SubmitDraftView` keeps it when `repeat.may_repeat` allows: the draft
+    takes the original's registration settings and categories in place of the page's, and the form
+    opens as the full form's repeat (decision 8), the original's announcement and regulations files
+    kept, the page's track and picture taken. Saving names the original and passes decisions 4 and 5.
+    `repeat.copy` refuses such an event, so no door makes a copy that opens no ride while its text
+    names the old one.
+15. **The terms of use.** `home/templates/home/terms_page.html` gets the spec's paragraph under
+    "Events and content you publish" as a `blocktrans` of its own, so the paragraphs already
+    translated keep their translations, and the date at its top changes, as the page promises.
 
 ## Data model
 
@@ -191,8 +218,8 @@ rewritten and every event that exists stays open to repeating, the maintainer's 
   `url_regulations`, `invite_only`, `repeat_forbidden`; the registration settings (the fields
   `_registration_initial` reads) and the `RegistrationCategory` rows not deleted (name, genders, birth
   bounds, laps, bib range, limit, order), as the form saves them for the same member -- from someone
-  else's event too unless the fifth question says otherwise; and `preview_image`,
-  `file_announcement`, `file_regulations`, `file_route` as copies (decision 3).
+  else's event too (the fifth answer); and `preview_image`, `file_announcement`, `file_regulations`,
+  `file_route` as copies (decision 3).
 - **Set afresh**: `date_start`, `date_end` and the deadline (decision 2); `submitted_by` the member;
   `repeated_from` the original; `status`, `approved_by` and `approved_at` as the form sets them (the
   API by the second question); `upload_token` by its default; `invite_key` by `Competition.save` for an
@@ -208,7 +235,8 @@ rewritten and every event that exists stays open to repeating, the maintainer's 
    (decision 1, at most five rows); `next_day(event, today)` (decision 2); `initial(event, user,
    day)` -- the full form's initial data; `copy(event, user, *, day, end=None, publish)` -- the copy
    (decisions 3 to 5), raising `RepeatRefused` with the reason and, for a duplicate, the event
-   already there; `notices(user)` and `answer(copy, user, forbid)` (decision 12).
+   already there; `notices(user)` and `answer(copy, user, forbid)` (decision 12); `ride_of(event)`
+   (decision 14).
 2. `calendar_app/share.py` (new): `chat_text(event, link)` (decision 9); the day's words taken out of
    `day_groups` into a helper both use.
 3. `calendar_app/models.py` and its migration: the three fields. `calendar_app/forms.py`: the box.
@@ -218,7 +246,8 @@ rewritten and every event that exists stays open to repeating, the maintainer's 
    with the refusal and the day chosen. `RepeatNoticeView` at `<int:pk>/repeat-notice/`
    (`competition_repeat_notice`, POST only). `SubmitCompetitionView`: the list (decision 7) and the
    full form's repeat (decision 8) in place of `_clone_source`. The add and edit views save the box.
-   `CompetitionDetailView`: `may_repeat` and the share text in the context.
+   `CompetitionDetailView`: `may_repeat` and the share text in the context. `SubmitDraftView` and
+   `calendar_app/draft.py`: the draft's `repeat` (decision 14).
 5. `cycling_site/context_processors.py`: `repeat_notices`, listed in the settings' context processors.
 6. Templates: `calendar_app/add.html` (new: the list and "New event"); `calendar_app/repeat.html` (new:
    the title, the place, the picture, the day and the time, what is and is not copied, whose the copy
@@ -234,7 +263,11 @@ rewritten and every event that exists stays open to repeating, the maintainer's 
     scenario 5 becomes the repeat with the add page's list; a story for the notice; FR-EVT-002 says who
     repeats; Key Entities: the three fields; Edge Cases: the day and the files), `site-shell.md`
     (Story 4: the text and the device rule), `api.md` (Story 1, item 2: the endpoint, the fields and
-    the filter).
+    the filter); in `events.md`, Story 1, scenario 6 also names the draft's `repeat`.
+11. `trainer/static/trainer/alatau/js/group-ride.js` and its words in
+    `trainer/static/trainer/alatau/text/`: the gather form filled for a repeat, with a line naming the
+    event repeated (decision 14).
+12. `home/templates/home/terms_page.html`: decision 15.
 
 ## API contract
 
@@ -247,7 +280,8 @@ rewritten and every event that exists stays open to repeating, the maintainer's 
 - 403: a caller below the role the second question settles, or an event they see but may not repeat:
   someone else's with its box ticked.
 - 409: the caller already has the event on that day (`existing_id` names it), or its place can no
-  longer take an event.
+  longer take an event, or the event is tied to a virtual ride (`virtual_ride_url` names the page it
+  is repeated on, decision 14).
 - 422: an end before the start; a participant's caps, with the reason.
 - 507: no room on the disk, as `POST /uploads/` answers.
 - Publishing: as on the site (an organizer's copy at once, unless its geography still awaits approval;
@@ -261,7 +295,8 @@ Beside it, every one optional, so older clients go on unchanged: `repeat_forbidd
 
 ## The open questions, and what each answer changes
 
-The first question was answered by the maintainer on 2026-12-07; the spec's numbering is kept.
+The first, the fourth and the fifth questions were answered by the maintainer on 2026-12-07; the
+spec's numbering is kept.
 
 2. **The API's rule.** The site's: the endpoint takes participants and publishes an organizer's copy at
    once. The API's: organizers only, and an organizer's copy waits. Either is one argument to
@@ -269,11 +304,11 @@ The first question was answered by the maintainer on 2026-12-07; the spec's numb
 3. **Every share button.** Yes: one rule in the script, and the calendar's, the news' and the other
    pages' "Share" copy the address on a computer. No: the device rule only where the button carries a
    text.
-4. **The terms of use.** A line there is the maintainer's to write; nothing in this plan depends on
-   it, and the legal page changes in this pull request only with their words.
-5. **Registration from someone else's event.** Yes, as drafted: the copy takes the settings and the
-   categories. No: `repeat.copy` takes them only when the member may edit the original -- one
-   condition, and a test each way.
+6. **Virtual rides.** On the virtual ride page, as drafted: decision 14 -- an address the page reads,
+   its form filled, and the draft's `repeat`. The site itself: `repeat.copy` gathers the ride under
+   `/groups`' rules, opens the room, writes the copy's ride link, room line and link-preview line
+   anew and draws its picture -- the ride page's words kept a second time, in Python -- and the API
+   repeats such an event too.
 
 ## Tests
 
@@ -289,9 +324,8 @@ Unit, `tests/test_quick_repeat.py` (new), each test named after the behaviour:
   after; an original on today's weekday to today; a multi-day event's length; the deadline's
   wall-clock at a place whose zone is not the server's;
 - the copy: what it takes from one's own event and from someone else's alike (fields, the box,
-  categories for an organizer and none for a participant -- from someone else's event as the fifth
-  answer says --, files under new names, its original
-  named, a new token and invitation key; no results, materials, top mark or virtual race); the
+  categories for an organizer and none for a participant, files under new names, its original named,
+  a new token and invitation key; no results, materials, entries, top mark or virtual race); the
   status for an organizer, a participant and an organizer on a city awaiting approval; the new
   event's page after the card;
 - the files: deleting the original leaves the copy's files, replacing the copy's route leaves the
@@ -310,6 +344,12 @@ Unit, `tests/test_quick_repeat.py` (new), each test named after the behaviour:
 - the API: 201 with the detail; 404; 403 for a ticked box; 409 with `existing_id`; 422; 507; the
   publishing rule of the second question; `repeat_forbidden` written and read; `repeated_from_id`;
   `repeated_from_ids`;
+- a virtual ride's event: every door leads to the virtual ride page with the ride, the event and the
+  start; the API's 409; a draft with `repeat` takes the original's categories and files, names the
+  original and refuses a second copy on the day, and someone else's event with its box ticked is
+  refused there too; the copy opens its new ride and, an organizer's, holds its new race; the
+  original's race keeps its riders and bibs;
+- the terms of use: the paragraph in ru, kk and en, and the date at the top;
 - the migration: an event that exists is left open to repeating and names no original;
 - `tests/test_clone_competition.py` and `tests/test_share_button.py` updated to the decision and the
   answers.
@@ -326,6 +366,9 @@ controls found by role and name:
   others to repeat" leaves the event with no "Repeat" for that member;
 - the list, the card and the notice fit a phone's width without sideways scrolling, and every control
   answers a tap across 44 px;
+- a virtual race's event: "Repeat" opens the virtual ride page filled in; "Gather a race", then the
+  form's button, make the copy, whose page opens its own race, while the original's still opens its
+  own;
 - `tests/e2e/test_share_button.py` updated to the third answer.
 
 By hand, once, on a real Android phone and an iPhone: WhatsApp and Telegram receive the whole text with
@@ -350,6 +393,10 @@ calendar_app/share.py                         new: the chat text
 calendar_app/models.py, migrations/           the three fields
 calendar_app/forms.py                         the box
 calendar_app/views.py                         the card, the notice's answers, the add page, the forms
+calendar_app/draft.py                         the draft's repeat
+trainer/static/trainer/alatau/js/group-ride.js  the gather form filled for a repeat
+trainer/static/trainer/alatau/text/           its words
+home/templates/home/terms_page.html           the paragraph and the date
 calendar_app/urls.py                          <int:pk>/repeat/, <int:pk>/repeat-notice/
 calendar_app/templates/calendar_app/          add.html and repeat.html (new); detail.html, the forms
 cycling_site/context_processors.py            repeat_notices
@@ -384,7 +431,13 @@ in the reminders every page already draws; its API operation in the competitions
 - **Repeating is open by default**: an organizer's copy of another's ride is published at once under
   their own name. Its author is told, may report the copy as inaccurate and may tick the box; a
   participant's copy waits for review.
+- **Virtual rides**: a copy's words are the ride page's, written for the new ride, so edits the author
+  made to the original's text are not carried; the page's own rules may refuse the gathering, and
+  then nothing is made. The change reaches into the virtual ride page's script.
 
 ## Complexity Tracking
 
-None: the Constitution Check passes without exceptions.
+- **VII**: the API does not repeat an event tied to a virtual ride; it names the page (decision 14).
+  Why: the ride, its room, the event's words and its picture are made by the virtual ride page, the
+  words in that page's own texts. Set aside: the site gathering the ride and writing those words too,
+  which keeps them twice (VIII) -- the sixth question's other answer.
