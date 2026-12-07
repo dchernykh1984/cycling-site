@@ -241,7 +241,10 @@ Clarifications) are the maintainer's to answer; none of them is a violation.*
 ## Out of scope
 
 What the spec's Assumptions leave out; registration still closes as it does; the time is not shown
-large on a card ("Time first for a ride"), since no listing shows it.
+large on a card ("Time first for a ride"), since no listing shows it. The link preview line's hint
+keeps its example of a meeting and a start time on purpose: that line is what a chat shows under a
+pasted link, and its own fallback carries no time; the schedule's hint says the calendar entry and
+the page take their times from the schedule.
 
 ## Complexity Tracking
 
