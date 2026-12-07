@@ -1,6 +1,6 @@
 """The kids' map (maps/fairyland, js/fairy.js; the maintainer, 2026-12-06): its routes' biomes grow plants and keep
-animals, drawn anew each day from its seed -- one world that day for every rider, its animals going by the day's real
-time (the maintainer, 2026-12-07) -- on a road, heights and biomes that never change; a route of any other
+animals, drawn anew each day from its seed -- one world that day for every rider, its animals and its eggs going by the
+day's real time (the maintainer, 2026-12-07) -- on a road, heights and biomes that never change; a route of any other
 map is built as it was whatever the seed; and its routes carry stars over the road, taken as the rider rides through
 them."""
 
@@ -1032,3 +1032,83 @@ def test_a_kids_portal_is_the_same_stone_in_every_language(page: Page, live_serv
         }"""
     )
     assert same == [True, True, True], same
+
+
+# Dragon Volcano's eggs (js/fairy.js fairyEggs; the maintainer, 2026-12-07), its world built for the test's own seed
+_VOLCANO = "ROUTES.find(r => r.id === 'dragon-volcano')"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_dragon_volcano_s_lair_keeps_a_dozen_eggs_by_its_road_the_same_on_every_page(page: Page, live_server):
+    # baby dragons hatch now and then from its eggs: a dozen lie in its lair at a time, past the road's shoulder, each
+    # at one of twice as many places, and each next one where none lies -- the same places and turns on every page
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => {{
+          const r = {_VOLCANO}, k = r.biomes.findIndex(b => b.eggs), lair = r.biomes[k];
+          const w = buildWorld(r, 5), eg = w.fair.eggs, to = k + 1 < r.biomes.length ? r.biomes[k + 1].m : w.T.L;
+          const inLair = eg.places.every(p => p.s >= lair.m && p.s < to);
+          const clear = Math.min(...eg.places.map(p => routeGap(w.T, p.x, p.z))) - (r.width / 2 + 2.5);
+          const turns = e => Array.from({{ length: 300 }}, (_, m) => fairyEggPlace(e, m).s).join();
+          const once = turns(eg), same = turns(buildWorld(r, 5).fair.eggs) === once;
+          let apart = true; // the n lying and the one rising, at n + 1 places
+          const lying = m => new Set(Array.from({{ length: eg.n + 1 }}, (_, i) => fairyEggPlace(eg, m + i))).size;
+          for (let m = 0; m < 300; m++) apart = apart && lying(m) === eg.n + 1;
+          return [eg.n, eg.places.length, inLair, clear > 0, same, apart];
+        }}"""
+    )
+    assert seen == [12, 24, True, True, True, True], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(page: Page, live_server):
+    # it rocks, its cap flies off, its baby looks round, hops out towards the road and burrows, the shell going down
+    # with it; as it hides an egg rises at another place -- and never two babies out at once
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => {{
+          const w = buildWorld({_VOLCANO}, 5), fair = w.fair, eg = fair.eggs, N = 400, t0 = N * EGG_EVERY_S;
+          const p = fairyEggPlace(eg, N), q = fairyEggPlace(eg, N + eg.n), egg = m => eg.slots[m % (eg.n + 1)];
+          const at = (u, c) => fairyEggsTick(fair, t0 + u, c.x, c.z), out = () => eg.babies.filter(g => g.visible);
+          const seen = {{}};
+          at(1, p); seen.rocks = egg(N).visible && egg(N).rotation.z !== 0 && out().length === 0;
+          at(5, p); const b = out();
+          seen.hatched = b.length === 1 && egg(N).userData.parts.cap.position.x > .5
+            && Math.hypot(b[0].position.x - p.x, b[0].position.z - p.z) < 1;
+          at(9, p); seen.burrows = out().length === 1 && out()[0].position.y < p.land;
+          at(10.2, p); seen.gone = out().length === 0 && !egg(N).visible;
+          at(10.6, q); seen.rises = egg(N + eg.n).visible && egg(N + eg.n).position.y < q.y;
+          at(12.5, q); seen.risen = Math.abs(egg(N + eg.n).position.y - q.y) < 1e-6;
+          seen.elsewhere = Math.hypot(p.x - q.x, p.z - q.z) > 5;
+          let most = 0, outS = 0;
+          for (let u = 0; u < 120; u += .1) {{
+            at(u, fairyEggPlace(eg, Math.floor((t0 + u) / EGG_EVERY_S)));
+            most = Math.max(most, out().length); outS += out().length * .1;
+          }}
+          seen.oneAtATime = most === 1; seen.outShare = +(outS / 120).toFixed(2);
+          return seen;
+        }}"""
+    )
+    share = seen.pop("outShare")
+    assert all(seen.values()) and 0.5 < share < 0.7, (seen, share)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_meets_one_or_two_hatchings_a_lap(page: Page, live_server):
+    # "the eggs are many, so one or two hatchings a ride": riding round at 25 km/h from ten times of the day, a baby
+    # out within 100 m ahead of the rider
+    _page(page, live_server)
+    laps = page.evaluate(
+        f"""() => {{
+          const w = buildWorld({_VOLCANO}, 5), eg = w.fair.eggs, L = w.T.L, v = 25 / 3.6, C = EGG_EVERY_S;
+          return Array.from({{ length: 10 }}, (_, k) => {{
+            const start = 3600 + k * 7777, met = new Set();
+            for (let t = 0; t < L / v; t += .5) {{
+              const now = start + t, N = Math.floor(now / C), u = now - N * C, p = fairyEggPlace(eg, N);
+              if (u > EGG_T.ROCK && u < EGG_T.DUG && ((p.s - v * t) % L + L) % L < 100) met.add(N);
+            }}
+            return met.size;
+          }});
+        }}"""
+    )
+    assert 0.7 <= sum(laps) / len(laps) <= 3.5, laps

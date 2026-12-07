@@ -122,7 +122,7 @@ function frame(now) {
     const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.py, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(slopeAt(T, v.s)); poseRider(m, b.phase);
   });
   updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
-  if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, smoke and stars, by its day's time (js/fairy.js)
+  if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
