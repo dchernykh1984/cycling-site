@@ -502,7 +502,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
   API access; the owners' service accounts. The confirmation block stays above them and Log out below.
 - **FR-ACC-020**: The cabinet's sections look alike and fold (the maintainer, 2026-12-07): every one is a card that
   folds by its header (`<details class="card cabinet-section">`, its header the `<summary>`), a list's header with
-  its count -- active registrations, race photos, all registrations, the people managed, who may manage the
+  its count -- active registrations, race photos (the photos, not the races), all registrations, the people managed,
+  who may manage the
   member's, what they added. Each is open until the member folds it; the filters of the people they manage are
   folded until opened, their header counting the filters in force, the list narrowed and its "Shown" line kept
   when folded. The account keeps each fold (`User.cabinet_sections`, only what differs from the default; the keys

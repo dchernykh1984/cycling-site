@@ -73,6 +73,19 @@ class CabinetOrderTests(EventPhotosTestCase):
         self.assertEqual(sorted(ORDER, key=at.__getitem__), ORDER)
         self.assertLess(at[ORDER[-1]], page.rindex('href="/en/accounts/logout/"'))  # Log out stays last
 
+    def test_the_race_photos_header_counts_the_photos(self):
+        """The number beside "My race photos" is how many photos there are, not how many races (the maintainer,
+        2026-12-07): one album of three reads 3."""
+        member = User.objects.create_user(username="p@x.kz", email="p@x.kz", password="pw", role=User.Role.PARTICIPANT)
+        ridden = self._registration()
+        ridden.user = member
+        ridden.save(update_fields=["user"])
+        self._bib(ridden, "12")
+        self._publish(_index([_photo(n, [("12", "accepted", "ocr")]) for n in (1, 2, 3)]))
+        self.client.force_login(member)
+        page = BeautifulSoup(self.client.get(in_language(reverse("account_profile"), "en")).content, "html.parser")
+        self.assertEqual(page.select_one(f"#{Section.RACE_PHOTOS.value} > summary .badge").get_text(strip=True), "3")
+
     def test_every_section_is_one_folding_card(self):
         """The cabinet's sections look alike (the maintainer, 2026-12-07): each block of the page's column is a card
         folding by its header, kept under its key -- never a list under a bare heading, never a card of another kind.
