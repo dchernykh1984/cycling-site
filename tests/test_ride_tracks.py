@@ -178,6 +178,7 @@ class ReleaseBeforeTests(TestCase):
             ("trainer_stravaupload", "retries"),
             ("trainer_intervalsupload", "retries"),
             ("trainer_virtualride", "language"),
+            ("accounts_user", "cabinet_sections"),
         }
     )
 
