@@ -77,7 +77,11 @@ and protocols with the event's upload token. The API has no language prefix.
    or an admin, changes its wind until the start (`PATCH /groups/{id}` with `wind_ms`, at most 30, and
    `wind_from_deg`: 403 for anyone else, 409 once started, 422 beyond), and a rider on its line before the start
    gets the race back from `/presence` -- its wind, their own start. A time trial without an event starts its riders
-   in the order they joined; one under way keeps it (409 on leaving). `GET /groups` and `/presence` list a ride or
+   in the order they joined; one under way keeps it (409 on leaving). A rider who leaves a race past their own start
+   (`POST /groups/{id}/leave`, seen riding it) has left it for good: the membership stays, marked left -- did not
+   finish in its protocol, the bib and the crossings made kept, no more taken, out of its results and `/presence` --,
+   the group says so to them (`left`), joining again answers 409, and a ride they save takes no place in it
+   (`tests/test_leaving_a_race.py`). `GET /groups` and `/presence` list a ride or
    race, and `POST /groups/{id}/join` takes a rider into it, after its start too, until none of its riders has ridden
    it for two hours and never after the day after its start, as its Discord room lasts (409 then); `/presence` gives
    each rider only the riders they see (site shell), and names for everyone on the page the kind and mode of the

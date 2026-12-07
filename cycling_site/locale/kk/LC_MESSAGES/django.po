@@ -4058,6 +4058,10 @@ msgstr "Сізде басталуын күтіп тұрған топтық жа�
 msgid "This group race has already started"
 msgstr "Бұл топтық жарыс басталып кетті"
 
+#: api/endpoints/virtual_ride.py:1325
+msgid "You left this race: there is no way back into it"
+msgstr "Сіз бұл жарыстан шықтыңыз: оған қайта оралу мүмкін емес"
+
 #: api/endpoints/virtual_ride.py:322
 msgid "Only the host can cancel this group race"
 msgstr "Топтық жарысты тек ұйымдастырушы тоқтата алады"

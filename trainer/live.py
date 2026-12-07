@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from calendar_app.models import Competition
 
+from . import race
 from .models import GroupRide, GroupRideMember, LiveRider, VirtualRide
 
 # A row not refreshed for this long belongs to someone who closed the page.
@@ -156,12 +157,26 @@ def keep_place(group: GroupRide, user, distance_m: float, finished_s: float | No
 def left_off(group: GroupRide, membership: GroupRideMember | None, now=None) -> float | None:
     """Where a member whose page went off in the middle of the ride comes back to it (the maintainer, 2026-12-03): their
     last place on its course, the page's metres, while the ride is open and they have saved no ride of it -- finished
-    and saved, or ended it. None for one who never rode it: they join from its start, as a latecomer does."""
+    and saved, or ended it. None for one who never rode it: they join from its start, as a latecomer does; none for one
+    who left the race by hand (abandons): there is no way back."""
     if membership is None or membership.seen_at is None or membership.distance_m is None or not is_open(group, now):
+        return None
+    if membership.left_at is not None:
         return None
     if group.rides.filter(user_id=membership.user_id).exists():
         return None
     return membership.distance_m
+
+
+def abandons(group: GroupRide, membership: GroupRideMember | None, now=None) -> bool:
+    """Whether a member leaving by hand now leaves for good (the maintainer, 2026-12-07): a race -- a ride together
+    takes them back, from its start -- ridden past their own start, as telling its judges "I'm done". Before their
+    start, or never ridden in it, they may come back; past its line, or its ride saved, they finished it."""
+    if membership is None or group.kind != GroupRide.Kind.RACE or membership.seen_at is None:
+        return False
+    if membership.finished_s is not None or group.rides.filter(user_id=membership.user_id).exists():
+        return False
+    return (now or timezone.now()) >= group.start_at + timedelta(seconds=race.start_offset_s(group, membership))
 
 
 def away_beside(me: LiveRider, now=None) -> list[GroupRideMember]:
@@ -172,7 +187,7 @@ def away_beside(me: LiveRider, now=None) -> list[GroupRideMember]:
         return []
     riding = online(now).filter(status=LiveRider.Status.RIDE, group_id=group.pk).values_list("user_id", flat=True)
     return list(
-        group.memberships.filter(seen_at__isnull=False, distance_m__isnull=False)
+        group.memberships.filter(seen_at__isnull=False, distance_m__isnull=False, left_at__isnull=True)
         .exclude(user_id=me.user_id)
         .exclude(user_id__in=riding)
         .exclude(user_id__in=group.rides.values_list("user_id", flat=True))

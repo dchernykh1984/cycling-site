@@ -428,6 +428,8 @@ class GroupOut(Schema):
     resume_m: float | None = None
     # and their time at its line when they had passed it, cooling down then: null, not finished yet
     resume_finished_s: float | None = None
+    # the asking member left this race by hand after their own start (live.abandons): it takes them no more
+    left: bool = False
 
 
 class GroupWindIn(Schema):
@@ -633,6 +635,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         members=[_member(m.user, m) for m in memberships],
         is_member=mine is not None,
         is_host=group.host_id == user.pk,
+        left=mine is not None and mine.left_at is not None,
         cancelled=group.cancelled,
         wind_ms=group.wind_ms,
         wind_from_deg=group.wind_from_deg,
@@ -792,6 +795,9 @@ def save_ride(request, payload: RideIn):
         group = get_object_or_404(GroupRide, pk=group_id)
         if not group.memberships.filter(user=request.auth).exists():
             raise HttpError(HTTPStatus.FORBIDDEN, "You did not ride in this group race")
+        if group.memberships.filter(user=request.auth, left_at__isnull=False).exists():
+            group = None  # left by hand, the race is over for them: their ride is their own, out of its places
+    if group is not None:
         # a group race is ridden in its host's wind, from its start and to its finish, whatever a page says
         data.update(
             wind_ms=group.wind_ms, wind_from_deg=group.wind_from_deg, start_m=group.start_m, finish_m=group.finish_m
@@ -1315,6 +1321,8 @@ def get_group(request, group_id: int):
 @router.post("/groups/{group_id}/join", response=GroupOut, auth=member_auth, summary="Join a group race")
 def join_group(request, group_id: int):
     group = _open_group(group_id, request.auth)
+    if GroupRideMember.objects.filter(group=group, user=request.auth, left_at__isnull=False).exists():
+        raise HttpError(HTTPStatus.CONFLICT, _("You left this race: there is no way back into it"))
     # a latecomer joins until the ride is over (live.is_open): they start from its start, the time lost theirs
     if not live.is_open(group):
         raise HttpError(
@@ -1331,8 +1339,19 @@ def leave_group(request, group_id: int):
     protocols, and a ride or race an event's page opens (Competition.virtual_ride), stay their maker's: the event
     announces them -- its host warming up alone an hour before cancelled the ride it announced. A race with protocols
     keeps the bib of a rider who leaves for them. A time trial under way keeps its order: a rider who left it would
-    move every later rider's start."""
+    move every later rider's start.
+
+    A race left after the rider's own start is over for them (live.abandons; the maintainer, 2026-12-07): their
+    membership stays with its bib and crossings, marked left -- did not finish in its protocol, no way back -- and
+    nobody's start moves."""
     opened = _open_group(group_id, request.auth)
+    mine = GroupRideMember.objects.filter(group=opened, user=request.auth).first()
+    if mine is not None and mine.left_at is not None:
+        return _answer(opened, request.auth)  # left for good already: a second leave must not free them to join again
+    if mine is not None and live.abandons(opened, mine):
+        mine.left_at = timezone.now()
+        mine.save(update_fields=["left_at"])
+        return _answer(opened, request.auth)
     if opened.mode == GroupRide.Mode.ITT and opened.start_at <= timezone.now():
         raise HttpError(HTTPStatus.CONFLICT, _("This group race has already started"))
     with transaction.atomic():
@@ -1413,9 +1432,9 @@ def presence(request, payload: PresenceIn):
     sampled_at = live.sample_time(data.pop("at_ms"), now)
     group = None
     if group_id is not None:
-        group = (
+        group = (  # never one the rider left: their crossings and place stay where they left it
             GroupRide.objects.select_related("competition")
-            .filter(pk=group_id, cancelled=False, memberships__user=request.auth)
+            .filter(pk=group_id, cancelled=False, memberships__user=request.auth, memberships__left_at__isnull=True)
             .first()
         )
     me_row, _created = LiveRider.objects.update_or_create(

@@ -1,0 +1,146 @@
+"""Leaving a group race or ride by hand (the maintainer, 2026-12-07): a race left after the rider's own start is over
+for them -- as telling its judges "I'm done": did not finish, their bib and crossings kept, no way back into it; before
+their own start, and from a ride together, they may come back, a ride together taking them from its start."""
+
+from datetime import timedelta
+
+from django.test import Client, TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from protocols.models import FinishTimesUpload
+from registrations.tests import make_user
+from tests.test_virtual_race import RaceTestCase
+from tests.test_virtual_ride_api import _ride
+from trainer import live, race
+from trainer.models import GroupRide, GroupRideMember, LiveRider, VirtualRide
+
+API = "/api/v1/virtual-ride"
+
+
+def _member(username):
+    return make_user(username, role=User.Role.PARTICIPANT, first_name=username.title(), last_name="Rider")
+
+
+def _client_of(user) -> Client:
+    client = Client()
+    client.force_login(user)
+    return client
+
+
+class LeavingTests(TestCase):
+    def setUp(self):
+        self.host = _member("host")
+        self.anna = _member("anna")
+
+    def group(self, kind=GroupRide.Kind.RACE, started_s_ago=300, **fields):
+        group = GroupRide.objects.create(
+            route="center",
+            route_name="Center loop",
+            kind=kind,
+            host=self.host,
+            start_at=timezone.now() - timedelta(seconds=started_s_ago),
+            **fields,
+        )
+        GroupRideMember.objects.create(group=group, user=self.host, seen_at=timezone.now(), distance_m=900)
+        return group
+
+    def rode(self, group, user):
+        """The rider's page seen on the group's road (live.keep_place)."""
+        return GroupRideMember.objects.create(group=group, user=user, seen_at=timezone.now(), distance_m=1200)
+
+    def leave(self, user, group):
+        return _client_of(user).post(f"{API}/groups/{group.pk}/leave")
+
+    def join(self, user, group):
+        return _client_of(user).post(f"{API}/groups/{group.pk}/join")
+
+    def test_a_race_left_after_the_riders_start_is_over_for_them(self):
+        group = self.group()
+        self.rode(group, self.anna)
+        answer = self.leave(self.anna, group).json()
+        self.assertTrue(answer["left"])
+        self.assertIsNone(answer["resume_m"])  # nowhere to come back to
+        self.assertIsNotNone(GroupRideMember.objects.get(group=group, user=self.anna).left_at)  # kept, marked left
+        self.assertEqual(self.join(self.anna, group).status_code, 409)
+        self.assertTrue(_client_of(self.anna).get(f"{API}/groups/{group.pk}").json()["left"])
+
+    def test_leaving_a_race_again_does_not_free_the_rider_to_join_it(self):
+        group = self.group()
+        self.rode(group, self.anna)
+        self.leave(self.anna, group)
+        self.assertTrue(self.leave(self.anna, group).json()["left"])
+        self.assertTrue(GroupRideMember.objects.filter(group=group, user=self.anna, left_at__isnull=False).exists())
+        self.assertEqual(self.join(self.anna, group).status_code, 409)
+
+    def test_a_rider_who_left_moves_on_in_it_no_more_and_takes_no_place_in_it(self):
+        group = self.group()
+        member = self.rode(group, self.anna)
+        self.leave(self.anna, group)
+        riding = {"status": "ride", "route": "center", "group_id": group.pk, "distance_m": 5000}
+        _client_of(self.anna).post(f"{API}/presence", riding, content_type="application/json")
+        member.refresh_from_db()
+        self.assertEqual(member.distance_m, 1200)  # a page still riding it moves them on no more
+        self.assertIsNone(LiveRider.objects.get(user=self.anna).group_id)
+        saved = _client_of(self.anna).post(f"{API}/rides", _ride(group_id=group.pk), content_type="application/json")
+        self.assertEqual(saved.status_code, 201)
+        self.assertIsNone(VirtualRide.objects.get(user=self.anna).group_id)  # their own ride, out of its places
+
+    def test_the_others_do_not_see_a_rider_who_left_stood_on_the_road(self):
+        group = self.group()
+        self.rode(group, self.anna)
+        host = LiveRider.objects.create(user=self.host, status=LiveRider.Status.RIDE, route="center", group=group)
+        self.assertEqual([m.user_id for m in live.away_beside(host)], [self.anna.pk])  # gone off: grey on the road
+        self.leave(self.anna, group)
+        self.assertEqual(live.away_beside(host), [])
+
+    def test_leaving_before_ones_own_start_lets_one_back(self):
+        group = self.group(started_s_ago=-120)  # it starts in two minutes, the rider on its line counting down
+        self.rode(group, self.anna)
+        self.assertFalse(self.leave(self.anna, group).json()["left"])
+        self.assertFalse(GroupRideMember.objects.filter(group=group, user=self.anna).exists())
+        self.assertEqual(self.join(self.anna, group).status_code, 200)
+
+    def test_a_rider_past_its_line_finished_it_and_leaves_as_before(self):
+        group = self.group()
+        self.rode(group, self.anna)
+        GroupRideMember.objects.filter(group=group, user=self.anna).update(finished_s=612.4)
+        self.assertFalse(self.leave(self.anna, group).json()["left"])
+        self.assertFalse(GroupRideMember.objects.filter(group=group, user=self.anna).exists())
+
+    def test_a_race_never_ridden_is_left_as_before(self):
+        group = self.group()
+        GroupRideMember.objects.create(group=group, user=self.anna)  # joined, never seen on its road
+        self.leave(self.anna, group)
+        self.assertFalse(GroupRideMember.objects.filter(group=group, user=self.anna).exists())
+
+    def test_a_ride_together_left_takes_one_back_from_its_start(self):
+        group = self.group(kind=GroupRide.Kind.RIDE)
+        self.rode(group, self.anna)
+        self.leave(self.anna, group)
+        self.assertFalse(GroupRideMember.objects.filter(group=group, user=self.anna).exists())
+        back = self.join(self.anna, group)
+        self.assertEqual(back.status_code, 200)
+        self.assertIsNone(back.json()["resume_m"])  # from its start, as a latecomer
+
+    def test_a_time_trial_left_after_ones_own_start_is_left_not_refused(self):
+        group = self.group(mode=GroupRide.Mode.ITT, itt_interval_s=30)
+        self.rode(group, self.anna)  # second in its order: started 30 s after it, minutes ago
+        self.assertTrue(self.leave(self.anna, group).json()["left"])
+
+
+class LeftRidersCrossingsTests(RaceTestCase):
+    def test_a_rider_who_left_a_race_with_protocols_takes_no_more_crossings(self):
+        group_id = self.make().json()["id"]
+        anna = self.rider("anna", self.elite)
+        self.join(anna, group_id)
+        GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(minutes=10))
+        group = GroupRide.objects.select_related("competition").get(pk=group_id)
+        GroupRideMember.objects.filter(group=group, user=anna).update(seen_at=timezone.now(), distance_m=3000)
+        member = GroupRideMember.objects.get(group=group, user=anna)
+        self.assertTrue(race.record_crossing(group, member, 0, timezone.now() - timedelta(minutes=2), False))
+        self.client_of(anna).post(f"{API}/groups/{group_id}/leave")
+        member.refresh_from_db()
+        self.assertEqual(member.bib, "11")  # the bib stays the rider's
+        self.assertFalse(race.record_crossing(group, member, 0, timezone.now() - timedelta(minutes=1), False))
+        self.assertEqual(len(self.stream(FinishTimesUpload)), 1)  # the one from before it left

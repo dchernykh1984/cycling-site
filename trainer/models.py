@@ -166,6 +166,10 @@ class GroupRideMember(models.Model):
     # ride (the maintainer, 2026-12-05), so a page that goes off meanwhile comes back with the race's result, not
     # finishing anew, and the others see it in the meantime
     finished_s = models.FloatField(null=True, blank=True)
+    # when the rider left the race by hand after their own start -- saved or not, not a page gone off (the
+    # maintainer, 2026-12-07): as telling its judges "I'm done", it is over for them -- did not finish in its protocol,
+    # their bib and crossings kept, no way back into it (trainer.live.abandons)
+    left_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = (models.UniqueConstraint(fields=("group", "user"), name="unique_group_ride_member"),)
