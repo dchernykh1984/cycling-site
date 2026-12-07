@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Совместная езда: лобби, групповые гонки и соперники онлайн ---------------- */
-const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), failed: null, acting: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [], clock: [], serverNow: null };
+const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), leaving: new Set(), failed: null, acting: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [], clock: [], serverNow: null };
 // a group race named by the link the page was opened with (?group=)
 const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchParams(location.search).get('group'));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
@@ -82,11 +82,15 @@ function mpForgetRide() { try { localStorage.removeItem(RESUME_KEY); } catch (e)
 // did not finish, no way back -- and nothing of it is kept here to come back to
 function mpLeave(gid) {
   mpForgetRide();
+  // its card says so at once, the lobby's lists until the site answers too (mpPoll), and takes no press back into it
   const g = MP.groups.find(x => x.id === gid);
-  if (g) g.left = true; // its card says so at once, not after the site's answer, and takes no press back into it
+  if (g) g.left = true;
+  MP.leaving.add(gid);
   // kept alive: a page closed at once still tells the site; one that failed leaves the card as the site has it -- its
   // Leave asks and leaves --, the lobby saying why
-  Site.req('POST', '/groups/' + gid + '/leave', {}, true).then(() => mpSchedule(50)).catch(e => { if (g) g.left = false; mpFailed(e); });
+  Site.req('POST', '/groups/' + gid + '/leave', {}, true)
+    .then(() => { MP.leaving.delete(gid); mpSchedule(50); })
+    .catch(e => { MP.leaving.delete(gid); if (g) g.left = false; mpFailed(e); });
 }
 // back where the page went off: the last place the site knew of the rider, the race's clock having run on as for a rider
 // who fell there (startRace: a ride entered after its start runs from it); what this browser kept of the ride carries
@@ -202,6 +206,8 @@ async function mpPoll() {
     // a ride or race on a route the maps no longer have is not offered: its page could not draw it, and stood loading
     // (one gathered on the Al-Farabi sprint before it went; review, 2026-12-05)
     if (!riding) MP.groups = (res.groups || []).filter(g => ROUTES.some(r => r.id === g.route));
+    // a race being left: an answer from before the site took the leave still has the rider in it
+    if (!riding) MP.groups.forEach(g => { if (MP.leaving.has(g.id)) g.left = true; });
     else if (groupRide && phase === 'countdown') {
       // on a race's line until its start: its host may change its wind, and a time trial's riders' starts move as
       // others come to the line (its order is by category, then bib); gone from the answer before it, it was cancelled

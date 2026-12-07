@@ -227,6 +227,22 @@ def test_the_card_of_a_race_left_says_so_and_takes_its_rider_no_more(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_lobby_s_next_list_keeps_a_race_left_until_the_site_answers(page: Page, live_server):
+    """The lobby asks again moments after leaving: an answer from before the site took the leave put "Continue" back
+    on the card for a call, a way back into the race."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_CARD, {"left": False, "abandons": True})
+    page.evaluate(
+        """async () => {
+            Site.req = (method, url) => url.endsWith('/leave') ? new Promise(() => {}) : Promise.resolve({
+                server_now: new Date().toISOString(), online: [], riders: [],
+                groups: MP.groups.map(g => Object.assign({}, g, { left: false })) });
+            mpLeave(9); await mpPoll(); renderMP(); }"""
+    )
+    expect(page.locator('#mpGroups .mp-group[data-gid="9"] .go')).to_have_text(page.evaluate("t('mp.left')"))
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("abandons", [True, False])
 def test_leaving_from_its_card_a_race_one_rode_asks_first(page: Page, live_server, abandons: bool):
     """Leaving from its card a race one rode past one's start and has not finished is leaving it for good too: asked
