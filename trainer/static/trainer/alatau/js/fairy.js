@@ -209,7 +209,7 @@ function fairyWorld(T, route, seed) {
   };
   // a road's banks each biome's verge (js/world.js addFills)
   fair.palette = { slope: land.clone(), edge: land.getHex(), at: fair.verge };
-  T.fair = fair; // the sights' too: a pond's lilies grow anew each ride (objects/pond.js)
+  T.fair = fair; // the sights' too: a pond's lilies grow anew each day (objects/pond.js)
   return fair;
 }
 
@@ -300,8 +300,8 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
 }
 
 // ---- the animals ----
-// Each biome's entries { k: kind, n: how many may be there, p: the chance each is there this ride, move: the ways it
-// may move, one taken each ride, off: [nearest, farthest] metres off the road's edge, react: what it does as the
+// Each biome's entries { k: kind, n: how many may be there, p: the chance each is there today, move: the ways it
+// may move, one taken each day, off: [nearest, farthest] metres off the road's edge, react: what it does as the
 // rider comes (a route's own idea, routes 4 and 5), in: "pond" for one on a pond of its stretch, "volcano" for a flier
 // over the route's volcano, scale: times its size, a giant of Thumbelina's land, c: its colour, leader: the volcano's
 // leader, circling over the others, fire: it breathes fire now and then }.
@@ -511,7 +511,7 @@ function fairyReact(a, p, t, rider) {
 
 // ---- the stars over the road and the rainbows (a route's "fun") ----
 // Runs of golden stars in the rider's lane, FAIRY_STAR_M apart; one is taken as the rider rides through it and is back
-// on the next lap, the HUD counting the ride's stars. Rainbows stand over the road at random places, a new set each ride.
+// on the next lap, the HUD counting the ride's stars. Rainbows stand over the road at random places, a new set each day.
 // one taken flies up and fades over FAIRY_STAR_POP_M behind the rider: grown where it hung, it stood between the
 // chase camera and the rider (review, 2026-12-06)
 const FAIRY_STAR_M = 7, FAIRY_STAR_UP = 1.25, FAIRY_STAR_GONE_M = 300, FAIRY_STAR_POP_M = 6;

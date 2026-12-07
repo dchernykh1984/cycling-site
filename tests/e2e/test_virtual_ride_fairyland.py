@@ -38,7 +38,7 @@ def _riding(page: Page, route: str) -> None:
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_kids_route_grows_and_lives_anew_for_each_ride_on_a_road_that_never_changes(page: Page, live_server):
+def test_a_kids_route_grows_and_lives_anew_each_day_on_a_road_that_never_changes(page: Page, live_server):
     # "today a hedgehog is here, yesterday there was none": the same seed, the same world; another, another world
     _page(page, live_server)
     seen = page.evaluate(

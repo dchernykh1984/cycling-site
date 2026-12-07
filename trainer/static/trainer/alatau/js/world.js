@@ -199,7 +199,7 @@ let world_osmKept = 0;
 function buildWorld(route, seed) {
   disposeWorld();
   const course = buildCourse(route), { T, S0, lms } = course, grp = new THREE.Group(), r = rng(route.id.length * 977 + 13);
-  // a kids' map's route: its biomes and what lives in them, for this ride (js/fairy.js); null for any other route
+  // a kids' map's route: its biomes and what lives in them, for this day (js/fairy.js); null for any other route
   const fair = route.biomes ? fairyWorld(T, route, seed) : null;
   // a racetrack lies in the steppe, its edges run-off and barriers: no tree stands along it
   const W = route.width, gorge = route.scenery === 'gorge', track = route.scenery === 'racetrack', steppe = track || route.scenery === 'steppe';
@@ -406,7 +406,7 @@ function buildWorld(route, seed) {
   const trees = [];
   // where OpenStreetMap maps them -- a gorge's too once its woods carry their leaves (the Cosmostation's); Medeu's,
   // without, has its Tian Shan spruces at random
-  // a kids' map's plants where its biomes have them, a new place for each every ride (js/fairy.js)
+  // a kids' map's plants where its biomes have them, a new place for each every day (js/fairy.js)
   if (fair) fairyPlants(fair, grp, W, tooClose, (x, z) => { const y = ground(x, z), b = bankTop(x, z); return b != null && b > y ? b : y; }, trees);
   else if (route.trees && (!gorge || route.trees.firs)) plantOwnTrees(T, route.trees, r, tooClose, ground, W, trees);
   else if (steppe) {

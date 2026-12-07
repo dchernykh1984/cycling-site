@@ -56,7 +56,7 @@
 // ("clouds": { n, h, c }), its path's look ("look": { road, lines, side, land, peaks: [rock, snow metres over the road]
 // }), its fun ("fun": { stars, rainbows }) and its land's hills ("hills": [[lat, lon, metres high -- a hollow's below
 // --, metres along its long axis and across it, the axis's bearing], ...]: the land rises into them past the road's
-// shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew for every ride; a
+// shoulder, js/fairy.js fairyLand). What grows where, and which animals are there, is drawn anew every day; a
 // route without biomes is built as it always was.
 // A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
 // h: [metres] }, cirrus: { n, h } }): its clouds as real ones are, at their levels, the same on every ride (js/clouds.js).
