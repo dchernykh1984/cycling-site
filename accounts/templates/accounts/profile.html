@@ -257,7 +257,7 @@
             <div class="card-body">
                 {% comment %}The way to the ride is the body's first line: a link inside the header would be a control
                 inside the control that folds it.{% endcomment %}
-                <p class="mb-3"><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary">{% trans "Ride" %}</a></p>
+                <p class="mb-3"><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary virtual-ride-go">{% trans "Ride" %}</a></p>
                 {% if virtual_ride.rides %}
                 <div class="row g-2 mb-3 text-center small">
                     <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.rides }}</div><div class="text-muted">{% blocktrans count counter=virtual_ride.rides %}ride{% plural %}rides{% endblocktrans %}</div></div>
