@@ -133,7 +133,7 @@ function startRace() {
   showLoading(true);
   setTimeout(() => {
     $('#gl').classList.remove('hidden'); onResize();
-    // a kids' map's route anew for each ride, what grows and lives on it drawn again (js/fairy.js); any other kept
+    // a kids' map's route anew each day, what grows and lives on it drawn again (js/fairy.js); any other kept
     const seed = rideSeed(route);
     if (!world || world.route.id !== route.id || world.seed !== seed) buildWorld(route, seed);
     fairyStart(world);

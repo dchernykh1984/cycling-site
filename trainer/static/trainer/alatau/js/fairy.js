@@ -3,9 +3,10 @@
 // (the maintainer, 2026-12-06, tmp/tasks.txt task 5) A route may carry biomes (js/maps.js): stretches of it, each from
 // m metres on, with its ground's colours, the plants that grow in it and the animals that may live there. The road,
 // its heights and where each biome lies are the route's own and never change; where each plant grows, which animals
-// are there today and how each moves are drawn anew for every ride -- "today a hedgehog is here, yesterday there was
-// none" -- from the ride's seed (rideSeed): the riders of a ride together share it and see one world. A route without
-// biomes is built as it always was: nothing here runs for it.
+// are there today and how each moves are drawn anew every day -- "today a hedgehog is here, yesterday there was
+// none" -- from the day's seed (rideSeed), and they move by the real time of that day (fairyClock): every rider that
+// day, alone or together, anywhere, sees one world, one dragon in one place (the maintainer, 2026-12-07). A route
+// without biomes is built as it always was: nothing here runs for it.
 const FAIRY_PLANTS = {}, FAIRY_ANIMALS = {}, FAIRY_MOVES = {};
 // A plant's model (fairy/plants.js): build(k) lays its shapes with the kit (fairyKit); size [least, most] the scale an
 // instance takes; tint the colours an instance's tinted shapes take, one at random; far the metres from the camera it
@@ -21,15 +22,33 @@ function addPlant(kind, def) { FAIRY_PLANTS[kind] = def; }
 // and its legs swing.
 function addAnimal(kind, def) { FAIRY_ANIMALS[kind] = def; }
 
-// The ride's seed on a route with biomes: a ride together's from its id, the same on every rider's page; any other
-// ride's a new one each time. null for a route without biomes, whose world is built once and kept for every ride.
+// One world a day (the maintainer, 2026-12-07): a route with biomes is drawn anew at midnight UTC, the same that day
+// on every page -- a ride keeps the day it started in, a ride together the day of its start, whenever its riders
+// joined -- and needs no server: the day is the site's time (the page's clock set by the server's, js/group-ride.js),
+// the seed the route's id and the day. A day by each rider's own midnight would give riders of two time zones two
+// worlds at one moment.
+const FAIRY_DAY_MS = 86400e3;
+let fairyRideDay = 0; // the day of the seed drawn last, ms: the ride's clock counts from it (fairyStart)
+const fairySiteNow = () => Date.now() + (typeof MP !== 'undefined' ? MP.offset || 0 : 0);
+function fairyDay() {
+  const g = typeof groupRide !== 'undefined' ? groupRide : null;
+  const at = g && (g.raceAt ?? g.startAt) != null ? (g.raceAt ?? g.startAt) + (MP.offset || 0) : fairySiteNow();
+  return Math.floor(at / FAIRY_DAY_MS) * FAIRY_DAY_MS;
+}
+// The ride's seed on a route with biomes: its route's and its day's. null for a route without biomes, whose world is
+// built once and kept for every ride.
 function rideSeed(route) {
   if (!route.biomes) return null;
-  if (typeof groupRide !== 'undefined' && groupRide && groupRide.gid != null) {
-    let h = 2166136261; for (const ch of String(groupRide.gid)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-    return h >>> 0;
-  }
-  return Math.floor(Math.random() * 4294967296);
+  fairyRideDay = fairyDay();
+  let h = 2166136261; for (const ch of route.id + '@' + fairyRideDay) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+// The time of the ride's day, seconds, that its animals and smoke go by: the site's time at the ride's start,
+// then on with the page's own clock (js/loop.js clockT, a sleep counted in), as every other page goes on with its own
+// -- the same moment on all of them. Before a ride's start, the page's clock.
+function fairyClock(w) {
+  const f = w.fair;
+  return f.t0 != null ? f.t0 + (clockT - f.c0) : clockT;
 }
 
 // ---- the kit a model is laid out with ----
@@ -958,10 +977,11 @@ function fairyFigures(w, sx) {
   if (w && w.fair && w.fair.stars) sx.push([w.fair.starsGot, tr('res.stars')]);
   return sx;
 }
-// A ride's start on a route with biomes: its stars counted from none, the HUD's count shown where the route has stars
-// and hidden on any other
+// A ride's start on a route with biomes: its clock set to the real time of its day, its stars counted from none, the
+// HUD's count shown where the route has stars and hidden on any other
 function fairyStart(w) {
   const fair = w && w.fair, el = $('#hudStars');
+  if (fair) { fair.t0 = (fairySiteNow() - (fairyRideDay || fairyDay())) / 1000; fair.c0 = clockT; } // set to its day's time
   if (fair && fair.stars) fair.starsGot = 0;
   if (el) { el.classList.toggle('hidden', !(fair && fair.stars)); el.querySelector('b').textContent = '0'; }
   $('#hud').classList.toggle('stars-on', !!(fair && fair.stars)); // the words said over the map card make room for them
