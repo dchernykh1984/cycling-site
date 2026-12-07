@@ -168,15 +168,29 @@ def left_off(group: GroupRide, membership: GroupRideMember | None, now=None) -> 
     return membership.distance_m
 
 
-def abandons(group: GroupRide, membership: GroupRideMember | None, now=None) -> bool:
-    """Whether a member leaving by hand now leaves for good (the maintainer, 2026-12-07): a race -- a ride together
-    takes them back, from its start -- ridden past their own start, as telling its judges "I'm done". Before their
-    start, or never ridden in it, they may come back; past its line, or its ride saved, they finished it."""
+def rode_past_start(group: GroupRide, membership: GroupRideMember | None) -> bool:
+    """Whether the member rode the race past their own start: their page seen on its road since then -- not one who
+    stood on its line and went back to the menu before it."""
     if membership is None or group.kind != GroupRide.Kind.RACE or membership.seen_at is None:
         return False
-    if membership.finished_s is not None or group.rides.filter(user_id=membership.user_id).exists():
-        return False
-    return (now or timezone.now()) >= group.start_at + timedelta(seconds=race.start_offset_s(group, membership))
+    return membership.seen_at >= group.start_at + timedelta(seconds=race.start_offset_s(group, membership))
+
+
+def finished(group: GroupRide, membership: GroupRideMember) -> bool:
+    """Whether the member is past the race's line: their time there kept, or a ride of it saved."""
+    return membership.finished_s is not None or group.rides.filter(user_id=membership.user_id).exists()
+
+
+def abandons(group: GroupRide, membership: GroupRideMember | None) -> bool:
+    """Whether a member leaving by hand now leaves for good (the maintainer, 2026-12-07): a race -- a ride together
+    takes them back, from its start -- they rode past their own start and have not finished, as telling its judges
+    "I'm done". Before their start, never ridden in it, or past its line, they leave as before."""
+    return (
+        membership is not None
+        and membership.left_at is None
+        and rode_past_start(group, membership)
+        and not finished(group, membership)
+    )
 
 
 def away_beside(me: LiveRider, now=None) -> list[GroupRideMember]:

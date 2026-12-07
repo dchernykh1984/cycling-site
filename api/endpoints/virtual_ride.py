@@ -430,6 +430,8 @@ class GroupOut(Schema):
     resume_finished_s: float | None = None
     # the asking member left this race by hand after their own start (live.abandons): it takes them no more
     left: bool = False
+    # and whether leaving it now would be that: ridden past their own start, not finished -- the page asks first
+    abandons: bool = False
 
 
 class GroupWindIn(Schema):
@@ -636,6 +638,7 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         is_member=mine is not None,
         is_host=group.host_id == user.pk,
         left=mine is not None and mine.left_at is not None,
+        abandons=live.abandons(group, mine),
         cancelled=group.cancelled,
         wind_ms=group.wind_ms,
         wind_from_deg=group.wind_from_deg,
