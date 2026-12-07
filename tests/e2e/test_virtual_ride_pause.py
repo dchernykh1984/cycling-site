@@ -147,16 +147,19 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
 
 @pytest.mark.django_db(transaction=True)
 def test_a_group_race_left_on_its_line_before_its_start_asks_nothing_and_takes_one_back(page: Page, live_server):
+    """Left on its line a minute before its start: nothing asked, nothing told the site, and the race waits for its
+    rider again -- its line takes them by itself before the start."""
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)
     page.evaluate(_GATHERED, ["race", "center", False])
     page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { groupRide.startAt = groupRide.raceAt = Date.now() + 60e3; MP.started.add(9); }")
     page.evaluate(_CATCH_POSTS)
     page.click("#btnPause")
     expect(page.locator("#btnFinish")).to_be_disabled()
     page.click("#btnQuit")
     assert dialogs.said == []
-    assert page.evaluate("[phase, posts.length]") == ["menu", 0]
+    assert page.evaluate("[phase, posts.length, MP.started.has(9)]") == ["menu", 0, False]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -213,6 +216,7 @@ def test_the_card_of_a_race_left_says_so_and_takes_its_rider_no_more(page: Page,
     _trainer_in_its_menu(page, live_server)
     page.evaluate(_CARD, {"left": True, "abandons": False})
     card = page.locator('#mpGroups .mp-group[data-gid="9"]')
+    expect(card).to_be_visible()
     expect(card.locator(".go")).to_have_text(page.evaluate("t('mp.left')"))
     expect(card.locator(".go")).to_be_disabled()
     expect(card.locator(".act")).to_have_class(re.compile(r"\bhidden\b"))  # nothing to leave again
@@ -220,16 +224,25 @@ def test_the_card_of_a_race_left_says_so_and_takes_its_rider_no_more(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
-def test_leaving_a_race_one_rode_from_its_card_asks_first(page: Page, live_server):
-    """Leaving from its card a race one rode and has not finished is leaving it for good too: asked as the pause
-    asks."""
+@pytest.mark.parametrize("abandons", [True, False])
+def test_leaving_from_its_card_a_race_one_rode_asks_first(page: Page, live_server, abandons: bool):
+    """Leaving from its card a race one rode past one's start and has not finished is leaving it for good too: asked
+    as the pause asks -- refused, nothing sent; agreed, left. One the site says is not that is left at once."""
     _trainer_in_its_menu(page, live_server)
     dialogs = _Dialogs(page)
-    page.evaluate(_CARD, {"left": False, "abandons": True})
+    page.evaluate(_CARD, {"left": False, "abandons": abandons})
     page.evaluate(_CATCH_POSTS)
-    page.locator('#mpGroups .mp-group[data-gid="9"] .act').evaluate("b => b.click()")
-    assert dialogs.said == [page.evaluate("t('mp.leaveRace')")]
-    assert page.evaluate("posts.length") == 0
+    leave = page.locator('#mpGroups .mp-group[data-gid="9"] .act')
+    expect(leave).to_have_text(page.evaluate("t('mp.leave')"))
+    if abandons:
+        leave.evaluate("b => b.click()")
+        assert dialogs.said == [page.evaluate("t('mp.leaveRace')")]
+        assert page.evaluate("posts.length") == 0
+        dialogs.agree = True
+    leave.evaluate("b => b.click()")
+    page.wait_for_function("posts.length > 0", polling=100)
+    assert page.evaluate("posts.map(p => p[0])") == ["/groups/9/leave"]
+    assert len(dialogs.said) == (2 if abandons else 0), dialogs.said  # refused, then agreed
 
 
 @pytest.mark.django_db(transaction=True)
