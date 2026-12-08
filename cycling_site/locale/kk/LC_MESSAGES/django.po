@@ -6494,3 +6494,7 @@ msgstr "Оны кестеге қосу"
 #, python-format
 msgid "Choose the place of the %(time)s row in the form: %(place)s is not one of the site's venues."
 msgstr "%(time)s жолының орнын формада таңдаңыз: %(place)s — сайттағы орын емес."
+
+#: assistant/fields.py:290
+msgid "The schedule was left as it is: none of its times could be read."
+msgstr "Кесте өзгермеді: жауаптағы бірде-бір уақытты оқу мүмкін болмады."

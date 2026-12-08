@@ -542,6 +542,7 @@ def test_parse_candidates_reads_the_times_the_text_states_and_no_other():
                     {"day": 1, "time": "", "text": {"ru": "No time"}},
                     {"day": 3, "time": "09:00", "text": {"ru": "A day the race has not"}},
                     {"day": 1, "time": "7 am"},
+                    {"day": 2, "time": "9:30", "text": {"ru": "Awards"}},
                 ],
             },
             {"title": {"ru": "Bez vremeni"}, "date_start": "2027-05-08"},
@@ -552,5 +553,6 @@ def test_parse_candidates_reads_the_times_the_text_states_and_no_other():
         {"day": 1, "time": "06:45", "text": {"ru": "Sbor", "kk": "Zhinalu", "en": "Meeting"}, "start": False},
         {"day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True},
         {"day": 2, "time": "12:00", "text": {"ru": "Finish", "kk": "", "en": ""}, "start": False},
+        {"day": 2, "time": "09:30", "text": {"ru": "Awards", "kk": "", "en": ""}, "start": False},
     ]
     assert without.schedule == []

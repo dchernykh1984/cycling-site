@@ -6510,3 +6510,7 @@ msgstr "Добавить его в расписание"
 #, python-format
 msgid "Choose the place of the %(time)s row in the form: %(place)s is not one of the site's venues."
 msgstr "Выберите место строки на %(time)s в форме: %(place)s — не локация сайта."
+
+#: assistant/fields.py:290
+msgid "The schedule was left as it is: none of its times could be read."
+msgstr "Расписание осталось как было: ни одно время в ответе не удалось прочитать."
