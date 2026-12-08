@@ -1,7 +1,7 @@
 'use strict';
 /* Through-type steel mudflow catchers across a valley -- the Malaya Almatinka's: "two rows of through-type metal
    mudflow catchers 6 m high" some 2 km above the Butakovka's mouth, put up after the mudflow of 1999 (the debris-flow
-   conference's field trip guide, Almaty 2017). Each row (lm.rows, [[[latitude, longitude], ...], ...]) a line of steel
+   conference's field trip guide, Almaty 2017; OpenStreetMap's "Противоселевая дамба" tags them 10 m). Each row (lm.rows, [[[latitude, longitude], ...], ...]) a line of steel
    posts CATCHER_STEP_M apart, lm.h metres over the land under each (6 unless given), joined at their tops and halfway
    up and braced across each bay: water and stones pass, a mudflow's boulders are held. Where a row meets the route's
    road it leaves the road open, both ways' carriageways. */
