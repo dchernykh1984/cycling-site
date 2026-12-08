@@ -43,3 +43,32 @@ def my_sections(request):
 )
 def keep_section(request, section: cabinet.Section, payload: FoldIn):
     return {"section": section, "open": cabinet.keep(request.auth, section, payload.open)[section.value]}
+
+
+class RepeatsOut(Schema):
+    """The member's two settings on repeating (issue #613; calendar_app.repeat), as the profile's form has them."""
+
+    forbid_repeats: bool  # others repeat none of my events, those already published included
+    repeat_mail: bool  # a mail once someone else's copy of one of my events is published
+
+
+class RepeatsIn(Schema):
+    forbid_repeats: bool | None = None
+    repeat_mail: bool | None = None
+
+
+@router.get("/repeats", response=RepeatsOut, auth=member_auth, summary="Whether others may repeat my events")
+def my_repeats(request):
+    return request.auth
+
+
+@router.patch("/repeats", response=RepeatsOut, auth=member_auth, summary="Forbid others to repeat my events, or not")
+def keep_repeats(request, payload: RepeatsIn):
+    """Each setting sent is kept, each left out stays as it is."""
+    user = request.auth
+    changed = [field for field, value in payload.dict(exclude_unset=True).items() if value is not None]
+    for field in changed:
+        setattr(user, field, getattr(payload, field))
+    if changed:
+        user.save(update_fields=changed)
+    return user
