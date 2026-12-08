@@ -328,7 +328,12 @@ class Competition(index.Indexed, models.Model):
             kwargs["update_fields"] = {*update_fields, *changed}
         super().save(*args, **kwargs)
         if moved:
+            mails = self._first_approval_of_a_copy()
             self._log_status_change(stored)
+            if mails:  # whichever door published it: the moderation page, or the admin's status field (#741)
+                from calendar_app.repeat import mail_on_approval
+
+                mail_on_approval(self)
 
     def get_absolute_url(self) -> str:
         """Where this competition lives. Needed by the sitemap, and by anything that has a
@@ -339,6 +344,16 @@ class Competition(index.Indexed, models.Model):
     def last_day(self) -> datetime.date:
         """The day the event ends: its end date, or its start when it lasts one day."""
         return self.date_end or self.date_start
+
+    def _first_approval_of_a_copy(self) -> bool:
+        """Whether this save publishes a copy of someone else's event for the first time, its original's author not
+        yet told of it (calendar_app.repeat): asked before the save's step is logged, which would count as one."""
+        return (
+            self.status == self.Status.APPROVED
+            and bool(self.repeated_from_id)
+            and not self.repeat_noticed
+            and not self.status_changes.filter(status=self.Status.APPROVED).exists()
+        )
 
     def _record_reviewer(self, stored) -> set[str]:
         """Note who approved or rejected the event and when, on its way into that status, whatever door it took.
@@ -501,12 +516,8 @@ class Competition(index.Indexed, models.Model):
             self.approved_by = reviewer
             self.approved_at = timezone.now()
             self.rejection_reason = ""
-            first = not self.status_changes.filter(status=self.Status.APPROVED).exists()
+            # a copy of someone else's event, published the first time, mails its original's author who asked (save)
             self.save(update_fields=["status", "approved_by", "approved_at", "rejection_reason"])
-            if first:  # a copy of someone else's event, published: its original's author may have asked for a mail
-                from calendar_app.repeat import mail_on_approval
-
-                mail_on_approval(self)
         # Approving a competition auto-approves its proposed location (issue #111).
         location = self.location
         if location is not None:
