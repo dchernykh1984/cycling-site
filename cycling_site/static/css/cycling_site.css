@@ -661,7 +661,13 @@ main .event-photo-preview img { object-fit: contain; }
 /* an event's schedule rows (_schedule_row.html, #614) go and come back as its materials do; the row's "x", its
    start's mark, the fold of its other languages and the plus answer a tap across 44 px on a phone */
 .schedule-row:not(.schedule-gone) > .schedule-goes, .schedule-row.schedule-gone > .schedule-field { display: none; }
-.schedule-remove, .schedule-add { min-width: 2.75rem; min-height: 2.75rem; }
+/* its plus and each row's "x" keep the form's small buttons, as the materials' are, and answer a tap across 44 px by
+   a layer around them, as "Add to calendar" does */
+.schedule-remove, .schedule-add { position: relative; }
+.schedule-remove::after, .schedule-add::after {
+    content: ""; position: absolute; top: 50%; height: 2.75rem; transform: translateY(-50%);
+    left: min(0px, calc((100% - 2.75rem) / 2)); right: min(0px, calc((100% - 2.75rem) / 2));
+}
 /* a row's day and time keep their width in a narrow column: the longest day's name, a time with its picker */
 .schedule-day { width: 9.5rem; }
 .schedule-time { width: 8.5rem; }
