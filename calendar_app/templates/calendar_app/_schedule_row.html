@@ -2,7 +2,8 @@
 several days --, its time, the mark of the start -- one radio across the rows -- and its "x" on one line, which wraps
 on a narrow screen; below them what happens then, the Kazakh and English folded under it, and where: a venue of the
 site's, found by its name as the event's own place is, or a point on the map. A saved row taken out says so, with an
-"Undo", until the save.{% endcomment %}
+"Undo", until the save. Each field's error stands under it, tied to it by its id (Django's aria-describedby); the
+row's own -- a venue and a point together, half a point -- at its foot.{% endcomment %}
 <div class="schedule-row border rounded p-2 mb-2{% if row.DELETE.value %} schedule-gone{% endif %}">
   {{ row.id }}
   {% if row.instance.pk %}{{ row.DELETE }}{% endif %}
@@ -11,10 +12,12 @@ site's, found by its name as the event's own place is, or a point on the map. A 
       <div class="schedule-day{% if days < 2 %} d-none{% endif %}">
         <label class="form-label small mb-1" for="{{ row.day.id_for_label }}">{{ row.day.label }}</label>
         {{ row.day }}
+        {% if row.day.errors %}<div class="text-danger small mt-1" id="{{ row.day.auto_id }}_error">{% for e in row.day.errors %}{{ e }} {% endfor %}</div>{% endif %}
       </div>
       <div class="schedule-time">
         <label class="form-label small mb-1" for="{{ row.time.id_for_label }}">{{ row.time.label }}</label>
         {{ row.time }}
+        {% if row.time.errors %}<div class="text-danger small mt-1" id="{{ row.time.auto_id }}_error">{% for e in row.time.errors %}{{ e }} {% endfor %}</div>{% endif %}
       </div>
       {% if not held %}
       <label class="schedule-start-check" for="{{ row.prefix }}-start">
@@ -27,19 +30,23 @@ site's, found by its name as the event's own place is, or a point on the map. A 
     <div class="mt-2">
       <label class="form-label small mb-1" for="{{ row.text_ru.id_for_label }}">{{ row.text_ru.label }}</label>
       {{ row.text_ru }}
+      {% if row.text_ru.errors %}<div class="text-danger small mt-1" id="{{ row.text_ru.auto_id }}_error">{% for e in row.text_ru.errors %}{{ e }} {% endfor %}</div>{% endif %}
       <details class="schedule-languages"{% if row.text_kk.value or row.text_en.value or row.text_kk.errors or row.text_en.errors %} open{% endif %}>
         <summary class="small">{% trans "In Kazakh and English" %}</summary>
         <label class="form-label small mb-1" for="{{ row.text_kk.id_for_label }}">{{ row.text_kk.label }}</label>
         {{ row.text_kk }}
+        {% if row.text_kk.errors %}<div class="text-danger small mt-1" id="{{ row.text_kk.auto_id }}_error">{% for e in row.text_kk.errors %}{{ e }} {% endfor %}</div>{% endif %}
         <label class="form-label small mb-1 mt-2" for="{{ row.text_en.id_for_label }}">{{ row.text_en.label }}</label>
         {{ row.text_en }}
+        {% if row.text_en.errors %}<div class="text-danger small mt-1" id="{{ row.text_en.auto_id }}_error">{% for e in row.text_en.errors %}{{ e }} {% endfor %}</div>{% endif %}
       </details>
     </div>
     <div class="mt-2 schedule-place">
       <label class="form-label small mb-1" for="{{ row.prefix }}-place">{% trans "Where" %}</label>
       <input type="text" class="form-control schedule-place-name" id="{{ row.prefix }}-place" list="schedule-venues"
-             autocomplete="off" value="{{ row.place_name }}" placeholder="{% trans 'A venue of the site' %}">
+             autocomplete="off" value="{{ row.place_name }}" placeholder="{% trans 'A venue of the site' %}"{% if row.location.errors %} aria-invalid="true" aria-describedby="{{ row.location.auto_id }}_error"{% endif %}>
       {{ row.location }}
+      {% if row.location.errors %}<div class="text-danger small mt-1" id="{{ row.location.auto_id }}_error">{% for e in row.location.errors %}{{ e }} {% endfor %}</div>{% endif %}
       <details class="schedule-point"{% if row.lat.value or row.lng.value or row.lat.errors or row.lng.errors %} open{% endif %}>
         <summary class="small">{% trans "Or a point on the map" %}</summary>
         <div class="schedule-point-map rounded border mb-2" hidden></div>
@@ -47,15 +54,16 @@ site's, found by its name as the event's own place is, or a point on the map. A 
           <div class="flex-fill">
             <label class="form-label small mb-1" for="{{ row.lat.id_for_label }}">{{ row.lat.label }}</label>
             {{ row.lat }}
+            {% if row.lat.errors %}<div class="text-danger small mt-1" id="{{ row.lat.auto_id }}_error">{% for e in row.lat.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
           <div class="flex-fill">
             <label class="form-label small mb-1" for="{{ row.lng.id_for_label }}">{{ row.lng.label }}</label>
             {{ row.lng }}
+            {% if row.lng.errors %}<div class="text-danger small mt-1" id="{{ row.lng.auto_id }}_error">{% for e in row.lng.errors %}{{ e }} {% endfor %}</div>{% endif %}
           </div>
         </div>
       </details>
     </div>
-    {% for field in row %}{% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}{% endfor %}
     {% for e in row.non_field_errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
   </div>
   {% if row.instance.pk %}
