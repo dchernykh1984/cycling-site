@@ -1,7 +1,7 @@
 # Tasks: An optional schedule for an event
 
 1. [x] Specification and plan, approved by the maintainer on 2026-12-08 after two reviews.
-2. [ ] `CompetitionScheduleItem` -- `day`, `time`, `text` in three languages, `is_start` (one per
+2. [x] `CompetitionScheduleItem` -- `day`, `time`, `text` in three languages, `is_start` (one per
    event), a venue or a point -- with its constraints, order and migration; the admin's inline beside
    the materials'; tests.
 3. [ ] `Competition.rides()`, `schedule_rows()`, `start_moment()`, `entry_start()` and `end_moment()`:
