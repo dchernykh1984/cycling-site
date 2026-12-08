@@ -34,9 +34,10 @@ links keep both.{% endcomment %}
   var form = document.querySelector('.virtual-rides-filters'), field = form.elements.q, box = form.elements.demo;
   window.addEventListener('pageshow', function (e) {
     var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-    if (!e.persisted && !(nav && (nav.type === 'back_forward' || nav.type === 'reload'))) return;
-    field.value = field.defaultValue;
-    box.checked = box.defaultChecked;
+    // the route's field is filled by no browser (autocomplete off): only a page from the cache holds an old word in it,
+    // and reset on a reload too it wiped a word typed before the pictures came (review, 2026-12-08)
+    if (e.persisted) field.value = field.defaultValue;
+    if (e.persisted || (nav && (nav.type === 'back_forward' || nav.type === 'reload'))) box.checked = box.defaultChecked;
   });
   // ticked or not, the box sends the form, and the page that comes puts the focus back on it -- where a keyboard or a
   // screen reader was -- not at the top of the page
