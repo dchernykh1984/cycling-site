@@ -479,6 +479,9 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 - The upload token: the API shows it to the event's author and admins, but cannot regenerate or
   delete it.
 - Commenting on an event, reporting it as inaccurate, and accepting an invitation.
+- **Exception**: repeating an event tied to a virtual ride or race (Story 1a, 6). The virtual ride page makes the new
+  ride or race, its room, words and picture, which the site does not write a second time (the maintainer,
+  2026-12-07); `POST /competitions/{id}/repeat` answers 409 with that page's address (`virtual_ride_url`).
 
 ## Open Questions
 
