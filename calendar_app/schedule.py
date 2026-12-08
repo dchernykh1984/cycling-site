@@ -192,7 +192,10 @@ def _end_of(event: Competition, rows: list[Row], zone) -> datetime.datetime | No
     if rows[-1].moment > rows[0].moment:
         return rows[-1].moment
     if event.date_end and event.date_end > event.date_start:
-        return _at(event.date_end + datetime.timedelta(days=1), datetime.time(), zone)
+        end = _at(event.date_end + datetime.timedelta(days=1), datetime.time(), zone)
+        # a row past the last day -- dates cut short where nothing checks the rows, as the admin -- gets no end
+        # before its start, which no calendar takes
+        return end if end > rows[0].moment else None
     return None
 
 
