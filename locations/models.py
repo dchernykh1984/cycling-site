@@ -227,6 +227,18 @@ def on_earth(lat: float, lng: float) -> bool:
     return -MAX_LATITUDE <= lat <= MAX_LATITUDE and -MAX_LONGITUDE <= lng <= MAX_LONGITUDE
 
 
+def asked_point(text: str) -> list[float] | None:
+    """``"lat,lng"`` from an address, as two numbers on the earth, or None for anything else."""
+    parts = text.split(",")
+    if len(parts) != 2:
+        return None
+    try:
+        lat, lng = float(parts[0]), float(parts[1])
+    except ValueError:
+        return None
+    return [lat, lng] if on_earth(lat, lng) else None
+
+
 def point_is_whole(lat, lng) -> bool:
     """A point is both coordinates or neither: a latitude without its longitude pins nothing."""
     return (lat is None) == (lng is None)
@@ -984,6 +996,8 @@ class LocationsMapPage(OwnLanguageUrlMixin, AsciiSlugMixin, Page):
         candidates = [loc for loc in all_locs if loc.pk in filter_pks] if filter_pks is not None else None
         markers = _build_map_locations(all_locs, candidates=candidates, show_hidden=can_manage)
         context["locations_data"] = markers
+        # A point an event's schedule links to (issue #614): the map opens centred there, with a pin.
+        context["point"] = asked_point(request.GET.get("point", ""))
         # A place without a point of its own, asked for by a link or the filter, is drawn at its city's
         # pin: only the popup says which place that is, so the page opens with it.
         context["open_the_pin"] = (

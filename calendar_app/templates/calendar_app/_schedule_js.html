@@ -1,6 +1,8 @@
 {% comment %}The schedule's rows (_schedule_fields.html, issue #614): added, taken out and brought back as the materials
 are, and each row's day among the event's days -- its list follows the dates as they are typed, and is asked only of
-an event over several days. A row that names a day the dates no longer reach keeps it, for the save to say so.{% endcomment %}
+an event over several days. A row that names a day the dates no longer reach keeps it, for the save to say so. A row's
+venue is found by its name among the site's places the form already holds (locations-data), its id going with the
+row; a point is typed or tapped on a map opened for that row. A row names a venue or a point, never both.{% endcomment %}
 <script>
 (function () {
   var container = document.getElementById('schedule-container');
@@ -27,11 +29,72 @@ an event over several days. A row that names a day the dates no longer reach kee
     container.querySelectorAll('.schedule-row').forEach(function (row) { fit(row, n); });
   }
   [start, end].forEach(function (input) { if (input) input.addEventListener('change', fitAll); });
+
+  var lang = (document.documentElement.lang || 'ru').split('-')[0];
+  var data = document.getElementById('locations-data');
+  var places = data ? JSON.parse(data.textContent) : [];
+  var byPath = {}, labelOf = {}, venueAt = {};
+  places.forEach(function (l) { byPath[l.path] = l; });
+  function nameOf(l) { return l['name_' + lang] || l.name_ru || ''; }
+  var datalist = document.getElementById('schedule-venues');
+  places.forEach(function (l) {
+    if (l.depth !== 4 || l.is_hidden) return;
+    var city = byPath[l.path.slice(0, l.path.length / 4 * 3)];
+    var label = nameOf(l) + (city ? ', ' + nameOf(city) : '');
+    labelOf[l.pk] = label;
+    if (venueAt[label]) return;  // two venues of one name in one city: the first is found by it
+    venueAt[label] = l;
+    if (datalist) datalist.appendChild(new Option(label, label));
+  });
+  function centre() {
+    var own = document.getElementById('id_location'), venue = own && places.find(function (l) { return String(l.pk) === own.value; });
+    return venue && venue.lat != null ? [[venue.lat, venue.lng], 13] : [[48.0, 68.0], 4];
+  }
+  function place(row) {
+    var name = row.querySelector('.schedule-place-name'), id = row.querySelector('.schedule-place-id');
+    var lat = row.querySelector('.schedule-lat'), lng = row.querySelector('.schedule-lng');
+    var fold = row.querySelector('.schedule-point'), box = row.querySelector('.schedule-point-map');
+    if (!name || !id || !lat || !lng) return;
+    if (id.value && labelOf[id.value]) name.value = labelOf[id.value];
+    function named() {
+      var found = venueAt[name.value.trim()];
+      id.value = found ? found.pk : '';
+      name.setCustomValidity(name.value.trim() && !found ? container.dataset.noVenue : '');
+      if (found) { lat.value = ''; lng.value = ''; if (marker) marker.remove(); marker = null; }
+    }
+    name.addEventListener('input', named);
+    name.addEventListener('change', named);
+    var map = null, marker = null;
+    function pin(at) {
+      if (!map) return;
+      if (marker) marker.setLatLng(at); else marker = L.marker(at).addTo(map);
+    }
+    function pointed() {
+      name.value = ''; id.value = ''; name.setCustomValidity('');
+      var la = parseFloat(lat.value), ln = parseFloat(lng.value);
+      if (!isNaN(la) && !isNaN(ln)) { pin([la, ln]); if (map) map.setView([la, ln], Math.max(map.getZoom(), 13)); }
+    }
+    [lat, lng].forEach(function (input) { input.addEventListener('change', pointed); });
+    fold.addEventListener('toggle', function () {
+      if (!fold.open || map || !window.L) return;
+      box.hidden = false;
+      var la = parseFloat(lat.value), ln = parseFloat(lng.value), at = centre();
+      map = L.map(box).setView(!isNaN(la) && !isNaN(ln) ? [la, ln] : at[0], !isNaN(la) && !isNaN(ln) ? 15 : at[1]);
+      if (window._addMapLayers) window._addMapLayers(map);
+      if (!isNaN(la) && !isNaN(ln)) pin([la, ln]);
+      map.on('click', function (e) {
+        lat.value = e.latlng.lat.toFixed(6); lng.value = e.latlng.lng.toFixed(6);
+        pointed();
+      });
+    });
+    if (fold.open) fold.dispatchEvent(new Event('toggle'));
+  }
+  container.querySelectorAll('.schedule-row').forEach(place);
   window.editableRows({
     container: 'schedule-container', template: 'schedule-empty-form', add: 'add-schedule-btn',
     total: 'id_{{ schedule_formset.prefix }}-TOTAL_FORMS', row: '.schedule-row', remove: '.schedule-remove',
     undo: '.schedule-undo', gone: 'schedule-gone', focus: 'input[type="time"]',
-    added: function (row) { fit(row, days()); }
+    added: function (row) { fit(row, days()); place(row); }
   });
 })();
 </script>

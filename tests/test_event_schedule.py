@@ -13,7 +13,7 @@ from django.utils.translation import override as translation_override
 from accounts.models import User
 from calendar_app import schedule
 from calendar_app.models import Competition, CompetitionScheduleItem
-from locations.models import add_location_child
+from locations.models import Location, add_location_child, asked_point
 from registrations.models import RegistrationCategory
 from tests.language_urls import in_language
 from trainer.models import GroupRide
@@ -514,3 +514,92 @@ class SchedulePageTests(TestCase):
         self.assertIn("The ride is cancelled", block)
         self.assertNotIn("your time", block)
         self.assertNotIn("badge text-bg-primary", block)
+
+
+class SchedulePlaceTests(TestCase):
+    """A row says where (Story 9): a venue of the site's places or a point, linked to the site's map."""
+
+    @classmethod
+    def setUpTestData(cls):
+        kz = add_location_child(None, name="Kazakhstan", name_ru="Kazakhstan")
+        region = add_location_child(kz, name="Almaty region", name_ru="Almaty region")
+        cls.city = add_location_child(region, name="Almaty", name_ru="Almaty", lat=Decimal("43.2"), lng=Decimal("76.9"))
+        cls.arena = add_location_child(
+            cls.city, name="Halyk Arena", name_ru="Halyk Arena", lat=Decimal("43.22"), lng=Decimal("76.85")
+        )
+        cls.shop = add_location_child(
+            cls.city, name="Tuganbai shop", name_ru="Tuganbai shop", lat=Decimal("43.1"), lng=Decimal("76.9")
+        )
+        cls.member = User.objects.create_user(
+            username="member", email="member@example.com", password="pw", role=User.Role.PARTICIPANT
+        )
+
+    def setUp(self):
+        self.client.force_login(self.member)
+
+    def _add(self, rows, **fields):
+        data = {"title_ru": "Night ride", "date_start": "2026-12-13", **_rows_posted(rows), **fields}
+        return self.client.post(in_language(reverse("calendar_submit"), "en"), data)
+
+    def _page(self, event):
+        html = self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en")).content.decode()
+        start = html.index('<section class="event-schedule')
+        return html[start : html.index("</section>", start)]
+
+    def test_a_row_names_a_venue_of_the_site_or_a_point(self):
+        rows = [
+            {"day": "1", "time": "05:00", "location": str(self.arena.pk)},
+            {"day": "1", "time": "09:00", "lat": "43.123456", "lng": "76.654321"},
+        ]
+        self._add(rows)
+        saved = list(Competition.objects.get(title_ru="Night ride").schedule.all())
+        self.assertEqual(saved[0].location, self.arena)
+        self.assertEqual((saved[1].lat, saved[1].lng), (Decimal("43.123456"), Decimal("76.654321")))
+
+    def test_a_venue_and_a_point_together_half_a_point_and_a_place_not_a_venue_are_refused(self):
+        cases = [
+            ({"location": str(self.arena.pk), "lat": "43.1", "lng": "76.9"}, "a venue or a point on the map, not both"),
+            ({"lat": "43.1"}, "Give both the latitude and the longitude, or neither."),
+            ({"location": str(self.city.pk)}, "Select a valid choice."),
+            ({"lat": "91", "lng": "76.9"}, "Ensure this value is less than or equal to 90"),
+        ]
+        for place, error in cases:
+            with self.subTest(error=error):
+                response = self._add([{"day": "1", "time": "05:00", **place}])
+                self.assertContains(response, error)
+                self.assertFalse(Competition.objects.exists())
+
+    def test_the_page_names_each_place_and_links_it_to_the_site_s_map(self):
+        event = _event(location=self.arena, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(5, 0), text_en="Start", is_start=True)
+        _row(event, datetime.time(9, 0), text_en="Shop", location=self.shop)
+        _row(event, datetime.time(10, 0), text_en="Spring", lat=Decimal("43.1"), lng=Decimal("76.95"))
+        block = self._page(event)
+        self.assertRegex(block, rf'href="/en/[^"]*\?location={self.arena.pk}">Halyk Arena</a>')
+        self.assertRegex(block, rf'href="/en/[^"]*\?location={self.shop.pk}">Tuganbai shop</a>')
+        self.assertRegex(block, r'href="/en/[^"]*\?point=43.100000,76.950000">a point on the map</a>')
+
+    def test_a_start_at_its_city_s_other_location_says_its_place_is_not_given(self):
+        other = Location.get_or_create_other_location(self.city)
+        event = _event(location=other)
+        _row(event, datetime.time(7, 0), is_start=True)
+        self.assertIn("the start&#x27;s place is not given", self._page(event))
+
+    def test_a_copy_keeps_its_rows_places(self):
+        source = _event(location=self.arena, submitted_by=self.member, status=Competition.Status.PENDING_APPROVAL)
+        _row(source, datetime.time(9, 0), location=self.shop)
+        _row(source, datetime.time(10, 0), lat=Decimal("43.1"), lng=Decimal("76.95"))
+        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}")
+        initial = [f.initial for f in page.context["schedule_formset"].forms]
+        self.assertEqual([(i["location"], i["lat"]) for i in initial], [(self.shop.pk, None), (None, Decimal("43.1"))])
+
+    def test_the_map_opens_at_a_point_asked_for(self):
+        self.assertEqual(asked_point("43.25,76.9"), [43.25, 76.9])
+        for wrong in ("", "43.25", "a,b", "91,10", "43,181", "nan,1"):
+            with self.subTest(wrong=wrong):
+                self.assertIsNone(asked_point(wrong))
+        response = self.client.get("/en/map/?point=43.25,76.9")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response, '<script id="map-point" type="application/json">[43.25, 76.9]</script>', html=False
+        )

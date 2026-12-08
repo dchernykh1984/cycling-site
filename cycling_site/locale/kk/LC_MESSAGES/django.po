@@ -6427,3 +6427,35 @@ msgstr "Заезд тоқтатылды"
 #, python-format
 msgid "Local time at the event's place, %(offset)s."
 msgstr "Өтетін жердің жергілікті уақыты, %(offset)s."
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:37
+msgid "Where"
+msgstr "Қайда"
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:39
+msgid "A venue of the site"
+msgstr "Сайттағы орын"
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:42
+msgid "Or a point on the map"
+msgstr "Немесе картадағы нүкте"
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:9
+msgid "The start's place is the event's venue unless its row names another."
+msgstr "Старт орны — іс-шараның орны, егер оның жолында басқасы көрсетілмесе."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:15
+msgid "Choose a venue from the list, or leave the field empty."
+msgstr "Тізімнен орынды таңдаңыз немесе өрісті бос қалдырыңыз."
+
+#: calendar_app/forms.py:627
+msgid "A row's place is a venue or a point on the map, not both."
+msgstr "Жолдың орны — не орын, не картадағы нүкте, екеуі бірдей емес."
+
+#: calendar_app/templatetags/calendar_tags.py:100 locations/templates/locations/locations_map_page.html:242
+msgid "a point on the map"
+msgstr "картадағы нүкте"
+
+#: calendar_app/templatetags/calendar_tags.py:105
+msgid "the start's place is not given"
+msgstr "старт орны көрсетілмеген"

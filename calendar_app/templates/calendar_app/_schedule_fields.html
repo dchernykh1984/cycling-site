@@ -6,10 +6,13 @@ calendar give (Story 10). A new schedule comes with one row ready, marked as the
   <p class="form-text mt-0 mb-2">
     {% trans "Local time at the event's place." %}
     {% trans "The start's time shows on the event's page, in the ready text for a chat and in the phone's calendar; without it they give no time." %}
+    {% trans "The start's place is the event's venue unless its row names another." %}
   </p>
   {{ schedule_formset.management_form }}
   {% for e in schedule_formset.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
-  <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-day-word="{{ schedule_formset.day_word }}">
+  <datalist id="schedule-venues"></datalist>
+  <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-day-word="{{ schedule_formset.day_word }}"
+       data-no-venue="{% trans 'Choose a venue from the list, or leave the field empty.' %}">
     {% for row in schedule_formset %}
     {% include "calendar_app/_schedule_row.html" with row=row prefix=schedule_formset.prefix start=schedule_formset.start_prefix days=schedule_formset.days %}
     {% endfor %}

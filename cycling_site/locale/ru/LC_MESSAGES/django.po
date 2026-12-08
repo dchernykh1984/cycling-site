@@ -6443,3 +6443,35 @@ msgstr "Заезд отменён"
 #, python-format
 msgid "Local time at the event's place, %(offset)s."
 msgstr "Местное время в месте проведения, %(offset)s."
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:37
+msgid "Where"
+msgstr "Где"
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:39
+msgid "A venue of the site"
+msgstr "Локация из списка сайта"
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:42
+msgid "Or a point on the map"
+msgstr "Или точка на карте"
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:9
+msgid "The start's place is the event's venue unless its row names another."
+msgstr "Место старта — локация мероприятия, если в его строке не указана другая."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:15
+msgid "Choose a venue from the list, or leave the field empty."
+msgstr "Выберите локацию из списка или оставьте поле пустым."
+
+#: calendar_app/forms.py:627
+msgid "A row's place is a venue or a point on the map, not both."
+msgstr "Место строки — локация или точка на карте, но не то и другое сразу."
+
+#: calendar_app/templatetags/calendar_tags.py:100 locations/templates/locations/locations_map_page.html:242
+msgid "a point on the map"
+msgstr "точка на карте"
+
+#: calendar_app/templatetags/calendar_tags.py:105
+msgid "the start's place is not given"
+msgstr "место старта не указано"

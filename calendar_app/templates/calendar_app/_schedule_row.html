@@ -1,7 +1,8 @@
 {% load i18n %}{% comment %}One row of the event's own schedule (issue #614): its day -- asked only of an event over
 several days --, its time, the mark of the start -- one radio across the rows -- and its "x" on one line, which wraps
-on a narrow screen; below them what happens then, the Kazakh and English folded under it. A saved row taken out says
-so, with an "Undo", until the save.{% endcomment %}
+on a narrow screen; below them what happens then, the Kazakh and English folded under it, and where: a venue of the
+site's, found by its name as the event's own place is, or a point on the map. A saved row taken out says so, with an
+"Undo", until the save.{% endcomment %}
 <div class="schedule-row border rounded p-2 mb-2{% if row.DELETE.value %} schedule-gone{% endif %}">
   {{ row.id }}
   {% if row.instance.pk %}{{ row.DELETE }}{% endif %}
@@ -30,6 +31,26 @@ so, with an "Undo", until the save.{% endcomment %}
         {{ row.text_kk }}
         <label class="form-label small mb-1 mt-2" for="{{ row.text_en.id_for_label }}">{{ row.text_en.label }}</label>
         {{ row.text_en }}
+      </details>
+    </div>
+    <div class="mt-2 schedule-place">
+      <label class="form-label small mb-1" for="{{ row.prefix }}-place">{% trans "Where" %}</label>
+      <input type="text" class="form-control schedule-place-name" id="{{ row.prefix }}-place" list="schedule-venues"
+             autocomplete="off" value="{{ row.place_name }}" placeholder="{% trans 'A venue of the site' %}">
+      {{ row.location }}
+      <details class="schedule-point"{% if row.lat.value or row.lng.value or row.lat.errors or row.lng.errors %} open{% endif %}>
+        <summary class="small">{% trans "Or a point on the map" %}</summary>
+        <div class="schedule-point-map rounded border mb-2" hidden></div>
+        <div class="d-flex gap-2">
+          <div class="flex-fill">
+            <label class="form-label small mb-1" for="{{ row.lat.id_for_label }}">{{ row.lat.label }}</label>
+            {{ row.lat }}
+          </div>
+          <div class="flex-fill">
+            <label class="form-label small mb-1" for="{{ row.lng.id_for_label }}">{{ row.lng.label }}</label>
+            {{ row.lng }}
+          </div>
+        </div>
       </details>
     </div>
     {% for field in row %}{% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}{% endfor %}

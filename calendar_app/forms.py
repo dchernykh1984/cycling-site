@@ -4,7 +4,7 @@ from typing import ClassVar
 
 from django import forms
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import Field
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -552,7 +552,8 @@ CompetitionMaterialFormSet = forms.inlineformset_factory(
 
 
 class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
-    """One row of the event's own schedule (issue #614): its day, its time, and what happens then in three languages.
+    """One row of the event's own schedule (issue #614): its day, its time, what happens then in three languages, and
+    where -- a venue of the site's places, one the member may choose for the event as its own place, or a point.
 
     A row is there when it has a time or a text: the ready row left empty is no row, and a row given a text and no
     time comes back with its error. The mark of the start is not a field of the row but the schedule's one choice
@@ -560,15 +561,30 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
     list; ``ready`` marks the row a new schedule comes with, whose text reads "Start" until written.
     """
 
+    # the page's search names the venue and writes its id here; a hidden stand-in is no place to name
+    location: forms.ModelChoiceField[Location] = forms.ModelChoiceField(
+        queryset=Location.objects.filter(is_deleted=False, depth=Level.VENUE, is_hidden=False),
+        required=False,
+        widget=forms.HiddenInput(attrs={"class": "schedule-place-id"}),
+    )
+
     class Meta:
         model = CompetitionScheduleItem
-        fields: ClassVar[list] = ["day", "time", "text_ru", "text_kk", "text_en"]
+        fields: ClassVar[list] = ["day", "time", "text_ru", "text_kk", "text_en", "location", "lat", "lng"]
         error_messages: ClassVar[dict] = {
             "time": {"required": _("Give this row its time."), "invalid": _("Enter a time of day, such as 07:30.")}
         }
 
-    def __init__(self, *args, days: int = 1, ready: bool = False, **kwargs):
+    def __init__(self, *args, days: int = 1, ready: bool = False, user=None, **kwargs):
+        self.user = user
         super().__init__(*args, **kwargs)
+        for name, bound, label in (("lat", MAX_LATITUDE, _("Latitude")), ("lng", MAX_LONGITUDE, _("Longitude"))):
+            field = self.fields[name]
+            field.label = label
+            field.validators += [MinValueValidator(-bound), MaxValueValidator(bound)]
+            field.widget = forms.NumberInput(
+                attrs={"class": f"form-control schedule-{name}", "step": "any", "min": -bound, "max": bound}
+            )
         day = self.fields["day"]
         day.label = pgettext_lazy("a day of an event", "Day")
         day.validators.append(MinValueValidator(1))
@@ -596,13 +612,36 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
             return 1
 
     def has_changed(self):
-        """A row is there when it says something: a time or a text. The ready row left as it came, its mark of the
-        start included, is no row."""
+        """A row is there when it says something: a time, a text or a place. The ready row left as it came, its mark
+        of the start included, is no row."""
         if not self.is_bound:
             return super().has_changed()
-        return any(
-            (self.data.get(self.add_prefix(name)) or "").strip() for name in ("time", "text_ru", "text_kk", "text_en")
-        )
+        said = ("time", "text_ru", "text_kk", "text_en", "location", "lat", "lng")
+        return any((self.data.get(self.add_prefix(name)) or "").strip() for name in said)
+
+    def clean(self):
+        cleaned = super().clean()
+        from locations.forms import BOTH_OR_NEITHER
+        from locations.models import point_is_whole
+
+        venue, lat, lng = cleaned.get("location"), cleaned.get("lat"), cleaned.get("lng")
+        if not point_is_whole(lat, lng) and "lat" not in self.errors and "lng" not in self.errors:
+            self.add_error(None, BOTH_OR_NEITHER)
+        if venue is not None and (lat is not None or lng is not None):
+            self.add_error(None, _("A row's place is a venue or a point on the map, not both."))
+        is_admin = roles.at_least(self.user, roles.APPROVE_PLACES)
+        if venue is not None and competition_location_block_reason(venue, self.user, is_admin=is_admin):
+            self.add_error("location", _("This location is not available."))
+        return cleaned
+
+    @property
+    def place_name(self) -> str:
+        """The name of the venue the row names, for its search box to show it."""
+        venue = self["location"].value()
+        if isinstance(venue, Location):
+            return venue.name
+        found = Location.objects.filter(pk=venue).first() if str(venue or "").isdecimal() else None
+        return found.name if found is not None else ""
 
 
 class BaseScheduleFormSet(forms.BaseInlineFormSet):
@@ -612,13 +651,15 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
 
     default_error_messages: ClassVar[dict] = {"too_many_forms": _("A schedule has at most %(num)d rows.")}
 
-    def __init__(self, *args, days: int = 1, **kwargs):
+    def __init__(self, *args, days: int = 1, user=None, **kwargs):
         self.days = days
+        self.user = user
         super().__init__(*args, **kwargs)
 
     def get_form_kwargs(self, index):
         kwargs = super().get_form_kwargs(index)
         kwargs["days"] = self.days
+        kwargs["user"] = self.user
         kwargs["ready"] = index == 0 and not self.initial_form_count() and not self.initial_extra
         return kwargs
 
