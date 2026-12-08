@@ -2494,6 +2494,10 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
     def _card(self, request, event, form, refused=None, status=200):
         user = request.user
         own = repeat.edits(user, event)
+        # a repeat of the member's own event; of their copy of someone else's still waiting, it waits and is told of too
+        as_own = repeat.as_own(user, event)
+        original = repeat.original_of(event, user)
+        told = original.submitted_by if original is not None else None
         day = form.cleaned_data["date_start"] if form.is_bound and form.is_valid() else form.initial["date_start"]
         # the files the copy keeps, and those it cannot: no longer on the disk (calendar_app.repeat.kept_files)
         files = _named_files(event, repeat.FILES + (repeat.OWN_FILES if own else ()))
@@ -2508,13 +2512,14 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 # what the button does to the copy: an organizer's own published at once, unless its place awaits
                 # approval; a participant's, anyone's copy of someone else's event and a repeat of one's copy still
                 # waiting wait for review
-                "publishes": repeat.as_own(user, event)
+                "as_own": as_own,
+                "publishes": as_own
                 and roles.at_least(user, roles.PUBLISH_EVENTS)
                 and geography_above_is_approved(event.location),
                 "runs_registration": roles.at_least(user, roles.PUBLISH_EVENTS),
                 "place": place_words(event),
                 "files": files,
-                "author_told": not own and event.submitted_by is not None and not event.submitted_by.is_service_account,
+                "author_told": not as_own and told is not None and told.pk != user.pk and not told.is_service_account,
                 "full_form_url": f"{reverse('calendar_submit')}?{query_string({'repeat': event.pk, 'day': day})}",
                 "refused": refused,
             },
