@@ -872,6 +872,21 @@ class ApiTests(RepeatTestCase):
         self.assertEqual(self._repeat(self._event(is_hidden=True), self.rider).status_code, 404)
         self.assertEqual(self.client.post("/api/v1/competitions/999999/repeat").status_code, 401)
 
+    def test_a_member_below_participant_repeats_nothing_their_own_events_neither(self):
+        """A repeat adds an event, which a guest may not: a participant made a guest keeps their events and their
+        token, and the API refuses them as the site sends them to confirm their address."""
+        demoted = _member("demoted")
+        event = self._event(author=demoted)
+        headers = self._token(demoted)
+        User.objects.filter(pk=demoted.pk).update(role=User.Role.GUEST)
+        demoted.refresh_from_db()
+        self.assertFalse(repeat.may_repeat(demoted, event))
+        response = self.client.post(
+            f"/api/v1/competitions/{event.pk}/repeat", {}, content_type="application/json", **headers
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Competition.objects.filter(submitted_by=demoted).count(), 1)
+
     def test_a_box_a_setting_or_an_original_named_is_refused(self):
         self.assertEqual(self._repeat(self._event(repeat_forbidden=True), self.rider).status_code, 403)
         copy = self._event(author=self.organizer, repeated_from=self._event(title_ru="Original"))
