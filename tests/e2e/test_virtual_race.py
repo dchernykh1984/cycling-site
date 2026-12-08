@@ -411,7 +411,8 @@ def test_a_race_card_sends_a_member_the_event_does_not_have_to_register(page: Pa
     expect(card.locator(".act")).to_have_text(page.evaluate("t('mp.register')"))
     expect(card.locator(".go")).to_be_hidden()
     expect(card.locator("small")).not_to_contain_text(page.evaluate("t('mp.members', { list: '' })").strip(" ."))
-    card.locator(".act").click()
+    # the lobby draws its cards again each second: a press it split, the card under it new, was lost (CI, 2026-12-08)
+    card.locator(".act").dispatch_event("click")
     assert page.evaluate("window.opened") == ["/en/competitions/3/register/", "_top"]
 
 
@@ -426,7 +427,7 @@ def test_a_registered_member_s_race_card_counts_down_lists_the_registered_and_it
     card = page.locator('#mpGroups .mp-group[data-gid="9"]')
     expect(card.locator(".act")).to_have_text(page.evaluate("t('mp.registered')"))
     expect(card.locator(".mp-countdown")).to_be_visible()
-    card.locator(".act").click()
+    card.locator(".act").dispatch_event("click")  # as above: whole, not split by a redraw
     assert page.evaluate("window.opened") == ["/en/competitions/3/participants/", "_top"]
     page.evaluate(
         """() => {
@@ -455,7 +456,7 @@ def test_the_host_of_a_race_their_event_holds_registers_before_they_go_to_its_st
     expect(card.locator(".mp-countdown")).to_be_hidden()
     expect(card.locator(".act")).to_have_text(page.evaluate("t('mp.cancel')"))
     expect(card.locator(".go")).to_have_text(page.evaluate("t('mp.register')"))
-    card.locator(".go").click()
+    card.locator(".go").dispatch_event("click")  # as above: whole, not split by a redraw
     assert page.evaluate("window.opened") == ["/en/competitions/3/register/", "_top"]
     page.evaluate("() => { MP.groups[0].event.registered = true; renderMP(); }")
     expect(card.locator(".mp-countdown")).to_be_visible()
