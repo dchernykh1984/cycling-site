@@ -461,7 +461,9 @@ class SchedulePageTests(TestCase):
         block = self._schedule(response)
         self.assertLess(block.index("04:30"), block.index("05:00"))
         self.assertLess(block.index("05:00"), block.index("12:00"))
-        self.assertRegex(block, r"Start at Halyk Arena\s*<span class=\"badge text-bg-primary\">Start</span>")
+        self.assertRegex(
+            block, r"05:00</time>\s*<span class=\"badge text-bg-primary\">Start</span>\s*Start at Halyk Arena"
+        )
         self.assertEqual(block.count("badge text-bg-primary"), 1)
         self.assertEqual(html.count("UTC+5"), 1)
         self.assertIn("Local time at the event's place, UTC+5.", block)

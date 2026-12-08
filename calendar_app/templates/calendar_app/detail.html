@@ -70,10 +70,10 @@
       <ul class="list-unstyled mb-1">
         {% for row in schedule.rows %}
         <li class="event-schedule-row{% if row.cancelled %} text-muted{% endif %}">
-          {% if schedule.dated %}<span class="text-muted">{{ row.day }},</span>{% endif %}
+          {% if row.day %}<span class="d-block small text-muted">{{ row.day }}</span>{% endif %}
           <time class="fw-semibold" datetime="{{ row.iso }}">{{ row.time|time:"H:i" }}</time>
-          {% if row.link %}<a href="{{ row.link }}">{{ row.words }}</a>{% else %}{{ row.words }}{% endif %}
           {% if row.marked %}<span class="badge text-bg-primary">{% trans "Start" context "a schedule's start" %}</span>{% endif %}
+          {% if row.link %}<a href="{{ row.link }}">{{ row.words }}</a>{% else %}{{ row.words }}{% endif %}
           {% if row.cancelled %}<span class="badge text-bg-secondary">{% trans "The ride is cancelled" %}</span>{% endif %}
           {% if row.reader %}<span class="small text-muted">&middot; {{ row.reader }}</span>{% endif %}
         </li>
