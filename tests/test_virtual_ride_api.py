@@ -416,13 +416,25 @@ class RideHistoryTests(MemberClientMixin, TestCase):
 
     def test_the_pager_keeps_the_search_and_the_box(self):
         self.rides(self.user, 21)
+        # the newest two: one the search leaves out, and a demo ride only the box lets in
+        for route, name, source in (
+            ("medeu", "Hill", VirtualRide.PowerSource.MEASURED),
+            ("center", "Loop demo", VirtualRide.PowerSource.DEMO),
+        ):
+            VirtualRide.objects.create(
+                user=self.user, route=route, route_name=name, duration_s=1500, distance_m=10600, power_source=source
+            )
         with translation_override("en"):
             url = reverse("account_virtual_rides")
         first = self.client_a.get(url, {"q": "loop", "demo": "1"})
         self.assertContains(first, 'href="?q=loop&amp;demo=1&amp;page=2"')
-        self.assertEqual(
-            self.names(self.client_a.get(url, {"q": "loop", "demo": "1", "page": 2}).content.decode()), ["Loop 0"]
-        )
+        self.assertContains(first, "22 rides")
+        self.assertNotContains(first, "Hill")
+        second = self.client_a.get(url, {"q": "loop", "demo": "1", "page": 2}).content.decode()
+        self.assertEqual(self.names(second), ["Loop 1", "Loop 0"])
+        without_demo = self.client_a.get(url, {"q": "loop", "page": 2})
+        self.assertContains(without_demo, "21 rides")
+        self.assertEqual(self.names(without_demo.content.decode()), ["Loop 0"])
 
     def test_the_api_reads_the_whole_history_call_after_call(self):
         rides = self.rides(self.user, 7)
