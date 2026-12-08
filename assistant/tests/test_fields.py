@@ -249,6 +249,13 @@ class ScheduleTests(TestCase):
         self.assertEqual((shown[1]["lat"], shown[1]["lng"]), (43.21, 76.88))
         self.assertEqual(checked.notes, [])
 
+    def test_a_point_pasted_with_many_decimals_is_kept_to_six(self):
+        point = {"lat": 43.23894950561337, "lng": 76.88970912345}
+        answer = {"schedule": [{"time": "07:00", "start": True, "place": point}]}
+        checked = _check(answer, texts=["Start at 43.23894950561337, 76.88970912345"], rows=self.rows)
+        shown = checked.form["schedule"][0]
+        self.assertEqual((shown["lat"], shown["lng"]), (43.23895, 76.889709))
+
     def test_a_spot_the_site_lacks_or_a_city_alone_leaves_the_row_without_a_place_and_says_so(self):
         answer = {
             "schedule": [
