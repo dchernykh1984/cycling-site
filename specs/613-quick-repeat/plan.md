@@ -86,7 +86,9 @@ privacy policy
   rules, kept once for both (the second answer). The box is read and written with the event, a copy
   names its original (`repeated_from_id`), and the list of events takes `repeated_from_ids`, so a
   program finds the copies of an event as its author's notice names them; the member's two settings
-  are read and written at `/api/v1/cabinet/repeats`.
+  are read and written at `/api/v1/cabinet/repeats`, and the notices of copies are read at
+  `GET /api/v1/cabinet/repeat-notices` and answered at `POST /api/v1/cabinet/repeat-notices/{copy_id}`
+  (`forbid` ticks the box), as on the banner.
   The "Repeat" list is a shortcut over the member's own events, which `GET /competitions/` already
   gives them. The chat text is made from fields the API already serves; the API does not carry the
   text itself. An event tied to a virtual ride is the exception: the API refuses it and names the
@@ -196,7 +198,9 @@ privacy policy
 12. **The notice.** A copy of someone else's event names its original (`Competition.repeated_from`,
     decision 16) and keeps whether the original's author has answered the notice about it
     (`Competition.repeat_noticed`); a copy its maker makes of their own copy names the same original
-    and is made answered, so the original's author hears of each maker once. A context processor,
+    and, once that copy is approved, is made answered, so the original's author hears of each maker
+    once; while the copy waits or was rejected, its repeat waits for review too and is told of once
+    public (`repeat.as_own`). A context processor,
     `repeat_notices`, gives a signed-in member the copies of their events -- the original not
     deleted -- made by someone else, public, not yet answered: the newest first, three at a time.
     Neither the notice nor the mail (decision 20) goes to a service account
@@ -206,7 +210,7 @@ privacy policy
     one objects to can be reported as inaccurate from its page (`specs/site/events.md`, Story 4), the
     reminder of the box, and two buttons posting to `<int:pk>/repeat-notice/` (the copy's id) with a
     safe `next`:
-    "Forbid others to repeat" ticks the original's box and answers the notice, "OK" only answers it.
+    "Forbid others to repeat" ticks the original's box and answers the notice, "Hide" only answers it.
     Anyone but the original's author gets a 404 there.
 13. **The API**, `POST /api/v1/competitions/{id}/repeat`, calls `repeat.copy` with the token's member
     (contract below).
@@ -257,7 +261,7 @@ privacy policy
     who has a public event others may repeat (decision 11), and no `repeat_rule` among
     `User.dismissed_hints` (the list the setup hints keep, issue #319), one reminder in the notices'
     place: other members may repeat their public events, unless forbidden on the event or for all of
-    them. "Forbid for all my events" turns `forbid_repeats` on, "OK" only closes it; both add
+    them. "Forbid for all my events" turns `forbid_repeats` on, "Let them repeat" only closes it; both add
     `repeat_rule` to the list, posting to `repeat-rule/` with a safe `next`. It is no setup hint: those
     stand one at a time under the menu (`cycling_site/setup_hints.py`), where it would hide the one a
     member needs. It shows from the first page an author opens once the release is live.
@@ -266,9 +270,10 @@ privacy policy
     -- a line "A repeat of <original> by <author>", the original as a link and its author by their
     public name; a report whose `reported_by` is the original's author says it is theirs. Nothing is
     stored for it.
-20. **The mail** (the maintainer's review): `User.repeat_mail` (false), on the profile's form. A copy
-    of someone else's event is published only through `Competition.approve` (decision 16); when it
-    is, and the original's author asked for mails and may open the copy, one mail goes once the
+20. **The mail** (the maintainer's review): `User.repeat_mail` (false), on the profile's form. When a
+    copy of someone else's event is first published -- by `Competition.approve`, or the admin's status
+    field, both through `Competition.save` (decision 16) --, and the original's author asked for mails
+    and may open the copy, one mail goes once the
     approval is committed, in the author's language, through `send_mail` as the site's other mails go
     (the site's mailbox keeps a copy): the copy as a link, its day, its maker's public name, that a
     copy can be reported from its page, how to forbid repeats, and where in the profile the mails are
@@ -389,7 +394,9 @@ Beside it, every one optional, so older clients go on unchanged: `repeat_forbidd
 `CompetitionIn` and `CompetitionPatchIn` (who may change the event changes it) and in
 `CompetitionOut`; `repeated_from_id` in `CompetitionOut`, to whoever may read the copy; and
 `repeated_from_ids` on `GET /competitions/`, as `organizer_ids` narrows it. `GET` and
-`PATCH /api/v1/cabinet/repeats` read and write the member's `forbid_repeats` and `repeat_mail`.
+`PATCH /api/v1/cabinet/repeats` read and write the member's `forbid_repeats` and `repeat_mail`;
+`GET /api/v1/cabinet/repeat-notices` lists the notices of copies as the banner shows them, and
+`POST /api/v1/cabinet/repeat-notices/{copy_id}` answers one, `{"forbid": true}` ticking the box too.
 
 ## The maintainer's answers and review (2026-12-07)
 
@@ -424,7 +431,8 @@ Unit, `tests/test_quick_repeat.py` (new), each test named after the behaviour:
 - the copy of someone else's event: no announcement, registration or regulations link or file; the
   route, the picture and the categories there, registration off; awaiting review for an organizer
   too, out of their queue and without "Approve" and "Reject" for them, approved by another
-  moderator; its original named, and named again by its maker's repeat of it, which tells nobody;
+  moderator; its original named, and named again by its maker's repeat of it, which waits and is told
+  of while the copy waits, and tells nobody once the copy is approved;
   the card's lines on what is left out and what to check;
 - the files: a copy writes no file and counts against no cap; deleting the original leaves the copy's
   files, replacing the copy's route leaves the original's, and the last event to let a file go
@@ -441,10 +449,11 @@ Unit, `tests/test_quick_repeat.py` (new), each test named after the behaviour:
 - the notice: shown to the original's author for a public copy made by someone else, three at a time,
   newest first, naming the copy, its day and its maker and saying it can be reported; nothing for a
   copy awaiting review, hidden or invite-only, for one's own copies, for a deleted original, or for a
-  service account's event; "OK" answers it; "Forbid others to repeat" ticks the box and answers it;
+  service account's event; "Hide" answers it; "Forbid others to repeat" ticks the box and answers it;
   anyone else's answer a 404; an unsafe `next` not followed;
 - the reminder of the rule: shown once to a member with a public event others may repeat, not to one
-  without; "Forbid for all my events" turns the setting on, "OK" only closes it; neither comes back;
+  without; "Forbid for all my events" turns the setting on, "Let them repeat" only closes it; neither
+  comes back;
 - the moderation page: a copy's original and its author, awaiting review and reported; a report by
   the original's author marked;
 - the mail: one, on approval, to an author who asked for it, in their language, naming the copy, its
@@ -477,7 +486,7 @@ controls found by role and name:
 - someone else's ride: the card says what is left out and that the copy waits for review; an
   organizer approves it on the copy's page; the author's next page shows the notice, and "Forbid
   others to repeat" leaves the event with no "Repeat" for that member;
-- the reminder of the rule: shown on an author's first page, gone after "OK";
+- the reminder of the rule: shown on an author's first page, gone after "Let them repeat";
 - the list, the card, the notice and the reminder fit a phone's width without sideways scrolling,
   and every control answers a tap across 44 px;
 - a virtual race's event: "Repeat" opens the virtual ride page filled in; "Gather a race", then the
@@ -524,7 +533,7 @@ cycling_site/templates/_moderation_banner.html  the notice, the reminder of the 
 cycling_site/templates/_share_button.html     data-share-text
 cycling_site/static/js/cycling_site.js        the device rule, for every share button
 api/endpoints/competitions.py                 POST /{id}/repeat, the fields, the filter
-api/endpoints/cabinet.py                      GET and PATCH /cabinet/repeats
+api/endpoints/cabinet.py                      GET and PATCH /cabinet/repeats, GET and POST /cabinet/repeat-notices
 locale/{ru,kk,en}/LC_MESSAGES/django.po       the new words
 specs/site/                                   events, site-shell, accounts, api, operations: kept true
 tests/test_quick_repeat.py                    new
