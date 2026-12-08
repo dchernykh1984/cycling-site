@@ -192,6 +192,8 @@ class VirtualEventWordsTests(VirtualEventTests):
         self.assertIn("19:00 (UTC+5)", line["en"])
         same = self.client.patch(url, json.dumps({"preview_text": line}), content_type="application/json", **headers)
         self.assertEqual(same.status_code, 200, same.content)
+        # sent back as it was, the built line is not stored as the event's own
+        self.assertFalse(Competition.objects.get(pk=self.event.pk).preview_text_en)
         other = {**line, "en": "Meet at 6:15"}
         refused = self.client.patch(
             url, json.dumps({"preview_text": other}), content_type="application/json", **headers

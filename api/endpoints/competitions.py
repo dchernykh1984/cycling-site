@@ -479,7 +479,9 @@ def _refuse_null_lists(data: dict) -> None:
 
 def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None:
     """An event held in virtual rides takes its days and the line under its link from them (#614): a patch may send them
-    as they are, so that a client's round trip works, and other values are refused, as the form shows them fixed."""
+    as they are, so that a client's round trip works, and other values are refused, as the form shows them fixed.
+    Sent as they are, they are taken out of the patch: the line built from the rides is never stored as the event's
+    own, to be shown as it was should the event no longer be held in them."""
     if not competition.held_in_rides:
         return
     for field in ("date_start", "date_end"):
@@ -488,6 +490,8 @@ def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None
     built = {code: competition.link_line(code) for code in ("ru", "kk", "en")}
     if "preview_text" in data and LocalizedStr(**data["preview_text"]).dict() != built:
         raise _unprocessable("preview_text: an event held in virtual rides builds this line from its rides")
+    for field in ("date_start", "date_end", "preview_text"):
+        data.pop(field, None)
 
 
 def _patched_rows(competition: Competition, payload, set_schedule: bool, user) -> list[ScheduleRowIn] | None:
