@@ -170,6 +170,22 @@ def test_without_a_share_sheet_the_events_text_is_copied(page: Page, live_server
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_second_click_inside_the_moment_leaves_the_button_as_it_was(page: Page, live_server):
+    page.add_init_script(NO_SHARE_SHEET + RECORD_COPY)
+    page.goto(f"{live_server.url}/ru/news/")
+    button = page.locator(".share-btn")
+    label = button.locator(".share-label")
+    at_rest, shown = label.text_content(), label.is_visible()
+    button.click()
+    expect(label).to_have_text(_in_russian("Link copied"))
+    button.click()
+    # The moment over, the button's own word again -- not the copied one it wore at the second click --,
+    # and on a phone the icon alone again.
+    expect(label).to_have_text(at_rest or "", timeout=10_000)
+    expect(label).to_be_visible(visible=shown)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_without_a_share_sheet_the_link_is_copied(page: Page, live_server):
     page.add_init_script(NO_SHARE_SHEET + RECORD_COPY)
     page.goto(f"{live_server.url}/ru/news/")

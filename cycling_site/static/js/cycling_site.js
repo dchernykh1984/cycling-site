@@ -121,6 +121,10 @@
 // link, even where its browser has a share sheet, and so does a touch screen without one; the
 // button then says so for a moment.
 (function () {
+    // A button's moment of saying it copied: its word at rest, as the first click of the moment found
+    // it, and the timer that brings it back -- a second click inside the moment starts it again
+    // rather than taking the copied word for the button's own.
+    var moments = new WeakMap();
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('.share-btn');
         if (!btn) return;
@@ -137,15 +141,21 @@
         navigator.clipboard.writeText(text || url).then(function () {
             var label = btn.querySelector('.share-label');
             if (!label) return;
-            var idle = label.textContent;
+            var moment = moments.get(btn);
+            if (moment) {
+                clearTimeout(moment.timer);
+            } else {
+                moment = { idle: label.textContent, hidden: label.classList.contains('d-none') };
+                moments.set(btn, moment);
+            }
             label.textContent = btn.dataset.copiedLabel;
             // A narrow screen shows the icon alone; the confirmation must show there too, or a phone
             // without a share sheet copies without a word.
-            var hidden = label.classList.contains('d-none');
             label.classList.remove('d-none');
-            setTimeout(function () {
-                label.textContent = idle;
-                if (hidden) label.classList.add('d-none');
+            moment.timer = setTimeout(function () {
+                label.textContent = moment.idle;
+                if (moment.hidden) label.classList.add('d-none');
+                moments.delete(btn);
             }, 2000);
         });
     });
