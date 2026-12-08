@@ -7,6 +7,12 @@ from playwright.sync_api import Page
 
 # a browser without 3D builds the scene all the same
 _SCENE = """() => {
+  // a route's world under the sky of day d (days since 1970, UTC) as a ride that day draws it: every sky a rider sees
+  // is a day's (review, 2026-12-08), none the route's own of no day
+  window.onDay = (r, d = 20600) => {
+    const was = fairySiteNow; fairySiteNow = () => d * 86400e3 + 3600e3;
+    try { return buildWorld(r, rideSeed(r)); } finally { fairySiteNow = was; }
+  };
   if (scene) return;
   scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
 }"""
@@ -26,7 +32,7 @@ def test_almaty_s_routes_carry_cumulus_altocumulus_and_cirrus_at_the_heights_the
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
-          const sky = buildWorld(r).sky, by = k => sky.filter(c => c.kind === k);
+          const sky = onDay(r).sky, by = k => sky.filter(c => c.kind === k);
           const within = (k, lo, hi) => by(k).length > 0 && by(k).every(c => c.y >= lo && c.y <= hi);
           const cu = within('cumulus', 2400, 3160), ac = within('altocumulus', 2000, 7000);
           return [r.id, cu, ac, within('cirrus', 5000, 13000)];
@@ -63,8 +69,9 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
     # the cumulus's bases, and passes some within 3.5 km
     _page(page, live_server)
     seen = page.evaluate(
-        f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
-          const w = buildWorld(r), T = w.T, v = new THREE.Vector3(), o = {{}}, cells = new Map(), K = 1000;
+        f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).flatMap(r => (r.id === 'kosmostantsiya'
+          ? [20600, 20601, 20602] : [20600]).map(day => {{
+          const w = onDay(r, day), T = w.T, v = new THREE.Vector3(), o = {{}}, cells = new Map(), K = 1000;
           // every stretch of the road, 20 m apart, in squares of a kilometre: a serpentine's stretch above or below
           // counts as well as the nearest one along it (review, 2026-12-06)
           for (let s = 0; s < T.L; s += 20) {{
@@ -96,10 +103,11 @@ def test_no_cloud_lies_on_the_road_and_the_mountain_road_rides_past_some_at_its_
             }}
           }});
           return [r.id, Math.round(nearest), past];
-        }})"""
+        }}))"""
     )
     assert all(nearest >= 700 for _, nearest, _ in seen), seen
-    assert dict((r, past) for r, _, past in seen)["kosmostantsiya"] >= 3, seen
+    cosmos = [past for r, _, past in seen if r == "kosmostantsiya"]
+    assert len(cosmos) == 3 and min(cosmos) >= 3, seen  # every day's sky, not one of none
 
 
 @pytest.mark.django_db(transaction=True)
@@ -109,7 +117,7 @@ def test_a_towering_cumulus_is_domes_stacked_its_crown_bulges_not_a_smooth_core(
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
-          const cu = buildWorld(r).sky.filter(c => c.kind === 'cumulus');
+          const cu = onDay(r).sky.filter(c => c.kind === 'cumulus');
           const tall = Math.max(...cu.flatMap(c => c.puffs.map(([, , , rx, ry, rz]) => ry / Math.max(rx, rz))));
           const top = (c, role) => Math.max(...c.puffs.filter(p => p[6] === role).map(p => p[1] + p[4]));
           const smooth = cu.filter(c => top(c, 'core') >= top(c, 'bulge')).length;
@@ -127,7 +135,7 @@ def test_no_cumulus_stands_mostly_inside_a_mountain(page: Page, live_server):
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => ROUTES.filter(r => {_ALMATY}.includes(r.city)).map(r => {{
-          const w = buildWorld(r), T = w.T, land = (x, z) => reliefAt(T, x, z) ?? terrainH(T, x, z);
+          const w = onDay(r), T = w.T, land = (x, z) => reliefAt(T, x, z) ?? terrainH(T, x, z);
           const under = c => c.puffs.filter(p => land(p[0], p[2]) > p[1]).length / c.puffs.length;
           const buried = w.sky.filter(c => c.kind === 'cumulus').map(under);
           return [r.id, +Math.max(...buried).toFixed(2)];
@@ -144,7 +152,7 @@ def test_a_sky_of_some_kinds_alone_builds_with_those(page: Page, live_server):
         """() => {
           const r = ROUTES.find(r => r.id === 'center'), city = mapOf(r), sky = city.sky;
           city.sky = { cirrus: sky.cirrus };
-          try { return [...new Set(buildWorld(r).sky.map(c => c.kind))]; } finally { city.sky = sky; }
+          try { return [...new Set(onDay(r).sky.map(c => c.kind))]; } finally { city.sky = sky; }
         }"""
     )
     assert seen == ["cirrus"], seen
@@ -157,7 +165,7 @@ def test_the_clouds_are_in_the_haze_the_range_behind_them_has(page: Page, live_s
     _page(page, live_server)
     keys = page.evaluate(
         """() => {
-          buildWorld(ROUTES.find(r => r.id === 'center'));
+          onDay(ROUTES.find(r => r.id === 'center'));
           const keys = new Set();
           scenery.traverse(o => {
             if (o.name === 'sky' || o.name === 'cirrus') keys.add(o.material.customProgramCacheKey());
@@ -175,7 +183,7 @@ def test_cirrus_is_drawn_in_its_turn_by_distance_with_the_other_see_through_thin
     _page(page, live_server)
     orders = page.evaluate(
         """() => {
-          buildWorld(ROUTES.find(r => r.id === 'sokol'));
+          onDay(ROUTES.find(r => r.id === 'sokol'));
           const orders = [];
           scenery.traverse(o => { if (o.name === 'cirrus') orders.push(o.renderOrder); });
           return orders;
@@ -191,7 +199,7 @@ def test_the_sky_is_drawn_in_pieces_and_only_those_in_view(page: Page, live_serv
     _page(page, live_server)
     seen = page.evaluate(
         """() => {
-          const w = buildWorld(ROUTES.find(r => r.id === 'center')), o = sampleAt(w.T, 0, {});
+          const w = onDay(ROUTES.find(r => r.id === 'center')), o = sampleAt(w.T, 0, {});
           const cam = new THREE.PerspectiveCamera(98, 16 / 9, 1, 120000);
           cam.position.set(o.x, o.y + 1.5, o.z); cam.lookAt(o.x + o.tx, o.y + 1.5, o.z + o.tz); cam.updateMatrixWorld();
           const m4 = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
