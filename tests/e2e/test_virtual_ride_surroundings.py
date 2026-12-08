@@ -1478,3 +1478,32 @@ def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_
         """,
     )
     assert faults == [], faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_server):
+    # (the maintainer, 2026-12-08) a sight on a road ridden there and back was built for each pass: the Royal Tulip
+    # stood twice, a sign once facing each way, a checkpoint had a booth on each side of the road
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    found = page.evaluate(
+        """() => {
+        if (!scene) {
+          scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+        }
+        const build = addLandmark, twice = []; let seen, passed = 0;
+        addLandmark = (grp, lm, ...rest) => {
+          const k = lm.type + ' ' + (lm.id || lm.lat + ',' + lm.lon); seen[k] = (seen[k] || 0) + 1;
+          return build(grp, lm, ...rest);
+        };
+        ROUTES.forEach(r => {
+          seen = {}; const w = buildWorld(r), key = l => l.type + ' ' + (l.id || l.lat + ',' + l.lon);
+          passed += w.lms.length - new Set(w.lms.map(key)).size; // the passes of a sight passed again
+          Object.entries(seen).forEach(([k, n]) => { if (n > 1) twice.push(r.id + ': ' + k + ' x' + n); });
+        });
+        addLandmark = build;
+        return { twice, passed };
+    }"""
+    )
+    assert found["passed"] > 20, found  # the Medeu road and the Cosmostation's pass theirs both ways
+    assert found["twice"] == [], found["twice"]

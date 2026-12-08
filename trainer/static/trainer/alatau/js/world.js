@@ -467,13 +467,13 @@ function buildWorld(route, seed) {
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
   // each sight's boxes as built, one a mesh, the sky keeping clear of them (js/clouds.js): one box round a whole sight
   // made a cable car 4 km across its valley a zone no cloud stood in, 2.8 km from its line (review, 2026-12-08)
-  // a sight told on both ways comes once a pass; one placed by its own data alone (ONE_BUILD: a bus stop's platforms, a
-  // dam's rows) is built once -- built twice, a shelter's glass was drawn twice as thick (review, 2026-12-08)
+  // a sight told on both ways is built once, as its first pass turns it -- a sign to the riders reading it on their way
+  // up, a checkpoint's booth on that way's side: built for each pass, the Royal Tulip stood twice, a sign once facing
+  // each way, a checkpoint had a booth on each side (the maintainer, 2026-12-08)
   const sights = [], built = new Set();
   lms.forEach(lm => {
-    const key = lm.type + '@' + lm.lat + ',' + lm.lon;
-    if (ONE_BUILD.has(lm.type) && built.has(key)) return;
-    built.add(key); sightBoxes(addLandmark(grp, lm, T, ground, land), sights);
+    if (built.has(lm.of || lm)) return;
+    built.add(lm.of || lm); sightBoxes(addLandmark(grp, lm, T, ground, land), sights);
   });
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
   if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
