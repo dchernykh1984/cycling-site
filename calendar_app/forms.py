@@ -116,7 +116,9 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         self.user = user
         super().__init__(*args, **kwargs)
         # what an event held in virtual rides takes from them (issue #614) -- its days, the line under its link, the
-        # picture the site drew for it --: shown here, never changed
+        # picture the site drew for it --: shown here, never changed. Written into a copy of what the form was filled
+        # with, which may be the session's own draft.
+        self.initial = dict(self.initial)
         for name, value in (fixed or {}).items():
             self.fields[name].disabled = True
             self.initial[name] = value  # over what the form was filled with: a disabled field shows and keeps this
