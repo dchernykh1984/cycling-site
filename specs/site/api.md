@@ -1,7 +1,7 @@
 # Site Specification: The API
 
 **Status**: Baseline -- describes the site as it works today
-**Verified against**: `main` on 2026-10-21; `/managing/` (issue #315) against branch `315-managing-registrations` on 2026-10-28; `/virtual-members/` and `/registrations/` (issue #438) against branch `438-virtual-members` on 2026-11-05; `/virtual-ride/settings` and the ride's invitation against branch `virtual-ride-tweaks` on 2026-11-24; `/cabinet/` (the cabinet's folds) against branch feat/cabinet-sections-fold on 2026-12-07
+**Verified against**: `main` on 2026-10-21; `/managing/` (issue #315) against branch `315-managing-registrations` on 2026-10-28; `/virtual-members/` and `/registrations/` (issue #438) against branch `438-virtual-members` on 2026-11-05; `/virtual-ride/settings` and the ride's invitation against branch `virtual-ride-tweaks` on 2026-11-24; `/cabinet/` (the cabinet's folds) against branch feat/cabinet-sections-fold on 2026-12-07; repeating an event (issue #613) against branch 613-quick-repeat on 2026-12-08
 **Code**: `api/` (`router.py`, `auth.py` -- the token, and `member_auth`: a confirmed member's session or
 token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 **Tests**: `api/tests.py`, `registrations/tests.py` (participants), `protocols/tests.py`,
@@ -12,7 +12,7 @@ token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
 `tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
 `tests/test_news_hero_cleanup.py` (a news item's cover), `tests/test_cabinet_sections.py` (the cabinet's folds),
-`tests/e2e/test_api_to_front.py`
+`tests/test_quick_repeat.py` (repeating an event), `tests/e2e/test_api_to_front.py`
 **Related**: [events](events.md), [locations](locations.md), [news and knowledge](news-and-knowledge.md),
 [protocols](protocols.md), [registrations](registrations.md), [events agents](events-agents.md),
 [gallery](gallery.md)
@@ -67,6 +67,17 @@ and protocols with the event's upload token. The API has no language prefix.
    with the reason in the language asked for when its kind, its size (`EVENT_FILE_MAX_MB`) or a participant's
    day refuses it; 507 when the disk has no room. `DELETE /uploads/{id}` takes one's own back; another's
    answers 404 (the maintainer, 2026-12-02).
+   `POST /competitions/{id}/repeat` repeats an event as the caller's own (issue #613), by the site's rules, kept
+   once in `calendar_app/repeat.py` ([events](events.md) FR-EVT-002b): a member from participant up, the copy waiting
+   for review as on the site -- a participant's, and anyone's copy of someone else's event -- or published as an
+   organizer's own; its body's `date_start` and `date_end` optional (the next day of the original's weekday, its
+   length kept). 201 with the copy's detail; 404 for an event the caller may not read; 403 for one they read but may
+   not repeat -- its author's box or setting, or a copy of another member's event; 409 for a day on which they have
+   the event already (`existing_id` names it), a place that can take no event, or an event tied to a virtual ride
+   (`virtual_ride_url` names the page it is repeated on, nothing made); 422 for an end before the start or a
+   participant's day of copies, saying when the next is possible. An event reads and writes its author's box
+   (`repeat_forbidden`) with its other fields, and reads the event a copy was made from (`repeated_from_id`), whose
+   copies `repeated_from_ids` lists.
 3. **Given** locations, **Then** the tree can be read; an organizer may get or create a city's
    catch-all venue, and a region's -- the one of its hidden catch-all city, a 404 where the region
    has none; a venue is created approved by an organizer and proposed by a participant;
@@ -299,7 +310,8 @@ and protocols with the event's upload token. The API has no language prefix.
   profile's card of connected services, [accounts](accounts.md), Story 3), `/managing/` ([accounts](accounts.md)),
   `/assistant/` ([event assistant](assistant.md)), `/stats/` ([statistics](statistics.md)),
   `/version/` (the commit the site runs), `/cabinet/` (the folds of the member's cabinet: keeping one is the one
-  operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020). A
+  operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; and `/cabinet/repeats`, the
+  member's two settings on repeating their events, FR-ACC-021). A
   start-list upload also records which registration got which bib, from the lines' trailing `r<id>`
   field; its response is unchanged.
 - **FR-API-002**: Personal tokens belong to participants and up (generated on the profile); the

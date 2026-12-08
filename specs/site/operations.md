@@ -96,6 +96,10 @@ restored, locally or onto production.
   or not. The day is kept in the database (`stats.DiskWarning`), so deploys and processes send it once; a
   letter the mail server refuses is tried again. 0 sends none; a mark at or below the reserve is reported by
   `manage.py check` (`stats.W001`). Both marks sit side by side in the settings (the maintainer, 2026-12-02).
+- A participant makes at most `REPEATS_PARTICIPANT_DAILY` (3) copies of other members' events -- repeats of such
+  copies included -- in any 24 hours, read from the environment beside the file caps; an organizer has no such cap
+  ([events](events.md) FR-EVT-002b, issue #613). Each such copy waits for a moderator, so the number sets how fast
+  the queue can grow.
 - On deploy the default Wagtail/Django site's host is synced from the primary host setting.
 - The events agents run on GitHub Actions on their own schedules, independent of deploys.
 
