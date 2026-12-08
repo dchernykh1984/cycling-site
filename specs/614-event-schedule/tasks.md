@@ -17,7 +17,7 @@
    the map on the page, "Other location" said; the places' map takes `?point=`; tests.
 7. [x] The calendar entry from `entry_start()` to `end_moment()` in the event's file, the subscription
    and the API's file; tests.
-8. [ ] The API: `schedule` and `start_at`, taken, given and refused as the plan's contract says; tests.
+8. [x] The API: `schedule` and `start_at`, taken, given and refused as the plan's contract says; tests.
 9. [ ] An event held in virtual rides: `follow_rides()` -- its days from its rides -- run wherever a
    ride is gathered or cancelled, the draft saved or the place changed; `GroupRideAdmin` with
    `start_at` read-only; the forms show its rides' rows and its dates fixed; tests.

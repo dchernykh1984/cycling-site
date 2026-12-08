@@ -141,12 +141,19 @@ def _ride_rows(event: Competition, zone) -> list[Row]:
     return rows
 
 
+def has_rows(event: Competition) -> bool:
+    """Whether the event has a row at all -- its own, or a ride's --, read from what a list already fetched."""
+    return event.pk is not None and (bool(event.schedule.all()) or bool(rides_of(event)))
+
+
 def rows_of(event: Competition, zone=None) -> list[Row]:
-    """The event's rows as its page shows them, in order of their moments; its own first at the same moment."""
+    """The event's rows as its page shows them, in order of their moments; its own first at the same moment. The
+    place's zone is worked out only for an event with rows."""
+    if not has_rows(event):
+        return []
     zone = zone or event.timezone
     held = bool(rides_of(event))
-    items = event.schedule.all() if event.pk is not None else []
-    rows = [_own_row(event, item, zone, held) for item in items]
+    rows = [_own_row(event, item, zone, held) for item in event.schedule.all()]
     rows.extend(_ride_rows(event, zone))
     return sorted(rows, key=lambda r: (r.moment, r.item is None, r.item.pk if r.item is not None else 0))
 
@@ -158,9 +165,14 @@ def _timed(rows: list[Row]) -> list[Row]:
     return rows
 
 
+def start_of(rows: list[Row]) -> datetime.datetime | None:
+    """The start among an event's rows: the earliest marked as the start and not cancelled, else None."""
+    return next((r.moment for r in _timed(rows) if r.is_start), None)
+
+
 def start_moment(event: Competition, zone=None) -> datetime.datetime | None:
     """The event's start: its earliest row marked as the start and not cancelled, else None."""
-    return next((r.moment for r in _timed(rows_of(event, zone)) if r.is_start), None)
+    return start_of(rows_of(event, zone))
 
 
 def entry_start(event: Competition, zone=None) -> datetime.datetime | None:
