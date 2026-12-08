@@ -135,7 +135,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    reminders' banner, the newest first and three at a time, the copy as a link with its day and its maker, that
    a copy one objects to can be reported from its page, and the box; "Forbid others to repeat" ticks the box on
    their event and "OK" only hides it (`<id>/repeat-notice/`, a 404 for anybody else). Its maker's repeats of
-   their copy name the same original and tell nobody; the events agents' account is told nothing. An author
+   their copy name the same original; once the copy is approved they are the maker's own and tell nobody, while it
+   waits or was rejected they wait for review too and are told of once public (`as_own`); the events agents'
+   account is told nothing. An author
    who asked for it in the profile gets one mail too, in their language, once the copy is first approved
    ([accounts](accounts.md) FR-ACC-021).
 6. **Given** an event tied to a virtual ride or race -- its page opens one, or it holds one --, **Then** every
