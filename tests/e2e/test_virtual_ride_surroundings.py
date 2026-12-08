@@ -1421,3 +1421,33 @@ def test_the_medeu_road_s_mudflow_dam_stands_past_the_turn_to_butakovka_its_rows
         """,
     )
     assert faults == [], faults
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_open_to_it(page: Page, live_server):
+    # (the maintainer, 2026-12-08) every bus stop above the Royal Tulip hotel, OpenStreetMap's platforms: each beside
+    # the road, off it, its open side to it, and each stop a sight and a point the ride passes, in order up the road
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const stops = []; scenery.traverse(m => { if (m.name === 'busstop') stops.push(m); });
+        if (!stops.length) return;
+        out.push('seen: ' + r.id);
+        const p = new THREE.Vector3();
+        stops.forEach(S => {
+          S.getWorldPosition(p);
+          const n = routeNearest(T, p.x, p.z), o = sampleAt(T, n.s, {});
+          if (n.d < W / 2 + .5) out.push(r.id + ': a stop on the road at ' + Math.round(n.s));
+          const fx = -Math.sin(S.rotation.y), fz = -Math.cos(S.rotation.y); // its open side
+          if (fx * (o.x - p.x) + fz * (o.z - p.z) <= 0) out.push(r.id + ': a stop turned away at ' + Math.round(n.s));
+        });
+        if (r.id !== 'medeu') return;
+        if (stops.length < 20) out.push(r.id + ': ' + stops.length + ' platforms');
+        const up = (r.points || []).filter(q => q.way !== 'back'), at = id => up.findIndex(q => q.id === id);
+        const named = up.filter(q => q.id.endsWith('-bus-stop'));
+        if (named.length !== 14) out.push(r.id + ': ' + named.length + ' bus stops among its points');
+        if (named.some(q => at(q.id) < at('royal-tulip-hotel'))) out.push(r.id + ': a stop below the Royal Tulip');
+        """,
+    )
+    assert faults == [], faults
