@@ -39,10 +39,11 @@ function fairyDay() {
     : g && (g.raceAt ?? g.startAt) != null ? (g.raceAt ?? g.startAt) + (MP.offset || 0) : fairySiteNow();
   return Math.floor(at / FAIRY_DAY_MS) * FAIRY_DAY_MS;
 }
-// The ride's seed on a route with biomes: its route's and its day's. null for a route without biomes, whose world is
+// The ride's seed on a route drawn anew each day -- a kids' map's, its biomes, and one of a map with a sky of its own
+// (js/clouds.js; the maintainer, 2026-12-08) --: its route's and its day's. null for any other route, whose world is
 // built once and kept for every ride.
 function rideSeed(route) {
-  if (!route.biomes) return null;
+  if (!route.biomes && !mapOf(route).sky) return null;
   fairyRideDay = fairyDay();
   let h = 2166136261; for (const ch of route.id + '@' + fairyRideDay) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return h >>> 0;
