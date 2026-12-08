@@ -707,19 +707,22 @@ def test_a_kids_plant_chunk_out_of_the_camera_s_view_is_not_drawn(page: Page, li
 def test_the_words_of_a_kids_ride_stay_off_the_countdown_on_a_phone_held_upright(page: Page, live_server):
     # raised over the star count, a ride together's first words ran across the countdown's digits at 360 by 640
     # (review, 2026-12-06): a line said while the countdown shows keeps its own place to its end -- moved as the
-    # countdown went, it jumped 42 px while read (review, 2026-12-06) --, and one said after it is raised
+    # countdown went, it jumped 42 px while read (review, 2026-12-06) --, and one said after it stands over the map
+    # card and its stars, as tall as the card is (the maintainer, 2026-12-08: 292 px left it 16 px over in Kazakh)
     page.set_viewport_size({"width": 360, "height": 640})
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { pickRoute('thumbelina'); settings.mode = 'free'; $('#bots').value = '0'; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
-    bottom = "() => getComputedStyle($('#toast')).bottom"
+    rect = "s => { const b = $(s).getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom)]; }"
     page.evaluate("() => { drawFrame(16); toast('first words', 4); }")
-    said = page.evaluate(bottom)
+    said, place = page.evaluate(rect, "#toast"), page.evaluate("() => getComputedStyle($('#toast')).bottom")
     page.evaluate("() => { phase = 'race'; cdT = -1; drawFrame(16); }")
-    gone = page.evaluate(bottom)
+    gone = page.evaluate(rect, "#toast")
     page.evaluate("() => toast('later words', 4)")
-    later = page.evaluate(bottom)
-    assert (said, gone, later) == ("250px", "250px", "292px"), (said, gone, later)
+    page.wait_for_timeout(100)  # the map card's height taken (--tr-h)
+    later, card = page.evaluate(rect, "#toast"), page.evaluate(rect, "#hudTR")
+    assert place == "250px" and said == gone, (place, said, gone)  # under the digits, kept while read
+    assert later[1] <= card[0] < said[1], (later, card, said)  # over the card with its stars, raised from there
 
 
 @pytest.mark.django_db(transaction=True)

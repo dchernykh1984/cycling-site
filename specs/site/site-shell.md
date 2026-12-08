@@ -522,7 +522,7 @@ none) -- on a desktop (1200 px wide and 720 high, and up) in a table up to 360 p
 at a glance from the saddle (the maintainer, 2026-12-05), lying over none of the HUD's other panels -- a line said
 over the road wraps beside it --, its heading 15 px
 (`tests/e2e/test_virtual_ride_board.py`); hints read as a large line over
-the road. A phone held upright gets one column, a tablet keeps the blocks apart, and nothing animates for a reader
+the road -- on a phone held upright over the map card, as tall as the card is, a line said during the countdown kept under its digits, and held sideways left of the column at the bottom right (the demo's power, the gears), clear of every panel (the maintainer, 2026-12-08) --. A phone held upright gets one column, a tablet keeps the blocks apart, and nothing animates for a reader
 who asked for less motion (issue #434). Record labels keep the date and demo marker distinct. Tests:
 `tests/test_virtual_ride.py`, `tests/test_virtual_ride_api.py`, `tests/test_static_storage.py`,
 `tests/e2e/test_virtual_ride.py`.
