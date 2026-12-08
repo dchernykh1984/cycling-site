@@ -310,7 +310,8 @@ class _ScheduleChecker(_Checker):
         if found.location is not None and named is not None and not named.get("is_hidden"):
             return {"location": found.location}, place
         if typed is not None:
-            return {"lat": typed[0], "lng": typed[1]}, place
+            # to the six decimals a row keeps, as a point tapped on its map is: more is refused on saving
+            return {"lat": round(typed[0], 6), "lng": round(typed[1], 6)}, place
         spot = next((name for name in venue_names.values() if name), "") or _line(given.get("city"))
         if spot:
             note = _("Choose the place of the %(time)s row in the form: %(place)s is not one of the site's venues.") % {
