@@ -187,6 +187,14 @@ class VirtualEventTests(TestCase):
         self.assertContains(page, "19:00")
         self.assertRegex(page.content.decode(), r'<input type="date" name="date_start"[^>]*disabled')
 
+    def test_the_fixed_values_leave_what_the_form_was_filled_with_as_it_was(self):
+        from calendar_app.forms import SubmitCompetitionForm
+
+        draft = {"title_ru": "Virtual race", "date_start": "2026-12-13"}  # the session's own draft
+        form = SubmitCompetitionForm(initial=draft, fixed={"date_start": datetime.date(2026, 12, 13), "date_end": None})
+        self.assertEqual(form.initial["date_start"], datetime.date(2026, 12, 13))
+        self.assertEqual(draft, {"title_ru": "Virtual race", "date_start": "2026-12-13"})
+
     def test_an_event_held_in_rides_keeps_its_own_rows_none_of_them_its_start(self):
         self._gather(self._at(3))
         own = CompetitionScheduleItem.objects.create(
