@@ -444,12 +444,13 @@ function buildWorld(route, seed) {
   // --- ориентиры ---
   // the land as drawn: the scenery's ground, and past its edge the map's relief
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
-  lms.forEach(lm => addLandmark(grp, lm, T, ground, land));
+  // each sight's box as built: the sky keeps clear of it (js/clouds.js)
+  const sights = lms.map(lm => new THREE.Box3().setFromObject(addLandmark(grp, lm, T, ground, land)));
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
   if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
   // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
   const sky = !fair && mapOf(route).sky;
-  course.sky = sky ? skyClouds(T, sky, land, grp, seed) : null;
+  course.sky = sky ? skyClouds(T, sky, land, grp, seed, sights) : null; course.sights = sights;
   // --- старт и финиш ---
   course.arches = { both: addArch(grp, T, S0 + 8, t('arch.both')) };
 

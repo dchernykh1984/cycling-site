@@ -17,6 +17,10 @@
 // how far round the route the sky's clouds lie; none nearer its road than SKY_ROAD_M: it is ridden past, not through --
 // 90-400 m off, from the saddle they were grey faceted boulders (review, 2026-12-06)
 const SKY_REACH_M = 40000, SKY_ROAD_M = 800, SKY_NEAR_M = 3000, SKY_CHUNK_M = 20000;
+// what else no cloud may cover, on any day (the maintainer, 2026-12-08): a sight, whole, by as much as the road; and the
+// rider's view down the road ahead -- the line from SKY_EYE_M over the road to the road up to SKY_VIEW_M on, a cloud
+// SKY_VIEW_PAD_M clear of it: across a serpentine's bend that line leaves the road's own zone
+const SKY_SIGHT_M = SKY_ROAD_M, SKY_VIEW_M = 2000, SKY_VIEW_STEP_M = 100, SKY_VIEW_PAD_M = 100, SKY_EYE_M = 3;
 const SKY_SUN = new THREE.Vector3(-.55, .48, .38).normalize(); // the scene's sun (js/render.js initGL)
 const SKY_LIT = new THREE.Color(0xffffff), SKY_SHADE = new THREE.Color(0xb6c0cc), SKY_BASE = new THREE.Color(0x8e98a5);
 
@@ -25,8 +29,9 @@ function skySeed(id) { let h = 2166136261; for (const c of String(id)) h = Math.
 
 // The route's clouds, added to grp: [{ kind, x, y, z, w, h }] -- y a cloud's base, w its width, h its height; a
 // cumulus's box round all its puffs and the puffs ([x, y, z, rx, ry, rz, base, core or bulge]). land(x, z) is the ground as drawn there.
-// seed the ride's day's (js/fairy.js rideSeed), else the route's own.
-function skyClouds(T, sky, land, grp, seed) {
+// seed the ride's day's (js/fairy.js rideSeed), else the route's own; sights the boxes of the route's sights as built
+// (THREE.Box3), which no cloud covers.
+function skyClouds(T, sky, land, grp, seed, sights = []) {
   const rnd = rng(seed ?? skySeed(T.route.id)), list = [], puffs = [], o = {}, road = [];
   for (let s = 0; s < T.L; s += 40) { sampleAt(T, s, o); road.push(o.x, o.y, o.z); }
   // whether a cloud's box ({ x0, x1, y0, y1, z0, z1 }, all its puffs within) keeps SKY_ROAD_M off the road -- a rider
@@ -37,6 +42,10 @@ function skyClouds(T, sky, land, grp, seed) {
     }
     return true;
   };
+  // and off every sight, and out of the rider's view down the road ahead: where a cloud may be on any day
+  const view = skyView(T), apart = (b, q) => b.x1 + SKY_SIGHT_M < q.min.x || b.x0 - SKY_SIGHT_M > q.max.x
+    || b.y1 + SKY_SIGHT_M < q.min.y || b.y0 - SKY_SIGHT_M > q.max.y || b.z1 + SKY_SIGHT_M < q.min.z || b.z0 - SKY_SIGHT_M > q.max.z;
+  const free = b => clear(b) && sights.every(q => apart(b, q)) && !view(b);
   const mx = (T.minX + T.maxX) / 2, mz = (T.minZ + T.maxZ) / 2;
   const anywhere = () => { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * SKY_REACH_M; return [mx + Math.sin(a) * d, mz + Math.cos(a) * d]; };
   const Cu = sky.cumulus, Ac = sky.altocumulus, Ci = sky.cirrus;
@@ -59,7 +68,7 @@ function skyClouds(T, sky, land, grp, seed) {
     }
     let under = 0;
     for (let i = first; i < puffs.length; i++) if (land(puffs[i][0], puffs[i][2]) > puffs[i][1]) under++;
-    if (under * 2 > puffs.length - first || !clear(box)) { puffs.length = first; return false; }
+    if (under * 2 > puffs.length - first || !free(box)) { puffs.length = first; return false; }
     list.push({ kind: 'cumulus', x, y: y0, z, w, h: tall, box, tower, puffs: puffs.slice(first).map(p => [...p.slice(0, 6), p[8]]) });
     return true;
   };
@@ -79,10 +88,13 @@ function skyClouds(T, sky, land, grp, seed) {
       if (cumulus(road[k] + Math.sin(a) * d, road[k + 2] + Math.cos(a) * d, false)) n++;
     }
   }
-  // altocumulus: patches of small cloudlets, in rows a few hundred metres apart
-  for (let i = 0; i < (Ac ? Ac.n : 0); i++) {
+  // altocumulus: patches of small cloudlets, in rows a few hundred metres apart; a patch's box round any turn of it, its
+  // cloudlets 147 m across at most and 60 m over its level
+  for (let i = 0, n = 0; Ac && n < Ac.n && i < Ac.n * 40; i++) {
     const [x, z] = anywhere(), y = Ac.h[0] + rnd() * (Ac.h[1] - Ac.h[0]), long = 2000 + rnd() * 3500, wide = 1200 + rnd() * 2000, turn = rnd() * Math.PI;
-    list.push({ kind: 'altocumulus', x, y, z, w: long, h: 120 });
+    const half = Math.hypot(long, wide) / 2 + 150, box = { x0: x - half, x1: x + half, y0: y - 60, y1: y + 120, z0: z - half, z1: z + half };
+    if (!free(box)) continue;
+    n++; list.push({ kind: 'altocumulus', x, y, z, w: long, h: 120, box });
     for (let u = -long / 2; u < long / 2; u += 160 + rnd() * 80) for (let v = -wide / 2; v < wide / 2; v += 140 + rnd() * 80) {
       if (rnd() < .35 || (u / long) ** 2 + (v / wide) ** 2 > .25) continue; // its gaps, and an oval patch
       const r = 45 + rnd() * 60, px = x + Math.cos(turn) * u - Math.sin(turn) * v, pz = z + Math.sin(turn) * u + Math.cos(turn) * v;
@@ -101,15 +113,60 @@ function skyClouds(T, sky, land, grp, seed) {
   // cirrus: thin streaks high up, along the upper wind, the light through them
   if (Ci && Ci.n) {
     const tex = skyWisps(), wind = rnd() * Math.PI;
-    for (let i = 0; i < Ci.n; i++) {
+    for (let i = 0, n = 0; n < Ci.n && i < Ci.n * 40; i++) {
       const [x, z] = anywhere(), y = Ci.h[0] + rnd() * (Ci.h[1] - Ci.h[0]), long = 6000 + rnd() * 9000, wide = 900 + rnd() * 1800;
+      const half = Math.hypot(long, wide) / 2, box = { x0: x - half, x1: x + half, y0: y - 1, y1: y + 1, z0: z - half, z1: z + half };
+      if (!free(box)) continue;
+      n++;
       const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .45 + rnd() * .35, depthWrite: false, side: THREE.DoubleSide });
       farHaze(mat); const m = new THREE.Mesh(new THREE.PlaneGeometry(long, wide), mat);
       m.rotation.set(-Math.PI / 2, 0, wind + (rnd() - .5) * .6); m.position.set(x, y, z); m.name = 'cirrus'; grp.add(m); // sorted by distance with the other see-through things: drawn last, it lay over a ghost rider and the racetrack's fence (review, 2026-12-06)
-      list.push({ kind: 'cirrus', x, y, z, w: long, h: 0 });
+      list.push({ kind: 'cirrus', x, y, z, w: long, h: 0, box });
     }
   }
   return list;
+}
+// The rider's lines of sight down the road ahead: from SKY_EYE_M over the road every SKY_VIEW_STEP_M / 2 to the road
+// each SKY_VIEW_STEP_M on, up to SKY_VIEW_M ahead -- on round a loop past its line --, found by the squares of a
+// kilometre they cross. Answers whether a cloud's box comes within SKY_VIEW_PAD_M of any.
+function skyView(T) {
+  const K = 1000, cells = new Map(), lines = [], a = {}, b = {}, P = SKY_VIEW_PAD_M;
+  for (let s = 0; s < T.L; s += SKY_VIEW_STEP_M / 2) {
+    sampleAt(T, s, a);
+    for (let d = SKY_VIEW_STEP_M; d <= SKY_VIEW_M; d += SKY_VIEW_STEP_M) {
+      sampleAt(T, (s + d) % T.L, b);
+      const i = lines.push([a.x, a.y + SKY_EYE_M, a.z, b.x, b.y, b.z]) - 1;
+      for (let cx = Math.floor((Math.min(a.x, b.x) - P) / K); cx <= Math.floor((Math.max(a.x, b.x) + P) / K); cx++) {
+        for (let cz = Math.floor((Math.min(a.z, b.z) - P) / K); cz <= Math.floor((Math.max(a.z, b.z) + P) / K); cz++) {
+          const k = cx + ',' + cz; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i);
+        }
+      }
+    }
+  }
+  // a line through a box grown by the pad: where along it it enters and leaves each axis's slab
+  const through = (q, lo, hi) => {
+    let t0 = 0, t1 = 1;
+    for (let k = 0; k < 3; k++) {
+      const p = q[k], d = q[k + 3] - p;
+      if (Math.abs(d) < 1e-9) { if (p < lo[k] || p > hi[k]) return false; continue; }
+      let u = (lo[k] - p) / d, v = (hi[k] - p) / d; if (u > v) [u, v] = [v, u];
+      t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false;
+    }
+    return true;
+  };
+  return box => {
+    const lo = [box.x0 - P, box.y0 - P, box.z0 - P], hi = [box.x1 + P, box.y1 + P, box.z1 + P], seen = new Set();
+    for (let cx = Math.floor(lo[0] / K); cx <= Math.floor(hi[0] / K); cx++) {
+      for (let cz = Math.floor(lo[2] / K); cz <= Math.floor(hi[2] / K); cz++) {
+        for (const i of cells.get(cx + ',' + cz) || []) {
+          if (seen.has(i)) continue;
+          seen.add(i);
+          if (through(lines[i], lo, hi)) return true;
+        }
+      }
+    }
+    return false;
+  };
 }
 // a cumulus's puffs, [x, y, z, rx, ry, rz, segments, rings] each, and its height as built: a flat base of wide puffs side
 // by side and a dome over it; a tower is domes stacked, each about as wide as it is tall and a little narrower up, its crown a cauliflower of
