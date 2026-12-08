@@ -1441,6 +1441,31 @@ def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_
           const fx = -Math.sin(rot), fz = -Math.cos(rot); // its open side
           if (fx * (o.x - p.x) + fz * (o.z - p.z) <= 0) out.push(r.id + ': a stop turned away at ' + Math.round(n.s));
         });
+        // each on the ground as drawn -- the land, the road's shoulders, its fill --, a shelter's platform at its every
+        // corner: over the fill a shelter stood on its posts 1.35 m over it (review, 2026-12-08)
+        scenery.updateMatrixWorld(true);
+        const ground = [], drawn = ['land', 'road', 'shoulders', 'fills'];
+        scenery.traverse(m => { if (drawn.includes(m.name)) ground.push(m); });
+        const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), M = new THREE.Matrix4();
+        const q = new THREE.Vector3();
+        let slabs = 0;
+        scenery.traverse(m => {
+          if (m.name !== 'busstop' || !['slab', 'pole'].includes(m.userData.kind)) return;
+          if (m.userData.kind === 'slab') slabs += m.count;
+          m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox;
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, M); M.premultiply(m.matrixWorld);
+            [[b.min.x, b.min.z], [b.min.x, b.max.z], [b.max.x, b.min.z], [b.max.x, b.max.z]].forEach(([x, z]) => {
+              q.set(x, b.min.y, z).applyMatrix4(M); const foot = q.y;
+              ray.set(q.setY(foot + 60), down); const hit = ray.intersectObjects(ground, false)[0];
+              if (hit && foot > hit.point.y + .01) out.push(r.id + ': a ' + m.userData.kind + ' of a stop ' +
+                (foot - hit.point.y).toFixed(2) + ' m over the ground at ' + Math.round(routeNearest(T, q.x, q.z).s));
+            });
+          }
+        });
+        const shelters = nearLandmarks(T).filter(l => l.type === 'busstop').flatMap(l => l.stops)
+          .filter(s => s[2]).length;
+        if (slabs !== shelters) out.push(r.id + ': ' + slabs + ' platforms under ' + shelters + ' shelters');
         if (r.id !== 'medeu') return;
         // each platform once, though passed both ways: built for each pass, a shelter's glass was drawn twice as thick
         const want = nearLandmarks(T).filter(l => l.type === 'busstop').reduce((n, l) => n + l.stops.length, 0);

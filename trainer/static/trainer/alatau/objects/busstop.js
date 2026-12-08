@@ -38,15 +38,20 @@ function busstopParts() {
     back: [new THREE.BoxGeometry(BUSSTOP_W, pane, .04), glass],
     side: [new THREE.BoxGeometry(.04, pane, BUSSTOP_D * .7), glass],
     bench: [new THREE.BoxGeometry(BUSSTOP_W * .6, .06, .4), lam(0x8a6a4a)],
-    pole: [new THREE.BoxGeometry(.07, BUSSTOP_POLE_M + BUSSTOP_ROOT_M, .07), metal],
+    // a shelter's concrete platform and a pole, each as deep as the land under it asks (a stop's own scale)
+    slab: [new THREE.BoxGeometry(BUSSTOP_W + .6, 1, BUSSTOP_D + .6), lam(0x9c9a94)],
+    pole: [new THREE.BoxGeometry(.07, 1, .07), metal],
     sign: [new THREE.PlaneGeometry(.5, .5), sign]
   };
   return busstopKit;
 }
 addObject('busstop', (G, lm, T, { land }) => {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z); // it stands each platform on the land itself
-  const W = T.route.width, kit = busstopParts(), parts = {}, P = new THREE.Matrix4(), L = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI);
-  const put = (kind, x, y, z, back) => { L.makeTranslation(x, y, z); if (back) L.multiply(turn); (parts[kind] = parts[kind] || []).push(P.clone().multiply(L)); };
+  const W = T.route.width, kit = busstopParts(), parts = {}, P = new THREE.Matrix4(), L = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI), S = new THREE.Vector3();
+  const put = (kind, x, y, z, back, tall = 1) => {
+    L.makeTranslation(x, y, z); if (back) L.multiply(turn); if (tall !== 1) L.scale(S.set(1, tall, 1));
+    (parts[kind] = parts[kind] || []).push(P.clone().multiply(L));
+  };
   G.userData.platforms = []; // where each stands, as built: { x, z, rot }
   lm.stops.forEach(([la, lo, shelter]) => {
     let { x, z } = proj(la, lo, T.origin);
@@ -67,13 +72,19 @@ addObject('busstop', (G, lm, T, { land }) => {
     const o = sampleAt(T, routeNearest(T, x, z).s, {});
     let nx = x - o.x, nz = z - o.z; const d = Math.hypot(nx, nz) || 1; nx /= d; nz /= d;
     // its floor at the road's level or the land's highest under its corners -- the gravel shoulder lies at the road's,
-    // the land under it lower: on the land, a stop stood sunk to its bench --, its posts down into the land
+    // the land under it lower: on the land, a stop stood sunk to its bench
     const rot = Math.atan2(nx, nz), cr = Math.cos(rot), sr = Math.sin(rot), fw = shelter ? BUSSTOP_W / 2 : .3, fd = shelter ? BUSSTOP_D / 2 : .3;
+    const under = (a, b) => land(x + a * cr + b * sr, z - a * sr + b * cr), corners = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
     let base = o.y;
-    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => { base = Math.max(base, land(x + a * fw * cr + b * fd * sr, z - a * fw * sr + b * fd * cr)); });
+    corners.forEach(([a, b]) => { base = Math.max(base, under(a * fw, b * fd)); });
+    // down into the land from the floor: past the shoulder the land falls away under the road's fill, and a shelter
+    // stood on its posts 1.35 m over it (review, 2026-12-08) -- it stands on a concrete platform now, a pole alone down
+    const deep = (a, b) => Math.max(BUSSTOP_ROOT_M, base - under(a, b) + BUSSTOP_ROOT_M);
     P.makeRotationY(rot).setPosition(x - lm.x, base, z - lm.z); G.userData.platforms.push({ x, z, rot });
     if (shelter) {
       const hw = BUSSTOP_W / 2, hd = BUSSTOP_D / 2, pane = BUSSTOP_H - .3;
+      const slab = Math.max(...corners.map(([a, b]) => deep(a * (hw + .3), b * (hd + .3)))) + .02; // its top 2 cm over the floor
+      put('slab', 0, .02 - slab / 2, 0, false, slab);
       [-1, 1].forEach(a => [-1, 1].forEach(b => put('post', a * (hw - .05), (BUSSTOP_H - BUSSTOP_ROOT_M) / 2, b * (hd - .05))));
       put('roof', 0, BUSSTOP_H + .05, 0);
       put('back', 0, .3 + pane / 2, hd - .03); // the back, away from the road
@@ -82,12 +93,12 @@ addObject('busstop', (G, lm, T, { land }) => {
     }
     // the sign at the shelter's end ahead of the traffic on its side of the road, or alone by the road
     const px = shelter ? BUSSTOP_W / 2 + .5 : 0, pz = shelter ? -BUSSTOP_D / 2 : 0;
-    put('pole', px, (BUSSTOP_POLE_M - BUSSTOP_ROOT_M) / 2, pz);
+    const pole = deep(px, pz); put('pole', px, (BUSSTOP_POLE_M - pole) / 2, pz, false, BUSSTOP_POLE_M + pole);
     put('sign', px, BUSSTOP_POLE_M - .2, pz - .05, true); // facing the road
   });
   Object.entries(parts).forEach(([kind, ms]) => {
     const [geo, mat] = kit[kind], im = new THREE.InstancedMesh(geo, mat, ms.length);
-    ms.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'busstop'; G.add(im);
+    ms.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'busstop'; im.userData.kind = kind; G.add(im);
   });
 });
 ONE_BUILD.add('busstop');
