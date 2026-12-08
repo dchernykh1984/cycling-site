@@ -863,7 +863,10 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
                 _set_event_types(competition, event_type_ids)
             if own_rows is not None:
                 _write_schedule(competition, own_rows)
-            competition.follow_rides()  # held in virtual rides, its days are theirs at its place, wherever it moved
+            if "location_id" in data:
+                # moved, an event held in virtual rides takes its rides' days at its new place; a patch of anything
+                # else leaves its days -- those made before #614 are the one-off catch-up's to move (FR-014)
+                competition.follow_rides()
     except LocationConflictError:
         raise HttpError(HTTPStatus.CONFLICT, "Location is no longer usable for a competition") from None
 

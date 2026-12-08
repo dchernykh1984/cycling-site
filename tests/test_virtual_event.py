@@ -132,6 +132,21 @@ class VirtualEventTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertRegex(page.content.decode(), r'<input type="text" name="preview_text_en"(?![^>]*value=")[^>]*>')
 
+    def test_an_edit_of_anything_but_its_place_leaves_the_days_of_an_event_made_before_the_change(self):
+        self._gather(self._at(3))
+        Competition.objects.filter(pk=self.event.pk).update(date_start=self._at(2).date())  # as the page left it
+        edit = in_language(reverse("competition_edit", args=[self.event.pk]), "en")
+        posted = {"title_ru": self.event.title_ru, "location": str(self.venue.pk), "description_en": "<p>Lights</p>"}
+        self.assertEqual(self.client.post(edit, posted).status_code, 302)
+        self.assertEqual(self._days(), (self._at(2).date(), None))
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
+        self.assertEqual(self.client.patch(url, json.dumps({"title": {"ru": "Renamed"}}), **headers).status_code, 200)
+        self.assertEqual(self._days(), (self._at(2).date(), None))
+        # moved, it takes its rides' days at its place
+        self.assertEqual(self.client.patch(url, json.dumps({"location_id": self.venue.pk}), **headers).status_code, 200)
+        self.assertEqual(self._days(), (self._at(3).date(), None))
+
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))
         url = f"/api/v1/competitions/{self.event.pk}"
