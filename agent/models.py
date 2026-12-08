@@ -67,6 +67,9 @@ class Candidate:
     region_en: str = ""
     city_kk: str = ""
     city_en: str = ""
+    # The event's times its source states (issue #614), as the site's API takes them: each row a day (1 for the
+    # first), a time of day, its words in three locales and whether it is the start -- one at most.
+    schedule: list[dict] = field(default_factory=list)
 
     @property
     def titles(self) -> list[str]:

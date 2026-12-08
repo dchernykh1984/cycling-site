@@ -1,4 +1,5 @@
 import datetime
+import json
 from dataclasses import replace
 
 from agent.models import Candidate, KnownEvents, Source, Taxonomy
@@ -524,3 +525,32 @@ def test_nothing_is_invented_when_the_page_names_no_such_race():
     page = "Autumn calendar" + LINKS_MARKER + "Some other race - https://velogearance.ru/other/"
     (candidate,) = _extract_with("organizer", _ONE_EVENT_NO_LINK, "https://velogearance.ru/", page_text=page)
     assert candidate.source_url == ""
+
+
+def test_parse_candidates_reads_the_times_the_text_states_and_no_other():
+    """A schedule's rows (issue #614): a row only with a time, on one of the event's days, one start at most."""
+    raw = json.dumps(
+        [
+            {
+                "title": {"ru": "Gonka"},
+                "date_start": "2027-05-01",
+                "date_end": "2027-05-02",
+                "schedule": [
+                    {"day": 1, "time": "06:45", "text": {"ru": "Sbor", "kk": "Zhinalu", "en": "Meeting"}},
+                    {"day": 1, "time": "07:00:00", "text": {"ru": "Start"}, "start": True},
+                    {"day": 2, "time": "12:00", "text": {"ru": "Finish"}, "start": True},
+                    {"day": 1, "time": "", "text": {"ru": "No time"}},
+                    {"day": 3, "time": "09:00", "text": {"ru": "A day the race has not"}},
+                    {"day": 1, "time": "7 am"},
+                ],
+            },
+            {"title": {"ru": "Bez vremeni"}, "date_start": "2027-05-08"},
+        ]
+    )
+    with_times, without = parse_candidates(raw)
+    assert with_times.schedule == [
+        {"day": 1, "time": "06:45", "text": {"ru": "Sbor", "kk": "Zhinalu", "en": "Meeting"}, "start": False},
+        {"day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True},
+        {"day": 2, "time": "12:00", "text": {"ru": "Finish", "kk": "", "en": ""}, "start": False},
+    ]
+    assert without.schedule == []

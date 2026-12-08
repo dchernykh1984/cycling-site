@@ -152,3 +152,17 @@ def test_each_discipline_comes_with_its_direction():
     text = opening("", taxonomy)
     assert "8=Road Cycling: Relay, 98=Orienteering: Relay, 5=Brevet" in text
     assert "Disciplines (id=direction: name):" in text
+
+
+def test_both_prompts_ask_for_the_times_the_text_states_and_the_event_given_back_carries_its_schedule():
+    """The schedule (issue #614): asked for in the extraction's shape, and refined with the event it came with."""
+    from agent.llm import _ENRICH_SYSTEM, _event_json
+    from agent.models import Candidate
+
+    assert '"schedule": [{"day": int, "time": "HH:MM"' in _SYSTEM
+    assert "a time is never guessed" in _SYSTEM
+    assert "same schema as the extraction" in _ENRICH_SYSTEM
+    rows = [{"day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True}]
+    assert '"schedule": [{"day": 1, "time": "07:00"' in _event_json(
+        Candidate(title="Race", date_start="2027-05-01", schedule=rows)
+    )

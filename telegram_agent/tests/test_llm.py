@@ -91,3 +91,11 @@ def test_the_model_is_told_a_car_trip_is_not_a_sport_event():
     assert "own power" in _SYSTEM
     assert "carpool" in _SYSTEM
     assert "details in DM" in _SYSTEM
+
+
+def test_the_schedule_is_asked_for_in_the_same_shape_as_the_site_agent_s():
+    """The times a message states (issue #614), as the web agent asks for them."""
+    from agent.llm import SCHEDULE, SCHEDULE_RULE
+
+    assert SCHEDULE in _SYSTEM
+    assert SCHEDULE_RULE in _SYSTEM

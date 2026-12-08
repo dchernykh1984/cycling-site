@@ -74,6 +74,46 @@ def _localized(value: object) -> tuple[str, str, str]:
     return str(value or "").strip(), "", ""
 
 
+# The bounds the site's API puts on a schedule (calendar_app.models.SCHEDULE_MAX_ROWS and its text's length): a row
+# past them would make it refuse the whole event, so it is left out here instead.
+_SCHEDULE_ROWS = 20
+_SCHEDULE_TEXT = 100
+_CLOCK = re.compile(r"^([01][0-9]|2[0-3]):([0-5][0-9])(?::00)?$")
+
+
+def _schedule(value: object, days: int) -> list[dict]:
+    """The rows of an event's schedule the model read in its source (issue #614), in the shape the site's API takes:
+    each with a time of day the text states -- a row without one is no row --, on one of the event's ``days`` (1 for
+    the first), its words in three locales and whether it is the start, one at most."""
+    rows: list[dict] = []
+    started = False
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, dict):
+            continue
+        found = _CLOCK.match(str(item.get("time") or "").strip())
+        day = _as_int(item.get("day")) or 1
+        if found is None or not 1 <= day <= days:
+            continue
+        ru, kk, en = _localized(item.get("text"))
+        start = item.get("start") is True and not started
+        started = started or start
+        text = {"ru": ru[:_SCHEDULE_TEXT], "kk": kk[:_SCHEDULE_TEXT], "en": en[:_SCHEDULE_TEXT]}
+        rows.append({"day": day, "time": f"{found[1]}:{found[2]}", "text": text, "start": start})
+        if len(rows) == _SCHEDULE_ROWS:
+            break
+    return rows
+
+
+def _days(date_start: str, date_end: str | None) -> int:
+    """How many days an event lasts by its dates; one when they say less or are no dates."""
+    try:
+        start = datetime.date.fromisoformat(date_start)
+        end = datetime.date.fromisoformat(date_end) if date_end else start
+    except ValueError:
+        return 1
+    return (end - start).days + 1 if end > start else 1
+
+
 def _as_float(value: object) -> float | None:
     if isinstance(value, bool):
         return None
@@ -141,6 +181,7 @@ def parse_candidates(raw: str, source_url: str = "", taxonomy: Taxonomy | None =
         date_start = str(item.get("date_start") or "").strip()
         if not title_ru or not date_start:
             continue
+        date_end = (str(item.get("date_end")).strip() or None) if item.get("date_end") else None
         event_type_id = _as_int(item.get("event_type_id"))
         raw_disciplines = item.get("discipline_ids")
         if not isinstance(raw_disciplines, list):
@@ -159,7 +200,7 @@ def parse_candidates(raw: str, source_url: str = "", taxonomy: Taxonomy | None =
             Candidate(
                 title=title_ru[:MAX_TITLE_LENGTH],
                 date_start=date_start,
-                date_end=(str(item.get("date_end")).strip() or None) if item.get("date_end") else None,
+                date_end=date_end,
                 description=desc_ru,
                 source_url=str(item.get("source_url") or source_url).strip(),
                 source_message_id=_as_int(item.get("source_message_id")),
@@ -183,6 +224,7 @@ def parse_candidates(raw: str, source_url: str = "", taxonomy: Taxonomy | None =
                 region_en=region_en,
                 city_kk=city_kk,
                 city_en=city_en,
+                schedule=_schedule(item.get("schedule"), _days(date_start, date_end)),
             )
         )
     return candidates
