@@ -9,7 +9,7 @@ branch feat/menu-my-account on 2026-11-21, on a desktop's row too against branch
 menu-cabinet-desktop-deploy-schedule on 2026-11-22; the order of the profile's sections and its theme line against
 branch cabinet-section-order on 2026-12-06; the cabinet's one card of people and one table of submissions against
 branch cabinet-people-and-submissions on 2026-12-06; its folding sections against branch feat/cabinet-sections-fold on
-2026-12-07
+2026-12-07; the settings on repeating one's events (issue #613) against branch 613-quick-repeat on 2026-12-08
 **Code**: `accounts/` (models, roles, views, adapters, access, signals, managing),
 `accounts/templatetags/roles.py`, `cycling_site/templates/allauth/`,
 `api/endpoints/managing.py`, `accounts/virtual_members.py`, `accounts/transfers.py`, `accounts/forms.py`,
@@ -32,7 +32,7 @@ branch cabinet-people-and-submissions on 2026-12-06; its folding sections agains
 `tests/test_change_email.py`, `tests/e2e/test_change_email.py`, `tests/e2e/test_role_ladder.py`,
 `tests/test_sign_in_limits.py`, `tests/test_admin_sign_in.py`, `tests/test_account_mail_safety.py`,
 `tests/test_account_mail_language.py`, `tests/test_profile_sections.py`, `tests/test_cabinet_sections.py`,
-`tests/e2e/test_cabinet_sections.py`
+`tests/e2e/test_cabinet_sections.py`, `tests/test_quick_repeat.py`
 **Related**: [setup hints](site-shell.md), [skins](skins.md), [registrations](registrations.md), [ratings](ratings.md) (the agents' service account, marked by an owner)
 
 ## Overview
@@ -247,6 +247,13 @@ once; confirming the address unlocks everything that writes.
      are offered on the virtual ride's plan screen and ridden by their power ([site shell](site-shell.md)).
 7. **Given** a member -- a guest too -- taps a section's header in the cabinet, **Then** the section folds or
    opens, and their account keeps it so: another browser, another day shows it the same (FR-ACC-020).
+8. **Given** a member, **Then** the profile's form has "Repeating your events" with two settings, both off by
+   default: "Forbid others to repeat my events" -- on, other members repeat none of their events, those already
+   published included, and an event's form shows a line in place of its box -- and "Mail me when someone repeats
+   my event" (FR-ACC-021, [events](events.md)).
+9. **Given** a member with a public event others may repeat, **When** they open a page and have not been told,
+   **Then** the reminders' banner says once that other members may repeat their public events, with "Forbid for
+   all my events", which turns the setting on, and "OK"; either ends it (FR-ACC-021).
 
 ### Story 7 -- Manage another member's registrations and photos (P2)
 
@@ -532,11 +539,19 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     mistakes.
   - `tests/test_profile_sections.py` fails a section drawn any other way.
 
+- **FR-ACC-021**: Repeating (issue #613, `calendar_app/repeat.py`): `User.forbid_repeats` is read wherever an
+  event's own box is (`repeat.refusal`) and never written onto the events, so turning it off opens again those whose
+  box is not ticked; `User.repeat_mail` asks for the mail of [events](events.md). Both are on the profile's form and
+  at `GET`/`PATCH /api/v1/cabinet/repeats` (a confirmed member's token or session; a setting left out stays as it
+  is). The reminder of the rule (`repeat.rule_reminder`) is answered at `repeat-rule/` -- a safe `next` followed --
+  and kept as `repeat_rule` among `dismissed_hints`: no setup hint, which stands one at a time under the menu.
 ## Key Entities
 
 - **User**: the cabinet's folds (`cabinet_sections`), role, profile data (names, gender, birth date, team, city, Strava link, sports achievements), preferred
   locations / directions / disciplines / event types, autosave flag, skin (`theme`), preferred
-  language, API token, dismissed setup hints, time of the last mail sent on their behalf; when they
+  language, API token, dismissed setup hints and reminders, whether others may repeat their events
+  (`forbid_repeats`) and whether they are mailed about repeats (`repeat_mail`), time of the last mail sent on their
+  behalf; when they
   agreed to the privacy policy and whether a provider's account still waits to be asked; when they
   gave their word for the people without accounts they add.
 - **Person without an account** (`accounts.VirtualMember`): the member who added them, last name,

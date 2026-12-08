@@ -1,15 +1,16 @@
 # Site Specification: An event's life (submit, review, edit, report, invite)
 
 **Status**: Baseline -- describes the site as it works today
-**Verified against**: `main` on 2026-10-21
-**Code**: `calendar_app/` (models, forms, views, `visibility.py`, `preview_image.py`, `tracks.py`, `schedule.py`),
+**Verified against**: `main` on 2026-10-21; repeating an event (issue #613) against branch 613-quick-repeat on 2026-12-08
+**Code**: `calendar_app/` (models, forms, views, `visibility.py`, `preview_image.py`, `tracks.py`, `schedule.py`,
+`repeat.py`),
 `calendar_app/static/calendar_app/route_track.js`,
 `registrations/views.py` (`can_manage`), `cycling_site/context_processors.py`
 (moderation banner)
 **Tests**: `calendar_app/tests.py` (model, submit, moderation, detail, edit, comments, reports,
 materials, upload token, rich description, several event types), `calendar_app/test_timezones.py`,
 `tests/test_invite_only_events.py`,
-`tests/test_clone_competition.py`, `tests/test_event_draft.py`, `tests/test_preview_image.py`, `tests/test_preview_text_form.py`,
+`tests/test_clone_competition.py`, `tests/test_quick_repeat.py`, `tests/test_event_draft.py`, `tests/test_preview_image.py`, `tests/test_preview_text_form.py`,
 `tests/test_competition_link_order.py`, `tests/test_event_form_fields.py`,
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
 `tests/test_event_schedule.py`, `tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
@@ -67,11 +68,12 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 4. **Given** an organizer, **Then** they may also enable registration on the site, choose its mode
    and options (see [registrations](registrations.md)), and make the event invite-only;
    participants are not offered these.
-5. **Given** someone who may edit an event, **Then** its page offers "Edit" and "Clone" under the
+5. **Given** someone who may edit an event, **Then** its page offers "Edit" and "Repeat" under the
    title, on a phone's first screen, in one row in every language, each answering a tap across 44 px
-   (issue #611; the rest of their tools stays at the foot); "Clone" opens the form filled from it --
-   registration settings, categories, the link preview text and the schedule (Story 10) included, dates, last
-   year's results and the line an event held in virtual rides took from them (Story 11) not.
+   (issue #611; the rest of their tools stays at the foot); "Repeat" -- in place of the old "Clone", whose
+   `?clone=` links still open the full form -- opens the event's repeat card (Story 1a), and stands there for
+   every member on a public event others may repeat (FR-EVT-002b); the full form starts with the event's
+   schedule (Story 10).
 6. **Given** another page hands the form a draft (the virtual ride's calendar box, "Add it to the calendar as an
    event", ticked when a ride or race is gathered: a POST to
    `/<lang>/calendar/submit/draft/` with the titles, link preview lines and descriptions in each language,
@@ -94,6 +96,49 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    the calendar: a published one is shared from there straight away; one waiting for review opens for its author
    and its moderators alone, says that it waits, and offers no share button -- its link would open for nobody it
    was sent to (issue #611, `tests/test_event_page_after_saving.py`).
+
+### Story 1a -- Repeat a regular event (P1)
+
+Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API alike (FR-EVT-002b).
+
+1. **Given** a member with events of their own -- neither deleted, hidden nor rejected --, **When** they open
+   the add page ("+" on a phone, "Submit event" on a wide screen), **Then** it opens with "Repeat": at most five
+   of them, those with the same titles at the same place on the same weekday one row, the one with the latest
+   first day, the latest first, each naming the event, its weekday and its place; and "New event" (`?new=1`)
+   for the empty form. A member with none gets the form at once, as does a draft (`?draft=1`), a repeat in the
+   full form (`?repeat=<id>`) and a form sent back with a mistake (`calendar_app/add.html`).
+2. **Given** a row, or "Repeat" under an event's title, **Then** the repeat card opens (`/<lang>/calendar/<id>/
+   repeat/`, `calendar_app/repeat.html`): the event's title, place and picture, its day filled in -- the first
+   on its weekday that is today or later at its place and later than its own first day; a multi-day event
+   keeps its length, its registration deadline its distance from the start as the wall-clock at the place --,
+   one button named for what happens to the copy ("Publish", "Submit for review"), what is copied and what is
+   not, and "Open the full form", filled in as the card would publish it, the files the copy keeps listed as
+   kept files with "Remove". After the card the new event's page opens.
+3. **Given** a copy of an event the member may edit, **Then** it takes its titles, descriptions and link
+   preview lines, types, disciplines, place, links, invite-only (from an organizer up), its box, its picture,
+   announcement, regulations and route files and, for a member who runs registration, its registration
+   settings and categories; it is published as the form would publish it. **Given** someone else's event,
+   **Then** the copy leaves out the links and files of its announcement, registration and regulations, has
+   registration on the site off with the settings and categories ready, always waits for review -- an
+   organizer's too, who may approve it on its page --, names its original, and the card says so, and that the
+   description and the picture are the author's, to be checked. Neither takes results, materials, comments,
+   entries, favourites, reports, ratings, protocols, the top mark or a virtual race; a copy gets an upload
+   token and an invitation link of its own.
+4. **Given** a member who already has the event on that day, **Then** the repeat is refused, the card linking
+   to that event (409); **given** a participant's fourth copy of other members' events within 24 hours, it is
+   refused, saying when the next is possible.
+5. **Given** a copy of someone else's event that is public, **Then** the original's author sees in the
+   reminders' banner, the newest first and three at a time, the copy as a link with its day and its maker, that
+   a copy one objects to can be reported from its page, and the box; "Forbid others to repeat" ticks the box on
+   their event and "OK" only hides it (`<id>/repeat-notice/`, a 404 for anybody else). Its maker's repeats of
+   their copy name the same original and tell nobody; the events agents' account is told nothing. An author
+   who asked for it in the profile gets one mail too, in their language, once the copy is first approved
+   ([accounts](accounts.md) FR-ACC-021).
+6. **Given** an event tied to a virtual ride or race -- its page opens one, or it holds one --, **Then** every
+   door leads to the virtual ride page with the ride, the copy's day and the ride's time (`ride_url`), whose
+   gather form, filled in, makes the new ride or race and the copy's draft; the draft that names the event
+   takes its registration settings and categories, and saving it follows the rules above; the original's
+   ride, riders, bibs and room are left as they are. The API makes no such copy and names the page.
 
 ### Story 2 -- Review (P1)
 
@@ -118,6 +163,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    creation, its rejections and its last approval.
 7. **Given** two moderators act on one pending event at once, **Then** the first decision stands
    and the second is refused, as on an event already reviewed.
+8. **Given** a copy of someone else's event awaiting review or reported, **Then** the moderation page names
+   beside it the event it repeats, as a link, and that event's author by their public name; a report on it by
+   that author is marked as theirs (issue #613, `calendar_app/_repeat_of.html`).
 
 ### Story 3 -- Keep it current (P2)
 
@@ -313,6 +361,10 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   across 44 px and opens in a new tab.
 - On a phone an event's title shares its row with the page's buttons (share, add to calendar,
   favourite); a word too long for the room they leave breaks, rather than pushing the page sideways.
+- A repeat's day: last week's ride goes to the coming weekday, a ride already published for the coming weekday
+  to the one after, an original from last week on today's weekday to today -- all at the event's place. The
+  original edited or deleted afterwards leaves the copy as it was; a deleted original's author is told of no
+  copy of it.
 
 ## Functional Requirements
 
@@ -323,11 +375,31 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   and up. A *manager* of an event is an admin or above, or its author while an organizer. Hide and
   unhide, delete comments, see the invitation link and replace it -- managers;
   edit (materials and the schedule included), delete, resubmit, see and manage the upload token --
-  managers and the author whatever their role; dismiss reports, mark a top event -- admins and up.
+  managers and the author whatever their role; dismiss reports, mark a top event -- admins and up. Repeat an
+  event -- whoever may edit it, and from participant up (`roles.REPEAT_EVENTS`) a public event others may
+  repeat (FR-EVT-002b).
+- **FR-EVT-002b**: Repeating (issue #613; the maintainer, 2026-12-07): `calendar_app/repeat.py` holds every rule,
+  for the card, the full form, a virtual ride's draft and `POST /api/v1/competitions/{id}/repeat`. Others may
+  repeat a public event unless its author ticked "Forbid others to repeat" on its form (`repeat_forbidden`, for
+  whoever fills the form in, unticked by default) or forbade it for all their events in the profile
+  (`User.forbid_repeats`, read live), and unless it names an original. A copy of someone else's event -- one
+  the member may not edit -- names it in `repeated_from` (its maker's repeats of the copy name the same one),
+  waits for review whoever makes it, and counts against a participant's `REPEATS_PARTICIPANT_DAILY` (3) in any
+  24 hours, an organizer not counted (`roles.REPEATS_UNCAPPED`); the history's "added" steps count them. A
+  repeat onto a day on which the member has an event with the same titles at the same place is refused; the
+  member's row is locked first, so two taps make one copy. The form shows a line in place of the box on a copy
+  of someone else's event and while the author's profile forbids repeats, and a save leaves the box as it was.
 - **FR-EVT-003**: Deleting is soft (`is_deleted`); a deleted event is seen by nobody. Its files leave the media
-  disk at once -- documents, route, poster, materials, protocols and their versions -- and the row keeps no name
-  of them: the row stays as the import agents' key, the files with it would be kept for nobody (the maintainer,
-  2026-12-02; `calendar_app/files.py`, the page's button and `DELETE /api/v1/competitions/{id}` alike).
+  disk at once -- documents, route, poster, materials, protocols and their versions, save one another event still
+  names (FR-EVT-003b) -- and the row keeps no name of them: the row stays as the import agents' key, the files
+  with it would be kept for nobody (the maintainer, 2026-12-02; `calendar_app/files.py`, the page's button and
+  `DELETE /api/v1/competitions/{id}` alike).
+- **FR-EVT-003b**: A repeat keeps its original's files rather than writing them again (issue #613; the
+  maintainer's review, 2026-12-07): the copy's fields name the original's stored files, read under the original's
+  row lock, so one stored file may be named by several events. A file one of them lets go -- replaced, removed,
+  or the event deleted -- leaves the disk only when, once that save is committed, no event's field names it any
+  more (`files.still_named`). A copy adds no bytes, so it counts against neither a participant's caps nor the
+  disk's room; a kept file missing from the disk is not kept, and the card names it.
 - **FR-EVT-003a**: An event file the form replaces with another leaves the disk once the save is committed; a
   save that fails keeps it. An event added by a participant keeps at most `EVENT_FILES_PARTICIPANT_MAX_MB` (300)
   of files together, its own and its materials', counted as the save would leave them (a file replaced or a
@@ -366,7 +438,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 - **Competition** (event): titles and descriptions per locale, dates, status and rejection history,
   author, location, event types, disciplines, document links/files, preview image and preview text
   per locale, the lines of a picture the site drew from a virtual ride (`picture_lines`), registration
-  settings, upload token, hidden / deleted / invite-only / top flags and invite key.
+  settings, upload token, hidden / deleted / invite-only / top flags and invite key; whether others may
+  repeat it (`repeat_forbidden`), the other member's event its content was first copied from
+  (`repeated_from`) and whether that event's author has answered the notice of it (`repeat_noticed`).
 - **CompetitionScheduleItem** (a schedule row): its event, its day within it (1 for the first), a
   time of day at the event's place, a text per locale (up to 100 characters), whether it is the start
   -- one row per event at most -- and a venue or a point, never both; ordered by day and time. The
