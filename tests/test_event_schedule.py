@@ -579,6 +579,10 @@ class SchedulePlaceTests(TestCase):
         own = Location.propose_venue(self.city, "My yard", submitted_by=self.member)  # theirs, still awaiting review
         response = self._add([{"day": "1", "time": "05:00", "location": str(own.pk)}])
         self.assertContains(response, "Select a valid choice.")
+        # nor is the name of someone else's proposal shown back for its id
+        theirs = Location.propose_venue(self.city, "Secret garden", submitted_by=User.objects.create_user("other"))
+        response = self._add([{"day": "1", "time": "05:00", "location": str(theirs.pk)}])
+        self.assertNotContains(response, "Secret garden")
         self._add([{"day": "1", "time": "05:00", "location": str(self.shop.pk)}])
         self.assertFalse(location_can_be_deleted(self.shop))  # a live event's row stands there
 
