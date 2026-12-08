@@ -5,6 +5,10 @@ let hudAcc = 0, toastT = 0, trainerSaid = null; // trainerSaid: the trainer's tr
 // the countdown went, it jumped 42 px while read (review, 2026-12-06)
 function toast(t, dur) {
   const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5;
+  // on a phone held upright over the map card as tall as it is now -- a kids' route's stars, a street's name -- and
+  // kept there while read: following the card, the line jumped 35 px as a street's name came and went (review,
+  // 2026-12-08); read once a line, not every frame
+  $('#hud').style.setProperty('--tr-h', $('#hudTR').offsetHeight + 'px');
   el.classList.toggle('with-count', $('#hud').classList.contains('counting'));
 }
 // the countdown over the scene: the seconds left, then "go", gone GO_SHOWN_S after the start (js/ride.js)
@@ -90,12 +94,6 @@ function fitFigure(b) {
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
-  // the map card's height, kept as it changes -- a kids' route's stars -- rather than read every frame: on a phone held
-  // upright the words said stand over it (alatau.css --tr-h)
-  if (!updateHUD.sized && window.ResizeObserver) {
-    const tr = $('#hudTR'); updateHUD.sized = new ResizeObserver(() => $('#hud').style.setProperty('--tr-h', tr.offsetHeight + 'px'));
-    updateHUD.sized.observe(tr);
-  }
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
   const once = rideMode === 'race' && !world.endless; // a race, ridden to its finish once
   $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down

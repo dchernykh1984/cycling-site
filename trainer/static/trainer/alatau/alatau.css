@@ -554,7 +554,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #grade{padding:6px 8px 5px} #grade b{font-size:18px} #grade span{font-size:10px}
   #demo{width:min(220px,calc(100% - 152px));bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
   #gear{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
-  /* the words said stand clear of the map card under them, its height as it is (--tr-h, js/hud.js): two lines taller
+  /* the words said stand clear of the map card under them, its height as it is when they are said (--tr-h, js/hud.js toast): two lines taller
      with a kids' route's stars (js/fairy.js), longer in Kazakh -- at 250 px, and 292 with the stars, they ran 3 and 16
      px over it (the maintainer, 2026-12-08) --, but not those said while the countdown shows, whose digits they would
      run across: they keep the place under them to their end (js/hud.js toast; review, 2026-12-06) */

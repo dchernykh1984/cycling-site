@@ -186,3 +186,30 @@ def test_a_line_said_on_a_short_phone_held_upright_stays_centred(page: Page, liv
             const b = $('#toast').getBoundingClientRect(); return [b.left, b.right]; }"""
     )
     assert said[0] >= 0 and said[1] <= 360 and abs((said[0] + said[1]) / 2 - 180) < 2, said
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_line_said_on_a_phone_held_upright_keeps_its_place_as_the_map_card_changes(page: Page, live_server):
+    # (review, 2026-12-08) standing over the map card as tall as it was, a line jumped 35 px while read as a street's
+    # name under the map came and went: it keeps its place, and the next one said stands over the card as it is then
+    page.set_viewport_size({"width": 390, "height": 844})
+    _trainer_in_its_menu(page, live_server, lang="ru")
+    page.evaluate("() => { pickRoute('institute'); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    seen = page.evaluate(
+        """async () => {
+            phase = 'race'; cdT = -5; drawFrame(50);
+            const wait = () => new Promise(done => setTimeout(done, 30)), box = s => $(s).getBoundingClientRect();
+            await wait(); toast(t('bt.trainerNoCtrl'), 1e9); await wait();
+            const said = box('#toast').bottom, card = $('#hudTR').offsetHeight;
+            for (let s = world.S0 + 5; s < world.S0 + 20000 && $('#hudTR').offsetHeight === card; s += 25) {
+                me.s = s; updateHUD(readInput(), 0); await wait();
+            }
+            const kept = box('#toast').bottom, changed = $('#hudTR').offsetHeight !== card;
+            toast(t('bt.trainerNoCtrl'), 1e9); await wait();
+            return { said, kept, changed, again: box('#toast').bottom, cardTop: box('#hudTR').top };
+        }"""
+    )
+    assert seen["changed"], seen  # the street's name came or went on the way
+    assert seen["kept"] == seen["said"], seen
+    assert seen["again"] <= seen["cardTop"], seen
