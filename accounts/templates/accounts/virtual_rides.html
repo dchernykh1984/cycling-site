@@ -20,7 +20,7 @@ asked for (the maintainer, 2026-12-08): the box sends the form as it is ticked, 
   <label for="virtual-rides-route" class="form-label small mb-1">{% trans "Route" %}</label>
   <div class="d-flex gap-2">
     <input type="search" id="virtual-rides-route" name="q" value="{{ query }}" maxlength="{{ query_max }}" class="form-control" autocomplete="off">
-    <button type="submit" class="btn btn-outline-secondary">{% trans "Search" %}</button>
+    <button type="submit" class="btn btn-outline-secondary">{% trans "Find" context "rides by their route" %}</button>
   </div>
   <label class="virtual-rides-demo small"><input type="checkbox" class="form-check-input" name="demo" value="1"{% if demo %} checked{% endif %} onchange="this.form.submit()"> {% trans "Show demo rides" %}</label>
 </form>

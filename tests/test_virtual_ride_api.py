@@ -12,7 +12,7 @@ from django.test import Client, TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import gettext, ngettext
+from django.utils.translation import gettext, ngettext, pgettext
 from django.utils.translation import override as translation_override
 
 from accounts.models import User
@@ -411,6 +411,15 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             self.assertNotContains(found, oldtown)
         self.assertContains(self.client_a.get(url, {"q": "old"}), oldtown)  # by the name it was not saved with
         self.assertContains(self.client_a.get(url, {"q": "zzz"}), nothing)
+        # its button is not named as the menu's search of the whole site, beside it on a desktop
+        with translation_override("ru"):
+            ru_url, find, search = (
+                reverse("account_virtual_rides"),
+                pgettext("rides by their route", "Find"),
+                gettext("Search"),
+            )
+        self.assertNotEqual(find, search)
+        self.assertContains(self.client_a.get(ru_url), f'class="btn btn-outline-secondary">{find}</button>')
         # a ride on a route the maps no longer have is found by the name it was saved with
         VirtualRide.objects.create(
             user=self.user, route="gone", route_name="Lakeside loop", duration_s=1500, distance_m=10600
