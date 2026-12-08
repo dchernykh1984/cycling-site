@@ -207,3 +207,54 @@ def test_the_sky_is_drawn_in_pieces_and_only_those_in_view(page: Page, live_serv
     )
     culled, every, drawn = seen
     assert culled and 0 < drawn < every * 0.75, seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_any_day_no_cloud_covers_the_road_a_sight_or_the_rider_s_view_ahead(page: Page, live_server):
+    # (the maintainer, 2026-12-08) one sky a day, and on each the road with its rider, every sight and the rider's view
+    # down the road ahead clear of clouds: no cloud's box within 800 m of the road, a rider 3 m over it, or of a sight's
+    # box, nor within 100 m of the line from 3 m over the road to the road up to 2 km on -- checked here on their own
+    _page(page, live_server)
+    seen = page.evaluate(
+        f"""() => {{
+          const bad = [], a = {{}}, b = {{}}, was = fairySiteNow;
+          const apart = (c, q, m) => c.x1 + m < q.min.x || c.x0 - m > q.max.x || c.y1 + m < q.min.y
+            || c.y0 - m > q.max.y || c.z1 + m < q.min.z || c.z0 - m > q.max.z;
+          const through = (p, q, c, m) => {{
+            const lo = [c.x0 - m, c.y0 - m, c.z0 - m], hi = [c.x1 + m, c.y1 + m, c.z1 + m];
+            let t0 = 0, t1 = 1;
+            for (let k = 0; k < 3; k++) {{
+              const d = q[k] - p[k];
+              if (Math.abs(d) < 1e-9) {{ if (p[k] < lo[k] || p[k] > hi[k]) return false; continue; }}
+              let u = (lo[k] - p[k]) / d, v = (hi[k] - p[k]) / d;
+              if (u > v) [u, v] = [v, u];
+              t0 = Math.max(t0, u); t1 = Math.min(t1, v);
+              if (t0 > t1) return false;
+            }}
+            return true;
+          }};
+          let runs = 0, skies = 0, sighted = 0;
+          ROUTES.filter(r => {_ALMATY}.includes(r.city)).forEach(r => [20600, 20601, 20602].forEach(day => {{
+            fairySiteNow = () => day * 86400e3 + 3600e3;
+            const w = buildWorld(r, rideSeed(r)), T = w.T, boxes = w.sky.map(c => c.box);
+            runs++; skies += boxes.length > 50 ? 1 : 0; sighted += w.sights.length ? 1 : 0;
+            w.sights.forEach(q => boxes.forEach(c => {{ if (!apart(c, q, 800)) bad.push([r.id, day, 'sight']); }}));
+            for (let s = 0; s < T.L; s += 50) {{
+              sampleAt(T, s, a);
+              const eye = [a.x, a.y + 3, a.z];
+              const at = {{ min: {{ x: a.x, y: a.y, z: a.z }}, max: {{ x: a.x, y: a.y + 3, z: a.z }} }};
+              boxes.forEach(c => {{ if (!apart(c, at, 800)) bad.push([r.id, day, 'road', s]); }});
+              for (let d = 100; d <= 2000; d += 100) {{
+                sampleAt(T, (s + d) % T.L, b);
+                const ahead = [b.x, b.y, b.z];
+                boxes.forEach(c => {{ if (through(eye, ahead, c, 100)) bad.push([r.id, day, 'view', s, d]); }});
+              }}
+            }}
+          }}));
+          fairySiteNow = was;
+          return [runs, skies, sighted, bad.slice(0, 8)];
+        }}"""
+    )
+    runs, skies, sighted, bad = seen
+    # every route of the two maps a sky each day, most with sights to keep clear of; and nothing covered
+    assert runs >= 24 and skies == runs and sighted * 2 >= runs and bad == [], seen

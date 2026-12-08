@@ -49,6 +49,7 @@ function addLandmark(grp, lm, T, ground, land) {
     }
   }
   grp.add(G);
+  return G;
 }
 // an arch over the road at s: its posts `size.h` metres tall, its banner `size.band` deep -- a checkpoint's smaller
 const ARCH = { h: 6.5, band: 1.6 }, CONTROL_ARCH = { h: 4.4, band: 1.1 };
