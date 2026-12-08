@@ -1148,6 +1148,27 @@ class FullFormRefusalTests(RepeatTestCase):
         self.assertContains(response, "forbidden others to repeat this event")
         self.assertContains(response, "My typed title")
 
+    def test_an_event_deleted_or_hidden_while_the_form_was_open_comes_back_with_what_was_typed(self):
+        """Not a 404 that loses the form: the save says the event is gone, beside what was typed."""
+        for name in ("is_deleted", "is_hidden"):
+            with self.subTest(change=name):
+                event = self._event(title_ru=f"Ride {name}")
+                Competition.objects.filter(pk=event.pk).update(**{name: True})
+                self.client.force_login(self.rider)
+                response = self.client.post(
+                    in_language(reverse("calendar_submit"), "en"),
+                    {
+                        "repeat": event.pk,
+                        "title_ru": f"Typed {name}",
+                        "date_start": TODAY.isoformat(),
+                        "location": self.venue.pk,
+                    },
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "This event is no longer on the site")
+                self.assertContains(response, f"Typed {name}")
+                self.assertFalse(Competition.objects.filter(title_ru=f"Typed {name}").exists())
+
 
 class WordsTests(RepeatTestCase):
     def test_the_card_speaks_russian_and_kazakh(self):

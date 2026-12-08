@@ -251,6 +251,11 @@ def day_cap_refusal(user) -> str | None:
     ) % {"limit": cap, "wait": event_files.wait_text(wait)}
 
 
+def gone() -> RepeatRefusedError:
+    """The refusal of an event no longer on the site: deleted, or one the member may no longer open."""
+    return RepeatRefusedError(RepeatRefusedError.GONE, _("This event is no longer on the site."))
+
+
 def lock_source(event):
     """``event``'s row, locked, read again: its files are named under the lock that the saves letting them go take,
     so a deletion running at the same time ends first or waits for the copy (calendar_app.files)."""
@@ -261,7 +266,7 @@ def lock_source(event):
         .first()
     )
     if source is None:
-        raise RepeatRefusedError(RepeatRefusedError.GONE, _("This event is no longer on the site."))
+        raise gone()
     return source
 
 
