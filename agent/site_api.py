@@ -217,6 +217,8 @@ class SiteApiClient:
             payload["discipline_ids"] = candidate.discipline_ids
         if location_id is not None:
             payload["location_id"] = location_id
+        if candidate.schedule:
+            payload["schedule"] = candidate.schedule  # its times as its source states them (issue #614)
         self._request("POST", "/api/v1/competitions/", payload)
 
 

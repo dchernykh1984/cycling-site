@@ -24,7 +24,7 @@ _SYSTEM = (
     '"source_message_id": int, '
     '"event_type_id": int|null, '
     '"discipline_ids": [int], "country": str, "region": ' + llm.LOCALIZED + ', "city": ' + llm.LOCALIZED + ", "
-    '"venue": ' + llm.LOCALIZED + "}. "
+    '"venue": ' + llm.LOCALIZED + ", " + llm.SCHEDULE + "}. " + llm.SCHEDULE_RULE + ""
     "\n\n"
     "WHAT COUNTS AS AN EVENT. The activity itself must be the sport -- riding, running, hiking, "
     "walking, skiing, swimming -- done under the participants' own power. Getting somewhere by "

@@ -24,6 +24,14 @@ class LlmSettings(Protocol):
 
 # How the reply spells a text given in every locale; the two agents ask for the same shape.
 LOCALIZED = '{"ru": str, "kk": str, "en": str}'
+# An event's times (issue #614), the same for both agents: the shape, and the rule a row comes by.
+SCHEDULE = '"schedule": [{"day": int, "time": "HH:MM", "text": ' + LOCALIZED + ', "start": bool}]'
+SCHEDULE_RULE = (
+    "schedule holds only the times of day the text states -- a meeting, the start, a finish, the awards -- "
+    "each on the clock at the event's place, in the text's own words in all three locales, with its day "
+    "(1 for the event's first); a time is never guessed, and a text that names none gives []. One row at "
+    'most is "start": true -- the time the text calls the start, or its one time when it names only one. '
+)
 _SYSTEM = (
     "You extract real, upcoming sporting competitions from the given source text -- cycling "
     "first, and also running, triathlon, cross-country skiing, orienteering (rogaines included), "
@@ -38,8 +46,11 @@ _SYSTEM = (
     + LOCALIZED
     + ', "venue": '
     + LOCALIZED
-    + ', "lat": float|null, "lng": float|null}. '
-    "title, description, region, city and venue MUST be given in all three locales -- ru (Russian), "
+    + ', "lat": float|null, "lng": float|null, '
+    + SCHEDULE
+    + "}. "
+    + SCHEDULE_RULE
+    + "title, description, region, city and venue MUST be given in all three locales -- ru (Russian), "
     "kk (Kazakh) "
     "and en (English); translate faithfully, and if you cannot translate one, repeat the Russian "
     "text in that field. Write each description as simple HTML (<p>, <br>, <ul>/<ol>/<li>, <strong>) "
@@ -238,6 +249,7 @@ def _event_json(candidate: Candidate) -> str:
             "venue": {"ru": candidate.venue, "kk": candidate.venue_kk, "en": candidate.venue_en},
             "lat": candidate.lat,
             "lng": candidate.lng,
+            "schedule": candidate.schedule,
         },
         ensure_ascii=False,
     )

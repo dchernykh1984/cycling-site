@@ -300,3 +300,13 @@ def test_no_type_chosen_means_no_type_posted():
     client.create(_candidate())
     assert "event_type_ids" not in client.payload
     assert "event_type_id" not in client.payload
+
+
+def test_the_schedule_the_source_states_goes_with_the_event_and_none_without_one():
+    """Its times as the agent read them (issue #614), in the shape the site's API takes."""
+    rows = [{"day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True}]
+    client = _PostingClient()
+    client.create(_candidate(schedule=rows))
+    assert client.payload["schedule"] == rows
+    client.create(_candidate())
+    assert "schedule" not in client.payload
