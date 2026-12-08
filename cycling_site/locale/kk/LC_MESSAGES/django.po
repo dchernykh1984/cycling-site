@@ -6614,8 +6614,8 @@ msgid "Repeat"
 msgstr "Қайталау"
 
 #: calendar_app/templates/calendar_app/add.html
-msgid "Pick one of your events to publish it again."
-msgstr "Іс-шараңызды таңдап, оны қайта жариялаңыз."
+msgid "Pick an event to repeat it."
+msgstr "Қайталау үшін іс-шараны таңдаңыз."
 
 #: calendar_app/templates/calendar_app/repeat.html
 msgid "Repeat the event"

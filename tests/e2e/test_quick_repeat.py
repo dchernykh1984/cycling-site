@@ -146,3 +146,18 @@ def test_the_list_card_notice_and_reminder_fit_a_phone(page: Page, live_server, 
             control.scroll_into_view_if_needed()
             wide, high = control.evaluate(_REACH)
             assert wide >= 44 and high >= 44, f"{path}: a control answers a tap across {wide} x {high} px"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("language", ["kk", "ru", "en"])
+def test_the_lists_hint_takes_one_line_on_a_phone(page: Page, live_server, organizer, language):
+    """A hint is read at a glance (the interface's principle 12): a second line pushes the list down."""
+    _ride(organizer)
+    _told_of_the_rule(organizer)
+    inject_session(page, live_server, organizer)
+    page.set_viewport_size(PHONE)
+    page.goto(f"{live_server.url}/{language}/calendar/submit/")
+    hint = page.locator(".repeat-hint")
+    expect(hint).to_be_visible()
+    lines = hint.evaluate("el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)")
+    assert round(lines) == 1, f"{language}: {lines} lines"
