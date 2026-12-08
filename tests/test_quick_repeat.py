@@ -358,11 +358,23 @@ class CopyOfSomeoneElsesEventTests(RepeatTestCase):
         self.assertEqual(copy.max_participants, 40)
         self.assertTrue(RegistrationCategory.objects.filter(competition=copy, name="Open").exists())
 
-    def test_it_waits_for_review_an_organizers_too_who_may_approve_it(self):
-        other = _member("other-organizer", User.Role.ORGANIZER)
-        copy = repeat.copy(self._event(), other)
+    def test_it_waits_for_review_an_organizers_too_and_another_moderator_approves_it(self):
+        """Its maker does not review it: any organizer approves any event, so their own look would be a formality
+        (the maintainer, 2026-12-08)."""
+        maker = _member("other-organizer", User.Role.ORGANIZER)
+        copy = repeat.copy(self._event(), maker)
         self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
-        self.client.force_login(other)
+        self.client.force_login(maker)
+        page = self.client.get(in_language(reverse("competition_detail", args=[copy.pk]), "en"))
+        self.assertFalse(page.context["can_moderate"])
+        queue = self.client.get(in_language(reverse("calendar_moderate"), "en"))
+        self.assertNotIn(copy, queue.context["competitions"])
+        for action in ("competition_approve", "competition_reject"):
+            response = self.client.post(reverse(action, args=[copy.pk]), {"rejection_reason": "No", "next": "/"})
+            self.assertEqual(response.status_code, 404)
+        copy.refresh_from_db()
+        self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
+        self.client.force_login(self.organizer)
         self.client.post(reverse("competition_approve", args=[copy.pk]), {"next": "/"})
         copy.refresh_from_db()
         self.assertEqual(copy.status, Competition.Status.APPROVED)
