@@ -14,8 +14,10 @@
    OpenStreetMap names them in Russian and Kazakh, the English ours. Their height: 6 m, "two rows of through-type
    metal mudflow catchers 6 m high" (the debris-flow conference's field trip guide, Almaty 2017); OpenStreetMap tags
    them 10 m -- the two sources disagree, the guide's is drawn. The road's bus stops above the Royal Tulip hotel (the maintainer, 2026-12-08) are
-   OpenStreetMap's platforms (its shelter=yes a shelter, else a pole with the sign), their names its own; where it has
-   no Kazakh name, the Kazakh is ours. The cable car's stop is no point of the route: 28 m from the cable car's own, a
+   OpenStreetMap's platforms (its shelter=yes a shelter, else a pole with the sign), their names its own but these,
+   which are ours: the Kazakh of all but Ondasynov, Kerey-Zhanibek khandar, Ak Bulak and Medeu; the English of Forestry
+   and the Balbulak rehabilitation centre; and the Russian of the Ecobus stop, which OpenStreetMap names in English
+   alone. The cable car's stop is no point of the route: 28 m from the cable car's own, a
    ride from one to the other read as a whole lap. */
 addMap({
   "id": "almaty",
