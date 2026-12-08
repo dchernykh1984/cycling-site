@@ -95,7 +95,9 @@ class ChatOnThePageTests(TestCase):
         event = competition(location=self.shop, submitted_by=organizer)
         conversation = Conversation.objects.create(competition=event, started_by=organizer)
         self.client.force_login(organizer)
-        self.assertEqual(_config(self.client.get(reverse("calendar_submit")))["conversationId"], None)
+        # "New event": with an event of their own the add page opens on the "Repeat" list (issue #613)
+        new_event = reverse("calendar_submit") + "?new=1"
+        self.assertEqual(_config(self.client.get(new_event))["conversationId"], None)
         config = _config(self.client.get(reverse("competition_edit", args=[event.pk])))
         self.assertEqual((config["conversationId"], config["subjectId"]), (conversation.pk, event.pk))
 
