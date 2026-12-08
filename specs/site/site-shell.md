@@ -10,8 +10,9 @@ fix/trainer-webkit-narrow-setup on 2026-11-24, the routes on their streets and t
 fix/trainer-routes-on-streets on 2026-11-25, the share buttons' rule and an event's text for a chat against branch
 613-share-text on 2026-12-08
 **Code**: `cycling_site/` (templates `base.html`, `_setup_hint.html`, `_share_button.html`;
-`setup_hints.py`, `context_processors.py`, `middleware.py`, `richtext.py`, `storage.py`, `static/js/cycling_site.js`),
-`calendar_app/share.py` (an event's text for a chat), `home/` (home page, site content, legal pages), `search/`
+`setup_hints.py`, `context_processors.py`, `middleware.py`, `richtext.py`, `storage.py`),
+`cycling_site/static/js/cycling_site.js` (the share buttons), `calendar_app/share.py` (an event's text for a chat), `home/`
+(home page, site content, legal pages), `search/`
 **Tests**: `home/tests.py`, `tests/test_home_cards.py`, `tests/test_partners.py`, `tests/e2e/test_partners.py`,
 `cycling_site/tests.py`, `tests/test_setup_hints.py`, `tests/test_share_button.py`, `tests/test_share_text.py`,
 `tests/test_language_switch.py`, `tests/test_locale_cache.py`,
