@@ -2685,11 +2685,13 @@ def test_add_event_gathers_a_ride_and_opens_the_event_form_filled_from_the_route
     )
     lists = _road_lists()
     frame, day, _start = _add_event_tomorrow(page, live_server, rider, "free")
+    expect(frame.locator("#mpRepeat")).to_be_hidden()  # an event of its own, repeating none (issue #613)
     with page.expect_navigation(url=re.compile(r"/en/calendar/submit/\?draft=1$")):
         frame.locator("#mpEvent").check()
         frame.locator("#mpCreate").click()
     ride = GroupRide.objects.get(host=rider)
     assert (ride.route, ride.kind) == ("center", GroupRide.Kind.RIDE)
+    expect(page.locator("input[name=repeat]")).to_have_count(0)
     expect(page.locator("#id_title_en")).to_have_value("Virtual ride: Central loop")
     expect(page.locator("#id_title_ru")).to_have_value(re.compile(r"\S"))
     expect(page.locator("#id_date_start")).to_have_value(day)
