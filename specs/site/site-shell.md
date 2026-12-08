@@ -60,7 +60,8 @@ maintainer, 2026-12-03): in the member's order, the first that sends it leading 
 drops out or falls silent (3 s; a pulse of 0 is a strap off the chest), or as the average of all that send it,
 chosen for each reading apart and kept with the member's settings (`settings.sources`). The devices section's
 block "Readings" (once "Where the readings come from") shows every reading a device in the list gives, one device's
-too, until that device is removed (the maintainer, 2026-12-08): its way, what its figures show -- now, or their mean
+too, while the device is listed -- connected, or reconnecting after a dropout -- until the member removes it with
+Disconnect (the maintainer, 2026-12-08): its way, what its figures show -- now, or their mean
 over the last 3, 10 or 30 s (`settings.avg`; shown only, the ride goes by the reading itself, on its plate and its
 devices' figures under it alike, a workout's colours against the figure shown) --, and in order the devices with up
 and down buttons; a new device goes after those ordered. A reading the member has not set is taken

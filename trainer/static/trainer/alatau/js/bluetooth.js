@@ -566,8 +566,9 @@ function showReadings() {
     if (el.textContent !== said) el.textContent = said;
   });
 }
-// "Readings": each reading a device gives -- one device's too, as long as it is in the list (the maintainer,
-// 2026-12-08) --: taken in order or as their average, in order which device leads, and what its figures show
+// "Readings": each reading a device gives -- one device's too, while it is in the list, connected or reconnecting,
+// until the member removes it with Disconnect (the maintainer, 2026-12-08) --: taken in order or as their average, in
+// order which device leads, and what its figures show
 function renderSources() {
   const box = $('#srcBox'), list = $('#srcList');
   if (!box || !list) return;
