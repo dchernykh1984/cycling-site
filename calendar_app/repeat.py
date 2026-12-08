@@ -395,10 +395,12 @@ def _copy_categories(source, comp) -> None:
     )
 
 
-def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | None = None):
-    """Repeat ``event`` as ``user``'s own event on ``day`` (``next_day`` when not given), ending on ``end`` (its length
-    kept when not given), in one transaction. Raises ``RepeatRefusedError`` when it may not be made; the new event
-    carries the fields whose kept file was missing from the disk in ``missing_files``."""
+def _refuse_at_once(event, user, day: datetime.date | None) -> None:
+    """Refuse what no lock changes: a member who may not repeat ``event`` -- told so before anything else --, and an
+    event tied to a virtual ride, repeated on the virtual ride page, which the refusal names."""
+    why = refusal(user, event)
+    if why:
+        raise RepeatRefusedError(RepeatRefusedError.FORBIDDEN, why)
     ride = ride_of(event)
     if ride is not None:
         raise RepeatRefusedError(
@@ -406,6 +408,13 @@ def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | 
             _("This event is repeated on the virtual ride page, with a virtual ride of its own."),
             url=ride_url(event, ride, day or next_day(event)),
         )
+
+
+def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | None = None):
+    """Repeat ``event`` as ``user``'s own event on ``day`` (``next_day`` when not given), ending on ``end`` (its length
+    kept when not given), in one transaction. Raises ``RepeatRefusedError`` when it may not be made; the new event
+    carries the fields whose kept file was missing from the disk in ``missing_files``."""
+    _refuse_at_once(event, user, day)
     with transaction.atomic():
         source = lock_source(event)
         own = edits(user, source)
