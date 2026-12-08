@@ -64,8 +64,8 @@ def _text_of(event, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_suites_phones_have_a_coarse_pointer_and_its_computers_a_fine_one(page: Page, live_server, touch_screen):
-    """What the rule stands on: a finger points coarsely, a mouse finely, whatever the screen's width."""
+def test_the_suites_phones_point_coarsely_and_its_computers_do_not(page: Page, live_server, touch_screen):
+    """What the rule stands on: a finger points coarsely and a mouse does not, whatever the screen's width."""
     page.goto(f"{live_server.url}/ru/news/")
     assert page.evaluate("matchMedia('(pointer: coarse)').matches") is touch_screen
 
