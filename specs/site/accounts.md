@@ -32,7 +32,7 @@ branch cabinet-people-and-submissions on 2026-12-06; its folding sections agains
 `tests/test_change_email.py`, `tests/e2e/test_change_email.py`, `tests/e2e/test_role_ladder.py`,
 `tests/test_sign_in_limits.py`, `tests/test_admin_sign_in.py`, `tests/test_account_mail_safety.py`,
 `tests/test_account_mail_language.py`, `tests/test_profile_sections.py`, `tests/test_cabinet_sections.py`,
-`tests/e2e/test_cabinet_sections.py`, `tests/test_quick_repeat.py`
+`tests/e2e/test_cabinet_sections.py`, `tests/test_quick_repeat.py`, `tests/e2e/test_quick_repeat.py`
 **Related**: [setup hints](site-shell.md), [skins](skins.md), [registrations](registrations.md), [ratings](ratings.md) (the agents' service account, marked by an owner)
 
 ## Overview
