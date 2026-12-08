@@ -97,7 +97,7 @@ function updateHUD(inp, grade) {
   if (me.cooling && world.coolSayAt && clockT >= world.coolSayAt) { world.coolSayAt = 0; toast(t('race.coolDown'), COOL_SAID_S); }
   $('#ghostBanner').classList.toggle('hidden', me.cooling || !mpGhosts()); // a time trial's ghosts give no wake
   // the ride in one row: speed, distance, climbing, time; the bar under it is the route (or the plan) done
-  $('#vSpeed').textContent = Math.round(spd);
+  $('#vSpeed').textContent = Math.round(Shown.of('speed', 'speed', spd)); // as the member chose to see the speed (Readings)
   $('#uSpeed').textContent = inp.direct ? t('u.kmh') + ', ' + gearLabel(gearF, gearR) : t('u.kmh');
   if (once) { $('#vDist').textContent = fmt1(done / 1000); $('#uDist').textContent = t('hud.ofKm', { total: fmt1(span / 1000) }); }
   else { $('#vDist').textContent = fmt1(st.dist / 1000); $('#uDist').textContent = t('hud.lapKm', { lap: me.lap + 1 }); }
