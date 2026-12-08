@@ -192,10 +192,16 @@ def event_when(event, language: str) -> str:
 _DRAWN = re.compile(r"(?:^|/)ride-(?P<pk>\d+)(?:_[A-Za-z0-9]+)?\.jpg$")
 
 
-def drew(event) -> bool:
-    """Whether the event's picture is the one the site drew for it, rather than one its organizer put in its place."""
+def named_as_drawn(event) -> bool:
+    """Whether the event's picture carries the name the site gives the one it draws for the event."""
     found = _DRAWN.search(event.preview_image.name or "") if event.preview_image else None
-    return bool(event.picture_lines) and found is not None and int(found["pk"]) == event.pk
+    return found is not None and int(found["pk"]) == event.pk
+
+
+def drew(event) -> bool:
+    """Whether the event's picture is the one the site drew for it, with the lines it was drawn with, rather than one
+    its organizer put in its place."""
+    return bool(event.picture_lines) and named_as_drawn(event)
 
 
 def redraw(event) -> bool:

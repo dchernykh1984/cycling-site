@@ -213,6 +213,22 @@ def entry_bounds(event: Competition, zone=None) -> tuple[datetime.datetime | Non
     return rows[0].moment, _end_of(event, rows, zone)
 
 
+def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None] | None:
+    """The days an event held in virtual rides takes from them (``follow_rides``), its rides read afresh: its first
+    day and its last, None for one day; None while every ride is cancelled, or for an event that holds none."""
+    if event.pk is None:
+        return None
+    attach_rides([event])
+    zone = event.timezone
+    starts = [row for row in _ride_rows(event, zone) if not row.cancelled]
+    if not starts:
+        return None
+    first, last = min(row.date for row in starts), max(row.date for row in starts)
+    own_days = max((item.day for item in event.schedule.all()), default=1)
+    last = max(last, first + datetime.timedelta(days=own_days - 1))
+    return first, (last if last > first else None)
+
+
 def follow_rides(event: Competition) -> bool:
     """The one writer of the days of an event held in virtual rides (issue #614): from the day of its rides' earliest
     start to the day of their latest, at its place -- or to the day of its own latest row when that is later --, read
@@ -224,17 +240,10 @@ def follow_rides(event: Competition) -> bool:
 
     from calendar_app.models import Competition
 
-    if event.pk is None:
+    days = rides_days(event)
+    if days is None:
         return False
-    attach_rides([event])
-    zone = event.timezone
-    starts = [row for row in _ride_rows(event, zone) if not row.cancelled]
-    if not starts:
-        return False
-    first, last = min(row.date for row in starts), max(row.date for row in starts)
-    own_days = max((item.day for item in event.schedule.all()), default=1)
-    last = max(last, first + datetime.timedelta(days=own_days - 1))
-    date_end = last if last > first else None
+    first, date_end = days
     if (event.date_start, event.date_end or event.date_start) == (first, date_end or first):
         return False
     Competition.objects.filter(pk=event.pk).update(date_start=first, date_end=date_end, updated_at=timezone.now())

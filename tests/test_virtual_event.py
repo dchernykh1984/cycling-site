@@ -1,6 +1,7 @@
 """An event held in virtual rides (issue #614, Stories 7 and 8): its days follow its rides, written by one function,
 and its forms and the API show them fixed."""
 
+import base64
 import datetime
 import json
 import tempfile
@@ -14,9 +15,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from calendar_app import ride_picture
+from calendar_app import catch_up, ride_picture
 from calendar_app.models import Competition, CompetitionScheduleItem
 from calendar_app.views import EVENT_DRAFT, _draft_lines
+from cycling_site.sanitize import sanitize_rich_html
 from locations.models import add_location_child
 from registrations.tests import make_open_competition, make_user
 from tests.language_urls import in_language
@@ -239,3 +241,129 @@ class VirtualEventWordsTests(VirtualEventTests):
         draft = {"virtual_ride": ride.pk, "location": self.venue.pk, "picture": {"route": "oldtown", "language": "en"}}
         day = self._at(3, hour=1)
         self.assertEqual(_draft_lines(draft)["when"], f"{day.day} {day:%B}, 01:00 (UTC+5)")
+
+
+# the description the virtual ride page wrote before the change (ev.rideText in text/*.js), cut short: before
+# its "Start" item, the item as the page wrote it, and after it
+OLD_WORDS = {
+    "ru": (
+        "<p>\u0421\u043e\u0432\u043c\u0435\u0441\u0442\u043d\u044b\u0439 \u0437\u0430\u0435\u0437\u0434.</p><ul>",
+        "<li><strong>\u0421\u0442\u0430\u0440\u0442</strong>: \u0432 19:00 (UTC+5), "
+        '<a href="https://universalbicycle.team/ru/virtual-ride/?group={ride}">'
+        "\u043d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 "
+        "\u0432\u0438\u0440\u0442\u0443\u0430\u043b\u044c\u043d\u043e\u0433\u043e "
+        "\u0437\u0430\u0435\u0437\u0434\u0430"
+        "</a></li>",
+        "<li><strong>\u041c\u0430\u0440\u0448\u0440\u0443\u0442</strong>: \u043a\u0440\u0443\u0433; "
+        "4,5 \u043a\u043c, \u043d\u0430\u0431\u043e\u0440 "
+        "\u0432\u044b\u0441\u043e\u0442\u044b 35 \u043c.</li></ul>",
+    ),
+    "kk": (
+        "<p>\u0411\u0456\u0440\u0433\u0435 \u0437\u0430\u0435\u0437\u0434.</p><ul>",
+        "<li><strong>\u0421\u0442\u0430\u0440\u0442</strong>: \u0441\u0430\u0493\u0430\u0442 19:00 (UTC+5), "
+        '<a href="https://universalbicycle.team/kk/virtual-ride/?group={ride}">'
+        "\u0432\u0438\u0440\u0442\u0443\u0430\u043b\u0434\u044b \u0437\u0430\u0435\u0437\u0434 "
+        "\u0431\u0435\u0442\u0456\u043d\u0434\u0435</a></li>",
+        "<li><strong>\u041c\u04d9\u0440\u0435</strong>: "
+        "\u0435\u043a\u0456 \u0430\u0439\u043d\u0430\u043b\u044b\u043c</li></ul>",
+    ),
+    "en": (
+        "<p>A ride together.</p><ul>",
+        "<li><strong>Start</strong>: at 19:00 (UTC+5), "
+        '<a href="https://universalbicycle.team/en/virtual-ride/?group={ride}">on the virtual ride page</a></li>',
+        "<li><strong>Finish</strong>: after two laps</li></ul>",
+    ),
+}
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class CatchUpTests(VirtualEventTests):
+    """The helpers of the one-off catch-up of the events held in virtual rides made before the change (FR-014): each
+    listed first with nothing written and kept for rollback, then moved to its rides' days, the "Start" item out of its
+    description and the picture the site drew drawn again; one its organizer put in its place left."""
+
+    FACTS = "4,5 \u043a\u043c, \u043d\u0430\u0431\u043e\u0440 35 \u043c"
+
+    def _old(self, language, ride, item=True):
+        before, start, after = OLD_WORDS[language]
+        return sanitize_rich_html(before + (start.format(ride=ride) if item else "") + after, allow_img=True)
+
+    def _made_before(self, ride, picture_name="ride-{pk}.jpg"):
+        """The event as the page left it before the change: the member's day, the start in its description, its
+        picture drawn with no lines kept."""
+        data = ride_picture.draw("oldtown", "Fri, 12 December, 19:00 (UTC+5)", "Virtual ride: Old centre", "")
+        self.assertIsNotNone(data)
+        self.event.preview_image.save(picture_name.format(pk=self.event.pk), ContentFile(data), save=False)
+        Competition.objects.filter(pk=self.event.pk).update(
+            date_start=self._at(2).date(),
+            date_end=None,
+            preview_image=self.event.preview_image.name,
+            picture_lines={},
+            **{f"description_{lang}": self._old(lang, ride) for lang in ("ru", "kk", "en")},
+        )
+        return data
+
+    def test_the_start_item_the_page_wrote_comes_out_in_each_language_and_an_organizer_s_own_stays(self):
+        for language in ("ru", "kk", "en"):
+            with self.subTest(language=language):
+                old = self._old(language, ride=7)
+                self.assertIn('?group=7" rel="noopener" target="_blank">', old)  # as the event's save keeps it
+                self.assertEqual(catch_up.without_start(old, language), self._old(language, ride=7, item=False))
+        own = sanitize_rich_html(
+            "<ul><li><strong>Start</strong>: 06:15 by the main gate</li></ul>"
+            '<p><a href="https://universalbicycle.team/en/virtual-ride/?group=7">Open the ride</a></p>'
+        )
+        self.assertEqual(catch_up.without_start(own, "en"), own)
+
+    def test_an_old_event_is_listed_with_nothing_written_then_brought_into_step_and_can_be_put_back(self):
+        ride = self._gather(self._at(3), route="oldtown")
+        drawn = self._made_before(ride)
+        title = Competition.objects.get(pk=self.event.pk).title_ru
+        [event] = catch_up.events()
+        found = catch_up.changes(event)
+        lines = {"route": "oldtown", "title": title, "facts": self.FACTS, "language": "ru"}
+        self.assertEqual(
+            found,
+            {
+                "id": self.event.pk,
+                "title": title,
+                "days": {"from": [str(self._at(2).date()), None], "to": [str(self._at(3).date()), None]},
+                "start_item": ["ru", "kk", "en"],
+                "picture": {"drawn again": lines},
+            },
+        )
+        event = Competition.objects.get(pk=self.event.pk)
+        self.assertEqual((event.date_start, event.description_en), (self._at(2).date(), self._old("en", ride)))
+        self.assertEqual(event.picture_lines, {})
+        old = catch_up.kept(event)
+        self.assertEqual(base64.b64decode(old["picture"]["data"]), drawn)
+        self.assertEqual(json.loads(json.dumps(old)), old)  # kept as a file outside the repository
+
+        with self.captureOnCommitCallbacks(execute=True):
+            catch_up.catch_up(event)
+        event = Competition.objects.get(pk=self.event.pk)
+        self.assertEqual((event.date_start, event.date_end), (self._at(3).date(), None))
+        for language in ("ru", "kk", "en"):
+            self.assertEqual(getattr(event, f"description_{language}"), self._old(language, ride, item=False))
+        self.assertEqual({k: v for k, v in event.picture_lines.items() if k != "when"}, lines)
+        self.assertTrue(event.picture_lines["when"].endswith(", 19:00 (UTC+5)"), event.picture_lines["when"])
+        self.assertNotEqual(event.preview_image.read(), drawn)
+        self.assertEqual((catch_up.changes(event)["days"], catch_up.changes(event)["start_item"]), (None, []))
+
+        catch_up.put_back(old)
+        event = Competition.objects.get(pk=self.event.pk)
+        self.assertEqual((event.date_start, event.date_end), (self._at(2).date(), None))
+        self.assertEqual(event.description_ru, self._old("ru", ride))
+        self.assertEqual(event.picture_lines, {})
+        self.assertEqual(event.preview_image.read(), drawn)
+
+    def test_a_picture_its_organizer_put_in_place_of_the_site_s_is_left(self):
+        ride = self._gather(self._at(3), route="oldtown")
+        self._made_before(ride, picture_name="own-{pk}.jpg")
+        event = Competition.objects.get(pk=self.event.pk)
+        own = event.preview_image.name
+        self.assertEqual(catch_up.changes(event)["picture"], {"left": "its organizer's own"})
+        catch_up.catch_up(event)
+        event = Competition.objects.get(pk=self.event.pk)
+        self.assertEqual((event.preview_image.name, event.picture_lines), (own, {}))
+        self.assertEqual(event.date_start, self._at(3).date())
