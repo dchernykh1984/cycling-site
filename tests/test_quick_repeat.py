@@ -895,3 +895,105 @@ class ApiTests(RepeatTestCase):
         self.assertEqual(response.json(), {"forbid_repeats": True, "repeat_mail": False})
         self.rider.refresh_from_db()
         self.assertTrue(self.rider.forbid_repeats)
+
+
+class VirtualRideRepeatTests(RepeatTestCase):
+    """An event tied to a virtual ride is repeated on the virtual ride page, with a ride of its own (decision 14)."""
+
+    def _ride(self, host, kind="race"):
+        from trainer.models import GroupRide
+
+        start = timezone.now() + datetime.timedelta(days=2)
+        return GroupRide.objects.create(route="oldtown", host=host, kind=kind, start_at=start)
+
+    def _ride_event(self, author=None, **fields):
+        author = author or self.organizer
+        ride = self._ride(author)
+        return self._event(author=author, virtual_ride=ride.pk, **fields), ride
+
+    def test_every_door_leads_to_the_virtual_ride_page_with_its_ride_and_start(self):
+        event, ride = self._ride_event()
+        self.client.force_login(self.organizer)
+        card = self.client.get(in_language(reverse("competition_repeat", args=[event.pk]), "en"))
+        form = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?repeat={event.pk}")
+        for response in (card, form):
+            self.assertEqual(response.status_code, 302)
+            self.assertIn(f"/en/virtual-ride/?repeat={event.pk}&ride={ride.pk}&start=", response["Location"])
+        start = datetime.datetime.fromisoformat(
+            card["Location"].split("start=")[1].replace("%3A", ":").replace("%2B", "+")
+        )
+        zone = event.timezone
+        self.assertEqual(start.date(), repeat.next_day(event))
+        self.assertEqual(start.time(), timezone.localtime(ride.start_at, zone).time().replace(microsecond=0))
+
+    def test_the_page_tells_its_frame_which_event_to_repeat(self):
+        event, ride = self._ride_event()
+        url = in_language(reverse("virtual_ride"), "en") + f"?repeat={event.pk}&ride={ride.pk}&start=2027-01-03T08:00"
+        self.client.force_login(self.organizer)
+        query = self.client.get(url).context["trainer_query"]
+        self.assertIn(f"repeat={event.pk}", query)
+        self.assertIn(f"ride={ride.pk}", query)
+        self.assertIn("repeat_title=Sunday+ride", query)
+        forbidden, _ride = self._ride_event(repeat_forbidden=True, title_ru="Closed")
+        self.client.force_login(self.rider)
+        closed = in_language(reverse("virtual_ride"), "en") + f"?repeat={forbidden.pk}&ride={_ride.pk}"
+        self.assertNotIn("repeat=", self.client.get(closed).context["trainer_query"])
+
+    def _draft(self, event, ride, user):
+        self.client.force_login(user)
+        self.client.post(
+            reverse("calendar_submit_draft"),
+            {
+                "title_ru": "Virtual race",
+                "title_en": "Virtual race",
+                "date_start": (TODAY + datetime.timedelta(days=2)).isoformat(),
+                "virtual_ride": str(ride.pk),
+                "registration": "1",
+                "repeat": str(event.pk),
+            },
+        )
+        return self.client.get(reverse("calendar_submit") + "?draft=1")
+
+    def _submit(self, page, **fields):
+        payload = {
+            "title_ru": "Virtual race",
+            "date_start": (TODAY + datetime.timedelta(days=2)).isoformat(),
+            "location": self.venue.pk,
+            "draft_key": page.context["draft_key"],
+            "repeat": page.context["repeat_source"].pk,
+            **fields,
+        }
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(reverse("calendar_submit"), payload)
+
+    def test_the_draft_takes_the_originals_registration_and_the_copy_rides_its_own_ride(self):
+        event, ride = self._ride_event(registration_enabled=True, max_participants=40)
+        self._with_files(event)
+        RegistrationCategory.objects.create(competition=event, name="Elite", laps=5)
+        new_ride = self._ride(self.organizer)
+        page = self._draft(event, new_ride, self.organizer)
+        self.assertEqual(page.context["repeat_source"], event)
+        self.assertEqual(page.context["reg_form"].initial["max_participants"], 40)
+        self.assertIn("Elite", page.context["categories_json"])
+        self.assertNotIn("file_route", page.context["repeat_files"])  # the new ride's track takes its place
+        self._submit(
+            page, registration_enabled="on", max_participants="40", categories_json=page.context["categories_json"]
+        )
+        copy = self._copy_of(event, self.organizer)
+        self.assertEqual(copy.virtual_ride, new_ride.pk)
+        self.assertEqual(copy.file_announcement.name, event.file_announcement.name)
+        self.assertNotEqual(copy.file_route.name, event.file_route.name)
+        event.refresh_from_db()
+        self.assertEqual(event.virtual_ride, ride.pk)
+
+    def test_someone_elses_ride_event_is_copied_by_the_rules_of_a_repeat(self):
+        event, _ride = self._ride_event()
+        own_ride = self._ride(self.rider, kind="ride")
+        page = self._draft(event, own_ride, self.rider)
+        self.assertFalse(page.context["repeat_own"])
+        self._submit(page)
+        copy = self._copy_of(event, self.rider)
+        self.assertEqual(copy.repeated_from, event)
+        self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
+        again = self._submit(self._draft(event, self._ride(self.rider, kind="ride"), self.rider))
+        self.assertContains(again, "You already have this event on that day")

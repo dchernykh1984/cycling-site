@@ -1702,9 +1702,39 @@ class SubmitDraftView(ParticipantRequiredMixin, View):
         picture = drafts.picture(request.POST, get_language() or settings.LANGUAGE_CODE)
         if picture:
             draft["picture"] = picture
+        _draft_repeat(request, draft)
         draft["key"] = drafts.new_key()
         request.session[EVENT_DRAFT] = draft
         return redirect(reverse("calendar_submit") + "?draft=1")
+
+
+def _draft_repeat(request, draft: dict) -> None:
+    """A virtual ride's draft that repeats an event tied to a ride (issue #613, calendar_app.repeat): the event named,
+    while the member may repeat it, with its registration settings and categories in place of the page's -- the words,
+    the track, the picture and the venue stay the page's, written for the new ride."""
+    pk = request.POST.get("repeat", "")
+    if not pk.isdecimal():
+        return
+    source = _draft_source({"repeat": int(pk)}, request.user)
+    if source is None:
+        return
+    try:
+        day = datetime.date.fromisoformat(draft.get("date_start", ""))
+    except ValueError:
+        day = repeat.next_day(source)
+    registration = {**_registration_initial(source), **repeat.registration_changes(source, request.user, day)}
+    deadline = registration["registration_deadline"]
+    registration["registration_deadline"] = deadline.strftime("%Y-%m-%dT%H:%M") if deadline else None  # for the session
+    draft.update(repeat=source.pk, registration=registration, categories=_category_rows(source))
+
+
+def _draft_source(draft: dict | None, user):
+    """The event a draft repeats, while the member may still open and repeat it; None for any other draft."""
+    pk = (draft or {}).get("repeat")
+    if not isinstance(pk, int):
+        return None
+    source = Competition.objects.select_related("submitted_by").filter(pk=pk, is_deleted=False).first()
+    return source if source is not None and can_open(user, source) and repeat.may_repeat(user, source) else None
 
 
 def _posted_draft(request) -> dict:
@@ -1885,13 +1915,14 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             return None
         return _repeatable(self.request, int(pk))
 
-    def _repeat_context(self, source) -> dict:
+    def _repeat_context(self, source, ride: bool = False) -> dict:
         """What the form says of the event it repeats: the event, whether it is the member's own to copy whole, and its
-        files the copy keeps unless they are taken away or replaced on the form."""
+        files the copy keeps unless they are taken away or replaced on the form -- from a virtual ride's draft
+        (``ride``), not the route's file and the picture, which the new ride's draft brings."""
         if source is None:
             return {}
         own = repeat.edits(self.request.user, source)
-        fields = repeat.FILES + (repeat.OWN_FILES if own else ())
+        fields = (() if ride else repeat.FILES) + (repeat.OWN_FILES if own else ())
         return {
             "repeat_source": source,
             "repeat_own": own,
@@ -1918,7 +1949,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         )
         return source
 
-    def _as_repeat(self, comp, source, cd, reg_form) -> None:
+    def _as_repeat(self, comp, source, cd, reg_form, ride: bool = False) -> None:
         """What a repeat writes on the new event beside the form's fields: the original's registration settings for a
         member who runs registration, to be switched on in one tap where the copy waits; its review, the original it
         names and whether its author is told (calendar_app.repeat); and the original's files left on the form, neither
@@ -1931,6 +1962,8 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         repeat.status_for(comp, source, user)
         repeat.stamp(comp, source, user)
         untouched = [field for field in event_files.UPLOADS if cd.get(field) is None]
+        if ride:  # the new ride's draft brings the route's file and the picture (_apply_draft)
+            untouched = [field for field in untouched if field not in repeat.FILES]
         kept, _missing = repeat.kept_files(source, user, untouched)
         for field, name in kept.items():
             setattr(comp, field, name)
@@ -1956,7 +1989,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "repeat_existing": getattr(self, "repeat_existing", None),
             "categories_json": request.POST.get("categories_json") or "[]",
             "initial_location_id": form["location"].value() or "",
-            **self._repeat_context(source),
+            **self._repeat_context(source, ride=bool(_posted_draft(request).get("repeat"))),
             **_draft_context(_posted_draft(request)),
             **self._discipline_context(request.user, form),
         }
@@ -1986,19 +2019,26 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 rows = repeat.choices(request.user)
                 if rows:
                     return render(request, "calendar_app/add.html", {"rows": [_repeat_row(row) for row in rows]})
-            # a draft another page handed over (SubmitDraftView), when the address asks for it
+            # a draft another page handed over (SubmitDraftView), when the address asks for it; one of a virtual ride
+            # that repeats an event (issue #613) is made by the rules of a repeat, as the full form's repeat is
             draft = request.session.get(EVENT_DRAFT) if request.GET.get("draft") else None
+            source = _draft_source(draft, request.user)
+            initial = dict(draft or {})
+            if source is not None and repeat.edits(request.user, source):  # its links and box, as from its card
+                initial.update({name: getattr(source, name) for name in repeat.OWN_LINKS})
+                initial["repeat_forbidden"] = source.repeat_forbidden
             form = SubmitCompetitionForm(
-                initial=draft,
+                initial=initial or None,
                 user=request.user,
                 fixed=_fixed_fields(draft=draft),
-                repeat_box=_repeat_box(request.user),
+                repeat_box=_repeat_box(request.user, source=source),
             )
             # a race's registration as its draft set it, else none
             registers = (draft or {}).get("registration")
             reg_form = RegistrationSettingsForm(initial=registers if isinstance(registers, dict) else {})
             categories_json = json.dumps((draft or {}).get("categories") or [])
-        copied = _copied_schedule(source) if source is not None else None
+        # a repeat on this form starts with the original's rows; a draft's rides give its own (issue #614)
+        copied = _copied_schedule(source) if source is not None and draft is None else None
         return render(
             request,
             self.template_name,
@@ -2011,8 +2051,8 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                 "publishes": self._publishes(source),
                 "categories_json": categories_json,
-                "initial_location_id": (source.location_id or "") if source else "",
-                **self._repeat_context(source),
+                "initial_location_id": (source.location_id or "") if source and not draft else "",
+                **self._repeat_context(source, ride=draft is not None),
                 **_draft_context(draft),
                 **self._discipline_context(request.user, form),
             },
@@ -2080,7 +2120,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     else:
                         comp.status = Competition.Status.PENDING_APPROVAL
                         comp.registration_enabled = False
-                    self._as_repeat(comp, source, cd, reg_form)
+                    self._as_repeat(comp, source, cd, reg_form, ride=bool(_posted_draft(request).get("repeat")))
                     comp.save()
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     picked_uploads.consume_on_commit(attached)

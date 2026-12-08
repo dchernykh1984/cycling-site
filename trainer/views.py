@@ -36,6 +36,7 @@ def virtual_ride(request):
     group = request.GET.get("group", "")
     if re.fullmatch(r"[0-9]{1,12}", group):
         query["group"] = group
+    query.update(_repeat_query(request))
     return render(
         request,
         "trainer/virtual_ride.html",
@@ -45,6 +46,28 @@ def virtual_ride(request):
             "trainer_query": urlencode(query),
         },
     )
+
+
+def _repeat_query(request) -> dict[str, str]:
+    """An event tied to a virtual ride, repeated here with a ride of its own (issue #613, calendar_app.repeat): for the
+    framed page to fill its gather form from the original's ride, start it on the copy's day and name the event. Only
+    an event the reader may open and repeat; the ride and the start as the event's "Repeat" gave them."""
+    from calendar_app import repeat
+    from calendar_app.models import Competition
+    from calendar_app.visibility import can_open
+
+    pk, ride, start = (request.GET.get(name, "") for name in ("repeat", "ride", "start"))
+    if not request.user.is_authenticated or not re.fullmatch(r"[0-9]{1,12}", pk):
+        return {}
+    event = Competition.objects.select_related("submitted_by").filter(pk=int(pk), is_deleted=False).first()
+    if event is None or not can_open(request.user, event) or not repeat.may_repeat(request.user, event):
+        return {}
+    query = {"repeat": str(event.pk), "repeat_title": event.title}
+    if re.fullmatch(r"[0-9]{1,12}", ride):
+        query["ride"] = ride
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9:.]+([+-][0-9]{2}:[0-9]{2}|Z)?)?", start):
+        query["start"] = start
+    return query
 
 
 def _services_card(service: str) -> str:
