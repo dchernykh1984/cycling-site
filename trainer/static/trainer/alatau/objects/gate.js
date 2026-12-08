@@ -8,7 +8,9 @@ const GATE_BOOTH_M = 2.8, GATE_ARM_STRIPE = 1;
 addObject('gate', (G, lm, T, { lam, box, cyl, land }) => {
   G.userData.spread = true;
   const W = T.route.width;
-  const o = sampleAt(T, T.D[firstPassAt(T, lm.x, lm.z)], {}), side = lm.side === 'left' ? -1 : 1; // its first pass
+  // its first pass, and the side it is told on there: built from its way back alone -- a checkpoint nearer the start
+  // than it is told ahead -- its booth stood across the road (review, 2026-12-08)
+  const o = sampleAt(T, T.D[firstPassAt(T, lm.x, lm.z)], {}), side = (lm.of || lm).side === 'left' ? -1 : 1;
   G.position.set(lm.x, 0, lm.z);
   const ring = lm.booth.map(p => { const q = proj(p[0], p[1], T.origin); return [q.x, q.z]; });
   const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]), bw = Math.max(2.4, Math.min(4, Math.max(...xs) - Math.min(...xs))), bd = Math.max(2.4, Math.min(4, Math.max(...zs) - Math.min(...zs)));
