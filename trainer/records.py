@@ -218,7 +218,8 @@ def named(rides, query: str):
     names = route_names()
     fits = Q(pk__in=[])
     for route, name in rides.order_by().values_list("route", "route_name").distinct():
-        text = " ".join(search_words(" ".join((name, *names.get(route, ())))))
+        # what its row shows -- the name it was saved with, else its route's id -- and the route's names in the maps
+        text = " ".join(search_words(" ".join((name or route, *names.get(route, ())))))
         if all(word in text for word in words):
             fits |= Q(route=route, route_name=name)
     return rides.filter(fits)

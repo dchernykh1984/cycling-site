@@ -410,6 +410,9 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             self.assertNotContains(found, oldtown)
         self.assertContains(self.client_a.get(url, {"q": "old"}), oldtown)  # by the name it was not saved with
         self.assertContains(self.client_a.get(url, {"q": "zzz"}), nothing)
+        # a ride saved without a name is found by what its row shows instead: its route's id
+        VirtualRide.objects.create(user=self.user, route="nameless", duration_s=1500, distance_m=10600)
+        self.assertContains(self.client_a.get(url, {"q": "namel"}), "nameless")
 
     def test_the_pager_keeps_the_search_and_the_box(self):
         self.rides(self.user, 21)
