@@ -105,8 +105,9 @@ def event_schedule(context, competition) -> dict | None:
     reader_zone = getattr(context.get("request"), "reader_timezone", None)
     held = competition.held_in_rides
     ride_page = reverse("virtual_ride")
+    dated = len({row.date for row in rows}) > 1
     shown = []
-    for row in rows:
+    for index, row in enumerate(rows):
         words = schedule.caption(row)
         reader = ""
         if reader_zone is not None and (row.is_start or held) and not row.cancelled:
@@ -120,7 +121,8 @@ def event_schedule(context, competition) -> dict | None:
             {
                 "time": row.time,
                 "iso": row.moment.isoformat(),
-                "day": day_words(row.date),
+                # a schedule over several days names each day once, above its first row
+                "day": day_words(row.date) if dated and (index == 0 or rows[index - 1].date != row.date) else "",
                 "words": words or (pgettext("a schedule's start", "Start") if row.is_start else ""),
                 # the mark of the start beside words of their own; a start without them reads "Start" alone
                 "marked": row.is_start and bool(words) and not row.cancelled,
@@ -129,11 +131,7 @@ def event_schedule(context, competition) -> dict | None:
                 "reader": reader,
             }
         )
-    return {
-        "rows": shown,
-        "offset": _utc_offset(rows[0].moment.astimezone(zone)),
-        "dated": len({row.date for row in rows}) > 1,
-    }
+    return {"rows": shown, "offset": _utc_offset(rows[0].moment.astimezone(zone))}
 
 
 @register.filter
