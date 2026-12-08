@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}The add page of a member with events of their own (issue #613): their regular events first, each repeated
+in two taps on its card, and "New event" for the empty form. Each row names the event, its weekday and its place; the
+rows are drawn from the member's events each time (calendar_app.repeat.choices).{% endcomment %}
+
+{% block title %}{% trans "Submit event" %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-9 col-lg-8 repeat-list">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <h1 class="mb-0 me-auto">{% trans "Submit event" %}</h1>
+      <a href="{% url 'calendar_submit' %}?new=1" class="btn btn-primary">{% trans "New event" %}</a>
+    </div>
+    <h2 class="h5 mb-1" id="repeat-heading">{% trans "Repeat" %}</h2>
+    <p class="form-text mt-0 mb-2">{% trans "Your recent events: pick one to publish it again on its next weekday." %}</p>
+    <ul class="list-group mb-4" aria-labelledby="repeat-heading">
+      {% for row in rows %}
+      <li class="list-group-item list-group-item-action p-0">
+        <a href="{{ row.url }}" class="d-block px-3 py-2 text-reset text-decoration-none repeat-row">
+          <span class="d-block fw-semibold">{{ row.event.title }}</span>
+          <span class="d-block small text-muted">{{ row.weekday }}{% if row.place %}, {{ row.place }}{% endif %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -110,7 +110,7 @@
       </div>
 
       {% for field in form %}
-        {% if field.html_name|slice:":4" != "url_" and field.html_name|slice:":5" != "file_" and field.html_name|slice:":6" != "title_" and field.html_name|slice:":12" != "description_" and field.html_name != "disciplines" and field.html_name != "location" and field.html_name|slice:":10" != "new_venue_" and field.html_name != "preview_image" and field.html_name|slice:":13" != "preview_text_" and field.html_name != "invite_only" and field.html_name != "is_top" %}
+        {% if field.html_name|slice:":4" != "url_" and field.html_name|slice:":5" != "file_" and field.html_name|slice:":6" != "title_" and field.html_name|slice:":12" != "description_" and field.html_name != "disciplines" and field.html_name != "location" and field.html_name|slice:":10" != "new_venue_" and field.html_name != "preview_image" and field.html_name|slice:":13" != "preview_text_" and field.html_name != "invite_only" and field.html_name != "is_top" and field.html_name != "repeat_forbidden" %}
         <div class="mb-3">
           <label class="form-label fw-semibold" for="{{ field.id_for_label }}">
             {{ field.label }}{% if field.field.required %} *{% endif %}
@@ -250,6 +250,8 @@
         <div class="form-text">{% trans "Goes first wherever events are shown: at the head of the list, above a divider; first in its day on the calendar; first at its place on the map." %}</div>
       </div>
       {% endif %}
+
+      {% include "calendar_app/_repeat_box.html" with copy_of_another=competition.repeated_from_id %}
 
       {% if is_organizer_plus %}
       <div class="form-check mb-4">

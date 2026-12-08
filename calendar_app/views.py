@@ -12,6 +12,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import redirect_to_login
 from django.core.exceptions import PermissionDenied
 from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, transaction
@@ -59,7 +60,7 @@ from trainer import discord
 
 from . import draft as drafts
 from . import files as event_files
-from . import last_view, organizers, ride_picture, schedule
+from . import last_view, organizers, repeat, ride_picture, schedule
 from . import uploads as picked_uploads
 from .forms import (
     AddCompetitionCommentForm,
@@ -68,6 +69,7 @@ from .forms import (
     CompetitionScheduleFormSet,
     RegistrationSettingsForm,
     RejectCompetitionForm,
+    RepeatDayForm,
     ReportCompetitionForm,
     SubmitCompetitionForm,
     birth_bound,
@@ -75,6 +77,7 @@ from .forms import (
 from .guest_region import OFFERED_COOKIE, guest_region
 from .listing_seo import describe_filters, index_policy, landing_filters
 from .models import (
+    REGISTRATION_SETTINGS,
     RELAY_MAX_MEMBERS_DEFAULT,
     SCHEDULE_HELD_EXTRA_DAYS,
     SCHEDULE_MAX_DAYS,
@@ -1075,6 +1078,9 @@ class CompetitionDetailView(View):
             # an event without a start stands out to whoever may edit it, until it is over (issue #614, FR-019)
             "no_start": no_start,
             "editors_see_no_start": can_edit and not _over(competition) and no_start,
+            # "Repeat" under the title, in place of Clone (issue #613): whoever may edit the event, and every member
+            # on a public event others may repeat (calendar_app.repeat)
+            "can_repeat": repeat.may_repeat(request.user, competition),
             "already_registered": already_registered,
             "registers_others": registers_others,
             "site_base_url": request.build_absolute_uri("/").rstrip("/"),
@@ -1601,28 +1607,13 @@ def _registration_initial(comp) -> dict:
     """The registration settings of an existing competition, as form initial data."""
     return {
         "registration_enabled": comp.registration_enabled,
-        "registration_mode": comp.registration_mode,
-        "birth_date_mode": comp.birth_date_mode,
-        "require_approval": comp.require_approval,
-        "require_payment": comp.require_payment,
-        "allow_multiple_registrations": comp.allow_multiple_registrations,
+        **{name: getattr(comp, name) for name in REGISTRATION_SETTINGS},
         # As the organizer typed it: the wall-clock at the event's place (issue #344).
         "registration_deadline": (
             timezone.localtime(comp.registration_deadline, comp.timezone).replace(tzinfo=None)
             if comp.registration_deadline
             else None
         ),
-        "max_participants": comp.max_participants,
-        "show_unapproved_in_list": comp.show_unapproved_in_list,
-        "show_unpaid_in_list": comp.show_unpaid_in_list,
-        "show_approval_status_col": comp.show_approval_status_col,
-        "show_payment_status_col": comp.show_payment_status_col,
-        "additional_info_mode": comp.additional_info_mode,
-        "additional_info_label": comp.additional_info_label,
-        "show_additional_info_in_list": comp.show_additional_info_in_list,
-        "additional_info_required": comp.additional_info_required,
-        "relay_enabled": comp.relay_enabled,
-        "relay_max_members": comp.relay_max_members,
     }
 
 
@@ -1837,6 +1828,46 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
     return None if held else _race_not_held(comp)
 
 
+def _repeatable(request, pk) -> Competition:
+    """The event ``pk`` the member is to repeat (issue #613): a 404 for one that is not there or that they may not open,
+    a 403 for one they open but may not repeat (calendar_app.repeat)."""
+    event = get_object_or_404(Competition.objects.select_related("submitted_by", "location"), pk=pk, is_deleted=False)
+    if not can_open(request.user, event):
+        raise Http404
+    if repeat.refusal(request.user, event):
+        raise PermissionDenied
+    return event
+
+
+def _repeat_day(value, source) -> datetime.date:
+    """The day the address asks a repeat of ``source`` for, or the repeat's own (calendar_app.repeat.next_day)."""
+    try:
+        return datetime.date.fromisoformat(value or "")
+    except ValueError:
+        return repeat.next_day(source)
+
+
+def _repeat_box(user, event=None, source=None) -> bool:
+    """Whether the event form offers the box against repeats by others (issue #613) -- for whoever fills it in --, or
+    says in its place why there is none: the event, or the event repeated, is a copy of someone else's event, or its
+    author's profile forbids others to repeat all their events."""
+    if source is not None and not repeat.edits(user, source):
+        return False
+    if event is not None:
+        return not event.repeated_from_id and not (event.submitted_by is not None and event.submitted_by.forbid_repeats)
+    return not (source is not None and source.repeated_from_id) and not user.forbid_repeats
+
+
+def _repeat_row(event) -> dict:
+    """One row of the add page's "Repeat" list: the event, its weekday and its place, and where its repeat is made."""
+    return {
+        "event": event,
+        "weekday": calendar_date_words()["weekdays"][event.date_start.weekday()],
+        "place": ", ".join(event.place_parts[:2]),
+        "url": reverse("competition_repeat", args=[event.pk]),
+    }
+
+
 class SubmitCompetitionView(ParticipantRequiredMixin, View):
     template_name = "calendar_app/submit.html"
 
@@ -1846,18 +1877,70 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "locations_data": _get_locations_data(user),
         }
 
-    def _clone_source(self, request):
-        """The competition being copied, when the page was opened from a Clone button.
-
-        Only somebody who may edit that event may copy it: its description, its categories and its
-        registration settings are as much its content as its title.
-        """
-        pk = request.GET.get("clone")
-        if not pk or not pk.isdecimal():
+    def _repeat_source(self, data):
+        """The event this form repeats (issue #613): ``?repeat=`` from the repeat card, ``?clone=`` from an old link, or
+        the ``repeat`` the form sends back."""
+        pk = data.get("repeat") or data.get("clone")
+        if not pk or not str(pk).isdecimal():
             return None
-        return _competition_or_403(request, int(pk))
+        return _repeatable(self.request, int(pk))
 
-    def _error_context(self, request, form, reg_form, is_organizer: bool, schedule_formset) -> dict:
+    def _repeat_context(self, source) -> dict:
+        """What the form says of the event it repeats: the event, whether it is the member's own to copy whole, and its
+        files the copy keeps unless they are taken away or replaced on the form."""
+        if source is None:
+            return {}
+        own = repeat.edits(self.request.user, source)
+        fields = repeat.FILES + (repeat.OWN_FILES if own else ())
+        return {
+            "repeat_source": source,
+            "repeat_own": own,
+            # a copy of someone else's event, or of the member's own copy of one: nobody else repeats it
+            "copy_of_another": not own or bool(source.repeated_from_id),
+            "repeat_files": {field: getattr(source, field) for field in fields if getattr(source, field)},
+        }
+
+    def _checked_repeat(self, source, cd, location):
+        """The event the posted form repeats, read again under its lock -- so the files the copy keeps are its files
+        still --, once the rules of a repeat let the save go on (calendar_app.repeat): who may repeat it, the member's
+        day of copies, one copy a day. None for a form that repeats nothing. Inside the save's transaction."""
+        if source is None:
+            return None
+        user = self.request.user
+        source = repeat.lock_source(source)
+        repeat.check(
+            source,
+            user,
+            titles=repeat.title_key((cd["title_ru"], cd.get("title_kk"), cd.get("title_en"))),
+            location_id=location.pk if location is not None else None,
+            day=cd["date_start"],
+            names_original=repeat.original_of(source, user) is not None,
+        )
+        return source
+
+    def _as_repeat(self, comp, source, cd, reg_form) -> None:
+        """What a repeat writes on the new event beside the form's fields: the original's registration settings for a
+        member who runs registration, to be switched on in one tap where the copy waits; its review, the original it
+        names and whether its author is told (calendar_app.repeat); and the original's files left on the form, neither
+        taken away nor replaced, kept as the original's -- nothing is written (calendar_app.files)."""
+        if source is None:
+            return
+        user = self.request.user
+        if roles.at_least(user, roles.PUBLISH_EVENTS):
+            _apply_registration_settings(comp, reg_form, True)
+        repeat.status_for(comp, source, user)
+        repeat.stamp(comp, source, user)
+        untouched = [field for field in event_files.UPLOADS if cd.get(field) is None]
+        kept, _missing = repeat.kept_files(source, user, untouched)
+        for field, name in kept.items():
+            setattr(comp, field, name)
+
+    def _publishes(self, source) -> bool:
+        """Whether the form's save publishes the event at once: an organizer's own, not a copy of someone else's."""
+        user = self.request.user
+        return roles.at_least(user, roles.PUBLISH_EVENTS) and (source is None or repeat.edits(user, source))
+
+    def _error_context(self, request, form, reg_form, is_organizer: bool, schedule_formset, source=None) -> dict:
         """The page as the organizer left it, when their submission did not go through.
 
         The categories go back as they were posted: they live in a hidden field the JavaScript
@@ -1869,31 +1952,52 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "reg_form": reg_form,
             "schedule_formset": schedule_formset,
             "is_organizer_plus": is_organizer,
+            "publishes": self._publishes(source),
+            "repeat_existing": getattr(self, "repeat_existing", None),
             "categories_json": request.POST.get("categories_json") or "[]",
             "initial_location_id": form["location"].value() or "",
+            **self._repeat_context(source),
             **_draft_context(_posted_draft(request)),
             **self._discipline_context(request.user, form),
         }
 
     def get(self, request):
-        source = self._clone_source(request)
+        source = self._repeat_source(request.GET)
         draft = None
-        if source is None:
+        if source is not None:
+            day = _repeat_day(request.GET.get("day"), source)
+            ride = repeat.ride_of(source)
+            if ride is not None:  # repeated on the virtual ride page, where its own ride is made (issue #613)
+                return redirect(repeat.ride_url(source, ride, day))
+            # As the repeat card would publish it, for anything more to change: the dates set, the parts of the
+            # edition repeated left out, and of someone else's event what is the member's to give (calendar_app.repeat)
+            form = SubmitCompetitionForm(
+                initial=repeat.form_initial(source, request.user, day),
+                user=request.user,
+                repeat_box=_repeat_box(request.user, source=source),
+            )
+            reg_form = RegistrationSettingsForm(
+                initial={**_registration_initial(source), **repeat.registration_changes(source, request.user, day)}
+            )
+            categories_json = json.dumps(_category_rows(source))
+        else:
+            if not request.GET.get("draft") and not request.GET.get("new"):
+                # the member's regular events first, each repeated in two taps; "New event" opens the empty form
+                rows = repeat.choices(request.user)
+                if rows:
+                    return render(request, "calendar_app/add.html", {"rows": [_repeat_row(row) for row in rows]})
             # a draft another page handed over (SubmitDraftView), when the address asks for it
             draft = request.session.get(EVENT_DRAFT) if request.GET.get("draft") else None
-            form = SubmitCompetitionForm(initial=draft, user=request.user, fixed=_fixed_fields(draft=draft))
+            form = SubmitCompetitionForm(
+                initial=draft,
+                user=request.user,
+                fixed=_fixed_fields(draft=draft),
+                repeat_box=_repeat_box(request.user),
+            )
             # a race's registration as its draft set it, else none
             registers = (draft or {}).get("registration")
             reg_form = RegistrationSettingsForm(initial=registers if isinstance(registers, dict) else {})
             categories_json = json.dumps((draft or {}).get("categories") or [])
-        else:
-            # Everything but the parts that belong to the edition being copied: the dates are what
-            # the organizer is here to change, and last year's results are not this year's.
-            form = SubmitCompetitionForm(
-                initial=_competition_initial(source, with_dates=False, with_results=False), user=request.user
-            )
-            reg_form = RegistrationSettingsForm(initial=_registration_initial(source))
-            categories_json = json.dumps(_category_rows(source))
         copied = _copied_schedule(source) if source is not None else None
         return render(
             request,
@@ -1905,18 +2009,26 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     request, None, form, initial=copied, rides=_schedule_rides(draft=draft), draft=draft
                 ),
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
-                "clone_source": source,
+                "publishes": self._publishes(source),
                 "categories_json": categories_json,
                 "initial_location_id": (source.location_id or "") if source else "",
+                **self._repeat_context(source),
                 **_draft_context(draft),
                 **self._discipline_context(request.user, form),
             },
         )
 
     def post(self, request):
+        source = self._repeat_source(request.POST)
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         posted = _posted_draft(request)
-        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed=_fixed_fields(draft=posted))
+        form = SubmitCompetitionForm(
+            request.POST,
+            request.FILES,
+            user=request.user,
+            fixed=_fixed_fields(draft=posted),
+            repeat_box=_repeat_box(request.user, source=source),
+        )
         reg_form = RegistrationSettingsForm(request.POST)
         schedule_formset = _schedule_formset(request, None, form, rides=_schedule_rides(draft=posted), draft=posted)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
@@ -1933,7 +2045,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 return render(
                     request,
                     self.template_name,
-                    self._error_context(request, form, reg_form, is_organizer, schedule_formset),
+                    self._error_context(request, form, reg_form, is_organizer, schedule_formset, source),
                 )
             not_held = None  # the draft's race held, or none to hold
             try:
@@ -1945,11 +2057,13 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     location = lock_competition_location(
                         location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
                     )
+                    source = self._checked_repeat(source, cd, location)
                     comp = Competition(
                         location=location,
                         submitted_by=request.user,
                         invite_only=is_organizer and cd.get("invite_only", False),
                         is_top=cd.get("is_top", False),
+                        repeat_forbidden=cd.get("repeat_forbidden", False),
                     )
                     _fill_from_form(comp, form)
                     # An organizer's own submission is published straight away -- but not onto
@@ -1966,6 +2080,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     else:
                         comp.status = Competition.Status.PENDING_APPROVAL
                         comp.registration_enabled = False
+                    self._as_repeat(comp, source, cd, reg_form)
                     comp.save()
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     picked_uploads.consume_on_commit(attached)
@@ -1981,6 +2096,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     link_conversation(request.POST.get("assistant_conversation"), comp, request.user)
             except LocationConflictError:
                 form.add_error("location", _("This location is not available."))
+            except repeat.RepeatRefusedError as refused:
+                form.add_error(None, refused.message)
+                self.repeat_existing = refused.existing  # the event already on that day, linked beside the refusal
             else:
                 if _posted_draft(request):  # the draft became an event; one opened in another tab stays
                     request.session.pop(EVENT_DRAFT, None)
@@ -1990,7 +2108,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 # one waiting for review opens for its author alone, as after an edit, with no share button.
                 return redirect("competition_detail", pk=comp.pk)
         return render(
-            request, self.template_name, self._error_context(request, form, reg_form, is_organizer, schedule_formset)
+            request,
+            self.template_name,
+            self._error_context(request, form, reg_form, is_organizer, schedule_formset, source),
         )
 
 
@@ -2001,9 +2121,10 @@ class EditCompetitionView(View):
         comp = _competition_or_403(request, pk)
         # The top mark is the edition's, set by an admin: editing shows it, a clone starts without it.
         form = SubmitCompetitionForm(
-            initial={**_competition_initial(comp), "is_top": comp.is_top},
+            initial={**_competition_initial(comp), "is_top": comp.is_top, "repeat_forbidden": comp.repeat_forbidden},
             user=request.user,
             fixed=_fixed_fields(comp),
+            repeat_box=_repeat_box(request.user, event=comp),
         )
         reg_form = RegistrationSettingsForm(initial=_registration_initial(comp))
         categories = _category_rows(comp)
@@ -2031,7 +2152,13 @@ class EditCompetitionView(View):
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
-        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed=_fixed_fields(comp))
+        form = SubmitCompetitionForm(
+            request.POST,
+            request.FILES,
+            user=request.user,
+            fixed=_fixed_fields(comp),
+            repeat_box=_repeat_box(request.user, event=comp),
+        )
         reg_form = RegistrationSettingsForm(request.POST)
         # The coverage links are editable by whoever may edit the event at all -- the same permission
         # that got past _competition_or_403 above, with no separate organizer check.
@@ -2076,6 +2203,8 @@ class EditCompetitionView(View):
                 comp.invite_only = cd.get("invite_only", False)
             if "is_top" in form.fields:  # an admin's form only; an author's edit leaves the mark alone
                 comp.is_top = cd.get("is_top", False)
+            if "repeat_forbidden" in form.fields:  # a line stands in its place where the box is not the form's to set
+                comp.repeat_forbidden = cd.get("repeat_forbidden", False)
             try:
                 # Resolve, lock and re-validate the location, then save in one transaction so a
                 # concurrent delete/level-change of the venue can't bind this competition to a
@@ -2230,6 +2359,88 @@ class RejectCompetitionView(ModeratorRequiredMixin, View):
         except ValueError:
             pass
         return redirect(_safe_next(request, "calendar_moderate"))
+
+
+class RepeatCompetitionView(ParticipantRequiredMixin, View):
+    """The repeat card (issue #613): the event as its copy will be published, the day filled in, one button.
+
+    A page of its own rather than a dialog: it works without the script, can be linked to, and its button sends an
+    ordinary form. Every rule is calendar_app.repeat's, as for the full form and the API.
+    """
+
+    template_name = "calendar_app/repeat.html"
+
+    def _card(self, request, event, form, refused=None, status=200):
+        user = request.user
+        own = repeat.edits(user, event)
+        day = form.cleaned_data["date_start"] if form.is_bound and form.is_valid() else form.initial["date_start"]
+        fields = repeat.FILES + (repeat.OWN_FILES if own else ())
+        labels = {
+            "preview_image": _("Link preview image"),
+            "file_route": _("Route"),
+            "file_announcement": _("Announcement"),
+            "file_regulations": _("Regulations"),
+        }
+        # the files the copy keeps, and those it cannot: no longer on the disk (calendar_app.repeat.kept_files)
+        files = [
+            {
+                "label": labels[field],
+                "name": getattr(event, field).name.rsplit("/", 1)[-1],
+                "kept": default_storage.exists(getattr(event, field).name),
+            }
+            for field in fields
+            if getattr(event, field)
+        ]
+        return render(
+            request,
+            self.template_name,
+            {
+                "competition": event,
+                "form": form,
+                "own": own,
+                "end": repeat.end_for(event, day),
+                # what the button does to the copy: an organizer's own published at once, unless its place awaits
+                # approval; a participant's, and anyone's copy of someone else's event, waits for review
+                "publishes": own
+                and roles.at_least(user, roles.PUBLISH_EVENTS)
+                and geography_above_is_approved(event.location),
+                "runs_registration": roles.at_least(user, roles.PUBLISH_EVENTS),
+                "place": ", ".join(event.place_parts[:2]),
+                "files": files,
+                "author_told": not own and event.submitted_by is not None and not event.submitted_by.is_service_account,
+                "full_form_url": f"{reverse('calendar_submit')}?{query_string({'repeat': event.pk, 'day': day})}",
+                "refused": refused,
+            },
+            status=status,
+        )
+
+    def get(self, request, pk):
+        event = _repeatable(request, pk)
+        day = repeat.next_day(event)
+        ride = repeat.ride_of(event)
+        if ride is not None:  # repeated on the virtual ride page, where its own ride is made
+            return redirect(repeat.ride_url(event, ride, day))
+        return self._card(request, event, RepeatDayForm(initial={"date_start": day}))
+
+    def post(self, request, pk):
+        event = _repeatable(request, pk)
+        form = RepeatDayForm(request.POST, initial={"date_start": repeat.next_day(event)})
+        if not form.is_valid():
+            return self._card(request, event, form)
+        try:
+            comp = repeat.copy(event, request.user, day=form.cleaned_data["date_start"])
+        except repeat.RepeatRefusedError as refused:
+            if refused.kind == repeat.RepeatRefusedError.VIRTUAL_RIDE:
+                return redirect(refused.url)
+            if refused.kind == repeat.RepeatRefusedError.GONE:
+                raise Http404 from None
+            return self._card(request, event, form, refused=refused, status=409)
+        if comp.missing_files:
+            messages.warning(
+                request,
+                _("Some of the original's files were no longer on the site and were not copied: add them on the form."),
+            )
+        return redirect("competition_detail", pk=comp.pk)
 
 
 class AddCompetitionCommentView(ParticipantRequiredMixin, View):

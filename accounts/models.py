@@ -97,6 +97,11 @@ class User(AbstractUser):  # type: ignore[django-manager-missing]
     # Setup hints (issue #319) this member asked never to see again. A list of hint keys rather than a
     # flag, so turning one reminder off does not silence the next one.
     dismissed_hints = models.JSONField(default=list, blank=True)
+    # Repeating (issue #613, calendar_app.repeat): others repeat none of the member's events while it is on -- read
+    # where an event's own box is, never written onto the events -- and a mail when someone else's copy of one of
+    # their events is published. Off by default, the database's too (specs/site/operations.md).
+    forbid_repeats = models.BooleanField(default=False, db_default=False)
+    repeat_mail = models.BooleanField(default=False, db_default=False)
     # Skins this member has been drawn in since one was first offered (cycling_site/skins.py): a skin
     # on offer is asked only of those who have not been in it.
     tried_skins = models.JSONField(default=list, blank=True)

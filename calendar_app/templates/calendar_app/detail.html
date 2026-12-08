@@ -120,14 +120,15 @@
       {% endif %}
     </div>
     {% endif %}
-    {% if can_edit %}
+    {% if can_edit or can_repeat %}
     {% comment %}Under the title and the event's state -- what its author reads first once it is saved -- on a phone's
     first screen, not below the description and the discussion: the two usual steps of whoever may edit the event,
-    its author or a manager -- correct it, or copy it for the next one (issue #611). The rest of their tools stays at
-    the foot.{% endcomment %}
+    its author or a manager -- correct it, or repeat it for the next one (issue #611) -- and Repeat for every member on
+    a public event others may repeat (issue #613), its card two taps from a new event's page. The rest of their tools
+    stays at the foot.{% endcomment %}
     <div class="event-manage d-flex flex-wrap gap-2 mb-3" id="event-manage">
-      <a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>
-      <a href="{% url 'calendar_submit' %}?clone={{ competition.pk }}" class="btn btn-outline-secondary btn-sm">{% trans "Clone" %}</a>
+      {% if can_edit %}<a href="{% url 'competition_edit' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Edit" %}</a>{% endif %}
+      {% if can_repeat %}<a href="{% url 'competition_repeat' competition.pk %}" class="btn btn-outline-secondary btn-sm">{% trans "Repeat" %}</a>{% endif %}
     </div>
     {% endif %}
     {% comment %}Reported event (issue #233): admins+ see who flagged it and why, and can dismiss the

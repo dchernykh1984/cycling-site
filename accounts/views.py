@@ -165,6 +165,10 @@ class ProfileEditForm(forms.ModelForm):
             "preferred_locations",
             "preferred_event_types",
             "autosave_filters",
+            # Repeating (issue #613, calendar_app.repeat): others repeat none of the member's events, and a mail when
+            # someone else's copy of one is published.
+            "forbid_repeats",
+            "repeat_mail",
         ]
         widgets: ClassVar[dict] = {
             "birth_date": TypedDateInput(attrs={"autocomplete": "bday"}),  # the member's own: autofill may offer it
@@ -174,6 +178,8 @@ class ProfileEditForm(forms.ModelForm):
             "preferred_locations": forms.MultipleHiddenInput,
             "preferred_event_types": forms.MultipleHiddenInput,
             "autosave_filters": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "forbid_repeats": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+            "repeat_mail": forms.CheckboxInput(attrs={"class": "form-check-input"}),
         }
 
     def clean_preferred_locations(self):

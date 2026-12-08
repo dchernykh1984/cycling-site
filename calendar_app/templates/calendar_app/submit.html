@@ -4,9 +4,15 @@
 {% block title %}{% trans "Submit event" %}{% endblock %}
 
 {% block content %}
-{% if clone_source %}
+{% if repeat_source %}
+{% comment %}A repeat in the full form (issue #613): filled in as the repeat card would publish it; the original's files the
+copy keeps stand under their fields, each to be removed or replaced.{% endcomment %}
 <div class="alert alert-info">
-  {% blocktrans with title=clone_source.title %}Copied from "{{ title }}". Everything is filled in except the dates -- set them and save to create a new event.{% endblocktrans %}
+  {% blocktrans with title=repeat_source.title %}A repeat of "{{ title }}", filled in as its card would publish it: change what you need and save.{% endblocktrans %}
+  {% if not repeat_own %}
+  <div class="mt-1">{% trans "The copy will be your own event and will wait for a moderator's review." %} {% trans "Its links to the announcement, the registration and the regulations and their files are not copied: add your own below." %}</div>
+  <div class="mt-1">{% trans "Its description and picture are its author's: check them for names, phones and dates." %}</div>
+  {% endif %}
 </div>
 {% endif %}
 {{ locations_data|json_script:"locations-data" }}
@@ -15,6 +21,7 @@
     <h1 class="mb-4">{% trans "Submit event" %}</h1>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
+      {% if repeat_source %}<input type="hidden" name="repeat" value="{{ repeat_source.pk }}">{% endif %}
 
       <div class="mb-4">
         <ul class="nav nav-tabs" role="tablist">
@@ -98,6 +105,10 @@
         <div class="form-text" id="rides-words">{% trans "The line under the link and the picture follow the event's virtual rides: the site builds them from their start." %}</div>
         {% endif %}
         <div class="form-text">{% trans "Shown when somebody pastes a link to this event into a chat. Upload it before the link goes round: messengers remember the first picture they saw for a long time." %}</div>
+        {% if repeat_files.preview_image %}
+        <img src="{{ repeat_files.preview_image.url }}" alt="" width="120" height="63" class="rounded mt-2 d-block repeat-picture">
+        {% include "calendar_app/_kept_file.html" with field=form.preview_image file=repeat_files.preview_image %}
+        {% endif %}
         {% if draft_picture %}
         {% comment %}A ride's picture is fixed while the event is held in the ride (issue #614): the site draws it again as
         its start moves, so no picture of the member's own takes its place.{% endcomment %}
@@ -107,7 +118,7 @@
       </div>
 
       {% for field in form %}
-        {% if field.html_name|slice:":4" != "url_" and field.html_name|slice:":5" != "file_" and field.html_name|slice:":6" != "title_" and field.html_name|slice:":12" != "description_" and field.html_name != "disciplines" and field.html_name != "location" and field.html_name|slice:":10" != "new_venue_" and field.html_name != "preview_image" and field.html_name|slice:":13" != "preview_text_" and field.html_name != "invite_only" and field.html_name != "is_top" %}
+        {% if field.html_name|slice:":4" != "url_" and field.html_name|slice:":5" != "file_" and field.html_name|slice:":6" != "title_" and field.html_name|slice:":12" != "description_" and field.html_name != "disciplines" and field.html_name != "location" and field.html_name|slice:":10" != "new_venue_" and field.html_name != "preview_image" and field.html_name|slice:":13" != "preview_text_" and field.html_name != "invite_only" and field.html_name != "is_top" and field.html_name != "repeat_forbidden" %}
         <div class="mb-3">
           <label class="form-label fw-semibold" for="{{ field.id_for_label }}">
             {{ field.label }}{% if field.field.required %} *{% endif %}
@@ -132,7 +143,7 @@
 
       {% include "calendar_app/_disciplines_field.html" %}
       {% if form.non_field_errors %}
-      <div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>
+      <div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}{% if repeat_existing %} <a href="{% url 'competition_detail' repeat_existing.pk %}">{% trans "Open it" %}</a>{% endif %}</div>
       {% endif %}
 
       <hr class="my-4">
@@ -150,6 +161,7 @@
         <div class="form-text">{% trans "or upload file" %}</div>
         {{ form.file_announcement }}
         {% if form.file_announcement.errors %}<div class="text-danger small mt-1">{% for e in form.file_announcement.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% include "calendar_app/_kept_file.html" with field=form.file_announcement file=repeat_files.file_announcement %}
       </div>
 
       <div class="mb-3">
@@ -160,6 +172,7 @@
         <div class="form-text" id="route-file-hint">{% trans "and the track file, from which the map draws the track" %}</div>
         {{ form.file_route }}
         {% if form.file_route.errors %}<div class="text-danger small mt-1">{% for e in form.file_route.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% include "calendar_app/_kept_file.html" with field=form.file_route file=repeat_files.file_route %}
         {% if draft_track %}<div class="form-text" id="route-draft-track">{% trans "The route's track is attached when the event is saved, unless you choose a file of your own." %}</div>{% endif %}
       </div>
 
@@ -170,6 +183,7 @@
         <div class="form-text">{% trans "or upload file" %}</div>
         {{ form.file_regulations }}
         {% if form.file_regulations.errors %}<div class="text-danger small mt-1">{% for e in form.file_regulations.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% include "calendar_app/_kept_file.html" with field=form.file_regulations file=repeat_files.file_regulations %}
       </div>
 
       <div class="mb-3">
@@ -194,6 +208,8 @@
         <div class="form-text">{% trans "Goes first wherever events are shown: at the head of the list, above a divider; first in its day on the calendar; first at its place on the map." %}</div>
       </div>
       {% endif %}
+
+      {% include "calendar_app/_repeat_box.html" %}
 
       {% if is_organizer_plus %}
       <div class="form-check mb-4">
@@ -222,7 +238,7 @@
       {% include "calendar_app/_upload_on_pick.html" %}
       {% include "calendar_app/_files_together.html" %}
       <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">{% if is_organizer_plus %}{% trans "Save" %}{% else %}{% trans "Submit for review" %}{% endif %}</button>
+        <button type="submit" class="btn btn-primary">{% if publishes %}{% trans "Save" %}{% else %}{% trans "Submit for review" %}{% endif %}</button>
         <a href="{{ last_calendar_url }}" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
       </div>
     </form>
