@@ -67,6 +67,7 @@ FORM_TARGETS = {
     "calendar_app.forms.CompetitionScheduleItemForm": CompetitionScheduleItem,
     "calendar_app.forms.RegistrationSettingsForm": (Competition, RegistrationCategory),
     "calendar_app.forms.RejectCompetitionForm": Competition,
+    "calendar_app.forms.RepeatDayForm": Competition,  # a repeat's day (issue #613)
     "calendar_app.forms.ReportCompetitionForm": None,
     "calendar_app.forms.SubmitCompetitionForm": Competition,
     "home.forms.SiteContentForm": None,
@@ -94,6 +95,7 @@ FORM_TARGETS = {
 SCHEMA_TARGETS = {
     "api.endpoints.competitions.CompetitionIn": Competition,
     "api.endpoints.competitions.CompetitionPatchIn": Competition,
+    "api.endpoints.competitions.RepeatIn": Competition,  # a repeat's days (issue #613)
     "api.endpoints.content.DraftIn": DraftSubmission,
     "api.endpoints.gallery.AlbumIn": Album,
     "api.endpoints.gallery.AlbumPatchIn": Album,
@@ -126,6 +128,7 @@ SCHEMA_TARGETS = {
     "api.endpoints.virtual_ride.TrainerSettingsIn": None,
     # A cabinet section's fold is a flag, its key one of an enum's: no text column.
     "api.endpoints.cabinet.FoldIn": None,
+    "api.endpoints.cabinet.RepeatsIn": None,  # the member's two settings on repeats, booleans (issue #613)
     # A box on or off is a flag; nothing lands in a text column (issue #471).
     # The intervals.icu key is bounded at 200 and kept sealed in a text column, never as given.
     "api.endpoints.virtual_ride.IntervalsConnectIn": None,
