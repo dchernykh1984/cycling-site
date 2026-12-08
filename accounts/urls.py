@@ -7,6 +7,7 @@ urlpatterns = [
     path("profile/", login_required(views.ProfileView.as_view()), name="account_profile"),
     path("privacy-consent/", views.PrivacyConsentView.as_view(), name="account_privacy_consent"),
     path("profile/edit/", views.ProfileEditView.as_view(), name="account_profile_edit"),
+    path("profile/virtual-rides/", login_required(views.virtual_rides), name="account_virtual_rides"),
     path("theme/", views.ThemeUpdateView.as_view(), name="account_theme"),
     path("signin/disconnect/", views.SigninDisconnectView.as_view(), name="account_signin_disconnect"),
     path("api-token/regenerate/", views.ApiTokenRegenerateView.as_view(), name="account_api_token_regenerate"),

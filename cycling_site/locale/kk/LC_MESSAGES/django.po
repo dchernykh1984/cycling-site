@@ -4036,6 +4036,10 @@ msgstr "км/сағ"
 msgid "Recent rides"
 msgstr "Соңғы заездтер"
 
+#: accounts/templates/accounts/profile.html:300
+msgid "All rides"
+msgstr "Барлық заездтер"
+
 #: accounts/templates/accounts/profile.html:286
 msgid "demo"
 msgstr "демо"

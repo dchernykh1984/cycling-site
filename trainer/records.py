@@ -178,17 +178,30 @@ def duration_label(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
+def history(user):
+    """Every ride of the member's, newest first -- by id among rides of one moment, so a page of them never repeats one
+    -- with what a list of them names: its services' links and its race's event."""
+    return (
+        VirtualRide.objects.filter(user=user)
+        .select_related("strava", "intervals", "group__competition")
+        .order_by("-finished_at", "-pk")
+    )
+
+
+def labelled(rides):
+    """``rides`` with the time and the kilometres a list of them shows."""
+    for ride in rides:
+        ride.time_label = duration_label(ride.duration_s)
+        ride.distance_km = round(ride.distance_m / 1000, 1)
+        ride.start_km = round(ride.start_m / 1000, 1)
+    return rides
+
+
 def profile_context(user, recent: int = 5) -> dict:
     """What the profile's virtual ride card shows: the summary plus the latest rides, times labelled."""
     data = summary(user)
     for best in data["routes"]:
         best.time_label = duration_label(best.duration_s)  # type: ignore[attr-defined]
     data["time_label"] = duration_label(data["time_s"])
-    data["recent"] = list(
-        VirtualRide.objects.filter(user=user).select_related("strava", "intervals", "group__competition")[:recent]
-    )
-    for ride in data["recent"]:
-        ride.time_label = duration_label(ride.duration_s)  # type: ignore[attr-defined]
-        ride.distance_km = round(ride.distance_m / 1000, 1)  # type: ignore[attr-defined]
-        ride.start_km = round(ride.start_m / 1000, 1)  # type: ignore[attr-defined]
+    data["recent"] = labelled(list(history(user)[:recent]))
     return data

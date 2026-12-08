@@ -12,6 +12,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.mail import send_mail
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest, HttpResponseForbidden, JsonResponse
 from django.shortcuts import redirect, render
@@ -488,6 +489,19 @@ class ProfileView(TemplateView):
                 user, reg.competition, reg, member_ids, added_ids
             )
         return rows
+
+
+VIRTUAL_RIDES_PER_PAGE = 20
+
+
+def virtual_rides(request):
+    """Every ride the member saved on the virtual ride, newest first, a page at a time: the cabinet's card lists the
+    latest few and leads here (the maintainer, 2026-12-08)."""
+    from trainer.records import history, labelled
+
+    rides = Paginator(history(request.user), VIRTUAL_RIDES_PER_PAGE).get_page(request.GET.get("page"))
+    labelled(rides)
+    return render(request, "accounts/virtual_rides.html", {"rides": rides, "meta_title": gettext("Virtual rides")})
 
 
 class ProfileEditView(LoginRequiredMixin, View):

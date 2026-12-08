@@ -4036,6 +4036,10 @@ msgstr "км/ч"
 msgid "Recent rides"
 msgstr "Последние заезды"
 
+#: accounts/templates/accounts/profile.html:300
+msgid "All rides"
+msgstr "Все заезды"
+
 #: accounts/templates/accounts/profile.html:286
 msgid "demo"
 msgstr "демо"

@@ -1,6 +1,7 @@
 """Virtual ride on the site: saved rides and records in the profile, group races, riding together."""
 
 import json
+import re
 import threading
 import uuid
 from datetime import timedelta
@@ -284,6 +285,61 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         for _more in range(2):
             self.post(self.client_a, "/rides", _ride())
         self.assertInHTML(f'<div class="text-muted">{few}</div>', self.client_a.get(url).content.decode())
+
+
+class RideHistoryTests(MemberClientMixin, TestCase):
+    """Every ride the member saved, past the card's latest: a page of them all."""
+
+    def setUp(self):
+        self.user = _user("anna")
+        self.client_a = self.member(self.user)
+
+    def rides(self, user, count):
+        """``count`` rides a day apart, oldest first: "Loop 0" the oldest."""
+        start = timezone.now() - timedelta(days=count)
+        return VirtualRide.objects.bulk_create(
+            VirtualRide(
+                user=user,
+                route="center",
+                route_name=f"Loop {n}",
+                duration_s=1500,
+                distance_m=10600,
+                finished_at=start + timedelta(days=n),
+            )
+            for n in range(count)
+        )
+
+    def names(self, html):
+        return re.findall(r"Loop \d+", html)
+
+    def test_the_cabinet_offers_all_rides_once_it_lists_only_the_latest(self):
+        self.rides(self.user, 5)
+        with translation_override("en"):
+            profile, everything = reverse("account_profile"), reverse("account_virtual_rides")
+        self.assertNotContains(self.client_a.get(profile), everything)
+        self.rides(self.user, 1)
+        self.assertContains(self.client_a.get(profile), f'href="{everything}"')
+
+    def test_every_ride_comes_a_page_at_a_time_newest_first_in_every_language(self):
+        self.rides(self.user, 23)
+        for language in ("ru", "kk", "en"):
+            with translation_override(language):
+                url = reverse("account_virtual_rides")
+                heading = gettext("Virtual rides")
+            first = self.client_a.get(url)
+            self.assertContains(first, heading)
+            self.assertEqual(self.names(first.content.decode()), [f"Loop {n}" for n in range(22, 2, -1)])
+            second = self.client_a.get(url, {"page": 2}).content.decode()
+            self.assertEqual(self.names(second), ["Loop 2", "Loop 1", "Loop 0"])
+
+    def test_the_page_shows_the_member_s_own_rides_and_asks_a_visitor_to_sign_in(self):
+        self.rides(_user("boris"), 3)
+        with translation_override("en"):
+            url = reverse("account_virtual_rides")
+        mine = self.client_a.get(url)
+        self.assertEqual(self.names(mine.content.decode()), [])
+        self.assertContains(mine, "virtual-ride-go")  # none yet: the way to ride one
+        self.assertEqual(Client().get(url).status_code, 302)
 
 
 class FastRideTests(MemberClientMixin, TestCase):
