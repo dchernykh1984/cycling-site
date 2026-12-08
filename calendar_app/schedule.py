@@ -253,19 +253,30 @@ def follow_rides(event: Competition) -> bool:
 
 def line_words(title: str, start, zone, day: datetime.date, language: str) -> str:
     """The line a chat shows under a link to an event held in virtual rides (issue #614): its title and its start's day
-    and time on the clock at its place -- the day alone while every ride is cancelled -- in ``language``."""
+    and time on the clock at its place -- the day alone while every ride is cancelled -- in ``language``. No longer
+    than an event's own line may be (``preview_text``), which its forms and the API show it as: a long title is cut
+    short to fit, its day and time kept whole."""
     from django.utils import translation
+    from django.utils.text import Truncator
     from django.utils.translation import gettext
 
+    from calendar_app.models import Competition
     from calendar_app.templatetags.calendar_tags import _utc_offset
     from calendar_app.views import day_words
 
+    longest = Competition._meta.get_field("preview_text").max_length or 200
     with translation.override(language):
         if start is None:
-            return gettext("%(title)s, %(day)s") % {"title": title, "day": day_words(day)}
-        there = start.astimezone(zone)
-        time = f"{there:%H:%M} ({_utc_offset(there)})"
-        return gettext("%(title)s, %(day)s, %(time)s") % {"title": title, "day": day_words(there.date()), "time": time}
+            template, words = gettext("%(title)s, %(day)s"), {"day": day_words(day)}
+        else:
+            there = start.astimezone(zone)
+            template = gettext("%(title)s, %(day)s, %(time)s")
+            words = {"day": day_words(there.date()), "time": f"{there:%H:%M} ({_utc_offset(there)})"}
+        line = template % {"title": title, **words}
+        over = len(line) - longest
+        if over > 0:
+            line = template % {"title": Truncator(title).chars(max(len(title) - over, 1)), **words}
+        return line
 
 
 def link_line(event: Competition, language: str) -> str:
