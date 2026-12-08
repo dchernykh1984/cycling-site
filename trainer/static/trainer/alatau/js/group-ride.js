@@ -20,7 +20,8 @@ async function mpShare(g) {
   const url = groupLink(g.id);
   try {
     const title = (g.kind || 'race') === 'ride' ? t('mp.shareTitleRide', { route: routeTitle(g) }) : t('mp.shareTitle', { route: routeTitle(g) });
-    if (navigator.share) { await navigator.share({ title, url }); return; }
+    // the site's one rule for a share button (issue #613): a touch screen's share sheet, else the link copied
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title, url }); return; }
     await navigator.clipboard.writeText(url); mpNote(t('mp.copied', { url }));
   } catch (e) { if (e.name !== 'AbortError') mpNote(t('mp.copyFailed', { url })); }
 }
