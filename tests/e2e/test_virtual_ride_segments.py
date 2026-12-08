@@ -367,9 +367,11 @@ def test_a_try_counts_for_the_rest_of_the_ride_and_a_faster_one_is_raced_on_the_
     assert kept["efforts"] == pytest.approx([100, 120, 130, 150], abs=0.5), kept
     # its result is against the best it raced
     expect(page.locator("#segBox .ahead dd").first).to_have_text(f"{MINUS}0:20")
-    # the next try: halfway at the same pace it is even with that best's own pace, and first of five
+    # the next try, the last one's result over (its 12 s; this clock stands): halfway at the same pace it is even with
+    # that best's own pace, and first of five
     page.evaluate(
-        """() => { const m = Segs.on[0]; Segs.result = null; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
+        """() => { const m = Segs.on[0]; Segs.result = null; Segs.results = [];
+                   Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
                    me.s = m.s0 + .5; }"""
     )
     page.evaluate(f"({_RIDE_ON})(Segs.on[0].run.at + Segs.on[0].len / 2)")
@@ -557,3 +559,43 @@ def test_a_line_said_keeps_its_place_while_a_second_window_would_come(page: Page
     assert page.evaluate(rect) == before
     page.evaluate("() => { $('#toast').classList.remove('show'); segHUD(); }")  # the line over: the second comes
     expect(plates).to_have_count(2)
+
+
+def _ride_with(page: Page, live_server, segs) -> None:
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUBS, {"route": "center", "segs": segs})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function(f"phase === 'countdown' && Segs.on.length === {len(segs)}", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -5; }")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_lap_segment_s_result_keeps_its_window_before_the_next_lap_s_try(page: Page, live_server):
+    # (review, 2026-12-08) a segment ending where it starts -- a circuit's lap -- began its next try at once, and the
+    # try took the window: its result never came up there
+    _ride_with(page, live_server, [[51, "Lap", 800, 1800]])
+    kinds = page.evaluate(
+        """() => { const m = Segs.on[0]; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
+            const end = m.run.at + m.len; Segs.step(end - .5, end + .5, .15, { P: 250 });
+            m.run = { at: end, t: 0, sumP: 0, times: [[0, 0]] }; // the next lap's try, begun where the last ended
+            return Segs.picks(3).map(p => p.kind); }"""
+    )
+    assert kinds == ["result"], kinds
+
+
+@pytest.mark.django_db(transaction=True)
+def test_segments_ending_together_say_both_results(page: Page, live_server):
+    # (review, 2026-12-08) two segments ending at one place, a climb and its last kilometre at its top, finished in one
+    # step: the second's result took the first's place in the same frame
+    _ride_with(page, live_server, [[52, "Climb", 800, 1800], [53, "Top", 1300, 1800]])
+    page.evaluate(
+        """() => { const [a, b] = Segs.on; Segs.step(a.s0 - 1, a.s0 + .5, .15, { P: 250 });
+            Segs.step(b.s0 - 1, b.s0 + .5, .15, { P: 250 }); const end = a.run.at + a.len;
+            Segs.step(end - .5, end + .5, .15, { P: 250 }); }"""
+    )
+    assert page.evaluate("Segs.results.length") == 2
+    said = page.evaluate("$('#toast').textContent").split("\n")
+    assert len(said) == 2 and "Climb" in said[0] and "Top" in said[1], said
