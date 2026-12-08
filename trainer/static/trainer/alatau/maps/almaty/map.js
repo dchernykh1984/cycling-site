@@ -8,11 +8,12 @@
    over the whole of its scenery -- its walls as they stand, fetched 2026-11-27. The Cosmostation's spruce forest from
    where its steep climb begins past the small descent, 19.75 km on, up to the Alpen Rose is the maintainer's word
    (2026-12-02): its five last firs rings, the route's points 200 m round every 300 m. Its sky: cumulus, altocumulus
-   and cirrus at the levels Almaty's summer has them (js/clouds.js names the sources). The Medeu road's steel-lattice
-   mudflow dam past the turn to Butakovka (the maintainer, 2026-12-08) is "two rows of through-type metal mudflow
-   catchers 6 m high" (the debris-flow conference's field trip guide, Almaty 2017); its rows are laid off Esri World
-   Imagery -- OpenStreetMap has the east one alone, 14 m west of where the imagery shows it --, the west row crossing
-   the road on to the slope above it. The road's bus stops above the Royal Tulip hotel (the maintainer, 2026-12-08) are
+   and cirrus at the levels Almaty's summer has them (js/clouds.js names the sources). The Medeu road's mudflow dam past
+   the turn to Butakovka (the maintainer, 2026-12-08): OpenStreetMap's two rows (relations 17382227, the west one across
+   the road on to the slope above it, and 20311611, the east one) where Esri World Imagery shows them, named as
+   OpenStreetMap names them in Russian and Kazakh, the English ours. Their height: 6 m, "two rows of through-type
+   metal mudflow catchers 6 m high" (the debris-flow conference's field trip guide, Almaty 2017); OpenStreetMap tags
+   them 10 m -- the two sources disagree, the guide's is drawn. The road's bus stops above the Royal Tulip hotel (the maintainer, 2026-12-08) are
    OpenStreetMap's platforms (its shelter=yes a shelter, else a pole with the sign), their names its own; where it has
    no Kazakh name, the Kazakh is ours. The cable car's stop is no point of the route: 28 m from the cable car's own, a
    ride from one to the other read as a whole lap. */
@@ -120,7 +121,7 @@ addMap({
     {"id": "medeu-bus-stop", "type": "busstop", "name": {"ru": "остановка «Медеу»", "kk": "«Медеу» аялдамасы", "en": "the Medeu bus stop"}, "lat": 43.159371, "lon": 77.058929, "stops": [[43.159371, 77.058929, 1]], "r": 3},
     {"id": "ecobus-bus-stop", "type": "busstop", "name": {"ru": "остановка «Экобус»", "kk": "«Экобус» аялдамасы", "en": "the Ecobus bus stop"}, "lat": 43.158788, "lon": 77.058886, "stops": [[43.158788, 77.058886, 0]], "r": 3},
     {"id": "turn-to-butakovka", "type": "place", "name": {"ru": "поворот на Бутаковку", "kk": "Бутаковкаға бұрылыс", "en": "the turn to Butakovka"}, "lat": 43.190127, "lon": 76.997759, "r": 3},
-    {"id": "steel-lattice-mudflow-dam", "type": "catcher", "name": {"ru": "сквозная противоселевая плотина", "kk": "селге қарсы темір бөгет", "en": "the steel-lattice mudflow dam"}, "lat": 43.1731, "lon": 77.0256, "rows": [[[43.1742, 77.0243], [43.17268, 77.02433]], [[43.17348, 77.02696], [43.17254, 77.02694]]], "h": 6, "r": 40},
+    {"id": "steel-lattice-mudflow-dam", "type": "catcher", "name": {"ru": "противоселевая дамба", "kk": "селден қорғау бөгеті", "en": "the mudflow dam"}, "lat": 43.1731, "lon": 77.0256, "rows": [[[43.1742, 77.0243], [43.17268, 77.02433]], [[43.17348, 77.02696], [43.17254, 77.02694]]], "h": 6, "r": 40},
     {"id": "mosaic-art-panel", "type": "mosaic", "name": {"ru": "мозаичное панно", "kk": "мозаикалық панель", "en": "the mosaic art panel"}, "lat": 43.167528, "lon": 77.040873, "w": 3, "r": 3},
     {"id": "ayusai-visitor-centre", "type": "place", "name": {"ru": "визит-центр «Аюсай»", "kk": "«Аюсай» визит-орталығы", "en": "the Ayusai visitor centre"}, "lat": 43.10182, "lon": 76.943159, "r": 3},
     {"id": "kommunalnik", "type": "place", "name": {"ru": "Коммунальник", "kk": "Коммунальник", "en": "Kommunalnik"}, "lat": 43.083755, "lon": 76.975717, "r": 3},
