@@ -671,11 +671,12 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
 
     @property
     def place_name(self) -> str:
-        """The name of the venue the row names, for its search box to show it."""
+        """The name of the venue the row names, for its search box to show it -- only of one a row may name: a posted id
+        of anything else, a member's pending proposal or a deleted place, says no name it was refused for."""
         venue = self["location"].value()
         if isinstance(venue, Location):
-            return venue.name
-        found = Location.objects.filter(pk=venue).first() if str(venue or "").isdecimal() else None
+            venue = venue.pk
+        found = _row_venues().filter(pk=venue).first() if str(venue or "").isdecimal() else None
         return found.name if found is not None else ""
 
 
