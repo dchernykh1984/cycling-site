@@ -715,9 +715,12 @@ with flat bases at the July air's condensation level, 2.40-3.16 km over the sea,
 plain and a few towering over it; altocumulus in patches of small cloudlets at 4.2-6 km; cirrus in thin streaks at
 8-10.5 km -- of the kinds Almaty's climate table has most in summer, cumulonimbus, as common as cumulus, only as the
 towers it grows from, and no grey sheets of an overcast or rainy day: a fair summer afternoon's sky, at the levels
-WMO's Cloud Atlas gives them --, the
-same on every ride of a route, none within 800 m of its road, and the Cosmostation road among their bases near its
-top, ridden past (`tests/e2e/test_virtual_ride_clouds.py`).
+WMO's Cloud Atlas gives them --,
+drawn anew each day as a kids' map's world is (the maintainer, 2026-12-08: `js/fairy.js` `rideSeed`, the day by the
+site's time, a ride together the day of its start) -- one sky that day on every page --, none within 800 m of its road,
+a rider 3 m over it, or of a sight as built, nor within 100 m of the rider's line of sight down the road up to 2 km
+ahead, which leaves the road's own zone across a serpentine's bend, and the Cosmostation road among their bases near
+its top, ridden past (`tests/e2e/test_virtual_ride_clouds.py`).
 Outside a tunnel's cutting the ground as drawn keeps 10 cm under the road and what lies beside it: where a plane of
 it leaning on a wall would rise over them, its vertices go down as far. What a route carries from OpenStreetMap
 stands round it: the
