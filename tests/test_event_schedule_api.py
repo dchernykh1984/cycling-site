@@ -127,6 +127,15 @@ class ScheduleApiTests(TestCase):
         self.assertEqual(body["start_at"], "2026-12-13T19:00:00+05:00")
         self.assertEqual(self._patch(event, schedule=body["schedule"]).status_code, 200)
         self.assertEqual(list(event.schedule.values_list("text_ru", flat=True)), ["Discord"])
+        # twenty rows of its own beside the ride's, and a ride's start before the event's first day, go back as read
+        for minute in range(19):
+            CompetitionScheduleItem.objects.create(competition=event, time=datetime.time(20, minute))
+        Competition.objects.filter(pk=event.pk).update(date_start=datetime.date(2026, 12, 14))
+        body = self._read(event)
+        self.assertEqual(len(body["schedule"]), 22)
+        self.assertEqual({r["day"] for r in body["schedule"] if r["source"] == "virtual_ride"}, {0})
+        self.assertEqual(self._patch(event, schedule=body["schedule"]).status_code, 200)
+        self.assertEqual(event.schedule.count(), 20)
 
     def test_each_wrong_row_is_a_422_naming_the_row_and_its_field(self):
         held = self._event(virtual_ride=GroupRide.objects.create(
@@ -139,6 +148,7 @@ class ScheduleApiTests(TestCase):
             ([{"time": 25200}], "time"),
             ([{"time": "07:00", "text": {"kk": "x" * 101}}], "kk"),
             ([{"time": "07:00"}] * 21, "schedule"),
+            ([{"time": "07:00", "day": 0}], "schedule[0].day"),
             ([{"time": "07:00", "day": 2}], "schedule[0].day"),
             ([{"time": "07:00", "start": True}, {"time": "08:00", "start": True}], "schedule[1].start"),
             ([{"time": "07:00", "location_id": self.arena.pk, "point": {"lat": 43.1, "lng": 76.9}}], "schedule[0]"),
