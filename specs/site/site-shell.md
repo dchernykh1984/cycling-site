@@ -394,7 +394,16 @@ starts and, on a loop, whose laps -- not the start's day or time, which the site
 #614). The event's days are its rides' from then on, as are the line under its link, built from their start when
 shown, and the picture's day and time; its forms show them fixed, and the admin shows a ride's start read-only --
 another start is another ride -- its other changes followed by the event as the page's are (`calendar_app/schedule.py`,
-`tests/test_virtual_event.py`). A member who leaves a race to come
+`tests/test_virtual_event.py`).
+An event's "Repeat" (issue #613, [events](events.md)) opens `/<lang>/virtual-ride/?repeat=<event>&ride=<ride>&start=<time>`,
+which the site hands on to the trainer only for a member who may repeat that event: a line over the gathering names
+the event, and once the account's settings are in, the form is filled as the event's ride was -- its route, a ride
+or a race with its mode, gap, interval, drafting and ghosts, its wind, start, finish and checkpoints, each set as the
+member sets it by hand -- at that date and time on the member's clock, the calendar box ticked
+and the Discord box as the member left it, the line scrolled into view; the box's draft then names the event
+repeated (`repeat`). A ride no longer on the site, or on a route the maps no longer have, leaves the form as it was
+and the line says so, and for a race, whose event only an organizer adds here, the line tells anyone else to gather
+a ride together for it (`tests/e2e/test_virtual_ride_repeat.py`). A member who leaves a race to come
 hands it on if they are its host, to the rider who joined next, and only a host alone in it cancels it that way
 ("Cancel" cancels it for all). Each
 race card has "Share": the phone's share sheet, or the link copied, to `/<lang>/virtual-ride/?group=<id>`;
