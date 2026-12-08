@@ -193,6 +193,24 @@ class VirtualEventWordsTests(VirtualEventTests):
             Competition.objects.get(pk=event.pk).link_line("en"), f"Virtual race: Old centre, {day.day} {day:%B}"
         )
 
+    def test_a_long_title_is_cut_short_so_that_the_line_fits_and_the_form_and_the_api_take_it_back(self):
+        self.event.title_en = "Virtual race: " + "very " * 45 + "long"
+        self.event.save(update_fields=["title_en"])
+        self._gather(self._at(3))
+        line = Competition.objects.get(pk=self.event.pk).link_line("en")
+        self.assertLessEqual(len(line), 200)
+        self.assertTrue(line.endswith(", 19:00 (UTC+5)"), line)
+        self.assertIn("\u2026", line)
+        response = self.client.post(
+            in_language(reverse("competition_edit", args=[self.event.pk]), "en"), {"title_ru": self.event.title_ru}
+        )
+        self.assertEqual(response.status_code, 302)
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}"}
+        sent = self.client.get(url, **headers).json()["preview_text"]
+        back = self.client.patch(url, json.dumps({"preview_text": sent}), content_type="application/json", **headers)
+        self.assertEqual(back.status_code, 200, back.content)
+
     def test_an_event_on_the_road_keeps_its_own_line(self):
         self.event.preview_text_en = "Meet at 6:15 by the main entrance"
         self.event.save(update_fields=["preview_text_en"])
