@@ -199,10 +199,12 @@ once; confirming the address unlocks everything that writes.
    lists the latest five; past them "All rides" opens every ride on a page of its own
    (`/<lang>/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the
    maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). Its "Route" field
-   finds a ride by its route's name in any of the route's languages and either script, every word typed found in
-   them ("med" finds Medeu written in Cyrillic; the names come from the maps, `trainer.records.route_names`), and demo
-   rides are left out until "Show demo rides" is ticked; the pager's links keep both. An unconfirmed account, which
-   has no card, is sent from that page to confirm its address.
+   finds a ride by the name it was saved with (its route's id when it has none) and its route's names in every
+   language of the maps (`trainer.records.route_names`), in either script, every word typed found in them ("med"
+   finds Medeu written in Cyrillic); demo rides are left out until "Show demo rides" is ticked, which sends the form,
+   and the pager's links keep both. An empty page says why: no rides yet, beside "Ride"; only demo rides behind the
+   box; or nothing found for the route typed. The API finds and leaves out the same way (`q`, `demo=false`). An
+   unconfirmed account, which has no card, is sent from that page to confirm its address.
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
    connects a service when and as they need it; Strava's boxes, which members of before had all left on,
