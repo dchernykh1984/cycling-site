@@ -31,6 +31,11 @@ const SEG_LINE_M = 45;     // between its ends, its line this close to the route
 const SEG_STEP_M = 4;      // how finely the route is searched for a segment's ends
 const SEG_SOON_M = 500;    // the window comes up this far before a segment's start
 const SEG_RESULT_S = 12;   // and shows its result this long after its end
+// at most this many windows at once, side by side: the tries under way, the results just in, the segments ahead -- a
+// segment ridden and the next coming up both shown (the maintainer, 2026-12-08); a phone held upright or on its side
+// has room for one, and a narrower screen for as many as stand clear of the demo power's and the gears' panels
+const SEG_PLATES = 3, SEG_PLATE_W = 222, SEG_RIGHT_W = 256;
+const SEG_ONE_ONLY = window.matchMedia('(max-width:640px) and (orientation:portrait), (max-height:520px)');
 // Strava's climb categories, 1 the easiest of them and 5 beyond them (hors categorie), as a bike computer names them
 const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
@@ -101,7 +106,7 @@ function segBestDist(m, t) {
 }
 const Segs = {
   list: null, listing: null, failed: null, details: new Map(), places: new Map(), tracks: new Map(),
-  on: [], gen: 0, result: null,
+  on: [], gen: 0, result: null, results: [],
   // the member's starred segments: read for the setup, and `fresh` again at each start, so one starred meanwhile is
   // raced; a failure is said and asked again next time, a start meanwhile riding the list read before it
   starred(fresh) {
@@ -124,7 +129,7 @@ const Segs = {
   },
   // the segments the route about to be ridden takes, timed from its start
   async prepare(w) {
-    const gen = ++this.gen; this.on = []; this.result = null;
+    const gen = ++this.gen; this.on = []; this.result = null; this.results = [];
     if (!segOn() || !segAllowed()) return;
     const list = await this.starred(true); if (gen !== this.gen || !list) return;
     const found = await this.onRoute(w.route, w.T, list);
@@ -134,7 +139,7 @@ const Segs = {
       places.forEach(p => this.on.push({ seg: s, d, s0: p.s0, len: p.len, Ls, scale: p.len / Ls, run: null }));
     });
   },
-  stop() { this.gen++; this.on = []; this.result = null; },
+  stop() { this.gen++; this.on = []; this.result = null; this.results = []; },
   // the next start of a segment after the route's metre s: each lap's
   next(m, s) { const T = world.T; return m.s0 + (Math.floor((s - m.s0) / T.L) + 1) * T.L; },
   // the rider went from `from` to `to` in dt seconds: their tries on the segments, started, timed and finished
@@ -160,6 +165,7 @@ const Segs = {
     const best = m.d.best ? m.d.best.elapsed_s : m.seg.pr_s, efforts = m.d.efforts;
     this.result = { m, t: r.t, best, place: efforts ? 1 + efforts.filter(e => e < r.t).length : null, of: efforts ? efforts.length + 1 : null,
       power: r.t > 0 ? r.sumP / r.t : 0, speed: r.t > 0 ? m.Ls / r.t : 0, until: raceT + SEG_RESULT_S };
+    this.results.push(this.result); // two finishing together -- one inside the other -- each keep their window
     const words = { name: m.seg.name, t: fmtTime(r.t) };
     if (!best) toast(t('seg.done', words), 5);
     else if (r.t < best) toast(t('seg.doneFaster', Object.assign(words, { d: fmtTime(Math.round(best - r.t)) })), 5);
@@ -170,13 +176,16 @@ const Segs = {
     if (m.seg.effort_count) m.seg.effort_count++;
     if (!best || r.t < best) m.d.best = { elapsed_s: r.t, date: segToday(), times: [...r.times, [m.Ls, r.t]] };
   },
-  // what the window shows now: a try under way, a result just in, or the segment ahead
-  pick() {
-    const run = this.on.find(m => m.run); if (run) return { kind: 'run', m: run };
-    if (this.result && raceT < this.result.until) return { kind: 'result', m: this.result.m };
-    let soon = null;
-    for (const m of this.on) { const ahead = this.next(m, me.s) - me.s; if (ahead > 0 && ahead <= SEG_SOON_M && (!soon || ahead < soon.ahead)) soon = { kind: 'soon', m, ahead }; }
-    return soon;
+  // what the windows show now, `room` of them at most, each segment once: the tries under way in the order they began,
+  // the results just in, the newest first, and the segments ahead, the nearest first
+  picks(room = SEG_PLATES) {
+    const out = [], add = p => { if (out.length < room && !out.some(o => o.m === p.m)) out.push(p); };
+    this.on.filter(m => m.run).sort((a, b) => a.run.at - b.run.at).forEach(m => add({ kind: 'run', m }));
+    this.results = this.results.filter(r => raceT < r.until);
+    [...this.results].reverse().forEach(res => add({ kind: 'result', m: res.m, res }));
+    this.on.map(m => ({ kind: 'soon', m, ahead: this.next(m, me.s) - me.s })).filter(p => p.ahead > 0 && p.ahead <= SEG_SOON_M)
+      .sort((a, b) => a.ahead - b.ahead).forEach(add);
+    return out;
   }
 };
 // the rows of the window for what it shows: [label, value, how it reads (ahead, behind or plain)]
@@ -197,7 +206,7 @@ function segRows(p) {
     return rows;
   }
   if (p.kind === 'result') {
-    const res = Segs.result;
+    const res = p.res;
     rows.push([t('seg.finished'), fmtTime(res.t), 'big']);
     // against the best it raced, not the one it may have just become
     if (res.best) add('gapBest', segGap(res.t - res.best), res.t < res.best ? 'ahead' : 'behind');
@@ -237,15 +246,28 @@ function segProfile(cv, p) {
   const ghost = segBestDist(m, m.run.t); if (ghost != null) dot(ghost, 'rgba(243,246,249,.75)', 4);
   const d = clamp((me.s - m.run.at) / m.scale, 0, m.Ls); dot(d, '#ffffff', 5.5); dot(d, '#FC4C02', 3.5);
 }
-// the window beside the road, redrawn with the HUD
+// how many windows the screen has room for beside the panels on its right
+function segRoom() {
+  return SEG_ONE_ONLY.matches ? 1 : clamp(Math.floor((innerWidth - SEG_RIGHT_W) / SEG_PLATE_W), 1, SEG_PLATES);
+}
+// the windows beside the road, redrawn with the HUD: the first as the page has it, more made from it as needed
 function segHUD() {
-  const box = $('#segBox'), p = world && segOn() ? Segs.pick() : null;
-  box.classList.toggle('hidden', !p); $('#hud').classList.toggle('seg-on', !!p); if (!p) return;
-  $('#segName').textContent = p.m.seg.name;
-  $('#segRows').innerHTML = segRows(p).map(r => '<div class="' + r[2] + '"><dt>' + escapeHTML(r[0]) + '</dt><dd>' + escapeHTML(r[1]) + '</dd></div>').join('');
-  const cv = $('#segProf'), prof = segField('profile'); cv.classList.toggle('hidden', !prof); if (prof) segProfile(cv, p);
-  // how tall it stands, kept as its size changes rather than read every frame: a line said meanwhile on a phone held
-  // upright goes above it
+  const box = $('#segBox'), list = world && segOn() ? Segs.picks(segRoom()) : [];
+  box.classList.toggle('hidden', !list.length); $('#hud').classList.toggle('seg-on', !!list.length);
+  $('#hud').classList.toggle('seg-many', list.length > 1); if (!list.length) return;
+  const plates = [...box.querySelectorAll('.seg-plate')], prof = segField('profile');
+  while (plates.length < list.length) {
+    const more = plates[0].cloneNode(true); more.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    box.appendChild(more); plates.push(more);
+  }
+  plates.forEach((el, i) => el.classList.toggle('hidden', i >= list.length));
+  list.forEach((p, i) => {
+    const el = plates[i]; el.querySelector('.sgh b').textContent = p.m.seg.name;
+    el.querySelector('dl').innerHTML = segRows(p).map(r => '<div class="' + r[2] + '"><dt>' + escapeHTML(r[0]) + '</dt><dd>' + escapeHTML(r[1]) + '</dd></div>').join('');
+    const cv = el.querySelector('canvas'); cv.classList.toggle('hidden', !prof); if (prof) segProfile(cv, p);
+  });
+  // how tall they stand, kept as their size changes rather than read every frame: a line said meanwhile on a phone held
+  // upright, or over a row of several, goes above them
   if (!segHUD.sized && window.ResizeObserver) {
     segHUD.sized = new ResizeObserver(() => $('#hud').style.setProperty('--seg-h', box.offsetHeight + 'px'));
     segHUD.sized.observe(box);
