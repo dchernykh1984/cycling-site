@@ -145,18 +145,24 @@ def ride_of(event) -> int | None:
     return GroupRide.objects.filter(competition=event).order_by("pk").values_list("pk", flat=True).first()
 
 
-def ride_url(event, ride: int, day: datetime.date) -> str:
+def ride_url(event, ride: int, day: datetime.date | None = None) -> str:
     """Where ``event``, tied to the virtual ride ``ride``, is repeated: the virtual ride page, its gather form to be
-    filled as that ride was, the start on ``day`` at the ride's wall-clock at the event's place. A ride no longer on
-    the site gives the day alone, and the page says it is gone."""
+    filled as that ride was, the start on ``day`` at the ride's wall-clock at the event's place -- by default on the
+    repeat's own day (``next_day``), or a week later when that wall-clock is already past today: the gather form
+    takes no start in the past. A ride no longer on the site gives the day alone, and the page says it is gone."""
     from trainer.models import GroupRide
 
+    asked = day is not None
+    day = day or next_day(event)
     query: dict[str, str | int] = {"repeat": event.pk, "ride": ride, "start": day.isoformat()}
     start = GroupRide.objects.filter(pk=ride).values_list("start_at", flat=True).first()
     if start is not None:
         zone = event.timezone
-        at = datetime.datetime.combine(day, timezone.localtime(start, zone).time().replace(microsecond=0))
-        query["start"] = at.replace(tzinfo=zone).isoformat()
+        clock = timezone.localtime(start, zone).time().replace(microsecond=0)
+        at = datetime.datetime.combine(day, clock).replace(tzinfo=zone)
+        if not asked and at <= timezone.now():
+            at += datetime.timedelta(days=7)
+        query["start"] = at.isoformat()
     return f"{reverse('virtual_ride')}?{urlencode(query)}"
 
 
@@ -429,9 +435,7 @@ def _refuse_at_once(event, user, day: datetime.date | None) -> None:
         raise RepeatRefusedError(RepeatRefusedError.FORBIDDEN, why)
     ride = ride_of(event)
     if ride is not None:
-        raise RepeatRefusedError(
-            RepeatRefusedError.VIRTUAL_RIDE, ride_text(), url=ride_url(event, ride, day or next_day(event))
-        )
+        raise RepeatRefusedError(RepeatRefusedError.VIRTUAL_RIDE, ride_text(), url=ride_url(event, ride, day))
 
 
 def ride_text() -> str:
