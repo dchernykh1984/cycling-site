@@ -117,6 +117,22 @@ def test_a_row_taken_out_with_a_name_in_its_where_that_is_no_venue_does_not_stop
 
 
 @pytest.mark.django_db(transaction=True)
+def test_dates_cut_short_of_a_row_s_day_come_back_with_that_row_s_day_to_change(
+    page: Page, live_server, organizer, kz_competition
+):
+    kz_competition.date_end = kz_competition.date_start + datetime.timedelta(days=1)
+    kz_competition.save()
+    _row(kz_competition, 9, 0, day=2, text_ru="Finish")
+    rows = _edit(page, live_server, organizer, kz_competition)
+    page.locator("#id_date_end").fill("")
+    page.locator("form[enctype='multipart/form-data'] button[type='submit']").click()
+    refusal = _ru("The event has no day %(day)s: change this row's day or the event's dates.") % {"day": 2}
+    expect(page.get_by_text(refusal)).to_be_visible()
+    expect(rows.nth(0).locator(".schedule-day")).to_be_visible()
+    expect(rows.nth(0).locator(".schedule-day select")).to_have_value("2")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a_tap_across_44px(
     page: Page, live_server, organizer, kz_competition
 ):

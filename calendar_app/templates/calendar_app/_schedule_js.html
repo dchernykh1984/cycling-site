@@ -31,6 +31,8 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
     container.querySelectorAll('.schedule-row').forEach(function (row) { fit(row, n); });
   }
   [start, end].forEach(function (input) { if (input) input.addEventListener('change', fitAll); });
+  // and once as the page comes: a refused save whose dates no longer reach a row's day shows that row's day to change
+  fitAll();
 
   var lang = (document.documentElement.lang || 'ru').split('-')[0];
   var data = document.getElementById('locations-data');
