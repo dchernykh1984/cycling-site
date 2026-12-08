@@ -28,6 +28,7 @@
           {% if comp.disciplines_label %}<span>{{ comp.disciplines_label }}</span>{% endif %}
           {% if comp.location %}<span>{{ comp.location.name }}</span>{% endif %}
           <span>{% trans "Submitted by" %}: {{ comp.submitted_by.email|default:"—" }}</span>
+          {% if comp.no_start %}<span class="badge text-bg-warning">{% trans "No start time" %}</span>{% endif %}
         </div>
         {% if comp.description %}
         <p class="mt-2 mb-0 small">{{ comp.description|striptags|truncatechars:200 }}</p>

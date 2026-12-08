@@ -24,7 +24,7 @@
 10. [x] Its words: `link_line()` for the meta tags and the API; `picture_lines` and
     `ride_picture.redraw()`; the virtual ride page no longer sends the line under the link or the
     "Start" item, and sends a new ride's picture lines; tests.
-11. [ ] A missing start: the form's hint, and "No start time" in the moderators' queue, on the approve
+11. [x] A missing start: the form's hint, and "No start time" in the moderators' queue, on the approve
     button and on the page for whoever may edit the event; tests and translations.
 12. [ ] The assistant: rows with their day, text, start and place in its contract, its parsing and its
     page script; tests.

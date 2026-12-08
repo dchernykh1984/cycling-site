@@ -6481,3 +6481,11 @@ msgstr "%(title)s, %(day)s"
 #, python-format
 msgid "%(title)s, %(day)s, %(time)s"
 msgstr "%(title)s, %(day)s, %(time)s"
+
+#: calendar_app/templates/calendar_app/moderate.html:31 calendar_app/templates/calendar_app/detail.html
+msgid "No start time"
+msgstr "Старт уақыты көрсетілмеген"
+
+#: calendar_app/templates/calendar_app/detail.html:68
+msgid "Add it to the schedule"
+msgstr "Оны кестеге қосу"

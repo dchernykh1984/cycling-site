@@ -59,7 +59,7 @@ from trainer import discord
 
 from . import draft as drafts
 from . import files as event_files
-from . import last_view, organizers, ride_picture
+from . import last_view, organizers, ride_picture, schedule
 from . import uploads as picked_uploads
 from .forms import (
     AddCompetitionCommentForm,
@@ -912,6 +912,11 @@ class CalendarMapAPIView(View):
         return JsonResponse(list(groups.values()), safe=False)
 
 
+def _over(competition) -> bool:
+    """Whether the event is over: its last day gone at its place."""
+    return timezone.localdate(timezone=competition.timezone) > competition.last_day
+
+
 def _preview_image_tags(request, competition) -> dict:
     """What a chat should show for this event, if it brought a picture of its own.
 
@@ -1059,6 +1064,9 @@ class CompetitionDetailView(View):
             # The author (any role) may edit/delete/resubmit their own submission (#200); Hide and
             # the upload token stay manager-only via is_manager.
             "can_edit": can_edit,
+            # an event without a start stands out to whoever may edit it, until it is over (issue #614, FR-019)
+            "no_start": competition.start_moment() is None,
+            "editors_see_no_start": can_edit and not _over(competition) and competition.start_moment() is None,
             "already_registered": already_registered,
             "registers_others": registers_others,
             "site_base_url": request.build_absolute_uri("/").rstrip("/"),
@@ -2081,8 +2089,13 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
             .select_related("submitted_by", "location")
             .prefetch_related("event_types")
             .prefetch_related("disciplines__category")
+            .prefetch_related("schedule")
             .order_by("date_start"),
         )
+        # which of them gives no start: the queue marks it "No start time" (issue #614, FR-019)
+        schedule.attach_rides(context["competitions"])
+        for comp in context["competitions"]:
+            comp.no_start = comp.start_moment() is None
         context["reject_form"] = RejectCompetitionForm()
         if roles.at_least(self.request.user, roles.APPROVE_PLACES):
             context["pending_locations"] = (
