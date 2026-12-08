@@ -442,6 +442,29 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.assertContains(without_demo, "21 rides")
         self.assertEqual(self.names(without_demo.content.decode()), ["Loop 0"])
 
+    def test_the_api_finds_a_route_by_its_name_and_leaves_demo_rides_out_when_asked(self):
+        names = records.route_names()
+        medeu = VirtualRide.objects.create(
+            user=self.user, route="medeu", route_name=names["medeu"][0], duration_s=1500, distance_m=10600
+        )
+        demo = VirtualRide.objects.create(
+            user=self.user,
+            route="medeu",
+            route_name=names["medeu"][0],
+            duration_s=1500,
+            distance_m=10600,
+            power_source=VirtualRide.PowerSource.DEMO,
+        )
+        self.rides(self.user, 1)  # "Loop 0" on the central loop
+
+        def ids(**query):
+            return {ride["id"] for ride in self.client_a.get(f"{API}/rides", query).json()}
+
+        self.assertEqual(ids(q="med"), {medeu.pk, demo.pk})  # demo rides too unless asked: as the trainer page reads
+        self.assertEqual(ids(q="med", demo="false"), {medeu.pk})
+        self.assertEqual(len(ids()), 3)
+        self.assertEqual(self.client_a.get(f"{API}/rides", {"q": "m" * 101}).status_code, 422)
+
     def test_the_api_reads_the_whole_history_call_after_call(self):
         rides = self.rides(self.user, 7)
         self.rides(_user("boris"), 2)

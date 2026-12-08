@@ -492,8 +492,6 @@ class ProfileView(TemplateView):
 
 
 VIRTUAL_RIDES_PER_PAGE = 20
-# the longest route name a member searches for; a longer query is cut to it
-VIRTUAL_RIDES_QUERY = 100
 
 
 def virtual_rides(request):
@@ -501,12 +499,12 @@ def virtual_rides(request):
     latest few and leads here (the maintainer, 2026-12-08). Found by its route's name, ``q``; demo rides -- power set
     by hand -- only when ``demo`` asks for them."""
     from trainer.models import VirtualRide
-    from trainer.records import history, labelled, named
+    from trainer.records import QUERY_MAX, history, labelled, named
 
     if needs_email_confirmation(request.user):
         # an unconfirmed account rides as a guest and none of its rides is saved: the cabinet shows it no card of them
         return redirect_to_profile_for_email_confirmation(request)
-    query, demo = request.GET.get("q", "")[:VIRTUAL_RIDES_QUERY], request.GET.get("demo") == "1"
+    query, demo = request.GET.get("q", "")[:QUERY_MAX], request.GET.get("demo") == "1"
     everything = history(request.user)
     shown = everything if demo else everything.exclude(power_source=VirtualRide.PowerSource.DEMO)
     rides = Paginator(named(shown, query), VIRTUAL_RIDES_PER_PAGE).get_page(request.GET.get("page"))
@@ -517,7 +515,7 @@ def virtual_rides(request):
         "demo": demo,
         # an empty page says why: the member has no rides yet, or the filters let none through
         "any_ride": bool(rides.object_list) or everything.exists(),
-        "query_max": VIRTUAL_RIDES_QUERY,
+        "query_max": QUERY_MAX,
         "meta_title": gettext("Virtual rides"),
     }
     return render(request, "accounts/virtual_rides.html", context)

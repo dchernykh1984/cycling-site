@@ -1108,14 +1108,25 @@ def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
 
 
 @router.get("/rides", response=list[RideOut], auth=member_auth, summary="My rides, newest first")
-def list_rides(request, limit: int = Query(30, ge=1, le=_MAX_HISTORY), offset: int = Query(0, ge=0, le=_MAX_OFFSET)):
+def list_rides(
+    request,
+    limit: int = Query(30, ge=1, le=_MAX_HISTORY),
+    offset: int = Query(0, ge=0, le=_MAX_OFFSET),
+    q: str = Query("", max_length=records.QUERY_MAX),
+    demo: bool = True,
+):
     """Up to ``limit`` rides a call, 1 to 100. ``offset`` skips that many of the newest: the whole history is read
     call after call, ``offset`` growing by ``limit``, until one brings fewer; ``rides`` of ``/records`` counts them all.
     A ride saved or deleted between two calls moves the rest by one: tell the rides apart by ``id``.
+
+    ``q`` keeps the rides whose route every word of it names, in any of the route's languages and either script, as
+    the cabinet's page of all rides finds them; ``demo=false`` leaves out the rides ridden in demo mode.
     """
     # a ride's group alone: the services' uploads and the race's event a page's row names are not read here
     rides = records.history(request.auth).select_related(None).select_related("group")
-    return list(rides[offset : offset + limit])
+    if not demo:
+        rides = rides.exclude(power_source=VirtualRide.PowerSource.DEMO)
+    return list(records.named(rides, q)[offset : offset + limit])
 
 
 @router.delete(

@@ -562,8 +562,6 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 ## API gaps
 
 - Editing the profile (names, gender, birth date, team, city, Strava link).
-- Finding one's virtual rides by their route's name and leaving the demo ones out: `GET /api/v1/virtual-ride/rides`
-  lists them all, each with its `route`, `route_name` and `power_source`, for a program to filter itself.
 - Asking for another role and writing to the owners.
 - **Exception**: signing up -- the privacy question at a provider's first sign-in included --,
   signing in, confirming the address, changing it, connecting sign-in providers,
