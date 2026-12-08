@@ -10,7 +10,6 @@ Whether a button opens the share sheet or copies is the script's, and the browse
 """
 
 import datetime
-import re
 from html.parser import HTMLParser
 
 from django.test import TestCase
@@ -41,8 +40,7 @@ def _event(**kwargs):
 
 
 def _shared_url(html):
-    m = re.search(r'share-btn[^>]*data-share-url="([^"]+)"', html, re.S)
-    return m.group(1) if m else None
+    return _button(html).get("data-share-url")
 
 
 def _button(html) -> dict:
