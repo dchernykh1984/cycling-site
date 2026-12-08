@@ -565,10 +565,11 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
     """One row of the event's own schedule (issue #614): its day, its time, what happens then in three languages, and
     where -- a venue of the site's places, one the member may choose for the event as its own place, or a point.
 
-    A row is there when it has a time or a text: the ready row left empty is no row, and a row given a text and no
-    time comes back with its error. The mark of the start is not a field of the row but the schedule's one choice
-    across its rows (``BaseScheduleFormSet.start_prefix``). ``days`` is how many days the event lasts, for the day's
-    list; ``ready`` marks the row a new schedule comes with, whose text reads "Start" until written.
+    A row is there when it says something -- a time, a text or a place: the ready row left empty is no row, and a row
+    given a text and no time comes back with its error. The mark of the start is not a field of the row but the
+    schedule's one choice across its rows (``BaseScheduleFormSet.start_prefix``). ``days`` is how many days the event
+    lasts, for the day's list; ``ready`` marks the row a new schedule comes with, whose text reads "Start" until
+    written.
     """
 
     # the page's search names the venue and writes its id here; a hidden stand-in is no place to name
