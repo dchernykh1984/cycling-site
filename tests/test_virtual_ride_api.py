@@ -363,7 +363,11 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             url = reverse("account_virtual_rides")
         mine = self.client_a.get(url)
         self.assertEqual(self.names(mine.content.decode()), [])
-        self.assertContains(mine, "virtual-ride-go")  # none yet: the way to ride one
+        with translation_override("kk"):
+            kk_url, none_yet = reverse("account_virtual_rides"), gettext("No rides yet.")
+        self.assertNotEqual(none_yet, "No rides yet.")
+        self.assertContains(self.client_a.get(kk_url), none_yet)  # none yet, said in the page's language
+        self.assertContains(mine, "virtual-ride-go")  # and the way to ride one
         self.assertEqual(Client().get(url).status_code, 302)
         # an unconfirmed account's rides are never saved: it is sent to confirm its address, as the API refuses it
         with translation_override("en"):
