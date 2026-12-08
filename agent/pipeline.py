@@ -105,7 +105,7 @@ def _schedule(value: object, days: int) -> list[dict]:
     return rows
 
 
-def _days(date_start: str, date_end: str | None) -> int:
+def event_days(date_start: str, date_end: str | None) -> int:
     """How many days an event lasts by its dates; one when they say less or are no dates."""
     try:
         start = datetime.date.fromisoformat(date_start)
@@ -225,7 +225,7 @@ def parse_candidates(raw: str, source_url: str = "", taxonomy: Taxonomy | None =
                 region_en=region_en,
                 city_kk=city_kk,
                 city_en=city_en,
-                schedule=_schedule(item.get("schedule"), _days(date_start, date_end)),
+                schedule=_schedule(item.get("schedule"), event_days(date_start, date_end)),
             )
         )
     return candidates

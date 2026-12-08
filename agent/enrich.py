@@ -12,6 +12,7 @@ from dataclasses import fields, replace
 from urllib.parse import quote, urlsplit
 
 from agent.models import Candidate
+from agent.pipeline import event_days
 
 _EMPTY: tuple[object, ...] = (None, "", [])
 
@@ -52,4 +53,8 @@ def merge_candidate(base: Candidate, refined: Candidate) -> Candidate:
     updates = {f.name: getattr(refined, f.name) for f in fields(base) if getattr(refined, f.name) not in _EMPTY}
     # Keep the announcement page we enriched from rather than whatever the refine step echoed back.
     updates["source_url"] = base.source_url or refined.source_url
-    return replace(base, **updates)
+    merged = replace(base, **updates)
+    # A schedule's rows within the merged event's days (issue #614): the refined dates may be fewer than the rows the
+    # first reading kept for its own, and the site refuses an event with a row on a day it does not have.
+    days = event_days(merged.date_start, merged.date_end)
+    return replace(merged, schedule=[row for row in merged.schedule if row.get("day", 1) <= days])
