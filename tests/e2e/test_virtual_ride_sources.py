@@ -628,6 +628,27 @@ def test_a_reading_is_shown_now_or_as_its_mean_over_the_seconds_chosen_and_the_c
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_mean_chosen_is_in_force_only_while_a_device_giving_its_reading_is_listed(page: Page, live_server):
+    """(review, 2026-12-08) a mean chosen with a power meter went on averaging the demo's power once the meter was
+    gone, where "Readings" no longer showed the choice: kept for the device's return, not in force without it."""
+    _trainer_in_its_menu(page, live_server, "en")
+    page.evaluate("settings.avg = { power: 10 }")
+    # 100 W for five seconds, then 300 W for five: the figure as it is, the mean of the ten seconds, as it is again
+    seen = """() => { const t0 = performance.now() + 60000; Shown.past.clear();
+        Shown.of('power', 'power', 100, t0); Shown.of('power', 'power', 300, t0 + 5000);
+        return Math.round(Shown.of('power', 'power', 300, t0 + 10000)); }"""
+    expect(page.locator("#srcBox")).to_be_hidden()
+    assert page.evaluate(seen) == 300
+    _with(page, TRAINER_AND_METER[:1])
+    expect(page.locator("#src-power-shown")).to_have_value("10")
+    assert page.evaluate(seen) == 200
+    page.evaluate("Sensors.devs.length = 0, Sensors.changed()")
+    expect(page.locator("#srcBox")).to_be_hidden()
+    assert page.evaluate(seen) == 300
+    assert page.evaluate("settings.avg") == {"power": 10}  # kept for the device's return
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_readings_rows_fit_a_phone_in_kazakh(page: Page, live_server):
     # the cadence's unit in Kazakh ran its rows 24 px past their block at 390 px: a long device name gives way instead
     page.set_viewport_size({"width": 390, "height": 844})
