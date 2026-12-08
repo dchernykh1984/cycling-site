@@ -32,7 +32,7 @@
     guidance file; tests with recorded texts and answers.
 14. [x] The one-off command's helpers: the "Start" item taken out of a description, a picture the site
     drew drawn again with its lines kept; tests.
-15. [ ] Browser tests: the form and the page on every browser and device and once per skin; "Add to
+15. [x] Browser tests: the form and the page on every browser and device and once per skin; "Add to
     calendar" with rows.
 16. [ ] `specs/site/` (events, calendar, API, site shell, locations, assistant, events agents) and the
     `interface` skill's "Time first for a ride" row.
