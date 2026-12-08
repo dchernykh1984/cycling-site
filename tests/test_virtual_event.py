@@ -111,10 +111,24 @@ class VirtualEventTests(TestCase):
         self.assertNotContains(page, 'name="schedule-start"')
         response = self.client.post(
             in_language(reverse("competition_edit", args=[self.event.pk]), "en"),
-            {"title_ru": self.event.title_ru, "date_start": "2030-01-01", "date_end": "2030-01-02"},
+            {
+                "title_ru": self.event.title_ru,
+                "date_start": "2030-01-01",
+                "date_end": "2030-01-02",
+                "preview_text_en": "Meet at 6:15",
+            },
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self._days(), (self._at(3).date(), None))
+        # the line under its link is built from its rides when shown, never stored as its own
+        self.assertFalse(Competition.objects.get(pk=self.event.pk).preview_text_en)
+
+    def test_a_copy_takes_neither_the_line_its_rides_built_nor_the_one_the_page_wrote_before(self):
+        self._gather(self._at(3))
+        Competition.objects.filter(pk=self.event.pk).update(preview_text_en="Virtual race: 13 December, 19:00")
+        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={self.event.pk}")
+        self.assertEqual(page.status_code, 200)
+        self.assertRegex(page.content.decode(), r'<input type="text" name="preview_text_en"(?![^>]*value=")[^>]*>')
 
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))

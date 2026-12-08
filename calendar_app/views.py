@@ -1152,12 +1152,15 @@ _TEXT_FIELDS = (
 _UPLOADS = event_files.UPLOADS
 
 
-def _fill_from_form(comp, cd) -> None:
+def _fill_from_form(comp, form) -> None:
     """Copy the event form's ``cleaned_data`` into ``comp``; an upload left empty keeps its file, one taken away
-    drops it."""
+    drops it. A text the form shows fixed -- the line under the link an event held in virtual rides builds from
+    them (issue #614) -- is never stored as the event's own."""
+    cd = form.cleaned_data
     comp.title_ru = cd["title_ru"]
     for name in _TEXT_FIELDS:
-        setattr(comp, name, cd.get(name, ""))
+        if not form.fields[name].disabled:
+            setattr(comp, name, cd.get(name, ""))
     comp.date_start = cd["date_start"]
     comp.date_end = cd.get("date_end")
     for name in _UPLOADS:
@@ -1523,6 +1526,7 @@ def _competition_initial(comp, *, with_dates: bool = True, with_results: bool = 
     Shared by editing (which wants everything) and cloning (which wants the shape of the event
     without the parts that belong to the edition being copied).
     """
+    held = comp.held_in_rides
     initial = {
         "title_ru": comp.title_ru or "",
         "title_kk": comp.title_kk or "",
@@ -1530,10 +1534,11 @@ def _competition_initial(comp, *, with_dates: bool = True, with_results: bool = 
         "description_ru": comp.description_ru or "",
         "description_kk": comp.description_kk or "",
         "description_en": comp.description_en or "",
-        # Copied by a clone too: a weekly ride keeps its meeting point from one week to the next.
-        "preview_text_ru": comp.preview_text_ru or "",
-        "preview_text_kk": comp.preview_text_kk or "",
-        "preview_text_en": comp.preview_text_en or "",
+        # Copied by a clone too: a weekly ride keeps its meeting point from one week to the next -- but not the line
+        # an event held in virtual rides took from them, which a copy, ridden in no ride, does not take (FR-006)
+        "preview_text_ru": "" if held else comp.preview_text_ru or "",
+        "preview_text_kk": "" if held else comp.preview_text_kk or "",
+        "preview_text_en": "" if held else comp.preview_text_en or "",
         "event_types": list(comp.event_types.values_list("pk", flat=True)),
         "disciplines": list(comp.disciplines.values_list("pk", flat=True)),
         "location": comp.location_id,
@@ -1904,7 +1909,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                         invite_only=is_organizer and cd.get("invite_only", False),
                         is_top=cd.get("is_top", False),
                     )
-                    _fill_from_form(comp, cd)
+                    _fill_from_form(comp, form)
                     # An organizer's own submission is published straight away -- but not onto
                     # geography still awaiting review: that would put the pending city's name on a
                     # public page and leave the branch holding an approved event, which is what
@@ -2019,7 +2024,7 @@ class EditCompetitionView(View):
                     },
                 )
             replaced = event_files.replaced(comp, cd)
-            _fill_from_form(comp, cd)
+            _fill_from_form(comp, form)
             # Registration config (enable, categories, ...) stays organizer-only even when the author
             # editing their own submission is a participant (#200) -- mirror the submit view.
             is_org = roles.at_least(request.user, roles.PUBLISH_EVENTS)
