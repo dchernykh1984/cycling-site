@@ -80,7 +80,7 @@ addObject('busstop', (G, lm, T, { land }) => {
       [-1, 1].forEach(a => put('side', a * (hw - .03), .3 + pane / 2, hd - BUSSTOP_D * .35));
       put('bench', 0, .45, hd - .3);
     }
-    // the sign at the shelter's downhill end, or alone by the road
+    // the sign at the shelter's end ahead of the traffic on its side of the road, or alone by the road
     const px = shelter ? BUSSTOP_W / 2 + .5 : 0, pz = shelter ? -BUSSTOP_D / 2 : 0;
     put('pole', px, (BUSSTOP_POLE_M - BUSSTOP_ROOT_M) / 2, pz);
     put('sign', px, BUSSTOP_POLE_M - .2, pz - .05, true); // facing the road
