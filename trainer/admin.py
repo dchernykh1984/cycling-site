@@ -29,8 +29,11 @@ class GroupRideAdmin(admin.ModelAdmin):
     list_display = ("route", "host", "start_at", "cancelled")
     list_filter = ("cancelled", "route")
     raw_id_fields = ("host",)
-    readonly_fields = ("start_at",)
     inlines = (GroupRideMemberInline,)
+
+    def get_readonly_fields(self, request, obj=None):
+        # a ride added here is given its start, as the page gives one; it is not changed afterwards
+        return ("start_at",) if obj is not None else ()
 
     def save_model(self, request, obj, form, change):
         before = (
