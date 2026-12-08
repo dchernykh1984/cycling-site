@@ -6821,3 +6821,7 @@ msgstr "Если вы не запретили это в форме меропр�
 #: home/templates/home/privacy_page.html
 msgid "<strong>Repeats of your events.</strong> Other members may repeat a public event you published, unless you forbid it on the event's form or for all your events in your profile: they publish a copy of it, with its text, picture and route, as their own event on another day. The copy is theirs and stays when you delete your event or your account. To have your name, phone number or other personal data taken out of a copy, report the copy from its page or write to us through the contact form. The site mails you about such copies only if you ask for it in your profile."
 msgstr "<strong>Повторы ваших мероприятий.</strong> Другие пользователи сайта могут повторить ваше открытое мероприятие, если вы не запретили это в форме мероприятия или для всех своих мероприятий в личном кабинете: они публикуют его копию с текстом, картинкой и маршрутом как своё мероприятие в другой день. Копия принадлежит им и остаётся, когда вы удаляете своё мероприятие или аккаунт. Чтобы убрать из копии ваше имя, телефон или другие персональные данные, пожалуйтесь на копию с её страницы или напишите нам через форму обратной связи. Письма о таких копиях сайт присылает, только если вы попросили об этом в личном кабинете."
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Let them repeat"
+msgstr "Пусть повторяют"

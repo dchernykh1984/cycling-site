@@ -795,6 +795,24 @@ class RuleReminderTests(RepeatTestCase):
         self.client.force_login(user)
         return self.client.get(in_language(reverse("calendar_list"), "en"))
 
+    def test_the_notices_buttons_and_the_reminders_say_what_each_does(self):
+        """Both can stand on one page: no two of their buttons share a name, and none is a bare "OK" (the interface's
+        principle 12)."""
+        import re
+
+        copy = repeat.copy(self._event(), self.rider)
+        copy.approve(self.organizer)
+        page = self._page(self.author).content.decode()
+        self.assertIn("Your events were repeated", page)
+        self.assertIn("Other members may repeat your public events", page)
+        names = re.findall(r'<button type="submit"[^>]*>([^<]+)</button>', page)
+        self.assertNotIn("OK", names)
+        for name in ("Forbid others to repeat", "Hide", "Forbid for all my events", "Let them repeat"):
+            self.assertEqual(names.count(name), 1, name)
+        for language in ("ru", "kk"):
+            with translation.override(language):
+                self.assertNotEqual(gettext("Let them repeat"), "Let them repeat")
+
     def test_told_once_to_a_member_with_a_public_event_others_may_repeat(self):
         self._event()
         self.assertContains(self._page(self.author), "Other members may repeat your public events")

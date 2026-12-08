@@ -117,7 +117,7 @@ def test_the_rule_is_told_once(page: Page, live_server, organizer):
     page.goto(f"{live_server.url}/en/calendar/list/")
     reminder = page.get_by_role("region", name="Repeating your events")
     expect(reminder).to_be_visible()
-    reminder.get_by_role("button", name="OK").click()
+    reminder.get_by_role("button", name="Let them repeat").click()
     page.goto(f"{live_server.url}/en/calendar/list/")
     expect(page.get_by_role("region", name="Repeating your events")).to_have_count(0)
 

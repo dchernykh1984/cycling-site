@@ -69,7 +69,7 @@ day until they rate it or refuse, in the banners' place and look. Refusing is fi
 {% if repeat_notices %}
 {% comment %}The copies of the reader's events that someone else made and published (issue #613; calendar_app.repeat), in the
 banners' place and look: each named with its day and its maker, a few at a time, the newest first, until each is
-answered -- "Forbid others to repeat" ticks the box on the reader's event, "OK" only hides it.{% endcomment %}
+answered -- "Forbid others to repeat" ticks the box on the reader's event, "Hide" only hides it.{% endcomment %}
 <div class="alert alert-warning border shadow-sm repeat-notices" role="region" aria-label="{% trans 'Your events were repeated' %}">
     <div class="fw-semibold mb-2">{% trans "Your events were repeated" %}</div>
     <ul class="list-unstyled mb-2 d-flex flex-column gap-2">
@@ -86,7 +86,7 @@ answered -- "Forbid others to repeat" ticks the box on the reader's event, "OK" 
                 <form method="post" action="{% url 'competition_repeat_notice' copy.pk %}">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="{% trans 'OK' %}: {{ copy.title }}">{% trans "OK" %}</button>
+                    <button type="submit" class="btn btn-sm btn-outline-primary" aria-label="{% trans 'Hide' %}: {{ copy.title }}">{% trans "Hide" %}</button>
                 </form>
             </span>
         </li>
@@ -97,7 +97,7 @@ answered -- "Forbid others to repeat" ticks the box on the reader's event, "OK" 
 {% endif %}
 {% if repeat_rule %}
 {% comment %}Once, to a member with a public event others may repeat (issue #613): the rule, with one tap to forbid it for
-all their events; either button ends it.{% endcomment %}
+all their events, or to let others go on repeating them; either button ends it.{% endcomment %}
 <div class="alert alert-warning border shadow-sm repeat-rule" role="region" aria-label="{% trans 'Repeating your events' %}">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
         <span>{% trans "Other members may repeat your public events: publish a copy of one, with its text, picture and route, as their own event on another day. You can forbid it on an event's form, or for all your events." %}</span>
@@ -110,7 +110,7 @@ all their events; either button ends it.{% endcomment %}
             <form method="post" action="{% url 'competition_repeat_rule' %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "OK" %}</button>
+                <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "Let them repeat" %}</button>
             </form>
         </span>
     </div>

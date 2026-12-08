@@ -2553,7 +2553,7 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
 
 
 class RepeatNoticeView(LoginRequiredMixin, View):
-    """The original's author answers the notice of a copy of their event (issue #613): "OK" only hides it; "Forbid
+    """The original's author answers the notice of a copy of their event (issue #613): "Hide" only hides it; "Forbid
     others to repeat" also ticks the box on their event. Anyone else gets a 404: the notice is theirs alone."""
 
     def post(self, request, pk):
@@ -2566,7 +2566,7 @@ class RepeatNoticeView(LoginRequiredMixin, View):
 
 class RepeatRuleView(LoginRequiredMixin, View):
     """A member answers the reminder that other members may repeat their public events (issue #613): told once, and
-    with "Forbid for all my events" the profile's setting turned on."""
+    with "Forbid for all my events" the profile's setting turned on, with "Let them repeat" nothing more."""
 
     def post(self, request):
         repeat.answer_rule(request.user, forbid=bool(request.POST.get("forbid")))
