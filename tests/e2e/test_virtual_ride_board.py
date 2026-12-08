@@ -193,7 +193,8 @@ def test_a_line_said_on_a_short_phone_held_upright_stays_centred(page: Page, liv
 @pytest.mark.django_db(transaction=True)
 def test_a_line_said_on_a_phone_held_upright_keeps_its_place_as_the_map_card_changes(page: Page, live_server):
     # (review, 2026-12-08) standing over the map card as tall as it was, a line jumped 35 px while read as a street's
-    # name under the map came and went: it keeps its place, and the next one said stands over the card as it is then
+    # name under the map came and went; kept in place, the card then grew 13-27 px up under it as a name came: the
+    # line keeps its place, clear of the card as a name comes, and the next one stands over the card as it is then
     page.set_viewport_size({"width": 390, "height": 844})
     _trainer_in_its_menu(page, live_server, lang="ru")
     page.evaluate("() => { pickRoute('institute'); settings.mode = 'free'; startRace(); }")
@@ -202,18 +203,21 @@ def test_a_line_said_on_a_phone_held_upright_keeps_its_place_as_the_map_card_cha
         """async () => {
             phase = 'race'; cdT = -5; drawFrame(50);
             const wait = () => new Promise(done => setTimeout(done, 30)), box = s => $(s).getBoundingClientRect();
-            await wait(); toast(t('bt.trainerNoCtrl'), 1e9); await wait();
-            const said = box('#toast').bottom, card = $('#hudTR').offsetHeight;
-            for (let s = world.S0 + 5; s < world.S0 + 20000 && $('#hudTR').offsetHeight === card; s += 25) {
-                me.s = s; updateHUD(readInput(), 0); await wait();
-            }
-            const kept = box('#toast').bottom, changed = $('#hudTR').offsetHeight !== card;
+            const named = () => !$('#hudStreet').classList.contains('hidden');
+            let s = world.S0 + 5;
+            const walk = async until => {
+                while (s < world.S0 + 20000 && !until()) { me.s = s += 25; updateHUD(readInput(), 0); await wait(); }
+            };
+            await walk(() => !named()); toast(t('bt.trainerNoCtrl'), 1e9); await wait();
+            const said = box('#toast').bottom, before = $('#hudTR').offsetHeight;
+            await walk(named);
+            const kept = box('#toast').bottom, card = box('#hudTR').top, grew = $('#hudTR').offsetHeight > before;
             toast(t('bt.trainerNoCtrl'), 1e9); await wait();
-            return { said, kept, changed, again: box('#toast').bottom, cardTop: box('#hudTR').top };
+            return { said, kept, card, grew, again: box('#toast').bottom, cardTop: box('#hudTR').top };
         }"""
     )
-    assert seen["changed"], seen  # the street's name came or went on the way
-    assert seen["kept"] == seen["said"], seen
+    assert seen["grew"], seen  # a street's name came under the map on the way
+    assert seen["kept"] == seen["said"] and seen["kept"] <= seen["card"], seen
     assert seen["again"] <= seen["cardTop"], seen
 
 

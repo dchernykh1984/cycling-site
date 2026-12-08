@@ -5,12 +5,21 @@ let hudAcc = 0, toastT = 0, trainerSaid = null; // trainerSaid: the trainer's tr
 // the countdown went, it jumped 42 px while read (review, 2026-12-06)
 function toast(t, dur) {
   const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5;
-  // on a phone held upright over the map card as tall as it is now -- a kids' route's stars, a street's name -- and
-  // kept there while read: following the card, the line jumped 35 px as a street's name came and went (review,
-  // 2026-12-08); read once a line, not every frame
-  $('#hud').style.setProperty('--tr-h', $('#hudTR').offsetHeight + 'px');
+  sayOverCard();
   el.classList.toggle('with-count', $('#hud').classList.contains('counting'));
 }
+// On a phone held upright a line stands over the map card as tall as it is when said -- a kids' route's stars, a
+// street's name -- and keeps that place while read: following the card, it jumped 35 px as a street's name came and
+// went (review, 2026-12-08). A street's name that may yet come under the map is counted in, two lines of it: one
+// coming lifted the card 13-27 px under the line. Read once a line, not every frame, and not while the card is hidden
+// (the menu's): it then read 0 px; again as the phone is turned, the card another
+function sayOverCard() {
+  const card = $('#hudTR'), st = $('#hudStreet'); if (!card.offsetHeight) return;
+  const cs = getComputedStyle(st), two = 2 * parseFloat(cs.lineHeight) + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const named = world && world.T && world.T.streets && world.T.streets.length;
+  $('#hud').style.setProperty('--tr-h', card.offsetHeight + (named ? Math.max(0, two - st.offsetHeight) : 0) + 'px');
+}
+addEventListener('resize', () => { if ($('#toast').classList.contains('show')) sayOverCard(); });
 // the countdown over the scene: the seconds left, then "go", gone GO_SHOWN_S after the start (js/ride.js)
 const COUNT_DIGITS_S = 10;
 // (the HUD's words keep their own place while it shows: raised over a kids' route's star count, a ride together's first
