@@ -709,6 +709,63 @@ class CompetitionMaterial(models.Model):
         return self.file.url if self.file else self.url
 
 
+# The bounds of an event's schedule (issue #614), which the form, the API and the agents all read: room
+# for a three-day stage race's program, and a row's text one line on a phone.
+SCHEDULE_MAX_ROWS = 20
+SCHEDULE_TEXT_MAX_LENGTH = 100
+
+
+class CompetitionScheduleItem(models.Model):
+    """One row of an event's schedule (issue #614): a time on one of its days, what happens then, and where.
+
+    ``day`` is the row's place among the event's days, 1 for the first -- never a date, so moving or copying
+    the event moves its schedule, and the event's date is stored once. ``time`` is a time of day on the clock
+    at the event's place, never a moment: the zone is worked out from the place on each use (#344), so an
+    event moved to a place in another zone keeps the time at its start line. One row of an event at most is
+    its start. The text is translated like the title, an empty language showing the Russian. A row's place,
+    when it has one, is a venue of the site's places or a point, never both.
+
+    The rows go only with the event's own row: the site soft-deletes events, so a deleted one keeps them.
+    """
+
+    objects: ClassVar[models.Manager["CompetitionScheduleItem"]]
+
+    competition = models.ForeignKey(Competition, on_delete=models.CASCADE, related_name="schedule")
+    day = models.PositiveSmallIntegerField(default=1)
+    time = models.TimeField()
+    text = models.CharField(max_length=SCHEDULE_TEXT_MAX_LENGTH, blank=True)
+    is_start = models.BooleanField(default=False)
+    # Places are soft-deleted, so a row's venue stays; one erased for good leaves the row without a place.
+    location = models.ForeignKey(
+        "locations.Location", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    lat = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    lng = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar[list] = ["day", "time", "pk"]
+        verbose_name = "Schedule row"
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(
+                fields=["competition"], condition=models.Q(is_start=True), name="schedule_one_start_per_event"
+            ),
+            models.CheckConstraint(condition=models.Q(day__gte=1), name="schedule_day_from_one"),
+            # A point is both of its numbers or neither, and a row names a venue or a point, not both.
+            models.CheckConstraint(
+                condition=models.Q(lat__isnull=True, lng__isnull=True) | models.Q(lat__isnull=False, lng__isnull=False),
+                name="schedule_point_whole",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(location__isnull=True) | models.Q(lat__isnull=True),
+                name="schedule_venue_or_point",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        time = self.time.strftime("%H:%M") if self.time else ""
+        return f"{self.competition_id}: day {self.day}, {time} {self.text}".rstrip()
+
+
 class CompetitionTrack(models.Model):
     """The line an event's route file draws on its map, kept so that a visit need not read the file.
 

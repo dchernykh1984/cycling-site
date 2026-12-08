@@ -13,6 +13,7 @@ from .models import (
     CompetitionFavorite,
     CompetitionMaterial,
     CompetitionReport,
+    CompetitionScheduleItem,
 )
 
 
@@ -24,13 +25,22 @@ class CompetitionMaterialInline(admin.TabularInline):
     extra = 0
 
 
+class CompetitionScheduleItemInline(admin.TabularInline):
+    """The event's own schedule rows (issue #614), beside its materials; a virtual ride's starts are the ride's."""
+
+    model = CompetitionScheduleItem
+    fields = ("day", "time", "text_ru", "text_kk", "text_en", "is_start", "location", "lat", "lng")
+    raw_id_fields = ("location",)
+    extra = 0
+
+
 @admin.register(Competition)
 class CompetitionAdmin(admin.ModelAdmin):
     list_display = ("title", "date_start", "status", "submitted_by")
     list_filter = ("status",)
     readonly_fields = ("upload_token",)
     search_fields = ("title_ru", "title_kk", "title_en")
-    inlines: ClassVar[list] = [CompetitionMaterialInline]
+    inlines: ClassVar[list] = [CompetitionMaterialInline, CompetitionScheduleItemInline]
 
 
 @admin.register(CompetitionComment)

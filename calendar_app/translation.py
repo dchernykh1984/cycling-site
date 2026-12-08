@@ -1,6 +1,6 @@
 from modeltranslation.translator import TranslationOptions, register
 
-from .models import Competition, Discipline, DisciplineCategory, EventType
+from .models import Competition, CompetitionScheduleItem, Discipline, DisciplineCategory, EventType
 
 
 @register(EventType)
@@ -21,3 +21,8 @@ class DisciplineTranslationOptions(TranslationOptions):
 @register(Competition)
 class CompetitionTranslationOptions(TranslationOptions):
     fields = ("title", "description", "preview_text")
+
+
+@register(CompetitionScheduleItem)
+class CompetitionScheduleItemTranslationOptions(TranslationOptions):
+    fields = ("text",)
