@@ -534,7 +534,7 @@ function sightPass(T, lm, q, dist, s) {
 function sightPasses(T) {
   return nearLandmarks(T).flatMap(l => {
     const back = (T.route.points || []).filter(p => p.id === l.id && p.way === 'back')
-      .map(p => Object.assign({}, l, sightPass(T, l, l, l.dist, p.m + COURSE_S0)));
+      .map(p => Object.assign({}, l, sightPass(T, l, l, l.dist, p.m + COURSE_S0), { of: l })); // the sight it passes
     l.twoWay = back.length > 0;
     return (l.twoWay && l.s < sightAhead(l) ? [] : [l]).concat(back);
   });
