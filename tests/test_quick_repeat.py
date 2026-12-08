@@ -534,14 +534,14 @@ class FullFormTests(RepeatTestCase):
         self.assertEqual(form.initial["url_announcement"], event.url_announcement)
         self.assertNotIn("url_results", form.initial)
         self.assertContains(response, 'name="repeat"')
-        self.assertContains(response, "route.gpx")
+        self.assertContains(response, Path(event.file_route.name).name)
 
     def test_someone_elses_event_fills_in_less(self):
         event = self._with_files(self._event())
         response = self._form(event, self.rider)
         self.assertNotIn("url_announcement", response.context["form"].initial)
-        self.assertNotIn("announcement.pdf", response.content.decode())
-        self.assertContains(response, "route.gpx")
+        self.assertNotIn(Path(event.file_announcement.name).name, response.content.decode())
+        self.assertContains(response, Path(event.file_route.name).name)
 
     def test_the_originals_files_are_kept_unless_removed_or_replaced(self):
         event = self._with_files(self._event())
