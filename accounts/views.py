@@ -499,6 +499,9 @@ def virtual_rides(request):
     latest few and leads here (the maintainer, 2026-12-08)."""
     from trainer.records import history, labelled
 
+    if needs_email_confirmation(request.user):
+        # an unconfirmed account rides as a guest and none of its rides is saved: the cabinet shows it no card of them
+        return redirect_to_profile_for_email_confirmation(request)
     rides = Paginator(history(request.user), VIRTUAL_RIDES_PER_PAGE).get_page(request.GET.get("page"))
     labelled(rides)
     return render(request, "accounts/virtual_rides.html", {"rides": rides, "meta_title": gettext("Virtual rides")})

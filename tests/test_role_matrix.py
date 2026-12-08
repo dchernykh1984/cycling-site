@@ -110,6 +110,8 @@ PLACES_HOME_ACCOUNTS = {
     # and its cards: contact the owners, appearance; and whether the address counts as confirmed
     "profile":                      "302     200:nnn 200:yyn 200:yyy   200:yyy 200:yyy 200:nnn",
     "needs email confirmation":     "n       y     n         n         n       n       n",
+    # every ride the member saved on the virtual ride: an unconfirmed account is sent to confirm its address
+    "virtual rides page":           "302     302   200       200       200     200     200",
     "user admin: privileges":       "n       n     n         n         n       y       y",
     "teams in the admin":           "n       n     n         n         y       y       y",
     "API assistant on news":        "401     403   403       403       201     201     201",
@@ -439,6 +441,10 @@ def needs_confirmation(site, v):
     return _yn(needs_email_confirmation(v.user))
 
 
+def virtual_rides_page(site, v):
+    return str(v.browser.get("/en/accounts/profile/virtual-rides/").status_code)
+
+
 def user_admin_privileges(site, v):
     request = RequestFactory().get("/")
     request.user = v.user
@@ -659,6 +665,7 @@ class RoleMatrixTests(TestCase):
                 "API new home card": api_new_home_card,
                 "profile": profile,
                 "needs email confirmation": needs_confirmation,
+                "virtual rides page": virtual_rides_page,
                 "user admin: privileges": user_admin_privileges,
                 "teams in the admin": teams_in_the_admin,
                 "API assistant on news": api_assistant_on_news,
