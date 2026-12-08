@@ -91,8 +91,8 @@ function skyClouds(T, sky, land, grp, seed, sights = []) {
       if (cumulus(road[k] + Math.sin(a) * d, road[k + 2] + Math.cos(a) * d, false)) n++;
     }
   }
-  // altocumulus: patches of small cloudlets, in rows a few hundred metres apart; a patch's box round any turn of it, its
-  // cloudlets 147 m across at most and 60 m over its level
+  // altocumulus: patches of small cloudlets, in rows a few hundred metres apart; a patch's box round any turn of it, a
+  // cloudlet reaching 147 m from its middle at most, its top 100 m over its level
   for (let i = 0, n = 0; Ac && n < Ac.n && i < Ac.n * 40; i++) {
     const [x, z] = anywhere(), y = Ac.h[0] + rnd() * (Ac.h[1] - Ac.h[0]), long = 2000 + rnd() * 3500, wide = 1200 + rnd() * 2000, turn = rnd() * Math.PI;
     const half = Math.hypot(long, wide) / 2 + 150, box = { x0: x - half, x1: x + half, y0: y - 60, y1: y + 120, z0: z - half, z1: z + half };
