@@ -513,8 +513,12 @@ def virtual_rides(request):
         "rides": rides,
         "query": query,
         "demo": demo,
-        # an empty page says why: the member has no rides yet, or the filters let none through
+        # an empty page says why: the member has no rides yet, or the filters let none through -- the box's alone when
+        # demo rides it leaves out would show
         "any_ride": bool(rides.object_list) or everything.exists(),
+        "demo_hidden": not rides.object_list
+        and not demo
+        and named(everything.filter(power_source=VirtualRide.PowerSource.DEMO), query).exists(),
         "query_max": QUERY_MAX,
         "meta_title": gettext("Virtual rides"),
     }

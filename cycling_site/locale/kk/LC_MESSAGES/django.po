@@ -4048,6 +4048,16 @@ msgstr "Әзірге заездтер жоқ."
 msgid "Show demo rides"
 msgstr "Демо-заездтерді көрсету"
 
+#: accounts/templates/accounts/virtual_rides.html:49
+#, python-format
+msgid "Only demo rides here: tick \"%(box)s\" to see them."
+msgstr "Мұнда тек демо-заездтер: оларды көру үшін «%(box)s» белгілеңіз."
+
+#: accounts/templates/accounts/virtual_rides.html:49
+#, python-format
+msgid "Nothing found for \"%(query)s\"."
+msgstr "«%(query)s» бойынша ештеңе табылмады."
+
 #: accounts/templates/accounts/virtual_rides.html:23
 msgctxt "rides by their route"
 msgid "Find"

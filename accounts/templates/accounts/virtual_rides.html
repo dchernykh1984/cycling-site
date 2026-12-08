@@ -54,6 +54,11 @@ links keep both.{% endcomment %}
   {% for ride in rides %}{% include "accounts/_virtual_ride.html" %}{% endfor %}
 </ul>
 {% include "_pagination.html" with page_obj=rides %}
+{% elif demo_hidden %}
+{% trans "Show demo rides" as box %}
+<p class="text-muted">{% blocktrans %}Only demo rides here: tick "{{ box }}" to see them.{% endblocktrans %}</p>
+{% elif query %}
+<p class="text-muted">{% blocktrans %}Nothing found for "{{ query }}".{% endblocktrans %}</p>
 {% elif any_ride %}
 <p class="text-muted">{% trans "No results found" %}</p>
 {% else %}

@@ -389,10 +389,15 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             url, nothing = reverse("account_virtual_rides"), gettext("No results found")
         self.assertNotContains(self.client_a.get(url), "Loop demo")
         self.assertContains(self.client_a.get(url, {"demo": "1"}), "Loop demo")
-        # a member whose rides are all demo ones is told none is shown, beside the box that shows them
+        # a member whose rides are all demo ones is told so, and the box that shows them
         VirtualRide.objects.filter(user=self.user).update(power_source=VirtualRide.PowerSource.DEMO)
+        with translation_override("en"):
+            only_demo = gettext('Only demo rides here: tick "%(box)s" to see them.') % {
+                "box": gettext("Show demo rides")
+            }
         hidden = self.client_a.get(url)
-        self.assertContains(hidden, nothing)
+        self.assertContains(hidden, only_demo)
+        self.assertNotContains(hidden, nothing)
         self.assertContains(hidden, 'name="demo"')
 
     def test_a_route_is_found_by_its_name_in_any_language_and_script(self):
@@ -402,7 +407,7 @@ class RideHistoryTests(MemberClientMixin, TestCase):
                 user=self.user, route=route, route_name=names[route][0], duration_s=1500, distance_m=10600
             )
         with translation_override("en"):
-            url, nothing = reverse("account_virtual_rides"), gettext("No results found")
+            url = reverse("account_virtual_rides")
         medeu, oldtown = names["medeu"][0], names["oldtown"][0]
         # Latin for Cyrillic, any case, a word of its Kazakh name alone and one of its English name
         for query in ("med", "MEDEU", names["medeu"][1].split()[-1], "climb"):
@@ -410,7 +415,7 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             self.assertContains(found, medeu)
             self.assertNotContains(found, oldtown)
         self.assertContains(self.client_a.get(url, {"q": "old"}), oldtown)  # by the name it was not saved with
-        self.assertContains(self.client_a.get(url, {"q": "zzz"}), nothing)
+        self.assertContains(self.client_a.get(url, {"q": "zzz"}), 'Nothing found for "zzz".')  # what was looked for
         # its button is not named as the menu's search of the whole site, beside it on a desktop
         with translation_override("ru"):
             ru_url, find, search = (
