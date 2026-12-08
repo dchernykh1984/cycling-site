@@ -195,7 +195,11 @@ class CompetitionOut(Schema):
     def resolve_preview_text(obj: Competition) -> LocalizedStr:
         # An empty locale means the chat uses its generated summary; a fallback here would
         # turn an API read/write round trip into an unwanted translation. An event held in virtual rides gives the
-        # line its page gives, built from its rides' start (#614).
+        # line its page gives, built from its rides' start (#614) -- from the rows the response has already read.
+        if obj.held_in_rides:
+            rows, zone = _rows_of(obj), _zone_of(obj)
+            lines = {code: schedules.link_line(obj, code, rows, zone) for code in ("ru", "kk", "en")}
+            return LocalizedStr(**lines)
         return LocalizedStr(ru=obj.link_line("ru"), kk=obj.link_line("kk"), en=obj.link_line("en"))
 
     @staticmethod
