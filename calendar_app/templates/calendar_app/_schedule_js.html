@@ -87,7 +87,9 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
       if (window._addMapLayers) window._addMapLayers(map);
       if (!isNaN(la) && !isNaN(ln)) pin([la, ln]);
       map.on('click', function (e) {
-        lat.value = e.latlng.lat.toFixed(6); lng.value = e.latlng.lng.toFixed(6);
+        // a map panned past the date line gives a longitude beyond 180 until wrapped back onto the earth
+        var at = e.latlng.wrap();
+        lat.value = at.lat.toFixed(6); lng.value = at.lng.toFixed(6);
         pointed();
       });
     });
