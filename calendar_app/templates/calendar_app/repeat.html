@@ -44,7 +44,7 @@ script; the full form, filled in as the card would publish it, is a link away fo
       </div>
     </form>
 
-    {% if not own %}
+    {% if not as_own %}
     <div class="alert alert-info small">
       <div>{% trans "The copy will be your own event and will wait for a moderator's review." %}{% if author_told %} {% trans "Its author will be told of it." %}{% endif %}</div>
       <div class="mt-1">{% trans "Its description and picture are its author's: check them for names, phones and dates." %}</div>
@@ -62,7 +62,7 @@ script; the full form, filled in as the card would publish it, is a link away fo
       {% endif %}
       {% for file in files %}{% if file.kept %}<li>{{ file.label }}: {{ file.name }}</li>{% endif %}{% endfor %}
       {% if runs_registration %}
-      <li>{% if own %}{% trans "The registration settings and categories" %}{% else %}{% trans "The registration settings and categories, with registration on the site off until you turn it on" %}{% endif %}</li>
+      <li>{% if as_own %}{% trans "The registration settings and categories" %}{% else %}{% trans "The registration settings and categories, with registration on the site off until you turn it on" %}{% endif %}</li>
       {% endif %}
     </ul>
 

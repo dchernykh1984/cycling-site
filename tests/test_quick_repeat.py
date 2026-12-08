@@ -424,6 +424,16 @@ class CopyOfSomeoneElsesEventTests(RepeatTestCase):
         self.assertEqual(later.status, Competition.Status.APPROVED)
         self.assertTrue(later.repeat_noticed)
 
+    def test_the_card_of_ones_copy_still_waiting_says_its_repeat_waits_and_is_told_of(self):
+        """Its repeat waits for review, its registration comes switched off and the original's author hears of it, as
+        of any copy of someone else's event (as_own)."""
+        maker = _member("other-organizer", User.Role.ORGANIZER)
+        copy = repeat.copy(self._event(), maker)
+        response = self._card(copy, maker)
+        self.assertContains(response, "will wait for a moderator")
+        self.assertContains(response, "Its author will be told")
+        self.assertContains(response, "registration on the site off until you turn it on")
+
     def test_the_card_says_what_it_leaves_out_and_what_to_check(self):
         response = self._card(self._event(), self.rider)
         self.assertContains(response, "will wait for a moderator")
