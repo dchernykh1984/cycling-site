@@ -4,7 +4,6 @@
    its back and sides, a bench -- where the platform has one (OpenStreetMap's shelter=yes), and beside it, or alone where
    there is none, a pole with the bus stop's sign; each beside the road, its edge BUSSTOP_OFF_M off, open to the road. */
 const BUSSTOP_W = 3.2, BUSSTOP_D = 1.5, BUSSTOP_H = 2.4, BUSSTOP_OFF_M = .8, BUSSTOP_POLE_M = 2.7, BUSSTOP_ROOT_M = .6;
-let busstopSign = null;
 // the map's roads round the route as drawn (T.route.roads: { w, pts }), in metres: a stop keeps off them as off the route's
 // own -- Muztau's second shelter stood on its bus bay's road
 function busstopRoads(T) {
@@ -20,17 +19,35 @@ function busstopClear(T, x, z, room) {
     return Math.hypot(a.x + dx * f - x, a.z + dz * f - z) >= r.h + room - .01;
   }));
 }
-addObject('busstop', (G, lm, T, { land }) => {
-  G.userData.spread = true; G.position.set(lm.x, 0, lm.z); // it stands each platform on the land itself
-  const W = T.route.width, lam = c => new THREE.MeshLambertMaterial({ color: c }), metal = lam(0x6b7480), roof = lam(0x2f5d8a);
-  const glass = new THREE.MeshLambertMaterial({ color: 0xbcd6e6, transparent: true, opacity: .45, depthWrite: false }), seat = lam(0x8a6a4a);
-  // the sign: a blue square, a white bus on it -- the stop's sign as the road's rules draw it -- made once for every stop
-  if (!busstopSign) busstopSign = new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w, h) => {
+// the parts every stop shares, made once, each kind drawn for a stop as one instanced mesh: one mesh a part, the Medeu
+// road's stops were 176 draws, 42 of them see-through panes sorted every frame (review, 2026-12-08)
+let busstopKit = null;
+function busstopParts() {
+  if (busstopKit) return busstopKit;
+  const lam = c => new THREE.MeshLambertMaterial({ color: c }), metal = lam(0x6b7480), pane = BUSSTOP_H - .3;
+  const glass = new THREE.MeshLambertMaterial({ color: 0xbcd6e6, transparent: true, opacity: .45, depthWrite: false });
+  // the sign: a blue square, a white bus on it -- the stop's sign as the road's rules draw it
+  const sign = new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f5fae'; g.fillRect(6, 6, w - 12, h - 12);
     g.fillStyle = '#ffffff'; g.fillRect(28, 38, 72, 44); g.fillStyle = '#1f5fae'; [34, 54, 74].forEach(x => g.fillRect(x, 44, 14, 16));
     g.fillStyle = '#ffffff'; [42, 86].forEach(x => { g.beginPath(); g.arc(x, 86, 8, 0, 7); g.fill(); });
   }) });
-  const part = (S, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); S.add(m); return m; };
+  busstopKit = {
+    post: [new THREE.BoxGeometry(.08, BUSSTOP_H + BUSSTOP_ROOT_M, .08), metal],
+    roof: [new THREE.BoxGeometry(BUSSTOP_W + .3, .1, BUSSTOP_D + .3), lam(0x2f5d8a)],
+    back: [new THREE.BoxGeometry(BUSSTOP_W, pane, .04), glass],
+    side: [new THREE.BoxGeometry(.04, pane, BUSSTOP_D * .7), glass],
+    bench: [new THREE.BoxGeometry(BUSSTOP_W * .6, .06, .4), lam(0x8a6a4a)],
+    pole: [new THREE.BoxGeometry(.07, BUSSTOP_POLE_M + BUSSTOP_ROOT_M, .07), metal],
+    sign: [new THREE.PlaneGeometry(.5, .5), sign]
+  };
+  return busstopKit;
+}
+addObject('busstop', (G, lm, T, { land }) => {
+  G.userData.spread = true; G.position.set(lm.x, 0, lm.z); // it stands each platform on the land itself
+  const W = T.route.width, kit = busstopParts(), parts = {}, P = new THREE.Matrix4(), L = new THREE.Matrix4(), turn = new THREE.Matrix4().makeRotationY(Math.PI);
+  const put = (kind, x, y, z, back) => { L.makeTranslation(x, y, z); if (back) L.multiply(turn); (parts[kind] = parts[kind] || []).push(P.clone().multiply(L)); };
+  G.userData.platforms = []; // where each stands, as built: { x, z, rot }
   lm.stops.forEach(([la, lo, shelter]) => {
     let { x, z } = proj(la, lo, T.origin);
     // off the road -- both its ways -- and the roads round it, its edge BUSSTOP_OFF_M away: where the platform stands
@@ -54,19 +71,22 @@ addObject('busstop', (G, lm, T, { land }) => {
     const rot = Math.atan2(nx, nz), cr = Math.cos(rot), sr = Math.sin(rot), fw = shelter ? BUSSTOP_W / 2 : .3, fd = shelter ? BUSSTOP_D / 2 : .3;
     let base = o.y;
     [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([a, b]) => { base = Math.max(base, land(x + a * fw * cr + b * fd * sr, z - a * fw * sr + b * fd * cr)); });
-    const S = new THREE.Group(); S.name = 'busstop'; S.position.set(x - lm.x, base, z - lm.z); S.rotation.y = rot; G.add(S);
+    P.makeRotationY(rot).setPosition(x - lm.x, base, z - lm.z); G.userData.platforms.push({ x, z, rot });
     if (shelter) {
-      const hw = BUSSTOP_W / 2, hd = BUSSTOP_D / 2, post = new THREE.BoxGeometry(.08, BUSSTOP_H + BUSSTOP_ROOT_M, .08), pane = BUSSTOP_H - .3;
-      [-1, 1].forEach(a => [-1, 1].forEach(b => part(S, post, metal, a * (hw - .05), (BUSSTOP_H - BUSSTOP_ROOT_M) / 2, b * (hd - .05))));
-      part(S, new THREE.BoxGeometry(BUSSTOP_W + .3, .1, BUSSTOP_D + .3), roof, 0, BUSSTOP_H + .05, 0);
-      part(S, new THREE.BoxGeometry(BUSSTOP_W, pane, .04), glass, 0, .3 + pane / 2, hd - .03); // the back, away from the road
-      [-1, 1].forEach(a => part(S, new THREE.BoxGeometry(.04, pane, BUSSTOP_D * .7), glass, a * (hw - .03), .3 + pane / 2, hd - BUSSTOP_D * .35));
-      part(S, new THREE.BoxGeometry(BUSSTOP_W * .6, .06, .4), seat, 0, .45, hd - .3);
+      const hw = BUSSTOP_W / 2, hd = BUSSTOP_D / 2, pane = BUSSTOP_H - .3;
+      [-1, 1].forEach(a => [-1, 1].forEach(b => put('post', a * (hw - .05), (BUSSTOP_H - BUSSTOP_ROOT_M) / 2, b * (hd - .05))));
+      put('roof', 0, BUSSTOP_H + .05, 0);
+      put('back', 0, .3 + pane / 2, hd - .03); // the back, away from the road
+      [-1, 1].forEach(a => put('side', a * (hw - .03), .3 + pane / 2, hd - BUSSTOP_D * .35));
+      put('bench', 0, .45, hd - .3);
     }
     // the sign at the shelter's downhill end, or alone by the road
     const px = shelter ? BUSSTOP_W / 2 + .5 : 0, pz = shelter ? -BUSSTOP_D / 2 : 0;
-    part(S, new THREE.BoxGeometry(.07, BUSSTOP_POLE_M + BUSSTOP_ROOT_M, .07), metal, px, (BUSSTOP_POLE_M - BUSSTOP_ROOT_M) / 2, pz);
-    const sign = part(S, new THREE.PlaneGeometry(.5, .5), busstopSign, px, BUSSTOP_POLE_M - .2, pz - .05);
-    sign.rotation.y = Math.PI; // facing the road
+    put('pole', px, (BUSSTOP_POLE_M - BUSSTOP_ROOT_M) / 2, pz);
+    put('sign', px, BUSSTOP_POLE_M - .2, pz - .05, true); // facing the road
+  });
+  Object.entries(parts).forEach(([kind, ms]) => {
+    const [geo, mat] = kit[kind], im = new THREE.InstancedMesh(geo, mat, ms.length);
+    ms.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'busstop'; G.add(im);
   });
 });

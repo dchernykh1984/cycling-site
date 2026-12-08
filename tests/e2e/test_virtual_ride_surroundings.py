@@ -1431,15 +1431,13 @@ def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_
         page,
         live_server,
         """
-        const stops = []; scenery.traverse(m => { if (m.name === 'busstop') stops.push(m); });
+        const stops = []; scenery.traverse(m => { if (m.userData.platforms) stops.push(...m.userData.platforms); });
         if (!stops.length) return;
         out.push('seen: ' + r.id);
-        const p = new THREE.Vector3();
-        stops.forEach(S => {
-          S.getWorldPosition(p);
-          const n = routeNearest(T, p.x, p.z), o = sampleAt(T, n.s, {});
+        stops.forEach(({ x, z, rot }) => {
+          const p = { x, z }, n = routeNearest(T, x, z), o = sampleAt(T, n.s, {});
           if (n.d < W / 2 + .5) out.push(r.id + ': a stop on the road at ' + Math.round(n.s));
-          const fx = -Math.sin(S.rotation.y), fz = -Math.cos(S.rotation.y); // its open side
+          const fx = -Math.sin(rot), fz = -Math.cos(rot); // its open side
           if (fx * (o.x - p.x) + fz * (o.z - p.z) <= 0) out.push(r.id + ': a stop turned away at ' + Math.round(n.s));
         });
         if (r.id !== 'medeu') return;
