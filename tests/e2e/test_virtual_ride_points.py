@@ -58,9 +58,10 @@ def _point(page: Page, route: str, key: str) -> int:
 def test_the_points_kept_are_where_the_page_finds_its_sights_on_today_s_routes(page: Page, live_server):
     """The maps carry the points the script found: a route or a sight moved since, and it is to be run again."""
     script = _points_script()
-    _trainer_in_its_menu(page, live_server, lang="en")  # the script names each sight in English, its id made of that
+    _trainer_in_its_menu(page, live_server, lang="en")  # a sight with no id of its own gets one from its English name
     found = {
-        r["id"]: [(script.slug(p["name"]), p["m"], p["way"]) for p in r["points"]] for r in page.evaluate(script.FIND)
+        r["id"]: [(p["id"] or script.slug(p["name"]), p["m"], p["way"]) for p in r["points"]]
+        for r in page.evaluate(script.FIND)
     }
     kept = page.evaluate(
         "() => Object.fromEntries(ROUTES.map(r => [r.id, (r.points || []).map(p => [p.id, p.m, p.way || ''])]))"
