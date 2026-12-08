@@ -1507,3 +1507,26 @@ def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_serv
     )
     assert found["passed"] > 20, found  # the Medeu road and the Cosmostation's pass theirs both ways
     assert found["twice"] == [], found["twice"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: Page, live_server):
+    # (review, 2026-12-08) a sight nearer the start than it is told ahead is built from its way back: a checkpoint so
+    # built took that way's side and stood its booth across the road from where its first pass has it
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
+    gap = page.evaluate(
+        """() => {
+        if (!scene) {
+          scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
+        }
+        const w = buildWorld(ROUTES.find(r => r.id === 'kosmostantsiya'));
+        const [first, back] = w.lms.filter(l => l.type === 'gate'), at = lm => {
+          const G = addLandmark(new THREE.Group(), lm, w.T, null, null), b = G.children[0].position;
+          return [G.position.x + b.x, G.position.z + b.z];
+        };
+        const a = at(first), b = at(back);
+        return back && back.of === first ? Math.hypot(a[0] - b[0], a[1] - b[1]) : null;
+    }"""
+    )
+    assert gap is not None and gap < 0.01, gap
