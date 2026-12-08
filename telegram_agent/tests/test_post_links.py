@@ -94,6 +94,13 @@ class TestCandidateGetsTheLink:
         assert scrubbed.source_url == ""
         assert _with_post_link(scrubbed, self._messages()).source_url == "https://t.me/c/1949598843/93485"
 
+    def test_the_schedule_s_words_lose_the_links_too(self):
+        words = {"ru": "Start, trek t.me/c/123/456", "kk": "", "en": ""}
+        row = {"day": 1, "time": "07:00", "text": words, "start": True}
+        scrubbed = _scrubbed(self._candidate(schedule=[row]))
+        assert "t.me" not in scrubbed.schedule[0]["text"]["ru"]
+        assert scrubbed.schedule[0]["time"] == "07:00"
+
 
 @pytest.mark.parametrize("ref", ["@mystartkz", "c/1949598843"])
 def test_a_link_fits_the_column_the_site_stores_it_in(ref):
