@@ -358,6 +358,21 @@ class VirtualRaceDraftTests(TestCase):
         self.client.post(reverse("calendar_submit"), payload)
         self.assertEqual(Image.open(Competition.objects.get(title_ru="Own picture").preview_image).size, (400, 300))
 
+    def test_a_ride_s_picture_is_fixed_and_said_so_while_the_event_is_held_in_the_ride(self):
+        from django.utils.html import escape
+
+        self.draft(**PICTURE, virtual_ride=str(self.race().pk))
+        page = self.form_page()
+        with translation.override(page.wsgi_request.LANGUAGE_CODE):
+            fixed = gettext("The ride's picture below is attached when the event is saved.")
+            free = gettext(
+                "The ride's picture below is attached when the event is saved, unless you choose a picture of your own."
+            )
+        self.assertContains(page, f'id="ride-picture-note">{escape(fixed)}</div>')
+        self.assertRegex(page.content.decode(), r'<input type="file" name="preview_image"[^>]*disabled')
+        self.draft(**PICTURE)  # a draft held in no ride: a picture of the member's own may take its place
+        self.assertContains(self.form_page(), f'id="ride-picture-note">{escape(free)}</div>')
+
     def test_a_skin_without_its_heading_s_italic_gives_no_picture_rather_than_failing(self):
         # the day and time are drawn in the heading's italic: without it the page failed, the event being saved too
         real = ride_picture._faces

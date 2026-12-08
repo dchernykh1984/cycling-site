@@ -6514,3 +6514,7 @@ msgstr "Выберите место строки на %(time)s в форме: %(
 #: assistant/fields.py:290
 msgid "The schedule was left as it is: none of its times could be read."
 msgstr "Расписание осталось как было: ни одно время в ответе не удалось прочитать."
+
+#: calendar_app/templates/calendar_app/submit.html:104
+msgid "The ride's picture below is attached when the event is saved."
+msgstr "Картинка заезда ниже приложится при сохранении мероприятия."
