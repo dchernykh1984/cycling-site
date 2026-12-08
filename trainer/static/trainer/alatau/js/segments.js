@@ -171,9 +171,13 @@ const Segs = {
       power: r.t > 0 ? r.sumP / r.t : 0, speed: r.t > 0 ? m.Ls / r.t : 0, until: raceT + SEG_RESULT_S };
     this.results.push(this.result); // two finishing together -- one inside the other -- each keep their window
     const words = { name: m.seg.name, t: fmtTime(r.t) };
-    if (!best) toast(t('seg.done', words), 5);
-    else if (r.t < best) toast(t('seg.doneFaster', Object.assign(words, { d: fmtTime(Math.round(best - r.t)) })), 5);
-    else toast(t('seg.doneSlower', Object.assign(words, { d: fmtTime(Math.round(r.t - best)) })), 5);
+    const said = !best ? t('seg.done', words)
+      : r.t < best ? t('seg.doneFaster', Object.assign(words, { d: fmtTime(Math.round(best - r.t)) }))
+      : t('seg.doneSlower', Object.assign(words, { d: fmtTime(Math.round(r.t - best)) }));
+    // the results of one step -- segments ending together at a climb's top -- said together, a line each: the second
+    // took the first's place in the same frame (review, 2026-12-08)
+    const el = $('#toast'), along = this.saidAt === raceT && el.classList.contains('show');
+    toast(along ? el.textContent + '\n' + said : said, 5); this.saidAt = raceT;
     // the try counts for the rest of the visit, kept in the page alone: among the member's efforts, in their count, and
     // as their best -- its own pace the ghost -- when it beat it, so a loop's next lap races it
     if (Array.isArray(m.d.efforts)) m.d.efforts = [...m.d.efforts, r.t].sort((a, b) => a - b);
@@ -184,8 +188,11 @@ const Segs = {
   // the results just in, the newest first, and the segments ahead, the nearest first
   picks(room = SEG_PLATES) {
     const out = [], add = p => { if (out.length < room && !out.some(o => o.m === p.m)) out.push(p); };
-    this.on.filter(m => m.run).sort((a, b) => a.run.at - b.run.at).forEach(m => add({ kind: 'run', m }));
     this.results = this.results.filter(r => raceT < r.until);
+    // a lap's result keeps its window its time before the next lap's try, begun where it ended: the try took the
+    // window at once, the result never came up there (review, 2026-12-08)
+    const done = new Set(this.results.map(r => r.m));
+    this.on.filter(m => m.run && !done.has(m)).sort((a, b) => a.run.at - b.run.at).forEach(m => add({ kind: 'run', m }));
     [...this.results].reverse().forEach(res => add({ kind: 'result', m: res.m, res }));
     this.on.map(m => ({ kind: 'soon', m, ahead: this.next(m, me.s) - me.s })).filter(p => p.ahead > 0 && p.ahead <= SEG_SOON_M)
       .sort((a, b) => a.ahead - b.ahead).forEach(add);
