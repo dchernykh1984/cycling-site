@@ -45,9 +45,10 @@ def _member(name: str, role: str) -> User:
     return User.objects.create_user(username=name, email=f"{name}@test.local", password="testpass123!", role=role)
 
 
-def _ride_event(author: User, **ride) -> tuple[Competition, GroupRide]:
-    """An event of `author`'s six days ago in Almaty, with a registration category, and the race it holds, gathered on
-    the Central loop for 19:00 there and opened by its page: repeated, it falls on tomorrow (repeat.next_day)."""
+def _ride_event(author: User, **fields) -> tuple[Competition, GroupRide]:
+    """An event of `author`'s six days ago in Almaty, with a registration category, and the race it holds -- or a ride
+    together, which no event holds -- gathered on the Central loop for 19:00 there and opened by the event's page:
+    repeated, it falls on tomorrow (repeat.next_day)."""
     city = (
         Location.add_root(name_ru="KZ", name_en="KZ")
         .add_child(name_ru="Almaty Region", name_en="Almaty Region")
@@ -66,11 +67,12 @@ def _ride_event(author: User, **ride) -> tuple[Competition, GroupRide]:
     )
     RegistrationCategory.objects.create(competition=event, name="Elite", laps=5)
     start = datetime.datetime.combine(held, datetime.time(19), tzinfo=zone)
-    values = {"route": "center", "route_name": "Central loop", "kind": GroupRide.Kind.RACE, **ride}
-    race = GroupRide.objects.create(host=author, start_at=start, competition=event, **values)
-    Competition.objects.filter(pk=event.pk).update(virtual_ride=race.pk)
+    values = {"route": "center", "route_name": "Central loop", "kind": GroupRide.Kind.RACE, **fields}
+    held_by = event if values["kind"] == GroupRide.Kind.RACE else None
+    ride = GroupRide.objects.create(host=author, start_at=start, competition=held_by, **values)
+    Competition.objects.filter(pk=event.pk).update(virtual_ride=ride.pk)
     event.refresh_from_db()
-    return event, race
+    return event, ride
 
 
 def _open_repeat(page: Page, live_server, member: User, event: Competition) -> Frame:
@@ -170,6 +172,27 @@ def test_gathering_a_repeat_opens_the_event_form_that_repeats_the_event_with_its
     expect(page.locator("input[name=repeat]")).to_have_value(str(event.pk))
     rows = json.loads(page.locator("#categories_json_input").input_value())
     assert [row["name"] for row in rows] == ["Elite"], rows
+
+
+@pytest.mark.django_db(transaction=True)
+def test_any_member_repeats_a_ride_together_as_a_free_ride_whose_event_repeats_it(page: Page, live_server):
+    organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
+    rider = _member("e2e_vr_repeat_rider", User.Role.PARTICIPANT)
+    # the organizer's weekly ride together, in a north wind, from the route's line to the Museum of Arts
+    event, ride = _ride_event(organizer, kind=GroupRide.Kind.RIDE, wind_ms=4, wind_from_deg=0, finish_m=4301)
+    trainer = _open_repeat(page, live_server, rider, event)
+    # a free ride gathers a ride together, whose event anyone adds: the calendar box offered and ticked
+    expect(trainer.locator("#modeSeg [data-mode='free']")).to_have_attribute("aria-pressed", "true")
+    expect(trainer.locator("#mpEventL")).to_be_visible()
+    expect(trainer.locator("#mpEvent")).to_be_checked()
+    said = trainer.evaluate("title => t('mp.repeating', { title })", TITLE)
+    expect(trainer.locator("#mpRepeat")).to_have_text(said)
+    with page.expect_navigation(url=re.compile(r"/en/calendar/submit/\?draft=1$")):
+        trainer.locator("#mpCreate").click()
+    copy = GroupRide.objects.get(host=rider)
+    together = ("route", "kind", "wind_ms", "wind_from_deg", "start_m", "finish_m", "controls")
+    assert {name: getattr(copy, name) for name in together} == {name: getattr(ride, name) for name in together}
+    expect(page.locator("input[name=repeat]")).to_have_value(str(event.pk))
 
 
 @pytest.mark.django_db(transaction=True)
