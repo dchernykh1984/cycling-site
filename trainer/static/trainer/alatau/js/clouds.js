@@ -42,7 +42,10 @@ function skyClouds(T, sky, land, grp, seed, sights = []) {
     }
     return true;
   };
-  // and off every sight, and out of the rider's view down the road ahead: where a cloud may be on any day
+  // and off every sight, and out of the rider's view down the road ahead: where a cloud may be on any day -- of the
+  // sights' boxes those a cloud's lowest level could come near, the city's hundreds left out
+  const low = Math.min(...[sky.cumulus && sky.cumulus.base[0], sky.altocumulus && sky.altocumulus.h[0], sky.cirrus && sky.cirrus.h[0]].filter(v => v != null));
+  sights = sights.filter(q => q.max.y > low - SKY_SIGHT_M);
   const view = skyView(T), apart = (b, q) => b.x1 + SKY_SIGHT_M < q.min.x || b.x0 - SKY_SIGHT_M > q.max.x
     || b.y1 + SKY_SIGHT_M < q.min.y || b.y0 - SKY_SIGHT_M > q.max.y || b.z1 + SKY_SIGHT_M < q.min.z || b.z0 - SKY_SIGHT_M > q.max.z;
   const free = b => clear(b) && sights.every(q => apart(b, q)) && !view(b);

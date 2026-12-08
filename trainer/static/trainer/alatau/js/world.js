@@ -195,10 +195,17 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
 // how deep a trunk goes into the ground: a slope under it leaves no gap at its foot
 const ROOT_M = .3, LAND_POINTS = 200000;
 let world_osmKept = 0;
-// a sight's meshes, each a box as it stands, added to out
+// a sight's meshes, each a box as it stands, added to out -- an instanced mesh's each instance: three r128 boxes one by
+// its geometry alone, and the Medeu road's steel-lattice dam was a metre's cube at the sea's level (review, 2026-12-08)
 function sightBoxes(G, out) {
   G.updateMatrixWorld(true);
-  G.traverse(o => { if (o.isMesh) out.push(new THREE.Box3().setFromObject(o)); });
+  const m = new THREE.Matrix4();
+  G.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.isInstancedMesh) { out.push(new THREE.Box3().setFromObject(o)); return; }
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); out.push(o.geometry.boundingBox.clone().applyMatrix4(m.premultiply(o.matrixWorld))); }
+  });
 }
 // the course to ride, and the scenery along it; seed, on a route drawn anew each day -- its biomes, its map's sky --, the
 // ride's (js/fairy.js rideSeed)
