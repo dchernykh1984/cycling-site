@@ -5,6 +5,21 @@
    there is none, a pole with the bus stop's sign; each beside the road, its edge BUSSTOP_OFF_M off, open to the road. */
 const BUSSTOP_W = 3.2, BUSSTOP_D = 1.5, BUSSTOP_H = 2.4, BUSSTOP_OFF_M = .8, BUSSTOP_POLE_M = 2.7, BUSSTOP_ROOT_M = .6;
 let busstopSign = null;
+// the map's roads round the route as drawn (T.route.roads: { w, pts }), in metres: a stop keeps off them as off the route's
+// own -- Muztau's second shelter stood on its bus bay's road
+function busstopRoads(T) {
+  if (!T.busstopRoads) T.busstopRoads = (T.route.roads || []).map(r => ({ h: (r.w || 6) / 2, p: r.pts.map(q => proj(q[0], q[1], T.origin)) }));
+  return T.busstopRoads;
+}
+// whether a stop's middle at (x, z) keeps `room` metres -- its half depth and BUSSTOP_OFF_M -- off every road's edge
+function busstopClear(T, x, z, room) {
+  if (routeGap(T, x, z) < T.route.width / 2 + room - .01) return false;
+  return busstopRoads(T).every(r => r.p.every((a, i) => {
+    const b = r.p[i + 1]; if (!b) return true;
+    const dx = b.x - a.x, dz = b.z - a.z, f = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    return Math.hypot(a.x + dx * f - x, a.z + dz * f - z) >= r.h + room - .01;
+  }));
+}
 addObject('busstop', (G, lm, T, { land }) => {
   G.userData.spread = true; G.position.set(lm.x, 0, lm.z); // it stands each platform on the land itself
   const W = T.route.width, lam = c => new THREE.MeshLambertMaterial({ color: c }), metal = lam(0x6b7480), roof = lam(0x2f5d8a);
@@ -18,16 +33,16 @@ addObject('busstop', (G, lm, T, { land }) => {
   const part = (S, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); S.add(m); return m; };
   lm.stops.forEach(([la, lo, shelter]) => {
     let { x, z } = proj(la, lo, T.origin);
-    // off the road -- both its ways --, its edge BUSSTOP_OFF_M away: where the platform stands too near, the nearest
-    // place clear of them out across the road, either side, further out where the other way lies there (two of the
-    // Forestry's, between the carriageways, came onto the road)
-    const keep = W / 2 + BUSSTOP_OFF_M + (shelter ? BUSSTOP_D / 2 : 0);
-    if (routeGap(T, x, z) < keep) {
+    // off the road -- both its ways -- and the roads round it, its edge BUSSTOP_OFF_M away: where the platform stands
+    // too near, the nearest place clear of them out across the road, either side, further out where the other way or
+    // another road lies there (two of the Forestry's, between the carriageways, came onto the road)
+    const room = BUSSTOP_OFF_M + (shelter ? BUSSTOP_D / 2 : 0), keep = W / 2 + room;
+    if (!busstopClear(T, x, z, room)) {
       const o = sampleAt(T, routeNearest(T, x, z).s, {});
       let best = null;
       for (let k = 0; k < 8 && !best; k++) for (const side of [1, -1]) {
         const out = (keep + k * 3) * side, cx = o.x - o.tz * out, cz = o.z + o.tx * out;
-        if (routeGap(T, cx, cz) >= keep - .01) { const dd = Math.hypot(cx - x, cz - z); if (!best || dd < best.dd) best = { x: cx, z: cz, dd }; }
+        if (busstopClear(T, cx, cz, room)) { const dd = Math.hypot(cx - x, cz - z); if (!best || dd < best.dd) best = { x: cx, z: cz, dd }; }
       }
       if (best) { x = best.x; z = best.z; }
     }
