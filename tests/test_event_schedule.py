@@ -603,3 +603,48 @@ class SchedulePlaceTests(TestCase):
         self.assertContains(
             response, '<script id="map-point" type="application/json">[43.25, 76.9]</script>', html=False
         )
+
+
+class MissingStartTests(TestCase):
+    """An event without a start stands out (Story 10): to the moderators, and to whoever may edit it."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.author = User.objects.create_user(
+            username="author", email="author@example.com", password="pw", role=User.Role.PARTICIPANT
+        )
+        cls.admin = User.objects.create_user(
+            username="admin", email="admin@example.com", password="pw", role=User.Role.ADMIN
+        )
+        waiting = {"submitted_by": cls.author, "status": Competition.Status.PENDING_APPROVAL}
+        cls.without = _event(title_ru="Without a start", **waiting)
+        cls.timed = _event(title_ru="With a start", **waiting)
+        _row(cls.timed, datetime.time(7, 0), is_start=True)
+
+    def _page(self, event, user=None):
+        if user is not None:
+            self.client.force_login(user)
+        return self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en"))
+
+    def test_the_moderators_queue_marks_a_waiting_event_without_a_start(self):
+        self.client.force_login(self.admin)
+        html = self.client.get(in_language(reverse("calendar_moderate"), "en")).content.decode()
+        self.assertEqual(html.count("No start time"), 1)
+        mark = html.index("No start time")
+        self.assertLess(html.index("Without a start"), mark)
+        self.assertLess(mark, html.index("With a start"))
+
+    def test_the_approve_button_on_its_page_says_so(self):
+        self.assertContains(self._page(self.without, self.admin), 'id="approve-no-start"')
+        self.assertNotContains(self._page(self.timed, self.admin), 'id="approve-no-start"')
+
+    def test_its_page_says_so_to_whoever_may_edit_it_until_it_is_over_and_to_nobody_else(self):
+        self.assertContains(self._page(self.without, self.author), 'id="no-start"')
+        self.assertNotContains(self._page(self.timed, self.author), 'id="no-start"')
+        public = _event(title_ru="Published", submitted_by=self.author)
+        self.client.logout()
+        self.assertNotContains(self._page(public), 'id="no-start"')
+        over = _event(
+            title_ru="Over", submitted_by=self.author, date_start=timezone.localdate() - datetime.timedelta(days=3)
+        )
+        self.assertNotContains(self._page(over, self.author), 'id="no-start"')

@@ -60,6 +60,14 @@
       <span><strong>{% trans "Disciplines" %}:</strong> {{ competition.disciplines_label }}</span>
       {% endif %}
     </div>
+    {% if editors_see_no_start %}
+    {% comment %}An event without a start, to whoever may edit it until it is over (issue #614, FR-019): the page the
+    form opens when saved, so its organizer sees it at once.{% endcomment %}
+    <p class="small mb-2" id="no-start">
+      <span class="badge text-bg-warning">{% trans "No start time" %}</span>
+      <a href="{% url 'competition_edit' competition.pk %}#schedule">{% trans "Add it to the schedule" %}</a>
+    </p>
+    {% endif %}
     {% event_schedule competition as schedule %}
     {% if schedule %}
     {% comment %}The schedule (issue #614), right under the dates so that its start is on the first screen: each row its
@@ -435,7 +443,8 @@
     {% endif %}
 
     {% if can_moderate %}
-    <div class="mt-3 d-flex flex-wrap gap-2 align-items-start">
+    <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+      {% if no_start %}<span class="badge text-bg-warning" id="approve-no-start">{% trans "No start time" %}</span>{% endif %}
       <form method="post" action="{% url 'competition_approve' competition.pk %}" class="d-inline">
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ request.get_full_path }}">
