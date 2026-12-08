@@ -220,7 +220,8 @@ def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None]
         return None
     attach_rides([event])
     zone = event.timezone
-    starts = [row for row in _ride_rows(event, zone) if not row.cancelled]
+    # the starts alone: a time trial's last rider's start, which moves as riders join, adds no day
+    starts = [row for row in _ride_rows(event, zone) if row.is_start and not row.cancelled]
     if not starts:
         return None
     first, last = min(row.date for row in starts), max(row.date for row in starts)

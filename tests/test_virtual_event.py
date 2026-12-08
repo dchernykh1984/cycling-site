@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from calendar_app import catch_up, ride_picture
+from calendar_app import catch_up, ride_picture, schedule
 from calendar_app.models import Competition, CompetitionScheduleItem
 from calendar_app.views import EVENT_DRAFT, _draft_lines
 from cycling_site.sanitize import sanitize_rich_html
@@ -72,6 +72,14 @@ class VirtualEventTests(TestCase):
         self._gather(self._at(3))
         self._gather(self._at(4))
         self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
+
+    def test_a_time_trial_s_last_rider_starting_past_midnight_adds_no_day(self):
+        ride = GroupRide.objects.create(
+            route="granfondo", host=self.organizer, start_at=self._at(3, hour=23), competition=self.event,
+            mode=GroupRide.Mode.ITT, last_start_at=self._at(4, hour=1),
+        )  # fmt: skip
+        schedule.follow_ride(ride)
+        self.assertEqual(self._days(), (self._at(3).date(), None))
 
     def test_an_own_row_past_the_rides_days_keeps_them_long_enough_for_it(self):
         CompetitionScheduleItem.objects.create(competition=self.event, day=2, time=datetime.time(12, 0))
