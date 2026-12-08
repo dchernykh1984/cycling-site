@@ -10,7 +10,7 @@
 4. [x] The add and edit forms: the schedule after the dates -- the ready row, the plus, the "x" and
    "Undo" shared with the materials, a row's day, its text with the Kazakh and English folded, the
    start's mark -- and a copy keeping `schedule_rows()`; tests and translations.
-5. [ ] The event's page: the schedule under the dates, its start on the first screen, the offset said
+5. [x] The event's page: the schedule under the dates, its start on the first screen, the offset said
    once, the reader's time for the start (every row of an event held in virtual rides); tests and
    translations.
 6. [ ] A row's place: chosen in the form (the event's venue, another, or a point), named and linked to

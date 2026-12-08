@@ -427,3 +427,88 @@ class ScheduleFormTests(TestCase):
             [(datetime.time(13, 30), "Discord", False), (datetime.time(14, 0), "Central loop", True)],
         )
         self.assertEqual(formset.start_prefix, "schedule-1")
+
+
+class SchedulePageTests(TestCase):
+    """The event's page shows its schedule under its dates (Story 1, Story 7.3 and 7.4)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        kz = add_location_child(None, name="Kazakhstan", name_ru="Kazakhstan")
+        region = add_location_child(kz, name="Almaty region", name_ru="Almaty region")
+        city = add_location_child(region, name="Almaty", name_ru="Almaty", lat=Decimal("43.2"), lng=Decimal("76.9"))
+        cls.venue = add_location_child(city, name="Medeu", name_ru="Medeu", lat=Decimal("43.15"), lng=Decimal("77.05"))
+        cls.host = User.objects.create_user(username="host", email="host@example.com", password="pw")
+
+    def _page(self, event, reader_zone=None):
+        if reader_zone:
+            self.client.cookies["tz"] = reader_zone
+        return self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en"))
+
+    def _schedule(self, response) -> str:
+        html = response.content.decode()
+        start = html.index('<section class="event-schedule')
+        return html[start : html.index("</section>", start)]
+
+    def test_the_schedule_stands_under_the_dates_its_start_marked_and_its_zone_said_once(self):
+        event = _event(location=self.venue, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(12, 0), text_en="Expected finish")
+        _row(event, datetime.time(5, 0), text_en="Start at Halyk Arena", is_start=True)
+        _row(event, datetime.time(4, 30), text_en="Meeting")
+        response = self._page(event)
+        html = response.content.decode()
+        self.assertLess(html.index("<strong>Dates:</strong>"), html.index('id="event-schedule"'))
+        block = self._schedule(response)
+        self.assertLess(block.index("04:30"), block.index("05:00"))
+        self.assertLess(block.index("05:00"), block.index("12:00"))
+        self.assertRegex(block, r"Start at Halyk Arena\s*<span class=\"badge text-bg-primary\">Start</span>")
+        self.assertEqual(block.count("badge text-bg-primary"), 1)
+        self.assertEqual(html.count("UTC+5"), 1)
+        self.assertIn("Local time at the event's place, UTC+5.", block)
+
+    def test_a_start_without_words_reads_start(self):
+        event = _event(location=self.venue)
+        _row(event, datetime.time(7, 0), is_start=True)
+        block = self._schedule(self._page(event))
+        self.assertRegex(block, r"07:00</time>\s*Start")
+        self.assertNotIn("badge text-bg-primary", block)
+
+    def test_the_reader_s_time_and_day_are_given_beside_the_start_when_their_offset_differs(self):
+        event = _event(location=self.venue, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(6, 45), text_en="Meeting")
+        _row(event, datetime.time(7, 0), is_start=True)
+        block = self._schedule(self._page(event, "America/New_York"))
+        self.assertEqual(block.count("your time"), 1)
+        self.assertIn("your time: 21:00 (UTC-5), 12 December", block)
+        self.assertNotIn("your time", self._schedule(self._page(event, "Asia/Almaty")))
+
+    def test_an_event_without_a_schedule_shows_none(self):
+        self.assertNotContains(self._page(_event(location=self.venue)), 'id="event-schedule"')
+
+    def test_every_row_of_an_event_held_in_virtual_rides_gives_the_reader_s_time_and_its_ride_s_page(self):
+        ride = GroupRide.objects.create(
+            route="center",
+            route_name="Central loop",
+            host=self.host,
+            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC),
+        )
+        event = _event(location=self.venue, date_start=datetime.date(2026, 12, 13), virtual_ride=ride.pk)
+        _row(event, datetime.time(18, 30), text_en="Discord room opens")
+        block = self._schedule(self._page(event, "Europe/Berlin"))
+        self.assertEqual(block.count("your time"), 2)
+        self.assertIn("your time: 15:00 (UTC+1)", block)
+        self.assertIn(f'href="{in_language(reverse("virtual_ride"), "en")}?group={ride.pk}">Central loop</a>', block)
+
+    def test_a_cancelled_ride_s_row_says_so_and_gives_no_time_of_the_reader_s(self):
+        ride = GroupRide.objects.create(
+            route="center",
+            route_name="Central loop",
+            host=self.host,
+            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC),
+            cancelled=True,
+        )
+        event = _event(location=self.venue, date_start=datetime.date(2026, 12, 13), virtual_ride=ride.pk)
+        block = self._schedule(self._page(event, "Europe/Berlin"))
+        self.assertIn("The ride is cancelled", block)
+        self.assertNotIn("your time", block)
+        self.assertNotIn("badge text-bg-primary", block)

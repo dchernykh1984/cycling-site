@@ -86,6 +86,56 @@ def event_time(context, moment, event_zone):
     )
 
 
+@register.simple_tag(takes_context=True)
+def event_schedule(context, competition) -> dict | None:
+    """The event's schedule as its page shows it (issue #614), or None without one: its rows -- its own and its
+    virtual rides' starts -- in order, each with its time on the clock at the place, its words and its ride's page,
+    the offset of the place's zone said once; and, where the reader's browser has told the site an offset that differs,
+    the reader's time -- the start's, and every row's of an event held in virtual rides, whose riders join from
+    anywhere --, with the reader's day when it is another."""
+    from django.utils.translation import pgettext
+
+    from calendar_app import schedule
+    from calendar_app.views import day_words
+
+    zone = competition.timezone
+    rows = competition.schedule_rows(zone)
+    if not rows:
+        return None
+    reader_zone = getattr(context.get("request"), "reader_timezone", None)
+    held = competition.held_in_rides
+    ride_page = reverse("virtual_ride")
+    shown = []
+    for row in rows:
+        words = schedule.caption(row)
+        reader = ""
+        if reader_zone is not None and (row.is_start or held) and not row.cancelled:
+            there, here = row.moment.astimezone(zone), row.moment.astimezone(reader_zone)
+            if here.utcoffset() != there.utcoffset():
+                time = f"{date_format(here, 'H:i')} ({_utc_offset(here)})"
+                if here.date() != row.date:
+                    time = f"{time}, {day_words(here.date())}"
+                reader = _("your time: %(time)s") % {"time": time}
+        shown.append(
+            {
+                "time": row.time,
+                "iso": row.moment.isoformat(),
+                "day": day_words(row.date),
+                "words": words or (pgettext("a schedule's start", "Start") if row.is_start else ""),
+                # the mark of the start beside words of their own; a start without them reads "Start" alone
+                "marked": row.is_start and bool(words) and not row.cancelled,
+                "cancelled": row.cancelled,
+                "link": f"{ride_page}?group={row.ride.pk}" if row.ride is not None else "",
+                "reader": reader,
+            }
+        )
+    return {
+        "rows": shown,
+        "offset": _utc_offset(rows[0].moment.astimezone(zone)),
+        "dated": len({row.date for row in rows}) > 1,
+    }
+
+
 @register.filter
 def date_range_words(start, end=None):
     """``{{ comp.date_start|date_range_words:comp.date_end }}``: an event's days in words (rule 12)."""

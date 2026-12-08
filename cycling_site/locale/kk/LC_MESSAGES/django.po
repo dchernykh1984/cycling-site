@@ -6418,3 +6418,12 @@ msgstr "Сақтаған кезде бұл жол жойылады."
 #: calendar_app/templates/calendar_app/_schedule_fields.html:20
 msgid "Add to the schedule"
 msgstr "Кестеге қосу"
+
+#: calendar_app/templates/calendar_app/detail.html:77
+msgid "The ride is cancelled"
+msgstr "Заезд тоқтатылды"
+
+#: calendar_app/templates/calendar_app/detail.html:82
+#, python-format
+msgid "Local time at the event's place, %(offset)s."
+msgstr "Өтетін жердің жергілікті уақыты, %(offset)s."
