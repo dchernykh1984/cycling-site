@@ -14,7 +14,14 @@ from accounts import roles
 from cycling_site.forms import LocalizedMaxLengthMixin, comment_widget
 from cycling_site.richtext import is_too_large
 from cycling_site.storage import NO_ROOM, has_room
-from locations.models import MAX_LATITUDE, MAX_LONGITUDE, Level, Location, competition_location_block_reason
+from locations.models import (
+    MAX_LATITUDE,
+    MAX_LONGITUDE,
+    Level,
+    Location,
+    LocationProposal,
+    competition_location_block_reason,
+)
 from registrations.models import RegistrationCategory
 
 from . import tracks
@@ -564,6 +571,14 @@ CompetitionMaterialFormSet = forms.inlineformset_factory(
 )
 
 
+def _row_venues():
+    """The venues a schedule row may name: a hidden stand-in is no place to name, nor a venue still awaiting review --
+    a row's place is shown to every reader, and no moderator reviews it with the event."""
+    return Location.objects.filter(is_deleted=False, depth=Level.VENUE, is_hidden=False).exclude(
+        proposal__status=LocationProposal.Status.PENDING_APPROVAL
+    )
+
+
 class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
     """One row of the event's own schedule (issue #614): its day, its time, what happens then in three languages, and
     where -- a venue of the site's places, one the member may choose for the event as its own place, or a point.
@@ -575,11 +590,9 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
     written.
     """
 
-    # the page's search names the venue and writes its id here; a hidden stand-in is no place to name
+    # the page's search names the venue and writes its id here
     location: forms.ModelChoiceField[Location] = forms.ModelChoiceField(
-        queryset=Location.objects.filter(is_deleted=False, depth=Level.VENUE, is_hidden=False),
-        required=False,
-        widget=forms.HiddenInput(attrs={"class": "schedule-place-id"}),
+        queryset=Location.objects.none(), required=False, widget=forms.HiddenInput(attrs={"class": "schedule-place-id"})
     )
 
     class Meta:
@@ -592,6 +605,13 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
     def __init__(self, *args, days: int = 1, ready: bool = False, user=None, **kwargs):
         self.user = user
         super().__init__(*args, **kwargs)
+        venues = _row_venues()
+        self.fields["location"].queryset = venues  # type: ignore[attr-defined]
+        kept = self.instance.location_id
+        if kept is not None and not venues.filter(pk=kept).exists():
+            # a saved row's venue since deleted or hidden: the row shows and saves without a place, not as an error no
+            # save gets past
+            self.initial["location"] = None
         for name, bound, label in (("lat", MAX_LATITUDE, _("Latitude")), ("lng", MAX_LONGITUDE, _("Longitude"))):
             field = self.fields[name]
             field.label = label

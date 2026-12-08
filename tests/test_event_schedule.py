@@ -573,6 +573,28 @@ class SchedulePlaceTests(TestCase):
         self.assertEqual(saved[0].location, self.arena)
         self.assertEqual((saved[1].lat, saved[1].lng), (Decimal("43.123456"), Decimal("76.654321")))
 
+    def test_a_venue_awaiting_review_is_no_row_s_place_and_one_named_cannot_be_deleted(self):
+        from locations.models import location_can_be_deleted
+
+        own = Location.propose_venue(self.city, "My yard", submitted_by=self.member)  # theirs, still awaiting review
+        response = self._add([{"day": "1", "time": "05:00", "location": str(own.pk)}])
+        self.assertContains(response, "Select a valid choice.")
+        self._add([{"day": "1", "time": "05:00", "location": str(self.shop.pk)}])
+        self.assertFalse(location_can_be_deleted(self.shop))  # a live event's row stands there
+
+    def test_a_row_whose_venue_was_deleted_names_none_and_saves_without_one(self):
+        self._add([{"day": "1", "time": "05:00", "location": str(self.shop.pk)}])
+        event = Competition.objects.get(title_ru="Night ride")
+        Location.objects.filter(pk=self.shop.pk).update(is_deleted=True)  # as it was before rows kept it in use
+        self.assertNotIn("Tuganbai shop", self._page(event))
+        row = event.schedule.get()
+        posted = _rows_posted([{"id": str(row.pk), "day": "1", "time": "05:00", "location": ""}], initial=1)
+        edit = in_language(reverse("competition_edit", args=[event.pk]), "en")
+        self.assertNotContains(self.client.get(edit), f'name="schedule-0-location" value="{self.shop.pk}"')
+        response = self.client.post(edit, {"title_ru": "Night ride", "date_start": "2026-12-13", **posted})
+        self.assertEqual(response.status_code, 302)
+        self.assertIsNone(event.schedule.get().location)
+
     def test_a_venue_and_a_point_together_half_a_point_and_a_place_not_a_venue_are_refused(self):
         cases = [
             ({"location": str(self.arena.pk), "lat": "43.1", "lng": "76.9"}, "a venue or a point on the map, not both"),

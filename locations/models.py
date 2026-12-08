@@ -690,13 +690,16 @@ def _subtree_descendants(location, *, include_deleted):
 
 
 def location_subtree_has_live_competitions(location) -> bool:
-    """True if any non-deleted competition points at a non-deleted node in ``location``'s subtree.
-    A soft-deleted competition no longer counts, so its venue can be deleted/re-levelled."""
-    from calendar_app.models import Competition
+    """True if any non-deleted competition points at a non-deleted node in ``location``'s subtree, as its place or as
+    the place of a row of its schedule (issue #614). A soft-deleted competition no longer counts, so its venue can be
+    deleted/re-levelled."""
+    from calendar_app.models import Competition, CompetitionScheduleItem
 
-    return Competition.objects.filter(
-        is_deleted=False, location__path__startswith=location.path, location__is_deleted=False
-    ).exists()
+    inside = {"location__path__startswith": location.path, "location__is_deleted": False}
+    return (
+        Competition.objects.filter(is_deleted=False, **inside).exists()
+        or CompetitionScheduleItem.objects.filter(competition__is_deleted=False, **inside).exists()
+    )
 
 
 def location_can_be_deleted(location) -> bool:
