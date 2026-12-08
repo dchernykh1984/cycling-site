@@ -6572,8 +6572,8 @@ msgstr "Партнёру нужно название хотя бы на одно
 msgid "The logo's file is too large: %(size)d MB at most."
 msgstr "Файл логотипа слишком большой: не больше %(size)d МБ."
 #: calendar_app/repeat.py
-msgid "Only a member with a confirmed address can repeat other members' events."
-msgstr "Повторять мероприятия других пользователей может только пользователь с подтверждённым адресом."
+msgid "Only a member with a confirmed address can repeat events."
+msgstr "Повторять мероприятия может только пользователь с подтверждённым адресом."
 
 #: calendar_app/repeat.py
 msgid "Other members can repeat an event only once it is published for everybody."

@@ -105,11 +105,13 @@ def edits(user, event) -> bool:
 
 def refusal(user, event) -> str | None:
     """Why ``user`` may not repeat ``event``, in their words; None when they may. Asked about an event they may open:
-    one they may not is no event to them, and the callers answer as for one that is not there."""
+    one they may not is no event to them, and the callers answer as for one that is not there. A member below
+    participant repeats none, their own neither -- a repeat adds an event, as they may not --, whoever made them so
+    with their events and their token left."""
+    if not roles.at_least(user, roles.REPEAT_EVENTS):
+        return _("Only a member with a confirmed address can repeat events.")
     if edits(user, event):
         return None
-    if not roles.at_least(user, roles.REPEAT_EVENTS):
-        return _("Only a member with a confirmed address can repeat other members' events.")
     if not is_public(event):
         return _("Other members can repeat an event only once it is published for everybody.")
     if event.repeated_from_id:
