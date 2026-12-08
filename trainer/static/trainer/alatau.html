@@ -265,10 +265,12 @@
     <div class="panel hidden" id="board"><div class="bh" data-t="hud.near"></div><ol id="boardList"></ol></div>
   </div>
   <!-- beside the road: a Strava segment ahead, under way or just ridden, as a bike computer shows it -->
-  <div class="hud panel hidden" id="segBox">
+  <div class="hud hidden" id="segBox">
+    <div class="panel seg-plate">
     <div class="sgh"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg><b id="segName"></b></div>
     <dl id="segRows"></dl>
     <canvas id="segProf" data-t-label="seg.f.profile"></canvas>
+    </div>
   </div>
   <!-- left: the steps of a cadence plan -->
   <div class="hud panel hidden" id="planList">

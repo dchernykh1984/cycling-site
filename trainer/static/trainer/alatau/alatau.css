@@ -494,27 +494,29 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 
 /* ---------- a Strava segment beside the road: on the left over the profile, its fields as a bike computer lists them;
    Strava's orange marks it as theirs, the gap green ahead of the best and red behind it ---------- */
-#segBox{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 88px);width:214px;padding:8px 10px;border-radius:14px;border-left:4px solid #FC4C02}
+#segBox{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 88px);display:flex;gap:8px;align-items:flex-end}
+/* a segment's window; several stand side by side, the first the tries under way (js/segments.js segHUD) */
+.seg-plate{flex:none;width:214px;padding:8px 10px;border-radius:14px;border-left:4px solid #FC4C02}
 #segBox .sgh{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:4px;min-width:0}
 #segBox .sgh svg{width:14px;height:14px;flex:none;color:#FC4C02}
 #segBox .sgh b{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2}
-#segRows{margin:0;display:grid;gap:2px}
-#segRows div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-width:0}
-#segRows dt{font-size:11.5px;line-height:1.2;color:var(--hud-dim);min-width:0} /* a long label wraps rather than loses its end */
-#segRows dd{margin:0;font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#segRows .big dd{font-size:24px}
-#segRows .ahead dd{color:#8FD19E}
-#segRows .behind dd{color:#FF9A90}
-#segProf{display:block;width:100%;height:46px;margin-top:6px}
+#segBox dl{margin:0;display:grid;gap:2px}
+#segBox dl div{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-width:0}
+#segBox dt{font-size:11.5px;line-height:1.2;color:var(--hud-dim);min-width:0} /* a long label wraps rather than loses its end */
+#segBox dd{margin:0;font-family:var(--display);font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#segBox .big dd{font-size:24px}
+#segBox .ahead dd{color:#8FD19E}
+#segBox .behind dd{color:#FF9A90}
+#segBox canvas{display:block;width:100%;height:46px;margin-top:6px}
 /* a plan's steps and the segment share the left side: the list stops above the window */
 #hud.seg-on #planList{max-height:max(120px,calc(100% - 420px))} /* on a short screen a few steps still show */
-@media (max-height:520px){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 76px);width:180px;padding:5px 8px}
-  #segBox .sgh{font-size:12px;margin-bottom:2px} #segRows{gap:0} #segRows dt{font-size:10.5px} #segRows dd{font-size:13px}
-  #segRows .big dd{font-size:18px} #segProf{height:24px;margin-top:4px} }
+@media (max-height:520px){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)} .seg-plate{width:180px;padding:5px 8px}
+  #segBox .sgh{font-size:12px;margin-bottom:2px} #segBox dl{gap:0} #segBox dt{font-size:10.5px} #segBox dd{font-size:13px}
+  #segBox .big dd{font-size:18px} #segBox canvas{height:24px;margin-top:4px} }
 /* on a phone held upright the figures' column, the search in it, over a segment's window: it lay over the search */
 @media (max-width:640px) and (orientation:portrait){ #hud.seg-on #hudTop{z-index:11} #hud.seg-on #toast{z-index:12} }
-@media (max-width:640px) and (orientation:portrait){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 262px);width:180px;padding:6px 8px}
-  #segRows dt{font-size:11px} #segRows dd{font-size:14px} #segRows .big dd{font-size:20px} #segProf{height:34px} }
+@media (max-width:640px) and (orientation:portrait){ #segBox{bottom:calc(env(safe-area-inset-bottom,0px) + 262px)} .seg-plate{width:180px;padding:6px 8px}
+  #segBox dt{font-size:11px} #segBox dd{font-size:14px} #segBox .big dd{font-size:20px} #segBox canvas{height:34px} }
 /* a line said while the segment's window is up -- its result above all -- stands clear of it: centred over the road
    right of the window, and on a phone held upright, whose window is half its width, above it (--seg-h, js/segments.js) */
 #hud.seg-on #toast{left:calc(50% + 113px);max-width:min(760px,calc(100% - 262px))}
@@ -578,3 +580,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #toast{max-width:min(760px,calc(100% - 768px))}
   #hud.seg-on #toast{left:calc(50% - 71px);max-width:min(760px,calc(100% - 650px))}
 }
+/* Several segments' windows in a row along the bottom (a desktop's, js/segments.js segRoom): the line said goes above
+   their row, centred as with none -- beside it, it had no room left on a desktop with the table of riders nearby */
+#hud.seg-on.seg-many #toast{left:50%;max-width:min(760px,82%);bottom:calc(env(safe-area-inset-bottom,0px) + 100px + var(--seg-h,200px))}
+@media (min-width:1200px) and (min-height:720px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 768px))} }

@@ -1,5 +1,6 @@
 """Strava live segments on the virtual ride: a member's starred segment on the route, raced against their own times."""
 
+import itertools
 import json
 import re
 
@@ -378,3 +379,63 @@ def test_a_try_counts_for_the_rest_of_the_ride_and_a_faster_one_is_raced_on_the_
     )
     assert rows[page.evaluate("t('seg.f.gapBest')")] in ("0:00", f"{MINUS}0:00"), rows
     assert rows[page.evaluate("t('seg.f.place')")] == page.evaluate("t('seg.placeOf', { p: 1, n: 5 })"), rows
+
+
+# Several segments of the route's own line, each with an effort or two, Site's reads of them answered in the page
+_STUBS = (
+    """({ route, segs }) => {
+    const T = buildTrack(ROUTES.find(r => r.id === route)), line = ("""
+    + _LINE
+    + """), list = [], details = {};
+    segs.forEach(([id, name, a, b]) => {
+        const points = line(T, a, b), first = points[0], last = points[points.length - 1];
+        list.push({ id, name, distance_m: b - a, average_grade: 3, start: first.slice(0, 2), end: last.slice(0, 2),
+            pr_s: 120 });
+        details[id] = { id, distance_m: b - a, points, efforts: [120, 130],
+            best: { elapsed_s: 120, date: '2026-06-01', times: [[0, 0], [b - a, 120]] } };
+    });
+    Records.me = { authenticated: true, user_id: 1, strava_available: true, strava_segments: true,
+        strava_segments_url: '/en/virtual-ride/strava/connect/?segments=1' };
+    const get = Site.get.bind(Site);
+    Site.get = p => p === '/strava/segments' ? Promise.resolve(list)
+        : p.startsWith('/strava/segments/') ? Promise.resolve(details[+p.split('/').pop()]) : get(p);
+}"""
+)
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("size", [{"width": 1280, "height": 800}, _PHONE_FRAME], ids=["desktop", "phone"])
+def test_a_segment_ridden_and_those_coming_up_stand_side_by_side_three_at_most(page: Page, live_server, size):
+    # (the maintainer, 2026-12-08) one window hid the next segment while one was ridden: up to three now, side by side
+    # on a desktop -- the one under way, then the nearest ahead --, a phone's one as before
+    page.set_viewport_size(size)
+    _trainer_in_its_menu(page, live_server)
+    segs = [[11, "Ridden", 800, 1800], [12, "Next", 1700, 2300], [13, "Then", 1900, 2500], [14, "Fourth", 2000, 2400]]
+    page.evaluate(_STUBS, {"route": "center", "segs": segs})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 4", polling=100)
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -5; const m = Segs.on.find(x => x.seg.id === 11);
+                   Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1600; segHUD(); }"""
+    )
+    plates = page.locator("#segBox .seg-plate:not(.hidden)")
+    phone = size["width"] < 640
+    expect(plates).to_have_count(1 if phone else 3)
+    names = plates.locator(".sgh b").all_text_contents()
+    assert names == (["Ridden"] if phone else ["Ridden", "Next", "Then"]), names
+    if phone:
+        return
+    boxes = page.evaluate(
+        "() => [...document.querySelectorAll('#segBox .seg-plate:not(.hidden)')].map(e => "
+        "{ const b = e.getBoundingClientRect(); return [b.left, b.right, b.bottom]; })"
+    )
+    # one row, left to right, each clear of the next, along one bottom line
+    assert all(a[1] <= b[0] and abs(a[2] - b[2]) < 1 for a, b in itertools.pairwise(boxes)), boxes
+    # a line said meanwhile stands above the row, not over it
+    page.evaluate("() => toast('Test words said', 5)")
+    where = page.evaluate(
+        "() => [$('#segBox').getBoundingClientRect().top, $('#toast').getBoundingClientRect().bottom]"
+    )
+    assert where[1] <= where[0], where
