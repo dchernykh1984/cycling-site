@@ -215,3 +215,32 @@ def test_a_line_said_on_a_phone_held_upright_keeps_its_place_as_the_map_card_cha
     assert seen["changed"], seen  # the street's name came or went on the way
     assert seen["kept"] == seen["said"], seen
     assert seen["again"] <= seen["cardTop"], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_line_said_beside_a_segment_s_window_on_the_smallest_phone_held_sideways_keeps_off_the_figures(
+    page: Page, live_server
+):
+    # (review, 2026-12-08) at 568 by 320 the room between the window and the demo's power was 120 px: a result said
+    # took 7-9 lines over the figures. Under 660 px wide it stands right of the window, over the demo's panel as before
+    page.set_viewport_size({"width": 568, "height": 320})
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    page.evaluate(_STUBS, {"route": "center", "segs": [[11, "Medeu to Shymbulak full climb", 800, 1800]]})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 1", polling=100)
+    seen = page.evaluate(
+        """async () => {
+            phase = 'race'; cdT = -5; const m = Segs.on[0]; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 });
+            me.s = 1600; for (let i = 0; i < 4; i++) drawFrame(50); segHUD();
+            toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
+            await new Promise(done => setTimeout(done, 100));
+            const b = s => $(s).getBoundingClientRect(), said = b('#toast');
+            return { said: [said.left, said.top, said.right, said.bottom], figures: b('.tbar').bottom,
+                     plates: Math.max(...[...document.querySelectorAll('#hudTop .pbox, #hudTop .rbox')]
+                         .map(e => e.getBoundingClientRect().bottom)), win: b('#segBox').right };
+        }"""
+    )
+    left, top, right, _bottom = seen["said"]
+    assert top >= seen["plates"] and left >= seen["win"] and right <= 568 and top >= 0, seen
