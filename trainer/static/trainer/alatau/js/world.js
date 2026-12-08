@@ -195,7 +195,8 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
 // how deep a trunk goes into the ground: a slope under it leaves no gap at its foot
 const ROOT_M = .3, LAND_POINTS = 200000;
 let world_osmKept = 0;
-// the course to ride, and the scenery along it; seed, on a route with biomes, the ride's (js/fairy.js rideSeed)
+// the course to ride, and the scenery along it; seed, on a route drawn anew each day -- its biomes, its map's sky --, the
+// ride's (js/fairy.js rideSeed)
 function buildWorld(route, seed) {
   disposeWorld();
   const course = buildCourse(route), { T, S0, lms } = course, grp = new THREE.Group(), r = rng(route.id.length * 977 + 13);
@@ -448,12 +449,13 @@ function buildWorld(route, seed) {
   if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
   // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
   const sky = !fair && mapOf(route).sky;
-  course.sky = sky ? skyClouds(T, sky, land, grp) : null;
+  course.sky = sky ? skyClouds(T, sky, land, grp, seed) : null;
   // --- старт и финиш ---
   course.arches = { both: addArch(grp, T, S0 + 8, t('arch.both')) };
 
   scene.add(grp); scenery = grp;
-  course.fair = fair; course.seed = fair ? seed : null; // a route without biomes is built once whatever the ride (race.js)
+  // a route drawn the same every day is built once whatever the ride (race.js)
+  course.fair = fair; course.seed = fair || sky ? seed : null;
   world = course; // only once its scenery stands: a build that failed half way leaves nothing to ride
   return world;
 }

@@ -1,7 +1,8 @@
 'use strict';
 /* A real map's sky (map.sky; the maintainer, 2026-12-06: clouds on Almaty's routes and its region's, as real ones are,
    ridden past on the mountain roads): cumulus, altocumulus and cirrus at the heights they keep, over the map's land,
-   the same on every ride of a route -- a ride together's riders see one sky.
+   the same on every ride of a route on one day and another the next, as a kids' map's world (js/fairy.js rideSeed;
+   the maintainer, 2026-12-08) -- a ride together's riders see one sky.
    What Almaty's sky holds, by its climate table (pogodaiklimat.ru, station 36870: the share of observations, June to
    August): cirrus 27-37 %, altocumulus 33-40 %, cumulus 25-28 %, cumulonimbus 25-35 %, altostratus 7-10 %,
    nimbostratus 7-8 %, stratocumulus 3-5 %, stratus 4-5 %. Drawn are cumulus, altocumulus and cirrus, and cumulonimbus,
@@ -19,13 +20,14 @@ const SKY_REACH_M = 40000, SKY_ROAD_M = 800, SKY_NEAR_M = 3000, SKY_CHUNK_M = 20
 const SKY_SUN = new THREE.Vector3(-.55, .48, .38).normalize(); // the scene's sun (js/render.js initGL)
 const SKY_LIT = new THREE.Color(0xffffff), SKY_SHADE = new THREE.Color(0xb6c0cc), SKY_BASE = new THREE.Color(0x8e98a5);
 
-// a route's id as a number: its sky's seed
+// a route's id as a number: the seed of a sky built for no ride (a route's picture, a test)
 function skySeed(id) { let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 
 // The route's clouds, added to grp: [{ kind, x, y, z, w, h }] -- y a cloud's base, w its width, h its height; a
 // cumulus's box round all its puffs and the puffs ([x, y, z, rx, ry, rz, base, core or bulge]). land(x, z) is the ground as drawn there.
-function skyClouds(T, sky, land, grp) {
-  const rnd = rng(skySeed(T.route.id)), list = [], puffs = [], o = {}, road = [];
+// seed the ride's day's (js/fairy.js rideSeed), else the route's own.
+function skyClouds(T, sky, land, grp, seed) {
+  const rnd = rng(seed ?? skySeed(T.route.id)), list = [], puffs = [], o = {}, road = [];
   for (let s = 0; s < T.L; s += 40) { sampleAt(T, s, o); road.push(o.x, o.y, o.z); }
   // whether a cloud's box ({ x0, x1, y0, y1, z0, z1 }, all its puffs within) keeps SKY_ROAD_M off the road -- a rider
   // 3 m over it

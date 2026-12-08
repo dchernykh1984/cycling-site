@@ -1,5 +1,5 @@
 """A real map's sky (js/clouds.js; the maintainer, 2026-12-06): Almaty's routes and its region's carry cumulus,
-altocumulus and cirrus at the heights they keep, the same on every ride, none on the road, and on the mountain road
+altocumulus and cirrus at the heights they keep, one sky a day (2026-12-08), none on the road, and on the mountain road
 some at its own height, ridden past; the other maps keep their own skies."""
 
 import pytest
@@ -36,20 +36,24 @@ def test_almaty_s_routes_carry_cumulus_altocumulus_and_cirrus_at_the_heights_the
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_route_s_sky_is_the_same_on_every_ride_and_no_other_map_has_one(page: Page, live_server):
-    # a ride together's riders see one sky; the kids' map has clouds of its own, the other cities none yet
+def test_a_route_s_sky_is_one_a_day_another_the_next_and_no_other_map_has_one(page: Page, live_server):
+    # (the maintainer, 2026-12-08) drawn anew each day as a kids' map's world: the same all day on every page -- a ride
+    # together's riders see one sky -- and another the next; the kids' map has clouds of its own, the other cities none
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => {{
-          const r = ROUTES.find(r => r.id === 'center'), once = JSON.stringify(buildWorld(r).sky);
-          const again = JSON.stringify(buildWorld(r).sky);
+          const r = ROUTES.find(r => r.id === 'center'), was = fairySiteNow;
+          const on = d => {{ fairySiteNow = () => d * 86400e3 + 3600e3; return rideSeed(r); }};
+          const day = on(20600), again = on(20600), next = on(20601); fairySiteNow = was;
+          const sky = s => JSON.stringify(buildWorld(r, s).sky);
+          const once = sky(day), twice = sky(again), tomorrow = sky(next), kept = world.seed === next;
           const kids = buildWorld(ROUTES.find(r => r.city === 'fairyland'), 1).sky;
           const others = CITIES.filter(c => !{_ALMATY}.includes(c.id)).map(c => c.sky);
           const none = kids === null && others.length > 0 && others.every(s => s === null);
-          return [once === again, once.length > 100, none];
+          return [day === again && once === twice, once !== tomorrow, once.length > 100, kept, none];
         }}"""
     )
-    assert seen == [True, True, True], seen
+    assert seen == [True, True, True, True, True], seen
 
 
 @pytest.mark.django_db(transaction=True)

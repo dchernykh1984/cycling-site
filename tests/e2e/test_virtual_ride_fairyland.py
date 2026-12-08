@@ -77,7 +77,9 @@ def test_a_kids_route_is_one_world_a_day_for_every_rider_drawn_anew_at_midnight_
     _page(page, live_server)
     seeds = page.evaluate(
         """() => {
-          const kids = ROUTES.filter(r => r.biomes), other = ROUTES.find(r => !r.biomes), was = [groupRide, MP.offset];
+          // a route of a map with neither biomes nor a sky of its own (js/clouds.js) is drawn the same every day
+          const kids = ROUTES.filter(r => r.biomes), other = { id: 'plain', city: CITIES.find(c => !c.sky).id };
+          const was = [groupRide, MP.offset];
           const day = 86400e3, now = Date.now() + MP.offset, toMidnight = day - now % day;
           groupRide = null; const a = rideSeed(kids[0]), b = rideSeed(kids[0]), c = rideSeed(kids[1]);
           MP.offset = was[1] + toMidnight - 1000; const tonight = rideSeed(kids[0]); // a second before midnight UTC
@@ -130,7 +132,8 @@ def test_a_kids_route_s_animals_go_by_the_site_s_time_of_its_day(page: Page, liv
 
 @pytest.mark.django_db(transaction=True)
 def test_a_route_of_any_other_map_is_built_alike_whatever_the_seed(page: Page, live_server):
-    # (the maintainer) the maps there were keep their trees where they stood: nothing of the kids' map runs on them
+    # (the maintainer) the maps there were keep their trees where they stood: nothing of the kids' map runs on them --
+    # only their sky is the day's (js/clouds.js; 2026-12-08)
     _page(page, live_server)
     alike = page.evaluate(
         """() => ['sokol', 'kyrbaltabay-tuganbay', 'institute'].map(id => {
@@ -142,14 +145,15 @@ def test_a_route_of_any_other_map_is_built_alike_whatever_the_seed(page: Page, l
             }
             return out.join(';');
           };
-          const w1 = buildWorld(r, 1), a = trunks(), n1 = scenery.children.length;
-          const w2 = buildWorld(r, 2), b = trunks(), n2 = scenery.children.length;
+          const grounded = () => scenery.children.filter(o => o.name !== 'sky' && o.name !== 'cirrus').length;
+          const w1 = buildWorld(r, 1), a = trunks(), n1 = grounded();
+          const w2 = buildWorld(r, 2), b = trunks(), n2 = grounded();
           const kinds = ['plants', 'animal', 'stars', 'rainbow', 'plate', 'river'];
           let kids = 0; scenery.traverse(o => { if (kinds.includes(o.name)) kids++; });
-          return [id, a === b, n1 === n2, w1.seed === null && w2.seed === null && !w2.fair, kids, rideSeed(r)];
+          return [id, a === b, n1 === n2, w1.seed === 1 && w2.seed === 2 && !w2.fair, kids, rideSeed(r) !== null];
         })"""
     )
-    assert all(row[1:] == [True, True, True, 0, None] for row in alike), alike
+    assert all(row[1:] == [True, True, True, 0, True] for row in alike), alike
 
 
 @pytest.mark.django_db(transaction=True)
