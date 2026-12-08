@@ -7,7 +7,7 @@
 3. [x] `Competition.rides()`, `schedule_rows()`, `start_moment()`, `entry_start()` and `end_moment()`:
    the event's own rows and its rides' starts, each at its moment at the place; tests at UTC+5, with
    no place, at a skipped and a doubled hour, with every ride cancelled.
-4. [ ] The add and edit forms: the schedule after the dates -- the ready row, the plus, the "x" and
+4. [x] The add and edit forms: the schedule after the dates -- the ready row, the plus, the "x" and
    "Undo" shared with the materials, a row's day, its text with the Kazakh and English folded, the
    start's mark -- and a copy keeping `schedule_rows()`; tests and translations.
 5. [ ] The event's page: the schedule under the dates, its start on the first screen, the offset said

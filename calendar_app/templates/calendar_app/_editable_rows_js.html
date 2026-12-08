@@ -1,0 +1,34 @@
+{% comment %}A list of rows the event form adds to, takes out and brings back -- its materials, its schedule (issue #614),
+one script for both. A row added on the page goes outright with its "x"; a saved row's "x" sets its hidden DELETE,
+which the save carries out, and the row says so with an "Undo" until then (the maintainer, 2026-12-03). The
+formset's TOTAL_FORMS moves only on adding: the server builds a form per index, and one with nothing posted for it is
+an untouched row, which it ignores.{% endcomment %}
+<script>
+window.editableRows = window.editableRows || function (o) {
+  var container = document.getElementById(o.container), tpl = document.getElementById(o.template);
+  var addBtn = document.getElementById(o.add), total = document.getElementById(o.total);
+  if (!container || !tpl || !addBtn || !total) return;
+  addBtn.addEventListener('click', function () {
+    var index = parseInt(total.value, 10);
+    var holder = document.createElement('div');
+    holder.innerHTML = tpl.innerHTML.replace(/__prefix__/g, index);
+    var row = holder.firstElementChild;
+    container.appendChild(row);
+    total.value = index + 1;
+    if (o.added) o.added(row);
+    var first = row.querySelector(o.focus || 'input[type="text"]');
+    if (first) first.focus();
+  });
+  container.addEventListener('click', function (ev) {
+    var btn = ev.target.closest(o.remove + ', ' + o.undo);
+    if (!btn) return;
+    var row = btn.closest(o.row), gone = row.querySelector('input[name$="-DELETE"]');
+    if (!gone) { row.remove(); return; }
+    var removing = btn.matches(o.remove);
+    gone.value = removing ? 'on' : '';
+    row.classList.toggle(o.gone, removing);
+    row.querySelector(removing ? o.undo : o.remove).focus();
+    if (o.changed) o.changed(btn);
+  });
+};
+</script>

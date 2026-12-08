@@ -1,0 +1,45 @@
+{% load i18n %}{% comment %}One row of the event's own schedule (issue #614): its day -- asked only of an event over
+several days --, its time, what happens then with the Kazakh and English folded under it, the mark of the start --
+one radio across the rows -- and its "x". A saved row taken out says so, with an "Undo", until the save.{% endcomment %}
+<div class="schedule-row border rounded p-2 mb-2{% if row.DELETE.value %} schedule-gone{% endif %}">
+  {{ row.id }}
+  {% if row.instance.pk %}{{ row.DELETE }}{% endif %}
+  <div class="row g-2 align-items-end schedule-field">
+    <div class="col-6 col-md-2 schedule-day{% if days < 2 %} d-none{% endif %}">
+      <label class="form-label small mb-1" for="{{ row.day.id_for_label }}">{{ row.day.label }}</label>
+      {{ row.day }}
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label small mb-1" for="{{ row.time.id_for_label }}">{{ row.time.label }}</label>
+      {{ row.time }}
+    </div>
+    <div class="col-12 col-md">
+      <label class="form-label small mb-1" for="{{ row.text_ru.id_for_label }}">{{ row.text_ru.label }}</label>
+      {{ row.text_ru }}
+      <details class="schedule-languages mt-1"{% if row.text_kk.value or row.text_en.value or row.text_kk.errors or row.text_en.errors %} open{% endif %}>
+        <summary class="small">{% trans "In Kazakh and English" %}</summary>
+        <label class="form-label small mb-1 mt-1" for="{{ row.text_kk.id_for_label }}">{{ row.text_kk.label }}</label>
+        {{ row.text_kk }}
+        <label class="form-label small mb-1 mt-1" for="{{ row.text_en.id_for_label }}">{{ row.text_en.label }}</label>
+        {{ row.text_en }}
+      </details>
+    </div>
+    <div class="col-8 col-md-auto">
+      <div class="form-check schedule-start-check">
+        <input class="form-check-input" type="radio" name="{{ prefix }}-start" value="{{ row.prefix }}" id="{{ row.prefix }}-start"{% if row.prefix == start %} checked{% endif %}>
+        <label class="form-check-label" for="{{ row.prefix }}-start">{% trans "Start" context "a schedule's start" %}</label>
+      </div>
+    </div>
+    <div class="col-4 col-md-auto text-end">
+      <button type="button" class="btn btn-outline-danger btn-sm schedule-remove" title="{% trans 'Remove' %}" aria-label="{% trans 'Remove' %}">&times;</button>
+    </div>
+    {% for field in row %}{% for e in field.errors %}<div class="col-12 text-danger small">{{ e }}</div>{% endfor %}{% endfor %}
+    {% for e in row.non_field_errors %}<div class="col-12 text-danger small">{{ e }}</div>{% endfor %}
+  </div>
+  {% if row.instance.pk %}
+  <div class="small upload-line schedule-goes" aria-live="polite">
+    {% trans "This row will be removed when you save." %}
+    <button type="button" class="btn btn-link btn-sm p-0 schedule-undo">{% trans "Undo" %}</button>
+  </div>
+  {% endif %}
+</div>

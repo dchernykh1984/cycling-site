@@ -118,6 +118,8 @@
         {% endif %}
       {% endfor %}
 
+      {% include "calendar_app/_schedule_fields.html" %}
+
       {% if draft_key %}<input type="hidden" name="draft_key" value="{{ draft_key }}">{% endif %}
       {% with initial_location_id=form.location.value %}
         {% include "calendar_app/_location_cascade.html" %}
@@ -236,6 +238,8 @@
 {{ form.description_kk.value|default:""|json_script:"init-desc-kk" }}
 {{ form.description_en.value|default:""|json_script:"init-desc-en" }}
 {% include "includes/rich_text_editor.html" %}
+{% include "calendar_app/_editable_rows_js.html" %}
+{% include "calendar_app/_schedule_js.html" %}
 <script>
 ['tab-ru','tab-kk','tab-en'].some(function(id) {
   var pane = document.getElementById(id);
