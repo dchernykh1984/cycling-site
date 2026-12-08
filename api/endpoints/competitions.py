@@ -488,7 +488,8 @@ def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None
         if field in data and data[field] != getattr(competition, field):
             raise _unprocessable(f"{field}: an event held in virtual rides takes its days from its rides")
     built = {code: competition.link_line(code) for code in ("ru", "kk", "en")}
-    if "preview_text" in data and LocalizedStr(**data["preview_text"]).dict() != built:
+    sent = data.get("preview_text")
+    if "preview_text" in data and (sent is None or LocalizedStr(**sent).dict() != built):
         raise _unprocessable("preview_text: an event held in virtual rides builds this line from its rides")
     for field in ("date_start", "date_end", "preview_text"):
         data.pop(field, None)
