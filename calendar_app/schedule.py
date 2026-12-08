@@ -281,12 +281,14 @@ def line_words(title: str, start, zone, day: datetime.date, language: str) -> st
         return line
 
 
-def link_line(event: Competition, language: str) -> str:
+def link_line(event: Competition, language: str, rows: list[Row] | None = None, zone=None) -> str:
     """The line under a link to an event held in virtual rides, built when shown from its title and its rides' start --
-    kept nowhere, so that it never says a start the rides no longer have."""
-    zone = event.timezone
+    kept nowhere, so that it never says a start the rides no longer have. ``rows`` and ``zone`` save reading them again
+    when the caller has them."""
+    zone = zone or event.timezone
     title = getattr(event, f"title_{language}", "") or event.title_ru or ""
-    return line_words(title, start_moment(event, zone), zone, event.date_start, language)
+    start = start_of(rows) if rows is not None else start_moment(event, zone)
+    return line_words(title, start, zone, event.date_start, language)
 
 
 def follow(event: Competition) -> None:
