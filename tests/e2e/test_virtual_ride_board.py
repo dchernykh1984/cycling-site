@@ -222,7 +222,8 @@ def test_a_line_said_on_a_phone_held_upright_keeps_its_place_as_the_map_card_cha
         }"""
     )
     assert seen["grew"], seen  # a street's name came under the map on the way
-    assert seen["kept"] == seen["said"] and seen["kept"] <= seen["card"], seen
+    # kept within a pixel -- Linux's Chromium and WebKit moved it half of one -- where it jumped 35
+    assert abs(seen["kept"] - seen["said"]) < 1 and seen["kept"] <= seen["card"], seen
     assert seen["again"] <= seen["cardTop"], seen
 
 
