@@ -30,6 +30,7 @@
           <span>{% trans "Submitted by" %}: {{ comp.submitted_by.email|default:"—" }}</span>
           {% if comp.no_start %}<span class="badge text-bg-warning">{% trans "No start time" %}</span>{% endif %}
         </div>
+        {% include "calendar_app/_repeat_of.html" %}
         {% if comp.description %}
         <p class="mt-2 mb-0 small">{{ comp.description|striptags|truncatechars:200 }}</p>
         {% endif %}
@@ -97,11 +98,13 @@ admin edits, deletes, comments, or dismisses the report. Only admins+ get this s
           {% if comp.event_type_label %}<span>{{ comp.event_type_label }}</span>{% endif %}
           {% if comp.location %}<span>{{ comp.location.name }}</span>{% endif %}
         </div>
+        {% include "calendar_app/_repeat_of.html" %}
         <ul class="mb-0 mt-2 small">
           {% for report in comp.open_reports %}
           <li>
             <span class="text-muted">{{ report.created_at|date:"d.m.Y H:i" }}</span>
             {% if report.reported_by %}&mdash; {{ report.reported_by.public_display_name }}{% endif %}
+            {% if comp.repeated_from and report.reported_by_id and report.reported_by_id == comp.repeated_from.submitted_by_id %}<span class="badge text-bg-warning">{% trans "the original's author" %}</span>{% endif %}
             {% if report.reason %}: {{ report.reason }}{% endif %}
           </li>
           {% endfor %}

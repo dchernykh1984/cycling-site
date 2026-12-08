@@ -2272,7 +2272,7 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
         context["competitions"] = awaiting_review(
             self.request.user,
             Competition.objects.filter(status=Competition.Status.PENDING_APPROVAL, is_deleted=False)
-            .select_related("submitted_by", "location")
+            .select_related("submitted_by", "location", "repeated_from__submitted_by")
             .prefetch_related("event_types")
             .prefetch_related("disciplines__category")
             .prefetch_related("schedule")
@@ -2297,7 +2297,7 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
                     status=Competition.Status.APPROVED, is_deleted=False, reports__resolved=False
                 )
                 .distinct()
-                .select_related("location")
+                .select_related("location", "repeated_from__submitted_by")
                 .prefetch_related("event_types")
                 .prefetch_related(
                     "disciplines__category",
@@ -2441,6 +2441,27 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 _("Some of the original's files were no longer on the site and were not copied: add them on the form."),
             )
         return redirect("competition_detail", pk=comp.pk)
+
+
+class RepeatNoticeView(LoginRequiredMixin, View):
+    """The original's author answers the notice of a copy of their event (issue #613): "OK" only hides it; "Forbid
+    others to repeat" also ticks the box on their event. Anyone else gets a 404: the notice is theirs alone."""
+
+    def post(self, request, pk):
+        copy_event = get_object_or_404(
+            Competition.objects.select_related("repeated_from"), pk=pk, repeated_from__submitted_by=request.user
+        )
+        repeat.answer(copy_event, forbid=bool(request.POST.get("forbid")))
+        return redirect(_safe_next(request, "calendar"))
+
+
+class RepeatRuleView(LoginRequiredMixin, View):
+    """A member answers the reminder that other members may repeat their public events (issue #613): told once, and
+    with "Forbid for all my events" the profile's setting turned on."""
+
+    def post(self, request):
+        repeat.answer_rule(request.user, forbid=bool(request.POST.get("forbid")))
+        return redirect(_safe_next(request, "calendar"))
 
 
 class AddCompetitionCommentView(ParticipantRequiredMixin, View):

@@ -1,0 +1,5 @@
+{% load i18n %}{% comment %}On the moderation page (issue #613): a copy of someone else's event names, beside it, the event it
+repeats, as a link, and that event's author by their public name.{% endcomment %}
+{% if comp.repeated_from %}
+<div class="small mt-1 repeat-of">{% trans "A repeat of" %} <a href="{% url 'competition_detail' comp.repeated_from.pk %}">{{ comp.repeated_from.title }}</a>{% if comp.repeated_from.submitted_by %} {% blocktrans with author=comp.repeated_from.submitted_by.public_display_name %}by {{ author }}{% endblocktrans %}{% endif %}</div>
+{% endif %}
