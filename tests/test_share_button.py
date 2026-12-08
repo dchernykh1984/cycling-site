@@ -166,7 +166,7 @@ class TranslationTests(TestCase):
     def test_the_button_is_translated(self):
         from django.utils.translation import gettext, override
 
-        for msgid in ("Share", "Link copied"):
+        for msgid in ("Share", "Link copied", "Text copied"):
             for lang in ("ru", "kk"):
                 with self.subTest(msgid=msgid, lang=lang), override(lang):
                     self.assertNotEqual(gettext(msgid), msgid)

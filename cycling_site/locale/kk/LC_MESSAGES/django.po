@@ -2121,6 +2121,10 @@ msgstr ""
 msgid "Do not remind me again"
 msgstr "Енді еске салмау"
 
+#: cycling_site/templates/_share_button.html:10
+msgid "Text copied"
+msgstr "Мәтін көшірілді"
+
 #: cycling_site/templates/_share_button.html:9
 msgid "Link copied"
 msgstr "Сілтеме көшірілді"

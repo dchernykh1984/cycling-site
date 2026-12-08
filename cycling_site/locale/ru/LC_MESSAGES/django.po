@@ -2127,6 +2127,10 @@ msgstr ""
 msgid "Do not remind me again"
 msgstr "Больше не напоминать"
 
+#: cycling_site/templates/_share_button.html:10
+msgid "Text copied"
+msgstr "Текст скопирован"
+
 #: cycling_site/templates/_share_button.html:9
 msgid "Link copied"
 msgstr "Ссылка скопирована"
