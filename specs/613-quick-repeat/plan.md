@@ -241,11 +241,14 @@ privacy policy
     or the original's own `repeated_from` when it has one, which is how its maker's repeats of their
     copy name the same original. `may_repeat` lets nobody else repeat an event that names an original
     (decision 11). The card says what is left out, and that the description and the picture are the
-    author's, to be checked. Organizers moderate (`roles.MODERATE_EVENTS`, `visibility.moderates`), so
-    one may approve their own copy, on its page or in the queue; until then every moderator sees it
-    there.
-17. **A participant's day of copies** (the maintainer's review): `settings.REPEATS_PARTICIPANT_DAILY`
-    (3, read from the environment as `EVENT_FILES_PARTICIPANT_DAILY_MB` is) caps the events a
+    author's, to be checked. Its maker does not review it (the maintainer, 2026-12-08): any organizer
+    approves any event (`roles.MODERATE_EVENTS`), so their own look would be a formality.
+    `visibility.own_copy` keeps the copy out of its maker's queue and the count above their pages
+    (`awaiting_review`), takes "Approve" and "Reject" off its page for them (`moderates`) and refuses
+    both at the views; every other moderator sees it in the queue.
+17. **A participant's day of copies** (the maintainer's review; the number agreed on 2026-12-08):
+    `settings.REPEATS_PARTICIPANT_DAILY` (3, read from the environment as
+    `EVENT_FILES_PARTICIPANT_DAILY_MB` is) caps the events a
     participant makes in any 24 hours that name an original -- their copies of other members' events
     and their repeats of such copies --, the file caps' window (`files.DAY`), so no midnight lets twice
     the number through. Past it the card and the API refuse, naming when the next is possible in
@@ -390,12 +393,14 @@ Beside it, every one optional, so older clients go on unchanged: `repeat_forbidd
 
 ## The maintainer's answers and review (2026-12-07)
 
-Every question is answered (the spec's Clarifications): the second by the site's rules, one module
-for both (decision 13); the third by every share button (decision 10); the sixth by the virtual ride
-page (decision 14). The review's remarks are in decisions 3 and 4 (the files kept, not written
-again), 11 (the profile's setting), 12 (no notice of a service account's events), 15 (the privacy
-policy), 16 (someone else's event: what it takes, its review, nobody else repeating it), 17 (a
-participant's day), 18 (the rule told once), 19 (the moderators' page) and 20 (the mail).
+Every question is answered (the spec's Clarifications): the second by the site's rules, one module for both
+(decision 13); the third by every share button (decision 10); the sixth by the virtual ride page (decision
+14). On 2026-12-08 the maintainer answered two of the three points the pull request asked them to look at:
+another moderator approves a copy of someone else's event, never its maker (decision 16), and three copies a
+day will do (decision 17). The review's remarks are in decisions 3 and 4 (the files kept, not written
+again), 11 (the profile's setting), 12 (no notice of a service account's events), 15 (the privacy policy),
+16 (someone else's event: what it takes, its review, nobody else repeating it), 17 (a participant's day), 18
+(the rule told once), 19 (the moderators' page) and 20 (the mail).
 
 ## Tests
 
@@ -418,8 +423,9 @@ Unit, `tests/test_quick_repeat.py` (new), each test named after the behaviour:
   participant and an organizer on a city awaiting approval; the new event's page after the card;
 - the copy of someone else's event: no announcement, registration or regulations link or file; the
   route, the picture and the categories there, registration off; awaiting review for an organizer
-  too, who may approve it on its page; its original named, and named again by its maker's repeat of
-  it, which tells nobody; the card's lines on what is left out and what to check;
+  too, out of their queue and without "Approve" and "Reject" for them, approved by another
+  moderator; its original named, and named again by its maker's repeat of it, which tells nobody;
+  the card's lines on what is left out and what to check;
 - the files: a copy writes no file and counts against no cap; deleting the original leaves the copy's
   files, replacing the copy's route leaves the original's, and the last event to let a file go
   removes it from the disk; a copy made while the original is deleted names no file that is gone; a
@@ -545,10 +551,9 @@ in the reminders every page already draws; its API operation in the competitions
   screen; the first browser test confirms that before the rest is built on it. Every share button now
   copies on a computer, so a computer that had a share sheet (Windows, macOS) loses it there.
 - **Repeating is open by default**: a copy of someone else's event waits for review, whoever makes it,
-  and a participant makes at most three a day, so the queue grows by what moderators can see; an
-  organizer may approve their own copy, so for them the review is a second look rather than another
-  person's. Its author is told, may report the copy, and may forbid further repeats on the event or
-  for all their events.
+  and another moderator approves it, never its maker; a participant makes at most three a day, so the
+  queue grows by what moderators can see. Its author is told, may report the copy, and may forbid
+  further repeats on the event or for all their events.
 - **The mail** is the site's first mail to a member about someone else's act; it goes only to who
   asked for it, once a copy, and the site's mailbox keeps a copy as of every mail it sends.
 - **Virtual rides**: a copy's words are the ride page's, written for the new ride, so edits the author

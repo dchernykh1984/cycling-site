@@ -36,7 +36,9 @@ the picture field moves up) and uses #614's optional start time where an event h
 
 The maintainer answered every question on 2026-12-07: the second, the third and the sixth -- which
 came from their remark of the same day -- in their review of the pull request. The review's other
-remarks follow the questions, each with what the spec now says.
+remarks follow the questions, each with what the spec now says. On 2026-12-08 they answered two of
+the three points the pull request asked them to look at: the maker of a copy of someone else's event
+does not approve it (FR-017), and three copies a day will do (FR-018).
 
 - Q: May every member who can add events repeat someone else's public event, and what does such a
   copy take? Today only who may edit an event may copy it (`specs/site/events.md`, Story 1.5;
@@ -83,7 +85,9 @@ The maintainer's review of the pull request (2026-12-07), each remark and what t
 
 - A ride or any event: the decision names a public ride, and a copy of a one-off race on another
   day announces an event that will not happen, published at once when an organizer makes it. -> A
-  copy of someone else's event waits for review whoever makes it, an organizer too (FR-017).
+  copy of someone else's event waits for review whoever makes it, an organizer too (FR-017); and
+  another moderator approves it, never its maker: any organizer approves any event, so the maker's
+  own look would be a formality (the maintainer, 2026-12-08).
 - Its links: a copy of someone else's event sends readers to another organizer's registration and to
   the regulations of another day, and its description often names that organizer, a phone and a
   deadline. -> It takes neither the links to the announcement, the registration and the regulations
@@ -109,7 +113,8 @@ The maintainer's review of the pull request (2026-12-07), each remark and what t
 - Reports: a moderator cannot tell a copy, nor a report by the original's author. -> The moderation
   page names a copy's original and its author, and marks that author's report (FR-021).
 - The review queue: participants may repeat without limit. -> At most three copies of other members'
-  events in any 24 hours (FR-018).
+  events in any 24 hours (FR-018); three will do, and the number is a setting, easy to change (the
+  maintainer, 2026-12-08).
 - The privacy policy promises to remove personal data with the account, while a copy keeps what it
   was given. -> It says that a copy stays its maker's and how one's data is taken out of it (FR-022).
 
@@ -356,6 +361,9 @@ participant's fourth copy within 24 hours is refused.
 3. **Given** a participant who made three copies of other members' events -- or repeats of such
    copies -- in the last 24 hours, **When** they make another, **Then** the card and the API refuse,
    saying when the next is possible; their other events they repeat as before.
+4. **Given** an organizer's copy of someone else's event, **Then** it is in every moderator's queue but
+   its maker's, and its page offers its maker neither "Approve" nor "Reject"; another moderator -- an
+   organizer, an admin or the owner -- approves it (the maintainer, 2026-12-08).
 
 ---
 
@@ -465,8 +473,9 @@ participant's fourth copy within 24 hours is refused.
   The API refuses such a repeat and names the page.
 - **FR-017**: Someone else's event is one the member may not edit. Its copy carries what User Story 3,
   scenario 2 lists, with registration on the site off until its maker turns it on; waits for review
-  whoever makes it, an organizer too; and names its original, which its maker's own repeats of it
-  name as well. Nobody but who may edit it repeats an event that names an original.
+  whoever makes it, an organizer too, until a moderator other than its maker approves it; and names
+  its original, which its maker's own repeats of it name as well. Nobody but who may edit it repeats an
+  event that names an original.
 - **FR-018**: A participant makes at most three copies of other members' events, repeats of such
   copies included, in any 24 hours, a number set as the file caps are; past it the card and the API
   refuse, saying when the next is possible.
@@ -516,7 +525,7 @@ participant's fourth copy within 24 hours is refused.
   the other whole.
 - **SC-008**: An author sees the notice on the first page they open after someone else's copy of their
   event is published, and 1 tap there keeps others from repeating the event again.
-- **SC-009**: No copy of someone else's event is public before a moderator approves it.
+- **SC-009**: No copy of someone else's event is public before a moderator other than its maker approves it.
 - **SC-010**: A participant makes at most 3 copies of other members' events in any 24 hours.
 
 ## Assumptions
@@ -535,11 +544,11 @@ participant's fourth copy within 24 hours is refused.
 - Events that exist today may be repeated by others, as the maintainer chose for the default; none of
   them is changed, and their authors are told once (FR-020), from the first page they open once the
   feature is live -- not before, which would take a release of its own.
-- An organizer moderates events, their own too: a copy they make of someone else's event waits in
-  the queue, where the other moderators see it, until they or another moderator approves it -- on
-  its page, one tap more than their own repeats take.
-- Three copies a day (FR-018) is a proposal; the number is set as the file caps are, and changed the
-  same way.
+- A copy an organizer makes of someone else's event waits in the queue of every moderator but its
+  maker, until another moderator approves it (the maintainer, 2026-12-08); its maker's later repeats
+  of that copy are their own events, published as their form publishes them.
+- Three copies a day (FR-018), as the maintainer agreed on 2026-12-08; the number is set as the file
+  caps are, and changed the same way.
 - The "Repeat" list groups by title, place and weekday rather than by the event a copy was made from:
   that also groups the events cloned before this feature.
 - The notice names who made the copy as the site names members elsewhere -- beside their comments and
