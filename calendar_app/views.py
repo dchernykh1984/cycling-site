@@ -94,7 +94,7 @@ from .models import (
 )
 from .place_filter import place_filter, too_many_saved_text
 from .seo import sports_event
-from .share import chat_text, day_heading, day_label
+from .share import chat_text, day_heading, day_label, place_words
 from .tracks import route_track
 from .visibility import (
     awaiting_review,
@@ -1900,7 +1900,7 @@ def _repeat_row(event) -> dict:
     return {
         "event": event,
         "weekday": calendar_date_words()["weekdays"][event.date_start.weekday()],
-        "place": ", ".join(event.place_parts[:2]),
+        "place": place_words(event),  # as the event's text for a chat names it (calendar_app.share)
         "url": reverse("competition_repeat", args=[event.pk]),
     }
 
@@ -2455,7 +2455,7 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 and roles.at_least(user, roles.PUBLISH_EVENTS)
                 and geography_above_is_approved(event.location),
                 "runs_registration": roles.at_least(user, roles.PUBLISH_EVENTS),
-                "place": ", ".join(event.place_parts[:2]),
+                "place": place_words(event),
                 "files": files,
                 "author_told": not own and event.submitted_by is not None and not event.submitted_by.is_service_account,
                 "full_form_url": f"{reverse('calendar_submit')}?{query_string({'repeat': event.pk, 'day': day})}",
