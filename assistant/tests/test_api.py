@@ -86,6 +86,15 @@ class AssistantApiTests(ApiTestMixin, TestCase):
         self.assertEqual([m.text for m in stored], ["Coffee ride, track https://strava.com/routes/1", body["reply"]])
         self.assertNotIn("url_registration", stored[1].fields)
 
+    def test_a_schedule_row_s_venue_is_found_when_the_answer_names_no_place_of_the_event_s(self):
+        conversation_id = self._start().json()["id"]
+        shop = {"city": "Testville", "venue": {"en": "Giant shop, Abay 47"}}
+        row = {"time": "14:00", "text": {"en": "Awards"}, "place": shop}
+        with mock.patch("assistant.llm.complete", return_value={"reply": "Added.", "set": {"schedule": [row]}}):
+            body = self._say(conversation_id, text="Awards at 14:00 at the Giant shop").json()
+        self.assertEqual([r.get("location") for r in body["fields"]["schedule"]], [self.shop.pk])
+        self.assertEqual(body["notes"], [])
+
     def test_the_conversation_reads_back_in_order(self):
         conversation_id = self._start().json()["id"]
         with mock.patch("assistant.llm.complete", return_value={"reply": "When?", "set": {}}):
