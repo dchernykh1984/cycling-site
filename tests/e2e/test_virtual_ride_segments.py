@@ -464,3 +464,36 @@ def test_a_segment_s_window_keeps_its_place_as_it_ends_where_the_next_begins(pag
     )
     assert page.evaluate("[Segs.results.length, Segs.on.filter(m => m.run).length]") == [1, 1]
     expect(names).to_have_text(["First", "Second"])  # its result where it was, the next timed in its own window
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "size", [{"width": 1024, "height": 768}, {"width": 1280, "height": 640}], ids=["1024", "short"]
+)
+def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_screen_s_top(page: Page, live_server, size):
+    # (review, 2026-12-08) at 1024 x 768 the line said over a row of windows ran over the table of riders nearby; on a
+    # screen under 700 px a row of them, and that line, reached the figures at its top: there one window shows
+    page.set_viewport_size(size)
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    segs = [[11, "Ridden", 800, 1800], [12, "Next", 1700, 2300], [13, "Then", 1900, 2500]]
+    page.evaluate(_STUBS, {"route": "center", "segs": segs})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'race'; $('#bots').value = '6'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 3", polling=100)
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -5; const m = Segs.on.find(x => x.seg.id === 11);
+            Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1600; for (let i = 0; i < 4; i++) drawFrame(50);
+            segHUD(); toast('Segment Ridden: 3:45, 0:12 faster than your best effort on it', 5); }"""
+    )
+    plates = page.locator("#segBox .seg-plate:not(.hidden)")
+    if size["height"] < 700:
+        expect(plates).to_have_count(1)
+        return
+    expect(plates).to_have_count(3)
+    where = page.evaluate(
+        """() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect();
+            return [b.left, b.top, b.right, b.bottom]; }; return [r('#toast'), r('#board')]; }"""
+    )
+    (tl, tt, tr, tb), (bl, bt, br, bb) = where
+    assert tr <= bl or tl >= br or tb <= bt or tt >= bb, where  # the line clear of the table
