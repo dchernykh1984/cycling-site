@@ -63,9 +63,9 @@
     {% if editors_see_no_start %}
     {% comment %}An event without a start, to whoever may edit it until it is over (issue #614, FR-019): the page the
     form opens when saved, so its organizer sees it at once.{% endcomment %}
-    <p class="small mb-2" id="no-start">
+    <p class="small mb-2 d-flex flex-wrap align-items-center column-gap-2" id="no-start">
       <span class="badge text-bg-warning">{% trans "No start time" %}</span>
-      <a href="{% url 'competition_edit' competition.pk %}#schedule">{% trans "Add it to the schedule" %}</a>
+      <a class="no-start-link" href="{% url 'competition_edit' competition.pk %}#schedule">{% trans "Add it to the schedule" %}</a>
     </p>
     {% endif %}
     {% event_schedule competition as schedule %}

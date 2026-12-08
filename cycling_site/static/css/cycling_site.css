@@ -676,6 +676,9 @@ main .event-photo-preview img { object-fit: contain; }
 .schedule-start-check .form-check-input { flex: none; margin: 0; }
 /* the fold keeps its triangle (a summary's own list-item marker) and reaches 44 px by its padding */
 .schedule-languages > summary, .schedule-point > summary { padding-block: .75rem; line-height: 1.25rem; }
+/* an event's page tells whoever may edit it that it has no start (#614): the link beside the mark is a line of its
+   own, so it answers a tap across 44 px, its words as they are */
+.no-start-link { display: inline-flex; align-items: center; min-height: 2.75rem; }
 /* the map a row's point is tapped on, opened for that row */
 .schedule-point-map { height: 14rem; }
 /* The favorites count under an event's star takes no width of its own and overflows the star evenly,
