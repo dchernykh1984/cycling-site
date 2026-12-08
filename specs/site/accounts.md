@@ -253,7 +253,7 @@ once; confirming the address unlocks everything that writes.
    my event" (FR-ACC-021, [events](events.md)).
 9. **Given** a member with a public event others may repeat, **When** they open a page and have not been told,
    **Then** the reminders' banner says once that other members may repeat their public events, with "Forbid for
-   all my events", which turns the setting on, and "OK"; either ends it (FR-ACC-021).
+   all my events", which turns the setting on, and "Let them repeat"; either ends it (FR-ACC-021).
 
 ### Story 7 -- Manage another member's registrations and photos (P2)
 
