@@ -501,6 +501,43 @@ class Competition(index.Indexed, models.Model):
 
         return timezone_of(self.location)
 
+    def rides(self) -> list:
+        """The virtual rides and races the event is held in (issue #614): the one its page opens (``virtual_ride``)
+        and every one gathered for it, cancelled or not, by start; read once and kept on the event."""
+        from calendar_app import schedule
+
+        return schedule.rides_of(self)
+
+    @property
+    def held_in_rides(self) -> bool:
+        """Whether the event is held in virtual rides, which then give its days, its starts and their words."""
+        return bool(self.rides())
+
+    def schedule_rows(self, zone=None) -> list:
+        """The rows of the event's schedule as its page shows them (``calendar_app.schedule.Row``): its own and its
+        rides' starts, in order. ``zone`` saves working the place's zone out again when the caller has it."""
+        from calendar_app import schedule
+
+        return schedule.rows_of(self, zone)
+
+    def start_moment(self, zone=None) -> datetime.datetime | None:
+        """The event's start: its earliest row marked as the start and not cancelled, else None."""
+        from calendar_app import schedule
+
+        return schedule.start_moment(self, zone)
+
+    def entry_start(self, zone=None) -> datetime.datetime | None:
+        """Where its calendar entry begins: its earliest row; None for whole days."""
+        from calendar_app import schedule
+
+        return schedule.entry_start(self, zone)
+
+    def end_moment(self, zone=None) -> datetime.datetime | None:
+        """Where its calendar entry ends, when it begins at a moment and does not end there too."""
+        from calendar_app import schedule
+
+        return schedule.end_moment(self, zone)
+
     def is_registration_open(self, ignore_limit: bool = False) -> bool:
         # ``ignore_limit`` lets callers ask only "is the window still open by deadline" -- e.g. a
         # registration owner editing an existing entry already holds a slot, so a full competition

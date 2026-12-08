@@ -4,7 +4,7 @@
 2. [x] `CompetitionScheduleItem` -- `day`, `time`, `text` in three languages, `is_start` (one per
    event), a venue or a point -- with its constraints, order and migration; the admin's inline beside
    the materials'; tests.
-3. [ ] `Competition.rides()`, `schedule_rows()`, `start_moment()`, `entry_start()` and `end_moment()`:
+3. [x] `Competition.rides()`, `schedule_rows()`, `start_moment()`, `entry_start()` and `end_moment()`:
    the event's own rows and its rides' starts, each at its moment at the place; tests at UTC+5, with
    no place, at a skipped and a doubled hour, with every ride cancelled.
 4. [ ] The add and edit forms: the schedule after the dates -- the ready row, the plus, the "x" and
