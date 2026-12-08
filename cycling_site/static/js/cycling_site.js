@@ -111,17 +111,20 @@
     }
 }());
 
-// Share buttons (issue #327). A page may pass the address to share in data-share-url (an event's
-// invitation link, say) or define window.shareUrl() to build it from what is on screen (the
-// calendar's filters); otherwise the page's own address is shared. Phones get their own share
-// sheet; where there is none, the link is copied and the button says so for a moment.
+// Share buttons (issues #327, #613). A page may pass the address to share in data-share-url (an
+// event's invitation link, say) or define window.shareUrl() to build it from what is on screen (the
+// calendar's filters); otherwise the page's own address is shared. One rule for every button, so
+// that alike buttons behave alike (the maintainer, 2026-12-07): a touch screen -- a phone, a
+// tablet -- opens its share sheet; a computer copies the link, even where its browser has a share
+// sheet, and so does a touch screen without one; the button then says so for a moment.
 (function () {
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('.share-btn');
         if (!btn) return;
         var url = btn.dataset.shareUrl || (window.shareUrl ? window.shareUrl() : window.location.href);
         var title = btn.dataset.shareTitle || document.title;
-        if (navigator.share) {
+        var touchScreen = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (navigator.share && touchScreen) {
             navigator.share({ title: title, url: url }).catch(function () { /* closed by the reader */ });
             return;
         }
