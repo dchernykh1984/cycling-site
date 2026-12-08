@@ -404,10 +404,12 @@ def _refuse_at_once(event, user, day: datetime.date | None) -> None:
     ride = ride_of(event)
     if ride is not None:
         raise RepeatRefusedError(
-            RepeatRefusedError.VIRTUAL_RIDE,
-            _("This event is repeated on the virtual ride page, with a virtual ride of its own."),
-            url=ride_url(event, ride, day or next_day(event)),
+            RepeatRefusedError.VIRTUAL_RIDE, ride_text(), url=ride_url(event, ride, day or next_day(event))
         )
+
+
+def ride_text() -> str:
+    return _("This event is repeated on the virtual ride page, with a virtual ride of its own.")
 
 
 def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | None = None):
