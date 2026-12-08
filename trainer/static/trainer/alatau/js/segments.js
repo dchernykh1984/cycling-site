@@ -37,6 +37,9 @@ const SEG_RESULT_S = 12;   // and shows its result this long after its end
 const SEG_PLATES = 3, SEG_PLATE_W = 222, SEG_RIGHT_W = 256;
 // a row of several, and the line said over it, wants a screen this tall: lower, they reached the figures at its top
 const SEG_ONE_ONLY = window.matchMedia('(max-width:640px) and (orientation:portrait), (max-height:699px)');
+// and in a workout, whose target brings the figures at the top further down, one this tall: at 1200 x 720 the line
+// said over the row, in two or three lines, ran over the target (review, 2026-12-08)
+const SEG_ONE_UNDER_TARGET = window.matchMedia('(max-height:799px)');
 // Strava's climb categories, 1 the easiest of them and 5 beyond them (hors categorie), as a bike computer names them
 const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
@@ -249,7 +252,8 @@ function segProfile(cv, p) {
 }
 // how many windows the screen has room for beside the panels on its right
 function segRoom() {
-  return SEG_ONE_ONLY.matches ? 1 : clamp(Math.floor((innerWidth - SEG_RIGHT_W) / SEG_PLATE_W), 1, SEG_PLATES);
+  const target = SEG_ONE_UNDER_TARGET.matches && !$('#target').classList.contains('hidden');
+  return SEG_ONE_ONLY.matches || target ? 1 : clamp(Math.floor((innerWidth - SEG_RIGHT_W) / SEG_PLATE_W), 1, SEG_PLATES);
 }
 // the windows beside the road, redrawn with the HUD: the first as the page has it, more made from it as needed
 function segHUD() {
