@@ -134,7 +134,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 5. **Given** a copy of someone else's event that is public, **Then** the original's author sees in the
    reminders' banner, the newest first and three at a time, the copy as a link with its day and its maker, that
    a copy one objects to can be reported from its page, and the box; "Forbid others to repeat" ticks the box on
-   their event and "Hide" only hides it (`<id>/repeat-notice/`, a 404 for anybody else). Its maker's repeats of
+   their event and "Hide" only hides it (`<id>/repeat-notice/`, a 404 for anybody else; through the API,
+   `GET /cabinet/repeat-notices` and `POST /cabinet/repeat-notices/{copy_id}` with `forbid`). Its maker's repeats of
    their copy name the same original; once the copy is approved they are the maker's own and tell nobody, while it
    waits or was rejected they wait for review too and are told of once public (`as_own`); the events agents'
    account is told nothing. An author

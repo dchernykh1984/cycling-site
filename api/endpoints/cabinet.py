@@ -5,11 +5,18 @@ A guest -- an address not yet confirmed -- keeps their folds too (the maintainer
 own page, so keeping a fold alone takes a guest's session, where the rest of the API -- reading the folds included --
 takes a confirmed member's only."""
 
-from ninja import Router, Schema
+import datetime
+from http import HTTPStatus
+
+from django.shortcuts import get_object_or_404
+from ninja import Router, Schema, Status
 from ninja.security import SessionAuth
 
 from accounts import cabinet
 from api.auth import ApiTokenAuth, member_auth
+from api.schemas import LocalizedStr, localize_field
+from calendar_app import repeat
+from calendar_app.models import Competition
 
 router = Router(tags=["cabinet"])
 fold_auth = [ApiTokenAuth(), SessionAuth()]  # a guest's session too
@@ -72,3 +79,55 @@ def keep_repeats(request, payload: RepeatsIn):
     if changed:
         user.save(update_fields=changed)
     return user
+
+
+class RepeatNoticeOut(Schema):
+    """A copy of one of the member's events that someone else made and that is public, not yet answered (issue #613;
+    calendar_app.repeat.notices), as the reminders' banner names it: the copy, its day, its maker and the event."""
+
+    copy_id: int
+    title: LocalizedStr
+    date_start: datetime.date
+    maker: str
+    original_id: int
+    original_title: LocalizedStr
+
+
+class RepeatNoticeIn(Schema):
+    forbid: bool = False  # "Forbid others to repeat": the box on my event ticked too, so that others repeat it no more
+
+
+@router.get(
+    "/repeat-notices",
+    response=list[RepeatNoticeOut],
+    auth=member_auth,
+    summary="Copies of my events others published, not yet answered",
+)
+def my_repeat_notices(request):
+    """The newest first, a few at a time, as the banner shows them: answering one brings the next."""
+    return [
+        {
+            "copy_id": copy.pk,
+            "title": localize_field(copy, "title"),
+            "date_start": copy.date_start,
+            "maker": copy.submitted_by.public_display_name if copy.submitted_by else "",
+            "original_id": copy.repeated_from_id,
+            "original_title": localize_field(copy.repeated_from, "title"),
+        }
+        for copy in repeat.notices(request.auth)
+    ]
+
+
+@router.post(
+    "/repeat-notices/{copy_id}",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Answer the notice of a copy of my event: hide it, or forbid others to repeat the event too",
+)
+def answer_repeat_notice(request, copy_id: int, payload: RepeatNoticeIn):
+    """As the banner's two buttons; a 404 for a copy of anybody else's event: the notice is its author's alone."""
+    copy = get_object_or_404(
+        Competition.objects.select_related("repeated_from"), pk=copy_id, repeated_from__submitted_by=request.auth
+    )
+    repeat.answer(copy, forbid=payload.forbid)
+    return Status(HTTPStatus.NO_CONTENT, None)
