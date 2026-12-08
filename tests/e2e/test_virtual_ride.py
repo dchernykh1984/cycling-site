@@ -291,6 +291,14 @@ def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page:
     box.click()  # ticking the box sends the form
     expect(page).to_have_url(re.compile(r"demo=1"))
     expect(rows).to_have_count(2)
+    # back where the box was not ticked, it is not ticked: the browser's memory of the tick does not stay over the list
+    page.go_back()
+    expect(page).not_to_have_url(re.compile(r"demo=1"))
+    expect(rows).to_have_count(1)
+    expect(box.locator("input")).not_to_be_checked()
+    box.click()
+    expect(page).to_have_url(re.compile(r"demo=1"))
+    expect(rows).to_have_count(2)
     route.fill("med")
     route.press("Enter")
     expect(page).to_have_url(re.compile(r"q=med"))

@@ -24,6 +24,18 @@ asked for (the maintainer, 2026-12-08): the box sends the form as it is ticked, 
   </div>
   <label class="virtual-rides-demo small"><input type="checkbox" class="form-check-input" name="demo" value="1"{% if demo %} checked{% endif %} onchange="this.form.submit()"> {% trans "Show demo rides" %}</label>
 </form>
+<script>
+(function () {
+  // The form says what the list below it shows: a page the browser brings back -- from its cache after Back, or with
+  // its fields filled in again -- keeps the box and the route the server drew the list with, not what was ticked or
+  // typed before leaving it
+  var form = document.querySelector('.virtual-rides-filters'), field = form.elements.q, box = form.elements.demo;
+  window.addEventListener('pageshow', function () {
+    field.value = field.defaultValue;
+    box.checked = box.defaultChecked;
+  });
+})();
+</script>
 {% endif %}
 {% if rides %}
 <p class="text-muted small">{{ rides.paginator.count }} {% blocktrans count counter=rides.paginator.count %}ride{% plural %}rides{% endblocktrans %}</p>
