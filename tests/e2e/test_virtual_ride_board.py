@@ -171,3 +171,18 @@ def test_a_line_said_on_a_phone_keeps_clear_of_its_panels(page: Page, live_serve
     )
     assert "#hudTR" in found["seen"] and (size["width"] < size["height"] or "#demo" in found["seen"]), found
     assert found["over"] == [], found
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_line_said_on_a_short_phone_held_upright_stays_centred(page: Page, live_server):
+    # (review, 2026-12-08) 520 px tall or less, a phone held upright takes the sideways rule as well: the line said
+    # began 102 px off the screen's left edge
+    page.set_viewport_size({"width": 360, "height": 500})
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    said = page.evaluate(
+        """() => { phase = 'race'; cdT = -5; drawFrame(50); toast(t('bt.trainerNoCtrl'), 5);
+            const b = $('#toast').getBoundingClientRect(); return [b.left, b.right]; }"""
+    )
+    assert said[0] >= 0 and said[1] <= 360 and abs((said[0] + said[1]) / 2 - 180) < 2, said
