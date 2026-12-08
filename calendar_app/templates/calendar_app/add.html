@@ -14,7 +14,7 @@ rows are drawn from the member's events each time (calendar_app.repeat.choices).
       <a href="{% url 'calendar_submit' %}?new=1" class="btn btn-primary">{% trans "New event" %}</a>
     </div>
     <h2 class="h5 mb-1" id="repeat-heading">{% trans "Repeat" %}</h2>
-    <p class="form-text mt-0 mb-2">{% trans "Your recent events: pick one to publish it again on its next weekday." %}</p>
+    <p class="form-text mt-0 mb-2">{% trans "Pick one of your events to publish it again." %}</p>
     <ul class="list-group mb-4" aria-labelledby="repeat-heading">
       {% for row in rows %}
       <li class="list-group-item list-group-item-action p-0">
