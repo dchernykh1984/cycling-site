@@ -311,8 +311,10 @@ and protocols with the event's upload token. The API has no language prefix.
   profile's card of connected services, [accounts](accounts.md), Story 3), `/managing/` ([accounts](accounts.md)),
   `/assistant/` ([event assistant](assistant.md)), `/stats/` ([statistics](statistics.md)),
   `/version/` (the commit the site runs), `/cabinet/` (the folds of the member's cabinet: keeping one is the one
-  operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; and `/cabinet/repeats`, the
-  member's two settings on repeating their events, FR-ACC-021). A
+  operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; `/cabinet/repeats`, the
+  member's two settings on repeating their events, FR-ACC-021; and `/cabinet/repeat-notices`, the copies of their
+  events others published, answered as on the site's banner -- hidden, or with `forbid` their event's box ticked
+  too; a 404 for anybody else's, [events](events.md) Story 1a). A
   start-list upload also records which registration got which bib, from the lines' trailing `r<id>`
   field; its response is unchanged.
 - **FR-API-002**: Personal tokens belong to participants and up (generated on the profile); the

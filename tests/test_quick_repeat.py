@@ -1036,6 +1036,22 @@ class ApiTests(RepeatTestCase):
         event.refresh_from_db()
         self.assertFalse(event.repeat_forbidden)
 
+    def test_the_notices_of_copies_are_read_and_answered_as_on_the_site(self):
+        original = self._event()
+        copy = repeat.copy(original, self.rider)
+        copy.approve(self.organizer)
+        headers = self._token(self.author)
+        listed = self.client.get("/api/v1/cabinet/repeat-notices", **headers).json()
+        self.assertEqual([(row["copy_id"], row["original_id"]) for row in listed], [(copy.pk, original.pk)])
+        rider_headers = self._token(self.rider)
+        url = f"/api/v1/cabinet/repeat-notices/{copy.pk}"
+        self.assertEqual(self.client.post(url, {}, content_type="application/json", **rider_headers).status_code, 404)
+        response = self.client.post(url, {"forbid": True}, content_type="application/json", **headers)
+        self.assertEqual(response.status_code, 204)
+        original.refresh_from_db()
+        self.assertTrue(original.repeat_forbidden)
+        self.assertEqual(self.client.get("/api/v1/cabinet/repeat-notices", **headers).json(), [])
+
     def test_the_members_two_settings_are_read_and_written(self):
         headers = self._token(self.rider)
         self.assertEqual(
