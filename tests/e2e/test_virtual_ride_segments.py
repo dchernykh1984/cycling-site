@@ -468,11 +468,14 @@ def test_a_segment_s_window_keeps_its_place_as_it_ends_where_the_next_begins(pag
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(
-    "size", [{"width": 1024, "height": 768}, {"width": 1280, "height": 640}], ids=["1024", "short"]
+    "size",
+    [{"width": 1024, "height": 768}, {"width": 1200, "height": 700}, {"width": 1280, "height": 640}],
+    ids=["1024", "1200x700", "short"],
 )
 def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_screen_s_top(page: Page, live_server, size):
-    # (review, 2026-12-08) at 1024 x 768 the line said over a row of windows ran over the table of riders nearby; on a
-    # screen under 700 px a row of them, and that line, reached the figures at its top: there one window shows
+    # (review, 2026-12-08) at 1024 x 768, and at 1200 x 700, the line said over a row of windows ran over the table of
+    # riders nearby; on a screen under 700 px a row of them, and that line, reached the figures at its top: there one
+    # window shows
     page.set_viewport_size(size)
     _trainer_in_its_menu(page, live_server, lang="kk")
     segs = [[11, "Ridden", 800, 1800], [12, "Next", 1700, 2300], [13, "Then", 1900, 2500]]
@@ -484,7 +487,8 @@ def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_scre
     page.evaluate(
         """() => { phase = 'race'; cdT = -5; const m = Segs.on.find(x => x.seg.id === 11);
             Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1600; for (let i = 0; i < 4; i++) drawFrame(50);
-            segHUD(); toast('Segment Ridden: 3:45, 0:12 faster than your best effort on it', 5); }"""
+            segHUD(); toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
+        }"""
     )
     plates = page.locator("#segBox .seg-plate:not(.hidden)")
     if size["height"] < 700:

@@ -583,7 +583,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* Several segments' windows in a row along the bottom (a desktop's, js/segments.js segRoom): the line said goes above
    their row, centred as with none -- beside it, it had no room left on a desktop with the table of riders nearby */
 #hud.seg-on.seg-many #toast{left:50%;max-width:min(760px,82%);bottom:calc(env(safe-area-inset-bottom,0px) + 100px + var(--seg-h,200px))}
-@media (min-width:1200px) and (min-height:720px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 768px))} }
+/* from 700 px tall, where a row of them begins (js/segments.js SEG_ONE_ONLY): from 720 alone, at 1200 x 700 it ran over
+   the table's last rows (review, 2026-12-08) */
+@media (min-width:1200px) and (min-height:700px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 768px))} }
 /* narrower, the table of riders nearby on the right reaches down to it: the line kept left of it (at 1024 x 768 it ran
    over the table's last rows, review 2026-12-08) */
 @media (max-width:1199px){ #hud.seg-on.seg-many #toast{max-width:min(760px,calc(100% - 520px))} }
