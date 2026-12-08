@@ -92,11 +92,20 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
     if (fold.open) fold.dispatchEvent(new Event('toggle'));
   }
   container.querySelectorAll('.schedule-row').forEach(place);
+  // a row taken out is checked no more until it comes back: a name in its "Where" that is no venue, hidden with the
+  // row, would stop the save with nothing to show why
+  function setAside(row) {
+    var gone = row.classList.contains('schedule-gone');
+    row.querySelectorAll('.schedule-place-name, .schedule-lat, .schedule-lng').forEach(function (input) {
+      input.disabled = gone;
+    });
+  }
   var rows = window.editableRows({
     container: 'schedule-container', template: 'schedule-empty-form', add: 'add-schedule-btn',
     total: 'id_{{ schedule_formset.prefix }}-TOTAL_FORMS', row: '.schedule-row', remove: '.schedule-remove',
     undo: '.schedule-undo', gone: 'schedule-gone', focus: 'input[type="time"]',
-    added: function (row) { fit(row, days()); place(row); }
+    added: function (row) { fit(row, days()); place(row); },
+    changed: function (btn) { setAside(btn.closest('.schedule-row')); }
   });
 
   // The event assistant (assistant/_chat.html) reads the event's own rows as they stand and fills them from its
@@ -129,6 +138,7 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
       if (!gone) { row.remove(); return; }
       gone.value = 'on';
       row.classList.add('schedule-gone');
+      setAside(row);
     });
     (answer || []).forEach(function (r) {
       var row = rows.add(false), select = field(row, '.schedule-day select'), day = Math.min(r.day || 1, most);
