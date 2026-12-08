@@ -1656,6 +1656,12 @@ def _category_rows(comp, birth_date_mode: str = "") -> list[dict]:
     ]
 
 
+def _new_category_rows(source) -> list[dict]:
+    """``source``'s categories for the editor of a new event made from it: without their ids, which name ``source``'s
+    own rows -- the save would look each up on the new event, find none and drop it (_save_categories)."""
+    return [{name: value for name, value in row.items() if name != "id"} for row in _category_rows(source)]
+
+
 # A draft of an event another page hands the event form to start from (the virtual ride's "Add event"): kept for
 # the member's session until the event is submitted. Its words in each language, its date, and its types and
 # disciplines named in English, as every database's lists name them -- their ids are each database's own.
@@ -1731,7 +1737,7 @@ def _draft_repeat(request, draft: dict) -> None:
     registration = {**_registration_initial(source), **repeat.registration_changes(source, request.user, day)}
     deadline = registration["registration_deadline"]
     registration["registration_deadline"] = deadline.strftime("%Y-%m-%dT%H:%M") if deadline else None  # for the session
-    draft.update(repeat=source.pk, registration=registration, categories=_category_rows(source))
+    draft.update(repeat=source.pk, registration=registration, categories=_new_category_rows(source))
 
 
 def _draft_source(draft: dict | None, user):
@@ -2023,7 +2029,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             reg_form = RegistrationSettingsForm(
                 initial={**_registration_initial(source), **repeat.registration_changes(source, request.user, day)}
             )
-            categories_json = json.dumps(_category_rows(source))
+            categories_json = json.dumps(_new_category_rows(source))
         else:
             if not request.GET.get("draft") and not request.GET.get("new"):
                 # the member's regular events first, each repeated in two taps; "New event" opens the empty form
