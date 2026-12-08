@@ -30,6 +30,9 @@ class CompetitionScheduleItemInline(admin.TabularInline):
 
     model = CompetitionScheduleItem
     fields = ("day", "time", "text_ru", "text_kk", "text_en", "is_start", "location", "lat", "lng")
+    # the start's mark is moved in the site's form, which takes it off one row as it puts it on another; here rows
+    # saved one by one would meet the one-start rule halfway
+    readonly_fields = ("is_start",)
     raw_id_fields = ("location",)
     extra = 0
 

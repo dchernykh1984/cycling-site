@@ -622,6 +622,7 @@ class SchedulePlaceTests(TestCase):
             with self.subTest(error=error):
                 response = self._add([{"day": "1", "time": "05:00", **place}])
                 self.assertContains(response, error)
+                self.assertNotContains(response, "is violated")  # the friendly words alone, no constraint's own
                 self.assertFalse(Competition.objects.exists())
 
     def test_the_page_names_each_place_and_links_it_to_the_site_s_map(self):

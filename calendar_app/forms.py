@@ -669,6 +669,12 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
             self.add_error("location", _("This location is not available."))
         return cleaned
 
+    def validate_constraints(self):
+        # the words clean() gives a half point, or a venue with a point, stand alone: the constraints behind them would
+        # add a technical line of their own beside them
+        if not self.non_field_errors():
+            super().validate_constraints()
+
     @property
     def place_name(self) -> str:
         """The name of the venue the row names, for its search box to show it -- only of one a row may name: a posted id
