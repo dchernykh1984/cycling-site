@@ -265,7 +265,10 @@ const Shown = {
       if (x != null && b > a) { sum += x * (b - a); span += b - a; }
     });
     return span > 0 ? sum / span : v;
-  }
+  },
+  // a device removed takes its figures with it: added again within 30 s, its own showed its last before for all the
+  // time it was gone, then crept to the new (review, 2026-12-08)
+  forget(key) { [...this.past.keys()].forEach(k => { if (k.endsWith('|' + key)) this.past.delete(k); }); }
 };
 // a device as the member's order names it: by its name, the same on every computer, else the id this browser gave it
 const devKey = d => (d.dev && d.dev.name) || (d.dev && d.dev.id) || d.name;
@@ -413,7 +416,7 @@ const Sensors = {
     await this.pick(sought.length && names.length === sought.length ? { filters: names.map(name => ({ name })), optionalServices: SERVICES } : ANY_SENSOR);
     this.devs.forEach(d => { if (d.status !== 'online') d.wakeUp(); });
   },
-  remove(d) { d.disconnect(); this.left.add(d.dev.id); this.devs = this.devs.filter(x => x !== d); this.changed(); },
+  remove(d) { d.disconnect(); this.left.add(d.dev.id); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
   tick(now) { this.devs.forEach(d => d.tick(now)); },
   // устройство, которое переподключается, остаётся источником данных (с нулями), чтобы заезд не переключался в демо-режим
   live(role) { return this.devs.filter(d => d.roles.has(role)); },

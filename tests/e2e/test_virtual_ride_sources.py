@@ -649,6 +649,21 @@ def test_a_mean_chosen_is_in_force_only_while_a_device_giving_its_reading_is_lis
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_device_removed_and_added_again_shows_its_own_mean_afresh(page: Page, live_server):
+    # (review, 2026-12-08) removed and added again within 30 s, a device's own figure showed its last before for all
+    # the time it was gone, then crept to the new one over the 30 s
+    _trainer_in_its_menu(page, live_server, "en")
+    _with(page, TRAINER_AND_METER[:1])
+    seen = page.evaluate(
+        """() => { settings.avg = { power: 30 }; const t0 = performance.now() + 60000, k = 'power|KICKR CORE';
+            const kickr = fake['KICKR CORE']; Shown.past.clear(); Shown.of('power', k, 300, t0);
+            Sensors.remove(kickr); Sensors.devs.push(kickr); Sensors.changed();
+            Shown.of('power', k, 100, t0 + 20000); return Math.round(Shown.of('power', k, 100, t0 + 21000)); }"""
+    )
+    assert seen == 100, seen  # what it sent since it came back, not 300 W standing for the 20 s it was gone
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_readings_rows_fit_a_phone_in_kazakh(page: Page, live_server):
     # the cadence's unit in Kazakh ran its rows 24 px past their block at 390 px: a long device name gives way instead
     page.set_viewport_size({"width": 390, "height": 844})
