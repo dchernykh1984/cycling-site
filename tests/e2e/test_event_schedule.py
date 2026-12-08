@@ -103,6 +103,20 @@ def test_a_saved_row_taken_out_with_its_x_comes_back_with_undo(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_row_taken_out_with_a_name_in_its_where_that_is_no_venue_does_not_stop_the_save(
+    page: Page, live_server, organizer, kz_competition
+):
+    _row(kz_competition, 7, 0, is_start=True)
+    _row(kz_competition, 9, 0, text_ru="Finish")
+    rows = _edit(page, live_server, organizer, kz_competition)
+    finish = rows.nth(1)
+    finish.get_by_label(_ru("Where"), exact=True).fill("Nowhere in particular")
+    finish.get_by_role("button", name=_ru("Remove")).click()
+    _save(page, live_server, kz_competition)
+    assert CompetitionScheduleItem.objects.filter(competition=kz_competition).count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
 def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a_tap_across_44px(
     page: Page, live_server, organizer, kz_competition
 ):
