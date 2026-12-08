@@ -112,12 +112,16 @@ def test_the_member_orders_the_devices_and_the_order_is_kept(page: Page, live_se
 
 
 @pytest.mark.django_db(transaction=True)
-def test_each_device_s_own_readings_are_shown_and_the_block_waits_for_a_second_device(page: Page, live_server):
+def test_each_device_s_own_readings_are_shown_in_the_readings_block_one_device_s_too(page: Page, live_server):
+    # (the maintainer, 2026-12-08) every reading shown all the time, with its way and its order, until its device goes
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER[:1])
-    expect(page.locator("#srcBox")).to_be_hidden()  # one device: nothing to choose
+    expect(page.locator("#srcBox")).to_be_visible()
+    expect(page.locator("#srcBox h3")).to_have_text(page.evaluate("t('src.title')"))
     page.evaluate("showReadings()")
     expect(page.locator("#devList .dev-vals").first).to_have_text("200 W \xb7 88 rpm")
+    expect(page.locator("#srcList .src-val")).to_have_text(["200 W", "88 rpm"])
+    expect(page.locator("#src-power")).to_be_visible()  # in order or the average, kept with one device too
     _with(page, TRAINER_AND_METER[1:])
     page.evaluate("fresh(), showReadings()")
     expect(page.locator("#srcBox")).to_be_visible()
@@ -588,3 +592,43 @@ def test_a_route_s_best_time_keeps_its_average_power_under_it(page: Page, live_s
     time, average = page.evaluate(_BEST_TIME)
     assert average["top"] >= time["bottom"] - 0.5, (time, average)  # under the time
     assert abs(average["right"] - time["right"]) <= 1, (time, average)  # both to the right
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_reading_is_shown_now_or_as_its_mean_over_the_seconds_chosen_and_the_choice_is_kept(page: Page, live_server):
+    """(the maintainer, 2026-12-08) each reading's figures now, or their mean over the last 3, 10 or 30 s: a dropdown
+    of each reading's in "Readings", the plate showing it, its devices' own figures under it alike."""
+    _riding(page, live_server, TRAINER_AND_METER)
+    # chosen in the menu: the mean over 10 s for the power, the cadence left as it is now
+    page.click("#btnPause")
+    page.click("#btnQuit")
+    shown = page.locator("#src-power-shown")
+    # named by the words it shows first, then by its reading's
+    expect(shown).to_have_accessible_name(page.evaluate("t('src.shown') + ': ' + t('role.power')"))
+    shown.select_option("10")
+    assert page.evaluate("settings.avg") == {"power": 10}
+    assert page.evaluate("JSON.parse(localStorage.getItem('alatau:settings')).avg") == {"power": 10}  # kept
+    # the figures of the last ten seconds: 100 W for five, 300 W for five -- 200 shown, the cadence as it is
+    seen = page.evaluate(
+        """() => { const t0 = performance.now() + 60000; Shown.past.clear();
+            Shown.of('power', 'power', 100, t0); Shown.of('power', 'power', 300, t0 + 5000);
+            const now = Math.round(Shown.of('power', 'power', 300, t0 + 10000));
+            return [now, Shown.of('cadence', 'cadence', 90, t0 + 10000),
+                    Math.round(Shown.of('power', 'power', 300, t0 + 41000))]; }"""
+    )
+    assert seen == [200, 90, 300], seen  # and once the old figures are past the ten seconds, the figure as it is
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_readings_rows_fit_a_phone_in_kazakh(page: Page, live_server):
+    # the cadence's unit in Kazakh ran its rows 24 px past their block at 390 px: a long device name gives way instead
+    page.set_viewport_size({"width": 390, "height": 844})
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    _with(page, TRAINER_AND_METER)
+    page.evaluate("showReadings()")
+    over = page.evaluate(
+        """() => { const box = document.querySelector('#srcBox').getBoundingClientRect();
+            return [...document.querySelectorAll('#srcList li')]
+                .map(li => Math.round(li.getBoundingClientRect().right - box.right)).filter(d => d > 0); }"""
+    )
+    assert over == [], over

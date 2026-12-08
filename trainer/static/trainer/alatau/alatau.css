@@ -72,7 +72,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #pauseFind .hint{margin:8px 0 0} /* the pause's: the search first, in sight on a phone held sideways */
 #pauseFind{overflow:auto} /* in the room it took as the pause opened: longer words scroll in it, the buttons stay */
 .src{margin-top:10px}.src .src-head{margin:0}.src-head label{font-weight:600;color:var(--ink)} /* a reading's name heads its devices */
-.src-devs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.src-devs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;grid-template-columns:minmax(0,1fr)} /* a long name, not the row, gives way: "айн/мин" ran a row past its block */
 .src-devs li{display:flex;align-items:center;gap:6px;font-size:14px}
 .src-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .src-val{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}

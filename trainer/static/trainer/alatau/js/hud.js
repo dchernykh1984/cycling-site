@@ -105,15 +105,18 @@ function updateHUD(inp, grade) {
   $('#vTime').textContent = fmtTime(raceT);
   const prog = rideMode === 'plan' && Work.total() ? Work.t / Work.total() : once ? done / span : (st.dist % span) / span;
   $('#vProg').style.width = clamp(prog * 100, 0, 100).toFixed(1) + '%';
-  // each reading on a plate of its own: the power large, the cadence and the heart rate beside it
-  $('#vPower').textContent = Math.round(inp.P);
+  // each reading on a plate of its own: the power large, the cadence and the heart rate beside it -- now, or their mean
+  // over the seconds the member chose to see (Shown, js/bluetooth.js)
+  const P = Shown.of('power', 'power', inp.P), cad = Shown.of('cadence', 'cadence', inp.cad);
+  $('#vPower').textContent = Math.round(P);
   // a dash for a ride by a wheel's speed with no cadence sensor; one whose cranks stand reads 0, as its rows do
-  $('#vCad').textContent = inp.cad != null && inp.cad > 0 ? Math.round(inp.cad) : (inp.mode === 'speed' && inp.cad == null ? '—' : '0');
+  $('#vCad').textContent = cad != null && cad > 0 ? Math.round(cad) : (inp.mode === 'speed' && cad == null ? '—' : '0');
   if (rideMode !== 'plan') { $('#vCad').className = ''; $('#vPower').className = ''; } // against a target in a plan only
   showSources('#srcPower', 'power'); showSources('#srcCadence', 'cadence'); showSources('#srcHr', 'hr');
   // the pulse's plate while a strap is connected, a dash on it while the strap is silent or off the chest: shown and
   // hidden with the pulse, it moved the other plates and a workout's target at every dropout (review, 2026-12-05)
-  const hr = Sensors.hr(), hb = $('#hrBox'); hb.classList.toggle('hidden', Sensors.reading('hr') == null);
+  const hr0 = Shown.of('hr', 'hr', Sensors.hr()), hr = hr0 != null ? Math.round(hr0) : null, hb = $('#hrBox');
+  hb.classList.toggle('hidden', Sensors.reading('hr') == null);
   $('#vHR').textContent = hr != null ? hr : '—';
   if (hr != null) { const z = hrZone(hr); $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
@@ -138,7 +141,7 @@ function updateHUD(inp, grade) {
   if (rideMode === 'plan' && Work.active && Work.idx >= 0) { const x = Work.ss[Work.idx]; if (x && x.n > 3) avg = t('hud.avgCad', { c: Math.round(x.sumCad / x.n) }); }
   else if (st.t > 10) avg = t('hud.avgPower', { w: Math.round(st.sumP / st.t) });
   $('#avgLine').textContent = avg;
-  if (rideMode === 'plan') updatePlanHUD(inp.cad, inp.P);
+  if (rideMode === 'plan') updatePlanHUD(cad, P); // the figures against their target as they are shown
   // the riders nearby: this rider and up to six around them, with the gap in seconds and the power each rides at now
   // (a finished rider's none)
   const board = $('#board'); board.classList.toggle('hidden', !bots.length);
