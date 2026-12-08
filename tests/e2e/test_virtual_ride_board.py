@@ -153,12 +153,14 @@ def test_a_line_said_on_a_phone_keeps_clear_of_its_panels(page: Page, live_serve
     if ride == "segment":
         page.wait_for_function("Segs.on.length === 1", polling=100)
     found = page.evaluate(
-        """async ([panels, seg]) => {
+        """async ([panels, seg, plan]) => {
             phase = 'race'; cdT = -5;
             if (seg) { const m = Segs.on[0]; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1600; }
             for (let i = 0; i < 4; i++) drawFrame(50);
             if (seg) segHUD();
-            toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
+            // a workout's steps under the longest line said, four lines held sideways: the trainer's warning
+            toast(plan ? t('bt.trainerNoCtrl')
+                : t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
             await new Promise(done => setTimeout(done, 100)); // the windows' and the map card's heights taken
             const shown = e => e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none'
                 && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0;
@@ -169,7 +171,7 @@ def test_a_line_said_on_a_phone_keeps_clear_of_its_panels(page: Page, live_serve
                     || said.bottom <= b.top || said.top >= b.bottom); });
             return { seen, over };
         }""",
-        [_PANELS, ride == "segment"],
+        [_PANELS, ride == "segment", ride == "plan"],
     )
     assert "#hudTR" in found["seen"] and (size["width"] < size["height"] or "#demo" in found["seen"]), found
     assert found["over"] == [], found
