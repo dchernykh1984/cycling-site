@@ -18,6 +18,7 @@ from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
 from api.schemas import (
     MAX_SCHEDULE_ROWS,
+    MAX_SCHEDULE_ROWS_SENT,
     ClockTime,
     LocalizedPreviewText,
     LocalizedScheduleText,
@@ -60,7 +61,7 @@ class ScheduleRowIn(Schema):
 
     time: ClockTime
     text: LocalizedScheduleText = LocalizedScheduleText()
-    day: int = Field(1, ge=1)
+    day: int = 1  # from 1 in the event's own rows (_own_schedule); a ride's may fall before its first day
     start: bool = False
     location_id: int | None = None
     point: Point | None = None
@@ -103,7 +104,7 @@ class CompetitionIn(Schema):
     # First wherever events are listed; admins only.
     is_top: bool = False
     # The event's own schedule (#614); none when left out.
-    schedule: list[ScheduleRowIn] = Field(default=[], max_length=MAX_SCHEDULE_ROWS)
+    schedule: list[ScheduleRowIn] = Field(default=[], max_length=MAX_SCHEDULE_ROWS_SENT)
 
 
 class CompetitionPatchIn(Schema):
@@ -123,7 +124,7 @@ class CompetitionPatchIn(Schema):
     is_hidden: bool | None = None
     is_top: bool | None = None
     # Left out, the schedule stays; a list replaces the event's own rows, [] clears them; null is refused.
-    schedule: list[ScheduleRowIn] | None = Field(default=None, max_length=MAX_SCHEDULE_ROWS)
+    schedule: list[ScheduleRowIn] | None = Field(default=None, max_length=MAX_SCHEDULE_ROWS_SENT)
 
 
 class CompetitionOut(Schema):
@@ -431,11 +432,15 @@ def _own_schedule(rows: list[ScheduleRowIn], days: int, user, held: bool) -> lis
     """The event's own rows of a create or a patch (#614), checked as the site's form checks them -- a ride's rows
     passed over --; a 422 names the row and the field."""
     own = [(index, row) for index, row in enumerate(rows) if row.source == "event"]
+    if len(own) > MAX_SCHEDULE_ROWS:
+        raise _unprocessable(f"schedule: at most {MAX_SCHEDULE_ROWS} rows of the event's own")
     starts = [index for index, row in own if row.start]
     if len(starts) > 1:
         raise _unprocessable(f"schedule[{starts[1]}].start: one row at most is the start")
     is_admin = roles.at_least(user, roles.APPROVE_PLACES)
     for index, row in own:
+        if row.day < 1:
+            raise _unprocessable(f"schedule[{index}].day: the event's days are counted from 1")
         if row.day > days:
             raise _unprocessable(f"schedule[{index}].day: the event has no day {row.day}")
         if row.start and held:

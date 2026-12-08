@@ -27,6 +27,9 @@ MAX_PREVIEW_TEXT_LENGTH = 200
 # calendar_app.CompetitionScheduleItem.text, a row of an event's schedule (#614), and how many rows it takes.
 MAX_SCHEDULE_TEXT_LENGTH = 100
 MAX_SCHEDULE_ROWS = 20
+# How many rows a request's schedule may carry: the event's own, and the rows of the rides it is held in sent back as
+# they were read -- a group race whose categories start apart gives one each --, which are passed over.
+MAX_SCHEDULE_ROWS_SENT = 10 * MAX_SCHEDULE_ROWS
 
 
 def _web_link(value: str) -> str:
