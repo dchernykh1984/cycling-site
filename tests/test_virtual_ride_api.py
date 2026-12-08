@@ -288,7 +288,7 @@ class SavedRidesTests(MemberClientMixin, TestCase):
 
 
 class RideHistoryTests(MemberClientMixin, TestCase):
-    """Every ride the member saved, past the card's latest: a page of them all."""
+    """Every ride the member saved, past the card's latest: a page of them all, and the API read call after call."""
 
     def setUp(self):
         self.user = _user("anna")
@@ -340,6 +340,18 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.assertEqual(self.names(mine.content.decode()), [])
         self.assertContains(mine, "virtual-ride-go")  # none yet: the way to ride one
         self.assertEqual(Client().get(url).status_code, 302)
+
+    def test_the_api_reads_the_whole_history_call_after_call(self):
+        rides = self.rides(self.user, 7)
+        self.rides(_user("boris"), 2)
+        read = []
+        for offset in (0, 3, 6):
+            page = self.client_a.get(f"{API}/rides", {"limit": 3, "offset": offset}).json()
+            read += [ride["id"] for ride in page]
+        self.assertEqual(read, [ride.pk for ride in reversed(rides)])
+        self.assertEqual(self.client_a.get(f"{API}/rides", {"offset": 7}).json(), [])
+        self.assertEqual(self.client_a.get(f"{API}/rides", {"offset": -1}).status_code, 422)
+        self.assertEqual(self.client_a.get(f"{API}/rides", {"offset": 10**18}).status_code, 422)
 
 
 class FastRideTests(MemberClientMixin, TestCase):
