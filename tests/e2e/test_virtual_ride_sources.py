@@ -640,3 +640,17 @@ def test_the_readings_rows_fit_a_phone_in_kazakh(page: Page, live_server):
                 .map(li => Math.round(li.getBoundingClientRect().right - box.right)).filter(d => d > 0); }"""
     )
     assert over == [], over
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_s_power_plate_shows_the_mean_chosen_not_the_figure_of_the_moment(page: Page, live_server):
+    # (review, 2026-12-08) the mean was tested on its helper alone: the plate itself shows it
+    _riding(page, live_server, TRAINER_AND_METER[:1])
+    page.evaluate("() => { settings.avg = { power: 10 }; Shown.past.clear(); fake['KICKR CORE'].powerV = 100; }")
+    page.evaluate("fresh(), drawFrame(120)")
+    page.wait_for_timeout(1000)
+    page.evaluate("fake['KICKR CORE'].powerV = 300, fresh(), drawFrame(120)")
+    page.wait_for_timeout(300)
+    page.evaluate("fresh(), drawFrame(120)")
+    shown = int(page.locator("#vPower").inner_text())
+    assert 100 < shown < 300, shown  # a second at 100 W, a third of one at 300 W: between, not 300
