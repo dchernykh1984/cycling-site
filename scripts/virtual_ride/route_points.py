@@ -52,7 +52,9 @@ FIND = """() => {
       // its way back passes on the avenue's other side
       if (lm.way === 'there') at = at.slice(0, 1);
       // the page opened in English (PAGE): a sight's name is its English one, which its id is made of
-      at.forEach((m, k) => points.push({ name: lm.name, m, way: at.length === 2 ? (k ? 'back' : 'there') : '' }));
+      at.forEach((m, k) => points.push({
+        id: lm.id || '', name: lm.name, m, way: at.length === 2 ? (k ? 'back' : 'there') : ''
+      }));
     });
     return { id: r.id, city: r.city, points: points.sort((a, b) => a.m - b.m) };
   });
@@ -82,12 +84,15 @@ def main() -> None:
 
 def write(path: Path, routes: list[dict]) -> None:
     text = path.read_text(encoding="utf-8")
-    named = {point["name"] for route in routes for point in route["points"]}
+    # a sight's own id names its points; one with none gets one made from its English name (the Medeu road's bus
+    # stops, given theirs by hand, were named another way by their points, which then named no sight -- 2026-12-08)
+    named = {point["name"] for route in routes for point in route["points"] if not point.get("id")}
     for name in sorted(named):
         text = _give_id(text, name)
     for route in routes:
         points = [
-            {"id": slug(p["name"]), "m": p["m"], **({"way": p["way"]} if p["way"] else {})} for p in route["points"]
+            {"id": p.get("id") or slug(p["name"]), "m": p["m"], **({"way": p["way"]} if p["way"] else {})}
+            for p in route["points"]
         ]
         text = _set_points(text, route["id"], points)
     path.write_text(text, encoding="utf-8")
