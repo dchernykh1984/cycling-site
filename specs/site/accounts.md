@@ -198,8 +198,11 @@ once; confirming the address unlocks everything that writes.
    on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`). The card
    lists the latest five; past them "All rides" opens every ride on a page of its own
    (`/<lang>/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the
-   maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). An unconfirmed account, which has no card, is sent from that page
-   to confirm its address.
+   maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). Its "Route" field
+   finds a ride by its route's name in any of the route's languages and either script, every word typed found in
+   them ("med" finds Medeu written in Cyrillic; the names come from the maps, `trainer.records.route_names`), and demo
+   rides are left out until "Show demo rides" is ticked; the pager's links keep both. An unconfirmed account, which
+   has no card, is sent from that page to confirm its address.
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
    connects a service when and as they need it; Strava's boxes, which members of before had all left on,
@@ -559,6 +562,8 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 ## API gaps
 
 - Editing the profile (names, gender, birth date, team, city, Strava link).
+- Finding one's virtual rides by their route's name and leaving the demo ones out: `GET /api/v1/virtual-ride/rides`
+  lists them all, each with its `route`, `route_name` and `power_source`, for a program to filter itself.
 - Asking for another role and writing to the owners.
 - **Exception**: signing up -- the privacy question at a provider's first sign-in included --,
   signing in, confirming the address, changing it, connecting sign-in providers,

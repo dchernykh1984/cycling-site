@@ -1009,14 +1009,21 @@ main .article-body h3 {
     align-items: center;
     justify-content: center;
 }
-.service-account-pick {
+.service-account-pick,
+.virtual-rides-demo {
     display: flex;
     align-items: center;
     gap: 0.5rem;
     min-height: 2.75rem;
     cursor: pointer;
 }
-.service-account-pick .form-check-input {
+/* The page of all rides: its route's field and its button a finger's 44 px, as its box's row is. */
+.virtual-rides-filters .form-control,
+.virtual-rides-filters .btn {
+    min-height: 2.75rem;
+}
+.service-account-pick .form-check-input,
+.virtual-rides-demo .form-check-input {
     flex: none;
     margin: 0;
     border-color: var(--bs-secondary-color);

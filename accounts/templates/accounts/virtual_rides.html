@@ -13,12 +13,26 @@ cabinet's card lists the latest few and leads here. A ride's row is the card's o
   </ol>
 </nav>
 <h1 class="h3">{% trans "Virtual rides" %}</h1>
+{% if any_ride %}
+{% comment %}A route found by its name in any language and script, and demo rides -- power set by hand -- shown only when
+asked for (the maintainer, 2026-12-08): the box sends the form as it is ticked, and the pager's links keep both.{% endcomment %}
+<form method="get" class="virtual-rides-filters mb-3" role="search">
+  <label for="virtual-rides-route" class="form-label small mb-1">{% trans "Route" %}</label>
+  <div class="d-flex gap-2">
+    <input type="search" id="virtual-rides-route" name="q" value="{{ query }}" maxlength="{{ query_max }}" class="form-control" autocomplete="off">
+    <button type="submit" class="btn btn-outline-secondary">{% trans "Search" %}</button>
+  </div>
+  <label class="virtual-rides-demo small"><input type="checkbox" class="form-check-input" name="demo" value="1"{% if demo %} checked{% endif %} onchange="this.form.submit()"> {% trans "Show demo rides" %}</label>
+</form>
+{% endif %}
 {% if rides %}
 <p class="text-muted small">{{ rides.paginator.count }} {% blocktrans count counter=rides.paginator.count %}ride{% plural %}rides{% endblocktrans %}</p>
 <ul class="list-unstyled small mb-3">
   {% for ride in rides %}{% include "accounts/_virtual_ride.html" %}{% endfor %}
 </ul>
 {% include "_pagination.html" with page_obj=rides %}
+{% elif any_ride %}
+<p class="text-muted">{% trans "No results found" %}</p>
 {% else %}
 <p class="text-muted">{% trans "No rides yet." %}</p>
 <p><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary virtual-ride-go">{% trans "Ride" %}</a></p>
