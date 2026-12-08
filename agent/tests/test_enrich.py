@@ -46,6 +46,18 @@ def test_merge_keeps_base_when_refinement_is_empty():
     assert merged.city == "Almaty"
 
 
+def test_merge_keeps_only_the_schedule_s_rows_within_the_merged_days():
+    """Issue #614: a row past the refined event's days would make the site refuse the whole event."""
+    rows = [
+        {"day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True},
+        {"day": 3, "time": "12:00", "text": {"ru": "Awards", "kk": "", "en": ""}, "start": False},
+    ]
+    base = _cand(date_end="2026-08-03", schedule=rows)
+    merged = merge_candidate(base, _cand(date_end="2026-08-02"))  # the page gives two days, and no schedule
+    assert (merged.date_end, [r["day"] for r in merged.schedule]) == ("2026-08-02", [1])
+    assert merge_candidate(base, _cand()).schedule == rows  # nothing refined: the base's days and rows
+
+
 # -- an event page drawn in the browser, its details read where its source says (events_sources.yaml `details`)
 
 _DETAILED = [
