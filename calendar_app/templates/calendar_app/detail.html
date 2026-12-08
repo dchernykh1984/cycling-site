@@ -26,7 +26,7 @@
 
     <div class="event-heading d-flex align-items-start gap-2 mb-2">
       <h1 class="mb-0">{{ competition.title }}</h1>
-      {% if share_url %}{% include "_share_button.html" with share_url=share_url %}{% endif %}
+      {% if share_url %}{% include "_share_button.html" with share_url=share_url share_text=share_text %}{% endif %}
       {% if competition.status == competition.Status.APPROVED %}{% include "_calendar_button.html" %}{% endif %}
       {% if user.is_authenticated and competition.status == competition.Status.APPROVED %}
       <form method="post" action="{% url 'competition_toggle_favorite' competition.pk %}"

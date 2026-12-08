@@ -1,17 +1,23 @@
-"""The share button beside a page's heading (issue #327).
+"""The share button beside a page's heading (issues #327, #613).
 
 On every public page. An event's own page decides what it hands out: its address when anybody can
 open it; its invitation link for an invite-only event, and then only to the people who may edit it.
 A link that would open for nobody it is sent to -- a hidden or not-yet-approved event, an invitee
-passing on a plain address -- gets no button at all.
+passing on a plain address -- gets no button at all. An event's button carries its text for a chat,
+that link inside, and says "Text copied" when it is copied; every other button says "Link copied".
+Whether a button opens the share sheet or copies is the script's, and the browser tests' to check
+(tests/e2e/test_share_button.py).
 """
 
 import datetime
 import re
+from html.parser import HTMLParser
 
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
+from django.utils.translation import override as translation_override
 
 from accounts.models import User
 from calendar_app.models import Competition, CompetitionInvite
@@ -39,6 +45,24 @@ def _shared_url(html):
     return m.group(1) if m else None
 
 
+def _button(html) -> dict:
+    """The page's share button's attributes, unescaped as a browser reads them; {} for none."""
+    found: list[dict] = []
+
+    class Buttons(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            if tag == "button" and "share-btn" in (dict(attrs).get("class") or "").split():
+                found.append(dict(attrs))
+
+    Buttons().feed(html)
+    return found[0] if found else {}
+
+
+def _in_russian(msgid):
+    with translation_override("ru"):
+        return gettext(msgid)
+
+
 class EventPageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -63,6 +87,13 @@ class EventPageTests(TestCase):
         for user in (self.author, self.admin):
             with self.subTest(user=user.username):
                 self.assertTrue(_shared_url(self._page(event, user)).endswith(link))
+
+    def test_its_button_carries_the_events_text_and_says_text_copied(self):
+        button = _button(self._page(_event(submitted_by=self.author)))
+        lines = button["data-share-text"].splitlines()
+        self.assertIn("Race", lines)
+        self.assertEqual(lines[-1], button["data-share-url"])  # the link it shares, inside the text
+        self.assertEqual(button["data-copied-label"], _in_russian("Text copied"))
 
     def test_an_invitee_gets_no_button(self):
         event = _event(submitted_by=self.author, invite_only=True)
@@ -110,6 +141,19 @@ class PublicPagesTests(TestCase):
         response = self.client.get(reverse("registrations:participant_list", args=[private.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, BUTTON)
+
+    def test_every_other_button_carries_no_text_and_says_link_copied(self):
+        public = _event()
+        for address in (
+            reverse("calendar"),
+            reverse("news_index"),
+            reverse("privacy_policy"),
+            reverse("registrations:participant_list", args=[public.pk]),
+        ):
+            with self.subTest(address=address):
+                button = _button(self.client.get(address).content.decode())
+                self.assertNotIn("data-share-text", button)
+                self.assertEqual(button["data-copied-label"], _in_russian("Link copied"))
 
     def test_not_on_personal_pages(self):
         self.client.force_login(_user("me", User.Role.PARTICIPANT))
