@@ -20,6 +20,7 @@ from registrations.models import RegistrationCategory
 from . import tracks
 from .files import sent_with
 from .models import (
+    SCHEDULE_MAX_DAYS,
     SCHEDULE_MAX_ROWS,
     Competition,
     CompetitionComment,
@@ -598,8 +599,9 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
             )
         day = self.fields["day"]
         day.label = pgettext_lazy("a day of an event", "Day")
-        day.validators.append(MinValueValidator(1))
-        last = max(days, self._day_given())
+        day.validators += [MinValueValidator(1), MaxValueValidator(SCHEDULE_MAX_DAYS)]
+        # the list is built before anything posted is checked: bounded, so that no day or dates posted make it endless
+        last = min(max(days, self._day_given()), SCHEDULE_MAX_DAYS)
         day.widget = forms.Select(
             choices=[(n, pgettext("a day of an event", "Day %(day)s") % {"day": n}) for n in range(1, last + 1)],
             attrs={"class": "form-select"},
@@ -661,6 +663,8 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
     radio ``<prefix>-start``, whose value is its row's prefix."""
 
     default_error_messages: ClassVar[dict] = {"too_many_forms": _("A schedule has at most %(num)d rows.")}
+    #: the most days the page's list of days offers, as the server's (SCHEDULE_MAX_DAYS)
+    max_days = SCHEDULE_MAX_DAYS
 
     def __init__(self, *args, days: int = 1, user=None, **kwargs):
         self.days = days

@@ -774,6 +774,9 @@ class CompetitionMaterial(models.Model):
 # for a three-day stage race's program, and a row's text one line on a phone.
 SCHEDULE_MAX_ROWS = 20
 SCHEDULE_TEXT_MAX_LENGTH = 100
+# the most days a schedule's list of days offers: a year and a day -- an event's dates are not bounded, and its rows'
+# days are refused past its last day anyway
+SCHEDULE_MAX_DAYS = 366
 
 
 class CompetitionScheduleItem(models.Model):

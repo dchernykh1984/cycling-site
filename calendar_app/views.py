@@ -76,6 +76,7 @@ from .guest_region import OFFERED_COOKIE, guest_region
 from .listing_seo import describe_filters, index_policy, landing_filters
 from .models import (
     RELAY_MAX_MEMBERS_DEFAULT,
+    SCHEDULE_MAX_DAYS,
     Competition,
     CompetitionComment,
     CompetitionFavorite,
@@ -1369,9 +1370,10 @@ def _date_given(value) -> datetime.date | None:
 
 
 def _days_of(form) -> int:
-    """How many days the event the form holds lasts, by its dates as posted or filled in; one when they say less."""
+    """How many days the event the form holds lasts, by its dates as posted or filled in; one when they say less, and
+    at most as many as a schedule's list of days offers (SCHEDULE_MAX_DAYS)."""
     start, end = _date_given(form["date_start"].value()), _date_given(form["date_end"].value())
-    return (end - start).days + 1 if start and end and end > start else 1
+    return min((end - start).days + 1, SCHEDULE_MAX_DAYS) if start and end and end > start else 1
 
 
 def _schedule_rides(comp=None, draft=None) -> list[dict]:

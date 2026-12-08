@@ -9,15 +9,17 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
   if (!container) return;
   var start = document.getElementById('id_date_start'), end = document.getElementById('id_date_end');
   var word = container.dataset.dayWord;
+  // the most days the list offers, as the server's: no dates typed, nor a day an answer names, make it endless
+  var most = parseInt(container.dataset.maxDays, 10) || 366;
   function days() {
     var a = start && start.value ? Date.parse(start.value) : NaN;
     var b = end && end.value ? Date.parse(end.value) : NaN;
-    return isNaN(a) || isNaN(b) || b <= a ? 1 : Math.round((b - a) / 86400000) + 1;
+    return isNaN(a) || isNaN(b) || b <= a ? 1 : Math.min(Math.round((b - a) / 86400000) + 1, most);
   }
   function fit(row, n) {
     var select = row.querySelector('.schedule-day select');
     if (!select) return;
-    var chosen = parseInt(select.value, 10) || 1, last = Math.max(n, chosen);
+    var chosen = parseInt(select.value, 10) || 1, last = Math.min(Math.max(n, chosen), most);
     if (select.options.length !== last) {
       select.innerHTML = '';
       for (var d = 1; d <= last; d++) select.add(new Option(word.replace('%(day)s', d), d, false, d === chosen));
@@ -129,11 +131,11 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
       row.classList.add('schedule-gone');
     });
     (answer || []).forEach(function (r) {
-      var row = rows.add(false), select = field(row, '.schedule-day select');
-      if (select && r.day > select.options.length) {
-        for (var d = select.options.length + 1; d <= r.day; d++) select.add(new Option(word.replace('%(day)s', d), d));
+      var row = rows.add(false), select = field(row, '.schedule-day select'), day = Math.min(r.day || 1, most);
+      if (select && day > select.options.length) {
+        for (var d = select.options.length + 1; d <= day; d++) select.add(new Option(word.replace('%(day)s', d), d));
       }
-      put(select, r.day || 1);
+      put(select, day);
       fit(row, days());
       put(field(row, 'input[type="time"]'), r.time);
       ['ru', 'kk', 'en'].forEach(function (lang) { put(field(row, '[name$="-text_' + lang + '"]'), r['text_' + lang]); });
