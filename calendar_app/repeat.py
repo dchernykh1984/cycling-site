@@ -424,13 +424,30 @@ def ride_text() -> str:
     return _("This event is repeated on the virtual ride page, with a virtual ride of its own.")
 
 
+def _lock_place(location, user):
+    """``location`` locked for a copy to be bound to it (locations.models.lock_competition_location), or the refusal
+    of a place that can no longer take an event."""
+    try:
+        return lock_competition_location(location, user, is_admin=roles.at_least(user, roles.APPROVE_PLACES))
+    except LocationConflictError:
+        raise RepeatRefusedError(
+            RepeatRefusedError.PLACE,
+            _("This event's place can no longer take an event: choose another in the full form."),
+        ) from None
+
+
 def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | None = None):
     """Repeat ``event`` as ``user``'s own event on ``day`` (``next_day`` when not given), ending on ``end`` (its length
     kept when not given), in one transaction. Raises ``RepeatRefusedError`` when it may not be made; the new event
     carries the fields whose kept file was missing from the disk in ``missing_files``."""
     _refuse_at_once(event, user, day)
     with transaction.atomic():
+        # the place first, then the event, as every write that binds an event to a place takes them (locations.models):
+        # the other way round, a repeat and an edit of the event at the same place would wait for each other
+        location = _lock_place(event.location, user)
         source = lock_source(event)
+        if source.location_id != getattr(location, "pk", None):  # moved while the event's lock was waited for
+            location = _lock_place(source.location, user)
         own = edits(user, source)
         day = day or next_day(source)
         end = end if end is not None else end_for(source, day)
@@ -444,15 +461,6 @@ def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | 
             day=day,
             names_original=original_of(source, user) is not None,
         )
-        try:
-            location = lock_competition_location(
-                source.location, user, is_admin=roles.at_least(user, roles.APPROVE_PLACES)
-            )
-        except LocationConflictError:
-            raise RepeatRefusedError(
-                RepeatRefusedError.PLACE,
-                _("This event's place can no longer take an event: choose another in the full form."),
-            ) from None
         comp = Competition(
             submitted_by=user,
             location=location,
