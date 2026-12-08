@@ -689,6 +689,11 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
     #: the most days the page's list of days offers, as the server's (SCHEDULE_MAX_DAYS)
     max_days = SCHEDULE_MAX_DAYS
 
+    @property
+    def map_view(self) -> dict:
+        """Where a row's map opens when the event has no venue yet: the site's own default view, a setting."""
+        return settings.MAP_DEFAULT_VIEW
+
     def __init__(self, *args, days: int = 1, user=None, **kwargs):
         self.days = days
         self.user = user
