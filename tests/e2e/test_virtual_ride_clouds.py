@@ -258,3 +258,23 @@ def test_on_any_day_no_cloud_covers_the_road_a_sight_or_the_rider_s_view_ahead(p
     runs, skies, sighted, bad = seen
     # every route of the two maps a sky each day, most with sights to keep clear of; and nothing covered
     assert runs >= 24 and skies == runs and sighted * 2 >= runs and bad == [], seen
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_new_day_draws_the_sky_alone_again_the_land_and_all_on_it_kept(page: Page, live_server):
+    # (review, 2026-12-08) the whole world built again for a new day cost a page left open the land, the buildings and
+    # the trees of a route anew -- seconds on a phone, out of a ride together's countdown
+    _page(page, live_server)
+    seen = page.evaluate(
+        """() => {
+          const r = ROUTES.find(r => r.id === 'center'), w = buildWorld(r, 1), first = JSON.stringify(w.sky);
+          const land = () => scenery.children.find(o => o.isMesh && o.geometry.type === 'PlaneGeometry');
+          const rest = () => scenery.children.filter(o => o.name !== 'sky' && o.name !== 'cirrus').length;
+          const kept = land(), others = rest();
+          newSky(w, 2);
+          const same = land() === kept && rest() === others;
+          const day2 = JSON.stringify(w.sky), fresh = JSON.stringify(buildWorld(r, 2).sky);
+          return [same, day2 !== first, day2 === fresh, w.seed === 2];
+        }"""
+    )
+    assert seen == [True, True, True, True], seen
