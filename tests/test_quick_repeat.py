@@ -1005,6 +1005,19 @@ class ApiTests(RepeatTestCase):
         listed = self.client.get(f"/api/v1/competitions/?repeated_from_ids={open_event.pk}").json()
         self.assertEqual([row["id"] for row in listed], [copy.pk])
 
+    def test_a_null_for_a_field_that_holds_none_is_unprocessable_rather_than_a_failure(self):
+        event = self._event()
+        headers = self._token(self.author)
+        for field in ("repeat_forbidden", "url_route", "date_start"):
+            with self.subTest(field=field):
+                response = self.client.patch(
+                    f"/api/v1/competitions/{event.pk}", {field: None}, content_type="application/json", **headers
+                )
+                self.assertEqual(response.status_code, 422)
+                self.assertIn(field, response.json()["detail"])
+        event.refresh_from_db()
+        self.assertFalse(event.repeat_forbidden)
+
     def test_the_members_two_settings_are_read_and_written(self):
         headers = self._token(self.rider)
         self.assertEqual(

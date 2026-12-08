@@ -847,6 +847,29 @@ def create_competition(request, payload: CompetitionIn):
     return Status(HTTPStatus.CREATED, _to_detail(competition, user))
 
 
+# The fields a PATCH may send that the event's columns hold no null for.
+_NOT_NULL = (
+    "date_start",
+    "url_route",
+    "url_announcement",
+    "url_registration",
+    "url_regulations",
+    "url_results",
+    "is_hidden",
+    "is_top",
+    "repeat_forbidden",
+)
+
+
+def _refuse_nulls(data: dict) -> None:
+    """A PATCH's null where none is taken, as a 422 rather than a failed save: the lists (``_refuse_null_lists``), and
+    the columns that hold no null -- the first day, a link ("" clears it), a mark, the box against repeats."""
+    _refuse_null_lists(data)
+    nulls = [field for field in _NOT_NULL if field in data and data[field] is None]
+    if nulls:
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, f"{', '.join(nulls)} cannot be null")
+
+
 @router.patch("/{competition_id}", response=CompetitionDetailOut, auth=auth, summary="Update competition")
 def update_competition(request, competition_id: int, payload: CompetitionPatchIn):
     user = request.auth
@@ -862,7 +885,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can mark a top event")
     if "location_id" in data:
         _validate_location_id(data["location_id"], user)
-    _refuse_null_lists(data)
+    _refuse_nulls(data)
     _refuse_changes_to_rides_words(competition, data)
     # the schedule's rows as sent, not the dicts the payload's dump made of them
     set_schedule = data.pop("schedule", None) is not None
