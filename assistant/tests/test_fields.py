@@ -274,6 +274,27 @@ class ScheduleTests(TestCase):
             ],
         )
 
+    def test_the_places_of_the_form_s_own_rows_given_back_are_kept(self):
+        current = {
+            "schedule": [
+                {"day": 1, "time": "07:00", "start": True, "place": {"location_id": self.shop.pk, "name": "Giant"}},
+                {"day": 1, "time": "09:00", "place": {"lat": "43.123456", "lng": "76.654321"}},
+            ]
+        }
+        answer = {
+            "schedule": [
+                {"time": "07:00", "start": True, "place": {"location_id": self.shop.pk, "name": "Giant"}},
+                {"time": "09:00", "place": {"lat": "43.123456", "lng": "76.654321"}},
+                {"time": "14:00", "text": {"en": "Awards"}},
+                {"time": "15:00", "place": {"location_id": self.shop.pk + 1000, "name": "Not the form's"}},
+            ]
+        }
+        checked = _check(answer, current=current, rows=self.rows)
+        shown = checked.form["schedule"]
+        self.assertEqual(shown[0]["location"], self.shop.pk)
+        self.assertEqual((shown[1]["lat"], shown[1]["lng"]), (43.123456, 76.654321))
+        self.assertEqual([set(r) & {"location", "lat"} for r in shown[2:]], [set(), set()])
+
     def test_an_empty_list_empties_the_schedule_and_none_leaves_it(self):
         self.assertEqual(_check({"schedule": []}).form, {"schedule": []})
         self.assertNotIn("schedule", _check({"title": {"ru": "x"}}).form)

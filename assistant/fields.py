@@ -139,6 +139,14 @@ def _typed_point(place: dict, texts: list[str]) -> places.Point | None:
     return (lat, lng) if written else None
 
 
+def _numbers(place: dict) -> tuple[float, float] | None:
+    """A place's latitude and longitude as numbers kept to six decimals, as a row holds them; None without both."""
+    try:
+        return round(float(place["lat"]), 6), round(float(place["lng"]), 6)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 class _Checker:
     def __init__(
         self, current: dict, texts: list[str], rows: list[dict], point: places.Point | None, images: list[str]
@@ -300,11 +308,33 @@ class _ScheduleChecker(_Checker):
         self.out.set["schedule"] = kept
         self.out.form["schedule"] = shown
 
+    def _form_places(self) -> tuple[set[int], set[tuple[float, float]]]:
+        """The places the form's own rows hold (prompt._schedule): venues by id, points as numbers -- written by people,
+        as the form's links are, so an answer that gives one back keeps it."""
+        venues, points = set(), set()
+        for row in self.current.get("schedule") or []:
+            place = row.get("place") if isinstance(row, dict) else None
+            if not isinstance(place, dict):
+                continue
+            if isinstance(place.get("location_id"), int):
+                venues.add(place["location_id"])
+            point = _numbers(place)
+            if point is not None:
+                points.add(point)
+        return venues, points
+
     def _row_place(self, given, time: str) -> tuple[dict, dict | None]:
-        """A row's place, found as the event's is: a venue of the site's, or the numbers the user wrote; a spot the
-        site does not have, or a city alone, leaves the row without one, with a note -- a row proposes no new venue."""
+        """A row's place, found as the event's is: one the form's row holds, given back; a venue of the site's, or the
+        numbers the user wrote; a spot the site does not have, or a city alone, leaves the row without one, with a
+        note -- a row proposes no new venue."""
         if not isinstance(given, dict):
             return {}, None
+        venues, points = self._form_places()
+        if isinstance(given.get("location_id"), int) and given["location_id"] in venues:
+            return {"location": given["location_id"]}, given
+        point = _numbers(given)
+        if point is not None and point in points:
+            return {"lat": point[0], "lng": point[1]}, given
         named_venue: dict = given["venue"] if isinstance(given.get("venue"), dict) else {}
         venue_names = {lang: _line(named_venue.get(lang)) for lang in LANGUAGES}
         place = {
