@@ -120,8 +120,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    settings and categories; it is published as the form would publish it. **Given** someone else's event,
    **Then** the copy leaves out the links and files of its announcement, registration and regulations, has
    registration on the site off with the settings and categories ready, always waits for review -- an
-   organizer's too, who may approve it on its page --, names its original, and the card says so, and that the
-   description and the picture are the author's, to be checked. Neither takes results, materials, comments,
+   organizer's too, until a moderator other than its maker approves it (`visibility.own_copy`) --, names its
+   original, and the card says so, and that the description and the picture are the author's, to be
+   checked. Neither takes results, materials, comments,
    entries, favourites, reports, ratings, protocols, the top mark or a virtual race; a copy gets an upload
    token and an invitation link of its own.
 4. **Given** a member who already has the event on that day, **Then** the repeat is refused, the card linking
