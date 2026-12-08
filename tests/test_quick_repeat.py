@@ -615,6 +615,20 @@ class FullFormTests(RepeatTestCase):
         self.assertEqual(list(names), [("Women", False, 2)])
         self.assertEqual(RegistrationCategory.objects.filter(competition=event).count(), 1)
 
+    def test_a_file_gone_from_the_disk_is_named_not_offered_and_told_of_after_saving(self):
+        """As the card does: not "Uploaded: its name, 0.0 MB" on the form, then silently left out."""
+        from django.contrib.messages import get_messages
+
+        event = self._with_files(self._event())
+        Path(event.file_route.path).unlink()
+        page = self._form(event, self.author)
+        self.assertContains(page, f"Route: {Path(event.file_route.name).name} is no longer on the site")
+        self.assertNotIn("file_route", page.context["repeat_files"])
+        response = self._post(event, self.author)
+        self.assertFalse(self._copy_of(event, self.author).file_route)
+        said = " ".join(str(message) for message in get_messages(response.wsgi_request))
+        self.assertIn("were not copied", said)
+
     def test_a_profile_forbidding_repeats_leaves_the_events_box_ticked_on_the_copy(self):
         """Their form has no box -- the profile says it for all their events --, and the copy keeps their event's, as
         the card's copy does."""

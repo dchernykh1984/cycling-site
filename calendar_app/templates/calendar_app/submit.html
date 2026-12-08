@@ -9,6 +9,9 @@
 copy keeps stand under their fields, each to be removed or replaced.{% endcomment %}
 <div class="alert alert-info">
   {% blocktrans with title=repeat_source.title %}A repeat of "{{ title }}", filled in as its card would publish it: change what you need and save.{% endblocktrans %}
+  {% for file in repeat_missing %}
+  <div class="mt-1">{% blocktrans with label=file.label name=file.name %}{{ label }}: {{ name }} is no longer on the site{% endblocktrans %}</div>
+  {% endfor %}
   {% if not repeat_own %}
   <div class="mt-1">{% trans "The copy will be your own event and will wait for a moderator's review." %} {% trans "Its links to the announcement, the registration and the regulations and their files are not copied: add your own below." %}</div>
   <div class="mt-1">{% trans "Its description and picture are its author's: check them for names, phones and dates." %}</div>

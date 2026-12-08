@@ -1901,6 +1901,34 @@ def _repeat_box(user, event=None, source=None) -> bool:
     return not (source is not None and source.repeated_from_id) and not user.forbid_repeats
 
 
+def _named_files(event, fields) -> list[dict]:
+    """``event``'s files among ``fields`` that a copy of it keeps, as the card and the full form name them: each with
+    its field, the file, its label, its name and whether it is still on the disk -- one that is not, a copy cannot
+    keep (calendar_app.repeat.kept_files)."""
+    labels = {
+        "preview_image": _("Link preview image"),
+        "file_route": _("Route"),
+        "file_announcement": _("Announcement"),
+        "file_regulations": _("Regulations"),
+    }
+    return [
+        {
+            "field": field,
+            "file": getattr(event, field),
+            "label": labels[field],
+            "name": getattr(event, field).name.rsplit("/", 1)[-1],
+            "kept": default_storage.exists(getattr(event, field).name),
+        }
+        for field in fields
+        if getattr(event, field)
+    ]
+
+
+def _lost_files_text() -> str:
+    """What the new event's page says when the copy could not keep some of the original's files, gone from the disk."""
+    return _("Some of the original's files were no longer on the site and were not copied: add them on the form.")
+
+
 def _box_on_save(form, user, source) -> bool:
     """The new event's box against repeats by others: as left on the form, or -- where the form has none, the member's
     profile forbidding them for all their events -- as their own event repeated has it, as the card copies it."""
@@ -1947,13 +1975,14 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         if source is None:
             return {}
         own = repeat.edits(self.request.user, source)
-        fields = (() if ride else repeat.FILES) + (repeat.OWN_FILES if own else ())
+        files = _named_files(source, (() if ride else repeat.FILES) + (repeat.OWN_FILES if own else ()))
         return {
             "repeat_source": source,
             "repeat_own": own,
             # a copy of someone else's event, or of the member's own copy of one: nobody else repeats it
             "copy_of_another": not own or bool(source.repeated_from_id),
-            "repeat_files": {field: getattr(source, field) for field in fields if getattr(source, field)},
+            "repeat_files": {file["field"]: file["file"] for file in files if file["kept"]},
+            "repeat_missing": [file for file in files if not file["kept"]],  # said, as the card says them
         }
 
     def _checked_repeat(self, source, cd, location):
@@ -1979,13 +2008,14 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         )
         return source
 
-    def _as_repeat(self, comp, source, cd, reg_form, ride: bool = False) -> None:
+    def _as_repeat(self, comp, source, cd, reg_form, ride: bool = False) -> list[str]:
         """What a repeat writes on the new event beside the form's fields: the original's registration settings for a
         member who runs registration, to be switched on in one tap where the copy waits; its review, the original it
         names and whether its author is told (calendar_app.repeat); and the original's files left on the form, neither
-        taken away nor replaced, kept as the original's -- nothing is written (calendar_app.files)."""
+        taken away nor replaced, kept as the original's -- nothing is written (calendar_app.files). Returns the fields
+        whose file the copy could not keep, gone from the disk."""
         if source is None:
-            return
+            return []
         user = self.request.user
         if roles.at_least(user, roles.PUBLISH_EVENTS):
             _apply_registration_settings(comp, reg_form, True)
@@ -1994,9 +2024,22 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         untouched = [field for field in event_files.UPLOADS if cd.get(field) is None]
         if ride:  # the new ride's draft brings the route's file and the picture (_apply_draft)
             untouched = [field for field in untouched if field not in repeat.FILES]
-        kept, _missing = repeat.kept_files(source, user, untouched)
+        kept, missing = repeat.kept_files(source, user, untouched)
         for field, name in kept.items():
             setattr(comp, field, name)
+        return missing
+
+    def _saved(self, request, comp, not_held, lost):
+        """The new event's own page (issue #611) once the form is saved -- a published one is shared from there
+        straight away, one waiting for review opens for its author alone, as after an edit, with no share button --,
+        saying what did not go as asked: the draft's race not held, the original's files gone from the disk."""
+        if _posted_draft(request):  # the draft became an event; one opened in another tab stays
+            request.session.pop(EVENT_DRAFT, None)
+        if not_held:
+            messages.warning(request, not_held)
+        if lost:
+            messages.warning(request, _lost_files_text())
+        return redirect("competition_detail", pk=comp.pk)
 
     def _publishes(self, source) -> bool:
         """Whether the form's save publishes the event at once: an organizer's own, not a copy of someone else's nor
@@ -2119,6 +2162,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     self._error_context(request, form, reg_form, is_organizer, schedule_formset, source),
                 )
             not_held = None  # the draft's race held, or none to hold
+            lost: list[str] = []  # the original's files gone from the disk, which the copy could not keep
             try:
                 # Resolve, lock and re-validate the location, then save the competition in one
                 # transaction so a concurrent delete/level-change of the venue can't bind this
@@ -2151,7 +2195,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     else:
                         comp.status = Competition.Status.PENDING_APPROVAL
                         comp.registration_enabled = False
-                    self._as_repeat(comp, source, cd, reg_form, ride=bool(_posted_draft(request).get("repeat")))
+                    lost = self._as_repeat(comp, source, cd, reg_form, ride=bool(_posted_draft(request).get("repeat")))
                     comp.save()
                     event_files.record_uploads(request.user, request.FILES)  # for the participants' daily cap
                     picked_uploads.consume_on_commit(attached)
@@ -2171,13 +2215,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 form.add_error(None, refused.message)
                 self.repeat_existing = refused.existing  # the event already on that day, linked beside the refusal
             else:
-                if _posted_draft(request):  # the draft became an event; one opened in another tab stays
-                    request.session.pop(EVENT_DRAFT, None)
-                if not_held:
-                    messages.warning(request, not_held)
-                # The new event's own page (issue #611): a published one is shared from there straight away,
-                # one waiting for review opens for its author alone, as after an edit, with no share button.
-                return redirect("competition_detail", pk=comp.pk)
+                return self._saved(request, comp, not_held, lost)
         return render(
             request,
             self.template_name,
@@ -2445,23 +2483,8 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
         user = request.user
         own = repeat.edits(user, event)
         day = form.cleaned_data["date_start"] if form.is_bound and form.is_valid() else form.initial["date_start"]
-        fields = repeat.FILES + (repeat.OWN_FILES if own else ())
-        labels = {
-            "preview_image": _("Link preview image"),
-            "file_route": _("Route"),
-            "file_announcement": _("Announcement"),
-            "file_regulations": _("Regulations"),
-        }
         # the files the copy keeps, and those it cannot: no longer on the disk (calendar_app.repeat.kept_files)
-        files = [
-            {
-                "label": labels[field],
-                "name": getattr(event, field).name.rsplit("/", 1)[-1],
-                "kept": default_storage.exists(getattr(event, field).name),
-            }
-            for field in fields
-            if getattr(event, field)
-        ]
+        files = _named_files(event, repeat.FILES + (repeat.OWN_FILES if own else ()))
         return render(
             request,
             self.template_name,
@@ -2508,10 +2531,7 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 raise Http404 from None
             return self._card(request, event, form, refused=refused, status=409)
         if comp.missing_files:
-            messages.warning(
-                request,
-                _("Some of the original's files were no longer on the site and were not copied: add them on the form."),
-            )
+            messages.warning(request, _lost_files_text())
         return redirect("competition_detail", pk=comp.pk)
 
 
