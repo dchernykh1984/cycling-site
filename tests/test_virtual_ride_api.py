@@ -368,6 +368,7 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.assertNotEqual(none_yet, "No rides yet.")
         self.assertContains(self.client_a.get(kk_url), none_yet)  # none yet, said in the page's language
         self.assertContains(mine, "virtual-ride-go")  # and the way to ride one
+        self.assertNotContains(mine, 'name="q"')  # with no ride, nothing to search
         self.assertEqual(Client().get(url).status_code, 302)
         # an unconfirmed account's rides are never saved: it is sent to confirm its address, as the API refuses it
         with translation_override("en"):
@@ -403,13 +404,18 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         with translation_override("en"):
             url, nothing = reverse("account_virtual_rides"), gettext("No results found")
         medeu, oldtown = names["medeu"][0], names["oldtown"][0]
-        # Latin for Cyrillic, any case, its Kazakh and its English name
-        for query in ("med", "MEDEU", names["medeu"][1][:4], "climb"):
+        # Latin for Cyrillic, any case, a word of its Kazakh name alone and one of its English name
+        for query in ("med", "MEDEU", names["medeu"][1].split()[-1], "climb"):
             found = self.client_a.get(url, {"q": query})
             self.assertContains(found, medeu)
             self.assertNotContains(found, oldtown)
         self.assertContains(self.client_a.get(url, {"q": "old"}), oldtown)  # by the name it was not saved with
         self.assertContains(self.client_a.get(url, {"q": "zzz"}), nothing)
+        # a ride on a route the maps no longer have is found by the name it was saved with
+        VirtualRide.objects.create(
+            user=self.user, route="gone", route_name="Lakeside loop", duration_s=1500, distance_m=10600
+        )
+        self.assertContains(self.client_a.get(url, {"q": "lakeside"}), "Lakeside loop")
         # a ride saved without a name is found by what its row shows instead: its route's id
         VirtualRide.objects.create(user=self.user, route="nameless", duration_s=1500, distance_m=10600)
         self.assertContains(self.client_a.get(url, {"q": "namel"}), "nameless")
