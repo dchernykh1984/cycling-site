@@ -25,9 +25,11 @@ addObject('skijump', (G, lm, T, { lam, box, land }) => {
     ramp.rotation.order = 'YXZ'; ramp.rotation.y = Math.atan2(ux, uz); ramp.rotation.x = Math.atan2(y0 - y1, takeoff); G.add(ramp);
     for (let s = 6; s < takeoff - 3; s += 12) {
       const p = at(s), y = y0 + (y1 - y0) * s / takeoff;
-      if (y - p.g > 1) box(1.2, y - p.g + .3, 1.2, steel, p.x, p.g - .3, p.z).userData.stands = true;
+      // its foot well into the land: the land as drawn lies up to a few decimetres under land()'s, and a leg stood 6 cm
+      // over it at Sunkar once its place was measured where the sight stands (2026-12-08)
+      if (y - p.g > 1) box(1.2, y - p.g + 1, 1.2, steel, p.x, p.g - 1, p.z).userData.stands = true;
     }
     box(9, 8, 9, 0xd5d0c4, top.x, y0 - 2, top.z); // the start tower's cabin
-    box(1.6, y0 - 2 - top.g + .3, 1.6, steel, top.x, top.g - .3, top.z).userData.stands = true;
+    box(1.6, y0 - 2 - top.g + 1, 1.6, steel, top.x, top.g - 1, top.z).userData.stands = true;
   });
 });
