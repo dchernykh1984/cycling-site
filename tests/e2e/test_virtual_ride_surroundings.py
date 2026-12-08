@@ -1444,8 +1444,9 @@ def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_
         });
         if (r.id !== 'medeu') return;
         if (stops.length < 20) out.push(r.id + ': ' + stops.length + ' platforms');
-        const up = (r.points || []).filter(q => q.way !== 'back'), at = id => up.findIndex(q => q.id === id);
-        const named = up.filter(q => q.id.endsWith('-bus-stop'));
+        // as the page reads them: a point naming no sight of the map is dropped there
+        const up = routePoints(r).filter(q => q.way !== 'back').map(q => ({ id: q.key.split('@')[0] }));
+        const at = id => up.findIndex(q => q.id === id), named = up.filter(q => q.id.endsWith('-bus-stop'));
         if (named.length !== 14) out.push(r.id + ': ' + named.length + ' bus stops among its points');
         if (named.some(q => at(q.id) < at('royal-tulip-hotel'))) out.push(r.id + ': a stop below the Royal Tulip');
         """,
