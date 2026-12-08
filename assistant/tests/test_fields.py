@@ -222,6 +222,7 @@ class ScheduleTests(TestCase):
                 {"day": 2, "time": "01:30:00", "text": {"en": "Finish"}, "start": True},
                 {"day": 1, "text": {"ru": "No time"}},
                 {"day": "x", "time": "25:00"},
+                {"day": 20261213, "time": "09:00", "text": {"ru": "A date for a day"}},
             ]
         }
         checked = _check(answer, rows=self.rows)
