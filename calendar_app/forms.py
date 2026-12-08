@@ -4,10 +4,11 @@ from typing import ClassVar
 
 from django import forms
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db.models import Field
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from django.utils.translation import pgettext_lazy
+from django.utils.translation import pgettext, pgettext_lazy
 
 from accounts import roles
 from cycling_site.forms import LocalizedMaxLengthMixin, comment_widget
@@ -19,10 +20,12 @@ from registrations.models import RegistrationCategory
 from . import tracks
 from .files import sent_with
 from .models import (
+    SCHEDULE_MAX_ROWS,
     Competition,
     CompetitionComment,
     CompetitionMaterial,
     CompetitionReport,
+    CompetitionScheduleItem,
     Discipline,
     EventType,
 )
@@ -543,6 +546,115 @@ CompetitionMaterialFormSet = forms.inlineformset_factory(
     form=CompetitionMaterialForm,
     formset=BaseCompetitionMaterialFormSet,
     extra=1,
+    can_delete=True,
+    can_delete_extra=False,
+)
+
+
+class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
+    """One row of the event's own schedule (issue #614): its day, its time, and what happens then in three languages.
+
+    A row is there when it has a time or a text: the ready row left empty is no row, and a row given a text and no
+    time comes back with its error. The mark of the start is not a field of the row but the schedule's one choice
+    across its rows (``BaseScheduleFormSet.start_prefix``). ``days`` is how many days the event lasts, for the day's
+    list; ``ready`` marks the row a new schedule comes with, whose text reads "Start" until written.
+    """
+
+    class Meta:
+        model = CompetitionScheduleItem
+        fields: ClassVar[list] = ["day", "time", "text_ru", "text_kk", "text_en"]
+        error_messages: ClassVar[dict] = {
+            "time": {"required": _("Give this row its time."), "invalid": _("Enter a time of day, such as 07:30.")}
+        }
+
+    def __init__(self, *args, days: int = 1, ready: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        day = self.fields["day"]
+        day.label = pgettext_lazy("a day of an event", "Day")
+        day.validators.append(MinValueValidator(1))
+        last = max(days, self._day_given())
+        day.widget = forms.Select(
+            choices=[(n, pgettext("a day of an event", "Day %(day)s") % {"day": n}) for n in range(1, last + 1)],
+            attrs={"class": "form-select"},
+        )
+        time = self.fields["time"]
+        time.label = _("Time")
+        time.widget = forms.TimeInput(attrs={"type": "time", "class": "form-control"}, format="%H:%M")
+        for name, label in (("text_ru", _("What happens")), ("text_kk", _("In Kazakh")), ("text_en", _("In English"))):
+            field = self.fields[name]
+            field.label = label
+            field.widget.attrs["class"] = "form-control"
+        if ready:
+            self.fields["text_ru"].widget.attrs["placeholder"] = pgettext_lazy("a schedule's start", "Start")
+
+    def _day_given(self) -> int:
+        """The day the row names now -- posted, or kept -- so that the list still holds it on days since shortened."""
+        value = self.data.get(self.add_prefix("day")) if self.is_bound else self.initial.get("day")
+        try:
+            return int(value or 1)
+        except (TypeError, ValueError):
+            return 1
+
+    def has_changed(self):
+        """A row is there when it says something: a time or a text. The ready row left as it came, its mark of the
+        start included, is no row."""
+        if not self.is_bound:
+            return super().has_changed()
+        return any(
+            (self.data.get(self.add_prefix(name)) or "").strip() for name in ("time", "text_ru", "text_kk", "text_en")
+        )
+
+
+class BaseScheduleFormSet(forms.BaseInlineFormSet):
+    """The event's own schedule rows (issue #614): at most SCHEDULE_MAX_ROWS, a saved one taken out with its "x" as a
+    material is -- its hidden DELETE, and an "Undo" until the save --, and one mark of the start across them: the
+    radio ``<prefix>-start``, whose value is its row's prefix."""
+
+    default_error_messages: ClassVar[dict] = {"too_many_forms": _("A schedule has at most %(num)d rows.")}
+
+    def __init__(self, *args, days: int = 1, **kwargs):
+        self.days = days
+        super().__init__(*args, **kwargs)
+
+    def get_form_kwargs(self, index):
+        kwargs = super().get_form_kwargs(index)
+        kwargs["days"] = self.days
+        kwargs["ready"] = index == 0 and not self.initial_form_count() and not self.initial_extra
+        return kwargs
+
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        delete_field = form.fields.get("DELETE")
+        if delete_field is not None:
+            delete_field.widget = forms.HiddenInput()
+
+    @property
+    def day_word(self) -> str:
+        """How the day's list names a day, for the page to name the days the dates add as they are typed."""
+        return pgettext("a day of an event", "Day %(day)s")
+
+    @property
+    def start_prefix(self) -> str:
+        """The prefix of the row marked as the start: as posted; else the saved or copied row marked so; else the
+        ready row, which comes marked."""
+        if self.is_bound:
+            return self.data.get(f"{self.prefix}-start", "")
+        for form in self.forms:
+            if (form.instance.pk and form.instance.is_start) or form.initial.get("is_start"):
+                return form.prefix
+        if self.forms and not self.initial_form_count() and not self.initial_extra:
+            return self.forms[0].prefix
+        return ""
+
+
+CompetitionScheduleFormSet = forms.inlineformset_factory(
+    Competition,
+    CompetitionScheduleItem,
+    form=CompetitionScheduleItemForm,
+    formset=BaseScheduleFormSet,
+    extra=0,
+    max_num=SCHEDULE_MAX_ROWS,
+    validate_max=True,
     can_delete=True,
     can_delete_extra=False,
 )

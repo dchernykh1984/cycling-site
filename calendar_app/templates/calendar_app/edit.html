@@ -123,6 +123,8 @@
         {% endif %}
       {% endfor %}
 
+      {% include "calendar_app/_schedule_fields.html" %}
+
       {% include "calendar_app/_location_cascade.html" %}
 
       {% include "calendar_app/_disciplines_field.html" %}
@@ -295,6 +297,8 @@ document.querySelectorAll('#materials-container input[type="file"]').forEach(fun
 {{ form.description_kk.value|default:""|json_script:"init-desc-kk" }}
 {{ form.description_en.value|default:""|json_script:"init-desc-en" }}
 {% include "includes/rich_text_editor.html" %}
+{% include "calendar_app/_editable_rows_js.html" %}
+{% include "calendar_app/_schedule_js.html" %}
 <script>
 ['tab-ru','tab-kk','tab-en'].some(function(id) {
   var pane = document.getElementById(id);
@@ -318,40 +322,15 @@ if (regEnabled && regCollapse) {
   regEnabled.addEventListener('change', updateCollapse);
   updateCollapse();
 }
-(function() {
-  const container = document.getElementById('materials-container');
-  const tpl = document.getElementById('material-empty-form');
-  const addBtn = document.getElementById('add-material-btn');
-  const totalForms = document.getElementById('id_{{ material_formset.prefix }}-TOTAL_FORMS');
-  if (!container || !tpl || !addBtn || !totalForms) return;
-  addBtn.addEventListener('click', function() {
-    const index = parseInt(totalForms.value, 10);
-    const holder = document.createElement('div');
-    holder.innerHTML = tpl.innerHTML.replace(/__prefix__/g, index);
-    const row = holder.firstElementChild;
-    container.appendChild(row);
-    const file = row.querySelector('input[type="file"]');
+window.editableRows({
+  container: 'materials-container', template: 'material-empty-form', add: 'add-material-btn',
+  total: 'id_{{ material_formset.prefix }}-TOTAL_FORMS', row: '.material-row', remove: '.clear-material-btn',
+  undo: '.material-undo', gone: 'material-gone',
+  added: function (row) {
+    var file = row.querySelector('input[type="file"]');
     if (file && window.fileDropInto) window.fileDropInto(file, row);
-    // Only the counter moves; the new row's fields are already numbered for this index.
-    totalForms.value = index + 1;
-    const first = row.querySelector('input[type="text"]');
-    if (first) first.focus();
-  });
-  // A row that has never been saved is dropped from the page outright. TOTAL_FORMS deliberately
-  // stays where it is: the server builds a form per index and one with nothing posted for it is an
-  // untouched row, which it ignores. A saved row's "x" sets its hidden DELETE instead, which the save carries
-  // out; the row says so, with an "Undo", until then.
-  container.addEventListener('click', function(ev) {
-    const btn = ev.target.closest('.clear-material-btn, .material-undo');
-    if (!btn) return;
-    const row = btn.closest('.material-row'), gone = row.querySelector('input[name$="-DELETE"]');
-    if (!gone) { row.remove(); return; }
-    const removing = btn.classList.contains('clear-material-btn');
-    gone.value = removing ? 'on' : '';
-    row.classList.toggle('material-gone', removing);
-    row.querySelector(removing ? '.material-undo' : '.clear-material-btn').focus();
-    if (btn.form && btn.form.roomChanged) btn.form.roomChanged();
-  });
-})();
+  },
+  changed: function (btn) { if (btn.form && btn.form.roomChanged) btn.form.roomChanged(); }
+});
 </script>
 {% endblock %}

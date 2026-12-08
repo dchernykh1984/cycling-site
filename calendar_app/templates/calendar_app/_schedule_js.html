@@ -1,0 +1,37 @@
+{% comment %}The schedule's rows (_schedule_fields.html, issue #614): added, taken out and brought back as the materials
+are, and each row's day among the event's days -- its list follows the dates as they are typed, and is asked only of
+an event over several days. A row that names a day the dates no longer reach keeps it, for the save to say so.{% endcomment %}
+<script>
+(function () {
+  var container = document.getElementById('schedule-container');
+  if (!container) return;
+  var start = document.getElementById('id_date_start'), end = document.getElementById('id_date_end');
+  var word = container.dataset.dayWord;
+  function days() {
+    var a = start && start.value ? Date.parse(start.value) : NaN;
+    var b = end && end.value ? Date.parse(end.value) : NaN;
+    return isNaN(a) || isNaN(b) || b <= a ? 1 : Math.round((b - a) / 86400000) + 1;
+  }
+  function fit(row, n) {
+    var select = row.querySelector('.schedule-day select');
+    if (!select) return;
+    var chosen = parseInt(select.value, 10) || 1, last = Math.max(n, chosen);
+    if (select.options.length !== last) {
+      select.innerHTML = '';
+      for (var d = 1; d <= last; d++) select.add(new Option(word.replace('%(day)s', d), d, false, d === chosen));
+    }
+    select.closest('.schedule-day').classList.toggle('d-none', n < 2 && chosen === 1);
+  }
+  function fitAll() {
+    var n = days();
+    container.querySelectorAll('.schedule-row').forEach(function (row) { fit(row, n); });
+  }
+  [start, end].forEach(function (input) { if (input) input.addEventListener('change', fitAll); });
+  window.editableRows({
+    container: 'schedule-container', template: 'schedule-empty-form', add: 'add-schedule-btn',
+    total: 'id_{{ schedule_formset.prefix }}-TOTAL_FORMS', row: '.schedule-row', remove: '.schedule-remove',
+    undo: '.schedule-undo', gone: 'schedule-gone', focus: 'input[type="time"]',
+    added: function (row) { fit(row, days()); }
+  });
+})();
+</script>

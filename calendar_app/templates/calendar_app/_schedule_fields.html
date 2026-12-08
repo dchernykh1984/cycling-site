@@ -1,0 +1,21 @@
+{% load i18n %}{% comment %}The event's optional schedule (issue #614), right after its dates: its times are the local
+time at the event's place, and the start's time is what the event's page, the ready text for a chat and the phone's
+calendar give (Story 10). A new schedule comes with one row ready, marked as the start; the plus adds a row.{% endcomment %}
+<section class="mb-4" id="schedule" aria-labelledby="schedule-heading">
+  <h2 class="h5 mb-1" id="schedule-heading">{% trans "Schedule" context "an event's schedule" %}</h2>
+  <p class="form-text mt-0 mb-2">
+    {% trans "Local time at the event's place." %}
+    {% trans "The start's time shows on the event's page, in the ready text for a chat and in the phone's calendar; without it they give no time." %}
+  </p>
+  {{ schedule_formset.management_form }}
+  {% for e in schedule_formset.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
+  <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-day-word="{{ schedule_formset.day_word }}">
+    {% for row in schedule_formset %}
+    {% include "calendar_app/_schedule_row.html" with row=row prefix=schedule_formset.prefix start=schedule_formset.start_prefix days=schedule_formset.days %}
+    {% endfor %}
+  </div>
+  <template id="schedule-empty-form">
+    {% include "calendar_app/_schedule_row.html" with row=schedule_formset.empty_form prefix=schedule_formset.prefix start="" days=schedule_formset.days %}
+  </template>
+  <button type="button" class="btn btn-outline-primary schedule-add" id="add-schedule-btn">+ {% trans "Add to the schedule" %}</button>
+</section>

@@ -6362,3 +6362,75 @@ msgstr "Мои данные"
 #: accounts/templates/accounts/profile.html
 msgid "Write to the site owners"
 msgstr "Написать владельцам сайта"
+
+#: calendar_app/forms.py:573
+msgctxt "a day of an event"
+msgid "Day"
+msgstr "День"
+
+#: calendar_app/forms.py:577 calendar_app/forms.py:634
+#, python-format
+msgctxt "a day of an event"
+msgid "Day %(day)s"
+msgstr "День %(day)s"
+
+#: calendar_app/forms.py:583
+msgid "What happens"
+msgstr "Что происходит"
+
+#: calendar_app/forms.py:583
+msgid "In Kazakh"
+msgstr "На казахском"
+
+#: calendar_app/forms.py:583
+msgid "In English"
+msgstr "На английском"
+
+#: calendar_app/forms.py:587 calendar_app/templates/calendar_app/_schedule_row.html:30
+msgctxt "a schedule's start"
+msgid "Start"
+msgstr "Старт"
+
+#: calendar_app/forms.py:567
+msgid "Give this row its time."
+msgstr "Укажите время этой строки."
+
+#: calendar_app/forms.py:567
+msgid "Enter a time of day, such as 07:30."
+msgstr "Введите время суток, например 07:30."
+
+#: calendar_app/forms.py:613
+#, python-format
+msgid "A schedule has at most %(num)d rows."
+msgstr "В расписании не больше %(num)d строк."
+
+#: calendar_app/views.py:1395
+#, python-format
+msgid "The event has no day %(day)s: change this row's day or the event's dates."
+msgstr "У мероприятия нет дня %(day)s: измените день этой строки или даты мероприятия."
+
+#: calendar_app/schedule.py:62
+#, python-format
+msgid "%(route)s: the last rider's start"
+msgstr "%(route)s: старт последнего участника"
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:5
+msgctxt "an event's schedule"
+msgid "Schedule"
+msgstr "Расписание"
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:8
+msgid "The start's time shows on the event's page, in the ready text for a chat and in the phone's calendar; without it they give no time."
+msgstr "Время старта показывается на странице мероприятия, в готовом тексте для чата и в календаре телефона; без него времени там не будет."
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:20
+msgid "In Kazakh and English"
+msgstr "На казахском и английском"
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:41
+msgid "This row will be removed when you save."
+msgstr "Строка будет удалена при сохранении."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:20
+msgid "Add to the schedule"
+msgstr "Добавить в расписание"

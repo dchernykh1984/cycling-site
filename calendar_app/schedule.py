@@ -44,7 +44,23 @@ class Row:
     def text(self) -> str:
         """The event's own row's text in the reader's language, the Russian when that one is empty; "" for a
         ride's, whose words the page builds from its ride and category."""
-        return self.item.text if self.item is not None else ""
+        return (self.item.text or "") if self.item is not None else ""
+
+
+def caption(row: Row) -> str:
+    """A row's words in the active language: an event's own row's text; a ride's, its route's name -- with its
+    category's in a group race whose categories start apart --, or that it is the last rider's start of a time trial.
+    """
+    from django.utils.translation import gettext
+
+    if row.item is not None:
+        return row.item.text or ""
+    words = row.ride.route_name or row.ride.route
+    if row.category is not None:
+        words = f"{words}, {row.category.name}"
+    if row.last_start:
+        words = gettext("%(route)s: the last rider's start") % {"route": words}
+    return words
 
 
 def rides_of(event: Competition) -> list:

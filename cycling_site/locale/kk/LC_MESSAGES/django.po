@@ -6346,3 +6346,75 @@ msgstr "Менің деректерім"
 #: accounts/templates/accounts/profile.html
 msgid "Write to the site owners"
 msgstr "Сайт иелеріне жазу"
+
+#: calendar_app/forms.py:573
+msgctxt "a day of an event"
+msgid "Day"
+msgstr "Күн"
+
+#: calendar_app/forms.py:577 calendar_app/forms.py:634
+#, python-format
+msgctxt "a day of an event"
+msgid "Day %(day)s"
+msgstr "%(day)s-күн"
+
+#: calendar_app/forms.py:583
+msgid "What happens"
+msgstr "Не болады"
+
+#: calendar_app/forms.py:583
+msgid "In Kazakh"
+msgstr "Қазақша"
+
+#: calendar_app/forms.py:583
+msgid "In English"
+msgstr "Ағылшынша"
+
+#: calendar_app/forms.py:587 calendar_app/templates/calendar_app/_schedule_row.html:30
+msgctxt "a schedule's start"
+msgid "Start"
+msgstr "Старт"
+
+#: calendar_app/forms.py:567
+msgid "Give this row its time."
+msgstr "Бұл жолдың уақытын көрсетіңіз."
+
+#: calendar_app/forms.py:567
+msgid "Enter a time of day, such as 07:30."
+msgstr "Тәулік уақытын енгізіңіз, мысалы 07:30."
+
+#: calendar_app/forms.py:613
+#, python-format
+msgid "A schedule has at most %(num)d rows."
+msgstr "Кестеде %(num)d жолдан артық болмайды."
+
+#: calendar_app/views.py:1395
+#, python-format
+msgid "The event has no day %(day)s: change this row's day or the event's dates."
+msgstr "Іс-шарада %(day)s-күн жоқ: бұл жолдың күнін немесе іс-шараның күндерін өзгертіңіз."
+
+#: calendar_app/schedule.py:62
+#, python-format
+msgid "%(route)s: the last rider's start"
+msgstr "%(route)s: соңғы қатысушының старты"
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:5
+msgctxt "an event's schedule"
+msgid "Schedule"
+msgstr "Кесте"
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:8
+msgid "The start's time shows on the event's page, in the ready text for a chat and in the phone's calendar; without it they give no time."
+msgstr "Старт уақыты іс-шара бетінде, чатқа арналған дайын мәтінде және телефон күнтізбесінде көрсетіледі; онсыз онда уақыт болмайды."
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:20
+msgid "In Kazakh and English"
+msgstr "Қазақша және ағылшынша"
+
+#: calendar_app/templates/calendar_app/_schedule_row.html:41
+msgid "This row will be removed when you save."
+msgstr "Сақтаған кезде бұл жол жойылады."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:20
+msgid "Add to the schedule"
+msgstr "Кестеге қосу"

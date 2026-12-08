@@ -658,6 +658,12 @@ main .event-photo-preview img { object-fit: contain; }
 .kept-file:not(.kept-gone) .kept-goes, .kept-file:not(.kept-gone) .kept-undo,
 .kept-file.kept-gone .kept-said, .kept-file.kept-gone .kept-remove,
 .material-row:not(.material-gone) > .material-goes, .material-row.material-gone > .material-field { display: none; }
+/* an event's schedule rows (_schedule_row.html, #614) go and come back as its materials do; the row's "x", its
+   start's mark, the fold of its other languages and the plus answer a tap across 44 px on a phone */
+.schedule-row:not(.schedule-gone) > .schedule-goes, .schedule-row.schedule-gone > .schedule-field { display: none; }
+.schedule-remove, .schedule-add { min-width: 2.75rem; min-height: 2.75rem; }
+.schedule-start-check { min-height: 2.75rem; display: flex; align-items: center; gap: .5rem; }
+.schedule-languages > summary { min-height: 2.75rem; display: flex; align-items: center; }
 /* The favorites count under an event's star takes no width of its own and overflows the star evenly,
    so a click that gives it another digit moves neither the star nor the title beside it. */
 .favorite-count-line { width: 0; display: flex; justify-content: center; white-space: nowrap; }

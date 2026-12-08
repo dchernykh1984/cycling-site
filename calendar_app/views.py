@@ -66,6 +66,7 @@ from .forms import (
     AddCompetitionCommentForm,
     CompetitionFilterForm,
     CompetitionMaterialFormSet,
+    CompetitionScheduleFormSet,
     RegistrationSettingsForm,
     RejectCompetitionForm,
     ReportCompetitionForm,
@@ -1337,6 +1338,112 @@ def _save_materials(formset, comp):
         transaction.on_commit(lambda name=name: storage.delete(name))
 
 
+# The prefix the schedule's rows post under (issue #614); its templates read it back off the formset.
+SCHEDULE_PREFIX = "schedule"
+
+
+def _date_given(value) -> datetime.date | None:
+    if isinstance(value, datetime.date):
+        return value
+    try:
+        return datetime.date.fromisoformat(str(value or ""))
+    except ValueError:
+        return None
+
+
+def _days_of(form) -> int:
+    """How many days the event the form holds lasts, by its dates as posted or filled in; one when they say less."""
+    start, end = _date_given(form["date_start"].value()), _date_given(form["date_end"].value())
+    return (end - start).days + 1 if start and end and end > start else 1
+
+
+def _schedule_formset(request, comp, form, initial=None):
+    """The event's own schedule rows for this request (issue #614), bound only when the request carried them: a post
+    that never mentions the schedule leaves it as it was, as one that never mentions the materials does. A schedule
+    with no rows comes with one ready, marked as the start; a copy's with its source's rows (``initial``)."""
+    posted = request.method == "POST" and f"{SCHEDULE_PREFIX}-TOTAL_FORMS" in request.POST
+    formset = CompetitionScheduleFormSet(
+        request.POST if posted else None,
+        instance=comp if comp is not None else Competition(),
+        prefix=SCHEDULE_PREFIX,
+        days=_days_of(form),
+        initial=None if posted else initial,
+    )
+    if not posted:
+        saved = comp is not None and comp.pk is not None and comp.schedule.exists()
+        formset.extra = len(initial) if initial else 0 if saved else 1
+    return formset
+
+
+def _schedule_is_valid(formset) -> bool:
+    return not formset.is_bound or formset.is_valid()
+
+
+def _schedule_fits(formset, cd) -> bool:
+    """Each row on one of the event's days: dates shortened past a row's day are refused with the row named, rather
+    than the row dropped (#614)."""
+    if not formset.is_bound:
+        return True
+    days = ((cd.get("date_end") or cd["date_start"]) - cd["date_start"]).days + 1
+    fits = True
+    for row in formset.forms:
+        if row in formset.deleted_forms or not row.cleaned_data:
+            continue
+        if row.cleaned_data["day"] > days:
+            row.add_error(
+                "day",
+                _("The event has no day %(day)s: change this row's day or the event's dates.")
+                % {"day": row.cleaned_data["day"]},
+            )
+            fits = False
+    return fits
+
+
+def _save_schedule(formset, comp) -> None:
+    """Store the event's own schedule rows: those taken out erased, the rest kept, the row marked as the start the
+    one start -- none in an event held in virtual rides, whose rides' starts are its starts (FR-002). Inside the
+    event's transaction."""
+    if not formset.is_bound:
+        return
+    start = formset.start_prefix
+    held = comp.held_in_rides
+    # the mark moves from one row to another in the same save without two rows holding it at once
+    comp.schedule.filter(is_start=True).update(is_start=False)
+    for form in formset.forms:
+        if form in formset.deleted_forms:
+            if form.instance.pk:
+                form.instance.delete()
+            continue
+        if not form.cleaned_data:
+            continue
+        row = form.save(commit=False)
+        row.competition = comp
+        row.is_start = form.prefix == start and not held
+        row.save()
+
+
+def _copied_schedule(source) -> list[dict]:
+    """The rows a copy of ``source`` starts with (FR-006): its schedule as its page shows it, its rides' starts made
+    rows of the copy's own -- a copy is ridden in no ride --, the earliest start marked, which its organizer may
+    change; a cancelled ride's row is no start to copy."""
+    from calendar_app import schedule
+
+    rows = [row for row in source.schedule_rows() if not row.cancelled]
+    first = next((index for index, row in enumerate(rows) if row.is_start), None)
+    initial = []
+    for index, row in enumerate(rows):
+        if row.item is not None:
+            texts = {f"text_{lang}": getattr(row.item, f"text_{lang}") or "" for lang in ("ru", "kk", "en")}
+        else:
+            texts = {}
+            for lang in ("ru", "kk", "en"):
+                with translation.override(lang):
+                    texts[f"text_{lang}"] = schedule.caption(row)
+        day = max((row.date - source.date_start).days + 1, 1)
+        initial.append({"day": day, "time": row.time, **texts, "is_start": index == first})
+    return initial
+
+
 def _competition_initial(comp, *, with_dates: bool = True, with_results: bool = True) -> dict:
     """The submit form's fields, filled from an existing competition.
 
@@ -1602,7 +1709,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             return None
         return _competition_or_403(request, int(pk))
 
-    def _error_context(self, request, form, reg_form, is_organizer: bool) -> dict:
+    def _error_context(self, request, form, reg_form, is_organizer: bool, schedule_formset) -> dict:
         """The page as the organizer left it, when their submission did not go through.
 
         The categories go back as they were posted: they live in a hidden field the JavaScript
@@ -1612,6 +1719,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         return {
             "form": form,
             "reg_form": reg_form,
+            "schedule_formset": schedule_formset,
             "is_organizer_plus": is_organizer,
             "categories_json": request.POST.get("categories_json") or "[]",
             "initial_location_id": form["location"].value() or "",
@@ -1638,12 +1746,14 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             )
             reg_form = RegistrationSettingsForm(initial=_registration_initial(source))
             categories_json = json.dumps(_category_rows(source))
+        copied = _copied_schedule(source) if source is not None else None
         return render(
             request,
             self.template_name,
             {
                 "form": form,
                 "reg_form": reg_form,
+                "schedule_formset": _schedule_formset(request, None, form, initial=copied),
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                 "clone_source": source,
                 "categories_json": categories_json,
@@ -1657,16 +1767,23 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user)
         reg_form = RegistrationSettingsForm(request.POST)
+        schedule_formset = _schedule_formset(request, None, form)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
         if (
             form.is_valid()
             and (not is_organizer or reg_form.is_valid())
+            and _schedule_is_valid(schedule_formset)
             and _uploads_found(form, missing)
             and _within_files_cap(form, request.user, None, None)
+            and _schedule_fits(schedule_formset, form.cleaned_data)
         ):
             cd = form.cleaned_data
             if is_organizer and not _validate_deadline(reg_form, cd["date_start"], cd.get("date_end")):
-                return render(request, self.template_name, self._error_context(request, form, reg_form, is_organizer))
+                return render(
+                    request,
+                    self.template_name,
+                    self._error_context(request, form, reg_form, is_organizer, schedule_formset),
+                )
             not_held = None  # the draft's race held, or none to hold
             try:
                 # Resolve, lock and re-validate the location, then save the competition in one
@@ -1706,6 +1823,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     if is_organizer:
                         _save_categories(comp, reg_form, True)
                     not_held = _apply_draft(_posted_draft(request), comp, request.user, is_organizer)
+                    _save_schedule(schedule_formset, comp)
                     # The event assistant's conversation that filled the form goes on from the
                     # event's edit page (issue #353).
                     link_conversation(request.POST.get("assistant_conversation"), comp, request.user)
@@ -1719,7 +1837,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 # The new event's own page (issue #611): a published one is shared from there straight away,
                 # one waiting for review opens for its author alone, as after an edit, with no share button.
                 return redirect("competition_detail", pk=comp.pk)
-        return render(request, self.template_name, self._error_context(request, form, reg_form, is_organizer))
+        return render(
+            request, self.template_name, self._error_context(request, form, reg_form, is_organizer, schedule_formset)
+        )
 
 
 class EditCompetitionView(View):
@@ -1744,6 +1864,7 @@ class EditCompetitionView(View):
                 "form": form,
                 "reg_form": reg_form,
                 "material_formset": _material_formset(request, comp),
+                "schedule_formset": _schedule_formset(request, comp, form),
                 "categories_json": json.dumps(categories),
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
@@ -1759,12 +1880,15 @@ class EditCompetitionView(View):
         # The coverage links are editable by whoever may edit the event at all -- the same permission
         # that got past _competition_or_403 above, with no separate organizer check.
         material_formset = _material_formset(request, comp)
+        schedule_formset = _schedule_formset(request, comp, form)
         if (
             form.is_valid()
             and reg_form.is_valid()
             and _materials_are_valid(material_formset)
+            and _schedule_is_valid(schedule_formset)
             and _uploads_found(form, missing)
             and _within_files_cap(form, request.user, comp, material_formset)
+            and _schedule_fits(schedule_formset, form.cleaned_data)
         ):
             cd = form.cleaned_data
             if not _validate_deadline(reg_form, cd["date_start"], cd.get("date_end")):
@@ -1777,6 +1901,7 @@ class EditCompetitionView(View):
                         "form": form,
                         "reg_form": reg_form,
                         "material_formset": material_formset,
+                        "schedule_formset": schedule_formset,
                         "categories_json": json.dumps(_cats),
                         "mode_locked": comp.registration_mode_locked,
                         "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
@@ -1813,6 +1938,7 @@ class EditCompetitionView(View):
                     comp.disciplines.set(cd.get("disciplines") or [])
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)
+                    _save_schedule(schedule_formset, comp)
                     _save_categories(comp, reg_form, is_org)
             except LocationConflictError:
                 form.add_error("location", _("This location is not available."))
@@ -1834,6 +1960,7 @@ class EditCompetitionView(View):
                 "form": form,
                 "reg_form": reg_form,
                 "material_formset": material_formset,
+                "schedule_formset": schedule_formset,
                 "categories_json": json.dumps(categories),
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),

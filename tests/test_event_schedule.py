@@ -15,6 +15,7 @@ from calendar_app import schedule
 from calendar_app.models import Competition, CompetitionScheduleItem
 from locations.models import add_location_child
 from registrations.models import RegistrationCategory
+from tests.language_urls import in_language
 from trainer.models import GroupRide
 
 DAY = timezone.localdate() + datetime.timedelta(days=20)
@@ -264,3 +265,165 @@ class ScheduleMomentTests(TestCase):
         with self.assertNumQueries(1):
             schedule.attach_rides(events)
         self.assertEqual([e.rides() for e in events], [[ride], [race], []])
+
+
+def _rows_posted(rows, start="schedule-0", initial=0):
+    data = {
+        "schedule-TOTAL_FORMS": str(len(rows)),
+        "schedule-INITIAL_FORMS": str(initial),
+        "schedule-MIN_NUM_FORMS": "0",
+        "schedule-MAX_NUM_FORMS": "20",
+        "schedule-start": start,
+    }
+    for index, row in enumerate(rows):
+        data.update({f"schedule-{index}-{name}": value for name, value in row.items()})
+    return data
+
+
+class ScheduleFormTests(TestCase):
+    """The add and edit forms carry the event's own rows (Story 2)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.member = User.objects.create_user(
+            username="member", email="member@example.com", password="pw", role=User.Role.PARTICIPANT
+        )
+        cls.host = User.objects.create_user(username="host", email="host@example.com", password="pw")
+
+    def setUp(self):
+        self.client.force_login(self.member)
+
+    def _add(self, rows, start="schedule-0", **fields):
+        data = {"title_ru": "Night ride", "date_start": "2026-12-13", **_rows_posted(rows, start), **fields}
+        return self.client.post(in_language(reverse("calendar_submit"), "en"), data)
+
+    def _event(self, **kwargs):
+        return _event(submitted_by=self.member, status=Competition.Status.PENDING_APPROVAL, **kwargs)
+
+    def _edit(self, event, rows, start, **fields):
+        data = {
+            "title_ru": event.title_ru,
+            "date_start": event.date_start.isoformat(),
+            **_rows_posted(rows, start, initial=sum(1 for row in rows if row.get("id"))),
+            **fields,
+        }
+        return self.client.post(in_language(reverse("competition_edit", args=[event.pk]), "en"), data)
+
+    def test_the_form_has_the_schedule_after_the_dates_with_one_row_ready_as_the_start(self):
+        response = self.client.get(in_language(reverse("calendar_submit"), "en"))
+        html = response.content.decode()
+        self.assertLess(html.index('id="id_date_end"'), html.index('id="schedule"'))
+        self.assertContains(response, 'name="schedule-0-time"')
+        self.assertContains(response, 'name="schedule-start" value="schedule-0" id="schedule-0-start" checked')
+        self.assertContains(response, 'placeholder="Start"')
+        self.assertContains(response, "Local time at the event's place.")
+
+    def test_a_ride_gives_its_start_by_one_time(self):
+        self._add([{"day": "1", "time": "07:00", "text_ru": ""}])
+        row = Competition.objects.get(title_ru="Night ride").schedule.get()
+        self.assertEqual((row.time, row.is_start, row.text_ru or ""), (datetime.time(7, 0), True, ""))
+
+    def test_the_ready_row_left_without_a_time_is_no_schedule(self):
+        self._add([{"day": "1", "time": "", "text_ru": ""}])
+        self.assertFalse(Competition.objects.get(title_ru="Night ride").schedule.exists())
+
+    def test_with_the_ready_row_left_empty_the_other_rows_have_no_start(self):
+        self._add([{"day": "1", "time": ""}, {"day": "1", "time": "09:00", "text_ru": "Shop"}])
+        row = Competition.objects.get(title_ru="Night ride").schedule.get()
+        self.assertEqual((row.text_ru, row.is_start), ("Shop", False))
+
+    def test_rows_written_in_any_order_are_kept_in_order_and_the_start_is_the_row_marked(self):
+        rows = [
+            {"day": "1", "time": "12:00", "text_ru": "Finish"},
+            {"day": "1", "time": "05:00", "text_ru": "Start at the arena", "text_en": "Start at the arena"},
+            {"day": "1", "time": "04:30", "text_ru": "Meeting"},
+        ]
+        self._add(rows, start="schedule-1")
+        saved = Competition.objects.get(title_ru="Night ride").schedule.all()
+        self.assertEqual(
+            [(r.text_ru, r.is_start) for r in saved],
+            [
+                ("Meeting", False),
+                ("Start at the arena", True),
+                ("Finish", False),
+            ],
+        )
+
+    def test_a_text_without_a_time_comes_back_with_its_error_and_keeps_what_was_entered(self):
+        response = self._add([{"day": "1", "time": "", "text_ru": "Shop in Tuganbai"}])
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Give this row its time.")
+        self.assertContains(response, 'value="Shop in Tuganbai"')
+        self.assertFalse(Competition.objects.exists())
+
+    def test_a_bad_time_a_text_too_long_and_too_many_rows_are_refused(self):
+        cases = [
+            ([{"day": "1", "time": "25:00"}], "Enter a time of day, such as 07:30."),
+            ([{"day": "1", "time": "07:00", "text_kk": "x" * 101}], "at most 100 characters"),
+            ([{"day": "1", "time": f"{h:02d}:00"} for h in range(21)], "A schedule has at most 20 rows."),
+        ]
+        for rows, error in cases:
+            with self.subTest(error=error):
+                response = self._add(rows)
+                self.assertContains(response, error)
+                self.assertFalse(Competition.objects.exists())
+
+    def test_a_row_names_one_of_the_event_s_days_and_no_other(self):
+        self._add([{"day": "2", "time": "01:30", "text_ru": "Finish"}], date_end="2026-12-14")
+        self.assertEqual(Competition.objects.get(title_ru="Night ride").schedule.get().day, 2)
+        response = self._add([{"day": "3", "time": "01:30"}], title_ru="Shortened", date_end="2026-12-14")
+        self.assertContains(response, "The event has no day 3: change this row&#x27;s day or the event&#x27;s dates.")
+        self.assertFalse(Competition.objects.filter(title_ru="Shortened").exists())
+
+    def test_the_edit_form_shows_the_rows_and_the_mark_moves_from_one_to_another(self):
+        event = self._event(date_start=datetime.date(2026, 12, 13))
+        meeting = _row(event, datetime.time(6, 45), text_ru="Meeting")
+        start = _row(event, datetime.time(7, 0), text_ru="Start", is_start=True)
+        page = self.client.get(in_language(reverse("competition_edit", args=[event.pk]), "en"))
+        self.assertContains(page, 'value="schedule-1" id="schedule-1-start" checked')
+        self.assertNotContains(page, 'placeholder="Start"')
+        rows = [
+            {"id": str(meeting.pk), "day": "1", "time": "06:45", "text_ru": "Meeting"},
+            {"id": str(start.pk), "day": "1", "time": "07:00", "text_ru": "Start"},
+        ]
+        self.assertEqual(self._edit(event, rows, "schedule-0").status_code, 302)
+        self.assertEqual(list(event.schedule.values_list("text_ru", "is_start")), [("Meeting", True), ("Start", False)])
+
+    def test_a_saved_row_taken_out_is_erased_when_the_form_is_saved(self):
+        event = self._event()
+        gone = _row(event, datetime.time(6, 45), text_ru="Meeting")
+        kept = _row(event, datetime.time(7, 0), is_start=True)
+        rows = [
+            {"id": str(gone.pk), "day": "1", "time": "06:45", "text_ru": "Meeting", "DELETE": "on"},
+            {"id": str(kept.pk), "day": "1", "time": "07:00"},
+        ]
+        self._edit(event, rows, "schedule-1")
+        self.assertEqual(list(event.schedule.all()), [kept])
+
+    def test_an_edit_that_never_mentions_the_schedule_leaves_it_as_it_was(self):
+        event = self._event()
+        _row(event, datetime.time(7, 0), is_start=True)
+        response = self.client.post(
+            in_language(reverse("competition_edit", args=[event.pk]), "en"),
+            {"title_ru": event.title_ru, "date_start": event.date_start.isoformat()},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(event.schedule.get().time, datetime.time(7, 0))
+
+    def test_a_copy_starts_with_its_source_s_rows_its_virtual_rides_starts_among_them(self):
+        source = self._event(date_start=datetime.date(2026, 12, 13))
+        _row(source, datetime.time(13, 30), text_ru="Discord", text_en="Discord")
+        GroupRide.objects.create(
+            route="center",
+            route_name="Central loop",
+            host=self.host,
+            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC),
+            competition=source,
+        )
+        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}")
+        formset = page.context["schedule_formset"]
+        self.assertEqual(
+            [(f.initial["time"], f.initial["text_en"], f.initial["is_start"]) for f in formset.forms],
+            [(datetime.time(13, 30), "Discord", False), (datetime.time(14, 0), "Central loop", True)],
+        )
+        self.assertEqual(formset.start_prefix, "schedule-1")
