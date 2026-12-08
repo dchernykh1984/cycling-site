@@ -408,7 +408,8 @@ and the line says so, and for a race, whose event only an organizer adds here, t
 a ride together for it (`tests/e2e/test_virtual_ride_repeat.py`). A member who leaves a race to come
 hands it on if they are its host, to the rider who joined next, and only a host alone in it cancels it that way
 ("Cancel" cancels it for all). Each
-race card has "Share": the phone's share sheet, or the link copied, to `/<lang>/virtual-ride/?group=<id>`;
+race card has "Share", by the site's one rule for share buttons -- a touch screen's share sheet, a computer's
+clipboard (issue #613) --, to `/<lang>/virtual-ride/?group=<id>`;
 that address opens the trainer with the race marked on its card in words and colour and scrolled
 into view, tells a guest to sign in and brings them back to it, and says when the race was cancelled,
 is over or does not exist. During a group race, or a free ride

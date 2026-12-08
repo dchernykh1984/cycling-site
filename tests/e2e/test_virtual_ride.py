@@ -729,7 +729,9 @@ def test_a_linked_group_race_stands_out_and_its_link_can_be_copied(page: Page):
     )
     page.evaluate(
         """({words, code}) => {
-            Object.defineProperty(navigator, 'share', {value: undefined, configurable: true});
+            // a share sheet there: a touch screen opens it, a computer copies the link all the same (issue #613)
+            const share = async d => { window.shared = d.url; };
+            Object.defineProperty(navigator, 'share', {value: share, configurable: true});
             Object.defineProperty(navigator, 'clipboard', {value: {writeText: async url => { window.copied = url; }}});
             const $ = s => document.querySelector(s);
             const host = {user_id: 1, name: 'Anna'}, LINKED = 7;
@@ -757,8 +759,13 @@ def test_a_linked_group_race_stands_out_and_its_link_can_be_copied(page: Page):
     # the mark is said in words, not only by the frame's colour
     expect(linked.locator("small")).to_contain_text(page.evaluate("t('mp.byLink').trim()"))
     linked.get_by_role("button", name=page.evaluate("t('mp.share')")).click()
-    expect(page.locator("#mpNote")).to_have_text(page.evaluate("t('mp.copied', {url: 'LINK-7'})"))
-    assert page.evaluate("window.copied") == "LINK-7"
+    if page.evaluate("matchMedia('(pointer: coarse)').matches"):
+        page.wait_for_function("window.shared === 'LINK-7'")
+        assert page.evaluate("window.copied") is None
+    else:
+        expect(page.locator("#mpNote")).to_have_text(page.evaluate("t('mp.copied', {url: 'LINK-7'})"))
+        assert page.evaluate("window.copied") == "LINK-7"
+        assert page.evaluate("window.shared") is None
 
 
 @pytest.mark.parametrize("connected", [False, True])
