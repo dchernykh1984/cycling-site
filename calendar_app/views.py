@@ -1979,9 +1979,10 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             setattr(comp, field, name)
 
     def _publishes(self, source) -> bool:
-        """Whether the form's save publishes the event at once: an organizer's own, not a copy of someone else's."""
+        """Whether the form's save publishes the event at once: an organizer's own, not a copy of someone else's nor
+        a repeat of their copy of one still waiting (calendar_app.repeat.as_own)."""
         user = self.request.user
-        return roles.at_least(user, roles.PUBLISH_EVENTS) and (source is None or repeat.edits(user, source))
+        return roles.at_least(user, roles.PUBLISH_EVENTS) and (source is None or repeat.as_own(user, source))
 
     def _error_context(self, request, form, reg_form, is_organizer: bool, schedule_formset, source=None) -> dict:
         """The page as the organizer left it, when their submission did not go through.
@@ -2450,8 +2451,9 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 "own": own,
                 "end": repeat.end_for(event, day),
                 # what the button does to the copy: an organizer's own published at once, unless its place awaits
-                # approval; a participant's, and anyone's copy of someone else's event, waits for review
-                "publishes": own
+                # approval; a participant's, anyone's copy of someone else's event and a repeat of one's copy still
+                # waiting wait for review
+                "publishes": repeat.as_own(user, event)
                 and roles.at_least(user, roles.PUBLISH_EVENTS)
                 and geography_above_is_approved(event.location),
                 "runs_registration": roles.at_least(user, roles.PUBLISH_EVENTS),

@@ -385,9 +385,32 @@ class CopyOfSomeoneElsesEventTests(RepeatTestCase):
         copy = repeat.copy(original, self.rider)
         self.assertEqual(copy.repeated_from, original)
         self.assertFalse(copy.repeat_noticed)
+        copy.approve(self.organizer)  # public: its author is told of it
         again = repeat.copy(copy, self.rider, day=copy.date_start + datetime.timedelta(days=7))
         self.assertEqual(again.repeated_from, original)
         self.assertTrue(again.repeat_noticed)  # its author hears of each maker once
+
+    def test_a_repeat_of_ones_copy_still_to_be_approved_waits_too_and_is_told_of(self):
+        """Its words no moderator but its maker has passed, and its author has heard nothing (FR-017, SC-009): an
+        organizer's repeat of their copy waits while the copy does -- or was rejected --, and its author is told once
+        it is public. Once the copy is approved, its repeats are the maker's own."""
+        maker = _member("other-organizer", User.Role.ORGANIZER)
+        copy = repeat.copy(self._event(), maker)
+        for weeks, status in ((1, Competition.Status.PENDING_APPROVAL), (2, Competition.Status.REJECTED)):
+            with self.subTest(status=status.value):
+                Competition.objects.filter(pk=copy.pk).update(status=status)
+                copy.refresh_from_db()
+                self.assertContains(self._card(copy, maker), "Submit for review")
+                again = repeat.copy(copy, maker, day=copy.date_start + datetime.timedelta(weeks=weeks))
+                self.assertEqual(again.status, Competition.Status.PENDING_APPROVAL)
+                self.assertFalse(again.repeat_noticed)
+        Competition.objects.filter(pk=copy.pk).update(status=Competition.Status.PENDING_APPROVAL)
+        copy.refresh_from_db()
+        copy.approve(self.organizer)
+        self.assertContains(self._card(copy, maker), "Publish")
+        later = repeat.copy(copy, maker, day=copy.date_start + datetime.timedelta(weeks=3))
+        self.assertEqual(later.status, Competition.Status.APPROVED)
+        self.assertTrue(later.repeat_noticed)
 
     def test_the_card_says_what_it_leaves_out_and_what_to_check(self):
         response = self._card(self._event(), self.rider)

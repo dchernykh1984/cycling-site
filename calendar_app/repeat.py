@@ -269,6 +269,14 @@ def original_of(source, user):
     return source.repeated_from if edits(user, source) else source
 
 
+def as_own(user, source) -> bool:
+    """Whether a repeat of ``source`` by ``user`` goes as a repeat of their own event -- published as their form
+    publishes it, telling the original's author nothing more: one they may edit, unless it is their copy of someone
+    else's event still to be approved, whose words no moderator but its maker has passed and of which its author was
+    told nothing yet."""
+    return edits(user, source) and (not source.repeated_from_id or source.status == Competition.Status.APPROVED)
+
+
 def check(source, user, *, titles, location_id, day: datetime.date, names_original: bool) -> None:
     """Refuse a repeat of the locked ``source`` by ``user`` onto ``day``, as ``RepeatRefusedError``, when it may not be
     made: the member may not repeat it, their day of copies is used up, or they have the event on that day already.
@@ -310,9 +318,10 @@ def kept_files(source, user, fields=None) -> tuple[dict[str, str], list[str]]:
 def status_for(comp, source, user) -> None:
     """The copy's place in review: as for an event added through the form -- an organizer's published at once, unless
     its place awaits approval; a participant's waiting -- save that a copy of someone else's event always waits, an
-    organizer's too, until a moderator approves it (their own copy, on its page or in the queue)."""
+    organizer's too, and so does its maker's repeat of it while it waits itself (``as_own``), until a moderator other
+    than its maker approves it (on its page or in the queue)."""
     publishes = roles.at_least(user, roles.PUBLISH_EVENTS) and geography_above_is_approved(comp.location)
-    if edits(user, source) and publishes:
+    if as_own(user, source) and publishes:
         comp.status = Competition.Status.APPROVED
         comp.approved_by = user
         comp.approved_at = timezone.now()
@@ -329,11 +338,12 @@ def stamp(comp, source, user) -> None:
     original = original_of(source, user)
     comp.repeated_from = original
     # told once per maker: a copy of someone else's event is news to its author; its maker's repeats of it are not,
-    # nor is anything to an author who is gone, or to the account the events agents post through
+    # once it is approved -- a repeat of it still waiting is told of when public --, nor is anything to an author who
+    # is gone, or to the account the events agents post through
     author = original.submitted_by if original is not None else None
     comp.repeat_noticed = not (
         original is not None
-        and not edits(user, source)
+        and not as_own(user, source)
         and author is not None
         and author.pk != user.pk
         and not author.is_service_account
