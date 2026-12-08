@@ -4040,6 +4040,10 @@ msgstr "Последние заезды"
 msgid "All rides"
 msgstr "Все заезды"
 
+#: accounts/templates/accounts/virtual_rides.html:25
+msgid "No rides yet."
+msgstr "Заездов пока нет."
+
 #: accounts/templates/accounts/profile.html:286
 msgid "demo"
 msgstr "демо"

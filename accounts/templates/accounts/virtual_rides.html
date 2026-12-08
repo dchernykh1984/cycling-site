@@ -20,7 +20,7 @@ cabinet's card lists the latest few and leads here. A ride's row is the card's o
 </ul>
 {% include "_pagination.html" with page_obj=rides %}
 {% else %}
-<p class="text-muted">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
+<p class="text-muted">{% trans "No rides yet." %}</p>
 <p><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary virtual-ride-go">{% trans "Ride" %}</a></p>
 {% endif %}
 </div>
