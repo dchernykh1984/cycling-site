@@ -6498,3 +6498,7 @@ msgstr "%(time)s жолының орнын формада таңдаңыз: %(pl
 #: assistant/fields.py:290
 msgid "The schedule was left as it is: none of its times could be read."
 msgstr "Кесте өзгермеді: жауаптағы бірде-бір уақытты оқу мүмкін болмады."
+
+#: calendar_app/templates/calendar_app/submit.html:104
+msgid "The ride's picture below is attached when the event is saved."
+msgstr "Төмендегі заезд суреті іс-шара сақталғанда тіркеледі."
