@@ -28,6 +28,7 @@ calendar give (Story 10). A new schedule comes with one row ready, marked as the
   {{ schedule_formset.management_form }}
   {% for e in schedule_formset.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
   <datalist id="schedule-venues"></datalist>
+  {{ schedule_formset.map_view|json_script:"schedule-map-view" }}
   <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-max-days="{{ schedule_formset.max_days }}" data-day-word="{{ schedule_formset.day_word }}"
        data-no-venue="{% trans 'Choose a venue from the list, or leave the field empty.' %}">
     {% for row in schedule_formset %}

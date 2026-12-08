@@ -5,7 +5,7 @@ import datetime
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override as translation_override
@@ -384,6 +384,12 @@ class ScheduleFormTests(TestCase):
         self.assertContains(response, "Enter a time of day, such as 07:30.")
         self.assertContains(response, 'data-max-days="366"')
         self.assertLess(response.content.count(b"<option"), 2000)
+
+    @override_settings(MAP_DEFAULT_VIEW={"center": [0.0, 0.0], "zoom": 3})
+    def test_a_row_s_map_opens_at_the_site_s_default_view_without_a_venue(self):
+        page = self.client.get(in_language(reverse("calendar_submit"), "en"))
+        view = '{"center": [0.0, 0.0], "zoom": 3}'
+        self.assertContains(page, f'<script id="schedule-map-view" type="application/json">{view}</script>')
 
     def test_a_row_names_one_of_the_event_s_days_and_no_other(self):
         self._add([{"day": "2", "time": "01:30", "text_ru": "Finish"}], date_end="2026-12-14")

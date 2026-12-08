@@ -50,9 +50,11 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
     venueAt[label] = l;
     if (datalist) datalist.appendChild(new Option(label, label));
   });
+  // where a row's map opens: at the event's venue, else at the site's default view (MAP_DEFAULT_VIEW)
+  var view = JSON.parse(document.getElementById('schedule-map-view').textContent);
   function centre() {
     var own = document.getElementById('id_location'), venue = own && places.find(function (l) { return String(l.pk) === own.value; });
-    return venue && venue.lat != null ? [[venue.lat, venue.lng], 13] : [[48.0, 68.0], 4];
+    return venue && venue.lat != null ? [[venue.lat, venue.lng], 13] : [view.center, view.zoom];
   }
   function place(row) {
     var name = row.querySelector('.schedule-place-name'), id = row.querySelector('.schedule-place-id');
