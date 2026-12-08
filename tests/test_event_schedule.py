@@ -368,6 +368,15 @@ class ScheduleFormTests(TestCase):
                 self.assertContains(response, error)
                 self.assertFalse(Competition.objects.exists())
 
+    def test_no_day_or_dates_posted_make_the_list_of_days_endless(self):
+        response = self._add([{"day": "100000000", "time": "07:00"}])
+        self.assertContains(response, "Ensure this value is less than or equal to 366.")
+        self.assertLess(response.content.count(b"<option"), 2000)
+        response = self._add([{"day": "1", "time": "25:00"}], date_end="9999-12-31")
+        self.assertContains(response, "Enter a time of day, such as 07:30.")
+        self.assertContains(response, 'data-max-days="366"')
+        self.assertLess(response.content.count(b"<option"), 2000)
+
     def test_a_row_names_one_of_the_event_s_days_and_no_other(self):
         self._add([{"day": "2", "time": "01:30", "text_ru": "Finish"}], date_end="2026-12-14")
         self.assertEqual(Competition.objects.get(title_ru="Night ride").schedule.get().day, 2)
