@@ -232,6 +232,8 @@ class VirtualEventWordsTests(VirtualEventTests):
         )
         self.assertEqual(refused.status_code, 422)
         self.assertIn("preview_text", refused.json()["detail"])
+        empty = self.client.patch(url, json.dumps({"preview_text": None}), content_type="application/json", **headers)
+        self.assertEqual(empty.status_code, 422)
 
     def _drawn(self, name="ride-{pk}.jpg"):
         data = ride_picture.draw("oldtown", "when", "Virtual race: Old centre", "4.5 km")
