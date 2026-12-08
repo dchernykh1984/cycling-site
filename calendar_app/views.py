@@ -94,7 +94,7 @@ from .models import (
 )
 from .place_filter import place_filter, too_many_saved_text
 from .seo import sports_event
-from .share import day_heading, day_label
+from .share import chat_text, day_heading, day_label
 from .tracks import route_track
 from .visibility import (
     awaiting_review,
@@ -1143,6 +1143,9 @@ class CompetitionDetailView(View):
                 reverse("competition_invite", args=[competition.pk, competition.invite_key])
             )
         ctx["share_url"] = _share_url(request, competition, is_public=is_public, invite_url=ctx.get("invite_url"))
+        if ctx["share_url"]:
+            # what "Share" hands a chat: the day, the place, the title and that link (issue #613)
+            ctx["share_text"] = chat_text(competition, ctx["share_url"])
         response = render(request, "calendar_app/detail.html", ctx)
         if competition.invite_only:
             # Only people let in ever reach this page, but say it plainly in case a crawler does.

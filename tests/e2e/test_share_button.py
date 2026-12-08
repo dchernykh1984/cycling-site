@@ -2,8 +2,9 @@
 
 One rule for every button: a touch screen -- the suite's Pixel 7 and iPhone 15 -- opens its share
 sheet; a computer copies, even where its browser has a share sheet, and so does a touch screen
-without one. The share sheet and the clipboard are replaced with stand-ins that record what they were
-handed, so the tests check the very link the reader would send, in every browser.
+without one. An event's button hands over its text for a chat, the others their link. The share
+sheet and the clipboard are replaced with stand-ins that record what they were handed, so the tests
+check the very text or link the reader would send, in every browser.
 """
 
 import re
@@ -14,6 +15,8 @@ from django.utils.translation import override as translation_override
 from playwright.sync_api import Page, expect
 
 from calendar_app.models import Competition
+from calendar_app.share import chat_text
+from locations.models import Location
 from tests.e2e.conftest import UPCOMING, inject_session
 
 RECORD_SHARE = "navigator.share = (data) => { window.__shared = data; return Promise.resolve(); };"
@@ -36,6 +39,28 @@ def _handed_over(page):
     """What the button handed over, whichever way it went: to the share sheet, or to the clipboard."""
     shared = page.evaluate("window.__shared")
     return (shared.get("text") or shared["url"]) if shared else page.evaluate("window.__copied")
+
+
+@pytest.fixture
+def ride(db, organizer):
+    """A public ride at a venue of its own, so its text has all its lines: the day, the place, the title, the link."""
+    names = ("E2E Country", "E2E Region", "E2E City", "E2E Venue")
+    place = Location.add_root(name=names[0], name_ru=names[0], name_kk=names[0], name_en=names[0])
+    for name in names[1:]:
+        place = place.add_child(name=name, name_ru=name, name_kk=name, name_en=name)
+    return Competition.objects.create(
+        title_ru="E2E Ride",
+        date_start=UPCOMING,
+        submitted_by=organizer,
+        status=Competition.Status.APPROVED,
+        location=place,
+    )
+
+
+def _text_of(event, live_server):
+    """The event's text as its Russian page makes it, with the page's own address."""
+    with translation_override("ru"):
+        return chat_text(event, f"{live_server.url}/ru/calendar/{event.pk}/")
 
 
 @pytest.mark.django_db(transaction=True)
@@ -105,6 +130,43 @@ def test_a_touch_screen_hands_the_link_to_its_share_sheet(page: Page, live_serve
     assert shared["url"].endswith("/ru/news/"), shared
     assert shared["title"] == page.title(), shared
     assert page.evaluate("window.__copied") is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_computer_copies_the_events_whole_text_and_says_so(page: Page, live_server, ride, touch_screen):
+    if touch_screen:
+        pytest.skip("a computer's rule: a touch screen opens its share sheet")
+    page.add_init_script(RECORD_SHARE + RECORD_COPY)
+    page.goto(f"{live_server.url}/ru/calendar/{ride.pk}/")
+    button = page.locator(".share-btn")
+    button.click()
+    assert page.evaluate("window.__copied") == _text_of(ride, live_server)
+    assert page.evaluate("window.__shared") is None
+    expect(button.locator(".share-label")).to_have_text(_in_russian("Text copied"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_touch_screen_hands_the_events_whole_text_to_its_share_sheet(page: Page, live_server, ride, touch_screen):
+    if not touch_screen:
+        pytest.skip("a touch screen's rule: a computer copies")
+    page.add_init_script(RECORD_SHARE + RECORD_COPY)
+    page.goto(f"{live_server.url}/ru/calendar/{ride.pk}/")
+    page.locator(".share-btn").click()
+    # The text alone, its link inside: the chat gets the message as the site wrote it.
+    assert page.evaluate("window.__shared") == {"text": _text_of(ride, live_server)}
+    assert page.evaluate("window.__copied") is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_without_a_share_sheet_the_events_text_is_copied(page: Page, live_server, ride):
+    page.add_init_script(NO_SHARE_SHEET + RECORD_COPY)
+    page.goto(f"{live_server.url}/ru/calendar/{ride.pk}/")
+    button = page.locator(".share-btn")
+    button.click()
+    assert page.evaluate("window.__copied") == _text_of(ride, live_server)
+    label = button.locator(".share-label")
+    expect(label).to_have_text(_in_russian("Text copied"))
+    expect(label).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)

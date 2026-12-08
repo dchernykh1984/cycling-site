@@ -111,31 +111,36 @@
     }
 }());
 
-// Share buttons (issues #327, #613). A page may pass the address to share in data-share-url (an
-// event's invitation link, say) or define window.shareUrl() to build it from what is on screen (the
-// calendar's filters); otherwise the page's own address is shared. One rule for every button, so
-// that alike buttons behave alike (the maintainer, 2026-12-07): a touch screen -- a phone, a
-// tablet -- opens its share sheet; a computer copies the link, even where its browser has a share
-// sheet, and so does a touch screen without one; the button then says so for a moment.
+// Share buttons (issues #327, #613). A button may carry the text to share in data-share-text (an
+// event's lines for a chat, its link inside, made by the server: calendar_app/share.py). Else a page
+// may pass the address in data-share-url (an event's invitation link, say) or define
+// window.shareUrl() to build it from what is on screen (the calendar's filters); otherwise the
+// page's own address is shared. One rule for every button, so that alike buttons behave alike (the
+// maintainer, 2026-12-07): a touch screen -- a phone, a tablet -- opens its share sheet, a text as
+// the text alone so the message arrives as the site wrote it; a computer copies the text or the
+// link, even where its browser has a share sheet, and so does a touch screen without one; the
+// button then says so for a moment.
 (function () {
     document.addEventListener('click', function (e) {
         var btn = e.target.closest && e.target.closest('.share-btn');
         if (!btn) return;
+        var text = btn.dataset.shareText;
         var url = btn.dataset.shareUrl || (window.shareUrl ? window.shareUrl() : window.location.href);
         var title = btn.dataset.shareTitle || document.title;
         var touchScreen = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
         if (navigator.share && touchScreen) {
-            navigator.share({ title: title, url: url }).catch(function () { /* closed by the reader */ });
+            navigator.share(text ? { text: text } : { title: title, url: url })
+                .catch(function () { /* closed by the reader */ });
             return;
         }
         if (!navigator.clipboard) return;
-        navigator.clipboard.writeText(url).then(function () {
+        navigator.clipboard.writeText(text || url).then(function () {
             var label = btn.querySelector('.share-label');
             if (!label) return;
             var idle = label.textContent;
             label.textContent = btn.dataset.copiedLabel;
             // A narrow screen shows the icon alone; the confirmation must show there too, or a phone
-            // without a share sheet copies the link without a word.
+            // without a share sheet copies without a word.
             var hidden = label.classList.contains('d-none');
             label.classList.remove('d-none');
             setTimeout(function () {
