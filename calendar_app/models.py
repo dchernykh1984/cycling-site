@@ -501,7 +501,12 @@ class Competition(index.Indexed, models.Model):
             self.approved_by = reviewer
             self.approved_at = timezone.now()
             self.rejection_reason = ""
+            first = not self.status_changes.filter(status=self.Status.APPROVED).exists()
             self.save(update_fields=["status", "approved_by", "approved_at", "rejection_reason"])
+            if first:  # a copy of someone else's event, published: its original's author may have asked for a mail
+                from calendar_app.repeat import mail_on_approval
+
+                mail_on_approval(self)
         # Approving a competition auto-approves its proposed location (issue #111).
         location = self.location
         if location is not None:

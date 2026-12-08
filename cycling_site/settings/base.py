@@ -244,6 +244,7 @@ TEMPLATES = [
                 "cycling_site.context_processors.managing_waiting",
                 "cycling_site.context_processors.service_account_missing",
                 "cycling_site.context_processors.review_requests",
+                "cycling_site.context_processors.repeat_notices",
                 "cycling_site.context_processors.setup_hint",
                 "cycling_site.context_processors.sign_in_link",
                 "cycling_site.context_processors.skins",

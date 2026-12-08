@@ -18,6 +18,7 @@ An event tied to a virtual ride or race is repeated on the virtual ride page, wh
 """
 
 import datetime
+from functools import partial
 
 from django.conf import settings
 from django.core.files.storage import default_storage
@@ -33,10 +34,14 @@ from locations.models import LocationConflictError, geography_above_is_approved,
 
 from . import files as event_files
 from .models import REGISTRATION_SETTINGS, Competition, CompetitionStatusChange
-from .visibility import can_manage_or_own, is_public
+from .visibility import can_manage_or_own, is_public, public_events_q
 
 #: How many rows the add page's "Repeat" list shows at most: the issue's "three to five".
 CHOICES = 5
+#: How many notices of copies a page shows at once, the newest first: the next ones come as these are answered.
+NOTICES_AT_ONCE = 3
+#: The reminder of the rule among the reminders a member has closed (``User.dismissed_hints``).
+RULE_HINT = "repeat_rule"
 
 #: What every copy takes: the event's words in every language and its route.
 WORDS = (
@@ -458,3 +463,100 @@ def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | 
             _copy_categories(source, comp)
     comp.missing_files = missing
     return comp
+
+
+def notices(user) -> list:
+    """The copies of ``user``'s events that someone else made and that are public now, not yet answered, their
+    originals not deleted: the newest first, NOTICES_AT_ONCE at a time. None for the events agents' account."""
+    if not getattr(user, "is_authenticated", False) or user.is_service_account:
+        return []
+    return list(
+        Competition.objects.filter(
+            public_events_q(),
+            repeated_from__submitted_by=user,
+            repeated_from__is_deleted=False,
+            repeat_noticed=False,
+        )
+        .exclude(submitted_by=user)
+        .select_related("submitted_by", "repeated_from")
+        .defer("description", "description_ru", "description_kk", "description_en")
+        .order_by("-pk")[:NOTICES_AT_ONCE]
+    )
+
+
+def answer(copy_event, forbid: bool) -> None:
+    """The original's author answers the notice of ``copy_event``: told, and -- with ``forbid`` -- the original's box
+    ticked, so that others repeat it no more."""
+    original = copy_event.repeated_from
+    if forbid and original is not None and not original.repeat_forbidden:
+        original.repeat_forbidden = True
+        original.save(update_fields=["repeat_forbidden"])
+    Competition.objects.filter(pk=copy_event.pk).update(repeat_noticed=True)
+
+
+def rule_reminder(user) -> bool:
+    """Whether ``user`` is still to be told, once, that other members may repeat their public events: they have one
+    others may repeat, and have answered neither this reminder nor -- by forbidding it -- the question."""
+    if not getattr(user, "is_authenticated", False) or user.is_service_account or user.forbid_repeats:
+        return False
+    if RULE_HINT in (user.dismissed_hints or []):
+        return False
+    return Competition.objects.filter(
+        public_events_q(), submitted_by=user, repeat_forbidden=False, repeated_from__isnull=True
+    ).exists()
+
+
+def answer_rule(user, forbid: bool) -> None:
+    """``user`` answers the reminder of the rule: it is not shown again, and with ``forbid`` the profile's "Forbid
+    others to repeat my events" is on."""
+    hints = list(user.dismissed_hints or [])
+    if RULE_HINT not in hints:
+        hints.append(RULE_HINT)
+    user.dismissed_hints = hints
+    fields = ["dismissed_hints"]
+    if forbid:
+        user.forbid_repeats = True
+        fields.append("forbid_repeats")
+    user.save(update_fields=fields)
+
+
+def mail_on_approval(comp) -> None:
+    """Once its first approval is committed, a copy of someone else's event is mailed to the original's author who
+    asked for such mails (the profile's "Mail me when someone repeats my event")."""
+    if comp.repeated_from_id and not comp.repeat_noticed:
+        transaction.on_commit(partial(_mail_author, comp.pk))
+
+
+def _mail_author(pk: int) -> None:
+    from django.core.mail import send_mail
+    from django.template.loader import render_to_string
+    from django.utils import translation
+
+    comp = Competition.objects.select_related("submitted_by", "repeated_from__submitted_by").filter(pk=pk).first()
+    if comp is None or comp.repeated_from is None:
+        return
+    original = comp.repeated_from
+    author = original.submitted_by
+    if (
+        author is None
+        or not author.repeat_mail
+        or author.is_service_account
+        or not author.email
+        or original.is_deleted
+        or comp.repeat_noticed
+        or not is_public(comp)
+    ):
+        return
+    base = settings.SITE_BASE_URL.rstrip("/")
+    with translation.override(author.preferred_language or settings.LANGUAGE_CODE):
+        context = {
+            "copy": comp,
+            "original": original,
+            "maker": comp.submitted_by.public_display_name if comp.submitted_by else _("Participant"),
+            "copy_url": f"{base}{comp.get_absolute_url()}",
+            "original_url": f"{base}{original.get_absolute_url()}",
+            "profile_url": f"{base}{reverse('account_profile_edit')}#repeats",
+        }
+        subject = " ".join(render_to_string("calendar_app/mail/repeat_subject.txt", context).split())
+        body = render_to_string("calendar_app/mail/repeat_body.txt", context)
+    send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [author.email], fail_silently=True)

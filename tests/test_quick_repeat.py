@@ -7,6 +7,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -19,6 +20,7 @@ from calendar_app.files import delete_event
 from calendar_app.models import (
     Competition,
     CompetitionMaterial,
+    CompetitionReport,
     CompetitionStatusChange,
     Discipline,
     DisciplineCategory,
@@ -630,6 +632,138 @@ class ProfileTests(RepeatTestCase):
         member.refresh_from_db()
         self.assertTrue(member.forbid_repeats)
         self.assertTrue(member.repeat_mail)
+
+
+class NoticeTests(RepeatTestCase):
+    def _page(self, user):
+        self.client.force_login(user)
+        return self.client.get(in_language(reverse("calendar_list"), "en"))
+
+    def _published_copy(self, original, maker=None, **fields):
+        copy = repeat.copy(original, maker or self.rider, **fields)
+        copy.status = Competition.Status.APPROVED
+        copy.save(update_fields=["status"])
+        return copy
+
+    def test_the_author_is_told_of_a_public_copy_with_its_day_and_maker(self):
+        self.rider.first_name, self.rider.last_name = "Ann", "Rider"
+        self.rider.save(update_fields=["first_name", "last_name"])
+        copy = self._published_copy(self._event())
+        response = self._page(self.author)
+        self.assertContains(response, "Your events were repeated")
+        self.assertContains(response, in_language(reverse("competition_detail", args=[copy.pk]), "en"))
+        self.assertContains(response, "Ann Rider")
+        self.assertContains(response, "report it from its page")
+
+    def test_three_at_a_time_the_newest_first(self):
+        copies = [self._published_copy(self._event(title_ru=f"Ride {n}")) for n in range(3)]
+        copies.append(self._published_copy(self._event(title_ru="Ride 3"), maker=self.organizer))
+        self.assertEqual([c.pk for c in repeat.notices(self.author)], [c.pk for c in reversed(copies)][:3])
+
+    def test_nothing_for_a_copy_not_public_their_own_a_deleted_original_or_the_agents_account(self):
+        repeat.copy(self._event(), self.rider)  # awaiting review
+        self._published_copy(self._event(title_ru="Mine"), maker=self.author)
+        deleted = self._event(title_ru="Gone")
+        self._published_copy(deleted)
+        Competition.objects.filter(pk=deleted.pk).update(is_deleted=True)
+        self.assertEqual(repeat.notices(self.author), [])
+        agent = _member("agent-notice", is_service_account=True)
+        self._published_copy(self._event(author=agent, title_ru="Agent ride"))
+        self.assertEqual(repeat.notices(agent), [])
+
+    def test_ok_answers_it_and_forbid_ticks_the_box(self):
+        original = self._event()
+        copy = self._published_copy(original)
+        self.client.force_login(self.author)
+        self.client.post(reverse("competition_repeat_notice", args=[copy.pk]), {"forbid": "1", "next": "/en/"})
+        copy.refresh_from_db()
+        original.refresh_from_db()
+        self.assertTrue(copy.repeat_noticed)
+        self.assertTrue(original.repeat_forbidden)
+        other = self._published_copy(self._event(title_ru="Other"))
+        self.client.post(reverse("competition_repeat_notice", args=[other.pk]))
+        other.refresh_from_db()
+        self.assertTrue(other.repeat_noticed)
+        self.assertFalse(other.repeated_from.repeat_forbidden)
+
+    def test_anyone_else_gets_a_404_and_an_unsafe_next_is_not_followed(self):
+        copy = self._published_copy(self._event())
+        self.client.force_login(self.rider)
+        self.assertEqual(self.client.post(reverse("competition_repeat_notice", args=[copy.pk])).status_code, 404)
+        self.client.force_login(self.author)
+        response = self.client.post(
+            reverse("competition_repeat_notice", args=[copy.pk]), {"next": "https://elsewhere.example/"}
+        )
+        self.assertNotIn("elsewhere", response["Location"])
+
+
+class RuleReminderTests(RepeatTestCase):
+    def _page(self, user):
+        self.client.force_login(user)
+        return self.client.get(in_language(reverse("calendar_list"), "en"))
+
+    def test_told_once_to_a_member_with_a_public_event_others_may_repeat(self):
+        self._event()
+        self.assertContains(self._page(self.author), "Other members may repeat your public events")
+        self.assertNotContains(self._page(self.rider), "Other members may repeat your public events")
+
+    def test_forbid_turns_the_setting_on_and_ok_only_closes_it(self):
+        self._event()
+        self.client.force_login(self.author)
+        self.client.post(reverse("competition_repeat_rule"), {"forbid": "1"})
+        self.author.refresh_from_db()
+        self.assertTrue(self.author.forbid_repeats)
+        self.assertIn(repeat.RULE_HINT, self.author.dismissed_hints)
+        self._event(author=self.rider)
+        self.client.force_login(self.rider)
+        self.client.post(reverse("competition_repeat_rule"))
+        self.rider.refresh_from_db()
+        self.assertFalse(self.rider.forbid_repeats)
+        self.assertNotContains(self._page(self.rider), "Other members may repeat your public events")
+
+
+class ModerationPageTests(RepeatTestCase):
+    def test_a_copy_names_its_original_and_its_author_and_their_report_is_marked(self):
+        self.author.first_name = "Olga"
+        self.author.save(update_fields=["first_name"])
+        original = self._event()
+        copy = repeat.copy(original, self.rider)
+        self.client.force_login(self.admin)
+        response = self.client.get(in_language(reverse("calendar_moderate"), "en"))
+        self.assertContains(response, "A repeat of")
+        self.assertContains(response, in_language(reverse("competition_detail", args=[original.pk]), "en"))
+        self.assertContains(response, "Olga")
+        copy.status = Competition.Status.APPROVED
+        copy.save(update_fields=["status"])
+        CompetitionReport.objects.create(competition=copy, reported_by=self.author, reason="My text")
+        response = self.client.get(in_language(reverse("calendar_moderate"), "en"))
+        self.assertContains(response, "the original's author")
+
+
+class MailTests(RepeatTestCase):
+    def _approve(self, copy):
+        with self.captureOnCommitCallbacks(execute=True):
+            copy.approve(self.organizer)
+
+    def test_one_mail_on_approval_to_an_author_who_asked_in_their_language(self):
+        self.author.repeat_mail = True
+        self.author.preferred_language = "en"
+        self.author.save(update_fields=["repeat_mail", "preferred_language"])
+        copy = repeat.copy(self._event(), self.rider)
+        self._approve(copy)
+        self.assertEqual(len(mail.outbox), 1)
+        body = mail.outbox[0].body
+        self.assertEqual(mail.outbox[0].to, [self.author.email])
+        self.assertIn(f"https://site.test/en/calendar/{copy.pk}/", body)
+        self.assertIn("report it from its page", body)
+        self.assertIn("#repeats", body)
+
+    def test_no_mail_to_one_who_did_not_ask_nor_for_their_own_copy(self):
+        self._approve(repeat.copy(self._event(), self.rider))
+        self.author.repeat_mail = True
+        self.author.save(update_fields=["repeat_mail"])
+        self._approve(repeat.copy(self._event(title_ru="Mine"), self.author))
+        self.assertEqual(mail.outbox, [])
 
 
 class EventPageTests(RepeatTestCase):

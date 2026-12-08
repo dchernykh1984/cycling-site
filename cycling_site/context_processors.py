@@ -142,6 +142,18 @@ def review_requests(request):
     return {"review_requests": rules.reviewable(user, limit=rules.ASKED_AT_ONCE)}
 
 
+def repeat_notices(request):
+    """Repeating (issue #613), in the reminders' place on every page: the copies of the reader's events that someone
+    else made and published -- a few at a time, until each is answered -- and, once, the reminder that other members
+    may repeat their public events. One query a page for the copies, one more until the reminder is answered."""
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated:
+        return {}
+    from calendar_app import repeat
+
+    return {"repeat_notices": repeat.notices(user), "repeat_rule": repeat.rule_reminder(user)}
+
+
 def _knowledge_index_url() -> str:
     """URL of the knowledge index page (where pending article submissions surface for review)."""
     from knowledge.models import KnowledgeIndexPage

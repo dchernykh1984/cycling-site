@@ -1,0 +1,11 @@
+{% load i18n calendar_tags %}{% autoescape off %}{% comment %}The mail to an original's author who asked for one (the profile's "Mail me when someone repeats my event"), once a copy of their event made by someone else is published (calendar_app.repeat, issue #613).{% endcomment %}{% blocktrans with title=original.title %}{{ maker }} repeated your event "{{ title }}": the copy is their own event, published on the site.{% endblocktrans %}
+
+{{ copy.title }}, {{ copy.date_start|date_range_words:copy.date_end }}
+{{ copy_url }}
+
+{% trans "If you object to the copy, report it from its page, as any event can be reported." %}
+
+{% blocktrans %}To keep others from repeating this event, tick "Forbid others to repeat" on its form: {{ original_url }}{% endblocktrans %}
+
+{% blocktrans %}To keep them from repeating any of your events, or to stop these mails, change the settings in your profile: {{ profile_url }}{% endblocktrans %}
+{% endautoescape %}

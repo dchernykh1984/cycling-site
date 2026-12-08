@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktrans with title=original.title %}Your event "{{ title }}" was repeated{% endblocktrans %}{% endautoescape %}
