@@ -331,6 +331,31 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             self.assertEqual(self.names(first.content.decode()), [f"Loop {n}" for n in range(22, 2, -1)])
             second = self.client_a.get(url, {"page": 2}).content.decode()
             self.assertEqual(self.names(second), ["Loop 2", "Loop 1", "Loop 0"])
+        self.assertContains(first, "25:00, 10.6 km")  # the English page's rows: time and distance as the card has them
+
+    def test_rides_of_one_moment_come_once_each_the_later_saved_first(self):
+        moment = timezone.now()
+        rides = VirtualRide.objects.bulk_create(
+            VirtualRide(
+                user=self.user,
+                route="center",
+                route_name=f"Loop {n}",
+                duration_s=1500,
+                distance_m=10600,
+                finished_at=moment,
+            )
+            for n in range(21)
+        )
+        with translation_override("en"):
+            url = reverse("account_virtual_rides")
+        pages = [self.names(self.client_a.get(url, {"page": n}).content.decode()) for n in (1, 2)]
+        self.assertEqual(pages, [[f"Loop {n}" for n in range(20, 0, -1)], ["Loop 0"]])
+        read = [
+            ride["id"]
+            for offset in range(0, 21, 5)
+            for ride in self.client_a.get(f"{API}/rides", {"limit": 5, "offset": offset}).json()
+        ]
+        self.assertEqual(read, [ride.pk for ride in reversed(rides)])
 
     def test_the_page_shows_the_member_s_own_rides_and_asks_a_visitor_to_sign_in(self):
         self.rides(_user("boris"), 3)
