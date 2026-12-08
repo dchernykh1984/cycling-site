@@ -1858,13 +1858,14 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
     return None if held else _race_not_held(comp)
 
 
-def _repeatable(request, pk) -> Competition:
+def _repeatable(request, pk, refused: bool = True) -> Competition:
     """The event ``pk`` the member is to repeat (issue #613): a 404 for one that is not there or that they may not open,
-    a 403 for one they open but may not repeat (calendar_app.repeat)."""
+    a 403 for one they open but may not repeat (calendar_app.repeat) -- unless ``refused`` is left to the save, which
+    says why beside what the member typed."""
     event = get_object_or_404(Competition.objects.select_related("submitted_by", "location"), pk=pk, is_deleted=False)
     if not can_open(request.user, event):
         raise Http404
-    if repeat.refusal(request.user, event):
+    if refused and repeat.refusal(request.user, event):
         raise PermissionDenied
     return event
 
@@ -1907,13 +1908,13 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "locations_data": _get_locations_data(user),
         }
 
-    def _repeat_source(self, data):
+    def _repeat_source(self, data, refused: bool = True):
         """The event this form repeats (issue #613): ``?repeat=`` from the repeat card, ``?clone=`` from an old link, or
-        the ``repeat`` the form sends back."""
+        the ``repeat`` the form sends back -- whose save says beside the form why it may no longer be made."""
         pk = data.get("repeat") or data.get("clone")
         if not pk or not str(pk).isdecimal():
             return None
-        return _repeatable(self.request, int(pk))
+        return _repeatable(self.request, int(pk), refused=refused)
 
     def _repeat_context(self, source, ride: bool = False) -> dict:
         """What the form says of the event it repeats: the event, whether it is the member's own to copy whole, and its
@@ -2062,7 +2063,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         )
 
     def post(self, request):
-        source = self._repeat_source(request.POST)
+        source = self._repeat_source(request.POST, refused=False)
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         posted = _posted_draft(request)
         form = SubmitCompetitionForm(
