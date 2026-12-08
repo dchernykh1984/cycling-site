@@ -18,6 +18,7 @@ from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
 from accounts.models import User
+from calendar_app import schedule
 from calendar_app.models import Competition, CompetitionInvite, CompetitionScheduleItem
 from locations.models import Location, add_location_child
 from tests.language_urls import in_language
@@ -278,8 +279,19 @@ class ScheduleEntryTests(TestCase):
             return len(captured)
 
         events = [self._event(date_start=datetime.date(2026, 12, day)) for day in (13, 14, 15)]
-        without = queries()
-        for event in events:
+        queries()  # the first request's own once-a-while work out of the count
+        self._row(events[0], 6, text_en="Meeting")
+        self._row(events[0], 7, is_start=True)
+        one = queries()  # the place's zone worked out once a build, for the events with a schedule
+        for event in events[1:]:
             self._row(event, 6, text_en="Meeting")
             self._row(event, 7, is_start=True)
-        self.assertEqual(queries(), without)
+        self.assertEqual(queries(), one)
+        # an event without a schedule at a venue with no point of its own, as a city's "Other location" is, costs no
+        # query to find its place's zone: it needs none
+        elsewhere = add_location_child(self.venue.get_parent(), name="Other", name_ru="Other")
+        pk = self._event(location=elsewhere).pk
+        event = Competition.objects.select_related("location").prefetch_related("schedule").get(pk=pk)
+        schedule.attach_rides([event])
+        with self.assertNumQueries(0):
+            self.assertEqual(schedule.entry_bounds(event), (None, None))
