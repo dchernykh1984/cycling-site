@@ -35,7 +35,8 @@ const SEG_RESULT_S = 12;   // and shows its result this long after its end
 // segment ridden and the next coming up both shown (the maintainer, 2026-12-08); a phone held upright or on its side
 // has room for one, and a narrower screen for as many as stand clear of the demo power's and the gears' panels
 const SEG_PLATES = 3, SEG_PLATE_W = 222, SEG_RIGHT_W = 256;
-const SEG_ONE_ONLY = window.matchMedia('(max-width:640px) and (orientation:portrait), (max-height:520px)');
+// a row of several, and the line said over it, wants a screen this tall: lower, they reached the figures at its top
+const SEG_ONE_ONLY = window.matchMedia('(max-width:640px) and (orientation:portrait), (max-height:699px)');
 // Strava's climb categories, 1 the easiest of them and 5 beyond them (hors categorie), as a bike computer names them
 const SEG_CATEGORY = { 1: '4', 2: '3', 3: '2', 4: '1', 5: 'HC' };
 const SEG_MIN_M = 50;      // a segment shorter than this is no stretch to race
