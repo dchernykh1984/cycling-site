@@ -1186,6 +1186,22 @@ class FullFormRefusalTests(RepeatTestCase):
         self.assertContains(response, "forbidden others to repeat this event")
         self.assertContains(response, "My typed title")
 
+    def test_a_posted_event_out_of_the_members_reach_shows_nothing_of_itself(self):
+        """The form sends an event's number back: one the member may neither open nor edit is no event to them --
+        neither its title nor its files come back, whether the rest of the form is wrong or right."""
+        secret = self._with_files(self._event(title_ru="Secret ride", invite_only=True))
+        self.client.force_login(self.rider)
+        url = in_language(reverse("calendar_submit"), "en")
+        for fields in ({}, {"title_ru": "Mine", "date_start": TODAY.isoformat(), "location": self.venue.pk}):
+            with self.subTest(valid=bool(fields)):
+                response = self.client.post(url, {"repeat": secret.pk, **fields})
+                self.assertEqual(response.status_code, 200)
+                self.assertNotContains(response, "Secret ride")
+                self.assertNotContains(response, Path(secret.file_route.name).name)
+                self.assertContains(response, f'name="repeat" value="{secret.pk}"')
+        self.assertContains(response, "This event is no longer on the site")
+        self.assertFalse(Competition.objects.filter(title_ru="Mine").exists())
+
     def test_an_event_deleted_or_hidden_while_the_form_was_open_comes_back_with_what_was_typed(self):
         """Not a 404 that loses the form: the save says the event is gone, beside what was typed."""
         for name in ("is_deleted", "is_hidden"):

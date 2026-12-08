@@ -1875,7 +1875,7 @@ def _repeatable(request, pk) -> Competition:
     open nor edit -- an author edits and repeats their event an admin hid, as the API lets them --, a 403 for one they
     open but may not repeat (calendar_app.repeat)."""
     event = get_object_or_404(Competition.objects.select_related("submitted_by", "location"), pk=pk, is_deleted=False)
-    if not (can_open(request.user, event) or repeat.edits(request.user, event)):
+    if not repeat.within_reach(request.user, event):
         raise Http404
     if repeat.refusal(request.user, event):
         raise PermissionDenied
@@ -1960,13 +1960,20 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         """The event this form repeats (issue #613): ``?repeat=`` from the repeat card, ``?clone=`` from an old link, or
         the ``repeat`` the form sends back (``refused=False``) -- whatever became of that event since the form was
         opened, deleted, hidden or closed to repeats, its save says beside what the member typed
-        (``_checked_repeat``), rather than a 404 or a 403 that loses it."""
+        (``_checked_repeat``), rather than a 404 or a 403 that loses it. One deleted or out of their reach is no
+        event to them: none is returned, nothing of it is shown, and its number goes back with the form
+        (``repeat_gone``), so that every save of it says it is gone."""
         pk = data.get("repeat") or data.get("clone")
         if not pk or not str(pk).isdecimal():
             return None
-        if not refused:
-            return get_object_or_404(Competition.objects.select_related("submitted_by", "location"), pk=int(pk))
-        return _repeatable(self.request, int(pk))
+        if refused:
+            return _repeatable(self.request, int(pk))
+        events = Competition.objects.select_related("submitted_by", "location")
+        event = events.filter(pk=int(pk), is_deleted=False).first()
+        if event is not None and repeat.within_reach(self.request.user, event):
+            return event
+        self.repeat_gone = int(pk)
+        return None
 
     def _repeat_context(self, source, ride: bool = False) -> dict:
         """What the form says of the event it repeats: the event, whether it is the member's own to copy whole, and its
@@ -1990,10 +1997,12 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         still --, once the rules of a repeat let the save go on (calendar_app.repeat): who may repeat it, the member's
         day of copies, one copy a day. None for a form that repeats nothing. Inside the save's transaction."""
         if source is None:
+            if getattr(self, "repeat_gone", None):
+                raise repeat.gone()
             return None
         user = self.request.user
         source = repeat.lock_source(source)
-        if not (can_open(user, source) or repeat.edits(user, source)):
+        if not repeat.within_reach(user, source):
             raise repeat.gone()  # hidden from them since: no event to them, as its page says (_repeatable)
         if repeat.ride_of(source) is not None and _posted_draft(self.request).get("repeat") != source.pk:
             # an event tied to a virtual ride is repeated with a ride of its own: only the draft its page hands over
@@ -2061,6 +2070,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "is_organizer_plus": is_organizer,
             "publishes": self._publishes(source),
             "repeat_existing": getattr(self, "repeat_existing", None),
+            "repeat_gone": getattr(self, "repeat_gone", None),
             "categories_json": request.POST.get("categories_json") or "[]",
             "initial_location_id": form["location"].value() or "",
             **self._repeat_context(source, ride=bool(_posted_draft(request).get("repeat"))),

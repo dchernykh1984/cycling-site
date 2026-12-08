@@ -24,7 +24,7 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
     <h1 class="mb-4">{% trans "Submit event" %}</h1>
     <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
-      {% if repeat_source %}<input type="hidden" name="repeat" value="{{ repeat_source.pk }}">{% endif %}
+      {% if repeat_source %}<input type="hidden" name="repeat" value="{{ repeat_source.pk }}">{% elif repeat_gone %}<input type="hidden" name="repeat" value="{{ repeat_gone }}">{% endif %}
 
       <div class="mb-4">
         <ul class="nav nav-tabs" role="tablist">

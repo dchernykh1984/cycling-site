@@ -34,7 +34,7 @@ from locations.models import LocationConflictError, geography_above_is_approved,
 
 from . import files as event_files
 from .models import REGISTRATION_SETTINGS, Competition, CompetitionStatusChange
-from .visibility import can_manage_or_own, is_public, public_events_q
+from .visibility import can_manage_or_own, can_open, is_public, public_events_q
 
 #: How many rows the add page's "Repeat" list shows at most: the issue's "three to five".
 CHOICES = 5
@@ -101,6 +101,13 @@ class RepeatRefusedError(Exception):
 def edits(user, event) -> bool:
     """Whether ``user`` may edit ``event`` (calendar_app.visibility): a copy of it is a copy of their own event."""
     return can_manage_or_own(user, event)
+
+
+def within_reach(user, event) -> bool:
+    """Whether ``event`` is one ``user`` may come to repeat at all: one they may open, or edit -- an author edits and
+    repeats their event an admin hid, as the API lets them (FR-EVT-002). Any other is no event to them: nothing of it
+    is shown, and a repeat of it is refused as of one not there."""
+    return can_open(user, event) or edits(user, event)
 
 
 def refusal(user, event) -> str | None:
