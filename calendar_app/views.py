@@ -2027,6 +2027,7 @@ class EditCompetitionView(View):
                     },
                 )
             replaced = event_files.replaced(comp, cd)
+            placed_at = comp.location_id
             _fill_from_form(comp, form)
             # Registration config (enable, categories, ...) stays organizer-only even when the author
             # editing their own submission is a participant (#200) -- mirror the submit view.
@@ -2056,7 +2057,11 @@ class EditCompetitionView(View):
                     _save_materials(material_formset, comp)
                     _save_schedule(schedule_formset, comp)
                     _save_categories(comp, reg_form, is_org)
-                    comp.follow_rides()  # held in virtual rides, its days are theirs at its place (issue #614)
+                    if comp.location_id != placed_at:
+                        # moved, an event held in virtual rides takes its rides' days at its new place (issue #614);
+                        # an edit of anything else leaves its days -- those made before the change are the one-off
+                        # catch-up's to move (FR-014)
+                        comp.follow_rides()
             except LocationConflictError:
                 form.add_error("location", _("This location is not available."))
             else:
