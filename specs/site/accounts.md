@@ -22,7 +22,8 @@ branch cabinet-people-and-submissions on 2026-12-06; its folding sections agains
 `tests/e2e/test_api_token_profile.py`, `tests/e2e/test_profile_preferences.py`, `tests/e2e/test_signin_connect.py`,
 `tests/test_signin_kept_data.py`, `tests/test_services_api.py`, `tests/test_virtual_ride_strava.py`,
 `tests/test_services_sending.py`, `tests/test_ride_tracks.py`,
-`tests/e2e/test_theme_choice.py`, `tests/test_virtual_ride_api.py`, `tests/test_virtual_ride_intervals.py`,
+`tests/e2e/test_theme_choice.py`, `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`,
+`tests/test_virtual_ride_intervals.py`,
 `tests/test_virtual_ride_workouts.py`, `tests/e2e/test_virtual_ride_workouts.py`,
 `tests/test_managing.py`, `tests/test_managing_api.py`, `tests/e2e/test_managing.py`, `tests/test_signing_out.py`,
 `tests/test_roles.py`, `tests/test_role_matrix.py`, `tests/test_virtual_members.py`,
@@ -196,8 +197,8 @@ once; confirming the address unlocks everything that writes.
    but never count, a ride with wind is marked "wind" and sets no best time or top speed, and a ride from further
    on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`). The card
    lists the latest five; past them "All rides" opens every ride on a page of its own
-   (`/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the maintainer,
-   2026-12-08; `tests/test_virtual_ride_api.py`). An unconfirmed account, which has no card, is sent from that page
+   (`/<lang>/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the
+   maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). An unconfirmed account, which has no card, is sent from that page
    to confirm its address.
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
