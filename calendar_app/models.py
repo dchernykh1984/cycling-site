@@ -404,12 +404,16 @@ class Competition(index.Indexed, models.Model):
             return (self.date_end + datetime.timedelta(days=1)).isoformat()
         return None
 
-    def _lock_for_review(self, action: str) -> None:
+    def _lock_for_review(self, action: str) -> int | None:
         """Lock the row and read its status again, so two moderators acting at once cannot both win:
-        the second is refused, as on an event already reviewed. Inside a transaction."""
-        self.status = type(self).objects.select_for_update().values_list("status", flat=True).get(pk=self.pk)
+        the second is refused, as on an event already reviewed. Inside a transaction. Returns the
+        event's location as locked."""
+        self.status, location_id = (
+            type(self).objects.select_for_update().values_list("status", "location_id").get(pk=self.pk)
+        )
         if self.status not in (self.Status.PENDING_APPROVAL, self.Status.DRAFT):
             raise ValueError(f"Cannot {action}: competition is already '{self.get_status_display()}'.")
+        return location_id
 
     def unpublish_if_geography_is_pending(self, user) -> bool:
         """Send a published event back for review when it now sits on unreviewed geography.
@@ -437,7 +441,11 @@ class Competition(index.Indexed, models.Model):
         from locations.models import LocationPendingError
 
         with transaction.atomic():
-            self._lock_for_review("approve")
+            # Its location read again under the lock as well: rejecting a proposed place clears its events'
+            # location, and an event approved as loaded before that was published with none (the concurrent
+            # rejection test, 2026-12-08). Changed meanwhile, it is refused, as when reviewed meanwhile.
+            if self._lock_for_review("approve") != self.location_id:
+                raise ValueError("Cannot approve: the competition's location changed meanwhile.")
             self.status = self.Status.APPROVED
             # Refuse while the event sits on geography this reviewer may not bless. Approving anyway
             # publishes the event on a branch nobody else can see, and the branch then holds approved

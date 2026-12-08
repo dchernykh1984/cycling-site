@@ -87,6 +87,19 @@ class CompetitionModelTests(TestCase):
         with self.assertRaises(ValueError):
             self.comp.approve(reviewer=self.organizer)
 
+    def test_approve_refuses_an_event_whose_location_was_cleared_meanwhile(self):
+        # Rejecting a proposed place clears its events' location; an event approved as loaded before
+        # that was published with none (the concurrent rejection test on main, 2026-12-08).
+        venue = Location.add_root(name_ru="Venue", name_en="Venue")
+        self.comp.location = venue
+        self.comp.save(update_fields=["location"])
+        Competition.objects.filter(pk=self.comp.pk).update(location=None)  # the rejection, meanwhile
+        with self.assertRaises(ValueError):
+            self.comp.approve(reviewer=self.organizer)
+        self.comp.refresh_from_db()
+        self.assertEqual(self.comp.status, Competition.Status.PENDING_APPROVAL)
+        self.assertIsNone(self.comp.location_id)
+
     def test_reject_records_history(self):
         self.comp.reject(reviewer=self.organizer, reason="Fix the date")
         rejection = self.comp.rejections.get()
