@@ -257,13 +257,19 @@ function segRoom() {
 }
 // the windows beside the road, redrawn with the HUD: the first as the page has it, more made from it as needed
 function segHUD() {
-  const box = $('#segBox'), picked = world && segOn() ? Segs.picks(segRoom()) : [], before = segHUD.order || [];
+  const box = $('#segBox'), hud = $('#hud'), before = (segHUD.order || []).filter(m => Segs.on.includes(m));
+  // a line said beside a window or over their row keeps its place while it shows: no more windows come until it is
+  // over, the row's classes as they were -- a second coming moved it 165 px, from beside the first to over their row
+  // (review, 2026-12-08); the first comes as it always did, the line then beside it
+  const said = before.length > 0 && $('#toast').classList.contains('show'), room = said ? Math.min(segRoom(), before.length) : segRoom();
+  const picked = world && segOn() ? Segs.picks(room) : [];
   // each window keeps its place while its segment is shown, the new ones after them: a segment ending where the next
   // begins swapped the two, its result coming up in the other's window (review, 2026-12-08)
   const list = [...before.map(m => picked.find(p => p.m === m)).filter(Boolean), ...picked.filter(p => !before.includes(p.m))];
   segHUD.order = list.map(p => p.m);
-  box.classList.toggle('hidden', !list.length); $('#hud').classList.toggle('seg-on', !!list.length);
-  $('#hud').classList.toggle('seg-many', list.length > 1); if (!list.length) return;
+  box.classList.toggle('hidden', !list.length);
+  if (!said) { hud.classList.toggle('seg-on', !!list.length); hud.classList.toggle('seg-many', list.length > 1); }
+  if (!list.length) return;
   const plates = [...box.querySelectorAll('.seg-plate')], prof = segField('profile');
   while (plates.length < list.length) {
     const more = plates[0].cloneNode(true); more.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
