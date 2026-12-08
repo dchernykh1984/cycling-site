@@ -110,15 +110,16 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     #: how large the event's files may be, each and one save's together: for the page's hints and its check
     max_file_mb = property(lambda self: event_file_max_mb())
 
-    def __init__(self, *args, user=None, fixed_dates=None, **kwargs):
+    def __init__(self, *args, user=None, fixed=None, **kwargs):
         # The submitting user is needed to validate location ownership (issue #111).
         self.user = user
         super().__init__(*args, **kwargs)
-        if fixed_dates is not None:
-            # an event held in virtual rides takes its days from them (issue #614): shown here, never changed
-            for name, value in zip(("date_start", "date_end"), fixed_dates, strict=True):
-                self.fields[name].disabled = True
-                self.fields[name].initial = value
+        # what an event held in virtual rides takes from them (issue #614) -- its days, the line under its link, the
+        # picture the site drew for it --: shown here, never changed
+        for name, value in (fixed or {}).items():
+            self.fields[name].disabled = True
+            self.initial[name] = value  # over what the form was filled with: a disabled field shows and keeps this
+        if "date_start" in (fixed or {}):
             self.fields["date_start"].help_text = _(
                 "The days follow the event's virtual rides: another day comes only with another ride gathered on the "
                 "virtual ride page."

@@ -6467,3 +6467,17 @@ msgstr "Іс-шараның күндері оның виртуалды заез�
 #: calendar_app/templates/calendar_app/_schedule_fields.html:25
 msgid "These are the starts of the event's virtual rides: another start comes only with another ride gathered on the virtual ride page."
 msgstr "Бұлар іс-шараның виртуалды заездарының старттары: басқа старт тек виртуалды заезд бетінде жиналған басқа заездпен ғана пайда болады."
+
+#: calendar_app/templates/calendar_app/edit.html:107
+msgid "The line under the link and the picture follow the event's virtual rides: the site builds them from their start."
+msgstr "Сілтеме астындағы жол мен сурет іс-шараның виртуалды заездарына сәйкес келеді: сайт оларды заездардың стартынан құрады."
+
+#: calendar_app/schedule.py
+#, python-format
+msgid "%(title)s, %(day)s"
+msgstr "%(title)s, %(day)s"
+
+#: calendar_app/schedule.py
+#, python-format
+msgid "%(title)s, %(day)s, %(time)s"
+msgstr "%(title)s, %(day)s, %(time)s"

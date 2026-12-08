@@ -27,7 +27,6 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView, View
-from modeltranslation.utils import build_localized_fieldname
 
 from accounts import managing, roles, virtual_members
 from accounts.access import ParticipantRequiredMixin
@@ -948,7 +947,8 @@ def _link_preview_tags(request, competition) -> dict:
         # the summary above, in that same language. The language's own column, not the
         # translated field: its fallback put a Russian line into a Kazakh chat, where the form
         # promises the date and the place.
-        "og_description": getattr(competition, build_localized_fieldname("preview_text", get_language()), ""),
+        # An event held in virtual rides builds the line from their start when shown (issue #614).
+        "og_description": competition.link_line(get_language()),
         "og_type": "article",
         # The picture a chat shows for this event. Absolute, because the messenger fetching it
         # has nothing to resolve a relative path against.
@@ -1383,13 +1383,35 @@ def _schedule_rides(comp=None, draft=None) -> list[dict]:
     ]
 
 
-def _fixed_dates(comp=None, draft=None):
-    """The days an event held in virtual rides shows fixed in its form -- its own, or its draft ride's --; None else."""
-    if comp is not None and comp.pk is not None and comp.held_in_rides:
-        return comp.date_start, comp.date_end
-    if draft and draft.get("virtual_ride") and draft.get("date_start"):
-        return _date_given(draft["date_start"]), None
-    return None
+def _fixed_fields(comp=None, draft=None) -> dict:
+    """What an event held in virtual rides shows fixed in its form, taken from its rides (issue #614): its days, the
+    line under its link and the picture the site drew for it -- its own, or those of the draft it is made from; none
+    for any other event."""
+    from calendar_app import schedule
+
+    if comp is not None and comp.pk is not None:
+        if not comp.held_in_rides:
+            return {}
+        fixed = {"date_start": comp.date_start, "date_end": comp.date_end}
+        fixed.update({f"preview_text_{code}": comp.link_line(code) for code in ("ru", "kk", "en")})
+        if ride_picture.drew(comp):
+            fixed["preview_image"] = None
+        return fixed
+    if not (draft and draft.get("virtual_ride") and draft.get("date_start")):
+        return {}
+    from locations.models import Location, timezone_of
+    from trainer.models import GroupRide
+
+    day = _date_given(draft["date_start"])
+    zone = timezone_of(Location.objects.filter(pk=draft.get("location") or 0).first())
+    start = GroupRide.objects.filter(pk=draft["virtual_ride"]).values_list("start_at", flat=True).first()
+    fixed = {"date_start": day, "date_end": None}
+    for code in ("ru", "kk", "en"):
+        title = draft.get(f"title_{code}") or draft.get("title_ru") or ""
+        fixed[f"preview_text_{code}"] = schedule.line_words(title, start, zone, day, code) if day else ""
+    if draft.get("picture"):
+        fixed["preview_image"] = None
+    return fixed
 
 
 def _schedule_formset(request, comp, form, initial=None, rides=None):
@@ -1632,7 +1654,7 @@ class SubmitDraftView(ParticipantRequiredMixin, View):
             start = GroupRide.objects.filter(pk=ride).values_list("start_at", flat=True).first()
             if start is not None:
                 draft["date_start"] = timezone.localtime(start, timezone_of(venue)).date().isoformat()
-        picture = drafts.picture(request.POST)
+        picture = drafts.picture(request.POST, get_language() or settings.LANGUAGE_CODE)
         if picture:
             draft["picture"] = picture
         draft["key"] = drafts.new_key()
@@ -1659,9 +1681,32 @@ def _draft_context(draft: dict | None) -> dict:
     }
 
 
-def _draft_picture(draft: dict) -> bytes | None:
+def _draft_when(draft: dict, language: str) -> str:
+    """The day and time the draft's picture gives: its ride's start at its venue, on that place's clock (#614)."""
+    from locations.models import Location, timezone_of
+    from trainer.models import GroupRide
+
+    start = GroupRide.objects.filter(pk=draft.get("virtual_ride") or 0).values_list("start_at", flat=True).first()
+    if start is None:
+        return ""
+    venue = Location.objects.filter(pk=draft.get("location") or 0).first()
+    return ride_picture.when_words(start, timezone_of(venue), language)
+
+
+def _draft_lines(draft: dict) -> dict | None:
+    """The lines the draft's picture is drawn with, its day and time among them; None without a picture."""
     picture = draft.get("picture")
-    return ride_picture.draw(**picture) if picture else None
+    if not picture:
+        return None
+    language = picture.get("language") or settings.LANGUAGE_CODE
+    return {**picture, "language": language, "when": _draft_when(draft, language)}
+
+
+def _draft_picture(draft: dict) -> bytes | None:
+    lines = _draft_lines(draft)
+    if lines is None:
+        return None
+    return ride_picture.draw(lines["route"], lines["when"], lines.get("title", ""), lines.get("facts", ""))
 
 
 class DraftPictureView(ParticipantRequiredMixin, View):
@@ -1709,7 +1754,11 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
     picture = None if comp.preview_image else _draft_picture(draft)
     if picture:
         comp.preview_image.save(f"ride-{comp.pk}.jpg", ContentFile(picture), save=False)
-        Competition.objects.filter(pk=comp.pk).update(preview_image=comp.preview_image.name)
+        # its lines kept, for the site to draw it again when its rides' start moves (issue #614)
+        comp.picture_lines = _draft_lines(draft) or {}
+        Competition.objects.filter(pk=comp.pk).update(
+            preview_image=comp.preview_image.name, picture_lines=comp.picture_lines
+        )
     ride = GroupRide.objects.filter(pk=draft.get("virtual_ride") or 0, host=user, cancelled=False).first()
     if ride is None:
         return None
@@ -1777,7 +1826,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         if source is None:
             # a draft another page handed over (SubmitDraftView), when the address asks for it
             draft = request.session.get(EVENT_DRAFT) if request.GET.get("draft") else None
-            form = SubmitCompetitionForm(initial=draft, user=request.user, fixed_dates=_fixed_dates(draft=draft))
+            form = SubmitCompetitionForm(initial=draft, user=request.user, fixed=_fixed_fields(draft=draft))
             # a race's registration as its draft set it, else none
             registers = (draft or {}).get("registration")
             reg_form = RegistrationSettingsForm(initial=registers if isinstance(registers, dict) else {})
@@ -1812,9 +1861,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
     def post(self, request):
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
         posted = _posted_draft(request)
-        form = SubmitCompetitionForm(
-            request.POST, request.FILES, user=request.user, fixed_dates=_fixed_dates(draft=posted)
-        )
+        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed=_fixed_fields(draft=posted))
         reg_form = RegistrationSettingsForm(request.POST)
         schedule_formset = _schedule_formset(request, None, form, rides=_schedule_rides(draft=posted))
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
@@ -1900,7 +1947,7 @@ class EditCompetitionView(View):
         form = SubmitCompetitionForm(
             initial={**_competition_initial(comp), "is_top": comp.is_top},
             user=request.user,
-            fixed_dates=_fixed_dates(comp),
+            fixed=_fixed_fields(comp),
         )
         reg_form = RegistrationSettingsForm(initial=_registration_initial(comp))
         categories = _category_rows(comp)
@@ -1928,7 +1975,7 @@ class EditCompetitionView(View):
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
-        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed_dates=_fixed_dates(comp))
+        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed=_fixed_fields(comp))
         reg_form = RegistrationSettingsForm(request.POST)
         # The coverage links are editable by whoever may edit the event at all -- the same permission
         # that got past _competition_or_403 above, with no separate organizer check.

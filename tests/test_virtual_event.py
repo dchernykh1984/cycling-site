@@ -3,17 +3,20 @@ and its forms and the API show them fixed."""
 
 import datetime
 import json
+import tempfile
 import uuid
 from decimal import Decimal
 
 from django.contrib.admin.sites import site as admin_site
-from django.test import Client, RequestFactory, TestCase
+from django.core.files.base import ContentFile
+from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from calendar_app import ride_picture
 from calendar_app.models import Competition, CompetitionScheduleItem
-from calendar_app.views import EVENT_DRAFT
+from calendar_app.views import EVENT_DRAFT, _draft_lines
 from locations.models import add_location_child
 from registrations.tests import make_open_competition, make_user
 from tests.language_urls import in_language
@@ -151,3 +154,88 @@ class VirtualEventTests(TestCase):
         self.assertEqual(Competition.objects.get(pk=self.event.pk).start_moment(), self._at(3))
         rows = Competition.objects.get(pk=self.event.pk).schedule_rows()
         self.assertEqual([(r.item, r.is_start) for r in rows], [(own, False), (None, True)])
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class VirtualEventWordsTests(VirtualEventTests):
+    """The words bound to the start of an event held in virtual rides follow them (Story 8.2-8.4)."""
+
+    def setUp(self):
+        super().setUp()
+        self.event.title_en = "Virtual race: Old centre"
+        self.event.save(update_fields=["title_en"])
+
+    def test_the_line_under_its_link_is_built_from_its_rides_start_when_shown(self):
+        ride = self._gather(self._at(3))
+        event = Competition.objects.get(pk=self.event.pk)
+        day = self._at(3)
+        self.assertEqual(event.link_line("en"), f"Virtual race: Old centre, {day.day} {day:%B}, 19:00 (UTC+5)")
+        page = self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en"))
+        self.assertContains(page, f"Virtual race: Old centre, {day.day} {day:%B}, 19:00 (UTC+5)")
+        self.client.post(f"{API}/groups/{ride}/cancel")
+        self.assertEqual(
+            Competition.objects.get(pk=event.pk).link_line("en"), f"Virtual race: Old centre, {day.day} {day:%B}"
+        )
+
+    def test_an_event_on_the_road_keeps_its_own_line(self):
+        self.event.preview_text_en = "Meet at 6:15 by the main entrance"
+        self.event.save(update_fields=["preview_text_en"])
+        self.assertEqual(Competition.objects.get(pk=self.event.pk).link_line("en"), "Meet at 6:15 by the main entrance")
+
+    def test_the_api_gives_the_built_line_and_refuses_another(self):
+        self._gather(self._at(3))
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}"}
+        line = self.client.get(url, **headers).json()["preview_text"]
+        self.assertIn("19:00 (UTC+5)", line["en"])
+        same = self.client.patch(url, json.dumps({"preview_text": line}), content_type="application/json", **headers)
+        self.assertEqual(same.status_code, 200, same.content)
+        other = {**line, "en": "Meet at 6:15"}
+        refused = self.client.patch(
+            url, json.dumps({"preview_text": other}), content_type="application/json", **headers
+        )
+        self.assertEqual(refused.status_code, 422)
+        self.assertIn("preview_text", refused.json()["detail"])
+
+    def _drawn(self, name="ride-{pk}.jpg"):
+        data = ride_picture.draw("oldtown", "when", "Virtual race: Old centre", "4.5 km")
+        self.assertIsNotNone(data)
+        self.event.preview_image.save(name.format(pk=self.event.pk), ContentFile(data), save=False)
+        lines = {"route": "oldtown", "title": "Virtual race: Old centre", "facts": "4.5 km", "language": "en"}
+        Competition.objects.filter(pk=self.event.pk).update(
+            preview_image=self.event.preview_image.name, picture_lines={**lines, "when": "when"}
+        )
+
+    def test_the_edit_form_shows_the_line_and_the_picture_the_site_drew_fixed(self):
+        self._gather(self._at(3))
+        self._drawn()
+        page = self.client.get(in_language(reverse("competition_edit", args=[self.event.pk]), "en"))
+        html = page.content.decode()
+        self.assertRegex(
+            html, r'<input type="text" name="preview_text_en"[^>]*value="Virtual race: Old centre, [^"]*"[^>]*disabled'
+        )
+        self.assertRegex(html, r'<input type="file" name="preview_image"[^>]*disabled')
+        self.assertContains(page, 'id="rides-words"')
+
+    def test_the_picture_the_site_drew_is_drawn_again_when_the_start_moves_and_an_own_one_is_not(self):
+        first = self._gather(self._at(3))
+        self._drawn()
+        self.client.post(f"{API}/groups/{first}/cancel")
+        event = Competition.objects.get(pk=self.event.pk)
+        self.assertTrue(event.picture_lines["when"].endswith("The ride is cancelled"))
+        self._gather(self._at(10))
+        event = Competition.objects.get(pk=self.event.pk)
+        later = self._at(10)
+        self.assertEqual(event.picture_lines["when"], f"{later.day} {later:%B}, 19:00 (UTC+5)")
+        self.assertRegex(event.preview_image.name, rf"ride-{event.pk}[^/]*\.jpg$")
+        # one its organizer put in its place stays as it is
+        self._drawn(name="own-{pk}.jpg")
+        own = Competition.objects.get(pk=self.event.pk).preview_image.name
+        self._gather(self._at(12))
+        self.assertEqual(Competition.objects.get(pk=self.event.pk).preview_image.name, own)
+
+    def test_the_draft_s_picture_gives_its_ride_s_day_and_time_at_its_venue(self):
+        ride = GroupRide.objects.create(route="oldtown", host=self.organizer, start_at=self._at(3, hour=1))
+        draft = {"virtual_ride": ride.pk, "location": self.venue.pk, "picture": {"route": "oldtown", "language": "en"}}
+        day = self._at(3, hour=1)
+        self.assertEqual(_draft_lines(draft)["when"], f"{day.day} {day:%B}, 01:00 (UTC+5)")

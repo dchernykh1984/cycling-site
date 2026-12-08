@@ -370,17 +370,13 @@ const EVENT_DISCIPLINE = { ride: 'Coffee Ride', group: 'Road Race', itt: 'Indivi
 // a race's registration as its event starts with it: men and women born from 1900 on, its laps, the women's bibs
 // and the men's -- each category as many riders as its bibs, the race all of them -- and a Strava link asked of each
 const RACE_LAPS = 3, FIRST_BIRTH_YEAR = 1900, RACE_BIBS = { women: [1, 99], men: [100, 999] };
-// the ride's or race's words in one language: its time on the member's clock with the clock's offset from UTC, the
-// day, the link to it on the site's page in that language, the route -- its name, way with its length and climb, and
-// finish -- its wind, the word on the button that joins it; a race's start and its laps
-function eventWords(lang, r, g, at) {
-  const loc = LOCALES[lang], T = buildTrack(r), off = -at.getTimezoneOffset(), abs = Math.abs(off);
-  const zone = 'UTC' + (off ? (off > 0 ? '+' : '-') + Math.floor(abs / 60) + (abs % 60 ? ':' + String(abs % 60).padStart(2, '0') : '') : '');
-  const page = Records.me.page_url.replace(/^\/(ru|kk|en)\//, '/' + lang + '/');
+// the ride's or race's words in one language: the route -- its name, way with its length and climb, and finish --, its
+// wind, the word on the button that joins it; a race's start and its laps. Its day and time are the site's, on the clock
+// at the event's place: the event's schedule gives them, with the link to the ride, and builds the line under the
+// event's link and the day and time on its picture from them (calendar_app.schedule, issue #614)
+function eventWords(lang, r, g) {
+  const loc = LOCALES[lang], T = buildTrack(r);
   const v = {
-    time: at.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) + ' (' + zone + ')',
-    date: at.toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'long' }),
-    link: location.origin + page + '?group=' + g.id,
     km: (T.L / 1000).toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     climb: String(Math.round(T.gain)),
     wind: g.wind_ms > 0 ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg, lang) }, lang) : '',
@@ -418,23 +414,23 @@ function sendEventDraft(r, g, at) {
   const pad = n => String(n).padStart(2, '0');
   put('csrfmiddlewaretoken', Site.csrf()); put('date_start', at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate()));
   Object.keys(LOCALES).forEach(lang => {
-    const v = eventWords(lang, r, g, at), words = race
-      ? [t('ev.raceTitle', null, lang), t('ev.racePreview', null, lang), t('ev.raceText', null, lang)]
-      : [t('ev.rideTitle', null, lang), t('ev.ridePreview', null, lang), t('ev.rideText', null, lang)];
-    put('title_' + lang, fillIn(words[0], v)); put('preview_text_' + lang, fillIn(words[1], v));
+    const v = eventWords(lang, r, g), words = race
+      ? [t('ev.raceTitle', null, lang), t('ev.raceText', null, lang)]
+      : [t('ev.rideTitle', null, lang), t('ev.rideText', null, lang)];
+    put('title_' + lang, fillIn(words[0], v));
     // and its Discord room, its words the link, as a line of its own: the site takes it out when the room closes
     const room = g.discord_invite_url ? '<p><a href="' + escapeHTML(g.discord_invite_url) + '">' + escapeHTML(t('ev.discord', null, lang)) + '</a></p>' : '';
-    put('description_' + lang, fillIn(words[2], v, escapeHTML) + room);
+    put('description_' + lang, fillIn(words[1], v, escapeHTML) + room);
   });
   EVENT_TYPES.forEach(n => put('event_type', n)); put('discipline', EVENT_DISCIPLINE[race ? g.mode : 'ride']);
   put('virtual_ride', g.id); // the ride or race the event is ridden in: its page opens it
   // its start in the virtual world, named after the route in each language, for the event's venue
   put('start_lat', r.pts[0][0]); put('start_lng', r.pts[0][1]); Object.keys(LOCALES).forEach(lang => put('route_name_' + lang, (r.names && r.names[lang]) || r.name));
   put('track_name', r.id); put('track_gpx', routeGpx(r));
-  // the picture a chat shows for the event, in the page's language: the route's view with the day and time, the
-  // title and the route's length and climb over it (calendar_app/ride_picture.py)
-  const here = eventWords(LANG, r, g, at);
-  put('picture_route', r.id); put('picture_when', here.date + ' · ' + here.time);
+  // the picture a chat shows for the event, in the page's language: the route's view with the title and the route's
+  // length and climb over it, and the day and time the site gives it at the event's place (calendar_app/ride_picture.py)
+  const here = eventWords(LANG, r, g);
+  put('picture_route', r.id); put('picture_language', LANG);
   put('picture_title', fillIn(race ? t('ev.raceTitle') : t('ev.rideTitle'), here));
   put('picture_facts', t('route.meta', { d: here.km, g: here.climb }));
   if (race) {

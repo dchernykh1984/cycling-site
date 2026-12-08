@@ -6483,3 +6483,17 @@ msgstr "Дни мероприятия следуют за его виртуал�
 #: calendar_app/templates/calendar_app/_schedule_fields.html:25
 msgid "These are the starts of the event's virtual rides: another start comes only with another ride gathered on the virtual ride page."
 msgstr "Это старты виртуальных заездов мероприятия: другой старт появится только с другим заездом, собранным на странице виртуального заезда."
+
+#: calendar_app/templates/calendar_app/edit.html:107
+msgid "The line under the link and the picture follow the event's virtual rides: the site builds them from their start."
+msgstr "Строка под ссылкой и картинка следуют за виртуальными заездами мероприятия: сайт строит их по старту заездов."
+
+#: calendar_app/schedule.py
+#, python-format
+msgid "%(title)s, %(day)s"
+msgstr "%(title)s, %(day)s"
+
+#: calendar_app/schedule.py
+#, python-format
+msgid "%(title)s, %(day)s, %(time)s"
+msgstr "%(title)s, %(day)s, %(time)s"
