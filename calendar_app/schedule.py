@@ -199,18 +199,16 @@ def _end_of(event: Competition, rows: list[Row], zone) -> datetime.datetime | No
 def end_moment(event: Competition, zone=None) -> datetime.datetime | None:
     """Where the event's calendar entry ends (the maintainer, 2026-12-08): its latest row when that is later than its
     earliest; else, for an event over several days, the midnight after its last day at the place; else None."""
-    zone = zone or event.timezone
-    rows = _timed(rows_of(event, zone))
-    return _end_of(event, rows, zone) if rows else None
+    rows = _timed(rows_of(event, zone))  # the place's zone worked out only for an event with rows
+    return _end_of(event, rows, zone or event.timezone) if rows else None
 
 
 def entry_bounds(event: Competition, zone=None) -> tuple[datetime.datetime | None, datetime.datetime | None]:
     """Where the event's calendar entry begins and ends, from one reading of its rows: (None, None) for whole days."""
-    zone = zone or event.timezone
-    rows = _timed(rows_of(event, zone))
+    rows = _timed(rows_of(event, zone))  # the place's zone worked out only for an event with rows
     if not rows:
         return None, None
-    return rows[0].moment, _end_of(event, rows, zone)
+    return rows[0].moment, _end_of(event, rows, zone or event.timezone)
 
 
 def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None] | None:
