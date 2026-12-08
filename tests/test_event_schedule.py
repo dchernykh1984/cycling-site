@@ -368,6 +368,12 @@ class ScheduleFormTests(TestCase):
                 self.assertContains(response, error)
                 self.assertFalse(Competition.objects.exists())
 
+    def test_a_row_s_error_stands_under_its_field_tied_to_it(self):
+        response = self._add([{"day": "1", "time": "25:00"}])
+        under = '<div class="text-danger small mt-1" id="id_schedule-0-time_error">'
+        self.assertContains(response, under + "Enter a time of day, such as 07:30.")
+        self.assertContains(response, 'aria-describedby="id_schedule-0-time_error"')
+
     def test_rows_taken_off_the_page_do_not_count_toward_the_twenty(self):
         posted = _rows_posted([{"day": "1", "time": f"{h:02d}:00"} for h in range(3)])
         posted["schedule-TOTAL_FORMS"] = "25"  # added and taken out again on the page: nothing posted for 3..24
