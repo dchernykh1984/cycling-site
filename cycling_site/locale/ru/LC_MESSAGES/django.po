@@ -6434,3 +6434,12 @@ msgstr "Строка будет удалена при сохранении."
 #: calendar_app/templates/calendar_app/_schedule_fields.html:20
 msgid "Add to the schedule"
 msgstr "Добавить в расписание"
+
+#: calendar_app/templates/calendar_app/detail.html:77
+msgid "The ride is cancelled"
+msgstr "Заезд отменён"
+
+#: calendar_app/templates/calendar_app/detail.html:82
+#, python-format
+msgid "Local time at the event's place, %(offset)s."
+msgstr "Местное время в месте проведения, %(offset)s."

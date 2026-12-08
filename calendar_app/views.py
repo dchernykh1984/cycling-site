@@ -578,6 +578,11 @@ def date_range_words(start, end=None) -> str:
     return with_year(f"{day(start)} \u2013 {day(end)}", start.year)
 
 
+def day_words(day) -> str:
+    """A day of an event in the words of its dates, without the year: "13 December", as ``date_range_words`` says it."""
+    return f"{day.day} {_months_in(get_language() or '')[day.month - 1]}"
+
+
 def day_groups(rows) -> list[dict]:
     """A list page's rows under their first day, for the list of days a phone shows (issue #330).
 
