@@ -1020,3 +1020,13 @@ class RefusalOrderTests(RepeatTestCase):
         with self.assertRaises(repeat.RepeatRefusedError) as refused:
             repeat.copy(event, self.rider)
         self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.FORBIDDEN)
+
+    def test_the_full_form_makes_no_copy_of_a_ride_event_but_from_its_page(self):
+        event = self._event(author=self.organizer, virtual_ride=12345)
+        self.client.force_login(self.organizer)
+        response = self.client.post(
+            in_language(reverse("calendar_submit"), "en"),
+            {"repeat": event.pk, "title_ru": "Copy", "date_start": TODAY.isoformat(), "location": self.venue.pk},
+        )
+        self.assertContains(response, "virtual ride page")
+        self.assertFalse(Competition.objects.filter(title_ru="Copy").exists())

@@ -1939,6 +1939,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             return None
         user = self.request.user
         source = repeat.lock_source(source)
+        if repeat.ride_of(source) is not None and _posted_draft(self.request).get("repeat") != source.pk:
+            # an event tied to a virtual ride is repeated with a ride of its own: only the draft its page hands over
+            raise repeat.RepeatRefusedError(repeat.RepeatRefusedError.VIRTUAL_RIDE, repeat.ride_text())
         repeat.check(
             source,
             user,
