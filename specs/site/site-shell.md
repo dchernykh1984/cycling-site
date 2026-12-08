@@ -856,11 +856,12 @@ Medeu's way). Tests:
    the first day as the calendar's list of days heads it, and for an event over several days an en
    dash and the day it ends, as that list writes it (the start time is to follow the day with #614);
    the place -- the venue's and the city's own names, each where it has one (a hidden stand-in has
-   none), else the nearest place above with a name of its own; the title; the link of scenario 2. A
-   touch screen's share sheet gets the text alone, its link inside, so the chat gets the message as
-   the site wrote it; a computer copies it and says "Text copied" (`tests/test_share_text.py`,
-   `tests/test_share_button.py`; `tests/e2e/test_share_button.py`, which first checks that the
-   suite's phones report a coarse pointer and its computers do not).
+   none) and a venue called as its city named once, else the nearest place above with a name of its
+   own; the title; the link of scenario 2. A touch screen's share sheet gets the text alone, its link
+   inside, so the chat gets the message as the site wrote it; a computer copies it and says "Text
+   copied" (`tests/test_share_text.py`, `tests/test_share_button.py`;
+   `tests/e2e/test_share_button.py`, which first checks that the suite's phones report a coarse
+   pointer and its computers do not).
 
 ### Story 5 -- Search (P3)
 
