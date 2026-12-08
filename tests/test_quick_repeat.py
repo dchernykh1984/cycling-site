@@ -977,7 +977,7 @@ class VirtualRideRepeatTests(RepeatTestCase):
             **fields,
         }
         with self.captureOnCommitCallbacks(execute=True):
-            return self.client.post(reverse("calendar_submit"), payload)
+            return self.client.post(in_language(reverse("calendar_submit"), "en"), payload)
 
     def test_the_draft_takes_the_originals_registration_and_the_copy_rides_its_own_ride(self):
         event, ride = self._ride_event(registration_enabled=True, max_participants=40)
