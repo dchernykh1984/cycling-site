@@ -340,6 +340,10 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.assertEqual(self.names(mine.content.decode()), [])
         self.assertContains(mine, "virtual-ride-go")  # none yet: the way to ride one
         self.assertEqual(Client().get(url).status_code, 302)
+        # an unconfirmed account's rides are never saved: it is sent to confirm its address, as the API refuses it
+        with translation_override("en"):
+            profile = reverse("account_profile")
+        self.assertRedirects(self.member(_user("nina", role=User.Role.GUEST)).get(url), profile)
 
     def test_the_api_reads_the_whole_history_call_after_call(self):
         rides = self.rides(self.user, 7)
