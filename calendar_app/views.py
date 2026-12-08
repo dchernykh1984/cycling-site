@@ -94,6 +94,7 @@ from .models import (
 )
 from .place_filter import place_filter, too_many_saved_text
 from .seo import sports_event
+from .share import day_heading, day_label
 from .tracks import route_track
 from .visibility import (
     awaiting_review,
@@ -593,12 +594,13 @@ def day_groups(rows) -> list[dict]:
     """A list page's rows under their first day, for the list of days a phone shows (issue #330).
 
     Each day is headed as the calendar heads it ("22 October, Thursday"), from the same catalogue
-    words; a race over several days stands once, on its first day, with the day it ends.
+    words, and as an event's "Share" names its day (calendar_app.share); a race over several days
+    stands once, on its first day, with the day it ends.
     """
     words = calendar_date_words()
 
     def label(day):
-        return f"{day.day} {words['months'][day.month - 1]}"
+        return day_label(day, words)
 
     groups: list[dict] = []
     # Top events come first in the list (and first among its rows); they go under a heading of
@@ -616,7 +618,7 @@ def day_groups(rows) -> list[dict]:
             continue
         day = comp.date_start
         if not groups or groups[-1]["date"] != day:
-            groups.append({"date": day, "label": f"{label(day)}, {words['weekdays'][day.weekday()]}", "rows": []})
+            groups.append({"date": day, "label": day_heading(day, words), "rows": []})
         until = label(comp.date_end) if comp.date_end and comp.date_end > day else ""
         groups[-1]["rows"].append({"comp": comp, "until": until})
     return groups
