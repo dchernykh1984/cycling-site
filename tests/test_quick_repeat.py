@@ -1099,6 +1099,16 @@ class VirtualRideRepeatTests(RepeatTestCase):
         event.refresh_from_db()
         self.assertEqual(event.virtual_ride, ride.pk)
 
+    def test_its_author_repeats_their_ride_event_an_admin_hid_on_the_ride_page_too(self):
+        """As from the card: the page fills its form for the event, and the draft it hands over names it."""
+        ride = self._ride(self.author, kind="ride")
+        event = self._event(author=self.author, virtual_ride=ride.pk, is_hidden=True)
+        url = in_language(reverse("virtual_ride"), "en") + f"?repeat={event.pk}&ride={ride.pk}&start=2027-01-03T08:00"
+        self.client.force_login(self.author)
+        self.assertIn(f"repeat={event.pk}", self.client.get(url).context["trainer_query"])
+        page = self._draft(event, self._ride(self.author, kind="ride"), self.author)
+        self.assertEqual(page.context["repeat_source"], event)
+
     def test_someone_elses_ride_event_is_copied_by_the_rules_of_a_repeat(self):
         event, _ride = self._ride_event()
         own_ride = self._ride(self.rider, kind="ride")

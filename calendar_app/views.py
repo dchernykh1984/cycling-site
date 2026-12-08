@@ -1741,12 +1741,14 @@ def _draft_repeat(request, draft: dict) -> None:
 
 
 def _draft_source(draft: dict | None, user):
-    """The event a draft repeats, while the member may still open and repeat it; None for any other draft."""
+    """The event a draft repeats, while it is within the member's reach and theirs to repeat; None for any other
+    draft."""
     pk = (draft or {}).get("repeat")
     if not isinstance(pk, int):
         return None
     source = Competition.objects.select_related("submitted_by").filter(pk=pk, is_deleted=False).first()
-    return source if source is not None and can_open(user, source) and repeat.may_repeat(user, source) else None
+    ok = source is not None and repeat.within_reach(user, source) and repeat.may_repeat(user, source)
+    return source if ok else None
 
 
 def _posted_draft(request) -> dict:
