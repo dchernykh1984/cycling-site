@@ -6630,8 +6630,8 @@ msgid "Repeat"
 msgstr "Повторить"
 
 #: calendar_app/templates/calendar_app/add.html
-msgid "Pick one of your events to publish it again."
-msgstr "Выберите своё мероприятие, чтобы опубликовать его снова."
+msgid "Pick an event to repeat it."
+msgstr "Выберите мероприятие для повтора."
 
 #: calendar_app/templates/calendar_app/repeat.html
 msgid "Repeat the event"
