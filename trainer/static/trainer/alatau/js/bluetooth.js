@@ -580,7 +580,8 @@ function renderSources() {
     [['order', t('src.order')], ['mean', t('src.mean')]].forEach(([value, text]) => {
       const o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o);
     });
-    sel.value = src.mode; sel.onchange = () => Sensors.setSource(metric, { mode: sel.value });
+    // the block drawn again with the choice: the focus put back on it, not dropped to the page's body
+    sel.value = src.mode; sel.onchange = () => { Sensors.setSource(metric, { mode: sel.value }); const again = $('#src-' + metric); if (again) again.focus(); };
     shownSel.id = sel.id + '-shown'; shownLabel.htmlFor = shownSel.id; shownLabel.textContent = t('src.shown');
     shownSel.setAttribute('aria-label', t('src.shown') + ': ' + word);
     AVG_CHOICES.forEach(sec => {
