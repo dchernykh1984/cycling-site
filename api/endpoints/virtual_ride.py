@@ -1112,7 +1112,9 @@ def list_rides(request, limit: int = Query(30, ge=1, le=_MAX_HISTORY), offset: i
     """Up to ``limit`` rides a call, 1 to 100. ``offset`` skips that many of the newest: the whole history is read
     call after call, ``offset`` growing by ``limit``, until one brings fewer; ``rides`` of ``/records`` counts them all.
     """
-    return list(records.history(request.auth)[offset : offset + limit])
+    # a ride's group alone: the services' uploads and the race's event a page's row names are not read here
+    rides = records.history(request.auth).select_related(None).select_related("group")
+    return list(rides[offset : offset + limit])
 
 
 @router.delete(
