@@ -1914,6 +1914,12 @@ def _trainer_in_its_menu(page: Page, live_server, lang: str = "en") -> None:
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so no ride starts in it")
+    # the lobby's own start over -- the site asked who rides, the lobby set by it (mpInit) --: a test setting the lobby
+    # itself first had it set again under its press, which then pressed nothing (CI, webkit on a phone, 2026-12-08)
+    try:
+        page.wait_for_function("MP.status !== 'connecting'", polling=50, timeout=10000)
+    except PlaywrightTimeoutError:
+        pass
 
 
 @pytest.mark.django_db(transaction=True)
