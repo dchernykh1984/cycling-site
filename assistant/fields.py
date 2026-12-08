@@ -23,7 +23,14 @@ from assistant import images as pictures
 from assistant import places
 from assistant.models import Conversation
 from assistant.prompt import LANGUAGES, NEWS_FIELDS, RICH_FIELDS, TEXT_FIELDS, URL_FIELDS
-from calendar_app.models import SCHEDULE_MAX_ROWS, SCHEDULE_TEXT_MAX_LENGTH, Competition, Discipline, EventType
+from calendar_app.models import (
+    SCHEDULE_MAX_DAYS,
+    SCHEDULE_MAX_ROWS,
+    SCHEDULE_TEXT_MAX_LENGTH,
+    Competition,
+    Discipline,
+    EventType,
+)
 from cycling_site.sanitize import sanitize_rich_html
 from locations.models import on_earth
 from news.models import NewsArticle
@@ -277,6 +284,8 @@ class _ScheduleChecker(_Checker):
                 for lang in LANGUAGES
             }
             day = str(row.get("day") or "1")
+            if day.isdecimal() and int(day) > SCHEDULE_MAX_DAYS:
+                continue  # no event's day -- a date written in its place --, and no list of days runs that far
             start = row.get("start") is True and not started
             started = started or start
             clock = f"{int(time[1]):02d}:{time[2]}"
