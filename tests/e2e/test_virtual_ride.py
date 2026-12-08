@@ -302,7 +302,8 @@ def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page:
     expect(rows).to_have_count(2)
     route.fill("med")
     route.press("Enter")
-    expect(page).to_have_url(re.compile(r"q=med"))
+    expect(page).to_have_url(re.compile(r"q=med&demo=1"))  # the tick goes on with the search
+    expect(box.locator("input")).to_be_checked()
     expect(rows).to_have_count(1)
     expect(rows.first).to_contain_text(medeu)
 
