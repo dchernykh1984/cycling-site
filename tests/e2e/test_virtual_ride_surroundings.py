@@ -1388,3 +1388,36 @@ def test_the_cosmostation_climbs_through_a_spruce_forest_from_its_steep_start_to
         """,
     )
     assert near >= 600, near
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_medeu_road_s_mudflow_dam_stands_past_the_turn_to_butakovka_its_rows_clear_of_the_road(
+    page: Page, live_server
+):
+    # (the maintainer, 2026-12-08) "two rows of through-type metal mudflow catchers 6 m high" across the Malaya
+    # Almatinka past the turn to Butakovka: steel posts 6 m over the land, none on the road, a sight the ride passes
+    faults = _faults(
+        page,
+        live_server,
+        """
+        let mesh = null; scenery.traverse(m => { if (m.name === 'catcher') mesh = m; });
+        if (!mesh) return;
+        out.push('seen: ' + r.id);
+        const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+        const up = new THREE.Vector3(), at = mesh.parent.position;
+        let posts = 0;
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, M); M.decompose(P, Q, S); up.set(0, 1, 0).applyQuaternion(Q);
+          if (up.y < .999) continue; // a rail or a brace
+          posts++;
+          if (Math.abs(S.y - 6.5) > .01) out.push(r.id + ': a post ' + S.y.toFixed(1) + ' m long');
+          if (routeGap(T, P.x + at.x, P.z + at.z) < W / 2 + 1) out.push(r.id + ': a post on the road');
+        }
+        if (posts < 40) out.push(r.id + ': ' + posts + ' posts in two rows');
+        const order = (r.points || []).filter(p => p.way !== 'back').map(p => p.id);
+        const dam = order.indexOf('steel-lattice-mudflow-dam');
+        if (r.id === 'medeu' && !(dam > order.indexOf('turn-to-butakovka') && order.indexOf('turn-to-butakovka') >= 0))
+          out.push(r.id + ': the dam is no point past the turn to Butakovka: ' + order.join(', '));
+        """,
+    )
+    assert faults == [], faults
