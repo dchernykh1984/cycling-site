@@ -252,7 +252,11 @@ function segRoom() {
 }
 // the windows beside the road, redrawn with the HUD: the first as the page has it, more made from it as needed
 function segHUD() {
-  const box = $('#segBox'), list = world && segOn() ? Segs.picks(segRoom()) : [];
+  const box = $('#segBox'), picked = world && segOn() ? Segs.picks(segRoom()) : [], before = segHUD.order || [];
+  // each window keeps its place while its segment is shown, the new ones after them: a segment ending where the next
+  // begins swapped the two, its result coming up in the other's window (review, 2026-12-08)
+  const list = [...before.map(m => picked.find(p => p.m === m)).filter(Boolean), ...picked.filter(p => !before.includes(p.m))];
+  segHUD.order = list.map(p => p.m);
   box.classList.toggle('hidden', !list.length); $('#hud').classList.toggle('seg-on', !!list.length);
   $('#hud').classList.toggle('seg-many', list.length > 1); if (!list.length) return;
   const plates = [...box.querySelectorAll('.seg-plate')], prof = segField('profile');
