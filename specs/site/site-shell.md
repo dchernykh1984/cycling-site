@@ -7,12 +7,14 @@ the profile in a desktop's row against branch menu-cabinet-desktop-deploy-schedu
 ride's settings with the account, remembered devices, setup layout and ride invitation against branch
 virtual-ride-tweaks on 2026-11-24, the setup on a 320 px phone (Safari's menus, the route cards) against branch
 fix/trainer-webkit-narrow-setup on 2026-11-24, the routes on their streets and the full screen against branch
-fix/trainer-routes-on-streets on 2026-11-25
+fix/trainer-routes-on-streets on 2026-11-25, the share buttons' rule and an event's text for a chat against branch
+613-share-text on 2026-12-08
 **Code**: `cycling_site/` (templates `base.html`, `_setup_hint.html`, `_share_button.html`;
-`setup_hints.py`, `context_processors.py`, `middleware.py`, `richtext.py`, `storage.py`), `home/` (home page, site
-content, legal pages), `search/`
-**Tests**: `home/tests.py`, `tests/test_home_cards.py`, `tests/test_partners.py`, `tests/e2e/test_partners.py`, `cycling_site/tests.py`, `tests/test_setup_hints.py`,
-`tests/test_share_button.py`, `tests/test_language_switch.py`, `tests/test_locale_cache.py`,
+`setup_hints.py`, `context_processors.py`, `middleware.py`, `richtext.py`, `storage.py`, `static/js/cycling_site.js`),
+`calendar_app/share.py` (an event's text for a chat), `home/` (home page, site content, legal pages), `search/`
+**Tests**: `home/tests.py`, `tests/test_home_cards.py`, `tests/test_partners.py`, `tests/e2e/test_partners.py`,
+`cycling_site/tests.py`, `tests/test_setup_hints.py`, `tests/test_share_button.py`, `tests/test_share_text.py`,
+`tests/test_language_switch.py`, `tests/test_locale_cache.py`,
 `tests/test_kazakh_account_pages.py`, `tests/test_page_meta.py`, `tests/test_favicon.py`, `search/tests.py`,
 `tests/test_template_comments.py`, `tests/test_sign_in_link.py`, `tests/test_signing_out.py`,
 `tests/test_menu_profile_link.py`,
@@ -837,14 +839,28 @@ Medeu's way). Tests:
 3. **Given** a member turns a hint off (after confirming), **Then** the next one appears; an unknown
    hint is not stored and a foreign return address is not followed.
 
-### Story 4 -- Share a page (P3, issue #327)
+### Story 4 -- Share a page (P3, issues #327, #613)
 
 1. **Given** a public page -- the calendar, list and map (with their filters), news, a news article,
    search, the legal pages, a public event's participant list -- **Then** a share button beside the
-   heading hands the address to the system share sheet, or copies it and says so.
+   heading hands over its address, by one rule for every button (the maintainer, 2026-12-07): on a
+   touch screen -- a phone or a tablet, whose pointer the browser calls coarse -- to the system share
+   sheet; on a computer it copies the address and says "Link copied" for a moment, even where its
+   browser has a share sheet, and so does a touch screen whose browser has none. The word shows
+   beside the icon on a narrow screen too.
 2. **Given** an event page, **Then** a public event shares its address; an invite-only one shares its
    invitation link, and only with the people who may edit it; invitees, hidden events and events
    awaiting review get no button; personal pages have none.
+3. **Given** an event page's button, **Then** it hands over one text for a chat, made by the site in
+   the page's language (`calendar_app/share.py`), a line each, a line with nothing to say left out:
+   the first day as the calendar's list of days heads it, and for an event over several days an en
+   dash and the day it ends, as that list writes it (the start time is to follow the day with #614);
+   the place -- the venue's and the city's own names, each where it has one (a hidden stand-in has
+   none), else the nearest place above with a name of its own; the title; the link of scenario 2. A
+   touch screen's share sheet gets the text alone, its link inside, so the chat gets the message as
+   the site wrote it; a computer copies it and says "Text copied" (`tests/test_share_text.py`,
+   `tests/test_share_button.py`; `tests/e2e/test_share_button.py`, which first checks that the
+   suite's phones report a coarse pointer and its computers a fine one).
 
 ### Story 5 -- Search (P3)
 

@@ -15,7 +15,7 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
 `tests/test_event_schedule.py`, `tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
 `tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_upload_on_pick.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
-`tests/test_event_page_after_saving.py`,
+`tests/test_event_page_after_saving.py`, `tests/test_share_text.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
 `tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`, `test_event_schedule.py`,
@@ -93,9 +93,12 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    the draft opens shows the ride's start among the schedule's rows, and the days, the line under the link and
    the picture fixed.
 7. **Given** the form is saved, **Then** the new event's own page opens, in the form's language, rather than
-   the calendar: a published one is shared from there straight away; one waiting for review opens for its author
-   and its moderators alone, says that it waits, and offers no share button -- its link would open for nobody it
-   was sent to (issue #611, `tests/test_event_page_after_saving.py`).
+   the calendar: a published one is shared from there straight away, its "Share" handing over one text for a
+   chat -- its day, its place, its title and its link, in the page's language -- to the share sheet of a phone
+   or a tablet, or copying it on a computer ([site shell](site-shell.md), Story 4; issue #613,
+   `tests/test_share_text.py`); one waiting for review opens for its author and its moderators alone, says that
+   it waits, and offers no share button -- its link would open for nobody it was sent to (issue #611,
+   `tests/test_event_page_after_saving.py`).
 
 ### Story 1a -- Repeat a regular event (P1)
 
