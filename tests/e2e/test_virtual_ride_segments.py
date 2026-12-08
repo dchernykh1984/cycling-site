@@ -439,3 +439,28 @@ def test_a_segment_ridden_and_those_coming_up_stand_side_by_side_three_at_most(p
         "() => [$('#segBox').getBoundingClientRect().top, $('#toast').getBoundingClientRect().bottom]"
     )
     assert where[1] <= where[0], where
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_segment_s_window_keeps_its_place_as_it_ends_where_the_next_begins(page: Page, live_server):
+    # (review, 2026-12-08) the one ending where the next begins swapped places with it: its result came up in the
+    # window the rider had watched the next one in
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUBS, {"route": "center", "segs": [[21, "First", 800, 1800], [22, "Second", 1800, 2400]]})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 2", polling=100)
+    names = page.locator("#segBox .seg-plate:not(.hidden) .sgh b")
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -5; const m = Segs.on.find(x => x.seg.id === 21);
+                   Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1750; segHUD(); }"""
+    )
+    expect(names).to_have_text(["First", "Second"])  # the one ridden, the next coming up
+    page.evaluate(
+        """() => { const a = Segs.on.find(x => x.seg.id === 21), b = Segs.on.find(x => x.seg.id === 22);
+                   Segs.step(a.run.at + a.len - 1, b.s0 + 1, .2, { P: 250 }); me.s = b.s0 + 1; segHUD(); }"""
+    )
+    assert page.evaluate("[Segs.results.length, Segs.on.filter(m => m.run).length]") == [1, 1]
+    expect(names).to_have_text(["First", "Second"])  # its result where it was, the next timed in its own window
