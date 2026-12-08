@@ -469,7 +469,8 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   .target{padding:5px 10px;min-width:130px} .target .t2 b{font-size:24px} .target .t3{display:none}
   .avg{font-size:14px}
   #hudTop{width:min(470px,calc(100% - 390px));min-width:250px}
-  #planList{width:176px;max-height:calc(100% - 90px)} #plItems li.done{display:none} #plItems{font-size:11.5px} #plItems li{padding:3px 10px;gap:4px} .plh{font-size:12px} .plf{display:none}
+  /* the steps' list ends over the line said, three lines of it (review, 2026-12-08: 16 steps ran under it) */
+  #planList{width:176px;max-height:calc(100% - 160px)} #plItems li.done{display:none} #plItems{font-size:11.5px} #plItems li{padding:3px 10px;gap:4px} .plh{font-size:12px} .plf{display:none}
   #grade b{font-size:17px}
   /* the line said keeps left of the column the demo's power or the gears stand in at the bottom right, centred over
      the room left of it: over the road's middle it ran 128-172 px across the demo's slider (the maintainer, 2026-12-08) */
