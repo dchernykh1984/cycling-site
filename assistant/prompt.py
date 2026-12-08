@@ -63,8 +63,9 @@ are. A field set to "" (or [] for a list) is emptied. The fields:
   is the start ("start": true): the time the user calls the start, or their one time when they say
   only one. "text" says what happens then, in the three languages; empty for a start with nothing
   more to say. "place" is where that time happens, in the shape "place" above has, when the user said
-  it; else null. The list replaces the schedule's rows; the starts of an event's virtual rides are
-  not among them and cannot be changed.
+  it; else null. A row the form already holds gives its place as the form has it -- {"location_id": 12,
+  "name": "..."} or {"lat": "...", "lng": "..."} --: give it back as it is to keep it. The list replaces
+  the schedule's rows; the starts of an event's virtual rides are not among them and cannot be changed.
 
 The form as it stands comes with each message of the user's: trust it over the
 conversation, since they may have changed it by hand. A file they attach is already in the form.
@@ -173,8 +174,13 @@ def _schedule(raw) -> list[dict]:
     for row in rows[:SCHEDULE_MAX_ROWS]:
         if not isinstance(row, dict):
             continue
-        place: dict | str = _place({"location": row.get("location")}) if row.get("location") else ""
-        if not place and row.get("lat") and row.get("lng"):
+        # a place the form holds, in a shape the answer can give back to keep it: a venue's id with its names
+        place: dict | None = None
+        location = str(row.get("location") or "")
+        named = _place({"location": location}) if location.isdecimal() else ""
+        if named:
+            place = {"location_id": int(location), "name": named}
+        elif row.get("lat") and row.get("lng"):
             place = {"lat": _text(row.get("lat"), 20), "lng": _text(row.get("lng"), 20)}
         day = str(row.get("day") or "1")
         described.append(
@@ -183,7 +189,7 @@ def _schedule(raw) -> list[dict]:
                 "time": _text(row.get("time"), 5),
                 "text": {lang: _text(row.get(f"text_{lang}"), SCHEDULE_TEXT_MAX_LENGTH) for lang in LANGUAGES},
                 "start": row.get("start") is True,
-                "place": place or None,
+                "place": place,
             }
         )
     return described

@@ -202,12 +202,13 @@ class ScheduleFormTests(TestCase):
             "lng": "76.9",
         }
         form = prompt.describe_form({"schedule": [start, finish]})
+        chain = "Testland / Test Region / Testville / Giant shop, Abay 47"
         self.assertEqual(
             form["schedule"],
             [
                 {
                     "day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True,
-                    "place": "Testland / Test Region / Testville / Giant shop, Abay 47",
+                    "place": {"location_id": shop.pk, "name": chain},
                 },
                 {
                     "day": 2, "time": "01:30", "text": {"ru": "Finish", "kk": "", "en": ""}, "start": False,
