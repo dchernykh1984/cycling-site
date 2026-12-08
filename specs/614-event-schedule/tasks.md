@@ -13,7 +13,7 @@
 5. [x] The event's page: the schedule under the dates, its start on the first screen, the offset said
    once, the reader's time for the start (every row of an event held in virtual rides); tests and
    translations.
-6. [ ] A row's place: chosen in the form (the event's venue, another, or a point), named and linked to
+6. [x] A row's place: chosen in the form (the event's venue, another, or a point), named and linked to
    the map on the page, "Other location" said; the places' map takes `?point=`; tests.
 7. [ ] The calendar entry from `entry_start()` to `end_moment()` in the event's file, the subscription
    and the API's file; tests.

@@ -138,6 +138,7 @@
 
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+{{ point|json_script:"map-point" }}
 {% include "_map_layers.html" %}
 {% include "_map_markers.html" %}
 <script>
@@ -234,6 +235,12 @@
         // The one pin stands for a place without a point of its own: its popup names it.
         pins[0].openPopup();
         {% endif %}
+    }
+    // A point an event's schedule links to (issue #614): the map opens there, with a pin of its own.
+    var point = JSON.parse(document.getElementById('map-point').textContent);
+    if (point) {
+        window._mapPin(point, '{% filter escapejs %}{% trans "a point on the map" %}{% endfilter %}').addTo(map);
+        map.setView(point, 15);
     }
 })();
 </script>

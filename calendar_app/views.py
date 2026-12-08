@@ -1372,6 +1372,7 @@ def _schedule_formset(request, comp, form, initial=None):
         instance=comp if comp is not None else Competition(),
         prefix=SCHEDULE_PREFIX,
         days=_days_of(form),
+        user=request.user,
         initial=None if posted else initial,
     )
     if not posted:
@@ -1445,7 +1446,10 @@ def _copied_schedule(source) -> list[dict]:
                 with translation.override(lang):
                     texts[f"text_{lang}"] = schedule.caption(row)
         day = max((row.date - source.date_start).days + 1, 1)
-        initial.append({"day": day, "time": row.time, **texts, "is_start": index == first})
+        place = {}
+        if row.item is not None:
+            place = {"location": row.item.location_id, "lat": row.item.lat, "lng": row.item.lng}
+        initial.append({"day": day, "time": row.time, **texts, **place, "is_start": index == first})
     return initial
 
 
