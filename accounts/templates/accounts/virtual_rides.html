@@ -27,11 +27,14 @@ links keep both.{% endcomment %}
 </form>
 <script>
 (function () {
-  // The form says what the list below it shows: a page the browser brings back -- from its cache after Back, or with
-  // its fields filled in again -- keeps the box and the route the server drew the list with, not what was ticked or
-  // typed before leaving it
+  // The form says what the list below it shows: a page the browser brings back -- from its cache after Back, or by Back
+  // or a reload with its fields filled in again -- keeps the box and the route the server drew the list with, not what
+  // was ticked or typed before leaving it. A page just opened is left alone: reset as its last pictures came, it wiped
+  // a route typed before them (CI, a skin with fonts of its own, 2026-12-08)
   var form = document.querySelector('.virtual-rides-filters'), field = form.elements.q, box = form.elements.demo;
-  window.addEventListener('pageshow', function () {
+  window.addEventListener('pageshow', function (e) {
+    var nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
+    if (!e.persisted && !(nav && (nav.type === 'back_forward' || nav.type === 'reload'))) return;
     field.value = field.defaultValue;
     box.checked = box.defaultChecked;
   });

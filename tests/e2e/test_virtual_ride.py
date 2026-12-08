@@ -301,6 +301,9 @@ def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page:
     expect(page).to_have_url(re.compile(r"demo=1"))
     expect(rows).to_have_count(2)
     route.fill("med")
+    # typed on a page just opened, before its last pictures came: kept when they do (a skin's fonts came late, CI)
+    page.evaluate("() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }))")
+    expect(route).to_have_value("med")
     route.press("Enter")
     expect(page).to_have_url(re.compile(r"q=med&demo=1"))  # the tick goes on with the search
     expect(box.locator("input")).to_be_checked()
