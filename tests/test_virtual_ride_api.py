@@ -374,6 +374,53 @@ class RideHistoryTests(MemberClientMixin, TestCase):
             profile = reverse("account_profile")
         self.assertRedirects(self.member(_user("nina", role=User.Role.GUEST)).get(url), profile)
 
+    def test_demo_rides_are_shown_only_when_asked_for(self):
+        self.rides(self.user, 2)
+        VirtualRide.objects.create(
+            user=self.user,
+            route="center",
+            route_name="Loop demo",
+            duration_s=1500,
+            distance_m=10600,
+            power_source=VirtualRide.PowerSource.DEMO,
+        )
+        with translation_override("en"):
+            url, nothing = reverse("account_virtual_rides"), gettext("No results found")
+        self.assertNotContains(self.client_a.get(url), "Loop demo")
+        self.assertContains(self.client_a.get(url, {"demo": "1"}), "Loop demo")
+        # a member whose rides are all demo ones is told none is shown, beside the box that shows them
+        VirtualRide.objects.filter(user=self.user).update(power_source=VirtualRide.PowerSource.DEMO)
+        hidden = self.client_a.get(url)
+        self.assertContains(hidden, nothing)
+        self.assertContains(hidden, 'name="demo"')
+
+    def test_a_route_is_found_by_its_name_in_any_language_and_script(self):
+        names = records.route_names()
+        for route in ("medeu", "oldtown"):  # saved from a Russian page: its name in Cyrillic
+            VirtualRide.objects.create(
+                user=self.user, route=route, route_name=names[route][0], duration_s=1500, distance_m=10600
+            )
+        with translation_override("en"):
+            url, nothing = reverse("account_virtual_rides"), gettext("No results found")
+        medeu, oldtown = names["medeu"][0], names["oldtown"][0]
+        # Latin for Cyrillic, any case, its Kazakh and its English name
+        for query in ("med", "MEDEU", names["medeu"][1][:4], "climb"):
+            found = self.client_a.get(url, {"q": query})
+            self.assertContains(found, medeu)
+            self.assertNotContains(found, oldtown)
+        self.assertContains(self.client_a.get(url, {"q": "old"}), oldtown)  # by the name it was not saved with
+        self.assertContains(self.client_a.get(url, {"q": "zzz"}), nothing)
+
+    def test_the_pager_keeps_the_search_and_the_box(self):
+        self.rides(self.user, 21)
+        with translation_override("en"):
+            url = reverse("account_virtual_rides")
+        first = self.client_a.get(url, {"q": "loop", "demo": "1"})
+        self.assertContains(first, 'href="?q=loop&amp;demo=1&amp;page=2"')
+        self.assertEqual(
+            self.names(self.client_a.get(url, {"q": "loop", "demo": "1", "page": 2}).content.decode()), ["Loop 0"]
+        )
+
     def test_the_api_reads_the_whole_history_call_after_call(self):
         rides = self.rides(self.user, 7)
         self.rides(_user("boris"), 2)

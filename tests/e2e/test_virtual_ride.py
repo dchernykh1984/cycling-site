@@ -258,6 +258,47 @@ def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page: Page, live_server):
+    from trainer import records
+    from trainer.models import VirtualRide
+
+    member = User.objects.create_user(
+        username="e2e_vr_find", email="e2e_vr_find@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+    names = records.route_names()
+    medeu = names["medeu"][0]  # saved from a Russian page: its name in Cyrillic
+    VirtualRide.objects.create(user=member, route="medeu", route_name=medeu, duration_s=1500, distance_m=10600)
+    VirtualRide.objects.create(
+        user=member,
+        route="oldtown",
+        route_name=names["oldtown"][0],
+        duration_s=1500,
+        distance_m=10600,
+        power_source=VirtualRide.PowerSource.DEMO,
+    )
+    inject_session(page, live_server, member)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/kk/accounts/profile/virtual-rides/")
+    page.wait_for_load_state()
+    rows = page.locator("main li.border-bottom")
+    expect(rows).to_have_count(1)  # the demo ride is not shown until asked for
+    route, search, box = (
+        page.locator(s) for s in ("#virtual-rides-route", ".virtual-rides-filters .btn", ".virtual-rides-demo")
+    )
+    for control in (route, search, box):
+        wide, high = control.evaluate(_REACH)
+        assert wide >= 44 and high >= 44, (wide, high)
+    box.click()  # ticking the box sends the form
+    expect(page).to_have_url(re.compile(r"demo=1"))
+    expect(rows).to_have_count(2)
+    route.fill("med")
+    route.press("Enter")
+    expect(page).to_have_url(re.compile(r"q=med"))
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text(medeu)
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["kk", "en"])
 def test_the_trainer_speaks_the_language_of_the_page(page: Page, live_server, lang: str):
     page.goto(f"{live_server.url}/{lang}/virtual-ride/")

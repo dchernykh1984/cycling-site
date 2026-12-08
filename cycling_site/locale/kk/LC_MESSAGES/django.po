@@ -4044,6 +4044,10 @@ msgstr "Барлық заездтер"
 msgid "No rides yet."
 msgstr "Әзірге заездтер жоқ."
 
+#: accounts/templates/accounts/virtual_rides.html:26
+msgid "Show demo rides"
+msgstr "Демо-заездтерді көрсету"
+
 #: accounts/templates/accounts/profile.html:286
 msgid "demo"
 msgstr "демо"

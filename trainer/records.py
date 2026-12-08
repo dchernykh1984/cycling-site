@@ -5,14 +5,22 @@ record behind. Rides in demo mode (power set by hand) are kept in the history bu
 count for power, which is the rider's own, but set no route record or top speed, which a wind behind them makes.
 """
 
+import json
+import re
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
-from django.db.models import Count, Exists, Max, Min, OuterRef, Sum
+from django.db.models import Count, Exists, Max, Min, OuterRef, Q, Sum
+
+from cycling_site.text_search import search_words
 
 from . import race
 from .models import GroupRide, GroupRideMember, VirtualRide
 
 PEAK_FIELDS = ("peak_5s_w", "peak_1m_w", "peak_5m_w", "peak_20m_w")
+# the trainer page's maps, a folder each: its map.js hands addMap() the map's data, its routes' names among it
+MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "alatau" / "maps"
 
 
 def counted(user):
@@ -186,6 +194,34 @@ def history(user):
         .select_related("strava", "intervals", "group__competition")
         .order_by("-finished_at", "-pk")
     )
+
+
+@lru_cache(maxsize=1)
+def route_names() -> dict[str, tuple[str, ...]]:
+    """Each route's names in the languages its map gives them, by the route's id: a ride is found by them whatever
+    language its page was in when it was saved."""
+    names = {}
+    for path in sorted(MAPS.glob("*/map.js")):
+        data = re.search(r"addMap\((\{.*\})\);", path.read_text(encoding="utf-8"), re.DOTALL)
+        for route in json.loads(data.group(1)).get("routes", []) if data else ():
+            names[route["id"]] = tuple(route.get("name", {}).values())
+    return names
+
+
+def named(rides, query: str):
+    """The rides whose route every word of ``query`` names, in any of its languages and either script: each word found
+    in its names folded as the site folds typed text, so "med" finds Medeu written in Cyrillic (the maintainer,
+    2026-12-08)."""
+    words = search_words(query)
+    if not words:
+        return rides
+    names = route_names()
+    fits = Q(pk__in=[])
+    for route, name in rides.order_by().values_list("route", "route_name").distinct():
+        text = " ".join(search_words(" ".join((name, *names.get(route, ())))))
+        if all(word in text for word in words):
+            fits |= Q(route=route, route_name=name)
+    return rides.filter(fits)
 
 
 def labelled(rides):
