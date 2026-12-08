@@ -6459,3 +6459,11 @@ msgstr "картадағы нүкте"
 #: calendar_app/templatetags/calendar_tags.py:105
 msgid "the start's place is not given"
 msgstr "старт орны көрсетілмеген"
+
+#: calendar_app/forms.py:123
+msgid "The days follow the event's virtual rides: another day comes only with another ride gathered on the virtual ride page."
+msgstr "Іс-шараның күндері оның виртуалды заездарына сәйкес келеді: басқа күн тек виртуалды заезд бетінде жиналған басқа заездпен ғана пайда болады."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:25
+msgid "These are the starts of the event's virtual rides: another start comes only with another ride gathered on the virtual ride page."
+msgstr "Бұлар іс-шараның виртуалды заездарының старттары: басқа старт тек виртуалды заезд бетінде жиналған басқа заездпен ғана пайда болады."

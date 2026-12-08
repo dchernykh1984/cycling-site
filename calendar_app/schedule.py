@@ -114,9 +114,15 @@ def _ride_row(moment: datetime.datetime, zone, **kwargs) -> Row:
 
 
 def _ride_rows(event: Competition, zone) -> list[Row]:
+    return ride_rows(rides_of(event), event.virtual_ride, zone)
+
+
+def ride_rows(rides: list, opened: int | None, zone) -> list[Row]:
+    """The starts of these rides as rows: each live ride's -- its categories' in a group race whose categories start
+    apart, a time trial's first and last --; while every one is cancelled, the start of the one an event's page opens
+    (``opened``), marked cancelled. The event form opened from a draft reads its ride's this way."""
     from trainer.race import categories
 
-    rides = rides_of(event)
     live = [r for r in rides if not r.cancelled]
     rows: list[Row] = []
     for ride in live:
@@ -135,9 +141,9 @@ def _ride_rows(event: Competition, zone) -> list[Row]:
             for index, category in enumerate(groups)
         )
     if rides and not live:
-        opened = next((r for r in rides if r.pk == event.virtual_ride), None)
-        if opened is not None:
-            rows.append(_ride_row(opened.start_at, zone, is_start=True, ride=opened, cancelled=True))
+        shown = next((r for r in rides if r.pk == opened), None)
+        if shown is not None:
+            rows.append(_ride_row(shown.start_at, zone, is_start=True, ride=shown, cancelled=True))
     return rows
 
 
@@ -205,3 +211,41 @@ def entry_bounds(event: Competition, zone=None) -> tuple[datetime.datetime | Non
     if not rows:
         return None, None
     return rows[0].moment, _end_of(event, rows, zone)
+
+
+def follow_rides(event: Competition) -> bool:
+    """The one writer of the days of an event held in virtual rides (issue #614): from the day of its rides' earliest
+    start to the day of their latest, at its place -- or to the day of its own latest row when that is later --, read
+    afresh from the rides. While every ride is cancelled, or the event holds none, its days stay. Every listing filters
+    and orders on the dates in the database, so they are kept as a copy of the rides' (Complexity Tracking); a ride
+    gathered, cancelled or left, the draft's event saved, the event's place changed and a ride saved in the admin all
+    come here. Returns whether the days changed."""
+    from django.utils import timezone
+
+    from calendar_app.models import Competition
+
+    if event.pk is None:
+        return False
+    attach_rides([event])
+    zone = event.timezone
+    starts = [row for row in _ride_rows(event, zone) if not row.cancelled]
+    if not starts:
+        return False
+    first, last = min(row.date for row in starts), max(row.date for row in starts)
+    own_days = max((item.day for item in event.schedule.all()), default=1)
+    last = max(last, first + datetime.timedelta(days=own_days - 1))
+    date_end = last if last > first else None
+    if (event.date_start, event.date_end or event.date_start) == (first, date_end or first):
+        return False
+    Competition.objects.filter(pk=event.pk).update(date_start=first, date_end=date_end, updated_at=timezone.now())
+    event.date_start, event.date_end = first, date_end
+    return True
+
+
+def follow_ride(ride) -> None:
+    """Every event held in this ride follows it again: the one its page opens, and the one it was gathered for."""
+    from calendar_app.models import Competition
+
+    held = Competition.objects.filter(Q(virtual_ride=ride.pk) | Q(pk=ride.competition_id or 0), is_deleted=False)
+    for event in held:
+        follow_rides(event)

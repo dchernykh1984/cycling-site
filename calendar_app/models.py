@@ -532,6 +532,12 @@ class Competition(index.Indexed, models.Model):
 
         return schedule.entry_start(self, zone)
 
+    def follow_rides(self) -> bool:
+        """For an event held in virtual rides, set its days from its rides' (``calendar_app.schedule.follow_rides``)."""
+        from calendar_app import schedule
+
+        return schedule.follow_rides(self)
+
     def end_moment(self, zone=None) -> datetime.datetime | None:
         """Where its calendar entry ends, when it begins at a moment and does not end there too."""
         from calendar_app import schedule

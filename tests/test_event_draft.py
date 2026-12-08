@@ -460,10 +460,11 @@ class VirtualRaceDraftTests(TestCase):
     def test_the_warning_names_why_the_event_does_not_hold_the_race(self):
         # it said "only an event with registration" to an organizer whose event was invite-only, or awaited review
         told = {}
+        # (an event made from the draft is never over: its days are its ride's, still to come, and the form shows them
+        # fixed -- issue #614)
         cases = (
             ("invite-only", {"invite_only": "on"}),
             ("on a place under review", {"under_review": True}),
-            ("over", {"date_start": "2020-01-02"}),  # it was told to register on the site, which it did
         )
         for case, extra in cases:
             race = self.race()
@@ -489,24 +490,18 @@ class VirtualRaceDraftTests(TestCase):
                         "The race is not held by this event: it awaits review, and only a published event holds a race."
                     )
                 ],
-                "over": [
-                    gettext(
-                        "The race is not held by this event: the event is over, and only one still to come holds a "
-                        "race."
-                    )
-                ],
             },
         )
 
-    def test_an_event_that_registers_nobody_or_is_over_holds_no_race(self):
-        # a race held by them could be joined by no one: joining asks for a registration
-        for title, registers, day in (("No registration", False, _upcoming()), ("Over", True, "2020-01-02")):
-            race = self.race()
-            self.draft(virtual_ride=str(race.pk), registration="1")
-            self.submit(self.form_page().context["draft_key"], title=title, registers=registers, day=day)
-            race.refresh_from_db()
-            self.assertTrue(Competition.objects.filter(title_ru=title).exists(), title)
-            self.assertIsNone(race.competition, title)
+    def test_an_event_that_registers_nobody_holds_no_race(self):
+        # a race held by it could be joined by no one: joining asks for a registration (one made from the draft is never
+        # over: its days are its ride's, still to come -- issue #614)
+        race = self.race()
+        self.draft(virtual_ride=str(race.pk), registration="1")
+        self.submit(self.form_page().context["draft_key"], title="No registration", registers=False)
+        race.refresh_from_db()
+        self.assertTrue(Competition.objects.filter(title_ru="No registration").exists())
+        self.assertIsNone(race.competition)
 
     def test_a_form_opened_otherwise_takes_nothing_of_a_draft_left_over(self):
         race = self.race()

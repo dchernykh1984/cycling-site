@@ -480,6 +480,16 @@ def _refuse_null_lists(data: dict) -> None:
             raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, f"{field} cannot be null; pass [] to clear")
 
 
+def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None:
+    """An event held in virtual rides takes its days from them (#614): a patch may send them as they are, so that a
+    client's round trip works, and other values are refused, as the form shows them fixed."""
+    if not competition.held_in_rides:
+        return
+    for field in ("date_start", "date_end"):
+        if field in data and data[field] != getattr(competition, field):
+            raise _unprocessable(f"{field}: an event held in virtual rides takes its days from its rides")
+
+
 def _patched_rows(competition: Competition, payload, set_schedule: bool, user) -> list[ScheduleRowIn] | None:
     """The event's own rows a patch writes, checked against its days as patched; None when it leaves them. Dates
     shortened past a saved row's day are refused rather than the row dropped, as on the site (#614)."""
@@ -816,6 +826,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
     if "location_id" in data:
         _validate_location_id(data["location_id"], user)
     _refuse_null_lists(data)
+    _refuse_changes_to_rides_words(competition, data)
     # the schedule's rows as sent, not the dicts the payload's dump made of them
     set_schedule = data.pop("schedule", None) is not None
 
@@ -842,6 +853,7 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
                 _set_event_types(competition, event_type_ids)
             if own_rows is not None:
                 _write_schedule(competition, own_rows)
+            competition.follow_rides()  # held in virtual rides, its days are theirs at its place, wherever it moved
     except LocationConflictError:
         raise HttpError(HTTPStatus.CONFLICT, "Location is no longer usable for a competition") from None
 

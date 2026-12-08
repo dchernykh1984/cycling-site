@@ -1,5 +1,8 @@
 from django.contrib import admin
 
+from calendar_app import schedule
+from calendar_app.models import Competition
+
 from .models import GroupRide, GroupRideMember, VirtualRide
 
 
@@ -19,7 +22,23 @@ class GroupRideMemberInline(admin.TabularInline):
 
 @admin.register(GroupRide)
 class GroupRideAdmin(admin.ModelAdmin):
+    """A ride's start is set once, on the virtual ride page, and shown here, not changed: another start is another
+    ride, and its event's schedule reads it (issue #614). The admin's other changes -- cancelling it, tying it to an
+    event -- are followed by its event as the virtual ride page's are."""
+
     list_display = ("route", "host", "start_at", "cancelled")
     list_filter = ("cancelled", "route")
     raw_id_fields = ("host",)
+    readonly_fields = ("start_at",)
     inlines = (GroupRideMemberInline,)
+
+    def save_model(self, request, obj, form, change):
+        before = (
+            GroupRide.objects.filter(pk=obj.pk).values_list("competition_id", flat=True).first() if change else None
+        )
+        super().save_model(request, obj, form, change)
+        schedule.follow_ride(obj)
+        if before is not None and before != obj.competition_id:
+            # the event it was untied from follows the rides it has left
+            for event in Competition.objects.filter(pk=before):
+                event.follow_rides()

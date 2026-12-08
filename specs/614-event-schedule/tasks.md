@@ -18,7 +18,7 @@
 7. [x] The calendar entry from `entry_start()` to `end_moment()` in the event's file, the subscription
    and the API's file; tests.
 8. [x] The API: `schedule` and `start_at`, taken, given and refused as the plan's contract says; tests.
-9. [ ] An event held in virtual rides: `follow_rides()` -- its days from its rides -- run wherever a
+9. [x] An event held in virtual rides: `follow_rides()` -- its days from its rides -- run wherever a
    ride is gathered or cancelled, the draft saved or the place changed; `GroupRideAdmin` with
    `start_at` read-only; the forms show its rides' rows and its dates fixed; tests.
 10. [ ] Its words: `link_line()` for the meta tags and the API; `picture_lines` and

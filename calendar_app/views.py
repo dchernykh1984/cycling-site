@@ -1362,10 +1362,42 @@ def _days_of(form) -> int:
     return (end - start).days + 1 if start and end and end > start else 1
 
 
-def _schedule_formset(request, comp, form, initial=None):
+def _schedule_rides(comp=None, draft=None) -> list[dict]:
+    """The virtual rides' starts the schedule's form shows fixed (issue #614): an event's own rides', or the ride of the
+    draft the form was opened from; none for any other."""
+    from calendar_app import schedule
+    from locations.models import Location, timezone_of
+    from trainer.models import GroupRide
+
+    if comp is not None and comp.pk is not None:
+        rows = [row for row in comp.schedule_rows() if row.item is None]
+    elif draft and draft.get("virtual_ride"):
+        venue = Location.objects.filter(pk=draft.get("location") or 0).first()
+        rides = list(GroupRide.objects.filter(pk=draft["virtual_ride"]))
+        rows = schedule.ride_rows(rides, draft["virtual_ride"], timezone_of(venue))
+    else:
+        return []
+    return [
+        {"time": row.time, "day": day_words(row.date), "words": schedule.caption(row), "cancelled": row.cancelled}
+        for row in rows
+    ]
+
+
+def _fixed_dates(comp=None, draft=None):
+    """The days an event held in virtual rides shows fixed in its form -- its own, or its draft ride's --; None else."""
+    if comp is not None and comp.pk is not None and comp.held_in_rides:
+        return comp.date_start, comp.date_end
+    if draft and draft.get("virtual_ride") and draft.get("date_start"):
+        return _date_given(draft["date_start"]), None
+    return None
+
+
+def _schedule_formset(request, comp, form, initial=None, rides=None):
     """The event's own schedule rows for this request (issue #614), bound only when the request carried them: a post
     that never mentions the schedule leaves it as it was, as one that never mentions the materials does. A schedule
-    with no rows comes with one ready, marked as the start; a copy's with its source's rows (``initial``)."""
+    with no rows comes with one ready, marked as the start -- but for an event held in virtual rides, whose rides'
+    starts (``rides``) stand fixed beside its own rows and are its starts; a copy's with its source's rows
+    (``initial``)."""
     posted = request.method == "POST" and f"{SCHEDULE_PREFIX}-TOTAL_FORMS" in request.POST
     formset = CompetitionScheduleFormSet(
         request.POST if posted else None,
@@ -1375,9 +1407,11 @@ def _schedule_formset(request, comp, form, initial=None):
         user=request.user,
         initial=None if posted else initial,
     )
+    formset.rides = rides or []
+    formset.held = bool(rides)
     if not posted:
         saved = comp is not None and comp.pk is not None and comp.schedule.exists()
-        formset.extra = len(initial) if initial else 0 if saved else 1
+        formset.extra = len(initial) if initial else 0 if saved or formset.held else 1
     return formset
 
 
@@ -1681,6 +1715,7 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
         return None
     comp.virtual_ride = ride.pk
     Competition.objects.filter(pk=comp.pk).update(virtual_ride=ride.pk)
+    comp.follow_rides()  # its days are its ride's from now on (issue #614)
     # held only by an event that registers riders and may hold it -- public and not over -- so that it can be joined
     if not is_organizer or ride.kind != GroupRide.Kind.RACE:
         return None
@@ -1742,7 +1777,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         if source is None:
             # a draft another page handed over (SubmitDraftView), when the address asks for it
             draft = request.session.get(EVENT_DRAFT) if request.GET.get("draft") else None
-            form = SubmitCompetitionForm(initial=draft, user=request.user)
+            form = SubmitCompetitionForm(initial=draft, user=request.user, fixed_dates=_fixed_dates(draft=draft))
             # a race's registration as its draft set it, else none
             registers = (draft or {}).get("registration")
             reg_form = RegistrationSettingsForm(initial=registers if isinstance(registers, dict) else {})
@@ -1762,7 +1797,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             {
                 "form": form,
                 "reg_form": reg_form,
-                "schedule_formset": _schedule_formset(request, None, form, initial=copied),
+                "schedule_formset": _schedule_formset(
+                    request, None, form, initial=copied, rides=_schedule_rides(draft=draft)
+                ),
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                 "clone_source": source,
                 "categories_json": categories_json,
@@ -1774,9 +1811,12 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
 
     def post(self, request):
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
-        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user)
+        posted = _posted_draft(request)
+        form = SubmitCompetitionForm(
+            request.POST, request.FILES, user=request.user, fixed_dates=_fixed_dates(draft=posted)
+        )
         reg_form = RegistrationSettingsForm(request.POST)
-        schedule_formset = _schedule_formset(request, None, form)
+        schedule_formset = _schedule_formset(request, None, form, rides=_schedule_rides(draft=posted))
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
         if (
             form.is_valid()
@@ -1857,7 +1897,11 @@ class EditCompetitionView(View):
     def get(self, request, pk):
         comp = _competition_or_403(request, pk)
         # The top mark is the edition's, set by an admin: editing shows it, a clone starts without it.
-        form = SubmitCompetitionForm(initial={**_competition_initial(comp), "is_top": comp.is_top}, user=request.user)
+        form = SubmitCompetitionForm(
+            initial={**_competition_initial(comp), "is_top": comp.is_top},
+            user=request.user,
+            fixed_dates=_fixed_dates(comp),
+        )
         reg_form = RegistrationSettingsForm(initial=_registration_initial(comp))
         categories = _category_rows(comp)
         disc_ctx = {
@@ -1873,7 +1917,7 @@ class EditCompetitionView(View):
                 "form": form,
                 "reg_form": reg_form,
                 "material_formset": _material_formset(request, comp),
-                "schedule_formset": _schedule_formset(request, comp, form),
+                "schedule_formset": _schedule_formset(request, comp, form, rides=_schedule_rides(comp)),
                 "categories_json": json.dumps(categories),
                 "mode_locked": comp.registration_mode_locked,
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
@@ -1884,12 +1928,12 @@ class EditCompetitionView(View):
     def post(self, request, pk):
         comp = _competition_or_403(request, pk)
         attached, missing = picked_uploads.attach(request)  # files uploaded as they were picked, as though sent
-        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user)
+        form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed_dates=_fixed_dates(comp))
         reg_form = RegistrationSettingsForm(request.POST)
         # The coverage links are editable by whoever may edit the event at all -- the same permission
         # that got past _competition_or_403 above, with no separate organizer check.
         material_formset = _material_formset(request, comp)
-        schedule_formset = _schedule_formset(request, comp, form)
+        schedule_formset = _schedule_formset(request, comp, form, rides=_schedule_rides(comp))
         if (
             form.is_valid()
             and reg_form.is_valid()
@@ -1949,6 +1993,7 @@ class EditCompetitionView(View):
                     _save_materials(material_formset, comp)
                     _save_schedule(schedule_formset, comp)
                     _save_categories(comp, reg_form, is_org)
+                    comp.follow_rides()  # held in virtual rides, its days are theirs at its place (issue #614)
             except LocationConflictError:
                 form.add_error("location", _("This location is not available."))
             else:
