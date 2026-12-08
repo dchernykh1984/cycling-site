@@ -4048,6 +4048,11 @@ msgstr "Әзірге заездтер жоқ."
 msgid "Show demo rides"
 msgstr "Демо-заездтерді көрсету"
 
+#: accounts/templates/accounts/virtual_rides.html:23
+msgctxt "rides by their route"
+msgid "Find"
+msgstr "Табу"
+
 #: accounts/templates/accounts/profile.html:286
 msgid "demo"
 msgstr "демо"
