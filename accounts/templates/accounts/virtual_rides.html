@@ -15,14 +15,15 @@ cabinet's card lists the latest few and leads here. A ride's row is the card's o
 <h1 class="h3">{% trans "Virtual rides" %}</h1>
 {% if any_ride %}
 {% comment %}A route found by its name in any language and script, and demo rides -- power set by hand -- shown only when
-asked for (the maintainer, 2026-12-08): the box sends the form as it is ticked, and the pager's links keep both.{% endcomment %}
+asked for (the maintainer, 2026-12-08): the box sends the form as it is ticked (its script below), and the pager's
+links keep both.{% endcomment %}
 <form method="get" class="virtual-rides-filters mb-3" role="search">
   <label for="virtual-rides-route" class="form-label small mb-1">{% trans "Route" %}</label>
   <div class="d-flex gap-2">
     <input type="search" id="virtual-rides-route" name="q" value="{{ query }}" maxlength="{{ query_max }}" class="form-control" autocomplete="off">
     <button type="submit" class="btn btn-outline-secondary">{% trans "Find" context "rides by their route" %}</button>
   </div>
-  <label class="virtual-rides-demo small"><input type="checkbox" class="form-check-input" name="demo" value="1"{% if demo %} checked{% endif %} onchange="this.form.submit()"> {% trans "Show demo rides" %}</label>
+  <label class="virtual-rides-demo small"><input type="checkbox" class="form-check-input" name="demo" value="1"{% if demo %} checked{% endif %}> {% trans "Show demo rides" %}</label>
 </form>
 <script>
 (function () {
@@ -34,6 +35,16 @@ asked for (the maintainer, 2026-12-08): the box sends the form as it is ticked, 
     field.value = field.defaultValue;
     box.checked = box.defaultChecked;
   });
+  // ticked or not, the box sends the form, and the page that comes puts the focus back on it -- where a keyboard or a
+  // screen reader was -- not at the top of the page
+  var KEY = 'virtual-rides-box';
+  box.addEventListener('change', function () {
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* no storage: the focus starts at the top */ }
+    form.submit();
+  });
+  try {
+    if (sessionStorage.getItem(KEY)) { sessionStorage.removeItem(KEY); box.focus(); }
+  } catch (e) { /* no storage */ }
 })();
 </script>
 {% endif %}
