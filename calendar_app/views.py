@@ -1871,11 +1871,12 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
 
 
 def _repeatable(request, pk, refused: bool = True) -> Competition:
-    """The event ``pk`` the member is to repeat (issue #613): a 404 for one that is not there or that they may not open,
-    a 403 for one they open but may not repeat (calendar_app.repeat) -- unless ``refused`` is left to the save, which
-    says why beside what the member typed."""
+    """The event ``pk`` the member is to repeat (issue #613): a 404 for one that is not there or that they may neither
+    open nor edit -- an author edits and repeats their event an admin hid, as the API lets them --, a 403 for one they
+    open but may not repeat (calendar_app.repeat) -- unless ``refused`` is left to the save, which says why beside
+    what the member typed."""
     event = get_object_or_404(Competition.objects.select_related("submitted_by", "location"), pk=pk, is_deleted=False)
-    if not can_open(request.user, event):
+    if not (can_open(request.user, event) or repeat.edits(request.user, event)):
         raise Http404
     if refused and repeat.refusal(request.user, event):
         raise PermissionDenied

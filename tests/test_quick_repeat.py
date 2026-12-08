@@ -175,6 +175,18 @@ class WhoMayRepeatTests(RepeatTestCase):
         self.assertNotIn("/repeat/", response["Location"])
 
 
+class HiddenEventTests(RepeatTestCase):
+    def test_its_author_repeats_an_event_an_admin_hid_on_the_site_as_through_the_api(self):
+        """Its page is no longer theirs to open, but the event is theirs to edit, and so to repeat (FR-EVT-002)."""
+        event = self._event(is_hidden=True)
+        self.assertEqual(self._card(event, self.author).status_code, 200)
+        form = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?repeat={event.pk}")
+        self.assertEqual(form.status_code, 200)
+        self.assertEqual(self._publish(event, self.author).status_code, 302)
+        self.assertEqual(self._copy_of(event, self.author).status, Competition.Status.PENDING_APPROVAL)
+        self.assertEqual(self._card(event, self.rider).status_code, 404)
+
+
 class DayTests(RepeatTestCase):
     def test_last_weeks_ride_goes_to_the_coming_weekday(self):
         sunday = datetime.date(2026, 12, 6)
