@@ -1491,15 +1491,20 @@ def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_serv
         if (!scene) {
           scene = new THREE.Scene(); renderer = { capabilities: { getMaxAnisotropy: () => 1 } }; makeMaterials();
         }
-        const build = addLandmark, twice = []; let seen, passed = 0;
+        const build = addLandmark, key = l => l.type + ' ' + (l.id || l.lat + ',' + l.lon), twice = [];
+        let seen, passed = 0;
         addLandmark = (grp, lm, ...rest) => {
-          const k = lm.type + ' ' + (lm.id || lm.lat + ',' + lm.lon); seen[k] = (seen[k] || 0) + 1;
-          return build(grp, lm, ...rest);
+          (seen[key(lm)] = seen[key(lm)] || []).push(lm); return build(grp, lm, ...rest);
         };
         ROUTES.forEach(r => {
-          seen = {}; const w = buildWorld(r), key = l => l.type + ' ' + (l.id || l.lat + ',' + l.lon);
-          passed += w.lms.length - new Set(w.lms.map(key)).size; // the passes of a sight passed again
-          Object.entries(seen).forEach(([k, n]) => { if (n > 1) twice.push(r.id + ': ' + k + ' x' + n); });
+          seen = {}; const w = buildWorld(r), first = {};
+          w.lms.forEach(l => { if (!(key(l) in first)) first[key(l)] = l; });
+          passed += w.lms.length - Object.keys(first).length; // the passes of a sight passed again
+          Object.entries(first).forEach(([k, l]) => {
+            const got = seen[k] || [];
+            // each once, from the first of its passes the ride tells -- not lost, nor built from another
+            if (got.length !== 1 || got[0] !== l) twice.push(r.id + ': ' + k + ' built ' + got.length + ' times');
+          });
         });
         addLandmark = build;
         return { twice, passed };
