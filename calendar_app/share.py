@@ -38,7 +38,7 @@ def day_words(event) -> str:
 
 
 def place_words(event) -> str:
-    """Where the event is, as a chat is told: "Medeu, Almaty".
+    """Where the event is, as its text for a chat names it: "Medeu, Almaty".
 
     The venue's and the city's own names, each where it has one -- a hidden stand-in nobody named
     has none (``place_name``) --; when neither has, the nearest place above that has: the region,
