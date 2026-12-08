@@ -3,6 +3,9 @@
 const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0, busy: false, timer: null, started: new Set(), refused: new Set(), leaving: new Set(), failed: null, acting: false, lastInp: null, resultsFor: null, linkShown: false, linkChecked: false, crossings: [], clock: [], serverNow: null };
 // a group race named by the link the page was opened with (?group=)
 const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchParams(location.search).get('group'));
+// An event tied to a virtual ride, repeated here with a ride of its own (issue #613): the site's page passes on, for a
+// member who may repeat it, the event, its title, the ride its page opens and the copy's start (trainer/views.py)
+const REPEAT = (q => /^[0-9]{1,12}$/.test(q.get('repeat') || '') ? { event: +q.get('repeat'), title: q.get('repeat_title') || '', ride: /^[0-9]{1,12}$/.test(q.get('ride') || '') ? +q.get('ride') : null, start: q.get('start') || '' } : null)(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
 // the cookie the page needs to join -- never the trainer page (alatau.html) on its own
 function groupLink(id) {
@@ -34,6 +37,55 @@ async function mpCheckLink() {
   MP.linkChecked = true;
   try { const g = await Site.get('/groups/' + LINKED); mpNote(g.cancelled ? t('mp.linkCancelled') : t('mp.linkOver')); }
   catch (e) { if (e.status === 404) mpNote(t('mp.linkMissing')); }
+}
+// the line over block 3's gathering naming the event repeated, there from the page's first moment
+function mpRepeatSay(text) { const el = $('#mpRepeat'); el.textContent = text; el.classList.remove('hidden'); }
+if (REPEAT) mpRepeatSay(t('mp.repeating', { title: REPEAT.title }));
+// Once the lobby is on: the ride the event's page opens, read as a link's is, and the setup filled from it once the
+// account's settings are in (Records.settled) -- arriving after it, they would take the place of what was filled. A
+// ride the site no longer has fills nothing; a read that failed otherwise is made again with the lobby's next answer.
+async function mpRepeatRide() {
+  if (!REPEAT || REPEAT.busy || REPEAT.done) return;
+  REPEAT.busy = true;
+  let g;
+  try { g = REPEAT.ride == null ? null : await Site.get('/groups/' + REPEAT.ride); }
+  catch (e) { g = e.status === 404 ? null : undefined; } // undefined: not read this time
+  try { await Records.settled; } catch (e) {} // the settings as they are, the account's not come
+  REPEAT.busy = false;
+  if (g === undefined || phase !== 'menu') return;
+  REPEAT.done = true; mpRepeatFill(g);
+}
+// The setup as the original's ride was, each control set as the member sets it by hand, so that no redraw undoes it:
+// its route, a ride or a race -- a race's mode, gap, interval, drafting and ghosts --, its wind, start, finish and
+// checkpoints; at a date and time, the copy's start on the member's clock, and the calendar box ticked. The Discord
+// box stays as the member left it. A ride gone, or on a route the maps no longer have, leaves the form as it was.
+function mpRepeatFill(g) {
+  const r = g && ROUTES.find(x => x.id === g.route);
+  if (!r) { mpRepeatSay(t('mp.repeatGone', { title: REPEAT.title })); $('#mpRepeat').scrollIntoView({ block: 'center' }); return; }
+  const race = (g.kind || 'race') === 'race', own = (kept, v) => Object.assign({}, kept, { [r.id]: v }), km = m => Math.round(m / 100) / 10;
+  // where it starts and finishes: the route's line, one of its points, else a kilometre
+  const from = g.start_m ? pointNear(r, g.start_m) : null, to = g.finish_m != null ? pointNear(r, g.finish_m) : null;
+  settings.start = { from: !g.start_m ? START_FROM.BEGIN : from ? START_FROM.POINT : START_FROM.KM };
+  if (from) settings.startPoint = own(settings.startPoint, from.key); else if (g.start_m) settings.startKm = own(settings.startKm, km(g.start_m));
+  settings.finish = { at: g.finish_m == null ? FINISH_AT.END : to ? FINISH_AT.POINT : FINISH_AT.KM };
+  if (to) settings.finishPoint = own(settings.finishPoint, to.key); else if (g.finish_m != null) settings.finishKm = own(settings.finishKm, km(g.finish_m));
+  if (race) settings.controls = own(settings.controls, (g.controls || []).slice()); // a ride together times nobody
+  // its wind, in the setup's whole metres a second and eight directions
+  const w = groupWind(g);
+  settings.wind = w ? { on: true, from: WIND_STEP_DEG * (Math.round(w.from / WIND_STEP_DEG) % (360 / WIND_STEP_DEG)), ms: Math.round(clamp(w.ms, 1, +$('#windMs').max)) } : Object.assign({}, settings.wind, { on: false });
+  settings.mode = race ? 'race' : 'free'; settings.mpEvent = true; $('#mpEvent').checked = true;
+  if (race) {
+    $('#mpRaceMode').value = g.mode === 'itt' ? 'itt' : 'group'; $('#mpRaceGap').value = g.group_gap_s || 0; $('#mpRaceInterval').value = g.itt_interval_s || 30;
+    $('#mpRaceDraft').checked = g.draft_between_groups !== false; $('#mpRaceGhosts').checked = !!g.show_ghosts;
+  }
+  // the copy's start on the member's clock; on a bare day, at the ride's own time of day
+  const pad = n => String(n).padStart(2, '0'), bare = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(REPEAT.start), at = new Date(bare ? g.start_at : REPEAT.start);
+  $('#mpDelay').value = 'at';
+  if (REPEAT.start && !isNaN(at)) { $('#mpDate').value = bare ? REPEAT.start : at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate()); $('#mpTime').value = pad(at.getHours()) + ':' + pad(at.getMinutes()); }
+  pickRoute(r.id); renderWind(); renderPlanEditor(); renderMP(); // the settings kept, and every block drawn from them
+  // a race goes to the calendar from an organizer alone (renderWhen): anyone else is told how to repeat its event
+  mpRepeatSay(race && !mpOrganizes() ? t('mp.repeatRace', { title: REPEAT.title }) : t('mp.repeating', { title: REPEAT.title }));
+  $('#mpRepeat').scrollIntoView({ block: 'center' });
 }
 let groupRide = null;   // { gid, startAt, wind, race } во время групповой гонки; wind, { ms, from }, is its host's
 // a ride together names no winner: its riders finish, nobody is placed
@@ -215,7 +267,7 @@ async function mpPoll() {
       if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.startUtc = Date.parse(g.start_at); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; groupRide.finishM = g.finish_m ?? null; groupRide.controls = g.controls || []; }
       else if (Date.now() < groupRide.raceAt - MP_GONE_MARGIN_MS) { startMenu(); mpNote(t('mp.linkCancelled')); }
     }
-    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); } else mpSyncRemotes();
+    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); } else mpSyncRemotes();
   } catch (e) {
     if (e.status === 401 || e.status === 403) { MP.status = 'guest'; renderMP(); MP.busy = false; return; }
     late = e.name === 'AbortError'; if (late) MP.patience = Math.min(MP.patience * 2, MP_PATIENCE_MAX_MS);
@@ -426,6 +478,7 @@ function sendEventDraft(r, g, at) {
   });
   EVENT_TYPES.forEach(n => put('event_type', n)); put('discipline', EVENT_DISCIPLINE[race ? g.mode : 'ride']);
   put('virtual_ride', g.id); // the ride or race the event is ridden in: its page opens it
+  if (REPEAT) put('repeat', REPEAT.event); // the event it repeats: the site copies that by the rules of a repeat (#613)
   // its start in the virtual world, named after the route in each language, for the event's venue
   put('start_lat', r.pts[0][0]); put('start_lng', r.pts[0][1]); Object.keys(LOCALES).forEach(lang => put('route_name_' + lang, (r.names && r.names[lang]) || r.name));
   put('track_name', r.id); put('track_gpx', routeGpx(r));
