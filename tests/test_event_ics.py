@@ -9,17 +9,20 @@ import datetime
 import uuid
 from decimal import Decimal
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
 from accounts.models import User
-from calendar_app.models import Competition, CompetitionInvite
+from calendar_app.models import Competition, CompetitionInvite, CompetitionScheduleItem
 from locations.models import Location, add_location_child
 from tests.language_urls import in_language
 from tests.test_ics_feed import _events, _field
+from trainer.models import GroupRide
 
 DAY = timezone.localdate() + datetime.timedelta(days=20)
 
@@ -197,3 +200,86 @@ class ApiFileTests(TestCase):
             # An invitation opens the site for the person who accepted it, not the API (issue #313)
             self.assertEqual(self._get(competition, self.invitee).status_code, 404)
             self.assertEqual(self._get(competition, self.author).status_code, 200)
+
+
+class ScheduleEntryTests(TestCase):
+    """With a schedule the entry is timed (issue #614): from its earliest row to its latest, in UTC."""
+
+    @classmethod
+    def setUpTestData(cls):
+        country = add_location_child(None, name="Kazakhstan", name_ru="Kazakhstan")
+        region = add_location_child(country, name="Almaty region", name_ru="Almaty region")
+        city = add_location_child(region, name="Almaty", name_ru="Almaty", lat=Decimal("43.2"), lng=Decimal("76.9"))
+        cls.venue = add_location_child(city, name="Medeu", name_ru="Medeu", lat=Decimal("43.15"), lng=Decimal("77.05"))
+        cls.host = _user("host", User.Role.ORGANIZER)
+
+    def _event(self, **kwargs):
+        return _event(**{"location": self.venue, "date_start": datetime.date(2026, 12, 13), **kwargs})
+
+    def _row(self, event, hour, minute=0, **kwargs):
+        return CompetitionScheduleItem.objects.create(competition=event, time=datetime.time(hour, minute), **kwargs)
+
+    def _entry(self, event):
+        response = self.client.get(in_language(reverse("competition_ics", args=[event.pk]), "en"))
+        return _events(response.content.decode())[0]
+
+    def test_an_entry_with_rows_runs_from_the_earliest_to_the_latest_in_utc(self):
+        event = self._event()
+        self._row(event, 12, text_en="Finish")
+        self._row(event, 5, is_start=True)
+        self._row(event, 4, 45, text_en="Meeting")
+        lines = self._entry(event)
+        self.assertIn("DTSTART:20261212T234500Z", lines)
+        self.assertIn("DTEND:20261213T070000Z", lines)
+        self.assertFalse(any("VALUE=DATE" in line for line in lines))
+
+    def test_one_row_of_a_one_day_event_is_its_moment(self):
+        event = self._event()
+        self._row(event, 7, is_start=True)
+        lines = self._entry(event)
+        self.assertEqual(_field(lines, "DTSTART"), "20261213T020000Z")
+        self.assertIsNone(_field(lines, "DTEND"))
+
+    def test_one_row_of_an_event_over_several_days_runs_to_the_end_of_its_last_day_at_the_place(self):
+        event = self._event(date_end=datetime.date(2026, 12, 15))
+        self._row(event, 7, is_start=True)
+        lines = self._entry(event)
+        self.assertEqual(_field(lines, "DTSTART"), "20261213T020000Z")
+        self.assertEqual(_field(lines, "DTEND"), "20261215T190000Z")
+
+    def test_while_every_ride_is_cancelled_the_entry_is_whole_days(self):
+        ride = GroupRide.objects.create(
+            route="center",
+            host=self.host,
+            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=datetime.UTC),
+            cancelled=True,
+        )
+        event = self._event(virtual_ride=ride.pk)
+        self._row(event, 18, 30, text_en="Discord")
+        lines = self._entry(event)
+        self.assertIn("DTSTART;VALUE=DATE:20261213", lines)
+        self.assertIn("DTEND;VALUE=DATE:20261214", lines)
+
+    def test_the_subscription_and_the_api_carry_the_same_entry(self):
+        event = self._event()
+        self._row(event, 7, is_start=True)
+        own = self._entry(event)
+        feed = _events(self.client.get(reverse("calendar_ics")).content.decode())
+        api = _events(self.client.get(f"/api/v1/competitions/{event.pk}/ics").content.decode())
+        mine = [lines for lines in feed if _field(lines, "UID") == f"competition-{event.pk}@universalbicycle.team"]
+        for other in (mine[0], api[0]):
+            self.assertEqual(_field(other, "DTSTART"), _field(own, "DTSTART"))
+            self.assertEqual(_field(other, "DTEND"), _field(own, "DTEND"))
+
+    def test_the_schedule_adds_no_query_per_event_to_the_subscription(self):
+        def queries():
+            with CaptureQueriesContext(connection) as captured:
+                self.client.get(reverse("calendar_ics"))
+            return len(captured)
+
+        events = [self._event(date_start=datetime.date(2026, 12, day)) for day in (13, 14, 15)]
+        without = queries()
+        for event in events:
+            self._row(event, 6, text_en="Meeting")
+            self._row(event, 7, is_start=True)
+        self.assertEqual(queries(), without)

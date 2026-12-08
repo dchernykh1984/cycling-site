@@ -170,15 +170,26 @@ def entry_start(event: Competition, zone=None) -> datetime.datetime | None:
     return rows[0].moment if rows else None
 
 
-def end_moment(event: Competition, zone=None) -> datetime.datetime | None:
-    """Where the event's calendar entry ends (the maintainer, 2026-12-08): its latest row when that is later than its
-    earliest; else, for an event over several days, the midnight after its last day at the place; else None."""
-    zone = zone or event.timezone
-    rows = _timed(rows_of(event, zone))
-    if not rows:
-        return None
+def _end_of(event: Competition, rows: list[Row], zone) -> datetime.datetime | None:
     if rows[-1].moment > rows[0].moment:
         return rows[-1].moment
     if event.date_end and event.date_end > event.date_start:
         return _at(event.date_end + datetime.timedelta(days=1), datetime.time(), zone)
     return None
+
+
+def end_moment(event: Competition, zone=None) -> datetime.datetime | None:
+    """Where the event's calendar entry ends (the maintainer, 2026-12-08): its latest row when that is later than its
+    earliest; else, for an event over several days, the midnight after its last day at the place; else None."""
+    zone = zone or event.timezone
+    rows = _timed(rows_of(event, zone))
+    return _end_of(event, rows, zone) if rows else None
+
+
+def entry_bounds(event: Competition, zone=None) -> tuple[datetime.datetime | None, datetime.datetime | None]:
+    """Where the event's calendar entry begins and ends, from one reading of its rows: (None, None) for whole days."""
+    zone = zone or event.timezone
+    rows = _timed(rows_of(event, zone))
+    if not rows:
+        return None, None
+    return rows[0].moment, _end_of(event, rows, zone)
