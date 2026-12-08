@@ -617,6 +617,14 @@ def test_a_reading_is_shown_now_or_as_its_mean_over_the_seconds_chosen_and_the_c
                     Math.round(Shown.of('power', 'power', 300, t0 + 41000))]; }"""
     )
     assert seen == [200, 90, 300], seen  # and once the old figures are past the ten seconds, the figure as it is
+    # a device silent for 20 s between 300 W and 100 W: the mean over 30 s of the time it sent, not 300 W standing
+    # for the silence (review, 2026-12-08)
+    gap = page.evaluate(
+        """() => { settings.avg = { power: 30 }; const t0 = performance.now() + 120000; Shown.past.clear();
+            Shown.of('power', 'k', 300, t0); Shown.of('power', 'k', null, t0 + 5000);
+            Shown.of('power', 'k', 100, t0 + 25000); return Math.round(Shown.of('power', 'k', 100, t0 + 26000)); }"""
+    )
+    assert gap == 267, gap
 
 
 @pytest.mark.django_db(transaction=True)

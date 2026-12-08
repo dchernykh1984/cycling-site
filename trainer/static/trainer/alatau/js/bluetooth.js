@@ -252,11 +252,16 @@ const Shown = {
   // the figure v of key -- a reading, or a device's own of it -- as its reading's choice shows it; null (silent) stays
   of(metric, key, v, now = performance.now()) {
     let past = this.past.get(key); if (!past) this.past.set(key, past = []);
-    if (v != null && (!past.length || now - past[past.length - 1][0] >= AVG_EVERY_MS)) past.push([now, v]);
+    // a silent device's time kept as a gap: the last figure before it stood for the whole of a 20 s dropout (review)
+    const last = past[past.length - 1];
+    if (!last || now - last[0] >= AVG_EVERY_MS || (v == null) !== (last[1] == null)) past.push([now, v]);
     while (past.length && now - past[0][0] > AVG_KEEP_MS) past.shift();
     const sec = this.seconds(metric); if (v == null || !sec) return v;
     const from = now - sec * 1000; let sum = 0, span = 0;
-    past.forEach(([t0, x], i) => { const a = Math.max(t0, from), b = i + 1 < past.length ? past[i + 1][0] : now; if (b > a) { sum += x * (b - a); span += b - a; } });
+    past.forEach(([t0, x], i) => {
+      const a = Math.max(t0, from), b = i + 1 < past.length ? past[i + 1][0] : now;
+      if (x != null && b > a) { sum += x * (b - a); span += b - a; }
+    });
     return span > 0 ? sum / span : v;
   }
 };
