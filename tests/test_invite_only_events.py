@@ -479,10 +479,12 @@ class FormTests(_Cast):
         self.assertFalse(self._edit(self.stranger, own, invite_only="on").invite_only)
 
     def test_the_tick_is_offered_to_organizers_only(self):
+        # "New event": a member with events of their own meets the "Repeat" list first (issue #613)
+        form = reverse("calendar_submit") + "?new=1"
         self.as_(self.author)
-        self.assertContains(self.client.get(reverse("calendar_submit")), 'name="invite_only"')
+        self.assertContains(self.client.get(form), 'name="invite_only"')
         self.as_(self.stranger)
-        self.assertNotContains(self.client.get(reverse("calendar_submit")), 'name="invite_only"')
+        self.assertNotContains(self.client.get(form), 'name="invite_only"')
 
 
 class TranslationTests(TestCase):
