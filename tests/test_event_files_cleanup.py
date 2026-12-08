@@ -142,6 +142,26 @@ class DeletedEventTests(EventFilesTestCase):
         other.refresh_from_db()
         self.assertEqual(Path(other.file_regulations.path), theirs)
 
+    def test_a_file_another_event_names_stays_until_the_last_lets_it_go(self):
+        """A repeat keeps its original's files rather than writing them again (issue #613): one stored file, two
+        events. Deleting either, or replacing the file on either, leaves it to the other; the last to let it go
+        takes it off the disk."""
+        kept = Path(self.comp.file_announcement.path)
+        other = Competition.objects.create(
+            title_ru="Its repeat",
+            date_start=datetime.date(2026, 7, 8),
+            submitted_by=self.author,
+            file_announcement=self.comp.file_announcement.name,
+        )
+        self._edit({"file_announcement": _pdf("new.pdf")})
+        self.assertTrue(kept.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("competition_delete", args=[self.comp.pk]))
+        self.assertTrue(kept.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("competition_delete", args=[other.pk]))
+        self.assertFalse(kept.exists())
+
     def test_the_api_s_delete_does_the_same(self):
         paths = self._with_every_kind_of_file()
         self.author.api_token = uuid.uuid4()

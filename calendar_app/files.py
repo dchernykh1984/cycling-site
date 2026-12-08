@@ -3,6 +3,8 @@
 - A file the event form replaces with another leaves the disk once the save is committed.
 - A deleted event stays a row (the import agents' key against proposing it again), and its files leave the disk at
   once: its documents, route, poster, materials and protocols. Nothing links to them any more.
+- A repeat keeps its original's files rather than writing them again (calendar_app.repeat, issue #613), so one
+  stored file may be named by several events: it leaves the disk only when none of them names it any more.
 - A participant's event keeps at most EVENT_FILES_PARTICIPANT_MAX_MB of files: a save that would take it past and
   adds bytes is refused; and a participant uploads at most EVENT_FILES_PARTICIPANT_DAILY_MB in any 24 hours, replaced
   files included. An organizer has neither cap (accounts.roles.EVENT_FILES_UNCAPPED).
@@ -14,11 +16,12 @@ from functools import partial
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from accounts import roles
-from calendar_app.models import EventUpload
+from calendar_app.models import Competition, EventUpload
 
 #: The event's own file fields: its documents, its route and its poster.
 UPLOADS = ("file_announcement", "file_route", "file_regulations", "file_results", "preview_image")
@@ -36,10 +39,35 @@ def size(name: str) -> int:
         return 0
 
 
+def still_named(names) -> set[str]:
+    """Those of ``names`` some event's own file field names: a repeat keeps its original's files (issue #613)."""
+    names = {name for name in names if name}
+    if not names:
+        return set()
+    by_any = Q()
+    for field in UPLOADS:
+        by_any |= Q(**{f"{field}__in": names})
+    named: set[str] = set()
+    for row in Competition.objects.filter(by_any).values_list(*UPLOADS):
+        named.update(name for name in row if name in names)
+    return named
+
+
+def _let_go(names: list[str]) -> None:
+    """Take off the disk those of ``names`` no event names any more."""
+    kept = still_named(names)
+    for name in names:
+        if name not in kept:
+            default_storage.delete(name)
+
+
 def forget_on_commit(names) -> None:
-    """These files leave the disk once the transaction they were let go in is committed."""
-    for name in filter(None, names):
-        transaction.on_commit(partial(default_storage.delete, name))
+    """These files leave the disk once the transaction they were let go in is committed -- each that no event names
+    then. Asked after the commit, so an event that took one meanwhile -- a repeat reads its original's files under the
+    original's row lock, which the save letting them go holds -- is seen, and keeps it."""
+    names = [name for name in names if name]
+    if names:
+        transaction.on_commit(partial(_let_go, names))
 
 
 def replaced(comp, cleaned) -> list[str]:
@@ -52,7 +80,8 @@ def replaced(comp, cleaned) -> list[str]:
 
 
 def delete_event(comp) -> None:
-    """Delete an event: the row stays, marked deleted; every file it kept leaves the disk once that is committed."""
+    """Delete an event: the row stays, marked deleted; every file it kept leaves the disk once that is committed, but
+    one another event names -- a repeat's, or the original a repeat took it from -- which stays theirs."""
     from calendar_app.models import CompetitionMaterial
     from protocols.models import Protocol, ProtocolVersion
 
