@@ -239,7 +239,9 @@ def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page,
     rows = page.locator("main li", has_text=re.compile(r"Loop \d+,"))
     expect(rows).to_have_count(20)
     expect(rows.first).to_contain_text("Loop 0,")  # the newest first
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")  # nothing runs off a phone sideways
+    page.wait_for_load_state()  # measured with the page's styles, not before they arrive
+    # nothing runs off a phone sideways: the page's own width, not the window's, which a phone may zoom out to
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
     page.locator('a[rel="next"]').click()
     expect(page).to_have_url(re.compile(r"\?page=2$"))
     page.locator('a[rel="next"]').click()
