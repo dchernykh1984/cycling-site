@@ -1780,12 +1780,9 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
         return None
     comp.virtual_ride = ride.pk
     Competition.objects.filter(pk=comp.pk).update(virtual_ride=ride.pk)
-    comp.follow_rides()  # its days are its ride's from now on (issue #614)
     # held only by an event that registers riders and may hold it -- public and not over -- so that it can be joined
-    if not is_organizer or ride.kind != GroupRide.Kind.RACE:
-        return None
     held = 0
-    if races.can_tie(user, comp):
+    if is_organizer and ride.kind == GroupRide.Kind.RACE and races.can_tie(user, comp):
         held = GroupRide.objects.filter(pk=ride.pk, competition__isnull=True, start_at__gt=timezone.now()).update(
             competition=comp
         )
@@ -1795,6 +1792,10 @@ def _apply_draft(draft: dict, comp, user, is_organizer: bool) -> str | None:
             race = GroupRide.objects.get(pk=ride.pk)
             race.memberships.filter(registration__isnull=True).delete()
             races.write_start(race)
+    # its days are its ride's from now on (issue #614): once the race is tied, its categories' starts among them
+    comp.follow_rides()
+    if not is_organizer or ride.kind != GroupRide.Kind.RACE:
+        return None
     return None if held else _race_not_held(comp)
 
 

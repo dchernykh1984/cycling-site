@@ -431,6 +431,26 @@ class VirtualRaceDraftTests(TestCase):
         self.assertTrue(event.registration_enabled)
         self.assertEqual(race.competition, event)
 
+    def test_a_race_whose_last_category_starts_past_midnight_gives_its_event_both_days(self):
+        from calendar_app.views import _apply_draft
+        from locations.models import timezone_of
+        from registrations.models import RegistrationCategory
+
+        day = timezone.localdate() + timedelta(days=3)
+        start = datetime.datetime.combine(day, datetime.time(23, 30), tzinfo=timezone_of(self.start))
+        race = GroupRide.objects.create(
+            route="oldtown", host=self.organizer, kind=GroupRide.Kind.RACE, start_at=start, group_gap_s=1200
+        )
+        event = Competition.objects.create(
+            title_ru="Night race", date_start=day, location=self.start, submitted_by=self.organizer,
+            status=Competition.Status.APPROVED, registration_enabled=True,
+        )  # fmt: skip
+        for order, name in enumerate(("A", "B", "C")):  # the third starts at 00:10 the next day
+            RegistrationCategory.objects.create(competition=event, name=name, order=order)
+        self.assertIsNone(_apply_draft({"virtual_ride": race.pk}, event, self.organizer, is_organizer=True))
+        event.refresh_from_db()
+        self.assertEqual((event.date_start, event.date_end), (day, day + timedelta(days=1)))
+
     def test_who_gathered_in_a_race_before_its_event_held_it_joins_again_once_registered(self):
         race = self.race()
         GroupRideMember.objects.create(group=race, user=self.organizer)  # the host, in it since they gathered it
