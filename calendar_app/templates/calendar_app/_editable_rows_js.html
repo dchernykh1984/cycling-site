@@ -7,8 +7,9 @@ an untouched row, which it ignores.{% endcomment %}
 window.editableRows = window.editableRows || function (o) {
   var container = document.getElementById(o.container), tpl = document.getElementById(o.template);
   var addBtn = document.getElementById(o.add), total = document.getElementById(o.total);
-  if (!container || !tpl || !addBtn || !total) return;
-  addBtn.addEventListener('click', function () {
+  if (!container || !tpl || !addBtn || !total) return null;
+  // a row added as the plus adds it; the focus goes into it only for a person who pressed the plus
+  function add(focus) {
     var index = parseInt(total.value, 10);
     var holder = document.createElement('div');
     holder.innerHTML = tpl.innerHTML.replace(/__prefix__/g, index);
@@ -17,8 +18,10 @@ window.editableRows = window.editableRows || function (o) {
     total.value = index + 1;
     if (o.added) o.added(row);
     var first = row.querySelector(o.focus || 'input[type="text"]');
-    if (first) first.focus();
-  });
+    if (first && focus) first.focus();
+    return row;
+  }
+  addBtn.addEventListener('click', function () { add(true); });
   container.addEventListener('click', function (ev) {
     var btn = ev.target.closest(o.remove + ', ' + o.undo);
     if (!btn) return;
@@ -30,5 +33,6 @@ window.editableRows = window.editableRows || function (o) {
     row.querySelector(removing ? o.undo : o.remove).focus();
     if (o.changed) o.changed(btn);
   });
+  return { add: add };
 };
 </script>

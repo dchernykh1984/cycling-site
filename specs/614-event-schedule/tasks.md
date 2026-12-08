@@ -26,7 +26,7 @@
     "Start" item, and sends a new ride's picture lines; tests.
 11. [x] A missing start: the form's hint, and "No start time" in the moderators' queue, on the approve
     button and on the page for whoever may edit the event; tests and translations.
-12. [ ] The assistant: rows with their day, text, start and place in its contract, its parsing and its
+12. [x] The assistant: rows with their day, text, start and place in its contract, its parsing and its
     page script; tests.
 13. [ ] The agents: `Candidate.schedule`, the model's answer and the create, a paragraph in each
     guidance file; tests with recorded texts and answers.
