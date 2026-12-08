@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft -- the questions below wait for the maintainer; no code until they approve this and the plan
+**Status**: Draft -- the maintainer answered its questions on 2026-12-08; no code until they approve
+this and the plan
 
 **Input**: Issue #614, "An event: an optional schedule, its first row the start" (retitled on
 2026-12-07, when a schedule was agreed with the maintainer in place of a separate "Start time"
@@ -51,29 +52,41 @@ From the maintainer's review of this spec, the same day:
 - **One list in the API**: a ride's rows are in `schedule`, marked as the ride's and only read.
 - **The admin pages no longer change a ride's start.**
 
+From the maintainer's answers and second review, 2026-12-08:
+
+- **The four questions are answered** (Clarifications): the calendar entry runs from the earliest
+  row to the latest; a row names its day; a row's text is in three languages, as the title is; a
+  missing start is marked on the event's own page for whoever may edit it, not in a setup hint.
+- **Live content is not changed by a migration in the repository**: the events held in virtual rides
+  made before this change are brought into step after the deploy by a one-off command, only on the
+  maintainer's word -- listed and tried without writing first, their old values kept outside the
+  repository for rollback (FR-014).
+
 ## Clarifications
 
 ### Session 2026-12-07
 
-Put to the maintainer and not answered yet; each waits with the option proposed.
+Put to the maintainer on 2026-12-07 and answered by them on 2026-12-08.
 
 - Q1: How long should the phone's calendar entry be? It decides what a phone shows and what the tests
-  pin. -> A: [NEEDS CLARIFICATION]. Proposed: from the first row to the last; with one row, a one-day
-  event's entry is the moment of its start and a multi-day event's runs to the end of its last day.
-  Other options: always the moment of the start; one fixed length for every event.
+  pin. -> A: as proposed -- from the earliest row to the latest; with one row, a one-day event's entry
+  is the moment of its start and a multi-day event's runs to the end of its last day. One fixed
+  length for every event would be an invented end.
 - Q2: For an event over several days, does a row name its day? It decides whether a stage race can
-  have a schedule for each day. -> A: [NEEDS CLARIFICATION]. Proposed: yes -- one of the event's
-  days, the first unless chosen; a ride that ends after midnight puts its finish on the next day.
-  Other option: every row is on the first day, and other days' times stay in the description.
-- Q3: Is a row's text one line as its author writes it, like a material's caption (an exception to
-  principle IV, to be recorded in `specs/site/events.md`), or three languages, like the title? It decides
-  how heavy each row is on a phone. -> A: [NEEDS CLARIFICATION]. Proposed: one line as written.
+  have a schedule for each day. -> A: yes -- one of the event's days, the first unless chosen; a ride
+  that ends after midnight puts its finish on the next day. Races over several days and virtual
+  races' stages on different days need it.
+- Q3: Is a row's text one line as its author writes it, like a material's caption, or three
+  languages, like the title? It decides how heavy each row is on a phone. -> A: three languages, like
+  the title: what a reader reads is in the three by default, and it asks nothing more of an
+  organizer -- the form gives one field, the Kazakh and the English folded under it and optional; an
+  empty one shows the Russian; the agents and the assistant fill the three, as they fill the title.
 - Q4: Should the setup hint (issue #319) put an organizer's coming event without a start to them? It
-  decides whether a missing start reaches the one who can fix it beyond the form and the moderators;
-  the review named it as a possibility. -> A: [NEEDS CLARIFICATION]. Proposed: yes -- an organizer
-  with a coming event of theirs without a start, waiting for review or published, sees it as their
-  setup hint, naming the event and opening its form; turned off for good like the others. Other
-  option: the form's words and the moderators' mark only.
+  decides whether a missing start reaches the one who can fix it beyond the form and the moderators.
+  -> A: no -- setup hints are about setting up the site, one at a time, and a line that changes with
+  every event would be closed unread. Besides the form's words and the moderators' mark, the event's
+  own page shows "No start time" to whoever may edit it: the page the form opens when saved (Story
+  10).
 
 ## User Scenarios & Testing
 
@@ -114,15 +127,17 @@ clear them; each page and each form shows what was saved.
 1. **Given** anyone who may add or edit an event, **Then** the form has an optional "Schedule" after
    the dates, saying its times are the local time at the event's place and what its start is for
    (Story 10): one row ready -- its time empty, "Start" in place of its text, marked as the start --
-   and a plus that adds a row. Each row has a time in hours and minutes, a short text, its place
-   (Story 9) and the mark of the start, which one row holds at a time, and goes with its "x".
+   and a plus that adds a row. Each row has its day -- for an event over several days, the first
+   unless another is chosen --, a time in hours and minutes, a short text -- one field, its Kazakh and
+   English folded under it and optional --, its place (Story 9) and the mark of the start, which one
+   row holds at a time, and goes with its "x".
 2. **Given** the ready row left without a time, **Then** it is left out: with no other row the event
    has no schedule, with others it has no start.
 3. **Given** a row with a time, **Then** it is kept, with or without a text; the start without one
    reads "Start", in the reader's language.
 4. **Given** a row with a text and no time, a time that is not a time of day, more than 20 rows or a
-   text over 100 characters, **Then** the form comes back with a translated error beside the row and
-   keeps everything entered.
+   text over 100 characters in any language, **Then** the form comes back with a translated error
+   beside the row and keeps everything entered.
 5. **Given** rows written in any order, **Then** they are kept and shown in order of day and time; the
    start is the row marked so, wherever it stands.
 6. **Given** a saved schedule, **Then** moving the event to other days moves its rows with it, each
@@ -133,7 +148,8 @@ clear them; each page and each form shows what was saved.
    the schedule as the event's page shows it, the starts of its virtual rides among its rows (Story
    7); the dates are what the organizer changes.
 8. **Given** the event assistant (issue #353), **When** the organizer tells it the times, **Then** it
-   fills the schedule, as it fills the dates.
+   fills the schedule -- each row's day, time, text and place --, as it fills the dates and the
+   event's place.
 
 ---
 
@@ -149,8 +165,9 @@ calendars set to the place's zone and to others.
 
 1. **Given** an event with a schedule, **When** a reader adds it with "Add to calendar", **Then** the
    entry begins at the earliest row's moment, marked as the start or not -- its time at the place, in
-   the place's zone -- which the reader's calendar shows in the reader's own zone; it ends as Q1
-   decides.
+   the place's zone -- which the reader's calendar shows in the reader's own zone; it ends at the
+   latest row's moment, and with one row a one-day event's entry is that moment and a multi-day
+   event's runs to the end of its last day at the place.
 2. **Given** an event without a schedule, **Then** the entry is whole days, exactly as today; so is
    one whose every virtual ride is cancelled (Story 7).
 3. **Given** the calendar subscription and the API's file of the event
@@ -185,8 +202,9 @@ sources or the model provider, since every run costs money.
 **Acceptance Scenarios**:
 
 1. **Given** a source that names times -- a meeting at 06:45, a start at 07:00 --, **Then** the event
-   the agent proposes carries them as rows, in the source's words, the one it calls the start marked
-   so; a source naming one time only -- "we meet at ten" -- gives that time as the start.
+   the agent proposes carries them as rows, in the source's words in the three languages, as it gives
+   the title, the one it calls the start marked so; a source naming one time only -- "we meet at ten"
+   -- gives that time as the start.
 2. **Given** a source that names no time, **Then** the event has no schedule: a time is never guessed
    from the kind of event or from last week's.
 3. **Given** an event the agents propose, **Then** it waits for review as now; the agents change no
@@ -205,19 +223,21 @@ of a client that does not know the field.
 **Acceptance Scenarios**:
 
 1. **Given** an API client, **Then** every event the API returns -- the list, the detail, the answer to
-   a create or a patch -- carries `schedule`: every row the page shows, in order, each its time at the
-   place, its text (and its day, Q2), whether it is the start and its place (Story 9), a virtual
-   ride's row marked as the ride's (Story 7); an empty list when there is none. It carries `start_at`
-   too: the moment the event starts, with its place's UTC offset, or null when it has none.
+   a create or a patch -- carries `schedule`: every row the page shows, in order, each its day, its
+   time at the place, its text in the three languages, whether it is the start and its place (Story
+   9), a virtual ride's row marked as the ride's (Story 7); an empty list when there is none. It
+   carries `start_at` too: the moment the event starts, with its place's UTC offset, or null when it
+   has none.
 2. **Given** a client creating or patching an event, **Then** it may send `schedule`, the event's own
    rows: a patch's list replaces them, a patch without one leaves them as they were, and an empty list
    removes them; rows marked as a ride's are passed over, as is `start_at`, which is only read.
 3. **Given** a client written before this change, **Then** it sends and gets what it did, with one
    field more that it ignores, and its patches never touch the schedule (principle XI).
 4. **Given** a row without a time, a time finer than a minute or with a zone, a text over 100
-   characters, more than 20 rows, two rows marked as the start -- or one in an event held in virtual
-   rides --, or a place that is not one venue the client may choose or one point on the earth,
-   **Then** the answer is a 422 naming the row and the field.
+   characters in any language, a day the event does not have, more than 20 rows, two rows marked as
+   the start -- or one in an event held in virtual rides --, or a place that is not one venue the
+   client may choose or one point on the earth, **Then** the answer is a 422 naming the row and the
+   field.
 5. **Given** an event held in virtual rides, **When** a patch sends its days or the line a chat shows
    under its link, **Then** the values it has pass and others are a 422 naming the field: they follow
    its rides (Story 8).
@@ -278,9 +298,10 @@ change.
 **Acceptance Scenarios**:
 
 1. **Given** an event held in virtual rides, **Then** its days are its rides' -- from the day of the
-   earliest start to the day of the latest, at the event's place -- and follow them whenever a ride is
-   gathered for it or cancelled; the calendar, the list, the map and the API list it on those days.
-   With every ride cancelled, its days stay. The form shows the dates fixed, saying why.
+   earliest start to the day of the latest, at the event's place, or to the day of its own latest row
+   when that is later -- and follow them whenever a ride is gathered for it or cancelled; the
+   calendar, the list, the map and the API list it on those days. With every ride cancelled, its days
+   stay. The form shows the dates fixed, saying why.
 2. **Given** such an event, **Then** the line a chat shows under its link is built from its schedule
    when shown -- its title, and the start's day and time at the event's place -- rather than kept as
    text; with every ride cancelled it names no time. The form shows it fixed.
@@ -305,7 +326,7 @@ on a map (the maintainer's review).
 
 **Independent Test**: an event with its start at its venue, a row at another venue and one at a
 point, and an event at its city's "Other location"; each page names the places and opens them on the
-site's map, and the API gives them.
+site's map, and the API gives them; the assistant fills a row's place from the organizer's words.
 
 **Acceptance Scenarios**:
 
@@ -316,6 +337,10 @@ site's map, and the API gives them.
    site's map: a venue to its place there (`/{lang}/map/?location=<id>`), a point to that point.
 3. **Given** an event at its city's "Other location" -- a place nobody named -- whose start row names
    no place of its own, **Then** the page says beside the start's time that its place is not given.
+4. **Given** the event assistant, **When** the organizer says where a time happens -- "we meet at 6:45
+   at Halyk Arena" --, **Then** the row gets that place as the event gets its own: a venue of the
+   site's places, or a point when the organizer wrote its numbers; a spot the site does not have is
+   left for the organizer to choose, and the assistant says so. The agents fill no row's place.
 
 ---
 
@@ -325,7 +350,7 @@ site's map, and the API gives them.
 time is the "we meet at ten under the oak" the schedule is there to end (the maintainer's review).
 
 **Independent Test**: two events waiting for review, one with a start and one without; the form, the
-moderators' queue and each event's page as a moderator sees it.
+moderators' queue and each event's page as its organizer, a moderator and a reader see it.
 
 **Acceptance Scenarios**:
 
@@ -334,8 +359,10 @@ moderators' queue and each event's page as a moderator sees it.
    no time.
 2. **Given** an event waiting for review without a start, **Then** the moderators' queue and the
    approve button on its page mark it "No start time"; one with a start is not marked.
-3. **Given** an organizer with a coming event of theirs without a start, **Then** their setup hint
-   (issue #319) names it as Q4 decides.
+3. **Given** an event without a start that is not over, **Then** its own page shows the same "No
+   start time" to whoever may edit it -- its organizer, the moderators -- and to nobody else; it is
+   the page the form opens when saved, so its organizer sees it at once. No setup hint (issue #319)
+   names it.
 
 ---
 
@@ -346,8 +373,9 @@ moderators' queue and each event's page as a moderator sees it.
 - A time the clocks skip at the place that day (they move forward) is read with the offset before the
   jump, so "02:30" begins at 03:30 by the new clock; a time the clocks pass twice (they move back) is
   the first of the two.
-- With days on rows (Q2): an event's dates shortened past a row's day are refused with an error
-  naming the row, rather than the row dropped.
+- An event's dates shortened past a row's day are refused with an error naming the row, rather than
+  the row dropped; an event held in virtual rides, whose days follow its rides, keeps them long
+  enough for its own rows (Story 8).
 - Registration without a deadline still closes at the end of the event's last day at its place: a
   schedule changes nothing in registration.
 - A hidden, invite-only or pending event: its schedule goes wherever the event goes and nowhere else.
@@ -364,19 +392,19 @@ moderators' queue and each event's page as a moderator sees it.
   ride's route.
 - An event stored before this change has no schedule: its page, its calendar entry and its API
   answers stay as they are, apart from the new fields, empty -- unless it is held in virtual rides:
-  it shows its rides' starts, and one data migration, with the maintainer's go-ahead on this spec,
-  moves it to its rides' days, takes the start's line out of its description and draws its picture
-  again (Story 8).
+  it shows its rides' starts at once, and after the deploy, only on the maintainer's word, a one-off
+  command moves it to its rides' days, takes the start's line out of its description and draws its
+  picture again (Story 8, FR-014).
 
 ## Requirements
 
 ### Functional Requirements
 
-- **FR-001**: An event may carry an optional schedule of up to 20 rows of its own; a row is a time of
-  day -- hours and minutes, the clock at the event's place --, a text of up to 100 characters (as Q3
-  decides), its day within the event (as Q2 decides), whether it is the start, and, if given, its
-  place (FR-018). No zone is stored: it is worked out from the place on every use (principle VIII,
-  issue #344).
+- **FR-001**: An event may carry an optional schedule of up to 20 rows of its own; a row is its day
+  within the event -- the first unless chosen --, a time of day -- hours and minutes, the clock at the
+  event's place --, a text of up to 100 characters in Russian, Kazakh and English, as the title is, an
+  empty one showing the Russian, whether it is the start, and, if given, its place (FR-018). No zone
+  is stored: it is worked out from the place on every use (principle VIII, issue #344).
 - **FR-002**: The rows are ordered by day and time. The event's start is its earliest row marked as
   the start: the ready row comes marked, one of the event's own rows at most holds the mark, and none
   in an event held in virtual rides, whose rides' starts hold it (FR-011). The calendar entry begins at
@@ -388,9 +416,10 @@ moderators' queue and each event's page as a moderator sees it.
   zone when the offsets differ -- every row, for an event held in virtual rides (issue #344's rule for
   a time bound to an event).
 - **FR-005**: The event's calendar entry -- its own file, the subscription and the API's file, all from
-  one builder -- begins at the earliest row's moment when there is a schedule and is whole days when
-  there is none, or when every ride of an event held in virtual rides is cancelled; with a schedule,
-  it ends as Q1 decides.
+  one builder -- runs from the earliest row's moment to the latest's when there is a schedule; with
+  one row, a one-day event's entry is that moment and a multi-day event's runs to the end of its last
+  day. It is whole days when there is no schedule, or when every ride of an event held in virtual
+  rides is cancelled.
 - **FR-006**: A copy of an event keeps its schedule as the event's page shows it: the starts of the
   rides of one held in virtual rides become rows of the copy's own, the earliest marked as the start,
   since a copy is ridden in no ride; the copy does not take the line under the link those rides built.
@@ -404,10 +433,12 @@ moderators' queue and each event's page as a moderator sees it.
   and the line under its link as they are, and other values are a 422 naming the field (FR-015,
   FR-016). Nothing else in v1 changes (principle XI).
 - **FR-009**: The events agents fill the schedule only with the times their source states, in its
-  words, marking as the start the time it calls the start, or its one time when it states only one; a
-  time is never guessed (principle I); they change no event already on the site (principle II).
-- **FR-010**: The event assistant fills the schedule when the organizer names times, marking the start
-  as the agents do.
+  words, the texts in the three languages as they give the title, marking as the start the time it
+  calls the start, or its one time when it states only one; a time is never guessed (principle I);
+  they change no event already on the site (principle II).
+- **FR-010**: The event assistant fills the schedule when the organizer names times -- each row's day,
+  its text in the three languages as it fills the title, and its place as it fills the event's
+  (FR-018) --, marking the start as the agents do.
 - **FR-011**: An event held in virtual rides -- the one its page opens (`virtual_ride`) and every ride
   or race gathered for it -- has their starts among its rows, read from the rides on every use and
   stored nowhere else (principles VIII and XIII): each ride not cancelled gives its start; a group
@@ -421,13 +452,16 @@ moderators' queue and each event's page as a moderator sees it.
 - **FR-013**: Every control has an accessible name -- each row's time, text, place and mark of the
   start, the plus, each "x" -- and is reached by keyboard and, on a phone, by a tap across 44 px; the
   schedule on the page is a list a screen reader reads as one (principle XII).
-- **FR-014**: Events stored before the change are not altered: no schedule is made for them or read out
-  of their descriptions (principles I and IX) -- but for those held in virtual rides, which one data
-  migration brings into step with their rides (FR-015, FR-016), with the maintainer's go-ahead on this
-  spec.
+- **FR-014**: Events stored before the change are not altered by it: no schedule is made for them or
+  read out of their descriptions, and no migration rewrites them (principles I and IX). Those held in
+  virtual rides are brought into step with their rides (FR-015, FR-016) after the deploy, only on the
+  maintainer's word, by a one-off command: it first lists them with what would change and writes
+  nothing; it keeps their old description, dates and picture outside the repository for rollback; and
+  it leaves as it is a picture their organizer put in place of the one the site drew.
 - **FR-015**: The days of an event held in virtual rides are its rides' -- from the earliest start's
-  day to the latest's, at its place --, written by one function whenever one of its rides is gathered
-  or cancelled, and shown fixed in its forms; the rides are the source (principle VIII).
+  day to the latest's, at its place, or to the day of its own latest row when that is later --,
+  written by one function whenever one of its rides is gathered or cancelled, and shown fixed in its
+  forms; the rides are the source (principle VIII).
 - **FR-016**: The line a chat shows under the link of an event held in virtual rides is built from its
   schedule when shown and kept nowhere; its description carries no start of its own, the schedule's
   start row linking to its ride; the picture the site drew for it gives the start at its place and is
@@ -437,10 +471,12 @@ moderators' queue and each event's page as a moderator sees it.
 - **FR-018**: A row may name its place -- a venue of the site's places, chosen as the event's own place
   is, or a point --, and the page links it to the site's map; the start row comes with the event's
   venue; an event at its city's "Other location" whose start row names no place of its own says beside
-  the start's time that its place is not given.
+  the start's time that its place is not given. The event assistant fills a row's place as it fills
+  the event's; the agents fill none: a row's place is not guessed from a source.
 - **FR-019**: An event without a start stands out: the form says beside the schedule what the start's
   time is for; the moderators' queue and the approve button on a waiting event's page mark one
-  without a start "No start time"; and, as Q4 decides, its organizer's setup hint names it.
+  without a start "No start time"; and its page, which the form opens when saved, shows the same to
+  whoever may edit it, while it is not over, and to nobody else. No setup hint names it.
 
 ### Key Entities
 
@@ -450,10 +486,10 @@ moderators' queue and each event's page as a moderator sees it.
   with a start that never changes, how its categories or riders start, and, for an organizer, a
   Discord room; an event's are the one its page opens and those gathered for it, and their starts
   are rows of its schedule.
-- **Schedule row** (new): belongs to one event -- a time of day, a short text, as Q2 decides its day
-  within the event, whether it is the start, and, if given, its place: a venue or a point; ordered by
-  day and time. Taken out of the form, a row is erased; it stays with its event while the event
-  exists, deleted or not.
+- **Schedule row** (new): belongs to one event -- its day within the event, a time of day, a short
+  text in three languages, whether it is the start, and, if given, its place: a venue or a point;
+  ordered by day and time. Taken out of the form, a row is erased; it stays with its event while the
+  event exists, deleted or not.
 
 ## Success Criteria
 
@@ -473,7 +509,8 @@ moderators' queue and each event's page as a moderator sees it.
   the calendar, the list and the map, in its calendar entry, the line under its link, its picture,
   the ready text and the API -- the days and starts its rides have; no form or request sets others.
 - **SC-008**: Every row that names a place opens it on the site's map in one tap.
-- **SC-009**: A moderator sees which waiting events have no start without opening any of them.
+- **SC-009**: A moderator sees which waiting events have no start without opening any of them, and an
+  organizer sees that theirs has none on the page that opens when its form is saved.
 
 ## Assumptions
 
@@ -483,7 +520,7 @@ moderators' queue and each event's page as a moderator sees it.
   show no time and do not sort by it; the line a chat shows under a pasted link and the page's meta
   description keep their date and place, but for an event held in virtual rides (Story 8); search
   engines' structured data keep the day; the calendar entry's own description keeps its summary; the
-  agents and the assistant fill no row's place; a time trial's riders' own starts are not rows.
+  agents fill no row's place; a time trial's riders' own starts are not rows.
 - Issue #613 adds the ready text and the quick repeat; whichever of the two lands second joins them.
   What a repeat of an event held in virtual rides offers is #613's to say; whatever it is, a copy is
   ridden in no ride (FR-006).
