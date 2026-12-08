@@ -3064,6 +3064,19 @@ def test_a_workout_waits_for_the_pedals_and_starts_with_their_first_turn(page: P
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_start_s_go_is_gone_whatever_the_countdown_lands_on(page: Page, live_server):
+    """Counted on while over -0.8 and shown while at it or over, a countdown landing on -0.8 to the bit -- -0.75 less a
+    step of .05 is -- stopped there, and its "go" stayed over the whole ride (the maintainer, 2026-12-08)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { setDemo(demoPos(150)); settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    landed = page.evaluate("() => { phase = 'race'; cdT = -0.75; drawFrame(50); return cdT === -0.8; }")
+    page.evaluate("() => { for (let i = 0; i < 5; i++) drawFrame(50); }")
+    assert landed
+    expect(page.locator("#count")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_ending_a_workout_still_waiting_for_the_pedals_leaves_with_nothing_saved(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate("() => { setDemo(0); settings.mode = 'plan'; startRace(); }")

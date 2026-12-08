@@ -5,6 +5,11 @@
 // step reaches the page through rideHooks.
 let world = null; // the course being ridden (js/track.js)
 let phase = 'loading', bots = [], me = null, raceT = 0, cdT = 0;
+// how long the countdown's "go" stays after the start, s: cdT counts on down to -GO_SHOWN_S and the HUD shows it while
+// above (js/hud.js showCount) -- one test, strict in both: counting on while over -0.8 and shown while at it or over, a
+// countdown landing on -0.8 to the bit (-0.75 less a step of .05 is) stopped there, its "go" over the whole ride (the
+// maintainer, 2026-12-08)
+const GO_SHOWN_S = .8;
 // the ride's paused time, s: its own time (raceT) leaves its pauses out, its track (trackPoint) keeps them, each point at
 // the real time it was ridden (the maintainer, 2026-12-05: a pause in a file sent to Strava moved all before it)
 let pausedT = 0;
@@ -177,7 +182,7 @@ function stepRide(dt, inp, t, left = 0) {
     // a ride or race entered after its start: its rider stood on the line, brakes on, since -- their time runs from it
     if (cdT <= 0) { phase = 'race'; raceT = groupRide ? Math.max(0, -cdT) : 0; rideEvent('go'); }
   } else if (phase === 'race' || phase === 'done') {
-    if (cdT > -0.8) cdT -= dt;
+    if (cdT > -GO_SHOWN_S) cdT -= dt;
     if (phase === 'race') {
       raceT += dt; const s0 = me.s, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
       if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);

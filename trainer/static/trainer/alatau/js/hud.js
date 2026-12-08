@@ -7,12 +7,12 @@ function toast(t, dur) {
   const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5;
   el.classList.toggle('with-count', $('#hud').classList.contains('counting'));
 }
-// the countdown over the scene: the seconds left, then "go", gone 0.8 s after the start
+// the countdown over the scene: the seconds left, then "go", gone GO_SHOWN_S after the start (js/ride.js)
 const COUNT_DIGITS_S = 10;
 // (the HUD's words keep their own place while it shows: raised over a kids' route's star count, a ride together's first
 // words ran across its digits on a phone held upright, review 2026-12-06)
 function showCount() {
-  const el = $('#count'), on = cdT >= -0.8; $('#hud').classList.toggle('counting', on);
+  const el = $('#count'), on = cdT > -GO_SHOWN_S; $('#hud').classList.toggle('counting', on);
   if (!on) { el.classList.add('hidden'); return; }
   // a workout waits for its rider's first turn of the pedals, and says so in place of the seconds
   if (phase === 'countdown' && waitsForPedals()) { el.classList.add('long'); el.textContent = t('count.pedal'); return; }
