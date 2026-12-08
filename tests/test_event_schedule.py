@@ -368,6 +368,14 @@ class ScheduleFormTests(TestCase):
                 self.assertContains(response, error)
                 self.assertFalse(Competition.objects.exists())
 
+    def test_rows_taken_off_the_page_do_not_count_toward_the_twenty(self):
+        posted = _rows_posted([{"day": "1", "time": f"{h:02d}:00"} for h in range(3)])
+        posted["schedule-TOTAL_FORMS"] = "25"  # added and taken out again on the page: nothing posted for 3..24
+        data = {"title_ru": "Night ride", "date_start": "2026-12-13", **posted}
+        response = self.client.post(in_language(reverse("calendar_submit"), "en"), data)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Competition.objects.get(title_ru="Night ride").schedule.count(), 3)
+
     def test_no_day_or_dates_posted_make_the_list_of_days_endless(self):
         response = self._add([{"day": "100000000", "time": "07:00"}])
         self.assertContains(response, "Ensure this value is less than or equal to 366.")

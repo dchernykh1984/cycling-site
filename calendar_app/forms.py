@@ -684,6 +684,21 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
         if delete_field is not None:
             delete_field.widget = forms.HiddenInput()
 
+    def clean(self):
+        """At most SCHEDULE_MAX_ROWS rows, counted as the save keeps them. The page's count of rows only rises -- a row
+        added and taken out again on the page, or replaced by the assistant's, leaves its number behind with nothing
+        posted for it --, so Django's own count of the posted forms would refuse a schedule of a few rows."""
+        super().clean()
+        kept = [
+            form
+            for index, form in enumerate(self.forms)
+            if (index < self.initial_form_count() or form.has_changed()) and not self._should_delete_form(form)
+        ]
+        if len(kept) > SCHEDULE_MAX_ROWS:
+            raise forms.ValidationError(
+                self.error_messages["too_many_forms"] % {"num": SCHEDULE_MAX_ROWS}, code="too_many_forms"
+            )
+
     @property
     def day_word(self) -> str:
         """How the day's list names a day, for the page to name the days the dates add as they are typed."""
@@ -710,7 +725,6 @@ CompetitionScheduleFormSet = forms.inlineformset_factory(
     formset=BaseScheduleFormSet,
     extra=0,
     max_num=SCHEDULE_MAX_ROWS,
-    validate_max=True,
     can_delete=True,
     can_delete_extra=False,
 )
