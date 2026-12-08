@@ -62,6 +62,8 @@ OWN_LINKS = ("url_announcement", "url_registration", "url_regulations")
 #: The files every copy keeps, and those only a copy of an event its maker may edit keeps.
 FILES = ("preview_image", "file_route")
 OWN_FILES = ("file_announcement", "file_regulations")
+#: An event's descriptions, which a list of events need not read: one can carry a megabyte of pictures.
+DESCRIPTIONS = ("description", "description_ru", "description_kk", "description_en")
 #: A registration category's own fields, which a copy's categories take.
 CATEGORY_FIELDS = (
     "name",
@@ -185,7 +187,7 @@ def choices(user) -> list:
         Competition.objects.filter(submitted_by=user, is_deleted=False, is_hidden=False)
         .exclude(status=Competition.Status.REJECTED)
         .select_related("location", "submitted_by")
-        .defer("description", "description_ru", "description_kk", "description_en")
+        .defer(*DESCRIPTIONS)
         .order_by("-date_start", "-pk")
     )
     rows: list = []
@@ -490,7 +492,7 @@ def notices(user) -> list:
         )
         .exclude(submitted_by=user)
         .select_related("submitted_by", "repeated_from")
-        .defer("description", "description_ru", "description_kk", "description_en")
+        .defer(*DESCRIPTIONS, *(f"repeated_from__{name}" for name in DESCRIPTIONS))  # a megabyte of pictures, each
         .order_by("-pk")[:NOTICES_AT_ONCE]
     )
 
