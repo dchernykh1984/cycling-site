@@ -1048,6 +1048,27 @@ class VirtualRideRepeatTests(RepeatTestCase):
         self.assertEqual(start.date(), repeat.next_day(event))
         self.assertEqual(start.time(), timezone.localtime(ride.start_at, zone).time().replace(microsecond=0))
 
+    def test_a_ride_whose_time_has_gone_today_is_offered_a_week_later(self):
+        """The gather form takes no start in the past: last Sunday's 08:00 ride, repeated on Sunday at noon, starts
+        the Sunday after -- unless the member asked for that day themselves."""
+        from unittest import mock
+        from urllib.parse import parse_qs, urlsplit
+
+        event, ride = self._ride_event()
+        zone = event.timezone
+        Competition.objects.filter(pk=event.pk).update(date_start=datetime.date(2026, 12, 27))  # a Sunday
+        type(ride).objects.filter(pk=ride.pk).update(start_at=datetime.datetime(2026, 12, 27, 8, 0, tzinfo=zone))
+        event.refresh_from_db()
+
+        def start(url: str) -> datetime.datetime:
+            return datetime.datetime.fromisoformat(parse_qs(urlsplit(url).query)["start"][0])
+
+        with mock.patch("django.utils.timezone.now", return_value=datetime.datetime(2027, 1, 3, 12, 0, tzinfo=zone)):
+            offered = start(repeat.ride_url(event, ride.pk))
+            asked = start(repeat.ride_url(event, ride.pk, datetime.date(2027, 1, 3)))
+        self.assertEqual((offered.date(), offered.time()), (datetime.date(2027, 1, 10), datetime.time(8, 0)))
+        self.assertEqual(asked.date(), datetime.date(2027, 1, 3))
+
     def test_the_page_tells_its_frame_which_event_to_repeat(self):
         event, ride = self._ride_event()
         url = in_language(reverse("virtual_ride"), "en") + f"?repeat={event.pk}&ride={ride.pk}&start=2027-01-03T08:00"

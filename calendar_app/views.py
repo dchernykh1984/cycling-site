@@ -1884,12 +1884,12 @@ def _repeatable(request, pk) -> Competition:
     return event
 
 
-def _repeat_day(value, source) -> datetime.date:
-    """The day the address asks a repeat of ``source`` for, or the repeat's own (calendar_app.repeat.next_day)."""
+def _asked_day(value) -> datetime.date | None:
+    """The day the address asks a repeat for, if it names one: else the repeat's own (calendar_app.repeat.next_day)."""
     try:
         return datetime.date.fromisoformat(value or "")
     except ValueError:
-        return repeat.next_day(source)
+        return None
 
 
 def _repeat_box(user, event=None, source=None) -> bool:
@@ -2084,10 +2084,11 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         source = self._repeat_source(request.GET)
         draft = None
         if source is not None:
-            day = _repeat_day(request.GET.get("day"), source)
+            asked = _asked_day(request.GET.get("day"))
             ride = repeat.ride_of(source)
             if ride is not None:  # repeated on the virtual ride page, where its own ride is made (issue #613)
-                return redirect(repeat.ride_url(source, ride, day))
+                return redirect(repeat.ride_url(source, ride, asked))
+            day = asked or repeat.next_day(source)
             # As the repeat card would publish it, for anything more to change: the dates set, the parts of the
             # edition repeated left out, and of someone else's event what is the member's to give (calendar_app.repeat)
             form = SubmitCompetitionForm(
@@ -2528,11 +2529,10 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
 
     def get(self, request, pk):
         event = _repeatable(request, pk)
-        day = repeat.next_day(event)
         ride = repeat.ride_of(event)
         if ride is not None:  # repeated on the virtual ride page, where its own ride is made
-            return redirect(repeat.ride_url(event, ride, day))
-        return self._card(request, event, RepeatDayForm(initial={"date_start": day}))
+            return redirect(repeat.ride_url(event, ride))
+        return self._card(request, event, RepeatDayForm(initial={"date_start": repeat.next_day(event)}))
 
     def post(self, request, pk):
         event = _repeatable(request, pk)
