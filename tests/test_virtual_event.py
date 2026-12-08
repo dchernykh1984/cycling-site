@@ -90,6 +90,8 @@ class VirtualEventTests(TestCase):
         page = staff.get(reverse("admin:trainer_groupride_change", args=[ride_id]))
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, 'name="start_at')
+        # a ride added in the admin is given its start there
+        self.assertContains(staff.get(reverse("admin:trainer_groupride_add")), 'name="start_at')
         later.cancelled = False  # brought back in the admin: rides on two days
         model_admin = admin_site._registry[GroupRide]
         request = RequestFactory().post("/")
