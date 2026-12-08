@@ -592,6 +592,17 @@ class FullFormTests(RepeatTestCase):
         self.assertNotEqual(copy.file_announcement.name, event.file_announcement.name)
         self.assertTrue(Path(event.file_regulations.path).exists())
 
+    def test_the_categories_it_shows_are_the_copys_once_saved(self):
+        """The editor had the original's own rows, which the save looked up on the new event and dropped."""
+        event = self._event(author=self.organizer, registration_enabled=True)
+        RegistrationCategory.objects.create(competition=event, name="Women", female=True, male=False, laps=2)
+        rows = self._form(event, self.organizer).context["categories_json"]
+        self._post(event, self.organizer, registration_enabled="on", categories_json=rows)
+        copy = self._copy_of(event, self.organizer)
+        names = RegistrationCategory.objects.filter(competition=copy).values_list("name", "male", "laps")
+        self.assertEqual(list(names), [("Women", False, 2)])
+        self.assertEqual(RegistrationCategory.objects.filter(competition=event).count(), 1)
+
     def test_saving_follows_the_rules_of_a_repeat(self):
         event = self._event()
         self._post(event, self.rider)
@@ -1032,6 +1043,7 @@ class VirtualRideRepeatTests(RepeatTestCase):
         )
         copy = self._copy_of(event, self.organizer)
         self.assertEqual(copy.virtual_ride, new_ride.pk)
+        self.assertEqual(list(RegistrationCategory.objects.filter(competition=copy).values_list("name")), [("Elite",)])
         self.assertEqual(copy.file_announcement.name, event.file_announcement.name)
         self.assertNotEqual(copy.file_route.name, event.file_route.name)
         event.refresh_from_db()
