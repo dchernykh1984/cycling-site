@@ -1093,6 +1093,16 @@ main .article-body h3 {
     opacity: 0;
     cursor: pointer;
 }
+/* Repeating an event (issue #613): the add page's "Repeat" rows, the repeat card's day and buttons, and the notices'
+   buttons are tapped on phones -- 44 px whatever height the skin gives them. */
+.repeat-notices .btn, .repeat-rule .btn, .repeat-card .btn, .repeat-list .btn {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.repeat-list .repeat-row, .repeat-card .form-control { min-height: 2.75rem; }
+.repeat-picture { object-fit: cover; }
 
 /* The partners' logos at the foot of every page (_partners.html) and in the owner's list (home_edit.html): one height
    for all, each on a light plate, its width the logo's own. */

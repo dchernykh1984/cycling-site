@@ -1,8 +1,10 @@
-"""Copying an event that happens again.
+"""Copying an event that happens again, in the full form (issue #613; calendar_app.repeat).
 
 A club's monthly time trial and a race that returns every August differ from last year's only in
-the dates. Cloning fills the submit form from an existing event so the organizer sets the dates and
-saves, instead of retyping the description, the categories and the registration settings.
+the dates. A repeat in the full form -- the repeat card's "Open the full form", and the old Clone's
+``?clone=`` links -- fills the submit form from an existing event, its day the next of its weekday,
+so the organizer changes what they need and saves, instead of retyping the description, the
+categories and the registration settings.
 """
 
 import datetime
@@ -70,11 +72,13 @@ class CloneTests(TestCase):
         self.assertEqual(form.initial["event_types"], [self.event_type.pk])
         self.assertEqual(form.initial["disciplines"], [self.discipline.pk])
 
-    def test_the_dates_are_left_for_the_organizer(self):
-        """The one thing that is never the same as last time."""
+    def test_the_dates_are_the_next_of_its_weekday_keeping_its_length(self):
+        """The one thing that is never the same as last time: filled in as the repeat card would publish it."""
         form = self._clone_page().context["form"]
-        self.assertNotIn("date_start", form.initial)
-        self.assertNotIn("date_end", form.initial)
+        day = form.initial["date_start"]
+        self.assertGreaterEqual(day, TODAY)
+        self.assertEqual(day.weekday(), self.source.date_start.weekday())
+        self.assertEqual(form.initial["date_end"], day + datetime.timedelta(days=1))
 
     def test_last_years_results_are_not_carried_over(self):
         self.assertNotIn("url_results", self._clone_page().context["form"].initial)
@@ -98,14 +102,24 @@ class CloneTests(TestCase):
 
     def test_an_ordinary_submit_page_is_untouched(self):
         self.client.force_login(self.organizer)
-        response = self.client.get(in_language(reverse("calendar_submit"), "en"))
+        response = self.client.get(in_language(reverse("calendar_submit"), "en") + "?new=1")
         self.assertEqual(response.context["categories_json"], "[]")
-        self.assertIsNone(response.context["clone_source"])
+        self.assertNotIn("repeat_source", response.context)
         self.assertEqual(response.context["form"].initial, {})
 
-    def test_only_somebody_who_may_edit_the_event_may_copy_it(self):
-        """Its description and its categories are as much its content as its title."""
+    def test_another_member_copies_a_public_event_without_its_organizers_links(self):
+        """Repeating is open by default (the maintainer, 2026-12-07); a copy of someone else's event leaves out the
+        links that would send a reader to another organizer's announcement, registration and regulations."""
+        response = self._clone_page(self.stranger)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("url_announcement", response.context["form"].initial)
+        self.assertFalse(response.context["reg_form"].initial["registration_enabled"])
+
+    def test_only_somebody_who_may_edit_it_copies_an_event_whose_author_forbade_it(self):
+        self.source.repeat_forbidden = True
+        self.source.save(update_fields=["repeat_forbidden"])
         self.assertEqual(self._clone_page(self.stranger).status_code, 403)
+        self.assertEqual(self._clone_page().status_code, 200)
 
     def test_a_deleted_event_cannot_be_copied(self):
         self.source.is_deleted = True
@@ -114,9 +128,9 @@ class CloneTests(TestCase):
 
     def test_nonsense_in_the_query_is_ignored_rather_than_crashing(self):
         self.client.force_login(self.organizer)
-        response = self.client.get(in_language(reverse("calendar_submit"), "en") + "?clone=not-a-number")
+        response = self.client.get(in_language(reverse("calendar_submit"), "en") + "?clone=not-a-number&new=1")
         self.assertEqual(response.status_code, 200)
-        self.assertIsNone(response.context["clone_source"])
+        self.assertNotIn("repeat_source", response.context)
 
     def test_a_missing_event_is_a_404(self):
         self.client.force_login(self.organizer)
@@ -142,11 +156,13 @@ class CloneButtonTests(TestCase):
             self.client.force_login(user)
         return self.client.get(in_language(reverse("competition_detail", args=[self.competition.pk]), "en"))
 
-    def test_whoever_may_edit_sees_the_button(self):
-        self.assertContains(self._detail(self.organizer), f"?clone={self.competition.pk}")
+    def test_whoever_may_edit_sees_repeat_in_place_of_clone(self):
+        response = self._detail(self.organizer)
+        self.assertContains(response, in_language(reverse("competition_repeat", args=[self.competition.pk]), "en"))
+        self.assertNotContains(response, "?clone=")
 
-    def test_a_reader_does_not(self):
-        self.assertNotContains(self._detail(), f"?clone={self.competition.pk}")
+    def test_a_visitor_does_not(self):
+        self.assertNotContains(self._detail(), "/repeat/")
 
 
 class SubmissionErrorTests(TestCase):

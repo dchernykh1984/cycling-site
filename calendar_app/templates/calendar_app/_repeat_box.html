@@ -1,0 +1,15 @@
+{% load i18n %}{% comment %}The box against repeats by other members (issue #613; calendar_app.repeat), on the add and edit
+forms for whoever fills them in, unticked by default and kept as left. Where it is not the form's to set, a line in its
+place says why: the event is a copy of another member's (``copy_of_another``), or its author's profile forbids others to
+repeat all their events.{% endcomment %}
+{% if "repeat_forbidden" in form.fields %}
+<div class="form-check mb-4">
+  {{ form.repeat_forbidden }}
+  <label class="form-check-label fw-semibold" for="{{ form.repeat_forbidden.id_for_label }}">{% trans "Forbid others to repeat" %}</label>
+  <div class="form-text">{% trans "Other members will not publish a copy of this event as their own; its author and the site's administrators still can." %}</div>
+</div>
+{% elif copy_of_another %}
+<p class="form-text mb-4 repeat-box-line">{% trans "A copy of another member's event: nobody else can repeat it." %}</p>
+{% else %}
+<p class="form-text mb-4 repeat-box-line">{% trans "The author's profile forbids other members to repeat any of their events." %}</p>
+{% endif %}

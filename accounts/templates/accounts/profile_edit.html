@@ -83,6 +83,23 @@
                 </div>
                 <div class="form-text mb-0">{% trans "Every change you make to the filter on the calendar, list or map is kept here, and the calendar opens with it next time." %}</div>
             </div>
+            {% comment %}Repeating (issue #613): other members may repeat a public event of the member's unless forbidden here
+            for all of them or on the event's form; and a mail when someone else's copy is published. Both off by
+            default.{% endcomment %}
+            <hr>
+            <h2 class="h5 mb-3" id="repeats">{% trans "Repeating your events" %}</h2>
+            <div class="border rounded p-3 mb-4 repeat-settings">
+                <div class="form-check mb-1">
+                    {{ form.forbid_repeats }}
+                    <label class="form-check-label fw-semibold" for="{{ form.forbid_repeats.id_for_label }}">{% trans "Forbid others to repeat my events" %}</label>
+                </div>
+                <div class="form-text mb-3">{% trans "Other members will not publish copies of any of your events, those already published included; you still can." %}</div>
+                <div class="form-check mb-1">
+                    {{ form.repeat_mail }}
+                    <label class="form-check-label fw-semibold" for="{{ form.repeat_mail.id_for_label }}">{% trans "Mail me when someone repeats my event" %}</label>
+                </div>
+                <div class="form-text mb-0">{% trans "A mail once someone else's copy of your event is published, besides the notice on the site." %}</div>
+            </div>
             <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
             <a href="{% url 'account_profile' %}" class="btn btn-outline-secondary ms-2">{% trans "Cancel" %}</a>
         </form>

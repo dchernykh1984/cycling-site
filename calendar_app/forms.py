@@ -118,7 +118,7 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     #: how large the event's files may be, each and one save's together: for the page's hints and its check
     max_file_mb = property(lambda self: event_file_max_mb())
 
-    def __init__(self, *args, user=None, fixed=None, **kwargs):
+    def __init__(self, *args, user=None, fixed=None, repeat_box: bool = True, **kwargs):
         # The submitting user is needed to validate location ownership (issue #111).
         self.user = user
         super().__init__(*args, **kwargs)
@@ -138,6 +138,11 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
         # neither shown nor read from a POST, and an edit by the author leaves the mark as it was.
         if not roles.at_least(user, roles.MARK_TOP_EVENTS):
             del self.fields["is_top"]
+        # The box against repeats by others (issue #613) is not there where a line stands in its place -- on a copy of
+        # someone else's event, and while its author's profile forbids repeats of all their events --, so a save
+        # leaves the event's box as it was.
+        if not repeat_box:
+            del self.fields["repeat_forbidden"]
 
     title_ru = forms.CharField(max_length=_TITLE_MAX_LENGTH, widget=forms.TextInput(attrs={"class": "form-control"}))
     title_kk = forms.CharField(
@@ -238,11 +243,15 @@ class SubmitCompetitionForm(LocalizedMaxLengthMixin, forms.Form):
     # The picture a chat shows when somebody pastes a link to this event. Optional; without one the
     # page falls back to the site mark.
     preview_image = forms.ImageField(
-        required=False, widget=forms.FileInput(attrs={"class": "form-control", "accept": "image/*"})
+        required=False, widget=RemovableFileInput(attrs={"class": "form-control", "accept": "image/*"})
     )
     # Offered to organizers and up; the views ignore it from anyone else (issue #313).
     invite_only = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
     is_top = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={"class": "form-check-input"}))
+    # Its author's box against repeats by other members (issue #613; calendar_app.repeat), for whoever fills it in.
+    repeat_forbidden = forms.BooleanField(
+        required=False, widget=forms.CheckboxInput(attrs={"class": "form-check-input"})
+    )
 
     # Descriptions arrive as raw Quill HTML in these hidden fields; sanitization happens
     # centrally in Competition.save() so every write path (form, API, admin, snippet) is
@@ -798,6 +807,15 @@ class AddCompetitionCommentForm(forms.ModelForm):
         model = CompetitionComment
         fields: ClassVar[list] = ["body"]
         widgets: ClassVar[dict] = {"body": comment_widget()}
+
+
+class RepeatDayForm(forms.Form):
+    """The repeat card's one question (issue #613): the day the copy is on, filled in."""
+
+    date_start = forms.DateField(
+        label=_("Date start"),
+        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
+    )
 
 
 class RejectCompetitionForm(forms.Form):

@@ -40,6 +40,10 @@ DESCRIPTIONS: dict[str, Promise] = {
 PUBLISH_EVENTS = Role.ORGANIZER  # publish at once, switch registration on, manage one's own events
 MODERATE_EVENTS = Role.ORGANIZER  # approve or reject anybody's event
 MANAGE_ALL_EVENTS = Role.ADMIN  # every event: hidden, invite-only, reported, deleted
+# repeat someone else's public event that others may repeat (calendar_app.repeat; the maintainer, 2026-12-07)
+REPEAT_EVENTS = Role.PARTICIPANT
+# make copies of other members' events past settings.REPEATS_PARTICIPANT_DAILY in a day (calendar_app.repeat)
+REPEATS_UNCAPPED = Role.ORGANIZER
 MARK_TOP_EVENTS = Role.ADMIN
 OPEN_DISCORD_ROOMS = Role.ORGANIZER  # a virtual race's room takes one of the server's 500 channels (trainer.discord)
 EVENT_FILES_UNCAPPED = Role.ORGANIZER  # an event's files past EVENT_FILES_PARTICIPANT_MAX_MB (calendar_app.files)

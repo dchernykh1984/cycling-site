@@ -325,7 +325,8 @@ class RoomTests(EventFilesTestCase):
 
     @override_settings(EVENT_FILES_PARTICIPANT_MAX_MB=2, EVENT_FILES_PARTICIPANT_DAILY_MB=3)
     def test_a_new_event_has_the_whole_cap(self):
-        page = self.client.get(reverse("calendar_submit"))
+        # "New event": a member with events of their own meets the "Repeat" list first (issue #613)
+        page = self.client.get(reverse("calendar_submit") + "?new=1")
         self.assertContains(page, self._line(2, 3))
 
     def test_an_organizer_sees_no_such_line(self):

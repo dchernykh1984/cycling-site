@@ -538,6 +538,10 @@ EVENT_FILES_PARTICIPANT_MAX_MB = env.int("EVENT_FILES_PARTICIPANT_MAX_MB", defau
 # What a participant may upload through the event forms in any 24 hours, replaced files included: its own setting,
 # equal to the event's cap for now (the maintainer, 2026-12-02); an organizer has none either.
 EVENT_FILES_PARTICIPANT_DAILY_MB = env.int("EVENT_FILES_PARTICIPANT_DAILY_MB", default=300)
+# How many copies of other members' events -- repeats of such copies included -- a participant makes in any 24 hours
+# (calendar_app.repeat, issue #613): each waits for a moderator, so the queue grows by what they can see. An organizer
+# has no such cap, as with the files.
+REPEATS_PARTICIPANT_DAILY = env.int("REPEATS_PARTICIPANT_DAILY", default=3)
 
 # Photo gallery uploads: how many files one form submission takes, and the largest file accepted.
 # Every photo is re-encoded on the way in (gallery/images.py), which is what bounds a batch.

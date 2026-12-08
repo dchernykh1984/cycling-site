@@ -1,0 +1,662 @@
+"""Repeating an event (issue #613; calendar_app.repeat): who may repeat which event, the day, the "Repeat" list, what a
+copy takes and keeps, the files two events share, a participant's day of copies, the author's box and profile, the
+notice and the reminder of the rule, the moderation page and the mail."""
+
+import datetime
+import shutil
+import tempfile
+from pathlib import Path
+
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone, translation
+
+from accounts.models import User
+from calendar_app import repeat
+from calendar_app.files import delete_event
+from calendar_app.models import (
+    Competition,
+    CompetitionMaterial,
+    CompetitionStatusChange,
+    Discipline,
+    DisciplineCategory,
+    EventType,
+)
+from locations.models import Location
+from registrations.models import RegistrationCategory
+from tests.language_urls import in_language
+
+MEDIA = tempfile.mkdtemp()
+TODAY = datetime.date.today()
+
+
+def _member(name: str, role: str = User.Role.PARTICIPANT, **fields) -> User:
+    return User.objects.create_user(username=name, email=f"{name}@example.com", password="pw", role=role, **fields)
+
+
+def _pdf(name: str) -> ContentFile:
+    return ContentFile(b"%PDF-1.4 " + b"0" * 1000, name=name)
+
+
+@override_settings(MEDIA_ROOT=MEDIA, SITE_BASE_URL="https://site.test")
+class RepeatTestCase(TestCase):
+    city: Location
+    venue: Location
+    organizer: User
+    author: User
+    rider: User
+    admin: User
+    discipline: Discipline
+    event_type: EventType
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA, ignore_errors=True)
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.city = (
+            Location.add_root(name_ru="Country", name_en="Country")
+            .add_child(name_ru="Region", name_en="Region")
+            .add_child(name_ru="City", name_en="City", lat=43.25, lng=76.93)
+        )
+        cls.venue = cls.city.add_child(name_ru="Medeu", name_en="Medeu", lat=43.15, lng=77.06)
+        cls.organizer = _member("organizer", User.Role.ORGANIZER)
+        cls.author = _member("author")
+        cls.rider = _member("rider")
+        cls.admin = _member("admin", User.Role.ADMIN)
+        category = DisciplineCategory.objects.create(name_ru="Road", name_en="Road", order=1)
+        cls.discipline = Discipline.objects.create(name_ru="Group", name_en="Group", category=category, order=1)
+        cls.event_type = EventType.objects.create(name_ru="Ride", name_en="Ride", order=1)
+
+    def _event(self, author=None, **fields) -> Competition:
+        values = {
+            "title_ru": "Sunday ride",
+            "title_en": "Sunday ride",
+            "description_ru": "<p>Meet at the gate.</p>",
+            "preview_text_ru": "Start 8:00",
+            "date_start": TODAY - datetime.timedelta(days=3),
+            "status": Competition.Status.APPROVED,
+            "submitted_by": author or self.author,
+            "location": self.venue,
+            "url_route": "https://example.org/route",
+            "url_announcement": "https://example.org/announcement",
+            "url_registration": "https://example.org/register",
+            "url_regulations": "https://example.org/rules",
+            "url_results": "https://example.org/results",
+            **fields,
+        }
+        event = Competition.objects.create(**values)
+        event.event_types.set([self.event_type])
+        event.disciplines.set([self.discipline])
+        return event
+
+    def _with_files(self, event) -> Competition:
+        event.file_route.save("route.gpx", ContentFile(b"<gpx></gpx>"), save=False)
+        event.file_announcement.save("announcement.pdf", _pdf("announcement.pdf"), save=False)
+        event.file_regulations.save("rules.pdf", _pdf("rules.pdf"), save=False)
+        event.file_results.save("results.pdf", _pdf("results.pdf"), save=False)
+        event.preview_image.save("picture.jpg", ContentFile(b"\xff\xd8\xff"), save=False)
+        event.save()
+        return event
+
+    def _card(self, event, user, language="en"):
+        self.client.force_login(user)
+        return self.client.get(in_language(reverse("competition_repeat", args=[event.pk]), language))
+
+    def _publish(self, event, user, day=None):
+        self.client.force_login(user)
+        day = day or repeat.next_day(event)
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                in_language(reverse("competition_repeat", args=[event.pk]), "en"), {"date_start": day.isoformat()}
+            )
+
+    def _copy_of(self, event, user) -> Competition:
+        return Competition.objects.filter(submitted_by=user).exclude(pk=event.pk).latest("pk")
+
+
+class WhoMayRepeatTests(RepeatTestCase):
+    def test_its_author_repeats_their_event_whatever_its_state(self):
+        for status in (Competition.Status.PENDING_APPROVAL, Competition.Status.REJECTED, Competition.Status.APPROVED):
+            with self.subTest(status=status.value):
+                self.assertTrue(repeat.may_repeat(self.author, self._event(status=status, is_hidden=True)))
+
+    def test_any_member_repeats_someone_elses_public_event(self):
+        self.assertTrue(repeat.may_repeat(self.rider, self._event()))
+        self.assertEqual(self._card(self._event(), self.rider).status_code, 200)
+
+    def test_a_ticked_box_keeps_others_out_but_not_its_author_nor_an_admin(self):
+        event = self._event(repeat_forbidden=True)
+        self.assertFalse(repeat.may_repeat(self.rider, event))
+        self.assertEqual(self._card(event, self.rider).status_code, 403)
+        self.assertTrue(repeat.may_repeat(self.author, event))
+        self.assertTrue(repeat.may_repeat(self.admin, event))
+
+    def test_the_authors_profile_closes_every_event_already_published_too_and_opens_them_again(self):
+        event = self._event()
+        self.author.forbid_repeats = True
+        self.author.save(update_fields=["forbid_repeats"])
+        event = Competition.objects.select_related("submitted_by").get(pk=event.pk)
+        self.assertFalse(repeat.may_repeat(self.rider, event))
+        self.assertTrue(repeat.may_repeat(self.author, event))
+        self.author.forbid_repeats = False
+        self.author.save(update_fields=["forbid_repeats"])
+        event = Competition.objects.select_related("submitted_by").get(pk=event.pk)
+        self.assertTrue(repeat.may_repeat(self.rider, event))
+
+    def test_a_copy_of_another_members_event_is_repeated_by_nobody_else(self):
+        original = self._event()
+        copy = self._event(author=self.organizer, repeated_from=original, date_start=TODAY + datetime.timedelta(days=4))
+        self.assertFalse(repeat.may_repeat(self.rider, copy))
+        self.assertTrue(repeat.may_repeat(self.organizer, copy))
+
+    def test_someone_elses_hidden_invite_only_or_unapproved_event_is_not_there_for_them(self):
+        for fields in ({"is_hidden": True}, {"invite_only": True}, {"status": "pending_approval"}):
+            with self.subTest(**fields):
+                self.assertEqual(self._card(self._event(**fields), self.rider).status_code, 404)
+
+    def test_a_visitor_is_sent_to_sign_in(self):
+        response = self.client.get(in_language(reverse("competition_repeat", args=[self._event().pk]), "en"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("login", response["Location"])
+
+    def test_a_guest_is_sent_to_confirm_their_address(self):
+        guest = _member("guest", User.Role.GUEST)
+        response = self._card(self._event(), guest)
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn("/repeat/", response["Location"])
+
+
+class DayTests(RepeatTestCase):
+    def test_last_weeks_ride_goes_to_the_coming_weekday(self):
+        sunday = datetime.date(2026, 12, 6)
+        event = self._event(date_start=sunday)
+        self.assertEqual(repeat.next_day(event, today=datetime.date(2026, 12, 9)), datetime.date(2026, 12, 13))
+
+    def test_a_ride_already_on_the_coming_weekday_goes_to_the_one_after(self):
+        event = self._event(date_start=datetime.date(2026, 12, 13))
+        self.assertEqual(repeat.next_day(event, today=datetime.date(2026, 12, 9)), datetime.date(2026, 12, 20))
+
+    def test_an_original_on_todays_weekday_last_week_goes_to_today(self):
+        event = self._event(date_start=datetime.date(2026, 12, 2))
+        self.assertEqual(repeat.next_day(event, today=datetime.date(2026, 12, 9)), datetime.date(2026, 12, 9))
+
+    def test_an_original_of_today_goes_to_the_next_week(self):
+        event = self._event(date_start=datetime.date(2026, 12, 9))
+        self.assertEqual(repeat.next_day(event, today=datetime.date(2026, 12, 9)), datetime.date(2026, 12, 16))
+
+    def test_a_multi_day_event_keeps_its_length(self):
+        event = self._event(date_start=datetime.date(2026, 12, 5), date_end=datetime.date(2026, 12, 6))
+        self.assertEqual(repeat.end_for(event, datetime.date(2026, 12, 12)), datetime.date(2026, 12, 13))
+        self.assertIsNone(repeat.end_for(self._event(), datetime.date(2026, 12, 12)))
+
+    def test_the_deadline_keeps_its_wall_clock_at_the_place(self):
+        zone = self.venue.competitions.model(location=self.venue).timezone
+        event = self._event(
+            author=self.organizer,
+            registration_enabled=True,
+            registration_deadline=datetime.datetime(2026, 12, 5, 20, 0, tzinfo=zone),
+            date_start=datetime.date(2026, 12, 6),
+        )
+        copy = repeat.copy(event, self.organizer, day=datetime.date(2026, 12, 13))
+        local = timezone.localtime(copy.registration_deadline, zone)
+        self.assertEqual((local.date(), local.hour), (datetime.date(2026, 12, 12), 20))
+
+
+class ListTests(RepeatTestCase):
+    def _add_page(self, user, query=""):
+        self.client.force_login(user)
+        return self.client.get(in_language(reverse("calendar_submit"), "en") + query)
+
+    def test_a_member_with_events_of_their_own_gets_the_list_first(self):
+        event = self._event()
+        response = self._add_page(self.author)
+        self.assertTemplateUsed(response, "calendar_app/add.html")
+        self.assertContains(response, in_language(reverse("competition_repeat", args=[event.pk]), "en"))
+        self.assertContains(response, "?new=1")
+
+    def test_the_same_title_place_and_weekday_are_one_row_the_latest(self):
+        old = self._event(date_start=TODAY - datetime.timedelta(days=14))
+        new = self._event(date_start=TODAY - datetime.timedelta(days=7), title_ru=" sunday RIDE ")
+        rows = repeat.choices(self.author)
+        self.assertEqual([row.pk for row in rows], [new.pk])
+        self.assertNotIn(old.pk, [row.pk for row in rows])
+
+    def test_deleted_hidden_rejected_and_others_events_are_left_out(self):
+        self._event(is_deleted=True)
+        self._event(is_hidden=True, title_ru="Hidden")
+        self._event(status=Competition.Status.REJECTED, title_ru="Rejected")
+        self._event(author=self.rider, title_ru="Not mine")
+        self.assertEqual(repeat.choices(self.author), [])
+
+    def test_at_most_five_the_latest_first(self):
+        for day in range(7):
+            self._event(title_ru=f"Ride {day}", date_start=TODAY - datetime.timedelta(days=day))
+        titles = [row.title_ru for row in repeat.choices(self.author)]
+        self.assertEqual(titles, ["Ride 0", "Ride 1", "Ride 2", "Ride 3", "Ride 4"])
+
+    def test_a_member_with_none_gets_the_form(self):
+        self.assertTemplateUsed(self._add_page(self.rider), "calendar_app/submit.html")
+
+    def test_new_a_draft_and_a_repeat_open_the_form(self):
+        event = self._event()
+        for query in ("?new=1", "?draft=1", f"?repeat={event.pk}"):
+            with self.subTest(query=query):
+                self.assertTemplateUsed(self._add_page(self.author, query), "calendar_app/submit.html")
+
+    def test_a_row_names_the_weekday_and_the_place(self):
+        self._event(date_start=datetime.date(2026, 12, 6))
+        response = self._add_page(self.author)
+        self.assertContains(response, "Sunday")
+        self.assertContains(response, "Medeu")
+
+
+class CopyOfOwnEventTests(RepeatTestCase):
+    def test_it_takes_what_made_the_event(self):
+        event = self._with_files(self._event(author=self.organizer, invite_only=True, repeat_forbidden=True))
+        copy = repeat.copy(event, self.organizer)
+        for name in repeat.WORDS + repeat.OWN_LINKS:
+            self.assertEqual(getattr(copy, name), getattr(event, name), name)
+        self.assertEqual(list(copy.event_types.all()), [self.event_type])
+        self.assertEqual(list(copy.disciplines.all()), [self.discipline])
+        self.assertEqual(copy.location, self.venue)
+        self.assertTrue(copy.invite_only)
+        self.assertTrue(copy.repeat_forbidden)
+        for field in repeat.FILES + repeat.OWN_FILES:
+            self.assertEqual(getattr(copy, field).name, getattr(event, field).name, field)
+        self.assertIsNone(copy.repeated_from)
+
+    def test_nothing_of_the_edition_repeated(self):
+        event = self._with_files(self._event(author=self.organizer, is_top=True, virtual_ride=None))
+        CompetitionMaterial.objects.create(competition=event, title="Photos", url="https://example.org/photos")
+        copy = repeat.copy(event, self.organizer)
+        self.assertEqual(copy.url_results, "")
+        self.assertFalse(copy.file_results)
+        self.assertFalse(copy.is_top)
+        self.assertFalse(copy.materials.exists())
+        self.assertNotEqual(copy.upload_token, event.upload_token)
+
+    def test_an_invite_only_copy_gets_its_own_invitation(self):
+        event = self._event(author=self.organizer, invite_only=True)
+        copy = repeat.copy(event, self.organizer)
+        self.assertIsNotNone(copy.invite_key)
+        self.assertNotEqual(copy.invite_key, event.invite_key)
+
+    def test_an_organizer_takes_the_registration_and_its_categories(self):
+        event = self._event(author=self.organizer, registration_enabled=True, max_participants=40)
+        RegistrationCategory.objects.create(competition=event, name="Women", female=True, male=False, laps=2)
+        RegistrationCategory.objects.create(competition=event, name="Gone", is_deleted=True)
+        copy = repeat.copy(event, self.organizer)
+        self.assertTrue(copy.registration_enabled)
+        self.assertTrue(copy.registration_mode_locked)
+        self.assertEqual(copy.max_participants, 40)
+        rows = list(RegistrationCategory.objects.filter(competition=copy).values_list("name", "male", "laps"))
+        self.assertEqual(rows, [("Women", False, 2)])
+
+    def test_a_participant_takes_neither(self):
+        event = self._event(registration_enabled=True)
+        RegistrationCategory.objects.create(competition=event, name="Open")
+        copy = repeat.copy(event, self.author)
+        self.assertFalse(copy.registration_enabled)
+        self.assertFalse(RegistrationCategory.objects.filter(competition=copy).exists())
+
+    def test_an_organizers_copy_is_published_a_participants_waits(self):
+        self.assertEqual(repeat.copy(self._event(author=self.organizer), self.organizer).status, "approved")
+        self.assertEqual(repeat.copy(self._event(), self.author).status, "pending_approval")
+
+    def test_an_organizers_copy_on_a_city_awaiting_approval_waits(self):
+        from locations.models import LocationProposal
+
+        LocationProposal.objects.create(location=self.city, status=LocationProposal.Status.PENDING_APPROVAL)
+        copy = repeat.copy(self._event(author=self.organizer), self.organizer)
+        self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
+        self.assertFalse(copy.registration_enabled)
+
+    def test_the_card_opens_the_new_events_page(self):
+        event = self._event(author=self.organizer)
+        response = self._publish(event, self.organizer)
+        copy = self._copy_of(event, self.organizer)
+        self.assertRedirects(response, reverse("competition_detail", args=[copy.pk]), fetch_redirect_response=False)
+        self.assertEqual(copy.date_start, repeat.next_day(event))
+
+    def test_the_card_names_its_button_for_what_happens(self):
+        self.assertContains(self._card(self._event(author=self.organizer), self.organizer), "Publish")
+        self.assertContains(self._card(self._event(), self.author), "Submit for review")
+
+    def test_the_history_records_the_copy_being_added(self):
+        copy = repeat.copy(self._event(), self.author)
+        step = CompetitionStatusChange.objects.get(competition=copy)
+        self.assertTrue(step.added)
+        self.assertEqual(step.changed_by, self.author)
+
+
+class CopyOfSomeoneElsesEventTests(RepeatTestCase):
+    def test_it_leaves_out_the_organizers_links_and_files(self):
+        event = self._with_files(self._event())
+        copy = repeat.copy(event, self.rider)
+        self.assertEqual((copy.url_announcement, copy.url_registration, copy.url_regulations), ("", "", ""))
+        self.assertFalse(copy.file_announcement)
+        self.assertFalse(copy.file_regulations)
+        self.assertEqual(copy.url_route, event.url_route)
+        self.assertEqual(copy.file_route.name, event.file_route.name)
+        self.assertEqual(copy.preview_image.name, event.preview_image.name)
+
+    def test_registration_comes_switched_off_with_its_categories(self):
+        event = self._event(author=self.organizer, registration_enabled=True, max_participants=40)
+        RegistrationCategory.objects.create(competition=event, name="Open")
+        other = _member("other-organizer", User.Role.ORGANIZER)
+        copy = repeat.copy(event, other)
+        self.assertFalse(copy.registration_enabled)
+        self.assertFalse(copy.registration_mode_locked)
+        self.assertEqual(copy.max_participants, 40)
+        self.assertTrue(RegistrationCategory.objects.filter(competition=copy, name="Open").exists())
+
+    def test_it_waits_for_review_an_organizers_too_who_may_approve_it(self):
+        other = _member("other-organizer", User.Role.ORGANIZER)
+        copy = repeat.copy(self._event(), other)
+        self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
+        self.client.force_login(other)
+        self.client.post(reverse("competition_approve", args=[copy.pk]), {"next": "/"})
+        copy.refresh_from_db()
+        self.assertEqual(copy.status, Competition.Status.APPROVED)
+
+    def test_it_names_its_original_and_so_do_its_makers_repeats_of_it(self):
+        original = self._event()
+        copy = repeat.copy(original, self.rider)
+        self.assertEqual(copy.repeated_from, original)
+        self.assertFalse(copy.repeat_noticed)
+        again = repeat.copy(copy, self.rider, day=copy.date_start + datetime.timedelta(days=7))
+        self.assertEqual(again.repeated_from, original)
+        self.assertTrue(again.repeat_noticed)  # its author hears of each maker once
+
+    def test_the_card_says_what_it_leaves_out_and_what_to_check(self):
+        response = self._card(self._event(), self.rider)
+        self.assertContains(response, "will wait for a moderator")
+        self.assertContains(response, "Its author will be told")
+        self.assertContains(response, "add your own on the full form")
+        self.assertContains(response, "check them for names, phones and dates")
+
+    def test_the_card_tells_of_no_notice_for_the_agents_account(self):
+        agent = _member("agent", is_service_account=True)
+        response = self._card(self._event(author=agent), self.rider)
+        self.assertNotContains(response, "Its author will be told")
+        copy = repeat.copy(self._event(author=agent, title_ru="Agent ride"), self.rider)
+        self.assertTrue(copy.repeat_noticed)
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class FilesTests(RepeatTestCase):
+    def test_a_copy_writes_no_file_and_counts_against_no_cap(self):
+        event = self._with_files(self._event())
+        before = sorted(path.name for path in Path(MEDIA).rglob("*") if path.is_file())
+        with override_settings(EVENT_FILES_PARTICIPANT_MAX_MB=0, EVENT_FILES_PARTICIPANT_DAILY_MB=0):
+            response = self._publish(event, self.rider)
+        self.assertEqual(response.status_code, 302)
+        after = sorted(path.name for path in Path(MEDIA).rglob("*") if path.is_file())
+        self.assertEqual(before, after)
+
+    def test_deleting_the_original_leaves_the_copys_files(self):
+        event = self._with_files(self._event())
+        copy = repeat.copy(event, self.author)
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_event(Competition.objects.get(pk=event.pk))
+        copy.refresh_from_db()
+        for field in repeat.FILES + repeat.OWN_FILES:
+            self.assertTrue(Path(getattr(copy, field).path).exists(), field)
+        # the file only the original kept goes
+        self.assertFalse(Competition.objects.get(pk=event.pk).file_results)
+
+    def test_replacing_the_copys_route_leaves_the_originals(self):
+        event = self._with_files(self._event())
+        copy = repeat.copy(event, self.author)
+        self.client.force_login(self.author)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(
+                reverse("competition_edit", args=[copy.pk]),
+                {
+                    "title_ru": copy.title_ru,
+                    "date_start": copy.date_start.isoformat(),
+                    "location": self.venue.pk,
+                    "file_route": SimpleUploadedFile("other.gpx", b"<gpx>other</gpx>"),
+                },
+            )
+        copy.refresh_from_db()
+        self.assertNotEqual(copy.file_route.name, event.file_route.name)
+        self.assertTrue(Path(event.file_route.path).exists())
+
+    def test_the_last_event_to_let_a_file_go_takes_it_off_the_disk(self):
+        event = self._with_files(self._event())
+        copy = repeat.copy(event, self.author)
+        path = Path(event.file_route.path)
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_event(Competition.objects.get(pk=event.pk))
+        self.assertTrue(path.exists())
+        with self.captureOnCommitCallbacks(execute=True):
+            delete_event(Competition.objects.get(pk=copy.pk))
+        self.assertFalse(path.exists())
+
+    def test_a_file_missing_from_the_disk_is_left_out_and_named(self):
+        event = self._with_files(self._event())
+        Path(event.file_route.path).unlink()
+        self.assertContains(self._card(event, self.author), "is no longer on the site")
+        copy = repeat.copy(event, self.author)
+        self.assertFalse(copy.file_route)
+        self.assertEqual(copy.missing_files, ["file_route"])
+
+
+class DayOfCopiesTests(RepeatTestCase):
+    def _originals(self, count):
+        return [self._event(title_ru=f"Ride {n}") for n in range(count)]
+
+    def test_the_fourth_copy_of_other_members_events_in_a_day_is_refused_with_when(self):
+        events = self._originals(4)
+        for event in events[:3]:
+            repeat.copy(event, self.rider)
+        with translation.override("en"), self.assertRaises(repeat.RepeatRefusedError) as refused:
+            repeat.copy(events[3], self.rider)
+        self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.DAY_CAP)
+        self.assertIn("in 24 h 0 min", refused.exception.message)
+
+    def test_a_day_later_the_next_one_goes(self):
+        events = self._originals(4)
+        for event in events[:3]:
+            repeat.copy(event, self.rider)
+        CompetitionStatusChange.objects.filter(added=True).update(
+            changed_at=timezone.now() - datetime.timedelta(days=1, minutes=1)
+        )
+        self.assertIsNotNone(repeat.copy(events[3], self.rider).pk)
+
+    def test_their_own_events_and_an_organizers_copies_do_not_count(self):
+        own = [self._event(author=self.rider, title_ru=f"Mine {n}") for n in range(4)]
+        for event in own:
+            repeat.copy(event, self.rider)
+        events = self._originals(4)
+        for event in events:
+            repeat.copy(event, self.organizer)
+        self.assertIsNotNone(repeat.copy(events[0], self.rider).pk)
+
+    def test_repeats_of_such_copies_count(self):
+        events = self._originals(3)
+        copy = repeat.copy(events[0], self.rider)
+        repeat.copy(events[1], self.rider)
+        repeat.copy(copy, self.rider, day=copy.date_start + datetime.timedelta(days=7))
+        with self.assertRaises(repeat.RepeatRefusedError):
+            repeat.copy(events[2], self.rider)
+
+
+class OneCopyADayTests(RepeatTestCase):
+    def test_a_second_repeat_onto_the_day_is_refused_naming_the_first(self):
+        event = self._event()
+        first = repeat.copy(event, self.author)
+        with self.assertRaises(repeat.RepeatRefusedError) as refused:
+            repeat.copy(event, self.author, day=first.date_start)
+        self.assertEqual(refused.exception.existing, first)
+        response = self._publish(event, self.author, day=first.date_start)
+        self.assertEqual(response.status_code, 409)
+        link = in_language(reverse("competition_detail", args=[first.pk]), "en")
+        self.assertContains(response, link, status_code=409)
+
+    def test_an_end_before_the_start_is_refused(self):
+        with self.assertRaises(repeat.RepeatRefusedError) as refused:
+            repeat.copy(self._event(), self.author, day=TODAY, end=TODAY - datetime.timedelta(days=1))
+        self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.DATES)
+
+
+class FullFormTests(RepeatTestCase):
+    def _form(self, event, user, query=""):
+        self.client.force_login(user)
+        return self.client.get(in_language(reverse("calendar_submit"), "en") + f"?repeat={event.pk}{query}")
+
+    def _post(self, event, user, **fields):
+        payload = {
+            "repeat": event.pk,
+            "title_ru": event.title_ru,
+            "date_start": repeat.next_day(event).isoformat(),
+            "location": self.venue.pk,
+            **fields,
+        }
+        self.client.force_login(user)
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(in_language(reverse("calendar_submit"), "en"), payload)
+
+    def test_it_is_filled_in_as_the_card_would_publish_it(self):
+        event = self._with_files(self._event())
+        response = self._form(event, self.author, "&day=2027-01-03")
+        form = response.context["form"]
+        self.assertEqual(form.initial["date_start"], datetime.date(2027, 1, 3))
+        self.assertEqual(form.initial["url_announcement"], event.url_announcement)
+        self.assertNotIn("url_results", form.initial)
+        self.assertContains(response, 'name="repeat"')
+        self.assertContains(response, "route.gpx")
+
+    def test_someone_elses_event_fills_in_less(self):
+        event = self._with_files(self._event())
+        response = self._form(event, self.rider)
+        self.assertNotIn("url_announcement", response.context["form"].initial)
+        self.assertNotIn("announcement.pdf", response.content.decode())
+        self.assertContains(response, "route.gpx")
+
+    def test_the_originals_files_are_kept_unless_removed_or_replaced(self):
+        event = self._with_files(self._event())
+        self._post(
+            event,
+            self.author,
+            **{"file_regulations-clear": "on", "file_announcement": SimpleUploadedFile("new.pdf", b"%PDF-1.4 new")},
+        )
+        copy = self._copy_of(event, self.author)
+        self.assertEqual(copy.file_route.name, event.file_route.name)
+        self.assertFalse(copy.file_regulations)
+        self.assertNotEqual(copy.file_announcement.name, event.file_announcement.name)
+        self.assertTrue(Path(event.file_regulations.path).exists())
+
+    def test_saving_follows_the_rules_of_a_repeat(self):
+        event = self._event()
+        self._post(event, self.rider)
+        copy = self._copy_of(event, self.rider)
+        self.assertEqual(copy.repeated_from, event)
+        self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
+        response = self._post(event, self.rider)
+        self.assertContains(response, "You already have this event on that day")
+
+    def test_an_old_clone_link_still_opens_it(self):
+        event = self._event()
+        self.client.force_login(self.author)
+        response = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={event.pk}")
+        self.assertEqual(response.context["repeat_source"], event)
+
+    def test_an_event_others_may_not_repeat_is_refused(self):
+        self.assertEqual(self._form(self._event(repeat_forbidden=True), self.rider).status_code, 403)
+
+
+class BoxTests(RepeatTestCase):
+    def _edit_page(self, event, user):
+        self.client.force_login(user)
+        return self.client.get(in_language(reverse("competition_edit", args=[event.pk]), "en"))
+
+    def test_the_forms_offer_it_unticked_and_keep_it_as_left(self):
+        event = self._event()
+        self.client.force_login(self.author)
+        response = self.client.get(in_language(reverse("calendar_submit"), "en") + "?new=1")
+        self.assertIn("repeat_forbidden", response.context["form"].fields)
+        self.assertFalse(response.context["form"]["repeat_forbidden"].value())
+        self.client.post(
+            reverse("competition_edit", args=[event.pk]),
+            {
+                "title_ru": event.title_ru,
+                "date_start": event.date_start.isoformat(),
+                "location": self.venue.pk,
+                "repeat_forbidden": "on",
+            },
+        )
+        event.refresh_from_db()
+        self.assertTrue(event.repeat_forbidden)
+        self.assertTrue(self._edit_page(event, self.author).context["form"]["repeat_forbidden"].value())
+
+    def test_a_line_stands_in_its_place_on_a_copy_of_someone_elses_event(self):
+        copy = self._event(author=self.rider, repeated_from=self._event())
+        response = self._edit_page(copy, self.rider)
+        self.assertNotIn("repeat_forbidden", response.context["form"].fields)
+        self.assertContains(response, "nobody else can repeat it")
+
+    def test_a_line_stands_in_its_place_while_the_profile_forbids_repeats(self):
+        self.author.forbid_repeats = True
+        self.author.save(update_fields=["forbid_repeats"])
+        event = self._event(repeat_forbidden=True)
+        response = self._edit_page(event, self.author)
+        self.assertContains(response, "forbids other members to repeat")
+        self.client.post(
+            reverse("competition_edit", args=[event.pk]),
+            {"title_ru": event.title_ru, "date_start": event.date_start.isoformat(), "location": self.venue.pk},
+        )
+        event.refresh_from_db()
+        self.assertTrue(event.repeat_forbidden)  # a form without the box leaves it as it was
+
+
+class ProfileTests(RepeatTestCase):
+    def test_both_settings_are_off_by_default_and_saved_from_the_form(self):
+        member = _member("profile-member")
+        self.assertFalse(member.forbid_repeats)
+        self.assertFalse(member.repeat_mail)
+        self.client.force_login(member)
+        response = self.client.get(in_language(reverse("account_profile_edit"), "en"))
+        self.assertContains(response, "Forbid others to repeat my events")
+        self.client.post(
+            reverse("account_profile_edit"), {"first_name": "A", "forbid_repeats": "on", "repeat_mail": "on"}
+        )
+        member.refresh_from_db()
+        self.assertTrue(member.forbid_repeats)
+        self.assertTrue(member.repeat_mail)
+
+
+class EventPageTests(RepeatTestCase):
+    def _detail(self, event, user=None):
+        if user:
+            self.client.force_login(user)
+        return self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en"))
+
+    def test_repeat_stands_under_the_title_for_who_may_repeat(self):
+        event = self._event()
+        link = in_language(reverse("competition_repeat", args=[event.pk]), "en")
+        self.assertContains(self._detail(event, self.author), link)
+        self.assertContains(self._detail(event, self.rider), link)
+        self.assertNotContains(self._detail(event, self.rider), "?clone=")
+
+    def test_none_for_a_visitor_or_on_an_event_others_may_not_repeat(self):
+        event = self._event(repeat_forbidden=True)
+        link = in_language(reverse("competition_repeat", args=[event.pk]), "en")
+        self.assertNotContains(self._detail(event), link)
+        self.assertNotContains(self._detail(event, self.rider), link)
+
+
+class DefaultsTests(TestCase):
+    def test_an_event_and_a_member_start_open_to_repeating(self):
+        member = _member("defaults")
+        event = Competition.objects.create(title_ru="Old", date_start=TODAY, submitted_by=member)
+        self.assertFalse(event.repeat_forbidden)
+        self.assertIsNone(event.repeated_from)
+        self.assertFalse(member.forbid_repeats)
+        self.assertFalse(member.repeat_mail)

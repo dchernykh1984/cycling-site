@@ -83,6 +83,27 @@ class Discipline(models.Model):
 # How many members a relay team may have when the organizer does not say.
 RELAY_MAX_MEMBERS_DEFAULT = 10
 
+# The registration settings the event form sets beside switching registration on and its deadline: what its edit
+# form shows of an event (calendar_app.views) and what a repeat takes of it (calendar_app.repeat).
+REGISTRATION_SETTINGS = (
+    "registration_mode",
+    "birth_date_mode",
+    "require_approval",
+    "require_payment",
+    "allow_multiple_registrations",
+    "max_participants",
+    "show_unapproved_in_list",
+    "show_unpaid_in_list",
+    "show_approval_status_col",
+    "show_payment_status_col",
+    "additional_info_mode",
+    "additional_info_label",
+    "show_additional_info_in_list",
+    "additional_info_required",
+    "relay_enabled",
+    "relay_max_members",
+)
+
 
 class Competition(index.Indexed, models.Model):
     objects: ClassVar[models.Manager["Competition"]]
@@ -253,6 +274,18 @@ class Competition(index.Indexed, models.Model):
     # by a column default: a default is evaluated once for every existing row in the migration, and
     # one key shared by every old event would open each of them with any other's link.
     invite_key = models.UUIDField(null=True, blank=True, editable=False)
+    # Repeating (issue #613, calendar_app.repeat). Its author's box: ticked, only who may edit the event repeats it.
+    # Its defaults are the database's too, as every column the release before may write without naming it
+    # (specs/site/operations.md): every event that exists stays open to repeating, the maintainer's default.
+    repeat_forbidden = models.BooleanField(default=False, db_default=False)
+    # The other member's event this one's content was first copied from: none for an event added through the form,
+    # nor for its author's repeats of their own. A copy's maker's repeats of it name the same one, and nobody else
+    # repeats an event that names one. Events are deleted softly, so the original stays.
+    repeated_from = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="repeats", editable=False
+    )
+    # Whether the original's author has answered the notice of this copy -- or none is due -- so it is told once.
+    repeat_noticed = models.BooleanField(default=False, db_default=False, editable=False)
 
     search_fields: ClassVar[list] = [
         index.SearchField("title_ru"),

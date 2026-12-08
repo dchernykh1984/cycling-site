@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}The repeat card (issue #613): the event as its copy will be published, the day filled in, one button named
+for what happens to the copy, and below it what is copied and what is not. A page of its own, which works without the
+script; the full form, filled in as the card would publish it, is a link away for anything more to change.{% endcomment %}
+
+{% block title %}{% trans "Repeat" %}: {{ competition.title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-9 col-lg-7 repeat-card">
+    <nav aria-label="breadcrumb" class="mb-2">
+      <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a href="{{ last_calendar_url }}">{% trans "Events" %}</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'competition_detail' competition.pk %}">{{ competition.title }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{% trans "Repeat" %}</li>
+      </ol>
+    </nav>
+    <h1 class="h3 mb-3">{% trans "Repeat the event" %}</h1>
+
+    <form method="post" class="card mb-3" novalidate>
+      {% csrf_token %}
+      <div class="card-body">
+        <div class="d-flex gap-3 align-items-start mb-3">
+          {% if competition.preview_image %}
+          <img src="{{ competition.preview_image.url }}" alt="" width="96" height="50" class="rounded flex-shrink-0 repeat-picture">
+          {% endif %}
+          <div class="min-w-0">
+            <div class="fw-semibold">{{ competition.title }}</div>
+            {% if place %}<div class="small text-muted">{{ place }}</div>{% endif %}
+          </div>
+        </div>
+        <label class="form-label fw-semibold" for="{{ form.date_start.id_for_label }}">{% trans "Date start" %}</label>
+        {{ form.date_start }}
+        {% if form.date_start.errors %}<div class="text-danger small mt-1">{% for e in form.date_start.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if end %}<div class="form-text">{% blocktrans with day=end|date:"j E" %}Until {{ day }}: the event keeps its length.{% endblocktrans %}</div>{% endif %}
+        {% if refused %}
+        <div class="alert alert-danger mt-3 mb-0" role="alert">
+          {{ refused.message }}
+          {% if refused.existing %}<a href="{% url 'competition_detail' refused.existing.pk %}">{% trans "Open it" %}</a>{% endif %}
+        </div>
+        {% endif %}
+        <button type="submit" class="btn btn-primary mt-3">{% if publishes %}{% trans "Publish" %}{% else %}{% trans "Submit for review" %}{% endif %}</button>
+      </div>
+    </form>
+
+    {% if not own %}
+    <div class="alert alert-info small">
+      <div>{% trans "The copy will be your own event and will wait for a moderator's review." %}{% if author_told %} {% trans "Its author will be told of it." %}{% endif %}</div>
+      <div class="mt-1">{% trans "Its description and picture are its author's: check them for names, phones and dates." %}</div>
+    </div>
+    {% endif %}
+
+    <h2 class="h6 mb-1">{% trans "What is copied" %}</h2>
+    <ul class="small mb-3">
+      <li>{% trans "The title, the description and the link preview line, in every language" %}</li>
+      <li>{% trans "The type, the disciplines and the place" %}</li>
+      {% if own %}
+      <li>{% trans "The links to the announcement, the registration, the route and the regulations" %}</li>
+      {% else %}
+      <li>{% trans "The route's link" %}</li>
+      {% endif %}
+      {% for file in files %}{% if file.kept %}<li>{{ file.label }}: {{ file.name }}</li>{% endif %}{% endfor %}
+      {% if runs_registration %}
+      <li>{% if own %}{% trans "The registration settings and categories" %}{% else %}{% trans "The registration settings and categories, with registration on the site off until you turn it on" %}{% endif %}</li>
+      {% endif %}
+    </ul>
+
+    <h2 class="h6 mb-1">{% trans "What is not copied" %}</h2>
+    <ul class="small mb-3">
+      <li>{% trans "Results, materials, comments, entries, favorites, ratings and protocols" %}</li>
+      {% if not own %}
+      <li>{% trans "The links to the announcement, the registration and the regulations, and their files: add your own on the full form" %}</li>
+      {% endif %}
+      {% for file in files %}{% if not file.kept %}<li>{% blocktrans with label=file.label name=file.name %}{{ label }}: {{ name }} is no longer on the site{% endblocktrans %}</li>{% endif %}{% endfor %}
+    </ul>
+
+    <a href="{{ full_form_url }}" class="btn btn-outline-secondary">{% trans "Open the full form" %}</a>
+  </div>
+</div>
+{% endblock %}
