@@ -1,0 +1,127 @@
+"""The event's schedule (issue #614) as its organizer fills it and a reader sees it -- in every browser, device and
+skin, as e2e.yml runs this suite.
+
+The rows are added, taken out and brought back by the page's own script, the mark of the start is one radio across
+them, and a row's place is found by its name among the site's venues: nothing but a browser exercises that. What
+matters is that what the organizer did reaches the event, and that its start stands on the page's first screen.
+"""
+
+import datetime
+
+import pytest
+from django.utils.translation import gettext, pgettext
+from django.utils.translation import override as translation_override
+from playwright.sync_api import Page, expect
+
+from calendar_app.models import CompetitionScheduleItem
+from tests.e2e.conftest import inject_session
+from tests.e2e.test_interface_rules import _REACH
+
+PHONE_WIDTH = 360
+
+
+def _ru(text: str, context: str = "") -> str:
+    """The page's words, in the Russian the suite reads it in."""
+    with translation_override("ru"):
+        return pgettext(context, text) if context else gettext(text)
+
+
+def _edit(page: Page, live_server, organizer, event):
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/ru/calendar/{event.pk}/edit/")
+    return page.locator("#schedule-container .schedule-row")
+
+
+def _save(page: Page, live_server, event):
+    """The navbar's language switcher is a submit button too -- take the edit form's own."""
+    page.locator("form[enctype='multipart/form-data'] button[type='submit']").click()
+    page.wait_for_url(f"{live_server.url}/ru/calendar/{event.pk}/")
+
+
+def _row(event, hour, minute, **fields):
+    return CompetitionScheduleItem.objects.create(competition=event, time=datetime.time(hour, minute), **fields)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_an_organizer_fills_the_schedule_and_its_start_stands_on_the_event_s_first_screen(
+    page: Page, live_server, organizer, kz_competition, location_tree
+):
+    rows = _edit(page, live_server, organizer, kz_competition)
+    start_mark, time, text = _ru("Start", "a schedule's start"), _ru("Time"), _ru("What happens")
+    # the row a new schedule comes with, marked as the start: its organizer makes it the meeting, at a venue
+    expect(rows).to_have_count(1)
+    meeting = rows.nth(0)
+    expect(meeting.get_by_label(start_mark, exact=True)).to_be_checked()
+    meeting.get_by_label(time, exact=True).fill("06:30")
+    meeting.get_by_label(text, exact=True).fill("Meeting")
+    meeting.get_by_label(_ru("Where"), exact=True).fill("Velodrome, Almaty")
+    # the start a row of its own, the mark moved to it
+    page.get_by_role("button", name=_ru("Add to the schedule")).click()
+    expect(rows).to_have_count(2)
+    start = rows.nth(1)
+    start.get_by_label(time, exact=True).fill("07:00")
+    start.get_by_label(start_mark, exact=True).check()
+    expect(meeting.get_by_label(start_mark, exact=True)).not_to_be_checked()
+    # a row added by mistake goes outright with its "x"
+    page.get_by_role("button", name=_ru("Add to the schedule")).click()
+    rows.nth(2).get_by_label(time, exact=True).fill("12:00")
+    rows.nth(2).get_by_role("button", name=_ru("Remove")).click()
+    expect(rows).to_have_count(2)
+    _save(page, live_server, kz_competition)
+
+    saved = CompetitionScheduleItem.objects.filter(competition=kz_competition)
+    rows_saved = saved.values_list("time", "text_ru", "is_start", "location_id")
+    assert [(at, words or "", start, place) for at, words, start, place in rows_saved] == [
+        (datetime.time(6, 30), "Meeting", False, location_tree["real"].pk),
+        (datetime.time(7, 0), "", True, None),
+    ]
+    shown = page.locator("#event-schedule .event-schedule-row")
+    expect(shown).to_have_count(2)
+    expect(shown.nth(0)).to_contain_text("06:30")
+    expect(shown.nth(0)).to_contain_text("Meeting")
+    expect(shown.nth(0)).to_contain_text("Velodrome")
+    expect(shown.nth(1)).to_contain_text("07:00")
+    expect(shown.nth(1)).to_contain_text(start_mark)
+    expect(shown.nth(1)).to_be_in_viewport(ratio=1)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_saved_row_taken_out_with_its_x_comes_back_with_undo(page: Page, live_server, organizer, kz_competition):
+    _row(kz_competition, 7, 0, is_start=True)
+    _row(kz_competition, 9, 0, text_ru="Finish")
+    rows = _edit(page, live_server, organizer, kz_competition)
+    expect(rows).to_have_count(2)
+    finish = rows.nth(1)
+    finish.get_by_role("button", name=_ru("Remove")).click()
+    expect(finish.get_by_text(_ru("This row will be removed when you save."))).to_be_visible()
+    expect(finish.get_by_label(_ru("Time"), exact=True)).to_be_hidden()
+    finish.get_by_role("button", name=_ru("Undo")).click()
+    expect(finish.get_by_label(_ru("Time"), exact=True)).to_have_value("09:00")
+    _save(page, live_server, kz_competition)
+    expect(page.locator("#event-schedule .event-schedule-row")).to_have_count(2)
+    assert CompetitionScheduleItem.objects.filter(competition=kz_competition).count() == 2
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a_tap_across_44px(
+    page: Page, live_server, organizer, kz_competition
+):
+    _row(kz_competition, 6, 30, text_ru="Meeting")
+    _row(kz_competition, 7, 0, is_start=True)
+    page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
+    page.goto(f"{live_server.url}/ru/calendar/{kz_competition.pk}/")
+    start = page.locator("#event-schedule .event-schedule-row").nth(1)
+    expect(start).to_contain_text("07:00")
+    expect(start).to_be_in_viewport(ratio=1)
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE_WIDTH
+
+    rows = _edit(page, live_server, organizer, kz_competition)
+    assert page.evaluate("document.documentElement.scrollWidth") <= PHONE_WIDTH
+    page.mouse.move(0, 0)
+    for control in (
+        page.get_by_role("button", name=_ru("Add to the schedule")),
+        rows.nth(0).get_by_role("button", name=_ru("Remove")),
+    ):
+        control.scroll_into_view_if_needed()
+        wide, high = control.evaluate(_REACH)
+        assert wide >= 44 and high >= 44, (wide, high)

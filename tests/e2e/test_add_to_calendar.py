@@ -4,12 +4,14 @@ The button stands beside "Share" and looks like it in every skin; it leads to th
 calendar file, which the reader's calendar offers to add.
 """
 
+import datetime
+
 import pytest
 from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 from playwright.sync_api import Page, expect
 
-from calendar_app.models import Competition
+from calendar_app.models import Competition, CompetitionScheduleItem
 from tests.e2e.conftest import UPCOMING, inject_session
 from tests.e2e.test_interface_rules import _REACH
 from tests.e2e.test_skin_contrast import NO_FADES, _in_state
@@ -59,6 +61,22 @@ def test_on_a_phone_it_is_an_icon_the_size_of_share_that_a_tap_reaches_across_44
     # Its zone stops short of Share: a tap on Share still shares
     share_wide, _ = share.evaluate(_REACH)
     assert share_wide >= sb["width"] - 1, (share_wide, sb)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_with_a_schedule_its_file_runs_from_the_earliest_row_to_the_latest(page: Page, live_server, race):
+    """Issue #614: the entry begins at the earliest row's moment at the event's place, not on the whole day."""
+    for hour, minute, start in ((7, 0, True), (6, 30, False)):
+        CompetitionScheduleItem.objects.create(competition=race, time=datetime.time(hour, minute), is_start=start)
+    button, _share = _open(page, live_server, race)
+    text = page.request.get(f"{live_server.url}{button.get_attribute('href')}").text()
+    zone = race.timezone
+
+    def at(hour, minute):
+        return datetime.datetime.combine(race.date_start, datetime.time(hour, minute), tzinfo=zone)
+
+    assert f"DTSTART:{at(6, 30).astimezone(datetime.UTC):%Y%m%dT%H%M%SZ}" in text, text
+    assert f"DTEND:{at(7, 0).astimezone(datetime.UTC):%Y%m%dT%H%M%SZ}" in text, text
 
 
 # What a reader sees of a button: its words' colour, its fill, its frame and its corners.
