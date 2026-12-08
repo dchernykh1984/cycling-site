@@ -30,3 +30,4 @@ addObject('catcher', (G, lm, T, { land }) => {
   });
   im.name = 'catcher'; G.add(im);
 });
+ONE_BUILD.add('catcher');

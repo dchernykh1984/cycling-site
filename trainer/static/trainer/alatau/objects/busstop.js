@@ -90,3 +90,4 @@ addObject('busstop', (G, lm, T, { land }) => {
     ms.forEach((m, i) => im.setMatrixAt(i, m)); im.name = 'busstop'; G.add(im);
   });
 });
+ONE_BUILD.add('busstop');

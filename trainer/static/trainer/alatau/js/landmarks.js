@@ -14,6 +14,8 @@ const OBJECTS = {}, PADS = {}, SHAPES = {};
 // a sight that is the land itself (a dam the route climbs over): a function of (x, z) giving the land's height there,
 // or null where it leaves the land be -- the land rises to it, never sinks
 function addObject(type, build, pad, shape) { OBJECTS[type] = build; if (pad) PADS[type] = pad; if (shape) SHAPES[type] = shape; }
+// the objects built from their sight's own data alone, whatever pass it is told on (js/world.js): built once
+const ONE_BUILD = new Set();
 // the lowest ground under a box's floor plan, on a grid of points across it
 function lowestUnder(ground, box) {
   let m = Infinity;
