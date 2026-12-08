@@ -860,7 +860,7 @@ Medeu's way). Tests:
    touch screen's share sheet gets the text alone, its link inside, so the chat gets the message as
    the site wrote it; a computer copies it and says "Text copied" (`tests/test_share_text.py`,
    `tests/test_share_button.py`; `tests/e2e/test_share_button.py`, which first checks that the
-   suite's phones report a coarse pointer and its computers a fine one).
+   suite's phones report a coarse pointer and its computers do not).
 
 ### Story 5 -- Search (P3)
 
