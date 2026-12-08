@@ -29,7 +29,7 @@ from api.schemas import (
     localize_field,
 )
 from calendar_app import files as event_files
-from calendar_app import organizers
+from calendar_app import organizers, repeat
 from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
 from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
@@ -107,6 +107,8 @@ class CompetitionIn(Schema):
     is_top: bool = False
     # The event's own schedule (#614); none when left out.
     schedule: list[ScheduleRowIn] = Field(default=[], max_length=MAX_SCHEDULE_ROWS_SENT)
+    # its author's box against repeats by other members (issue #613, calendar_app.repeat)
+    repeat_forbidden: bool = False
 
 
 class CompetitionPatchIn(Schema):
@@ -127,6 +129,7 @@ class CompetitionPatchIn(Schema):
     is_top: bool | None = None
     # Left out, the schedule stays; a list replaces the event's own rows, [] clears them; null is refused.
     schedule: list[ScheduleRowIn] | None = Field(default=None, max_length=MAX_SCHEDULE_ROWS_SENT)
+    repeat_forbidden: bool | None = None
 
 
 class CompetitionOut(Schema):
@@ -160,6 +163,11 @@ class CompetitionOut(Schema):
     is_hidden: bool
     is_deleted: bool
     is_top: bool
+    # Repeating (issue #613, calendar_app.repeat): its author's box against repeats by others, and the other member's
+    # event its content was first copied from -- none for an event added otherwise, nor for its author's own repeats.
+    repeat_forbidden: bool = False
+    repeated_from_id: int | None = None
+
     # Its schedule as its page shows it, and the moment it starts with its place's offset, or null (#614).
     schedule: list[ScheduleRowOut] = []  # noqa: RUF012
     start_at: datetime | None = None
@@ -650,6 +658,7 @@ def list_competitions(
     event_type_ids: list[int] = Query(default=[]),  # noqa: B008
     location_ids: list[int] = Query(default=[]),  # noqa: B008
     organizer_ids: list[int] = Query(default=[]),  # noqa: B008
+    repeated_from_ids: list[int] = Query(default=[]),  # noqa: B008
     only_favorite: bool = False,
     deleted: bool = False,
 ):
@@ -682,6 +691,9 @@ def list_competitions(
     if organizer_ids:
         # The members who posted the events (issue #336), as the calendar's organizer filter names them.
         qs = qs.filter(submitted_by_id__in=organizer_ids)
+    if repeated_from_ids:
+        # the copies of these events (issue #613), as their authors' notices name them
+        qs = qs.filter(repeated_from_id__in=repeated_from_ids)
     # only_favorite restricts to the authenticated user's favorites (issue #183). There is no way
     # to favorite via the API -- it is filter-only -- so an anonymous caller has no favorites and
     # asking for them is a 401 rather than a silently empty list.
@@ -807,6 +819,7 @@ def create_competition(request, payload: CompetitionIn):
         "url_regulations",
         "url_results",
         "is_top",
+        "repeat_forbidden",
     ):
         setattr(competition, field, getattr(payload, field))
 
@@ -887,6 +900,66 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         raise HttpError(HTTPStatus.CONFLICT, "Location is no longer usable for a competition") from None
 
     return _to_detail(competition, user)
+
+
+class RepeatIn(Schema):
+    """A repeat's days (issue #613): each optional -- the next day of the original's weekday, its length kept."""
+
+    date_start: date | None = None
+    date_end: date | None = None
+
+
+class RepeatRefusedOut(Schema):
+    """Why a repeat was not made: the event already on that day (``existing_id``), or the virtual ride page an event
+    tied to a virtual ride is repeated on (``virtual_ride_url``)."""
+
+    detail: str
+    existing_id: int | None = None
+    virtual_ride_url: str = ""
+
+
+# the status a refusal of calendar_app.repeat answers with
+_REFUSAL_STATUS = {
+    repeat.RepeatRefusedError.GONE: HTTPStatus.NOT_FOUND,
+    repeat.RepeatRefusedError.FORBIDDEN: HTTPStatus.FORBIDDEN,
+    repeat.RepeatRefusedError.EXISTS: HTTPStatus.CONFLICT,
+    repeat.RepeatRefusedError.PLACE: HTTPStatus.CONFLICT,
+    repeat.RepeatRefusedError.VIRTUAL_RIDE: HTTPStatus.CONFLICT,
+    repeat.RepeatRefusedError.DATES: HTTPStatus.UNPROCESSABLE_ENTITY,
+    repeat.RepeatRefusedError.DAY_CAP: HTTPStatus.UNPROCESSABLE_ENTITY,
+}
+
+
+@router.post(
+    "/{competition_id}/repeat",
+    response={
+        HTTPStatus.CREATED: CompetitionDetailOut,
+        HTTPStatus.CONFLICT: RepeatRefusedOut,
+        HTTPStatus.UNPROCESSABLE_ENTITY: RepeatRefusedOut,
+    },
+    auth=auth,
+    summary="Repeat a competition as my own on another day",
+)
+def repeat_competition(request, competition_id: int, payload: RepeatIn | None = None):
+    """The repeat card's one request (issue #613), by the site's rules (calendar_app.repeat): who may repeat which
+    event, what the copy takes, whether it waits for review, its default day, one copy a day, a participant's day of
+    copies. An event tied to a virtual ride is repeated on the virtual ride page, which the 409 names."""
+    user = request.auth
+    competition = _get_or_404(competition_id)
+    _require_visible_or_404(user, competition)
+    days = payload or RepeatIn()
+    _validate_dates(days.date_start, days.date_end)
+    try:
+        with translation.override("en"):
+            copy = repeat.copy(competition, user, day=days.date_start, end=days.date_end)
+    except repeat.RepeatRefusedError as refused:
+        status = _REFUSAL_STATUS[refused.kind]
+        if status in (HTTPStatus.NOT_FOUND, HTTPStatus.FORBIDDEN):
+            raise HttpError(status, refused.message) from None
+        url = request.build_absolute_uri(refused.url) if refused.url else ""
+        existing = refused.existing.pk if refused.existing is not None else None
+        return Status(status, RepeatRefusedOut(detail=refused.message, existing_id=existing, virtual_ride_url=url))
+    return Status(HTTPStatus.CREATED, _to_detail(_get_or_404(copy.pk), user))
 
 
 @router.post(

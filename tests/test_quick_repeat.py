@@ -5,6 +5,7 @@ notice and the reminder of the rule, the moderation page and the mail."""
 import datetime
 import shutil
 import tempfile
+import uuid
 from pathlib import Path
 
 from django.core import mail
@@ -794,3 +795,103 @@ class DefaultsTests(TestCase):
         self.assertIsNone(event.repeated_from)
         self.assertFalse(member.forbid_repeats)
         self.assertFalse(member.repeat_mail)
+
+
+class ApiTests(RepeatTestCase):
+    """``POST /api/v1/competitions/{id}/repeat`` and its neighbours, by the site's rules (the second answer)."""
+
+    def _token(self, user) -> dict:
+        user.api_token = uuid.uuid4()
+        user.save(update_fields=["api_token"])
+        return {"HTTP_AUTHORIZATION": f"Bearer {user.api_token}"}
+
+    def _repeat(self, event, user, body=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post(
+                f"/api/v1/competitions/{event.pk}/repeat",
+                body or {},
+                content_type="application/json",
+                **self._token(user),
+            )
+
+    def test_one_request_makes_the_copy_and_answers_with_it(self):
+        event = self._event(author=self.organizer)
+        response = self._repeat(event, self.organizer, {"date_start": "2027-01-03"})
+        self.assertEqual(response.status_code, 201)
+        body = response.json()
+        self.assertEqual(body["date_start"], "2027-01-03")
+        self.assertEqual(body["status"], "approved")
+        self.assertEqual(body["submitted_by_id"], self.organizer.pk)
+        self.assertIsNone(body["repeated_from_id"])
+
+    def test_the_default_day_and_the_participants_review_are_the_sites(self):
+        event = self._event()
+        body = self._repeat(event, self.rider).json()
+        self.assertEqual(body["date_start"], repeat.next_day(event).isoformat())
+        self.assertEqual(body["status"], "pending_approval")
+        self.assertEqual(body["repeated_from_id"], event.pk)
+        self.assertEqual(body["url_announcement"], "")
+
+    def test_an_event_the_caller_may_not_see_is_not_there(self):
+        self.assertEqual(self._repeat(self._event(is_hidden=True), self.rider).status_code, 404)
+        self.assertEqual(self.client.post("/api/v1/competitions/999999/repeat").status_code, 401)
+
+    def test_a_box_a_setting_or_an_original_named_is_refused(self):
+        self.assertEqual(self._repeat(self._event(repeat_forbidden=True), self.rider).status_code, 403)
+        copy = self._event(author=self.organizer, repeated_from=self._event(title_ru="Original"))
+        self.assertEqual(self._repeat(copy, self.rider).status_code, 403)
+        self.author.forbid_repeats = True
+        self.author.save(update_fields=["forbid_repeats"])
+        self.assertEqual(self._repeat(self._event(title_ru="Closed"), self.rider).status_code, 403)
+
+    def test_a_second_repeat_onto_the_day_is_a_conflict_naming_the_first(self):
+        event = self._event()
+        first = self._repeat(event, self.author).json()
+        response = self._repeat(event, self.author, {"date_start": first["date_start"]})
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()["existing_id"], first["id"])
+
+    def test_bad_days_and_a_used_day_of_copies_are_unprocessable(self):
+        event = self._event()
+        response = self._repeat(event, self.author, {"date_start": "2027-01-03", "date_end": "2027-01-02"})
+        self.assertEqual(response.status_code, 422)
+        for n in range(3):
+            self.assertEqual(self._repeat(self._event(title_ru=f"Ride {n}"), self.rider).status_code, 201)
+        response = self._repeat(self._event(title_ru="Ride 3"), self.rider)
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("next one in", response.json()["detail"])
+
+    def test_an_event_tied_to_a_virtual_ride_names_the_page_and_makes_nothing(self):
+        event = self._event(author=self.organizer, virtual_ride=12345)
+        response = self._repeat(event, self.organizer)
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("/virtual-ride/?repeat=", response.json()["virtual_ride_url"])
+        self.assertEqual(Competition.objects.filter(submitted_by=self.organizer).count(), 1)
+
+    def test_the_box_is_read_and_written_and_copies_are_listed_by_their_original(self):
+        event = self._event()
+        headers = self._token(self.author)
+        response = self.client.patch(
+            f"/api/v1/competitions/{event.pk}", {"repeat_forbidden": True}, content_type="application/json", **headers
+        )
+        self.assertTrue(response.json()["repeat_forbidden"])
+        event.refresh_from_db()
+        self.assertTrue(event.repeat_forbidden)
+        open_event = self._event(title_ru="Open")
+        copy = repeat.copy(open_event, self.rider)
+        Competition.objects.filter(pk=copy.pk).update(status=Competition.Status.APPROVED)
+        listed = self.client.get(f"/api/v1/competitions/?repeated_from_ids={open_event.pk}").json()
+        self.assertEqual([row["id"] for row in listed], [copy.pk])
+
+    def test_the_members_two_settings_are_read_and_written(self):
+        headers = self._token(self.rider)
+        self.assertEqual(
+            self.client.get("/api/v1/cabinet/repeats", **headers).json(),
+            {"forbid_repeats": False, "repeat_mail": False},
+        )
+        response = self.client.patch(
+            "/api/v1/cabinet/repeats", {"forbid_repeats": True}, content_type="application/json", **headers
+        )
+        self.assertEqual(response.json(), {"forbid_repeats": True, "repeat_mail": False})
+        self.rider.refresh_from_db()
+        self.assertTrue(self.rider.forbid_repeats)
