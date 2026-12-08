@@ -1068,6 +1068,29 @@ class RefusalOrderTests(RepeatTestCase):
         self.assertFalse(Competition.objects.filter(title_ru="Copy").exists())
 
 
+class LockOrderTests(RepeatTestCase):
+    def test_a_repeat_locks_the_place_before_the_event_as_every_write_does(self):
+        """The other way round, a repeat and an edit of the event at the same place wait for each other until the
+        database gives one of them up (locations.models)."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        event = self._event()
+        with CaptureQueriesContext(connection) as queries:
+            repeat.copy(event, self.author)
+        locks = [query["sql"] for query in queries.captured_queries if "FOR UPDATE" in query["sql"]]
+        place = next(n for n, sql in enumerate(locks) if '"locations_location"' in sql)
+        competition = next(n for n, sql in enumerate(locks) if '"calendar_app_competition"' in sql)
+        self.assertLess(place, competition)
+
+    def test_an_event_moved_while_its_lock_was_waited_for_is_repeated_at_its_new_place(self):
+        event = self._event()
+        read_before = Competition.objects.select_related("location").get(pk=event.pk)
+        other = self.city.add_child(name_ru="Other", name_en="Other", lat=43.2, lng=76.9)
+        Competition.objects.filter(pk=event.pk).update(location=other)
+        self.assertEqual(repeat.copy(read_before, self.author).location, other)
+
+
 class FullFormRefusalTests(RepeatTestCase):
     def test_a_repeat_forbidden_while_the_form_was_open_comes_back_with_what_was_typed(self):
         event = self._event()
