@@ -841,6 +841,21 @@ class MailTests(RepeatTestCase):
         self.assertIn("report it from its page", body)
         self.assertIn("#repeats", body)
 
+    def test_a_copy_published_from_the_admins_status_field_mails_too_and_once(self):
+        """The Wagtail and Django admins set the status and save (#741): the same first approval as the moderation
+        page's, after which a later approval mails no more."""
+        self.author.repeat_mail = True
+        self.author.save(update_fields=["repeat_mail"])
+        copy = repeat.copy(self._event(), self.rider)
+        with self.captureOnCommitCallbacks(execute=True):
+            copy.status = Competition.Status.APPROVED
+            copy.save()
+        self.assertEqual(len(mail.outbox), 1)
+        Competition.objects.filter(pk=copy.pk).update(status=Competition.Status.PENDING_APPROVAL)
+        copy.refresh_from_db()
+        self._approve(copy)
+        self.assertEqual(len(mail.outbox), 1)
+
     def test_no_mail_to_one_who_did_not_ask_nor_for_their_own_copy(self):
         self._approve(repeat.copy(self._event(), self.rider))
         self.author.repeat_mail = True
