@@ -23,6 +23,7 @@ from django.views.generic import View
 from cycling_site.sanitize import without_control_characters
 from locations.maps import start_point
 
+from . import schedule
 from .models import Competition, usual_event_type_id
 from .views import _apply_id_filters, _apply_organizer_filter, _location_descendant_pks, _parse_int_ids
 from .visibility import can_open, public_events
@@ -43,7 +44,7 @@ def filtered_competitions(request: HttpRequest) -> list[Competition]:
         # The venue's fallback mark decides whether its point goes out (start_point): one join,
         # not a query per event.
         .select_related("location", "location__fallback_identity")
-        .prefetch_related("event_types", "disciplines__category")
+        .prefetch_related("event_types", "disciplines__category", "schedule")
     )
     qs = _apply_id_filters(
         qs,
@@ -95,20 +96,33 @@ def _stamp(moment: datetime.datetime) -> str:
     return moment.astimezone(datetime.UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
-def _event_lines(
-    competition: Competition, base_url: str, now: datetime.datetime, usual_type_id: int | None
-) -> list[str]:
+def _when_lines(competition: Competition, zone) -> list[str]:
+    """When the entry is (issue #614): from the schedule's earliest row, in UTC (RFC 5545 3.3.5, form 2) -- every
+    calendar shows it in its reader's zone, and no VTIMEZONE need come with it --, to its latest, or one row's end as
+    the maintainer chose (calendar_app.schedule); whole days without a schedule, or while every ride of an event held
+    in virtual rides is cancelled."""
+    begins, ends = schedule.entry_bounds(competition, zone)
+    if begins is not None:
+        return [f"DTSTART:{_stamp(begins)}", *([f"DTEND:{_stamp(ends)}"] if ends is not None else [])]
     # An all-day VEVENT ends on the day *after* the last one, and a single-day event with no end
     # date still needs a DTEND, or clients disagree about how long it lasts.
     # An end typed before the start (only the admin can store one) still ends on the start.
     last_day = max(competition.last_day, competition.date_start)
+    return [
+        f"DTSTART;VALUE=DATE:{competition.date_start:%Y%m%d}",
+        f"DTEND;VALUE=DATE:{last_day + datetime.timedelta(days=1):%Y%m%d}",
+    ]
+
+
+def _event_lines(
+    competition: Competition, base_url: str, now: datetime.datetime, usual_type_id: int | None, zone=None
+) -> list[str]:
     url = base_url + competition.get_absolute_url()
     lines = [
         "BEGIN:VEVENT",
         f"UID:competition-{competition.pk}@universalbicycle.team",
         f"DTSTAMP:{_stamp(now)}",
-        f"DTSTART;VALUE=DATE:{competition.date_start:%Y%m%d}",
-        f"DTEND;VALUE=DATE:{last_day + datetime.timedelta(days=1):%Y%m%d}",
+        *_when_lines(competition, zone or competition.timezone),
         f"SUMMARY:{_escape(competition.title)}",
         f"URL:{_escape(url)}",
     ]
@@ -135,8 +149,13 @@ def build_calendar(competitions: list[Competition], base_url: str) -> str:
         "X-WR-CALNAME:Universal Bicycle Team",
     ]
     usual_type_id = usual_event_type_id()
+    # the rides of every event at once, and each place's zone worked out once a build (issue #614)
+    schedule.attach_rides(competitions)
+    zones: dict = {}
     for competition in competitions:
-        lines.extend(_event_lines(competition, base_url, now, usual_type_id))
+        if competition.location_id not in zones:
+            zones[competition.location_id] = competition.timezone
+        lines.extend(_event_lines(competition, base_url, now, usual_type_id, zones[competition.location_id]))
     lines.append("END:VCALENDAR")
     return "\r\n".join(_fold(line) for line in lines) + "\r\n"
 
@@ -165,7 +184,8 @@ class CompetitionEventICSView(View):
 
     def get(self, request: HttpRequest, pk: int) -> HttpResponse:
         competition = get_object_or_404(
-            Competition.objects.select_related("location", "location__fallback_identity"), pk=pk
+            Competition.objects.select_related("location", "location__fallback_identity").prefetch_related("schedule"),
+            pk=pk,
         )
         if not can_open(request.user, competition):
             raise Http404
