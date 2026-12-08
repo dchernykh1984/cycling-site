@@ -248,7 +248,9 @@ const METRICS = {
 const AVG_CHOICES = [0, 3, 10, 30], AVG_KEEP_MS = 30000, AVG_EVERY_MS = 100;
 const Shown = {
   past: new Map(),
-  seconds(metric) { const s = +((settings.avg || {})[metric]); return AVG_CHOICES.includes(s) ? s : 0; },
+  // in force while a device in the list gives the reading, as "Readings" shows the choice: kept for its return, not
+  // averaging the demo's power once the meter was gone, out of sight and out of reach (review, 2026-12-08)
+  seconds(metric) { const s = +((settings.avg || {})[metric]); return AVG_CHOICES.includes(s) && Sensors.ranked(metric).length ? s : 0; },
   // the figure v of key -- a reading, or a device's own of it -- as its reading's choice shows it; null (silent) stays
   of(metric, key, v, now = performance.now()) {
     let past = this.past.get(key); if (!past) this.past.set(key, past = []);
