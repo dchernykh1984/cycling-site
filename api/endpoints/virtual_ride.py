@@ -27,6 +27,7 @@ from accounts.access import needs_email_confirmation
 from accounts.models import User
 from api.auth import OptionalApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
+from calendar_app import schedule
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, public_events
 from trainer import discord, intervals, limits, live, race, records, services, strava, tracks
@@ -1257,6 +1258,8 @@ def create_group(request, payload: GroupIn):
             Competition.objects.filter(pk=event.pk).filter(
                 Q(virtual_ride__isnull=True) | Q(virtual_ride__in=stale.values("pk"))
             ).update(virtual_ride=group.pk)
+    # an event held in it now takes its days from its rides (issue #614)
+    schedule.follow_ride(group)
     # after the race is saved and its transaction over: Discord is not waited for inside it
     note = discord.open_room(group) if payload.discord_room else ""
     answer = _answer(group, request.auth)
@@ -1400,6 +1403,8 @@ def leave_group(request, group_id: int):
             group.save(update_fields=["cancelled", "host"])
     left = GroupRide.objects.select_related("host", "competition").get(pk=group_id)
     race.write_start(left)
+    if left.cancelled:
+        schedule.follow_ride(left)  # an event held in it takes its days from the rides it has left (issue #614)
     return _answer(left, request.auth)
 
 
@@ -1410,6 +1415,7 @@ def cancel_group(request, group_id: int):
         raise HttpError(HTTPStatus.FORBIDDEN, _("Only the host can cancel this group race"))
     group.cancelled = True
     group.save(update_fields=["cancelled"])
+    schedule.follow_ride(group)  # an event held in it takes its days from the rides it has left (issue #614)
     return _answer(group, request.auth)
 
 

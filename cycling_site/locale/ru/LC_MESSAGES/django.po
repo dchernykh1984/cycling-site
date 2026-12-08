@@ -6475,3 +6475,11 @@ msgstr "точка на карте"
 #: calendar_app/templatetags/calendar_tags.py:105
 msgid "the start's place is not given"
 msgstr "место старта не указано"
+
+#: calendar_app/forms.py:123
+msgid "The days follow the event's virtual rides: another day comes only with another ride gathered on the virtual ride page."
+msgstr "Дни мероприятия следуют за его виртуальными заездами: другой день появится только с другим заездом, собранным на странице виртуального заезда."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:25
+msgid "These are the starts of the event's virtual rides: another start comes only with another ride gathered on the virtual ride page."
+msgstr "Это старты виртуальных заездов мероприятия: другой старт появится только с другим заездом, собранным на странице виртуального заезда."

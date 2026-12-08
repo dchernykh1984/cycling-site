@@ -8,17 +8,34 @@ calendar give (Story 10). A new schedule comes with one row ready, marked as the
     {% trans "The start's time shows on the event's page, in the ready text for a chat and in the phone's calendar; without it they give no time." %}
     {% trans "The start's place is the event's venue unless its row names another." %}
   </p>
+  {% if schedule_formset.rides %}
+  {% comment %}An event held in virtual rides: its rides' starts stand fixed, its organizer's own rows beside them, none
+  of those a start (Story 7.2).{% endcomment %}
+  <div class="border rounded p-2 mb-2" id="schedule-rides">
+    <ul class="list-unstyled mb-1">
+      {% for ride in schedule_formset.rides %}
+      <li>
+        <span class="text-muted">{{ ride.day }},</span>
+        <span class="fw-semibold">{{ ride.time|time:"H:i" }}</span>
+        {{ ride.words }}
+        {% if ride.cancelled %}<span class="badge text-bg-secondary">{% trans "The ride is cancelled" %}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="form-text mb-0">{% trans "These are the starts of the event's virtual rides: another start comes only with another ride gathered on the virtual ride page." %}</p>
+  </div>
+  {% endif %}
   {{ schedule_formset.management_form }}
   {% for e in schedule_formset.non_form_errors %}<div class="alert alert-danger">{{ e }}</div>{% endfor %}
   <datalist id="schedule-venues"></datalist>
   <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-day-word="{{ schedule_formset.day_word }}"
        data-no-venue="{% trans 'Choose a venue from the list, or leave the field empty.' %}">
     {% for row in schedule_formset %}
-    {% include "calendar_app/_schedule_row.html" with row=row prefix=schedule_formset.prefix start=schedule_formset.start_prefix days=schedule_formset.days %}
+    {% include "calendar_app/_schedule_row.html" with row=row prefix=schedule_formset.prefix start=schedule_formset.start_prefix days=schedule_formset.days held=schedule_formset.held %}
     {% endfor %}
   </div>
   <template id="schedule-empty-form">
-    {% include "calendar_app/_schedule_row.html" with row=schedule_formset.empty_form prefix=schedule_formset.prefix start="" days=schedule_formset.days %}
+    {% include "calendar_app/_schedule_row.html" with row=schedule_formset.empty_form prefix=schedule_formset.prefix start="" days=schedule_formset.days held=schedule_formset.held %}
   </template>
   <button type="button" class="btn btn-outline-primary schedule-add" id="add-schedule-btn">+ {% trans "Add to the schedule" %}</button>
 </section>
