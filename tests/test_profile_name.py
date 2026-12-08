@@ -76,6 +76,19 @@ SENT_THERE = [
     "or sign in to your account and to show in your profile which account is linked. From Strava we keep your"
     " athlete identifier and name; signing in with Strava is also its connection for your virtual rides, "
     "described under Virtual rides below.",
+    # repeating an event (issue #613): the form's line, the mail, the terms of use and the privacy policy
+    "The author's profile forbids other members to repeat any of their events.",
+    "To keep them from repeating any of your events, or to stop these mails, change the settings in your profile: "
+    "%(profile_url)s",
+    "Unless you forbid it on the event's form or for all your events in your profile, other members may repeat a "
+    "public event you published: publish a copy of it, with its text, picture and route, as their own event on "
+    "another day.",
+    "<strong>Repeats of your events.</strong> Other members may repeat a public event you published, unless you "
+    "forbid it on the event's form or for all your events in your profile: they publish a copy of it, with its "
+    "text, picture and route, as their own event on another day. The copy is theirs and stays when you delete your "
+    "event or your account. To have your name, phone number or other personal data taken out of a copy, report "
+    "the copy from its page or write to us through the contact form. The site mails you about such copies only if "
+    "you ask for it in your profile.",
 ]
 
 
