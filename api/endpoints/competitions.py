@@ -40,6 +40,7 @@ from locations.models import (
     Level,
     Location,
     LocationConflictError,
+    LocationProposal,
     competition_location_block_reason,
     geography_above_is_approved,
     lock_competition_location,
@@ -50,6 +51,7 @@ from trainer import discord
 auth = ApiTokenAuth()
 optional_auth = OptionalApiTokenAuth()
 router = Router(tags=["competitions"])
+_PENDING = LocationProposal.Status.PENDING_APPROVAL
 
 
 # -- Schemas ---------------------------------------------------------------
@@ -453,7 +455,8 @@ def _own_schedule(rows: list[ScheduleRowIn], days: int, user, held: bool) -> lis
             continue
         if row.point is not None:
             raise _unprocessable(f"schedule[{index}]: a venue or a point, not both")
-        venue = Location.objects.filter(pk=row.location_id).first()
+        # a venue as the site's form takes it for a row: approved and shown -- a row's place is shown to every reader
+        venue = Location.objects.filter(pk=row.location_id).exclude(proposal__status=_PENDING).first()
         if venue is None or venue.is_hidden or competition_location_block_reason(venue, user, is_admin=is_admin):
             raise _unprocessable(f"schedule[{index}].location_id: not a venue this caller may choose")
     return [row for _, row in own]

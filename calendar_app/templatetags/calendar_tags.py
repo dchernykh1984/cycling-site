@@ -98,7 +98,7 @@ def _row_place(row, competition, map_page: str) -> dict | None:
     def on_map(query: str) -> str:
         return f"{map_page}?{query}" if map_page else ""
 
-    if item.location_id is not None:
+    if item.location_id is not None and not item.location.is_deleted:
         return {"name": item.location.name, "href": on_map(f"location={item.location_id}")}
     if item.lat is not None and item.lng is not None:
         return {"name": _("a point on the map"), "href": on_map(f"point={item.lat},{item.lng}")}
