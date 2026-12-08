@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride_segments import _STUBS
 
 
 @pytest.mark.django_db(transaction=True)
@@ -122,3 +123,51 @@ def test_a_line_said_over_the_road_keeps_clear_of_the_table(page: Page, live_ser
     board, line = page.locator("#board").bounding_box(), page.locator("#toast").bounding_box()
     assert board is not None and line is not None
     assert not _intersect(board, line), (board, line)
+
+
+_PANELS = ["#demo", "#gear", "#planList", "#hudTop", "#hudTR", "#profile", "#segBox", "#board"]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    "size",
+    [{"width": 390, "height": 844}, {"width": 844, "height": 390}, {"width": 667, "height": 375}],
+    ids=["upright", "sideways", "small-sideways"],
+)
+@pytest.mark.parametrize("ride", ["free", "plan", "segment", "kids"])
+def test_a_line_said_on_a_phone_keeps_clear_of_its_panels(page: Page, live_server, size, ride):
+    """(the maintainer, 2026-12-08) on a phone held sideways a long line said, in Kazakh, ran 128-172 px across the
+    demo's power, beside a segment's window 214 px; held upright, over the map card, a kids' route's 16 px."""
+    page.set_viewport_size(size)
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    if ride == "segment":
+        page.evaluate(_STUBS, {"route": "center", "segs": [[11, "Medeu to Shymbulak full climb", 800, 1800]]})
+        page.evaluate("pickRoute('center')")
+        page.locator("#segOn").check()
+    if ride == "kids":
+        page.evaluate("pickRoute(ROUTES.find(r => r.biomes).id)")
+    page.evaluate(f"() => {{ settings.mode = '{'plan' if ride == 'plan' else 'free'}'; startRace(); }}")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    if ride == "segment":
+        page.wait_for_function("Segs.on.length === 1", polling=100)
+    found = page.evaluate(
+        """async ([panels, seg]) => {
+            phase = 'race'; cdT = -5;
+            if (seg) { const m = Segs.on[0]; Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1600; }
+            for (let i = 0; i < 4; i++) drawFrame(50);
+            if (seg) segHUD();
+            toast(t('seg.doneFaster', { name: 'Medeu to Shymbulak full climb', t: '3:45', d: '0:12' }), 5);
+            await new Promise(done => setTimeout(done, 100)); // the windows' and the map card's heights taken
+            const shown = e => e && !e.classList.contains('hidden') && getComputedStyle(e).display !== 'none'
+                && getComputedStyle(e).visibility !== 'hidden' && e.getBoundingClientRect().width > 0;
+            const said = $('#toast').getBoundingClientRect();
+            const seen = panels.filter(s => shown(document.querySelector(s)));
+            const over = seen.filter(s => { const b = document.querySelector(s).getBoundingClientRect();
+                return !(said.right <= b.left || said.left >= b.right
+                    || said.bottom <= b.top || said.top >= b.bottom); });
+            return { seen, over };
+        }""",
+        [_PANELS, ride == "segment"],
+    )
+    assert "#hudTR" in found["seen"] and (size["width"] < size["height"] or "#demo" in found["seen"]), found
+    assert found["over"] == [], found

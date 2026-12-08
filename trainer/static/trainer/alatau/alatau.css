@@ -471,7 +471,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #hudTop{width:min(470px,calc(100% - 390px));min-width:250px}
   #planList{width:176px;max-height:calc(100% - 90px)} #plItems li.done{display:none} #plItems{font-size:11.5px} #plItems li{padding:3px 10px;gap:4px} .plh{font-size:12px} .plf{display:none}
   #grade b{font-size:17px}
-  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px);font-size:16px}
+  /* the line said keeps left of the column the demo's power or the gears stand in at the bottom right, centred over
+     the room left of it: over the road's middle it ran 128-172 px across the demo's slider (the maintainer, 2026-12-08) */
+  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 80px);font-size:16px;
+    left:calc(50% - 116px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
+    max-width:calc(100% - 256px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
 }
 /* a phone held sideways shares its column among the plates as a tablet does, a workout's target over them: as wide as
    they showed, under 800 px they ran under a workout's list -- a sprint's "1999" read "999" -- and the target jumped
@@ -520,7 +524,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* a line said while the segment's window is up -- its result above all -- stands clear of it: centred over the road
    right of the window, and on a phone held upright, whose window is half its width, above it (--seg-h, js/segments.js) */
 #hud.seg-on #toast{left:calc(50% + 113px);max-width:min(760px,calc(100% - 262px))}
-@media (max-height:520px){ #hud.seg-on #toast{left:calc(50% + 96px);max-width:calc(100% - 228px)} }
+/* on a phone held sideways, between the window and the column at the bottom right (the demo's power, the gears) */
+@media (max-height:520px){ #hud.seg-on #toast{left:calc(50% - 20px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
+  max-width:calc(100% - 448px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))} }
 @media (max-width:640px) and (orientation:portrait){
   #hud.seg-on #toast{left:50%;max-width:92%;bottom:calc(env(safe-area-inset-bottom,0px) + 274px + var(--seg-h,200px))}
 }
@@ -548,11 +554,12 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
   #grade{padding:6px 8px 5px} #grade b{font-size:18px} #grade span{font-size:10px}
   #demo{width:min(220px,calc(100% - 152px));bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
   #gear{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
-  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 250px);font-size:18px;max-width:92%}
-  /* the map card two lines taller with a kids' route's stars (js/fairy.js): the words said over it moved up as much --
-     they covered its grade strip, 44 px of it (review, 2026-12-06) --, but not those said while the countdown shows,
-     whose digits they then ran across: they keep that place to their end (js/hud.js toast) */
-  #hud.stars-on #toast:not(.with-count){bottom:calc(env(safe-area-inset-bottom,0px) + 292px)}
+  /* the words said stand clear of the map card under them, its height as it is (--tr-h, js/hud.js): two lines taller
+     with a kids' route's stars (js/fairy.js), longer in Kazakh -- at 250 px, and 292 with the stars, they ran 3 and 16
+     px over it (the maintainer, 2026-12-08) --, but not those said while the countdown shows, whose digits they would
+     run across: they keep the place under them to their end (js/hud.js toast; review, 2026-12-06) */
+  #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 93px + var(--tr-h,169px));font-size:18px;max-width:92%}
+  #toast.with-count{bottom:calc(env(safe-area-inset-bottom,0px) + 250px)}
   #profile{height:52px}
 }
 

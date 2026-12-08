@@ -90,6 +90,12 @@ function fitFigure(b) {
 // the way a wind blowing from `from` degrees (0 north, 90 east) goes over a north-up map: [right, down]
 const windArrow = from => [Math.sin((from + 180) * Math.PI / 180), -Math.cos((from + 180) * Math.PI / 180)];
 function updateHUD(inp, grade) {
+  // the map card's height, kept as it changes -- a kids' route's stars -- rather than read every frame: on a phone held
+  // upright the words said stand over it (alatau.css --tr-h)
+  if (!updateHUD.sized && window.ResizeObserver) {
+    const tr = $('#hudTR'); updateHUD.sized = new ResizeObserver(() => $('#hud').style.setProperty('--tr-h', tr.offsetHeight + 'px'));
+    updateHUD.sized.observe(tr);
+  }
   const spd = me.v * 3.6, st = me.stats, span = world.FIN - world.S0, done = clamp(me.s - world.S0, 0, span);
   const once = rideMode === 'race' && !world.endless; // a race, ridden to its finish once
   $('#coolBanner').classList.toggle('hidden', !me.cooling); // a race over: its rider cools down
