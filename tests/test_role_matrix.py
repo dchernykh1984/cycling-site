@@ -57,6 +57,8 @@ EVENTS = {
     # manages a public event, reviews and opens a pending one, sees and lists a hidden one
     "event visibility":             "nnnnn   nnnnn nnnnn     nyynn     yyyyy   yyyyy   yyyyy",
     "moderation banner":            "n       n     n         y         y       y       y",
+    # the repeat card of someone else's public event (calendar_app.repeat), and whether its copy is published at once
+    "repeat another's event":       "302     302   200:n     200:n     200:y   200:y   200:y",
 }
 
 EVENTS_API = {
@@ -73,6 +75,8 @@ EVENTS_API = {
     # a race with protocols in the virtual ride (specs/495-virtual-race): its event's organizer, or an admin for any
     "race for own event":           "401     403   403       201       201     201     201",
     "race for another's event":     "401     403   403       403       201     201     201",
+    # a copy of someone else's public event: it waits for review unless its maker may edit the original
+    "repeat another's event":       "401     403   201:pend  201:pend  201:appr 201:appr 201:appr",
 }
 
 NEWS_AND_KNOWLEDGE = {
@@ -232,6 +236,24 @@ def list_moderation_link(site, v):
     return _yn('href="/en/calendar/moderate/" class="btn btn-outline-warning' in page)
 
 
+def _to_repeat(site) -> Competition:
+    """Someone else's public event of its own for each visitor to repeat: the race another probe ties to
+    ``site.public`` sends its repeat to the virtual ride page."""
+    source = site.public
+    return Competition.objects.create(
+        title_ru=f"To repeat {Competition.objects.count()}",
+        date_start=source.date_start,
+        status=Competition.Status.APPROVED,
+        submitted_by=source.submitted_by,
+        location=source.location,
+    )
+
+
+def repeat_others_event(site, v):
+    page = v.browser.get(f"/en/calendar/{_to_repeat(site).pk}/repeat/")
+    return f"200:{_yn(page.context['publishes'])}" if page.status_code == 200 else str(page.status_code)
+
+
 def edit_others_event(site, v):
     return str(v.browser.get(f"/en/calendar/{site.public.pk}/edit/").status_code)
 
@@ -275,6 +297,14 @@ def moderation_banner(site, v):
 def api_create(site, v):
     body = {"title": {"ru": "Made"}, "date_start": str(site.public.date_start), "location_id": site.venue.pk}
     answer = v.post_json("/api/v1/competitions/", body)
+    if answer.status_code != 201:
+        return str(answer.status_code)
+    made = Competition.objects.get(pk=answer.json()["id"])
+    return "201:appr" if made.status == Competition.Status.APPROVED else "201:pend"
+
+
+def api_repeat_others_event(site, v):
+    answer = v.post_json(f"/api/v1/competitions/{_to_repeat(site).pk}/repeat", {})
     if answer.status_code != 201:
         return str(answer.status_code)
     made = Competition.objects.get(pk=answer.json()["id"])
@@ -628,6 +658,7 @@ class RoleMatrixTests(TestCase):
                 "own event: timing config": own_timing_config,
                 "event visibility": event_visibility,
                 "moderation banner": moderation_banner,
+                "repeat another's event": repeat_others_event,
             },
             EVENTS,
         )
@@ -644,6 +675,7 @@ class RoleMatrixTests(TestCase):
                 "own event: timing config": api_own_timing_config,
                 "race for own event": api_race_for("own"),
                 "race for another's event": api_race_for("another's"),
+                "repeat another's event": api_repeat_others_event,
             },
             EVENTS_API,
         )
