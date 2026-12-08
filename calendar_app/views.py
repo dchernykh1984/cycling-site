@@ -1008,6 +1008,7 @@ class CompetitionDetailView(View):
         # who submitted it). Removed the broad rank >= ORGANIZER check that exposed
         # tokens of other organizers' competitions.
         can_edit = can_manage_or_own(request.user, competition)
+        no_start = competition.start_moment() is None  # its rows read once for both marks
         already_registered = False
         registers_others = False
         if request.user.is_authenticated:
@@ -1065,8 +1066,8 @@ class CompetitionDetailView(View):
             # the upload token stay manager-only via is_manager.
             "can_edit": can_edit,
             # an event without a start stands out to whoever may edit it, until it is over (issue #614, FR-019)
-            "no_start": competition.start_moment() is None,
-            "editors_see_no_start": can_edit and not _over(competition) and competition.start_moment() is None,
+            "no_start": no_start,
+            "editors_see_no_start": can_edit and not _over(competition) and no_start,
             "already_registered": already_registered,
             "registers_others": registers_others,
             "site_base_url": request.build_absolute_uri("/").rstrip("/"),
