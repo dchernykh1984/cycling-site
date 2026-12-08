@@ -14,6 +14,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.translation import gettext
 
 from accounts.models import User
 from calendar_app import repeat
@@ -1061,3 +1062,16 @@ class FullFormRefusalTests(RepeatTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "forbidden others to repeat this event")
         self.assertContains(response, "My typed title")
+
+
+class WordsTests(RepeatTestCase):
+    def test_the_card_speaks_russian_and_kazakh(self):
+        event = self._event()
+        for language in ("ru", "kk"):
+            with self.subTest(language=language):
+                response = self._card(event, self.rider, language)
+                for words in ("Repeat the event", "What is copied", "Submit for review"):
+                    with translation.override(language):
+                        said = gettext(words)
+                    self.assertNotEqual(said, words)
+                    self.assertContains(response, said)

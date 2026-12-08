@@ -6571,3 +6571,253 @@ msgstr "Партнёру нужно название хотя бы на одно
 #, python-format
 msgid "The logo's file is too large: %(size)d MB at most."
 msgstr "Файл логотипа слишком большой: не больше %(size)d МБ."
+#: calendar_app/repeat.py
+msgid "Only a member with a confirmed address can repeat other members' events."
+msgstr "Повторять мероприятия других пользователей может только пользователь с подтверждённым адресом."
+
+#: calendar_app/repeat.py
+msgid "Other members can repeat an event only once it is published for everybody."
+msgstr "Другие пользователи могут повторить мероприятие, только когда оно опубликовано для всех."
+
+#: calendar_app/repeat.py
+msgid "This event is a copy of another member's event: only whoever may edit it can repeat it."
+msgstr "Это мероприятие — копия мероприятия другого пользователя: повторить его может только тот, кто может его редактировать."
+
+#: calendar_app/repeat.py
+msgid "Its author has forbidden others to repeat this event."
+msgstr "Автором запрещено другим повторять это мероприятие."
+
+#: calendar_app/repeat.py
+msgid "Its author has forbidden others to repeat their events."
+msgstr "Автором запрещено другим повторять его мероприятия."
+
+#: calendar_app/repeat.py
+#, python-format
+msgid "You already have this event on that day: %(title)s."
+msgstr "У вас уже есть это мероприятие в этот день: %(title)s."
+
+#: calendar_app/repeat.py
+#, python-format
+msgid "You can make at most %(limit)s copies of other members' events in a day. You can make the next one in %(wait)s."
+msgstr "За сутки можно сделать не больше %(limit)s копий мероприятий других пользователей. Следующую можно будет сделать через %(wait)s."
+
+#: calendar_app/repeat.py
+msgid "This event is no longer on the site."
+msgstr "Этого мероприятия больше нет на сайте."
+
+#: calendar_app/repeat.py
+msgid "The last day cannot be before the first."
+msgstr "Последний день не может быть раньше первого."
+
+#: calendar_app/repeat.py
+msgid "This event's place can no longer take an event: choose another in the full form."
+msgstr "Место этого мероприятия больше нельзя выбрать: выберите другое в полной форме."
+
+#: calendar_app/repeat.py
+msgid "This event is repeated on the virtual ride page, with a virtual ride of its own."
+msgstr "Это мероприятие повторяется на странице виртуального заезда, со своим виртуальным заездом."
+
+#: calendar_app/views.py
+msgid "Some of the original's files were no longer on the site and were not copied: add them on the form."
+msgstr "Некоторых файлов оригинала больше нет на сайте, и они не скопированы: добавьте их в форме."
+
+#: calendar_app/templates/calendar_app/add.html
+msgid "New event"
+msgstr "Новое мероприятие"
+
+#: calendar_app/templates/calendar_app/add.html
+msgid "Repeat"
+msgstr "Повторить"
+
+#: calendar_app/templates/calendar_app/add.html
+msgid "Pick one of your events to publish it again."
+msgstr "Выберите своё мероприятие, чтобы опубликовать его снова."
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "Repeat the event"
+msgstr "Повторить мероприятие"
+
+#: calendar_app/templates/calendar_app/repeat.html
+#, python-format
+msgid "Until %(day)s: the event keeps its length."
+msgstr "До %(day)s: длительность мероприятия сохраняется."
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "Open it"
+msgstr "Открыть его"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The copy will be your own event and will wait for a moderator's review."
+msgstr "Копия будет вашим мероприятием и будет ждать проверки модератором."
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "Its author will be told of it."
+msgstr "Автору мероприятия сообщат о копии."
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "Its description and picture are its author's: check them for names, phones and dates."
+msgstr "Описание и картинка — от автора мероприятия: проверьте в них имена, телефоны и даты."
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "What is copied"
+msgstr "Что копируется"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The title, the description and the link preview line, in every language"
+msgstr "Название, описание и строка превью ссылки на всех языках"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The type, the disciplines and the place"
+msgstr "Тип, дисциплины и место"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The links to the announcement, the registration, the route and the regulations"
+msgstr "Ссылки на объявление, регистрацию, маршрут и регламент"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The route's link"
+msgstr "Ссылка на маршрут"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The registration settings and categories"
+msgstr "Настройки регистрации и категории"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The registration settings and categories, with registration on the site off until you turn it on"
+msgstr "Настройки регистрации и категории; регистрация на сайте выключена, пока вы её не включите"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "What is not copied"
+msgstr "Что не копируется"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "Results, materials, comments, entries, favorites, ratings and protocols"
+msgstr "Результаты, материалы, комментарии, заявки, избранное, оценки и протоколы"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "The links to the announcement, the registration and the regulations, and their files: add your own on the full form"
+msgstr "Ссылки на объявление, регистрацию и регламент и их файлы: добавьте свои в полной форме"
+
+#: calendar_app/templates/calendar_app/repeat.html
+#, python-format
+msgid "%(label)s: %(name)s is no longer on the site"
+msgstr "%(label)s: файла %(name)s больше нет на сайте"
+
+#: calendar_app/templates/calendar_app/repeat.html
+msgid "Open the full form"
+msgstr "Открыть полную форму"
+
+#: calendar_app/templates/calendar_app/submit.html
+#, python-format
+msgid "A repeat of \"%(title)s\", filled in as its card would publish it: change what you need and save."
+msgstr "Повтор «%(title)s», заполненный так, как его опубликовала бы карточка: измените что нужно и сохраните."
+
+#: calendar_app/templates/calendar_app/submit.html
+msgid "Its links to the announcement, the registration and the regulations and their files are not copied: add your own below."
+msgstr "Его ссылки на объявление, регистрацию и регламент и их файлы не копируются: добавьте свои ниже."
+
+#: calendar_app/templates/calendar_app/_repeat_box.html
+msgid "Forbid others to repeat"
+msgstr "Запретить другим повторять"
+
+#: calendar_app/templates/calendar_app/_repeat_box.html
+msgid "Other members will not publish a copy of this event as their own; its author and the site's administrators still can."
+msgstr "Другие пользователи не смогут опубликовать копию этого мероприятия как своё; автор и администраторы сайта смогут."
+
+#: calendar_app/templates/calendar_app/_repeat_box.html
+msgid "A copy of another member's event: nobody else can repeat it."
+msgstr "Копия мероприятия другого пользователя: другие не могут её повторить."
+
+#: calendar_app/templates/calendar_app/_repeat_box.html
+msgid "The author's profile forbids other members to repeat any of their events."
+msgstr "В личном кабинете автора запрещено другим повторять любые его мероприятия."
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Repeating your events"
+msgstr "Повторы ваших мероприятий"
+
+#: accounts/templates/accounts/profile_edit.html
+msgid "Forbid others to repeat my events"
+msgstr "Запретить другим повторять мои мероприятия"
+
+#: accounts/templates/accounts/profile_edit.html
+msgid "Other members will not publish copies of any of your events, those already published included; you still can."
+msgstr "Другие пользователи не смогут публиковать копии ваших мероприятий, в том числе уже опубликованных; вы сможете."
+
+#: accounts/templates/accounts/profile_edit.html
+msgid "Mail me when someone repeats my event"
+msgstr "Присылать письмо, когда моё мероприятие повторили"
+
+#: accounts/templates/accounts/profile_edit.html
+msgid "A mail once someone else's copy of your event is published, besides the notice on the site."
+msgstr "Письмо, когда опубликована чужая копия вашего мероприятия, — в дополнение к уведомлению на сайте."
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Your events were repeated"
+msgstr "Ваши мероприятия повторили"
+
+#: cycling_site/templates/_moderation_banner.html
+#, python-format
+msgid "\"%(original)s\", repeated by %(maker)s:"
+msgstr "«%(original)s» — повтор от %(maker)s:"
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "OK"
+msgstr "Понятно"
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "If you object to a copy, report it from its page, as any event can be reported. The box on your event's form keeps others from repeating it."
+msgstr "Если вы против копии, пожалуйтесь на неё с её страницы, как на любое мероприятие. Галочка в форме вашего мероприятия запрещает другим его повторять."
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Other members may repeat your public events: publish a copy of one, with its text, picture and route, as their own event on another day. You can forbid it on an event's form, or for all your events."
+msgstr "Другие пользователи могут повторять ваши открытые мероприятия: публиковать их копию с текстом, картинкой и маршрутом как своё мероприятие в другой день. Это можно запретить в форме мероприятия или для всех ваших мероприятий."
+
+#: cycling_site/templates/_moderation_banner.html
+msgid "Forbid for all my events"
+msgstr "Запретить для всех моих мероприятий"
+
+#: calendar_app/templates/calendar_app/_repeat_of.html
+msgid "A repeat of"
+msgstr "Повтор мероприятия"
+
+#: calendar_app/templates/calendar_app/_repeat_of.html
+#, python-format
+msgid "by %(author)s"
+msgstr "(автор — %(author)s)"
+
+#: calendar_app/templates/calendar_app/moderate.html
+msgid "the original's author"
+msgstr "автор оригинала"
+
+#: calendar_app/templates/calendar_app/mail/repeat_subject.txt
+#, python-format
+msgid "Your event \"%(title)s\" was repeated"
+msgstr "Ваше мероприятие «%(title)s» повторили"
+
+#: calendar_app/templates/calendar_app/mail/repeat_body.txt
+#, python-format
+msgid "%(maker)s repeated your event \"%(title)s\": the copy is their own event, published on the site."
+msgstr "Ваше мероприятие «%(title)s» повторено: копия опубликована на сайте как мероприятие пользователя %(maker)s."
+
+#: calendar_app/templates/calendar_app/mail/repeat_body.txt
+msgid "If you object to the copy, report it from its page, as any event can be reported."
+msgstr "Если вы против копии, пожалуйтесь на неё с её страницы, как на любое мероприятие."
+
+#: calendar_app/templates/calendar_app/mail/repeat_body.txt
+#, python-format
+msgid "To keep others from repeating this event, tick \"Forbid others to repeat\" on its form: %(original_url)s"
+msgstr "Чтобы другие больше не повторяли это мероприятие, отметьте «Запретить другим повторять» в его форме: %(original_url)s"
+
+#: calendar_app/templates/calendar_app/mail/repeat_body.txt
+#, python-format
+msgid "To keep them from repeating any of your events, or to stop these mails, change the settings in your profile: %(profile_url)s"
+msgstr "Чтобы запретить повторять любые ваши мероприятия или отключить эти письма, измените настройки в личном кабинете: %(profile_url)s"
+
+#: home/templates/home/terms_page.html
+msgid "Unless you forbid it on the event's form or for all your events in your profile, other members may repeat a public event you published: publish a copy of it, with its text, picture and route, as their own event on another day."
+msgstr "Если вы не запретили это в форме мероприятия или для всех своих мероприятий в личном кабинете, другие пользователи сайта могут повторить ваше открытое мероприятие: опубликовать его копию с текстом, картинкой и маршрутом как своё мероприятие в другой день."
+
+#: home/templates/home/privacy_page.html
+msgid "<strong>Repeats of your events.</strong> Other members may repeat a public event you published, unless you forbid it on the event's form or for all your events in your profile: they publish a copy of it, with its text, picture and route, as their own event on another day. The copy is theirs and stays when you delete your event or your account. To have your name, phone number or other personal data taken out of a copy, report the copy from its page or write to us through the contact form. The site mails you about such copies only if you ask for it in your profile."
+msgstr "<strong>Повторы ваших мероприятий.</strong> Другие пользователи сайта могут повторить ваше открытое мероприятие, если вы не запретили это в форме мероприятия или для всех своих мероприятий в личном кабинете: они публикуют его копию с текстом, картинкой и маршрутом как своё мероприятие в другой день. Копия принадлежит им и остаётся, когда вы удаляете своё мероприятие или аккаунт. Чтобы убрать из копии ваше имя, телефон или другие персональные данные, пожалуйтесь на копию с её страницы или напишите нам через форму обратной связи. Письма о таких копиях сайт присылает, только если вы попросили об этом в личном кабинете."
