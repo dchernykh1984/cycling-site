@@ -997,3 +997,18 @@ class VirtualRideRepeatTests(RepeatTestCase):
         self.assertEqual(copy.status, Competition.Status.PENDING_APPROVAL)
         again = self._submit(self._draft(event, self._ride(self.rider, kind="ride"), self.rider))
         self.assertContains(again, "You already have this event on that day")
+
+
+class TermsAndPrivacyTests(TestCase):
+    """The terms of use and the privacy policy say that other members may repeat a public event (FR-022)."""
+
+    def test_each_page_says_it_and_its_date_changed(self):
+        # the privacy policy's date moved on with the assistant's documents, which changed it since (main, 2026-12-10)
+        for name, words, day in (
+            ("terms_of_use", "other members may repeat a public event you published", "2026-12-08"),
+            ("privacy_policy", "Repeats of your events.", "2026-12-10"),
+        ):
+            with self.subTest(page=name):
+                page = self.client.get(in_language(reverse(name), "en"))
+                self.assertContains(page, words)
+                self.assertContains(page, day)
