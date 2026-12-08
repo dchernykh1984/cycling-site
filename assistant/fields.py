@@ -379,6 +379,13 @@ def check(
     start of a track they attached, and ``images`` the pictures the descriptions' marks stand for.
     """
     checker = _ScheduleChecker(current, texts, rows, point, images or [])
+    fixed = set(current.get("fixed") or [])
+    if isinstance(answer, dict) and fixed & set(answer):
+        # what follows the event's virtual rides is not the answer's to change (issue #614)
+        answer = {name: value for name, value in answer.items() if name not in fixed}
+        checker.out.notes.append(
+            _("The event's days and the line under its link follow its virtual rides: they were left as they are.")
+        )
     if isinstance(answer, dict) and kind == Conversation.Kind.NEWS:
         checker.texts_in_three_languages(answer, NEWS_FIELDS)
     elif isinstance(answer, dict):
