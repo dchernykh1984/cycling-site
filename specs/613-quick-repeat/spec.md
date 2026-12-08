@@ -390,7 +390,9 @@ participant's fourth copy within 24 hours is refused.
 - The original edited or deleted after the repeat: the copy keeps what it was given. A deleted
   original's author is not told of copies made from it.
 - Nobody else repeats a copy of someone else's event (FR-017); its maker's own repeats of it name the
-  same original and tell its author nothing more.
+  same original. Once the copy is approved they tell its author nothing more; while it waits for
+  review, or after it was rejected, they wait for review too, and its author is told of them once
+  public.
 - An event the events agents brought in: a member repeats it once from its page -- the copy waits
   for review, and nobody is told --; the copy is the member's, and from then on it is in their
   "Repeat" list.
@@ -545,8 +547,9 @@ participant's fourth copy within 24 hours is refused.
   them is changed, and their authors are told once (FR-020), from the first page they open once the
   feature is live -- not before, which would take a release of its own.
 - A copy an organizer makes of someone else's event waits in the queue of every moderator but its
-  maker, until another moderator approves it (the maintainer, 2026-12-08); its maker's later repeats
-  of that copy are their own events, published as their form publishes them.
+  maker, until another moderator approves it (the maintainer, 2026-12-08); once it is approved, its
+  maker's later repeats of that copy are their own events, published as their form publishes them,
+  and until then they wait for review as the copy does.
 - Three copies a day (FR-018), as the maintainer agreed on 2026-12-08; the number is set as the file
   caps are, and changed the same way.
 - The "Repeat" list groups by title, place and weekday rather than by the event a copy was made from:
