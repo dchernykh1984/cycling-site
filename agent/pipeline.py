@@ -78,7 +78,8 @@ def _localized(value: object) -> tuple[str, str, str]:
 # past them would make it refuse the whole event, so it is left out here instead.
 _SCHEDULE_ROWS = 20
 _SCHEDULE_TEXT = 100
-_CLOCK = re.compile(r"^([01][0-9]|2[0-3]):([0-5][0-9])(?::00)?$")
+# a time of day as texts write it -- "7:00" as well as "07:00" --, kept as HH:MM
+_CLOCK = re.compile(r"^([01]?[0-9]|2[0-3]):([0-5][0-9])(?::00)?$")
 
 
 def _schedule(value: object, days: int) -> list[dict]:
@@ -98,7 +99,7 @@ def _schedule(value: object, days: int) -> list[dict]:
         start = item.get("start") is True and not started
         started = started or start
         text = {"ru": ru[:_SCHEDULE_TEXT], "kk": kk[:_SCHEDULE_TEXT], "en": en[:_SCHEDULE_TEXT]}
-        rows.append({"day": day, "time": f"{found[1]}:{found[2]}", "text": text, "start": start})
+        rows.append({"day": day, "time": f"{int(found[1]):02d}:{found[2]}", "text": text, "start": start})
         if len(rows) == _SCHEDULE_ROWS:
             break
     return rows

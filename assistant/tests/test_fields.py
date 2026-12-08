@@ -231,6 +231,14 @@ class ScheduleTests(TestCase):
         )
         self.assertEqual([r["time"] for r in checked.set["schedule"]], ["06:45", "07:00", "01:30"])
 
+    def test_an_hour_of_one_digit_reads_and_rows_none_of_which_read_leave_the_schedule_as_it_is(self):
+        checked = _check({"schedule": [{"time": "7:00", "start": True}, {"time": "9:30:00"}]})
+        self.assertEqual([r["time"] for r in checked.form["schedule"]], ["07:00", "09:30"])
+        left = _check({"schedule": [{"time": "seven"}, {"text": {"ru": "Finish"}}]})
+        self.assertNotIn("schedule", left.form)
+        self.assertNotIn("schedule", left.set)
+        self.assertEqual(left.notes, ["The schedule was left as it is: none of its times could be read."])
+
     def test_a_row_s_place_is_a_venue_of_the_site_s_or_the_numbers_the_user_wrote(self):
         shop = {"city": "Testville", "venue": {"en": "Giant shop, Abay 47"}}
         bridge = {"city": "Testville", "venue": {"ru": "Most"}, "lat": 43.21, "lng": 76.88}

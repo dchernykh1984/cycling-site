@@ -38,7 +38,8 @@ _URL_MAX = Competition._meta.get_field("url_route").max_length or 200
 _SCHEME = re.compile(r"^(?:https?://|mailto:|tel:)?(?:www\.)?", re.IGNORECASE)
 _LANGUAGES = "|".join(re.escape(code) for code, _name in settings.LANGUAGES)
 _LANGUAGE_PREFIX = re.compile(rf"^/(?:{_LANGUAGES})(?=/|$)")
-_CLOCK = re.compile(r"^([01][0-9]|2[0-3]):([0-5][0-9])(?::00)?$")
+# a time of day as people write it -- "7:00" as well as "07:00" --, kept as HH:MM
+_CLOCK = re.compile(r"^([01]?[0-9]|2[0-3]):([0-5][0-9])(?::00)?$")
 
 
 @dataclass
@@ -278,11 +279,15 @@ class _ScheduleChecker(_Checker):
             day = str(row.get("day") or "1")
             start = row.get("start") is True and not started
             started = started or start
-            clock = time.expand(r"\1:\2")
+            clock = f"{int(time[1]):02d}:{time[2]}"
             words = {"day": int(day) if day.isdecimal() and int(day) >= 1 else 1, "time": clock}
             place, said = self._row_place(row.get("place"), clock)
             kept.append({**words, "text": texts, "start": start, "place": said})
             shown.append({**words, **{f"text_{lang}": texts[lang] for lang in LANGUAGES}, "start": start, **place})
+        if given and not kept:
+            # rows none of whose times could be read change nothing: an empty list would take every row out
+            self.out.notes.append(_("The schedule was left as it is: none of its times could be read."))
+            return
         self.out.set["schedule"] = kept
         self.out.form["schedule"] = shown
 
