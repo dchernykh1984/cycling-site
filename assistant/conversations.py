@@ -96,6 +96,14 @@ class Turn:
     replied: Message
 
 
+def _names_a_place(changes: dict) -> bool:
+    """Whether an answer names a place: the event's, or a schedule row's."""
+    if isinstance(changes.get("place"), dict):
+        return True
+    rows = changes.get("schedule")
+    return isinstance(rows, list) and any(isinstance(row, dict) and isinstance(row.get("place"), dict) for row in rows)
+
+
 def take_turn(
     conversation: Conversation,
     user,
@@ -128,10 +136,9 @@ def take_turn(
         raise llm.UnavailableError(llm.UnavailableError.BAD_ANSWER)
     said = [*conversation.messages.filter(role=Message.Role.USER).values_list("text", flat=True), text]
     changes = answer.get("set") or {}
-    # Every place the page offers is read only when the reply names one: most turns do not.
-    names_a_place = (
-        kind == Conversation.Kind.EVENT and isinstance(changes, dict) and isinstance(changes.get("place"), dict)
-    )
+    # Every place the page offers is read only when the reply names one -- the event's, or a schedule row's (#614):
+    # most turns do not.
+    names_a_place = kind == Conversation.Kind.EVENT and isinstance(changes, dict) and _names_a_place(changes)
     checked = fields.check(
         changes,
         kind=kind,
