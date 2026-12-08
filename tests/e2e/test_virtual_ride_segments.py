@@ -383,6 +383,11 @@ def test_a_try_counts_for_the_rest_of_the_ride_and_a_faster_one_is_raced_on_the_
     assert rows[page.evaluate("t('seg.f.place')")] == page.evaluate("t('seg.placeOf', { p: 1, n: 5 })"), rows
 
 
+# the windows' row as tall as the page takes it (--seg-h): a ResizeObserver sets it before the next paint, and a line
+# said over the row stands on it -- measured at once, WebKit had it 14 px short (2026-12-08)
+_ROW_SIZED = "() => getComputedStyle($('#hud')).getPropertyValue('--seg-h').trim() === $('#segBox').offsetHeight + 'px'"
+
+
 # Several segments of the route's own line, each with an effort or two, Site's reads of them answered in the page
 _STUBS = (
     """({ route, segs }) => {
@@ -437,6 +442,7 @@ def test_a_segment_ridden_and_those_coming_up_stand_side_by_side_three_at_most(p
     assert all(a[1] <= b[0] and abs(a[2] - b[2]) < 1 for a, b in itertools.pairwise(boxes)), boxes
     # a line said meanwhile stands above the row, not over it
     page.evaluate("() => toast('Test words said', 5)")
+    page.wait_for_function(_ROW_SIZED, polling=50)
     where = page.evaluate(
         "() => [$('#segBox').getBoundingClientRect().top, $('#toast').getBoundingClientRect().bottom]"
     )
@@ -497,6 +503,7 @@ def test_several_segment_windows_keep_clear_of_the_riders_table_and_a_short_scre
         expect(plates).to_have_count(1)
         return
     expect(plates).to_have_count(3)
+    page.wait_for_function(_ROW_SIZED, polling=50)
     where = page.evaluate(
         """() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect();
             return [b.left, b.top, b.right, b.bottom]; }; return [r('#toast'), r('#board')]; }"""
@@ -528,6 +535,7 @@ def test_in_a_workout_a_row_of_windows_and_the_line_said_over_it_keep_clear_of_i
     )
     expect(page.locator("#target")).to_be_visible()
     expect(page.locator("#segBox .seg-plate:not(.hidden)")).to_have_count(1 if height < 800 else 3)
+    page.wait_for_function(_ROW_SIZED, polling=50)
     said, figures = page.evaluate(
         "() => [$('#toast').getBoundingClientRect().top, $('#hudTop').getBoundingClientRect().bottom]"
     )
