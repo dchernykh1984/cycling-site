@@ -165,6 +165,10 @@ class Competition(index.Indexed, models.Model):
     # like the title; without it the page keeps describing itself with search_summary(). Bounded
     # because a chat shows a line or two and cuts the rest.
     preview_text = models.CharField(max_length=200, blank=True)
+    # The lines of the picture the site drew for an event made on the virtual ride page -- its route, title, facts,
+    # language and the day and time it was drawn with --, kept so that the site draws it again when the start of its
+    # rides moves (issue #614). Empty for any other picture: one its organizer put in its place is never redrawn.
+    picture_lines = models.JSONField(default=dict, blank=True, editable=False)
     # Secret credential for the offline timing tools. Nullable so a manager can delete it (revoke
     # all timing access) if it leaks; a new one is minted by the regenerate action.
     upload_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, null=True, blank=True)
@@ -532,11 +536,25 @@ class Competition(index.Indexed, models.Model):
 
         return schedule.entry_start(self, zone)
 
-    def follow_rides(self) -> bool:
-        """For an event held in virtual rides, set its days from its rides' (``calendar_app.schedule.follow_rides``)."""
+    def link_line(self, language: str | None = None) -> str:
+        """The line a chat shows under a pasted link to the event (#318), in ``language``: for an event held in virtual
+        rides, built when shown from its rides' start (issue #614); for any other, its organizer's own, or "" to let
+        the page describe itself."""
+        from django.utils.translation import get_language
+
         from calendar_app import schedule
 
-        return schedule.follow_rides(self)
+        language = language or get_language() or settings.LANGUAGE_CODE
+        if self.held_in_rides:
+            return schedule.link_line(self, language)
+        return getattr(self, f"preview_text_{language}", "") or ""
+
+    def follow_rides(self) -> None:
+        """For an event held in virtual rides, set its days from its rides' and draw the picture the site drew for it
+        again with their start (``calendar_app.schedule.follow``)."""
+        from calendar_app import schedule
+
+        schedule.follow(self)
 
     def end_moment(self, zone=None) -> datetime.datetime | None:
         """Where its calendar entry ends, when it begins at a moment and does not end there too."""

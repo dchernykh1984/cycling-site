@@ -242,10 +242,44 @@ def follow_rides(event: Competition) -> bool:
     return True
 
 
+def line_words(title: str, start, zone, day: datetime.date, language: str) -> str:
+    """The line a chat shows under a link to an event held in virtual rides (issue #614): its title and its start's day
+    and time on the clock at its place -- the day alone while every ride is cancelled -- in ``language``."""
+    from django.utils import translation
+    from django.utils.translation import gettext
+
+    from calendar_app.templatetags.calendar_tags import _utc_offset
+    from calendar_app.views import day_words
+
+    with translation.override(language):
+        if start is None:
+            return gettext("%(title)s, %(day)s") % {"title": title, "day": day_words(day)}
+        there = start.astimezone(zone)
+        time = f"{there:%H:%M} ({_utc_offset(there)})"
+        return gettext("%(title)s, %(day)s, %(time)s") % {"title": title, "day": day_words(there.date()), "time": time}
+
+
+def link_line(event: Competition, language: str) -> str:
+    """The line under a link to an event held in virtual rides, built when shown from its title and its rides' start --
+    kept nowhere, so that it never says a start the rides no longer have."""
+    zone = event.timezone
+    title = getattr(event, f"title_{language}", "") or event.title_ru or ""
+    return line_words(title, start_moment(event, zone), zone, event.date_start, language)
+
+
+def follow(event: Competition) -> None:
+    """An event held in virtual rides follows them: its days (``follow_rides``) and the day and time on the picture
+    the site drew for it (``ride_picture.redraw``), whose start may move with its days or without them."""
+    from calendar_app import ride_picture
+
+    follow_rides(event)
+    ride_picture.redraw(event)
+
+
 def follow_ride(ride) -> None:
     """Every event held in this ride follows it again: the one its page opens, and the one it was gathered for."""
     from calendar_app.models import Competition
 
     held = Competition.objects.filter(Q(virtual_ride=ride.pk) | Q(pk=ride.competition_id or 0), is_deleted=False)
     for event in held:
-        follow_rides(event)
+        follow(event)

@@ -21,7 +21,7 @@
 9. [x] An event held in virtual rides: `follow_rides()` -- its days from its rides -- run wherever a
    ride is gathered or cancelled, the draft saved or the place changed; `GroupRideAdmin` with
    `start_at` read-only; the forms show its rides' rows and its dates fixed; tests.
-10. [ ] Its words: `link_line()` for the meta tags and the API; `picture_lines` and
+10. [x] Its words: `link_line()` for the meta tags and the API; `picture_lines` and
     `ride_picture.redraw()`; the virtual ride page no longer sends the line under the link or the
     "Start" item, and sends a new ride's picture lines; tests.
 11. [ ] A missing start: the form's hint, and "No start time" in the moderators' queue, on the approve

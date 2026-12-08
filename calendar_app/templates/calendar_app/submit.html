@@ -94,6 +94,9 @@
         <label class="form-label fw-semibold" for="{{ form.preview_image.id_for_label }}">{% trans "Link preview image" %}</label>
         {{ form.preview_image }}
         {% if form.preview_image.errors %}<div class="text-danger small mt-1">{% for e in form.preview_image.errors %}{{ e }}{% endfor %}</div>{% endif %}
+        {% if form.preview_image.field.disabled or form.preview_text_ru.field.disabled %}
+        <div class="form-text" id="rides-words">{% trans "The line under the link and the picture follow the event's virtual rides: the site builds them from their start." %}</div>
+        {% endif %}
         <div class="form-text">{% trans "Shown when somebody pastes a link to this event into a chat. Upload it before the link goes round: messengers remember the first picture they saw for a long time." %}</div>
         {% if draft_picture %}
         <div class="form-text" id="ride-picture-note">{% trans "The ride's picture below is attached when the event is saved, unless you choose a picture of your own." %}</div>

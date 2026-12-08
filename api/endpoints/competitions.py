@@ -193,12 +193,9 @@ class CompetitionOut(Schema):
     @staticmethod
     def resolve_preview_text(obj: Competition) -> LocalizedStr:
         # An empty locale means the chat uses its generated summary; a fallback here would
-        # turn an API read/write round trip into an unwanted translation.
-        return LocalizedStr(
-            ru=obj.preview_text_ru or "",
-            kk=obj.preview_text_kk or "",
-            en=obj.preview_text_en or "",
-        )
+        # turn an API read/write round trip into an unwanted translation. An event held in virtual rides gives the
+        # line its page gives, built from its rides' start (#614).
+        return LocalizedStr(ru=obj.link_line("ru"), kk=obj.link_line("kk"), en=obj.link_line("en"))
 
     @staticmethod
     def resolve_discipline_ids(obj: Competition) -> list[int]:
@@ -481,13 +478,16 @@ def _refuse_null_lists(data: dict) -> None:
 
 
 def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None:
-    """An event held in virtual rides takes its days from them (#614): a patch may send them as they are, so that a
-    client's round trip works, and other values are refused, as the form shows them fixed."""
+    """An event held in virtual rides takes its days and the line under its link from them (#614): a patch may send them
+    as they are, so that a client's round trip works, and other values are refused, as the form shows them fixed."""
     if not competition.held_in_rides:
         return
     for field in ("date_start", "date_end"):
         if field in data and data[field] != getattr(competition, field):
             raise _unprocessable(f"{field}: an event held in virtual rides takes its days from its rides")
+    built = {code: competition.link_line(code) for code in ("ru", "kk", "en")}
+    if "preview_text" in data and LocalizedStr(**data["preview_text"]).dict() != built:
+        raise _unprocessable("preview_text: an event held in virtual rides builds this line from its rides")
 
 
 def _patched_rows(competition: Competition, payload, set_schedule: bool, user) -> list[ScheduleRowIn] | None:

@@ -154,3 +154,74 @@ def draw(route: str, when: str, title: str, facts: str) -> bytes | None:
     out = io.BytesIO()
     picture.save(out, "JPEG", quality=QUALITY, optimize=True, progressive=True)
     return out.getvalue()
+
+
+def when_words(moment, zone, language: str) -> str:
+    """The picture's day and time: the start's on the clock at the event's place, with the zone's offset, in the
+    picture's language -- "13 December, 19:00 (UTC+5)" (issue #614)."""
+    from django.utils import translation
+
+    from calendar_app.templatetags.calendar_tags import _utc_offset
+    from calendar_app.views import day_words
+
+    there = moment.astimezone(zone)
+    with translation.override(language):
+        return f"{day_words(there.date())}, {there:%H:%M} ({_utc_offset(there)})"
+
+
+def cancelled_words(day, language: str) -> str:
+    """The picture's line while every ride of its event is cancelled: the day, and that the ride is cancelled."""
+    from django.utils import translation
+    from django.utils.translation import gettext
+
+    from calendar_app.views import day_words
+
+    with translation.override(language):
+        return f"{day_words(day)}: {gettext('The ride is cancelled')}"
+
+
+def event_when(event, language: str) -> str:
+    """The day and time the event's picture gives: its start at its place, or that its ride is cancelled."""
+    zone = event.timezone
+    start = event.start_moment(zone)
+    return when_words(start, zone, language) if start is not None else cancelled_words(event.date_start, language)
+
+
+#: the name the site gives the picture it draws for an event (calendar_app.views._apply_draft), a suffix the storage
+#: adds to keep names apart allowed
+_DRAWN = re.compile(r"(?:^|/)ride-(?P<pk>\d+)(?:_[A-Za-z0-9]+)?\.jpg$")
+
+
+def drew(event) -> bool:
+    """Whether the event's picture is the one the site drew for it, rather than one its organizer put in its place."""
+    found = _DRAWN.search(event.preview_image.name or "") if event.preview_image else None
+    return bool(event.picture_lines) and found is not None and int(found["pk"]) == event.pk
+
+
+def redraw(event) -> bool:
+    """Draw the event's picture again when the day and time it gives have moved -- its rides' start, or all of them
+    cancelled -- from the lines it was drawn with; a picture its organizer put in its place is left as it is. Returns
+    whether it was drawn again."""
+    from django.core.files.base import ContentFile
+    from django.db import transaction
+
+    from calendar_app.models import Competition
+
+    if not drew(event) or not event.held_in_rides:
+        return False
+    lines = event.picture_lines
+    when = event_when(event, lines.get("language") or settings.LANGUAGE_CODE)
+    if when == lines.get("when"):
+        return False
+    data = draw(lines.get("route", ""), when, lines.get("title", ""), lines.get("facts", ""))
+    if data is None:
+        return False
+    old, storage = event.preview_image.name, event.preview_image.storage
+    event.preview_image.save(f"ride-{event.pk}.jpg", ContentFile(data), save=False)
+    event.picture_lines = {**lines, "when": when}
+    Competition.objects.filter(pk=event.pk).update(
+        preview_image=event.preview_image.name, picture_lines=event.picture_lines
+    )
+    if old and old != event.preview_image.name:
+        transaction.on_commit(lambda: storage.delete(old))
+    return True

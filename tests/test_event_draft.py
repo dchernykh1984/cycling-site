@@ -107,10 +107,11 @@ GPX = (
 )
 
 
-# the lines of the ride's picture, as the virtual ride's page writes them in its language
+# the lines of the ride's picture, as the virtual ride's page writes them in its language; the day and time on it are
+# the site's, at the event's place (issue #614)
 PICTURE = {
     "picture_route": "oldtown",
-    "picture_when": "Tue, 2 December \u00b7 19:00 (UTC+5)",
+    "picture_language": "en",
     "picture_title": "Virtual race: Old centre",
     "picture_facts": "4.5 km, 63 m of climbing",
 }
@@ -181,7 +182,9 @@ class VirtualRaceDraftTests(TestCase):
             virtual_ride=str(race.pk),
             date_start=day.isoformat(),
         )
-        self.assertEqual(self.form_page().context["form"].initial["date_start"], (day + timedelta(days=1)).isoformat())
+        self.assertEqual(
+            str(self.form_page().context["form"].initial["date_start"]), (day + timedelta(days=1)).isoformat()
+        )
 
     def test_a_route_s_start_becomes_its_venue_in_the_virtual_world_once(self):
         venue = Location.objects.get(pk=self.chosen())
