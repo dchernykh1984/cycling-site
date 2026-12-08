@@ -220,6 +220,11 @@ def _scrubbed(candidate: Candidate) -> Candidate:
     """
     registration = "" if TME_LINK.search(candidate.url_registration) else candidate.url_registration
     unlink = lambda text: TME_LINK.sub("", text)  # noqa: E731 -- six fields, one rule
+    # the words of each schedule row too (issue #614): they are shown on the event's page as its texts are
+    schedule = [
+        {**row, "text": {lang: unlink(words) for lang, words in row.get("text", {}).items()}}
+        for row in candidate.schedule
+    ]
     return replace(
         candidate,
         source_url="",
@@ -231,6 +236,7 @@ def _scrubbed(candidate: Candidate) -> Candidate:
         description=unlink(candidate.description),
         description_kk=unlink(candidate.description_kk),
         description_en=unlink(candidate.description_en),
+        schedule=schedule,
     )
 
 
