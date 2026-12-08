@@ -1012,3 +1012,11 @@ class TermsAndPrivacyTests(TestCase):
                 page = self.client.get(in_language(reverse(name), "en"))
                 self.assertContains(page, words)
                 self.assertContains(page, day)
+
+
+class RefusalOrderTests(RepeatTestCase):
+    def test_an_event_others_may_not_repeat_is_refused_before_its_virtual_ride_is_named(self):
+        event = self._event(repeat_forbidden=True, virtual_ride=12345)
+        with self.assertRaises(repeat.RepeatRefusedError) as refused:
+            repeat.copy(event, self.rider)
+        self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.FORBIDDEN)
