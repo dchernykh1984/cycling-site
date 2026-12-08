@@ -3,7 +3,7 @@
 **Status**: Baseline -- describes the site as it works today
 **Verified against**: `main` on 2026-10-21; repeating an event (issue #613) against branch 613-quick-repeat on 2026-12-08
 **Code**: `calendar_app/` (models, forms, views, `visibility.py`, `preview_image.py`, `tracks.py`, `schedule.py`,
-`repeat.py`),
+`repeat.py`, `share.py`),
 `calendar_app/static/calendar_app/route_track.js`,
 `registrations/views.py` (`can_manage`), `cycling_site/context_processors.py`
 (moderation banner)
