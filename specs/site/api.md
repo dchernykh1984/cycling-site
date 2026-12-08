@@ -69,7 +69,7 @@ and protocols with the event's upload token. The API has no language prefix.
    pages' own rules ([gallery](gallery.md), issue #365).
 7. **Given** the virtual ride, **Then** a confirmed member (session or token) saves finished rides,
    lists their own -- newest first, 1 to 100 a call (422 beyond), `offset` reading the whole history call after
-   call -- and deletes them, reads their records, gathers, joins, leaves and cancels group races,
+   call, a ride saved or deleted between two calls moving the rest by one -- and deletes them, reads their records, gathers, joins, leaves and cancels group races,
    opens one group race by its id as a shared link names it (cancelled ones say so), reads a race's
    results, and reports their live position to get the riders beside them ([site shell](site-shell.md)).
    A group race starts `start_in_s` from now (20 s to 1 h) or `start_at`, a moment with its time zone up to a
