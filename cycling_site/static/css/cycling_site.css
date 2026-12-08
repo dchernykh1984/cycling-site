@@ -665,7 +665,9 @@ main .event-photo-preview img { object-fit: contain; }
 /* a row's day and time keep their width in a narrow column: the longest day's name, a time with its picker */
 .schedule-day { width: 9.5rem; }
 .schedule-time { width: 8.5rem; }
-.schedule-start-check { min-height: 2.75rem; display: flex; align-items: center; gap: .5rem; }
+/* the start's mark and its word are one label, a 44 px row a tap anywhere on marks, as the site's other boxes are */
+.schedule-start-check { min-height: 2.75rem; display: flex; align-items: center; gap: .5rem; margin: 0; cursor: pointer; }
+.schedule-start-check .form-check-input { flex: none; margin: 0; }
 /* the fold keeps its triangle (a summary's own list-item marker) and reaches 44 px by its padding */
 .schedule-languages > summary, .schedule-point > summary { padding-block: .75rem; line-height: 1.25rem; }
 /* the map a row's point is tapped on, opened for that row */

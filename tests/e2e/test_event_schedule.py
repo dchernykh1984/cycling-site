@@ -151,6 +151,7 @@ def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a
     for control in (
         page.get_by_role("button", name=_ru("Add to the schedule")),
         rows.nth(0).get_by_role("button", name=_ru("Remove")),
+        rows.nth(0).locator(".schedule-start-check"),  # the start's mark and its word, one label
     ):
         control.scroll_into_view_if_needed()
         wide, high = control.evaluate(_REACH)
