@@ -4,7 +4,8 @@ const MP = { status: 'connecting', online: [], groups: [], riders: [], offset: 0
 // a group race named by the link the page was opened with (?group=)
 const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchParams(location.search).get('group'));
 // An event tied to a virtual ride, repeated here with a ride of its own (issue #613): the site's page passes on, for a
-// member who may repeat it, the event, its title, the ride its page opens and the copy's start (trainer/views.py)
+// member who may repeat it, the event, its title, its ride -- the one its page opens, or the race it holds -- and the
+// copy's start (trainer/views.py, calendar_app.repeat.ride_of)
 const REPEAT = (q => /^[0-9]{1,12}$/.test(q.get('repeat') || '') ? { event: +q.get('repeat'), title: q.get('repeat_title') || '', ride: /^[0-9]{1,12}$/.test(q.get('ride') || '') ? +q.get('ride') : null, start: q.get('start') || '' } : null)(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
 // the cookie the page needs to join -- never the trainer page (alatau.html) on its own
@@ -41,7 +42,7 @@ async function mpCheckLink() {
 // the line over block 3's gathering naming the event repeated, there from the page's first moment
 function mpRepeatSay(text) { const el = $('#mpRepeat'); el.textContent = text; el.classList.remove('hidden'); }
 if (REPEAT) mpRepeatSay(t('mp.repeating', { title: REPEAT.title }));
-// Once the lobby is on: the ride the event's page opens, read as a link's is, and the setup filled from it once the
+// Once the lobby is on: the event's ride or race, read as a link's is, and the setup filled from it once the
 // account's settings are in (Records.settled) -- arriving after it, they would take the place of what was filled. A
 // ride the site no longer has fills nothing; a read that failed otherwise is made again with the lobby's next answer.
 async function mpRepeatRide() {
