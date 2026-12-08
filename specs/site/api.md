@@ -77,7 +77,8 @@ and protocols with the event's upload token. The API has no language prefix.
    (`virtual_ride_url` names the page it is repeated on, nothing made); 422 for an end before the start or a
    participant's day of copies, saying when the next is possible. An event reads and writes its author's box
    (`repeat_forbidden`) with its other fields, and reads the event a copy was made from (`repeated_from_id`), whose
-   copies `repeated_from_ids` lists.
+   copies `repeated_from_ids` lists. A PATCH's null for a field that cannot be empty -- the box, the first day, a link
+   (an empty one clears it), a mark -- is a 422 naming it.
 3. **Given** locations, **Then** the tree can be read; an organizer may get or create a city's
    catch-all venue, and a region's -- the one of its hidden catch-all city, a 404 where the region
    has none; a venue is created approved by an organizer and proposed by a participant;
