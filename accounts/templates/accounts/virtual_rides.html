@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% comment %}Every ride the member saved on the virtual ride, newest first, a page at a time (accounts.views.virtual_rides): the
+cabinet's card lists the latest few and leads here. A ride's row is the card's own.{% endcomment %}
+{% block content %}
+<nav aria-label="{% trans 'Breadcrumb' %}" class="mb-3">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'account_profile' %}#virtual-rides">{% trans "Profile" context "a member's own page" %}</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{% trans "Virtual rides" %}</li>
+  </ol>
+</nav>
+<h1 class="h3">{% trans "Virtual rides" %}</h1>
+{% if rides %}
+<p class="text-muted small">{{ rides.paginator.count }} {% blocktrans count counter=rides.paginator.count %}ride{% plural %}rides{% endblocktrans %}</p>
+<ul class="list-unstyled small mb-3">
+  {% for ride in rides %}{% include "accounts/_virtual_ride.html" %}{% endfor %}
+</ul>
+{% include "_pagination.html" with page_obj=rides %}
+{% else %}
+<p class="text-muted">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
+<p><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary virtual-ride-go">{% trans "Ride" %}</a></p>
+{% endif %}
+{% endblock %}

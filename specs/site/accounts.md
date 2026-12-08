@@ -194,7 +194,10 @@ once; confirming the address unlocks everything that writes.
    latest rides, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
    but never count, a ride with wind is marked "wind" and sets no best time or top speed, and a ride from further
-   on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`).
+   on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`). The card
+   lists the latest five; past them "All rides" opens every ride on a page of its own
+   (`/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the maintainer,
+   2026-12-08; `tests/test_virtual_ride_api.py`).
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
    connects a service when and as they need it; Strava's boxes, which members of before had all left on,

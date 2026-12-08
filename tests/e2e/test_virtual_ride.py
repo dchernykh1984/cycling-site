@@ -207,6 +207,48 @@ def test_the_profile_link_to_the_ride_is_big_enough_to_tap(page: Page, live_serv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page, live_server):
+    from django.utils import timezone
+
+    from trainer.models import VirtualRide
+
+    member = User.objects.create_user(
+        username="e2e_vr_all", email="e2e_vr_all@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+    now = timezone.now()
+    VirtualRide.objects.bulk_create(
+        VirtualRide(
+            user=member,
+            route="center",
+            route_name=f"Loop {n}",
+            duration_s=1500,
+            distance_m=10600,
+            finished_at=now - datetime.timedelta(days=n),
+        )
+        for n in range(45)
+    )
+    inject_session(page, live_server, member)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/kk/accounts/profile/")
+    link = page.locator("#virtual-rides .virtual-ride-all")  # under the card's latest five
+    link.scroll_into_view_if_needed()
+    wide, high = link.evaluate(_REACH)
+    assert wide >= 44 and high >= 44, (wide, high)
+    link.click()
+    expect(page).to_have_url(re.compile(r"/kk/accounts/profile/virtual-rides/$"))
+    rows = page.locator("main li", has_text=re.compile(r"Loop \d+,"))
+    expect(rows).to_have_count(20)
+    expect(rows.first).to_contain_text("Loop 0,")  # the newest first
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")  # nothing runs off a phone sideways
+    page.locator('a[rel="next"]').click()
+    expect(page).to_have_url(re.compile(r"\?page=2$"))
+    page.locator('a[rel="next"]').click()
+    expect(page).to_have_url(re.compile(r"\?page=3$"))
+    expect(rows).to_have_count(5)
+    expect(rows.last).to_contain_text("Loop 44,")
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("lang", ["kk", "en"])
 def test_the_trainer_speaks_the_language_of_the_page(page: Page, live_server, lang: str):
     page.goto(f"{live_server.url}/{lang}/virtual-ride/")
