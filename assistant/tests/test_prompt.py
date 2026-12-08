@@ -217,3 +217,9 @@ class ScheduleFormTests(TestCase):
             ],
         )  # fmt: skip
         self.assertIn('"schedule"', prompt.CONTRACT)
+
+    def test_the_fields_the_form_shows_fixed_are_named_in_the_contract_s_words(self):
+        form = prompt.describe_form({"fixed": ["date_start", "date_end", "preview_text_ru", "preview_text_en", "x"]})
+        self.assertEqual(form["fixed"], ["date_end", "date_start", "preview_text"])
+        self.assertNotIn("fixed", prompt.describe_form({"fixed": []}))
+        self.assertIn('"fixed"', prompt.CONTRACT)

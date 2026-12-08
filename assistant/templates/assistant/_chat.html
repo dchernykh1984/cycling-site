@@ -157,12 +157,15 @@ inside a form is not HTML.
     data.registration_enabled = !!(registration && registration.checked);
     // the event's own schedule rows, as its script reads them (calendar_app/_schedule_js.html, issue #614)
     if (cfg.schedule && window.eventSchedule) data.schedule = window.eventSchedule.read();
+    // what the form shows fixed -- an event held in virtual rides takes its days and its link's line from them (#614)
+    data.fixed = cfg.fields.filter(function (name) { var el = document.getElementById('id_' + name); return !!(el && el.disabled); });
     return data;
   }
 
+  // a field the form shows fixed is never written: it would show a change the save does not keep
   function setValue(id, v) {
     var el = document.getElementById(id);
-    if (!el) return;
+    if (!el || el.disabled) return;
     el.value = v;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));

@@ -66,6 +66,8 @@ are. A field set to "" (or [] for a list) is emptied. The fields:
   it; else null. A row the form already holds gives its place as the form has it -- {"location_id": 12,
   "name": "..."} or {"lat": "...", "lng": "..."} --: give it back as it is to keep it. The list replaces
   the schedule's rows; the starts of an event's virtual rides are not among them and cannot be changed.
+- "fixed", when the form names it: the fields that follow the event's virtual rides -- its days, the line
+  under its link --, which cannot be changed here: leave them out of "set", and say so if the user asks.
 
 The form as it stands comes with each message of the user's: trust it over the
 conversation, since they may have changed it by hand. A file they attach is already in the form.
@@ -167,6 +169,10 @@ def _place(raw: dict) -> dict | str:
     return ""
 
 
+#: the fields the form may show fixed (issue #614), in the contract's words
+FIXED_FIELDS = frozenset({"date_start", "date_end", "preview_text"})
+
+
 def _schedule(raw) -> list[dict]:
     """The schedule's rows the form holds (issue #614), in the words of the contract, each place in names."""
     rows = raw if isinstance(raw, list) else []
@@ -215,6 +221,11 @@ def describe_form(raw: dict, competition=None, images: list[str] | None = None) 
     form.update({name: _text(raw.get(name)) for name in URL_FIELDS})
     form["place"] = _place(raw)
     form["schedule"] = _schedule(raw.get("schedule"))
+    # what the form shows fixed -- an event held in virtual rides takes its days and its link's line from them (#614)
+    fixed = {name for name in raw.get("fixed") or [] if isinstance(name, str)}
+    fixed = {"preview_text" if name.startswith("preview_text_") else name for name in fixed}
+    if fixed & FIXED_FIELDS:
+        form["fixed"] = sorted(fixed & FIXED_FIELDS)
     form["files"] = {
         name.removeprefix("file_"): _text(raw.get(name)) or _existing_file(competition, name) for name in FILE_FIELDS
     }

@@ -295,6 +295,17 @@ class ScheduleTests(TestCase):
         self.assertEqual((shown[1]["lat"], shown[1]["lng"]), (43.123456, 76.654321))
         self.assertEqual([set(r) & {"location", "lat"} for r in shown[2:]], [set(), set()])
 
+    def test_what_the_form_shows_fixed_is_left_as_it_is_and_said_so(self):
+        current = {"fixed": ["date_end", "date_start", "preview_text"]}
+        answer = {"date_start": "2026-12-19", "preview_text": {"en": "Saturday"}, "title": {"en": "Night ride"}}
+        checked = _check(answer, current=current)
+        self.assertEqual(set(checked.form) & {"date_start", "preview_text_en"}, set())
+        self.assertEqual(checked.form["title_en"], "Night ride")
+        self.assertEqual(
+            checked.notes,
+            ["The event's days and the line under its link follow its virtual rides: they were left as they are."],
+        )
+
     def test_an_empty_list_empties_the_schedule_and_none_leaves_it(self):
         self.assertEqual(_check({"schedule": []}).form, {"schedule": []})
         self.assertNotIn("schedule", _check({"title": {"ru": "x"}}).form)

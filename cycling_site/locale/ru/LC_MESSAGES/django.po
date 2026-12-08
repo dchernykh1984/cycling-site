@@ -6518,3 +6518,7 @@ msgstr "Расписание осталось как было: ни одно в�
 #: calendar_app/templates/calendar_app/submit.html:104
 msgid "The ride's picture below is attached when the event is saved."
 msgstr "Картинка заезда ниже приложится при сохранении мероприятия."
+
+#: assistant/fields.py:386
+msgid "The event's days and the line under its link follow its virtual rides: they were left as they are."
+msgstr "Дни мероприятия и строка под ссылкой следуют за его виртуальными заездами: они оставлены как были."
