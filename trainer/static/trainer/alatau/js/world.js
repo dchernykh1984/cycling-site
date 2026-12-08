@@ -195,6 +195,15 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
 // how deep a trunk goes into the ground: a slope under it leaves no gap at its foot
 const ROOT_M = .3, LAND_POINTS = 200000;
 let world_osmKept = 0;
+// A map's sky drawn for another day, the world under it kept (js/race.js): rebuilt whole, a new day cost a page left
+// open the land, the buildings and the trees of a whole route again -- seconds on a phone, taken from a ride
+// together's countdown (review, 2026-12-08)
+function newSky(w, seed) {
+  scenery.children.filter(o => o.name === 'sky' || o.name === 'cirrus').forEach(o => {
+    scenery.remove(o); o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose();
+  });
+  w.sky = skyClouds(w.T, w.skyOf.sky, w.skyOf.land, scenery, seed, w.sights); w.seed = seed;
+}
 // a sight's meshes, each a box as it stands, added to out -- an instanced mesh's each instance: three r128 boxes one by
 // its geometry alone, and the Medeu road's steel-lattice dam was a metre's cube at the sea's level (review, 2026-12-08)
 function sightBoxes(G, out) {
@@ -465,6 +474,7 @@ function buildWorld(route, seed) {
   // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
   const sky = !fair && mapOf(route).sky;
   course.sky = sky ? skyClouds(T, sky, land, grp, seed, sights) : null; course.sights = sights;
+  course.skyOf = sky ? { sky, land } : null; // what another day's sky is drawn from (newSky)
   // --- старт и финиш ---
   course.arches = { both: addArch(grp, T, S0 + 8, t('arch.both')) };
 
