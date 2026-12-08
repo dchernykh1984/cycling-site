@@ -525,9 +525,14 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 /* a line said while the segment's window is up -- its result above all -- stands clear of it: centred over the road
    right of the window, and on a phone held upright, whose window is half its width, above it (--seg-h, js/segments.js) */
 #hud.seg-on #toast{left:calc(50% + 113px);max-width:min(760px,calc(100% - 262px))}
-/* on a phone held sideways, between the window and the column at the bottom right (the demo's power, the gears) */
+/* on a phone held sideways, between the window and the column at the bottom right (the demo's power, the gears); under
+   660 px wide there is no room between them -- 120 px at 568 by 320, its 7 to 13 lines over the figures (review,
+   2026-12-08) --: right of the window over that column, as before */
 @media (max-height:520px){ #hud.seg-on #toast{left:calc(50% - 20px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
   max-width:calc(100% - 448px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))} }
+@media (max-height:520px) and (max-width:659px){ #hud.seg-on #toast{
+  left:calc(50% + 96px + (env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)) / 2);
+  max-width:calc(100% - 216px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))} }
 @media (max-width:640px) and (orientation:portrait){
   #hud.seg-on #toast{left:50%;max-width:92%;bottom:calc(env(safe-area-inset-bottom,0px) + 274px + var(--seg-h,200px))}
 }
