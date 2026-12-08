@@ -5,6 +5,12 @@ people move -- a race, a ride, a run, a hike, a walk. It announces an event, tak
 times it and publishes its results, with a knowledge base and news beside them. It is served at
 universalbicycle.team in Russian, Kazakh and English.
 
+Its idea is to gather sports events in one place, so that it is clear at a glance where one can go,
+and to automate setting up and running well-organized events. If the idea is not clear from the
+site itself, something is likely wrong -- with the site or with the idea. It is for sports events
+of every kind and is tied to no place: any user, anywhere in the world, can use it for the events
+around them -- add them, or propose a source to fill the calendar from.
+
 It began as the calendar of a small cycling team in Almaty, Kazakhstan, and is meant for everyone:
 
 - an organizer in Germany or Vietnam can announce their event here, open registration for it and
@@ -210,6 +216,27 @@ find in a ticket, source code or a conversation with the maintainer.
 - Keep these explanations accessible on phones and by keyboard, in every site language. Generate
   changing lists and format versions from the same definitions the operation validates.
 
+### XV. Simplicity for participants, quality for organizers, accuracy and reliability for judges
+
+What comes first depends on whom the site is serving:
+
+- **Participant: simplicity and convenience, always.** Someone with no experience at all can come
+  to the site and find an event.
+- **Organizer: convenient organization of quality events.** The quality of the event comes before
+  convenience.
+- **Judge: accurate and reliable timing and protocols.** In timing, convenience and the interface
+  do not matter. The timing program can be a developer's console of sorts: a judge who understands
+  how it works delivers protocols with it quickly and efficiently. If the judge's laptop is wrecked
+  and only its hard disk can be pulled out whole, as much data as possible must be preserved.
+
+These are priorities, not assignments: the project is open source and run by volunteers, and the
+priorities do not decide who works on what. The maintainer watches for two things:
+
+- if a task of lower priority costs events a little of their quality, why it matters is discussed
+  first;
+- if a slightly more convenient interface for the timing program costs timing some of its accuracy
+  or reliability, that needs weighty arguments too.
+
 ## Constraints
 
 - Stack: Django 6 with Wagtail 7, PostgreSQL, Bootstrap 5.3 with the Bootswatch Lux theme,
@@ -242,4 +269,4 @@ bumps the version -- MAJOR for a principle removed or redefined, MINOR for one a
 expanded, PATCH for wording -- and updates the Last Amended date. Plans check themselves against
 it in their "Constitution Check".
 
-**Version**: 1.6.0 | **Ratified**: 2026-10-21 | **Last Amended**: 2026-10-25
+**Version**: 1.7.0 | **Ratified**: 2026-10-21 | **Last Amended**: 2026-12-08
