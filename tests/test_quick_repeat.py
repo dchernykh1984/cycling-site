@@ -1075,3 +1075,30 @@ class WordsTests(RepeatTestCase):
                         said = gettext(words)
                     self.assertNotEqual(said, words)
                     self.assertContains(response, said)
+
+
+class ModerationCountTests(RepeatTestCase):
+    def test_the_count_above_every_page_asks_no_more_for_more_copies(self):
+        """The queue's count reads the columns it asks, whose a copy is among them (issue #613): its queries do not
+        grow with the events waiting."""
+        from django.db import connection
+        from django.test import RequestFactory
+        from django.test.utils import CaptureQueriesContext
+
+        from cycling_site.context_processors import moderation_tasks
+
+        request = RequestFactory().get("/")
+        request.user = self.organizer
+
+        def asked() -> tuple[int, int]:
+            with CaptureQueriesContext(connection) as queries:
+                count = moderation_tasks(request)["moderation_tasks"][0]["count"]
+            return count, len(queries)
+
+        repeat.copy(self._event(title_ru="Ride 0"), self.rider)
+        one, one_asked = asked()
+        for n in (1, 2):
+            repeat.copy(self._event(title_ru=f"Ride {n}"), self.rider)
+        three, three_asked = asked()
+        self.assertEqual((one, three), (1, 3))
+        self.assertEqual(three_asked, one_asked)
