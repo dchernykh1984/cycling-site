@@ -241,6 +241,25 @@ const METRICS = {
   hr: { role: 'hr', at: 'h', stale: 5000, of: d => d.hrV, zeroIsSilence: true },
   speed: { role: 'speed', at: 'w', stale: 2500, of: d => d.wheelRpm }
 };
+// What a reading's figures show (the maintainer, 2026-12-08): the reading as it is now, or its mean over the last 3, 10
+// or 30 s -- chosen for each reading apart (settings.avg, seconds; 0 now), its devices' own figures under it alike. Only
+// shown: the ride goes by the reading itself. The figures read in the last AVG_KEEP_MS are kept, AVG_EVERY_MS apart at
+// most, each standing until the next in the mean -- read as they are shown, a figure shown more often counts no more.
+const AVG_CHOICES = [0, 3, 10, 30], AVG_KEEP_MS = 30000, AVG_EVERY_MS = 100;
+const Shown = {
+  past: new Map(),
+  seconds(metric) { const s = +((settings.avg || {})[metric]); return AVG_CHOICES.includes(s) ? s : 0; },
+  // the figure v of key -- a reading, or a device's own of it -- as its reading's choice shows it; null (silent) stays
+  of(metric, key, v, now = performance.now()) {
+    let past = this.past.get(key); if (!past) this.past.set(key, past = []);
+    if (v != null && (!past.length || now - past[past.length - 1][0] >= AVG_EVERY_MS)) past.push([now, v]);
+    while (past.length && now - past[0][0] > AVG_KEEP_MS) past.shift();
+    const sec = this.seconds(metric); if (v == null || !sec) return v;
+    const from = now - sec * 1000; let sum = 0, span = 0;
+    past.forEach(([t0, x], i) => { const a = Math.max(t0, from), b = i + 1 < past.length ? past[i + 1][0] : now; if (b > a) { sum += x * (b - a); span += b - a; } });
+    return span > 0 ? sum / span : v;
+  }
+};
 // a device as the member's order names it: by its name, the same on every computer, else the id this browser gave it
 const devKey = d => (d.dev && d.dev.name) || (d.dev && d.dev.id) || d.name;
 // an error as the browser named it -- "NetworkError: Connection attempt failed." -- to show and to search for
@@ -537,27 +556,38 @@ function showReadings() {
     if (el.textContent !== said) el.textContent = said;
   });
   document.querySelectorAll('#srcList .src-val').forEach(el => {
-    const d = find(el.dataset.key), m = el.dataset.metric, v = d ? Sensors.own(m, d, now) : null, said = v != null ? readingText(m, v) : '—';
+    const d = find(el.dataset.key), m = el.dataset.metric, v = Shown.of(m, m + '|' + el.dataset.key, d ? Sensors.own(m, d, now) : null, now);
+    const said = v != null ? readingText(m, v) : '—';
     if (el.textContent !== said) el.textContent = said;
   });
 }
-// For each reading two or more devices give: taken in order or as their average, and in order which device leads
+// "Readings": each reading a device gives -- one device's too, as long as it is in the list (the maintainer,
+// 2026-12-08) --: taken in order or as their average, in order which device leads, and what its figures show
 function renderSources() {
   const box = $('#srcBox'), list = $('#srcList');
   if (!box || !list) return;
-  const shown = Object.keys(METRICS).filter(m => Sensors.ranked(m).length > 1);
+  const shown = Object.keys(METRICS).filter(m => Sensors.ranked(m).length);
   box.classList.toggle('hidden', !shown.length); list.innerHTML = '';
   shown.forEach(metric => {
     const src = Sensors.source(metric), devs = Sensors.ranked(metric), word = READING_WORD[metric]();
     const row = document.createElement('div'); row.className = 'src';
-    // the way it is taken, a field as the setup page's others, its dropdown drawn as theirs (the maintainer, 2026-12-03)
-    row.innerHTML = '<div class="field src-head"><label></label><select></select></div><ol class="src-devs"></ol>';
-    const label = row.querySelector('label'), sel = row.querySelector('select'), ol = row.querySelector('ol');
+    // the way it is taken and what its figures show, fields as the setup page's others, their dropdowns drawn as theirs
+    // (the maintainer, 2026-12-03); the second's name its words, then its reading's for a screen reader: "Shown: power"
+    row.innerHTML = '<div class="field src-head"><label></label><select></select></div>'
+      + '<div class="field src-shown"><label></label><select></select></div><ol class="src-devs"></ol>';
+    const [label, shownLabel] = row.querySelectorAll('label'), [sel, shownSel] = row.querySelectorAll('select'), ol = row.querySelector('ol');
     sel.id = 'src-' + metric; label.htmlFor = sel.id; label.textContent = word[0].toUpperCase() + word.slice(1);
     [['order', t('src.order')], ['mean', t('src.mean')]].forEach(([value, text]) => {
       const o = document.createElement('option'); o.value = value; o.textContent = text; sel.appendChild(o);
     });
     sel.value = src.mode; sel.onchange = () => Sensors.setSource(metric, { mode: sel.value });
+    shownSel.id = sel.id + '-shown'; shownLabel.htmlFor = shownSel.id; shownLabel.textContent = t('src.shown');
+    shownSel.setAttribute('aria-label', t('src.shown') + ': ' + word);
+    AVG_CHOICES.forEach(sec => {
+      const o = document.createElement('option'); o.value = sec; o.textContent = sec ? t('src.avg', { s: sec }) : t('src.now'); shownSel.appendChild(o);
+    });
+    shownSel.value = Shown.seconds(metric);
+    shownSel.onchange = () => { settings.avg = { ...(settings.avg || {}), [metric]: +shownSel.value }; saveSettings(); showReadings(); };
     devs.forEach((d, i) => {
       const li = document.createElement('li'), key = devKey(d);
       li.innerHTML = '<span class="src-name"></span><span class="src-val"></span>';
@@ -588,7 +618,7 @@ function sourcesOf(metric, now = performance.now()) {
   const devs = Sensors.ranked(metric);
   if (devs.length < 2) return [];
   const names = shortNames(devs.map(d => d.name));
-  return devs.map((d, i) => { const v = Sensors.own(metric, d, now); return [names[i], v != null ? Math.round(v) : '—']; });
+  return devs.map((d, i) => { const v = Shown.of(metric, metric + '|' + devKey(d), Sensors.own(metric, d, now), now); return [names[i], v != null ? Math.round(v) : '—']; });
 }
 // devices' names as short as a plate needs: each its first words, as many as tell it from the others -- "KICKR" and
 // "Assioma" for "KICKR CORE 5D9A" and "Assioma Duo 23456", "Polar H10" and "Polar Verity" for two of one maker; a

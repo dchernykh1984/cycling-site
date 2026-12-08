@@ -59,8 +59,11 @@ the cadence, the pulse and the wheel's speed -- comes from the devices that send
 maintainer, 2026-12-03): in the member's order, the first that sends it leading and the next taking over once it
 drops out or falls silent (3 s; a pulse of 0 is a strap off the chest), or as the average of all that send it,
 chosen for each reading apart and kept with the member's settings (`settings.sources`). The devices section's
-block "Where the readings come from" shows once two or more devices give a reading: its way, and in order the
-devices with up and down buttons; a new device goes after those ordered. A reading the member has not set is taken
+block "Readings" (once "Where the readings come from") shows every reading a device in the list gives, one device's
+too, until that device is removed (the maintainer, 2026-12-08): its way, what its figures show -- now, or their mean
+over the last 3, 10 or 30 s (`settings.avg`; shown only, the ride goes by the reading itself, on its plate and its
+devices' figures under it alike, a workout's colours against the figure shown) --, and in order the devices with up
+and down buttons; a new device goes after those ordered. A reading the member has not set is taken
 as before: from the first device connected, the power from a smart trainer first and the cadence from the first device
 that turns -- only now a device that dropped out or fell silent is passed over.
 Each device's own readings show under its name in the list and in the block. In a ride every reading has a plate of
@@ -186,7 +189,7 @@ power (Power Target Setting) is set to
 a workout step's power instead of the grade, within the range it reports, while the HUD's ERG switch
 is on (FTMS Set Target Power); off, it goes back to the grade and the rider holds the power by feel. What ERG
 holds is chosen beside the trainer's difficulty (`settings.ergBy`, the maintainer, 2026-12-03): the trainer's power, its
-own measure, as before; or the leading power -- the one "Where the readings come from" gives, a power meter's say --
+own measure, as before; or the leading power -- the one "Readings" gives, a power meter's say --
 the trainer then told the target scaled by its own power over the leading one, both averaged over 10 s (`ErgMatch`):
 a crank meter's jumps averaged out, only while both read 50 W and more, the scale kept within 0.7..1.3, and 1 while
 the trainer's own power leads.
