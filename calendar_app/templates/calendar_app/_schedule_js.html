@@ -90,11 +90,66 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
     if (fold.open) fold.dispatchEvent(new Event('toggle'));
   }
   container.querySelectorAll('.schedule-row').forEach(place);
-  window.editableRows({
+  var rows = window.editableRows({
     container: 'schedule-container', template: 'schedule-empty-form', add: 'add-schedule-btn',
     total: 'id_{{ schedule_formset.prefix }}-TOTAL_FORMS', row: '.schedule-row', remove: '.schedule-remove',
     undo: '.schedule-undo', gone: 'schedule-gone', focus: 'input[type="time"]',
     added: function (row) { fit(row, days()); place(row); }
   });
+
+  // The event assistant (assistant/_chat.html) reads the event's own rows as they stand and fills them from its
+  // answer through the same plus a person presses -- the rows it replaces taken out as their "x" takes them out
+  function field(row, selector) { return row.querySelector(selector); }
+  function read() {
+    return Array.from(container.querySelectorAll('.schedule-row')).filter(function (row) {
+      return !row.classList.contains('schedule-gone');
+    }).map(function (row) {
+      var radio = field(row, 'input[type="radio"]');
+      var out = { start: !!(radio && radio.checked) };
+      [['day', '.schedule-day select'], ['time', 'input[type="time"]'], ['text_ru', '[name$="-text_ru"]'],
+       ['text_kk', '[name$="-text_kk"]'], ['text_en', '[name$="-text_en"]'], ['location', '.schedule-place-id'],
+       ['lat', '.schedule-lat'], ['lng', '.schedule-lng']].forEach(function (pair) {
+        var el = field(row, pair[1]);
+        out[pair[0]] = el ? el.value : '';
+      });
+      return out;
+    }).filter(function (r) { return r.time || r.text_ru || r.text_kk || r.text_en; });
+  }
+  function put(el, value) {
+    if (!el) return;
+    el.value = value == null ? '' : value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function fill(answer) {
+    if (!rows) return;
+    container.querySelectorAll('.schedule-row').forEach(function (row) {
+      var gone = row.querySelector('input[name$="-DELETE"]');
+      if (!gone) { row.remove(); return; }
+      gone.value = 'on';
+      row.classList.add('schedule-gone');
+    });
+    (answer || []).forEach(function (r) {
+      var row = rows.add(false), select = field(row, '.schedule-day select');
+      if (select && r.day > select.options.length) {
+        for (var d = select.options.length + 1; d <= r.day; d++) select.add(new Option(word.replace('%(day)s', d), d));
+      }
+      put(select, r.day || 1);
+      fit(row, days());
+      put(field(row, 'input[type="time"]'), r.time);
+      ['ru', 'kk', 'en'].forEach(function (lang) { put(field(row, '[name$="-text_' + lang + '"]'), r['text_' + lang]); });
+      if (r.text_kk || r.text_en) field(row, '.schedule-languages').open = true;
+      var radio = field(row, 'input[type="radio"]');
+      if (radio && r.start) radio.checked = true;
+      if (r.location) {
+        put(field(row, '.schedule-place-id'), r.location);
+        field(row, '.schedule-place-name').value = labelOf[r.location] || '';
+      } else if (r.lat != null && r.lng != null) {
+        put(field(row, '.schedule-lat'), r.lat);
+        put(field(row, '.schedule-lng'), r.lng);
+        field(row, '.schedule-point').open = true;
+      }
+    });
+  }
+  window.eventSchedule = { read: read, fill: fill };
 })();
 </script>

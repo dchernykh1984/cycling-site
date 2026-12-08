@@ -6489,3 +6489,8 @@ msgstr "Старт уақыты көрсетілмеген"
 #: calendar_app/templates/calendar_app/detail.html:68
 msgid "Add it to the schedule"
 msgstr "Оны кестеге қосу"
+
+#: assistant/fields.py:311
+#, python-format
+msgid "Choose the place of the %(time)s row in the form: %(place)s is not one of the site's venues."
+msgstr "%(time)s жолының орнын формада таңдаңыз: %(place)s — сайттағы орын емес."

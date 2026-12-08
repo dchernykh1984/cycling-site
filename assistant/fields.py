@@ -23,7 +23,7 @@ from assistant import images as pictures
 from assistant import places
 from assistant.models import Conversation
 from assistant.prompt import LANGUAGES, NEWS_FIELDS, RICH_FIELDS, TEXT_FIELDS, URL_FIELDS
-from calendar_app.models import Competition, Discipline, EventType
+from calendar_app.models import SCHEDULE_MAX_ROWS, SCHEDULE_TEXT_MAX_LENGTH, Competition, Discipline, EventType
 from cycling_site.sanitize import sanitize_rich_html
 from locations.models import on_earth
 from news.models import NewsArticle
@@ -38,6 +38,7 @@ _URL_MAX = Competition._meta.get_field("url_route").max_length or 200
 _SCHEME = re.compile(r"^(?:https?://|mailto:|tel:)?(?:www\.)?", re.IGNORECASE)
 _LANGUAGES = "|".join(re.escape(code) for code, _name in settings.LANGUAGES)
 _LANGUAGE_PREFIX = re.compile(rf"^/(?:{_LANGUAGES})(?=/|$)")
+_CLOCK = re.compile(r"^([01][0-9]|2[0-3]):([0-5][0-9])(?::00)?$")
 
 
 @dataclass
@@ -257,6 +258,65 @@ class _Checker:
         self.out.set["place"] = place
 
 
+class _ScheduleChecker(_Checker):
+    """The schedule's rows of an answer (issue #614), checked as the event form checks them."""
+
+    def schedule(self, answer: dict) -> None:
+        given = answer.get("schedule")
+        if not isinstance(given, list):
+            return
+        kept, shown, started = [], [], False
+        for row in given[:SCHEDULE_MAX_ROWS]:
+            time = _CLOCK.match(str(row.get("time") or "").strip()) if isinstance(row, dict) else None
+            if time is None:
+                continue  # a row is kept only with a time, as the form keeps it
+            text = row.get("text") if isinstance(row.get("text"), dict) else {}
+            texts = {
+                lang: text[lang].strip()[:SCHEDULE_TEXT_MAX_LENGTH] if isinstance(text.get(lang), str) else ""
+                for lang in LANGUAGES
+            }
+            day = str(row.get("day") or "1")
+            start = row.get("start") is True and not started
+            started = started or start
+            clock = time.expand(r"\1:\2")
+            words = {"day": int(day) if day.isdecimal() and int(day) >= 1 else 1, "time": clock}
+            place, said = self._row_place(row.get("place"), clock)
+            kept.append({**words, "text": texts, "start": start, "place": said})
+            shown.append({**words, **{f"text_{lang}": texts[lang] for lang in LANGUAGES}, "start": start, **place})
+        self.out.set["schedule"] = kept
+        self.out.form["schedule"] = shown
+
+    def _row_place(self, given, time: str) -> tuple[dict, dict | None]:
+        """A row's place, found as the event's is: a venue of the site's, or the numbers the user wrote; a spot the
+        site does not have, or a city alone, leaves the row without one, with a note -- a row proposes no new venue."""
+        if not isinstance(given, dict):
+            return {}, None
+        named_venue: dict = given["venue"] if isinstance(given.get("venue"), dict) else {}
+        venue_names = {lang: _line(named_venue.get(lang)) for lang in LANGUAGES}
+        place = {
+            **{key: _line(given.get(key)) for key in ("country", "region", "city")},
+            "venue": venue_names,
+            "lat": given.get("lat") if isinstance(given.get("lat"), (int, float, str)) else None,
+            "lng": given.get("lng") if isinstance(given.get("lng"), (int, float, str)) else None,
+        }
+        typed = _typed_point(place, self.texts)
+        found = places.resolve(place, self.rows, typed)
+        named = next((row for row in self.rows if row.get("pk") == found.location), None)
+        if found.location is not None and named is not None and not named.get("is_hidden"):
+            return {"location": found.location}, place
+        if typed is not None:
+            return {"lat": typed[0], "lng": typed[1]}, place
+        spot = next((name for name in venue_names.values() if name), "") or _line(given.get("city"))
+        if spot:
+            note = _("Choose the place of the %(time)s row in the form: %(place)s is not one of the site's venues.") % {
+                "time": time,
+                "place": spot,
+            }
+            if note not in self.out.notes:
+                self.out.notes.append(note)
+        return {}, None
+
+
 def check(
     answer: dict,
     *,
@@ -273,7 +333,7 @@ def check(
     user wrote in the conversation, ``rows`` the places the page offers, ``point`` the
     start of a track they attached, and ``images`` the pictures the descriptions' marks stand for.
     """
-    checker = _Checker(current, texts, rows, point, images or [])
+    checker = _ScheduleChecker(current, texts, rows, point, images or [])
     if isinstance(answer, dict) and kind == Conversation.Kind.NEWS:
         checker.texts_in_three_languages(answer, NEWS_FIELDS)
     elif isinstance(answer, dict):
@@ -282,4 +342,5 @@ def check(
         checker.ids(answer)
         checker.links(answer)
         checker.place(answer)
+        checker.schedule(answer)
     return checker.out

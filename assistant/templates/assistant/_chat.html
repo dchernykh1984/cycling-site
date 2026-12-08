@@ -155,6 +155,8 @@ inside a form is not HTML.
     });
     var registration = document.getElementById('reg_enabled');
     data.registration_enabled = !!(registration && registration.checked);
+    // the event's own schedule rows, as its script reads them (calendar_app/_schedule_js.html, issue #614)
+    if (cfg.schedule && window.eventSchedule) data.schedule = window.eventSchedule.read();
     return data;
   }
 
@@ -183,6 +185,8 @@ inside a form is not HTML.
         if (window.eventLocation) window.eventLocation.select(v);
       } else if (name === 'new_venue') {
         if (window.eventLocation) window.eventLocation.propose(v.city, { ru: v.name_ru, kk: v.name_kk, en: v.name_en }, v.lat, v.lng);
+      } else if (name === 'schedule') {
+        if (window.eventSchedule) window.eventSchedule.fill(v);
       } else {
         setValue('id_' + name, v);
       }

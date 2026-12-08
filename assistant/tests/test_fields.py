@@ -204,3 +204,60 @@ class NewsTests(TestCase):
         self.assertIn('src="https://example.org/a.png"', checked.form["body_en"])
         self.assertNotIn("script", checked.form["body_en"])
         self.assertEqual(checked.notes, [])
+
+
+class ScheduleTests(TestCase):
+    """The schedule's rows of an answer (issue #614): checked as the event form checks them."""
+
+    def setUp(self):
+        self.town = city()
+        self.shop = venue(self.town)
+        self.rows = _get_locations_data(user())
+
+    def test_rows_come_with_their_day_time_three_texts_and_one_start(self):
+        answer = {
+            "schedule": [
+                {"day": 1, "time": "06:45", "text": {"ru": "Sbor", "kk": "Zhinalu", "en": "Meeting"}},
+                {"day": 1, "time": "07:00", "text": {"ru": ""}, "start": True},
+                {"day": 2, "time": "01:30:00", "text": {"en": "Finish"}, "start": True},
+                {"day": 1, "text": {"ru": "No time"}},
+                {"day": "x", "time": "25:00"},
+            ]
+        }
+        checked = _check(answer, rows=self.rows)
+        self.assertEqual(
+            [(r["day"], r["time"], r["text_ru"], r["text_en"], r["start"]) for r in checked.form["schedule"]],
+            [(1, "06:45", "Sbor", "Meeting", False), (1, "07:00", "", "", True), (2, "01:30", "", "Finish", False)],
+        )
+        self.assertEqual([r["time"] for r in checked.set["schedule"]], ["06:45", "07:00", "01:30"])
+
+    def test_a_row_s_place_is_a_venue_of_the_site_s_or_the_numbers_the_user_wrote(self):
+        shop = {"city": "Testville", "venue": {"en": "Giant shop, Abay 47"}}
+        bridge = {"city": "Testville", "venue": {"ru": "Most"}, "lat": 43.21, "lng": 76.88}
+        answer = {"schedule": [{"time": "07:00", "start": True, "place": shop}, {"time": "09:00", "place": bridge}]}
+        checked = _check(answer, texts=["Start at the shop, then the bridge at 43.21 76.88"], rows=self.rows)
+        shown = checked.form["schedule"]
+        self.assertEqual(shown[0]["location"], self.shop.pk)
+        self.assertEqual((shown[1]["lat"], shown[1]["lng"]), (43.21, 76.88))
+        self.assertEqual(checked.notes, [])
+
+    def test_a_spot_the_site_lacks_or_a_city_alone_leaves_the_row_without_a_place_and_says_so(self):
+        answer = {
+            "schedule": [
+                {"time": "07:00", "place": {"city": "Testville", "venue": {"ru": "Stadion"}}},
+                {"time": "09:00", "place": {"city": "Testville"}},
+            ]
+        }
+        checked = _check(answer, texts=["Start at the stadium"], rows=self.rows)
+        self.assertEqual([set(r) & {"location", "lat"} for r in checked.form["schedule"]], [set(), set()])
+        self.assertEqual(
+            checked.notes,
+            [
+                "Choose the place of the 07:00 row in the form: Stadion is not one of the site's venues.",
+                "Choose the place of the 09:00 row in the form: Testville is not one of the site's venues.",
+            ],
+        )
+
+    def test_an_empty_list_empties_the_schedule_and_none_leaves_it(self):
+        self.assertEqual(_check({"schedule": []}).form, {"schedule": []})
+        self.assertNotIn("schedule", _check({"title": {"ru": "x"}}).form)

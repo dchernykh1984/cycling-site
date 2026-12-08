@@ -15,7 +15,7 @@ from django.db.models import Prefetch
 
 from assistant import images as pictures
 from assistant.models import Conversation, Message
-from calendar_app.models import Discipline, DisciplineCategory, EventType
+from calendar_app.models import SCHEDULE_MAX_ROWS, SCHEDULE_TEXT_MAX_LENGTH, Discipline, DisciplineCategory, EventType
 from locations.models import Location
 
 SKILLS_DIR = Path(__file__).resolve().parent / "skills"
@@ -57,6 +57,14 @@ are. A field set to "" (or [] for a list) is emptied. The fields:
   named it; the site finds it among its own places. "venue" is the exact spot (a shop, an entrance
   to a park, an address), empty when nobody said it. "lat" and "lng" only when the user
   wrote the numbers.
+- "schedule": the event's times, a list of rows, each {"day": 1, "time": "HH:MM", "text": {"ru": "...",
+  "kk": "...", "en": "..."}, "start": false, "place": null} -- only the times the user said, on the
+  clock at the event's place. "day" is the event's day the row is on, 1 for the first. One row at most
+  is the start ("start": true): the time the user calls the start, or their one time when they say
+  only one. "text" says what happens then, in the three languages; empty for a start with nothing
+  more to say. "place" is where that time happens, in the shape "place" above has, when the user said
+  it; else null. The list replaces the schedule's rows; the starts of an event's virtual rides are
+  not among them and cannot be changed.
 
 The form as it stands comes with each message of the user's: trust it over the
 conversation, since they may have changed it by hand. A file they attach is already in the form.
@@ -158,6 +166,29 @@ def _place(raw: dict) -> dict | str:
     return ""
 
 
+def _schedule(raw) -> list[dict]:
+    """The schedule's rows the form holds (issue #614), in the words of the contract, each place in names."""
+    rows = raw if isinstance(raw, list) else []
+    described = []
+    for row in rows[:SCHEDULE_MAX_ROWS]:
+        if not isinstance(row, dict):
+            continue
+        place: dict | str = _place({"location": row.get("location")}) if row.get("location") else ""
+        if not place and row.get("lat") and row.get("lng"):
+            place = {"lat": _text(row.get("lat"), 20), "lng": _text(row.get("lng"), 20)}
+        day = str(row.get("day") or "1")
+        described.append(
+            {
+                "day": int(day) if day.isdecimal() else 1,
+                "time": _text(row.get("time"), 5),
+                "text": {lang: _text(row.get(f"text_{lang}"), SCHEDULE_TEXT_MAX_LENGTH) for lang in LANGUAGES},
+                "start": row.get("start") is True,
+                "place": place or None,
+            }
+        )
+    return described
+
+
 def _existing_file(competition, name: str) -> str:
     stored = getattr(competition, name, None) if competition is not None else None
     return Path(stored.name).name if stored else ""
@@ -177,6 +208,7 @@ def describe_form(raw: dict, competition=None, images: list[str] | None = None) 
     form["discipline_ids"] = _ids(raw.get("disciplines"))
     form.update({name: _text(raw.get(name)) for name in URL_FIELDS})
     form["place"] = _place(raw)
+    form["schedule"] = _schedule(raw.get("schedule"))
     form["files"] = {
         name.removeprefix("file_"): _text(raw.get(name)) or _existing_file(competition, name) for name in FILE_FIELDS
     }

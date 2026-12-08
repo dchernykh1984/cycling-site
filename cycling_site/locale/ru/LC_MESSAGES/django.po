@@ -6505,3 +6505,8 @@ msgstr "Время старта не указано"
 #: calendar_app/templates/calendar_app/detail.html:68
 msgid "Add it to the schedule"
 msgstr "Добавить его в расписание"
+
+#: assistant/fields.py:311
+#, python-format
+msgid "Choose the place of the %(time)s row in the form: %(place)s is not one of the site's venues."
+msgstr "Выберите место строки на %(time)s в форме: %(place)s — не локация сайта."

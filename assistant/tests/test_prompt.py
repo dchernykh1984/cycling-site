@@ -181,3 +181,38 @@ class NewsPromptTests(TestCase):
             "writing a new news item",
             prompt.turn("x", form, [], datetime.date(2026, 10, 29), "ru", editing=False, kind="news"),
         )
+
+
+class ScheduleFormTests(TestCase):
+    """The form's schedule as the model reads it (issue #614): each row in the contract's words, its place in names."""
+
+    def test_the_form_s_rows_go_with_each_message(self):
+        shop = venue(city())
+        start = {
+            "day": "1", "time": "07:00", "text_ru": "Start", "text_kk": "", "text_en": "", "start": True,
+            "location": str(shop.pk), "lat": "", "lng": "",
+        }  # fmt: skip
+        finish = {
+            "day": "2",
+            "time": "01:30",
+            "text_ru": "Finish",
+            "start": False,
+            "location": "",
+            "lat": "43.1",
+            "lng": "76.9",
+        }
+        form = prompt.describe_form({"schedule": [start, finish]})
+        self.assertEqual(
+            form["schedule"],
+            [
+                {
+                    "day": 1, "time": "07:00", "text": {"ru": "Start", "kk": "", "en": ""}, "start": True,
+                    "place": "Testland / Test Region / Testville / Giant shop, Abay 47",
+                },
+                {
+                    "day": 2, "time": "01:30", "text": {"ru": "Finish", "kk": "", "en": ""}, "start": False,
+                    "place": {"lat": "43.1", "lng": "76.9"},
+                },
+            ],
+        )  # fmt: skip
+        self.assertIn('"schedule"', prompt.CONTRACT)

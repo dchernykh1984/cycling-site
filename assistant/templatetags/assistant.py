@@ -34,11 +34,14 @@ _FORMS: dict[str, dict[str, object]] = {
         ],
         "editors": {f"description_{lang}": f"quill-desc-{lang}" for lang in LANGUAGES},
         "attach": True,
+        # its schedule's rows (issue #614), read and filled by the schedule's own script (_schedule_js.html)
+        "schedule": True,
     },
     Conversation.Kind.NEWS: {
         "fields": [f"{name}_{lang}" for name in ("title", "intro") for lang in LANGUAGES],
         "editors": {f"body_{lang}": f"quill-{lang}" for lang in LANGUAGES},
         "attach": False,
+        "schedule": False,
     },
 }
 
