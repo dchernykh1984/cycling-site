@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
-from ninja import Field, Path, Router, Schema, Status
+from ninja import Field, Path, Query, Router, Schema, Status
 from ninja.errors import HttpError
 from pydantic import SecretStr, field_validator
 
@@ -55,6 +55,8 @@ _MAX_START_M = 1_000_000
 # the checkpoints a host may set on a ride or race together (the page's MAX_CONTROLS)
 MAX_CONTROLS = 10
 _MAX_HISTORY = 100
+# the most rides a call to list them may skip: far more than a member rides, and an offset the database takes
+_MAX_OFFSET = 1_000_000
 # The trainer page's settings, as JSON: a long own plan is a few kilobytes
 _MAX_SETTINGS = 64 * 1024
 # The fastest the trainer lets a rider go (js/physics.js MAX_SPEED_KMH), the speed the page sends rounded up to the
@@ -1106,10 +1108,12 @@ def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
 
 
 @router.get("/rides", response=list[RideOut], auth=member_auth, summary="My rides, newest first")
-def list_rides(request, limit: int = 30):
-    return list(
-        VirtualRide.objects.filter(user=request.auth).select_related("group")[: max(1, min(limit, _MAX_HISTORY))]
-    )
+def list_rides(request, limit: int = 30, offset: int = Query(0, ge=0, le=_MAX_OFFSET)):
+    """Up to ``limit`` rides a call, 100 at most. ``offset`` skips that many of the newest: the whole history is read
+    call after call, ``offset`` growing by ``limit``, until one brings fewer; ``rides`` of ``/records`` counts them all.
+    """
+    size = max(1, min(limit, _MAX_HISTORY))
+    return list(records.history(request.auth)[offset : offset + size])
 
 
 @router.delete(
