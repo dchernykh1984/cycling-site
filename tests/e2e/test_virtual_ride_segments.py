@@ -530,3 +530,30 @@ def test_in_a_workout_a_row_of_windows_and_the_line_said_over_it_keep_clear_of_i
         "() => [$('#toast').getBoundingClientRect().top, $('#hudTop').getBoundingClientRect().bottom]"
     )
     assert said >= figures, (said, figures)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_line_said_keeps_its_place_while_a_second_window_would_come(page: Page, live_server):
+    # (review, 2026-12-08) a second window coming while a line was said moved the line 165 px, from beside the first
+    # window to over their row: the window waits for the line to be over
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STUBS, {"route": "center", "segs": [[31, "First", 800, 1800], [32, "Second", 2100, 2600]]})
+    page.evaluate("pickRoute('center')")
+    page.locator("#segOn").check()
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && Segs.on.length === 2", polling=100)
+    plates = page.locator("#segBox .seg-plate:not(.hidden)")
+    # the first under way, the second still 600 m off: one window, a line said beside it
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -5; const m = Segs.on.find(x => x.seg.id === 31);
+            Segs.step(m.s0 - 1, m.s0 + .5, .15, { P: 250 }); me.s = 1500; segHUD(); toast('Test words said', 5); }"""
+    )
+    expect(plates).to_have_count(1)
+    rect = "() => { const b = $('#toast').getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }"
+    before = page.evaluate(rect)
+    page.evaluate("() => { me.s = 1700; segHUD(); }")  # the second 400 m off now, the line still said
+    expect(plates).to_have_count(1)
+    assert page.evaluate(rect) == before
+    page.evaluate("() => { $('#toast').classList.remove('show'); segHUD(); }")  # the line over: the second comes
+    expect(plates).to_have_count(2)
