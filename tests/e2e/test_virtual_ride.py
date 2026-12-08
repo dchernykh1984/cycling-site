@@ -246,6 +246,13 @@ def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page,
     expect(page).to_have_url(re.compile(r"\?page=3$"))
     expect(rows).to_have_count(5)
     expect(rows.last).to_contain_text("Loop 44,")
+    # on a desktop the page keeps the cabinet's column: a ride's row no wider than the card it was opened from
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.wait_for_load_state()  # measured with the page's styles, not before they arrive
+    row_width = rows.first.evaluate("el => el.getBoundingClientRect().width")
+    page.goto(f"{live_server.url}/kk/accounts/profile/")
+    card_width = page.locator("#virtual-rides").evaluate("el => el.getBoundingClientRect().width")
+    assert row_width <= card_width, (row_width, card_width)
 
 
 @pytest.mark.django_db(transaction=True)

@@ -2,8 +2,10 @@
 {% load i18n %}
 
 {% comment %}Every ride the member saved on the virtual ride, newest first, a page at a time (accounts.views.virtual_rides): the
-cabinet's card lists the latest few and leads here. A ride's row is the card's own.{% endcomment %}
+cabinet's card lists the latest few and leads here. A ride's row is the card's own, in the cabinet's column.{% endcomment %}
 {% block content %}
+<div class="row justify-content-center">
+<div class="col-md-8 col-lg-6">
 <nav aria-label="{% trans 'Breadcrumb' %}" class="mb-3">
   <ol class="breadcrumb">
     <li class="breadcrumb-item"><a href="{% url 'account_profile' %}#virtual-rides">{% trans "Profile" context "a member's own page" %}</a></li>
@@ -21,4 +23,6 @@ cabinet's card lists the latest few and leads here. A ride's row is the card's o
 <p class="text-muted">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
 <p><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary virtual-ride-go">{% trans "Ride" %}</a></p>
 {% endif %}
+</div>
+</div>
 {% endblock %}
