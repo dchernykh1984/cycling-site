@@ -521,6 +521,9 @@ def test_every_tree_house_and_sight_stands_in_the_ground(page: Page, live_server
           const p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3();
           return ROUTES.flatMap(r => {
             buildWorld(r);
+            // where everything stands: with no frame drawn, a sight's parts read their places off stale matrices, and a
+            // ski jump's leg 6 cm over the land went unseen (2026-12-08)
+            scenery.updateMatrixWorld(true);
             const out = [], kids = scenery.children;
             const land = kids.find(o => o.isMesh && o.geometry.type === 'PlaneGeometry' && o.material.vertexColors);
             // the ground as drawn: the land, or a road's bank over it
