@@ -11,8 +11,11 @@ from django.utils import timezone
 from django.utils.translation import override as translation_override
 
 from accounts.models import User
+from calendar_app import schedule
 from calendar_app.models import Competition, CompetitionScheduleItem
 from locations.models import add_location_child
+from registrations.models import RegistrationCategory
+from trainer.models import GroupRide
 
 DAY = timezone.localdate() + datetime.timedelta(days=20)
 
@@ -94,3 +97,170 @@ class ScheduleRowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'name="schedule-0-time"')
         self.assertContains(response, 'name="schedule-0-text_kk"')
+
+
+UTC = datetime.UTC
+
+
+def _utc(*args):
+    return datetime.datetime(*args, tzinfo=UTC)
+
+
+class ScheduleMomentTests(TestCase):
+    """The start, the entry's beginning and its end: each row's moment at the event's place (issue #344)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        kz = add_location_child(None, name="Kazakhstan", name_ru="Kazakhstan")
+        region = add_location_child(kz, name="Almaty region", name_ru="Almaty region")
+        city = add_location_child(region, name="Almaty", name_ru="Almaty", lat=Decimal("43.2"), lng=Decimal("76.9"))
+        cls.almaty = add_location_child(city, name="Medeu", name_ru="Medeu", lat=Decimal("43.15"), lng=Decimal("77.05"))
+        de = add_location_child(None, name="Germany", name_ru="Germany")
+        land = add_location_child(de, name="Berlin", name_ru="Berlin")
+        cls.berlin = add_location_child(
+            land, name="Berlin", name_ru="Berlin", lat=Decimal("52.52"), lng=Decimal("13.405")
+        )
+        cls.host = User.objects.create_user(username="host", email="host@example.com", password="pw")
+
+    def _race(self, event, start, **kwargs):
+        return GroupRide.objects.create(
+            route="center", route_name="Central loop", host=self.host, start_at=start, **kwargs
+        )
+
+    def test_the_start_is_its_marked_row_at_the_place_s_clock_and_the_entry_its_earliest(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(6, 45), text_ru="Meeting")
+        _row(event, datetime.time(7, 0), is_start=True)
+        self.assertEqual(event.start_moment(), _utc(2026, 12, 13, 2, 0))
+        self.assertEqual(event.entry_start(), _utc(2026, 12, 13, 1, 45))
+
+    def test_without_a_place_the_times_are_utc(self):
+        event = _event(date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(7, 0), is_start=True)
+        self.assertEqual(event.start_moment(), _utc(2026, 12, 13, 7, 0))
+
+    def test_a_clock_time_the_place_skips_reads_with_the_offset_before_the_jump(self):
+        event = _event(location=self.berlin, date_start=datetime.date(2026, 3, 29))
+        _row(event, datetime.time(2, 30), is_start=True)
+        self.assertEqual(event.start_moment(), _utc(2026, 3, 29, 1, 30))
+
+    def test_a_clock_time_the_place_passes_twice_is_the_first_of_the_two(self):
+        event = _event(location=self.berlin, date_start=datetime.date(2026, 10, 25))
+        _row(event, datetime.time(2, 30), is_start=True)
+        self.assertEqual(event.start_moment(), _utc(2026, 10, 25, 0, 30))
+
+    def test_no_row_marked_gives_no_start_but_the_entry_still_begins_at_the_earliest_row(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(9, 0))
+        _row(event, datetime.time(8, 0))
+        self.assertIsNone(event.start_moment())
+        self.assertEqual(event.entry_start(), _utc(2026, 12, 13, 3, 0))
+
+    def test_a_row_s_day_puts_it_on_that_day_of_the_event(self):
+        event = _event(
+            location=self.almaty, date_start=datetime.date(2026, 12, 13), date_end=datetime.date(2026, 12, 14)
+        )
+        _row(event, datetime.time(22, 0), is_start=True)
+        finish = _row(event, datetime.time(1, 30), day=2)
+        rows = event.schedule_rows()
+        self.assertEqual([r.item for r in rows][-1], finish)
+        self.assertEqual(rows[-1].date, datetime.date(2026, 12, 14))
+        self.assertEqual(event.end_moment(), _utc(2026, 12, 13, 20, 30))
+
+    def test_an_entry_of_one_row_on_one_day_is_that_moment(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(7, 0), is_start=True)
+        self.assertIsNone(event.end_moment())
+
+    def test_an_entry_of_one_row_over_several_days_runs_to_the_end_of_the_last_day_at_the_place(self):
+        event = _event(
+            location=self.almaty, date_start=datetime.date(2026, 12, 13), date_end=datetime.date(2026, 12, 15)
+        )
+        _row(event, datetime.time(7, 0), is_start=True)
+        self.assertEqual(event.end_moment(), _utc(2026, 12, 15, 19, 0))
+
+    def test_without_a_schedule_there_is_no_start_and_the_entry_is_whole_days(self):
+        event = _event(location=self.almaty)
+        self.assertEqual(event.schedule_rows(), [])
+        self.assertIsNone(event.start_moment())
+        self.assertIsNone(event.entry_start())
+        self.assertIsNone(event.end_moment())
+
+    def test_a_race_whose_categories_start_apart_gives_each_category_s_start(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        later = RegistrationCategory.objects.create(competition=event, name="M40", order=1)
+        first = RegistrationCategory.objects.create(competition=event, name="Elite", order=0)
+        race = self._race(event, _utc(2026, 12, 13, 14, 0), competition=event, group_gap_s=120)
+        rows = event.schedule_rows()
+        self.assertEqual(
+            [(r.ride, r.category, r.moment) for r in rows],
+            [
+                (race, first, _utc(2026, 12, 13, 14, 0)),
+                (race, later, _utc(2026, 12, 13, 14, 2)),
+            ],
+        )
+        self.assertTrue(all(r.is_start for r in rows))
+        self.assertEqual(event.start_moment(), _utc(2026, 12, 13, 14, 0))
+        self.assertEqual(event.end_moment(), _utc(2026, 12, 13, 14, 2))
+
+    def test_a_race_whose_categories_start_together_gives_one_row(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        RegistrationCategory.objects.create(competition=event, name="Elite")
+        RegistrationCategory.objects.create(competition=event, name="M40")
+        self._race(event, _utc(2026, 12, 13, 14, 0), competition=event)
+        self.assertEqual(len(event.schedule_rows()), 1)
+
+    def test_a_time_trial_gives_its_first_start_and_its_last_rider_s(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        start = _utc(2026, 12, 13, 14, 0)
+        self._race(
+            event,
+            start,
+            competition=event,
+            mode=GroupRide.Mode.ITT,
+            last_start_at=start + datetime.timedelta(minutes=10),
+        )
+        rows = event.schedule_rows()
+        self.assertEqual(
+            [(r.is_start, r.last_start, r.moment) for r in rows],
+            [
+                (True, False, start),
+                (False, True, start + datetime.timedelta(minutes=10)),
+            ],
+        )
+
+    def test_the_ride_the_page_opens_gives_its_start_with_the_event_s_own_rows(self):
+        ride = self._race(None, _utc(2026, 12, 13, 14, 0), kind=GroupRide.Kind.RIDE)
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13), virtual_ride=ride.pk)
+        room = _row(event, datetime.time(18, 30), text_ru="Discord", is_start=True)
+        rows = event.schedule_rows()
+        self.assertEqual([(r.item, r.ride, r.is_start) for r in rows], [(room, None, False), (None, ride, True)])
+        self.assertEqual(event.start_moment(), _utc(2026, 12, 13, 14, 0))
+        self.assertEqual(event.entry_start(), _utc(2026, 12, 13, 13, 30))
+
+    def test_a_cancelled_race_gives_no_row_beside_one_still_to_come(self):
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13))
+        self._race(event, _utc(2026, 12, 13, 14, 0), competition=event, cancelled=True)
+        live = self._race(event, _utc(2026, 12, 20, 14, 0), competition=event)
+        self.assertEqual([r.ride for r in event.schedule_rows()], [live])
+
+    def test_every_ride_cancelled_leaves_the_opened_one_s_start_marked_cancelled_and_no_time(self):
+        ride = self._race(None, _utc(2026, 12, 13, 14, 0), cancelled=True)
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13), virtual_ride=ride.pk)
+        _row(event, datetime.time(18, 30), text_ru="Discord")
+        rows = event.schedule_rows()
+        self.assertEqual([(r.ride, r.cancelled) for r in rows if r.ride], [(ride, True)])
+        self.assertIsNone(event.start_moment())
+        self.assertIsNone(event.entry_start())
+        self.assertIsNone(event.end_moment())
+
+    def test_a_list_reads_its_events_rides_in_one_query(self):
+        ride = self._race(None, _utc(2026, 12, 13, 14, 0))
+        held = _event(location=self.almaty, virtual_ride=ride.pk)
+        gathered = _event(location=self.almaty)
+        race = self._race(gathered, _utc(2026, 12, 14, 14, 0), competition=gathered)
+        plain = _event(location=self.almaty)
+        events = list(Competition.objects.filter(pk__in=[held.pk, gathered.pk, plain.pk]).order_by("pk"))
+        with self.assertNumQueries(1):
+            schedule.attach_rides(events)
+        self.assertEqual([e.rides() for e in events], [[ride], [race], []])

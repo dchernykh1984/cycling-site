@@ -1,0 +1,168 @@
+"""An event's schedule as its page shows it (issue #614): its own rows and its virtual rides' starts, each at its
+moment at the event's place.
+
+An event's own rows are a day within it and a time of day on the clock at its place; their moments are worked out
+on each use from the event's dates and its place's zone (#344), a clock time the place skips read with the offset
+before the jump and one it passes twice as the first (fold 0). An event held in virtual rides -- the one its page
+opens (``virtual_ride``) and every ride or race gathered for it -- also has their starts among its rows, read from
+the rides and kept nowhere else: a ride's, each category's in a group race whose categories start apart, and a time
+trial's first and last. A cancelled ride gives no row; while every ride is cancelled, the one the page opens gives
+its start marked cancelled, and the event has no start.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import datetime
+from typing import TYPE_CHECKING, Any
+
+from django.db.models import Q
+
+if TYPE_CHECKING:
+    from calendar_app.models import Competition, CompetitionScheduleItem
+
+
+@dataclasses.dataclass(frozen=True)
+class Row:
+    """One row as the page shows it: an event's own (``item``) or one of its rides' starts (``ride``).
+
+    ``moment`` is in UTC, so rows compare and sort as instants whatever the clocks at the place do; ``date`` and
+    ``time`` are the row's day and time on the clock at the event's place.
+    """
+
+    moment: datetime.datetime
+    date: datetime.date
+    time: datetime.time
+    is_start: bool
+    item: CompetitionScheduleItem | None = None
+    ride: Any = None  # trainer.models.GroupRide
+    category: Any = None  # registrations.models.RegistrationCategory: one category's start in a group race
+    last_start: bool = False  # a time trial's last rider's start
+    cancelled: bool = False
+
+    @property
+    def text(self) -> str:
+        """The event's own row's text in the reader's language, the Russian when that one is empty; "" for a
+        ride's, whose words the page builds from its ride and category."""
+        return self.item.text if self.item is not None else ""
+
+
+def rides_of(event: Competition) -> list:
+    """The rides the event is held in, by start, cancelled or not; read once and kept on the event."""
+    if "_rides" not in event.__dict__:
+        attach_rides([event])
+    return event.__dict__["_rides"]
+
+
+def attach_rides(events) -> None:
+    """Read the rides of every one of ``events`` in one query and keep each event's on it."""
+    from trainer.models import GroupRide
+
+    events = [e for e in events if e.pk is not None]
+    for event in events:
+        event.__dict__["_rides"] = []
+    if not events:
+        return
+    by_id = {e.pk: e for e in events}
+    named: dict[int, list] = {}
+    for event in events:
+        if event.virtual_ride:
+            named.setdefault(event.virtual_ride, []).append(event)
+    found = GroupRide.objects.filter(Q(competition_id__in=by_id) | Q(pk__in=named)).order_by("start_at", "pk")
+    for ride in found:
+        holders = {e.pk: e for e in named.get(ride.pk, [])}
+        if ride.competition_id in by_id:
+            holders[ride.competition_id] = by_id[ride.competition_id]
+        for event in holders.values():
+            event.__dict__["_rides"].append(ride)
+
+
+def _at(day: datetime.date, time: datetime.time, zone) -> datetime.datetime:
+    """``time`` on ``day`` on the clock at the place, in UTC: a time the place skips read with the offset before
+    the jump, and one it passes twice as the first of the two (fold 0)."""
+    return datetime.datetime.combine(day, time, tzinfo=zone).astimezone(datetime.UTC)
+
+
+def _own_row(event: Competition, item: CompetitionScheduleItem, zone, held: bool) -> Row:
+    day = event.date_start + datetime.timedelta(days=item.day - 1)
+    # in an event held in virtual rides, its rides' starts are its starts (FR-002)
+    return Row(
+        moment=_at(day, item.time, zone), date=day, time=item.time, is_start=item.is_start and not held, item=item
+    )
+
+
+def _ride_row(moment: datetime.datetime, zone, **kwargs) -> Row:
+    moment = moment.astimezone(datetime.UTC)
+    local = moment.astimezone(zone)
+    return Row(moment=moment, date=local.date(), time=local.time().replace(tzinfo=None), **kwargs)
+
+
+def _ride_rows(event: Competition, zone) -> list[Row]:
+    from trainer.race import categories
+
+    rides = rides_of(event)
+    live = [r for r in rides if not r.cancelled]
+    rows: list[Row] = []
+    for ride in live:
+        if ride.mode == ride.Mode.ITT:
+            rows.append(_ride_row(ride.start_at, zone, is_start=True, ride=ride))
+            if ride.last_start_at is not None and ride.last_start_at > ride.start_at:
+                rows.append(_ride_row(ride.last_start_at, zone, is_start=False, ride=ride, last_start=True))
+            continue
+        groups = categories(ride.competition) if ride.group_gap_s and ride.competition_id else []
+        if not groups:
+            rows.append(_ride_row(ride.start_at, zone, is_start=True, ride=ride))
+            continue
+        gap = datetime.timedelta(seconds=ride.group_gap_s)
+        rows.extend(
+            _ride_row(ride.start_at + gap * index, zone, is_start=True, ride=ride, category=category)
+            for index, category in enumerate(groups)
+        )
+    if rides and not live:
+        opened = next((r for r in rides if r.pk == event.virtual_ride), None)
+        if opened is not None:
+            rows.append(_ride_row(opened.start_at, zone, is_start=True, ride=opened, cancelled=True))
+    return rows
+
+
+def rows_of(event: Competition, zone=None) -> list[Row]:
+    """The event's rows as its page shows them, in order of their moments; its own first at the same moment."""
+    zone = zone or event.timezone
+    held = bool(rides_of(event))
+    items = event.schedule.all() if event.pk is not None else []
+    rows = [_own_row(event, item, zone, held) for item in items]
+    rows.extend(_ride_rows(event, zone))
+    return sorted(rows, key=lambda r: (r.moment, r.item is None, r.item.pk if r.item is not None else 0))
+
+
+def _timed(rows: list[Row]) -> list[Row]:
+    """The rows that give the event a time: none while every ride of an event held in rides is cancelled."""
+    if any(r.cancelled for r in rows):
+        return []
+    return rows
+
+
+def start_moment(event: Competition, zone=None) -> datetime.datetime | None:
+    """The event's start: its earliest row marked as the start and not cancelled, else None."""
+    return next((r.moment for r in _timed(rows_of(event, zone)) if r.is_start), None)
+
+
+def entry_start(event: Competition, zone=None) -> datetime.datetime | None:
+    """Where the event's calendar entry begins: its earliest row, marked or not; None without a schedule and while
+    every ride of an event held in rides is cancelled."""
+    rows = _timed(rows_of(event, zone))
+    return rows[0].moment if rows else None
+
+
+def end_moment(event: Competition, zone=None) -> datetime.datetime | None:
+    """Where the event's calendar entry ends (the maintainer, 2026-12-08): its latest row when that is later than its
+    earliest; else, for an event over several days, the midnight after its last day at the place; else None."""
+    zone = zone or event.timezone
+    rows = _timed(rows_of(event, zone))
+    if not rows:
+        return None
+    if rows[-1].moment > rows[0].moment:
+        return rows[-1].moment
+    if event.date_end and event.date_end > event.date_start:
+        return _at(event.date_end + datetime.timedelta(days=1), datetime.time(), zone)
+    return None
