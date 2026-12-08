@@ -1400,9 +1400,10 @@ def test_the_medeu_road_s_mudflow_dam_stands_past_the_turn_to_butakovka_its_rows
         page,
         live_server,
         """
-        let mesh = null; scenery.traverse(m => { if (m.name === 'catcher') mesh = m; });
+        let mesh = null, built = 0; scenery.traverse(m => { if (m.name === 'catcher') { mesh = m; built++; } });
         if (!mesh) return;
         out.push('seen: ' + r.id);
+        if (built !== 1) out.push(r.id + ': the dam built ' + built + ' times'); // once, though passed both ways
         const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
         const up = new THREE.Vector3(), at = mesh.parent.position;
         let posts = 0;
@@ -1441,7 +1442,9 @@ def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_
           if (fx * (o.x - p.x) + fz * (o.z - p.z) <= 0) out.push(r.id + ': a stop turned away at ' + Math.round(n.s));
         });
         if (r.id !== 'medeu') return;
-        if (stops.length < 19) out.push(r.id + ': ' + stops.length + ' platforms');
+        // each platform once, though passed both ways: built for each pass, a shelter's glass was drawn twice as thick
+        const want = nearLandmarks(T).filter(l => l.type === 'busstop').reduce((n, l) => n + l.stops.length, 0);
+        if (stops.length !== want || want < 19) out.push(r.id + ': ' + stops.length + ' platforms of ' + want);
         // as the page reads them: a point naming no sight of the map is dropped there
         const up = routePoints(r).filter(q => q.way !== 'back').map(q => ({ id: q.key.split('@')[0] }));
         const at = id => up.findIndex(q => q.id === id), named = up.filter(q => q.id.endsWith('-bus-stop'));
