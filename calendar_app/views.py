@@ -1901,6 +1901,14 @@ def _repeat_box(user, event=None, source=None) -> bool:
     return not (source is not None and source.repeated_from_id) and not user.forbid_repeats
 
 
+def _box_on_save(form, user, source) -> bool:
+    """The new event's box against repeats by others: as left on the form, or -- where the form has none, the member's
+    profile forbidding them for all their events -- as their own event repeated has it, as the card copies it."""
+    if "repeat_forbidden" in form.fields:
+        return form.cleaned_data.get("repeat_forbidden", False)
+    return source is not None and repeat.edits(user, source) and source.repeat_forbidden
+
+
 def _repeat_row(event) -> dict:
     """One row of the add page's "Repeat" list: the event, its weekday and its place, and where its repeat is made."""
     return {
@@ -2126,7 +2134,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                         submitted_by=request.user,
                         invite_only=is_organizer and cd.get("invite_only", False),
                         is_top=cd.get("is_top", False),
-                        repeat_forbidden=cd.get("repeat_forbidden", False),
+                        repeat_forbidden=_box_on_save(form, request.user, source),
                     )
                     _fill_from_form(comp, form)
                     # An organizer's own submission is published straight away -- but not onto

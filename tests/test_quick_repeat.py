@@ -615,6 +615,15 @@ class FullFormTests(RepeatTestCase):
         self.assertEqual(list(names), [("Women", False, 2)])
         self.assertEqual(RegistrationCategory.objects.filter(competition=event).count(), 1)
 
+    def test_a_profile_forbidding_repeats_leaves_the_events_box_ticked_on_the_copy(self):
+        """Their form has no box -- the profile says it for all their events --, and the copy keeps their event's, as
+        the card's copy does."""
+        self.author.forbid_repeats = True
+        self.author.save(update_fields=["forbid_repeats"])
+        event = self._event(repeat_forbidden=True)
+        self._post(event, self.author)
+        self.assertTrue(self._copy_of(event, self.author).repeat_forbidden)
+
     def test_saving_follows_the_rules_of_a_repeat(self):
         event = self._event()
         self._post(event, self.rider)
