@@ -272,6 +272,14 @@ class ScheduleEntryTests(TestCase):
             self.assertEqual(_field(other, "DTSTART"), _field(own, "DTSTART"))
             self.assertEqual(_field(other, "DTEND"), _field(own, "DTEND"))
 
+    def test_a_row_past_the_last_day_gives_no_end_before_its_start(self):
+        event = self._event(date_end=datetime.date(2026, 12, 15))
+        self._row(event, 7, day=3, is_start=True)
+        Competition.objects.filter(pk=event.pk).update(date_end=datetime.date(2026, 12, 14))  # cut in the admin
+        lines = self._entry(event)
+        self.assertIn("DTSTART:20261215T020000Z", lines)
+        self.assertFalse(any(line.startswith("DTEND") for line in lines), lines)
+
     def test_the_schedule_adds_no_query_per_event_to_the_subscription(self):
         def queries():
             with CaptureQueriesContext(connection) as captured:
