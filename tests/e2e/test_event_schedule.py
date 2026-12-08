@@ -156,3 +156,17 @@ def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a
         control.scroll_into_view_if_needed()
         wide, high = control.evaluate(_REACH)
         assert wide >= 44 and high >= 44, (wide, high)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_phone_the_link_beside_no_start_time_answers_a_tap_across_44px(
+    page: Page, live_server, organizer, kz_competition
+):
+    inject_session(page, live_server, organizer)
+    page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
+    page.goto(f"{live_server.url}/ru/calendar/{kz_competition.pk}/")
+    link = page.locator("#no-start a")
+    expect(link).to_have_text(_ru("Add it to the schedule"))
+    page.mouse.move(0, 0)
+    wide, high = link.evaluate(_REACH)
+    assert wide >= 44 and high >= 44, (wide, high)
