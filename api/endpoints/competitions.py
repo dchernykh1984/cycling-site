@@ -1,5 +1,7 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
+from decimal import Decimal
 from http import HTTPStatus
+from typing import Literal
 
 from django.conf import settings
 from django.db import transaction
@@ -10,14 +12,26 @@ from django.utils import translation
 from django.utils.cache import patch_cache_control
 from ninja import Query, Router, Schema, Status
 from ninja.errors import HttpError
+from pydantic import Field
 
 from accounts import roles
 from api.auth import ApiTokenAuth, OptionalApiTokenAuth
-from api.schemas import LocalizedPreviewText, LocalizedStr, LocalizedTitle, Url, localize_field
+from api.schemas import (
+    MAX_SCHEDULE_ROWS,
+    ClockTime,
+    LocalizedPreviewText,
+    LocalizedScheduleText,
+    LocalizedStr,
+    LocalizedTitle,
+    Point,
+    Url,
+    localize_field,
+)
 from calendar_app import files as event_files
 from calendar_app import organizers
+from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
-from calendar_app.models import Competition, Discipline, EventType
+from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
 from calendar_app.tracks import route_track
 from calendar_app.visibility import can_manage_or_own, is_public, public_events_q
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH, is_too_large
@@ -40,6 +54,37 @@ router = Router(tags=["competitions"])
 # -- Schemas ---------------------------------------------------------------
 
 
+class ScheduleRowIn(Schema):
+    """One of the event's own schedule rows (#614). A row marked ``"source": "virtual_ride"`` -- a ride's start, sent
+    back as it was read -- is passed over: a ride's start is the ride's, set on the virtual ride page."""
+
+    time: ClockTime
+    text: LocalizedScheduleText = LocalizedScheduleText()
+    day: int = Field(1, ge=1)
+    start: bool = False
+    location_id: int | None = None
+    point: Point | None = None
+    source: Literal["event", "virtual_ride"] = "event"
+
+
+class ScheduleRowOut(Schema):
+    """A row of the event's schedule as its page shows it (#614): its own, ``"source": "event"``, or a start of a
+    virtual ride it is held in, ``"source": "virtual_ride"`` -- with its ride, its category in a group race whose
+    categories start apart, whether it is a time trial's last rider's, whether the ride is cancelled -- only read."""
+
+    day: int
+    time: str
+    text: LocalizedStr
+    start: bool
+    source: str
+    location_id: int | None = None
+    point: Point | None = None
+    ride_id: int | None = None
+    category_id: int | None = None
+    last_start: bool = False
+    cancelled: bool = False
+
+
 class CompetitionIn(Schema):
     title: LocalizedTitle
     description: LocalizedStr = LocalizedStr()
@@ -57,6 +102,8 @@ class CompetitionIn(Schema):
     url_results: Url = ""
     # First wherever events are listed; admins only.
     is_top: bool = False
+    # The event's own schedule (#614); none when left out.
+    schedule: list[ScheduleRowIn] = Field(default=[], max_length=MAX_SCHEDULE_ROWS)
 
 
 class CompetitionPatchIn(Schema):
@@ -75,6 +122,8 @@ class CompetitionPatchIn(Schema):
     url_results: Url | None = None
     is_hidden: bool | None = None
     is_top: bool | None = None
+    # Left out, the schedule stays; a list replaces the event's own rows, [] clears them; null is refused.
+    schedule: list[ScheduleRowIn] | None = Field(default=None, max_length=MAX_SCHEDULE_ROWS)
 
 
 class CompetitionOut(Schema):
@@ -108,6 +157,18 @@ class CompetitionOut(Schema):
     is_hidden: bool
     is_deleted: bool
     is_top: bool
+    # Its schedule as its page shows it, and the moment it starts with its place's offset, or null (#614).
+    schedule: list[ScheduleRowOut] = []  # noqa: RUF012
+    start_at: datetime | None = None
+
+    @staticmethod
+    def resolve_schedule(obj: Competition) -> list[ScheduleRowOut]:
+        return [_row_out(obj, row) for row in _rows_of(obj)]
+
+    @staticmethod
+    def resolve_start_at(obj: Competition) -> datetime | None:
+        start = schedules.start_of(_rows_of(obj))
+        return start.astimezone(_zone_of(obj)) if start is not None else None
 
     @staticmethod
     def resolve_virtual_ride_url(obj: Competition) -> str:
@@ -146,6 +207,63 @@ class CompetitionOut(Schema):
     @staticmethod
     def resolve_event_type_ids(obj: Competition) -> list[int]:
         return [e.pk for e in obj.event_types.all()]
+
+
+def _zone_of(obj: Competition):
+    """The zone at the event's place, worked out once for a response."""
+    if "_api_zone" not in obj.__dict__:
+        obj.__dict__["_api_zone"] = obj.timezone
+    return obj.__dict__["_api_zone"]
+
+
+def _rows_of(obj: Competition) -> list:
+    """The event's schedule rows, read once for a response; its place's zone worked out only when it has rows."""
+    if "_api_rows" not in obj.__dict__:
+        has_rows = schedules.has_rows(obj)
+        obj.__dict__["_api_rows"] = obj.schedule_rows(_zone_of(obj)) if has_rows else []
+    return obj.__dict__["_api_rows"]
+
+
+def _row_out(obj: Competition, row) -> ScheduleRowOut:
+    item = row.item
+    if item is not None:
+        point = (
+            Point(lat=float(item.lat), lng=float(item.lng)) if item.lat is not None and item.lng is not None else None
+        )
+        return ScheduleRowOut(
+            day=item.day,
+            time=f"{item.time:%H:%M}",
+            # as written: an empty language is empty, so that a round trip translates nothing
+            text=LocalizedStr(ru=item.text_ru or "", kk=item.text_kk or "", en=item.text_en or ""),
+            start=row.is_start,
+            source="event",
+            location_id=item.location_id,
+            point=point,
+        )
+    return ScheduleRowOut(
+        day=(row.date - obj.date_start).days + 1,
+        time=f"{row.time:%H:%M}",
+        text=LocalizedStr(),
+        start=row.is_start,
+        source="virtual_ride",
+        ride_id=row.ride.pk,
+        category_id=row.category.pk if row.category is not None else None,
+        last_start=row.last_start,
+        cancelled=row.cancelled,
+    )
+
+
+def _with_schedules(competitions: list[Competition]) -> list[Competition]:
+    """A page of events ready for their schedules (#614): the rides of all of them in one query, and each place's zone
+    worked out once, for the events that have a schedule."""
+    schedules.attach_rides(competitions)
+    zones: dict = {}
+    for competition in competitions:
+        if schedules.has_rows(competition):
+            if competition.location_id not in zones:
+                zones[competition.location_id] = competition.timezone
+            competition.__dict__["_api_zone"] = zones[competition.location_id]
+    return competitions
 
 
 def _shows_approval(obj: Competition) -> bool:
@@ -302,6 +420,75 @@ def _validate_dates(date_start, date_end) -> None:
     """An end before the start, which the site's form refuses: the API stored one."""
     if date_start is not None and date_end is not None and date_end < date_start:
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, "date_end cannot be before date_start")
+
+
+def _unprocessable(message: str) -> HttpError:
+    return HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, message)
+
+
+def _days_between(date_start, date_end) -> int:
+    return ((date_end or date_start) - date_start).days + 1 if date_end and date_end > date_start else 1
+
+
+def _own_schedule(rows: list[ScheduleRowIn], days: int, user, held: bool) -> list[ScheduleRowIn]:
+    """The event's own rows of a create or a patch (#614), checked as the site's form checks them -- a ride's rows
+    passed over --; a 422 names the row and the field."""
+    own = [(index, row) for index, row in enumerate(rows) if row.source == "event"]
+    starts = [index for index, row in own if row.start]
+    if len(starts) > 1:
+        raise _unprocessable(f"schedule[{starts[1]}].start: one row at most is the start")
+    is_admin = roles.at_least(user, roles.APPROVE_PLACES)
+    for index, row in own:
+        if row.day > days:
+            raise _unprocessable(f"schedule[{index}].day: the event has no day {row.day}")
+        if row.start and held:
+            raise _unprocessable(f"schedule[{index}].start: an event held in virtual rides starts at its rides' starts")
+        if row.location_id is None:
+            continue
+        if row.point is not None:
+            raise _unprocessable(f"schedule[{index}]: a venue or a point, not both")
+        venue = Location.objects.filter(pk=row.location_id).first()
+        if venue is None or venue.is_hidden or competition_location_block_reason(venue, user, is_admin=is_admin):
+            raise _unprocessable(f"schedule[{index}].location_id: not a venue this caller may choose")
+    return [row for _, row in own]
+
+
+def _write_schedule(competition: Competition, rows: list[ScheduleRowIn]) -> None:
+    """Replace the event's own schedule rows (#614), inside the caller's transaction."""
+    competition.schedule.all().delete()
+    CompetitionScheduleItem.objects.bulk_create(
+        CompetitionScheduleItem(
+            competition=competition,
+            day=row.day,
+            time=time.fromisoformat(row.time),
+            text_ru=row.text.ru,
+            text_kk=row.text.kk,
+            text_en=row.text.en,
+            is_start=row.start,
+            location_id=row.location_id,
+            lat=Decimal(f"{row.point.lat:.6f}") if row.point else None,
+            lng=Decimal(f"{row.point.lng:.6f}") if row.point else None,
+        )
+        for row in rows
+    )
+
+
+def _refuse_null_lists(data: dict) -> None:
+    """A list a patch carries: left out, it is unchanged; [] clears it; null is refused, so it cannot mean either."""
+    for field in ("discipline_ids", "event_type_ids", "schedule"):
+        if field in data and data[field] is None:
+            raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, f"{field} cannot be null; pass [] to clear")
+
+
+def _patched_rows(competition: Competition, payload, set_schedule: bool, user) -> list[ScheduleRowIn] | None:
+    """The event's own rows a patch writes, checked against its days as patched; None when it leaves them. Dates
+    shortened past a saved row's day are refused rather than the row dropped, as on the site (#614)."""
+    days = _days_between(competition.date_start, competition.date_end)
+    if set_schedule:
+        return _own_schedule(payload.schedule or [], days, user, held=competition.held_in_rides)
+    if competition.schedule.filter(day__gt=days).exists():
+        raise _unprocessable("date_end: the event's schedule has a row on a day past its new last day")
+    return None
 
 
 def _validate_title(competition: Competition) -> None:
@@ -468,7 +655,7 @@ def list_competitions(
         if not user.is_authenticated:
             raise HttpError(HTTPStatus.UNAUTHORIZED, "Authentication is required to filter by favorites.")
         qs = qs.filter(favorited_by__user=user)
-    return _annotate_city_ids(list(qs.select_related("location")))
+    return _with_schedules(_annotate_city_ids(list(qs.select_related("location").prefetch_related("schedule"))))
 
 
 class OrganizerOut(Schema):
@@ -565,6 +752,7 @@ def create_competition(request, payload: CompetitionIn):
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can mark a top event")
     _validate_location_id(payload.location_id, user)
     _validate_dates(payload.date_start, payload.date_end)
+    own_rows = _own_schedule(payload.schedule, _days_between(payload.date_start, payload.date_end), user, held=False)
     # An admin's event is published at once; anybody else's waits for review, as api.md says.
     published = roles.at_least(user, roles.Role.ADMIN)
     status = Competition.Status.APPROVED if published else Competition.Status.PENDING_APPROVAL
@@ -604,6 +792,7 @@ def create_competition(request, payload: CompetitionIn):
             competition.save()
             _set_disciplines(competition, payload.discipline_ids)
             _set_event_types(competition, payload.event_type_ids)
+            _write_schedule(competition, own_rows)
             if competition.status == Competition.Status.APPROVED and competition.location is not None:
                 competition.location.approve_with_competition(user)
     except LocationConflictError:
@@ -626,11 +815,9 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
         raise HttpError(HTTPStatus.FORBIDDEN, "Only admins can mark a top event")
     if "location_id" in data:
         _validate_location_id(data["location_id"], user)
-    # Unambiguous discipline semantics: omit = leave unchanged, [] = clear, null = error.
-    if "discipline_ids" in data and data["discipline_ids"] is None:
-        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, "discipline_ids cannot be null; pass [] to clear")
-    if "event_type_ids" in data and data["event_type_ids"] is None:
-        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, "event_type_ids cannot be null; pass [] to clear")
+    _refuse_null_lists(data)
+    # the schedule's rows as sent, not the dicts the payload's dump made of them
+    set_schedule = data.pop("schedule", None) is not None
 
     # disciplines is a many-to-many: set it after the row is saved, not via update_fields.
     set_disciplines = "discipline_ids" in data
@@ -645,13 +832,16 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
             update_fields = _apply_patch_fields(competition, data, user)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
-            if update_fields or set_disciplines or set_event_types:
+            own_rows = _patched_rows(competition, payload, set_schedule, user)
+            if update_fields or set_disciplines or set_event_types or own_rows is not None:
                 # The edit time moves with any change, the many-to-many ones too (#348).
                 competition.save(update_fields=[*update_fields, "updated_at"])
             if set_disciplines:
                 _set_disciplines(competition, discipline_ids)
             if set_event_types:
                 _set_event_types(competition, event_type_ids)
+            if own_rows is not None:
+                _write_schedule(competition, own_rows)
     except LocationConflictError:
         raise HttpError(HTTPStatus.CONFLICT, "Location is no longer usable for a competition") from None
 

@@ -24,6 +24,9 @@ MAX_URL_LENGTH = 200
 MAX_TITLE_LENGTH = 255
 # calendar_app.Competition.preview_text, the line a chat shows under a pasted link (#318).
 MAX_PREVIEW_TEXT_LENGTH = 200
+# calendar_app.CompetitionScheduleItem.text, a row of an event's schedule (#614), and how many rows it takes.
+MAX_SCHEDULE_TEXT_LENGTH = 100
+MAX_SCHEDULE_ROWS = 20
 
 
 def _web_link(value: str) -> str:
@@ -43,6 +46,10 @@ def _web_link(value: str) -> str:
 Url = Annotated[str, Field(max_length=MAX_URL_LENGTH), AfterValidator(_web_link)]
 Title = Annotated[str, Field(max_length=MAX_TITLE_LENGTH)]
 PreviewText = Annotated[str, Field(max_length=MAX_PREVIEW_TEXT_LENGTH)]
+ScheduleText = Annotated[str, Field(max_length=MAX_SCHEDULE_TEXT_LENGTH)]
+# A time of day on the clock at the event's place (#614): "HH:MM", or "HH:MM:00" as many clients write it -- never a
+# zone, an offset, a second or a number, which pydantic's own time type would take, and never read in another zone.
+ClockTime = Annotated[str, Field(pattern=r"^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$", examples=["07:00"])]
 
 
 class LocalizedStr(Schema):
@@ -67,6 +74,21 @@ class LocalizedPreviewText(LocalizedStr):
     ru: PreviewText = ""
     kk: PreviewText = ""
     en: PreviewText = ""
+
+
+class LocalizedScheduleText(LocalizedStr):
+    """A schedule row's text (#614), every locale bounded like the column behind it."""
+
+    ru: ScheduleText = ""
+    kk: ScheduleText = ""
+    en: ScheduleText = ""
+
+
+class Point(Schema):
+    """A point on the earth, as a venue's coordinates are written."""
+
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
 
 
 def localize_field(obj: Any, field: str) -> LocalizedStr:

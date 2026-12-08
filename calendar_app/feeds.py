@@ -122,7 +122,7 @@ def _event_lines(
         "BEGIN:VEVENT",
         f"UID:competition-{competition.pk}@universalbicycle.team",
         f"DTSTAMP:{_stamp(now)}",
-        *_when_lines(competition, zone or competition.timezone),
+        *_when_lines(competition, zone),
         f"SUMMARY:{_escape(competition.title)}",
         f"URL:{_escape(url)}",
     ]
@@ -149,13 +149,17 @@ def build_calendar(competitions: list[Competition], base_url: str) -> str:
         "X-WR-CALNAME:Universal Bicycle Team",
     ]
     usual_type_id = usual_event_type_id()
-    # the rides of every event at once, and each place's zone worked out once a build (issue #614)
+    # the rides of every event at once, and the zone of each place an event with a schedule is at worked out once a
+    # build (issue #614)
     schedule.attach_rides(competitions)
     zones: dict = {}
     for competition in competitions:
-        if competition.location_id not in zones:
-            zones[competition.location_id] = competition.timezone
-        lines.extend(_event_lines(competition, base_url, now, usual_type_id, zones[competition.location_id]))
+        zone = None
+        if schedule.has_rows(competition):
+            if competition.location_id not in zones:
+                zones[competition.location_id] = competition.timezone
+            zone = zones[competition.location_id]
+        lines.extend(_event_lines(competition, base_url, now, usual_type_id, zone))
     lines.append("END:VCALENDAR")
     return "\r\n".join(_fold(line) for line in lines) + "\r\n"
 
