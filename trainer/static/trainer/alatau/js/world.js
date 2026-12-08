@@ -195,6 +195,11 @@ function carveRivers(T, water, pos, x0, z0, x1, z1, nx, nz, wide) {
 // how deep a trunk goes into the ground: a slope under it leaves no gap at its foot
 const ROOT_M = .3, LAND_POINTS = 200000;
 let world_osmKept = 0;
+// a sight's meshes, each a box as it stands, added to out
+function sightBoxes(G, out) {
+  G.updateMatrixWorld(true);
+  G.traverse(o => { if (o.isMesh) out.push(new THREE.Box3().setFromObject(o)); });
+}
 // the course to ride, and the scenery along it; seed, on a route drawn anew each day -- its biomes, its map's sky --, the
 // ride's (js/fairy.js rideSeed)
 function buildWorld(route, seed) {
@@ -444,8 +449,10 @@ function buildWorld(route, seed) {
   // --- ориентиры ---
   // the land as drawn: the scenery's ground, and past its edge the map's relief
   const land = (x, z) => x > x0 && x < x1 && z > z0 && z < z1 ? ground(x, z) : (reliefAt(T, x, z) ?? terrainH(T, x, z));
-  // each sight's box as built: the sky keeps clear of it (js/clouds.js)
-  const sights = lms.map(lm => new THREE.Box3().setFromObject(addLandmark(grp, lm, T, ground, land)));
+  // each sight's boxes as built, one a mesh, the sky keeping clear of them (js/clouds.js): one box round a whole sight
+  // made a cable car 4 km across its valley a zone no cloud stood in, 2.8 km from its line (review, 2026-12-08)
+  const sights = [];
+  lms.forEach(lm => sightBoxes(addLandmark(grp, lm, T, ground, land), sights));
   // a kids' map's animals, its stars and rainbows, and what of it moves each frame (js/fairy.js fairyTick)
   if (fair) { fairyWater(fair, grp, W, fair.stand); fairyAnimals(fair, grp, W, lms); fairyEggs(fair, grp, W); fairyFun(fair, grp, W, fair.stand); fairyClouds(fair, grp, lms); grp.traverse(o => { if (o.userData.tick) fair.ticks.push(o); }); }
   // a real map's sky, its clouds at their levels (js/clouds.js); a kids' map has its own
