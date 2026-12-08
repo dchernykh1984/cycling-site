@@ -352,6 +352,10 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.assertEqual(self.client_a.get(f"{API}/rides", {"offset": 7}).json(), [])
         self.assertEqual(self.client_a.get(f"{API}/rides", {"offset": -1}).status_code, 422)
         self.assertEqual(self.client_a.get(f"{API}/rides", {"offset": 10**18}).status_code, 422)
+        # a call for more than one may bring is refused, not cut short: a reader stopping at a short call would stop
+        self.assertEqual(len(self.client_a.get(f"{API}/rides", {"limit": 100}).json()), 7)
+        self.assertEqual(self.client_a.get(f"{API}/rides", {"limit": 101}).status_code, 422)
+        self.assertEqual(self.client_a.get(f"{API}/rides", {"limit": 0}).status_code, 422)
 
 
 class FastRideTests(MemberClientMixin, TestCase):

@@ -1108,12 +1108,11 @@ def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
 
 
 @router.get("/rides", response=list[RideOut], auth=member_auth, summary="My rides, newest first")
-def list_rides(request, limit: int = 30, offset: int = Query(0, ge=0, le=_MAX_OFFSET)):
-    """Up to ``limit`` rides a call, 100 at most. ``offset`` skips that many of the newest: the whole history is read
+def list_rides(request, limit: int = Query(30, ge=1, le=_MAX_HISTORY), offset: int = Query(0, ge=0, le=_MAX_OFFSET)):
+    """Up to ``limit`` rides a call, 1 to 100. ``offset`` skips that many of the newest: the whole history is read
     call after call, ``offset`` growing by ``limit``, until one brings fewer; ``rides`` of ``/records`` counts them all.
     """
-    size = max(1, min(limit, _MAX_HISTORY))
-    return list(records.history(request.auth)[offset : offset + size])
+    return list(records.history(request.auth)[offset : offset + limit])
 
 
 @router.delete(
