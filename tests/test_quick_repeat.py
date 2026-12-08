@@ -1030,3 +1030,22 @@ class RefusalOrderTests(RepeatTestCase):
         )
         self.assertContains(response, "virtual ride page")
         self.assertFalse(Competition.objects.filter(title_ru="Copy").exists())
+
+
+class FullFormRefusalTests(RepeatTestCase):
+    def test_a_repeat_forbidden_while_the_form_was_open_comes_back_with_what_was_typed(self):
+        event = self._event()
+        Competition.objects.filter(pk=event.pk).update(repeat_forbidden=True)
+        self.client.force_login(self.rider)
+        response = self.client.post(
+            in_language(reverse("calendar_submit"), "en"),
+            {
+                "repeat": event.pk,
+                "title_ru": "My typed title",
+                "date_start": TODAY.isoformat(),
+                "location": self.venue.pk,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "forbidden others to repeat this event")
+        self.assertContains(response, "My typed title")
