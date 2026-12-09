@@ -1434,24 +1434,41 @@ def _fixed_fields(comp=None, draft=None) -> dict:
     return fixed
 
 
-def _schedule_formset(request, comp, form, initial=None, rides=None):
+def _offered_days(user, form, comp=None, draft=None) -> int | None:
+    """How many days an event held in a virtual ride still to be ridden offers its own rows, to the day after its
+    rides' last (``schedule.own_days_offered``): a draft's ride only when it is the member's own and not cancelled, as
+    only such a ride holds the event made from it (``_apply_draft``). None for any other event: its dates."""
+    from calendar_app import schedule
+    from trainer.models import GroupRide
+
+    if comp is not None and comp.pk is not None:
+        return schedule.own_days_offered(comp)
+    ride = (draft or {}).get("virtual_ride") or 0
+    if ride and GroupRide.objects.filter(pk=ride, host=user, cancelled=False).exists():
+        return _days_of(form) + SCHEDULE_HELD_EXTRA_DAYS
+    return None
+
+
+def _schedule_formset(request, comp, form, initial=None, rides=None, draft=None):
     """The event's own schedule rows for this request (issue #614), bound only when the request carried them: a post
     that never mentions the schedule leaves it as it was, as one that never mentions the materials does. A schedule
     with no rows comes with one ready, marked as the start -- but for an event held in virtual rides, whose rides'
     starts (``rides``) stand fixed beside its own rows and are its starts; a copy's with its source's rows
-    (``initial``). An event held in virtual rides offers its own rows a day past its rides' -- a finish after
-    midnight --, its days then reaching it (FR-015; the maintainer, 2026-12-09)."""
+    (``initial``). An event held in a virtual ride still to be ridden offers its own rows to the day after its rides'
+    last -- a finish after midnight --, its days then reaching it (FR-015; the maintainer, 2026-12-09)."""
     posted = request.method == "POST" and f"{SCHEDULE_PREFIX}-TOTAL_FORMS" in request.POST
+    offered = _offered_days(request.user, form, comp, draft)
     formset = CompetitionScheduleFormSet(
         request.POST if posted else None,
         instance=comp if comp is not None else Competition(),
         prefix=SCHEDULE_PREFIX,
-        days=_days_of(form) + (SCHEDULE_HELD_EXTRA_DAYS if rides else 0),
+        days=max(_days_of(form), offered or 0),
         user=request.user,
         initial=None if posted else initial,
     )
     formset.rides = rides or []
     formset.held = bool(rides)
+    formset.offered_days = offered
     if not posted:
         saved = comp is not None and comp.pk is not None and comp.schedule.exists()
         formset.extra = len(initial) if initial else 0 if saved or formset.held else 1
@@ -1471,7 +1488,7 @@ def _schedule_fits(formset, cd) -> bool:
     than the row dropped (#614)."""
     if not formset.is_bound:
         return True
-    days = ((cd.get("date_end") or cd["date_start"]) - cd["date_start"]).days + 1 + formset.extra_days
+    days = max(((cd.get("date_end") or cd["date_start"]) - cd["date_start"]).days + 1, formset.offered_days or 0)
     fits = True
     for row in formset.forms:
         if row in formset.deleted_forms or not row.cleaned_data:
@@ -1877,7 +1894,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                 "form": form,
                 "reg_form": reg_form,
                 "schedule_formset": _schedule_formset(
-                    request, None, form, initial=copied, rides=_schedule_rides(draft=draft)
+                    request, None, form, initial=copied, rides=_schedule_rides(draft=draft), draft=draft
                 ),
                 "is_organizer_plus": roles.at_least(request.user, roles.PUBLISH_EVENTS),
                 "clone_source": source,
@@ -1893,7 +1910,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         posted = _posted_draft(request)
         form = SubmitCompetitionForm(request.POST, request.FILES, user=request.user, fixed=_fixed_fields(draft=posted))
         reg_form = RegistrationSettingsForm(request.POST)
-        schedule_formset = _schedule_formset(request, None, form, rides=_schedule_rides(draft=posted))
+        schedule_formset = _schedule_formset(request, None, form, rides=_schedule_rides(draft=posted), draft=posted)
         is_organizer = roles.at_least(request.user, roles.PUBLISH_EVENTS)
         if (
             form.is_valid()

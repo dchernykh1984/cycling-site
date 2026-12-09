@@ -30,7 +30,7 @@ calendar give (Story 10). A new schedule comes with one row ready, marked as the
   <datalist id="schedule-venues"></datalist>
   {{ schedule_formset.map_view|json_script:"schedule-map-view" }}
   {{ schedule_formset.awaiting_venue_ids|json_script:"schedule-awaiting-venues" }}
-  <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-max-days="{{ schedule_formset.max_days }}" data-extra-days="{{ schedule_formset.extra_days }}" data-day-word="{{ schedule_formset.day_word }}"
+  <div id="schedule-container" data-days="{{ schedule_formset.days }}" data-max-days="{{ schedule_formset.max_days }}" data-held-days="{{ schedule_formset.offered_days|default_if_none:0 }}" data-day-word="{{ schedule_formset.day_word }}"
        data-no-venue="{% trans 'Choose a venue from the list, or leave the field empty.' %}">
     {% for row in schedule_formset %}
     {% include "calendar_app/_schedule_row.html" with row=row prefix=schedule_formset.prefix start=schedule_formset.start_prefix days=schedule_formset.days held=schedule_formset.held %}

@@ -168,7 +168,7 @@ class VirtualEventTests(TestCase):
     def test_an_own_row_a_day_past_its_rides_is_taken_and_the_event_s_days_reach_it(self):
         self._gather(self._at(3, hour=22))  # its finish after midnight
         edit = in_language(reverse("competition_edit", args=[self.event.pk]), "en")
-        self.assertContains(self.client.get(edit), 'data-extra-days="1"')
+        self.assertContains(self.client.get(edit), 'data-held-days="2"')
         rows = {
             "schedule-TOTAL_FORMS": "1", "schedule-INITIAL_FORMS": "0", "schedule-MIN_NUM_FORMS": "0",
             "schedule-MAX_NUM_FORMS": "20", "schedule-0-day": "2", "schedule-0-time": "00:30",
@@ -176,6 +176,12 @@ class VirtualEventTests(TestCase):
         }  # fmt: skip
         response = self.client.post(edit, {"title_ru": self.event.title_ru, "location": str(self.venue.pk), **rows})
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
+        # the day after its rides' last and no further: the day its own row took adds no other (the maintainer)
+        self.assertContains(self.client.get(edit), 'data-held-days="2"')
+        further = {**rows, "schedule-0-day": "3"}
+        response = self.client.post(edit, {"title_ru": self.event.title_ru, "location": str(self.venue.pk), **further})
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
 
     def test_the_api_takes_an_own_row_a_day_past_a_held_event_s_rides_and_no_further(self):
@@ -185,8 +191,18 @@ class VirtualEventTests(TestCase):
         row = {"day": 2, "time": "00:30", "text": {"en": "Finish"}}
         self.assertEqual(self.client.patch(url, json.dumps({"schedule": [row]}), **headers).status_code, 200)
         self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
-        far = {**row, "day": 4}  # two days past its days, the first now its rides' and the second its row's
-        self.assertEqual(self.client.patch(url, json.dumps({"schedule": [far]}), **headers).status_code, 422)
+        for day in (3, 4):  # its days now reach its row: still the day after its rides' last, no further
+            far = {**row, "day": day}
+            self.assertEqual(self.client.patch(url, json.dumps({"schedule": [far]}), **headers).status_code, 422)
+        self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
+
+    def test_every_ride_cancelled_offers_no_day_past_the_event_s(self):
+        ride = self._gather(self._at(3))
+        self.client.post(f"{API}/groups/{ride}/cancel")
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
+        row = {"day": 2, "time": "00:30", "text": {"en": "Finish"}}
+        self.assertEqual(self.client.patch(url, json.dumps({"schedule": [row]}), **headers).status_code, 422)
 
     def test_a_row_past_the_event_s_days_stops_no_patch_that_leaves_its_dates(self):
         url = f"/api/v1/competitions/{self.event.pk}"
@@ -196,6 +212,19 @@ class VirtualEventTests(TestCase):
         self.assertEqual(self.client.patch(url, json.dumps({"title": {"en": "Renamed"}}), **headers).status_code, 200)
         start = self.event.date_start.isoformat()
         self.assertEqual(self.client.patch(url, json.dumps({"date_start": start}), **headers).status_code, 422)
+
+    def test_a_draft_s_ride_offers_the_day_after_it_only_while_it_is_the_member_s_and_to_be_ridden(self):
+        from types import SimpleNamespace
+
+        from calendar_app.views import _offered_days
+
+        form = {"date_start": SimpleNamespace(value=lambda: "2026-12-12"), "date_end": SimpleNamespace(value=str)}
+        ride = self._gather(self._at(3), competition_id=None)
+        self.assertEqual(_offered_days(self.organizer, form, draft={"virtual_ride": ride}), 2)
+        other = make_user("other")
+        self.assertIsNone(_offered_days(other, form, draft={"virtual_ride": ride}))
+        self.client.post(f"{API}/groups/{ride}/cancel")
+        self.assertIsNone(_offered_days(self.organizer, form, draft={"virtual_ride": ride}))
 
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))

@@ -32,13 +32,7 @@ from calendar_app import files as event_files
 from calendar_app import organizers
 from calendar_app import schedule as schedules
 from calendar_app.feeds import build_calendar, calendar_response, site_base_url
-from calendar_app.models import (
-    SCHEDULE_HELD_EXTRA_DAYS,
-    Competition,
-    CompetitionScheduleItem,
-    Discipline,
-    EventType,
-)
+from calendar_app.models import Competition, CompetitionScheduleItem, Discipline, EventType
 from calendar_app.tracks import route_track
 from calendar_app.visibility import can_manage_or_own, is_public, public_events_q
 from cycling_site.richtext import MAX_RICH_TEXT_LENGTH, is_too_large
@@ -520,12 +514,12 @@ def _patched_rows(
     """The event's own rows a patch writes, checked against its days as patched; None when it leaves them. Dates
     shortened past a saved row's day are refused rather than the row dropped, as on the site (#614) -- checked only
     when the patch changes them: a row left past them by an older rule does not stop a change of the title. An event
-    held in virtual rides takes its own rows a day past its rides' too, as its form does -- a finish after midnight."""
+    held in a virtual ride still to be ridden takes its own rows to the day after its rides' last, as its form does --
+    a finish after midnight (``schedule.own_days_offered``)."""
     days = _days_between(competition.date_start, competition.date_end)
     if set_schedule:
-        held = competition.held_in_rides
-        extra = SCHEDULE_HELD_EXTRA_DAYS if held else 0
-        return _own_schedule(payload.schedule or [], days + extra, user, held=held)
+        offered = schedules.own_days_offered(competition) if competition.held_in_rides else None
+        return _own_schedule(payload.schedule or [], max(days, offered or 0), user, held=competition.held_in_rides)
     if dates_changed and competition.schedule.filter(day__gt=days).exists():
         raise _unprocessable("date_end: the event's schedule has a row on a day past its new last day")
     return None

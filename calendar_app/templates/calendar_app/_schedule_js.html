@@ -11,12 +11,13 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
   var word = container.dataset.dayWord;
   // the most days the list offers, as the server's: no dates typed, nor a day an answer names, make it endless
   var most = parseInt(container.dataset.maxDays, 10) || 366;
-  // an event held in virtual rides offers its own rows a day past its rides' (a finish after midnight)
-  var extra = parseInt(container.dataset.extraDays, 10) || 0;
+  // an event held in a virtual ride still to be ridden offers its own rows to the day after its rides' last (a
+  // finish after midnight), as the server counts them
+  var held = parseInt(container.dataset.heldDays, 10) || 0;
   function days() {
     var a = start && start.value ? Date.parse(start.value) : NaN;
     var b = end && end.value ? Date.parse(end.value) : NaN;
-    return Math.min((isNaN(a) || isNaN(b) || b <= a ? 1 : Math.round((b - a) / 86400000) + 1) + extra, most);
+    return Math.min(Math.max(isNaN(a) || isNaN(b) || b <= a ? 1 : Math.round((b - a) / 86400000) + 1, held), most);
   }
   function fit(row, n) {
     var select = row.querySelector('.schedule-day select');
