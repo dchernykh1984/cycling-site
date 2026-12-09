@@ -9,6 +9,8 @@ from django.urls import reverse
 from django.utils.translation import gettext
 from django.utils.translation import override as translation_override
 
+from accounts.models import User
+from cycling_site import skins
 from tests import trainer_page
 
 
@@ -118,3 +120,13 @@ class VirtualRideNavigationTests(TestCase):
             with override_settings(DEFAULT_SKIN=skin):
                 html = self.client.get(reverse("calendar")).content.decode()
             self.assertIn(f'href="{reverse("virtual_ride")}"', html, skin)
+
+    def test_wagtail_s_userbar_leaves_the_trainer_s_corner_free_in_every_skin(self):
+        """Its button sat over the trainer's pause button (the maintainer, 2026-12-09); other pages keep it."""
+        admin = User.objects.create_superuser(username="admin", email="admin@example.com", password="pw")
+        self.client.force_login(admin)
+        for skin in skins.registry():
+            admin.theme = skin
+            admin.save(update_fields=["theme"])
+            self.assertContains(self.client.get(reverse("calendar")), "w-userbar", msg_prefix=skin)
+            self.assertNotContains(self.client.get(reverse("virtual_ride")), "w-userbar", msg_prefix=skin)
