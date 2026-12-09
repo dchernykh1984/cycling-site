@@ -255,6 +255,25 @@ class ScheduleMomentTests(TestCase):
         self.assertIsNone(event.entry_start())
         self.assertIsNone(event.end_moment())
 
+    def test_a_list_reads_the_categories_of_all_its_gapped_races_in_one_query(self):
+        events = []
+        for day in (13, 14):
+            event = _event(location=self.almaty, date_start=datetime.date(2026, 12, day), registration_enabled=True)
+            for order in (0, 1):
+                RegistrationCategory.objects.create(competition=event, name=f"C{order}", order=order)
+            self._race(event, _utc(2026, 12, day, 14, 0), competition=event, group_gap_s=120)
+            events.append(event)
+        listed = list(
+            Competition.objects.filter(pk__in=[e.pk for e in events])
+            .select_related("location")
+            .prefetch_related("schedule")
+        )
+        with self.assertNumQueries(2):  # the rides, and the categories of every race whose categories start apart
+            schedule.attach_rides(listed)
+        with self.assertNumQueries(0):
+            rows = [schedule.rows_of(event) for event in listed]
+        self.assertEqual([len(r) for r in rows], [2, 2])
+
     def test_a_list_reads_its_events_rides_in_one_query(self):
         ride = self._race(None, _utc(2026, 12, 13, 14, 0))
         held = _event(location=self.almaty, virtual_ride=ride.pk)
