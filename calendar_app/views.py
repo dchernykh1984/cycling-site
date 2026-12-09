@@ -76,6 +76,7 @@ from .guest_region import OFFERED_COOKIE, guest_region
 from .listing_seo import describe_filters, index_policy, landing_filters
 from .models import (
     RELAY_MAX_MEMBERS_DEFAULT,
+    SCHEDULE_HELD_EXTRA_DAYS,
     SCHEDULE_MAX_DAYS,
     SCHEDULE_TEXT_MAX_LENGTH,
     Competition,
@@ -1434,13 +1435,14 @@ def _schedule_formset(request, comp, form, initial=None, rides=None):
     that never mentions the schedule leaves it as it was, as one that never mentions the materials does. A schedule
     with no rows comes with one ready, marked as the start -- but for an event held in virtual rides, whose rides'
     starts (``rides``) stand fixed beside its own rows and are its starts; a copy's with its source's rows
-    (``initial``)."""
+    (``initial``). An event held in virtual rides offers its own rows a day past its rides' -- a finish after
+    midnight --, its days then reaching it (FR-015; the maintainer, 2026-12-09)."""
     posted = request.method == "POST" and f"{SCHEDULE_PREFIX}-TOTAL_FORMS" in request.POST
     formset = CompetitionScheduleFormSet(
         request.POST if posted else None,
         instance=comp if comp is not None else Competition(),
         prefix=SCHEDULE_PREFIX,
-        days=_days_of(form),
+        days=_days_of(form) + (SCHEDULE_HELD_EXTRA_DAYS if rides else 0),
         user=request.user,
         initial=None if posted else initial,
     )
@@ -1465,7 +1467,7 @@ def _schedule_fits(formset, cd) -> bool:
     than the row dropped (#614)."""
     if not formset.is_bound:
         return True
-    days = ((cd.get("date_end") or cd["date_start"]) - cd["date_start"]).days + 1
+    days = ((cd.get("date_end") or cd["date_start"]) - cd["date_start"]).days + 1 + formset.extra_days
     fits = True
     for row in formset.forms:
         if row in formset.deleted_forms or not row.cleaned_data:
@@ -1942,8 +1944,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     comp.event_types.set(cd.get("event_types") or [])
                     if is_organizer:
                         _save_categories(comp, reg_form, True)
-                    not_held = _apply_draft(_posted_draft(request), comp, request.user, is_organizer)
+                    # its own rows before its ride: following the ride, its days reach a row past the ride's day
                     _save_schedule(schedule_formset, comp)
+                    not_held = _apply_draft(_posted_draft(request), comp, request.user, is_organizer)
                     # The event assistant's conversation that filled the form goes on from the
                     # event's edit page (issue #353).
                     link_conversation(request.POST.get("assistant_conversation"), comp, request.user)
@@ -2065,10 +2068,11 @@ class EditCompetitionView(View):
                     _save_materials(material_formset, comp)
                     _save_schedule(schedule_formset, comp)
                     _save_categories(comp, reg_form, is_org)
-                    if comp.location_id != placed_at:
-                        # moved, an event held in virtual rides takes its rides' days at its new place (issue #614);
-                        # an edit of anything else leaves its days -- those made before the change are the one-off
-                        # catch-up's to move (FR-014)
+                    rows_changed = schedule_formset.is_bound and schedule_formset.has_changed()
+                    if comp.location_id != placed_at or (schedule_formset.held and rows_changed):
+                        # moved, an event held in virtual rides takes its rides' days at its new place, and its own
+                        # rows changed, it reaches the last of them (issue #614); an edit of anything else leaves its
+                        # days -- those made before the change are the one-off catch-up's to move (FR-014)
                         comp.follow_rides()
             except LocationConflictError:
                 form.add_error("location", _("This location is not available."))
