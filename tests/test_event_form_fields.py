@@ -33,8 +33,9 @@ class _EventFormPages(TestCase):
 
     def _pages(self):
         self.client.force_login(self.organizer)
+        # the empty form as "New event" opens it: a member with events of their own meets the Repeat list first (#613)
         for name, url in (
-            ("submit", reverse("calendar_submit")),
+            ("submit", reverse("calendar_submit") + "?new=1"),
             ("edit", reverse("competition_edit", args=[self.event.pk])),
         ):
             yield name, self.client.get(url).content.decode()
