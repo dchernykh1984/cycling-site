@@ -3,6 +3,9 @@
 
 {% block title %}{{ meta_title }}{% endblock %}
 
+{# Wagtail's userbar would sit in the frame's corner, over the trainer's pause button. #}
+{% block userbar %}{% endblock %}
+
 {% block content %}
 {% comment %}The trainer is a standalone page with its own styles and scripts, so it runs in an iframe rather
 than inside the site's markup. It talks to a smart trainer over Web Bluetooth and to ANT+ sensors through a USB
