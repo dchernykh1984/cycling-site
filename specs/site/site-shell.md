@@ -300,7 +300,7 @@ guest's progress stays in their
 browser, as does an unconfirmed account's; for a confirmed member the page saves every finished ride through `/api/v1/virtual-ride/`
 (see [the API](api.md)), and their records -- best time per route, peak power, top speed, totals --
 are derived from those rides and shown on the profile ([accounts](accounts.md)); rides in demo mode
-are kept but never count. The page's own list of the member's rides names each as the profile does -- a workout, a free ride,
+are kept but never count, in a guest's totals in the browser too (the maintainer, 2026-12-09). The page's own list of the member's rides names each as the profile does -- a workout, a free ride,
 a ride together, a group race, a time trial; a race alone by its route and place -- marks wind and the kilometre a
 ride from further on started at (`tests/e2e/test_virtual_ride_kinds.py`). The mode's box "Wind" sets a wind -- the bearing it blows from, one of
 eight, and its speed, 1-30 m/s, the most a smart trainer can be told -- kept with the other settings (in the
