@@ -242,18 +242,16 @@ def follow_rides(event: Competition) -> bool:
     and orders on the dates in the database, so they are kept as a copy of the rides' (Complexity Tracking); a ride
     gathered, cancelled or left, the draft's event saved, the event's place changed and a ride saved in the admin all
     come here. Returns whether the days changed."""
-    from django.utils import timezone
-
-    from calendar_app.models import Competition
-
     days = rides_days(event)
     if days is None:
         return False
     first, date_end = days
     if (event.date_start, event.date_end or event.date_start) == (first, date_end or first):
         return False
-    Competition.objects.filter(pk=event.pk).update(date_start=first, date_end=date_end, updated_at=timezone.now())
     event.date_start, event.date_end = first, date_end
+    # saved, not updated in the database alone: the journal, the search index and IndexNow hear of the new days, as
+    # of any other change (the maintainer, 2026-12-09)
+    event.save(update_fields=["date_start", "date_end", "updated_at"])
     return True
 
 

@@ -26,7 +26,6 @@ from pathlib import PurePosixPath
 from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
-from django.utils import timezone
 
 from calendar_app import ride_picture, schedule
 from calendar_app.models import Competition
@@ -175,10 +174,11 @@ def catch_up(event: Competition) -> dict:
         schedule.follow(event)  # its days, and a picture drawn since the change
         texts = _texts(event)
         if texts:
-            # an update, not a save: the event's own fields and its review are not the catch-up's to touch
-            Competition.objects.filter(pk=event.pk).update(**texts, updated_at=timezone.now())
             for name, text in texts.items():
                 setattr(event, name, text)
+            # these fields alone saved -- not the event's others, nor its review --, and saved rather than updated in
+            # the database: the journal, the search index and IndexNow hear of it
+            event.save(update_fields=[*texts, "updated_at"])
         lines = picture_lines(event)
         if lines is not None:
             event.picture_lines = lines
@@ -204,4 +204,6 @@ def put_back(old: dict) -> None:
         storage = event.preview_image.storage
         if drawn:
             transaction.on_commit(lambda: storage.delete(drawn))
-    Competition.objects.filter(pk=event.pk).update(**fields, updated_at=timezone.now())
+    for name, value in fields.items():
+        setattr(event, name, value)
+    event.save(update_fields=[*fields, "updated_at"])
