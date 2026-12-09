@@ -145,6 +145,14 @@ class ScheduleMomentTests(TestCase):
         _row(event, datetime.time(2, 30), is_start=True)
         self.assertEqual(event.start_moment(), _utc(2026, 3, 29, 1, 30))
 
+    def test_rows_on_a_day_the_clocks_jump_stand_in_the_order_written_the_entry_still_from_the_earliest_moment(self):
+        event = _event(location=self.berlin, date_start=datetime.date(2026, 3, 29))
+        _row(event, datetime.time(3, 15), text_en="Later")
+        _row(event, datetime.time(2, 30), text_en="Skipped hour", is_start=True)  # read as 03:30, after 03:15
+        self.assertEqual([r.time for r in event.schedule_rows()], [datetime.time(2, 30), datetime.time(3, 15)])
+        self.assertEqual(event.entry_start(), _utc(2026, 3, 29, 1, 15))
+        self.assertEqual(event.end_moment(), _utc(2026, 3, 29, 1, 30))
+
     def test_a_clock_time_the_place_passes_twice_is_the_first_of_the_two(self):
         event = _event(location=self.berlin, date_start=datetime.date(2026, 10, 25))
         _row(event, datetime.time(2, 30), is_start=True)
