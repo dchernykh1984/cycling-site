@@ -16,7 +16,7 @@ import dataclasses
 import datetime
 from typing import TYPE_CHECKING, Any
 
-from django.db.models import Q
+from django.db.models import F, Q
 
 if TYPE_CHECKING:
     from calendar_app.models import Competition, CompetitionScheduleItem
@@ -258,14 +258,17 @@ def rides_span(event: Competition) -> tuple[datetime.date, datetime.date] | None
 
 
 def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None] | None:
-    """The days an event held in virtual rides takes from them (``follow_rides``), its rides read afresh: its first
-    day and its last, None for one day; None while every ride is cancelled, or for an event that holds none."""
+    """The days an event held in virtual rides takes (``follow_rides``): from the earlier of its rides' first day and
+    its own first row's to the later of their last and its own last row's -- its own rows keep their dates as its
+    rides move (the maintainer, 2026-12-09). Its first day and its last, None for one day; None while every ride is
+    cancelled, or for an event that holds none."""
     span = rides_span(event)
     if span is None:
         return None
     first, last = span
-    own_days = max((item.day for item in event.schedule.all()), default=1)
-    last = max(last, first + datetime.timedelta(days=own_days - 1))
+    own = [event.date_start + datetime.timedelta(days=item.day - 1) for item in _own_items(event)]
+    if own:
+        first, last = min(first, *own), max(last, *own)
     return first, (last if last > first else None)
 
 
@@ -281,19 +284,32 @@ def own_days_offered(event: Competition) -> int | None:
     return max((span[1] - event.date_start).days + 1, 1) + SCHEDULE_HELD_EXTRA_DAYS
 
 
+def _own_items(event: Competition) -> list:
+    from calendar_app.models import CompetitionScheduleItem
+
+    return list(CompetitionScheduleItem.objects.filter(competition=event).only("day"))
+
+
 def follow_rides(event: Competition) -> bool:
     """The one writer of the days of an event held in virtual rides (issue #614): from the day of its rides' earliest
-    start to the day of their latest, at its place -- or to the day of its own latest row when that is later --, read
-    afresh from the rides. While every ride is cancelled, or the event holds none, its days stay. Every listing filters
-    and orders on the dates in the database, so they are kept as a copy of the rides' (Complexity Tracking); a ride
-    gathered, cancelled or left, the draft's event saved, the event's place changed and a ride saved in the admin all
-    come here. Returns whether the days changed."""
+    start to the day of their latest, at its place, read afresh from the rides -- and as far as its own rows, which
+    keep their dates: when its first day moves, their days are counted afresh from it. While every ride is cancelled,
+    or the event holds none, its days stay. Every listing filters and orders on the dates in the database, so they are
+    kept as a copy of the rides' (Complexity Tracking); a ride gathered, cancelled or left, the draft's event saved, the
+    event's place or its own rows changed and a ride saved in the admin all come here. Returns
+    whether the days changed."""
+    from calendar_app.models import CompetitionScheduleItem
+
     days = rides_days(event)
     if days is None:
         return False
     first, date_end = days
     if (event.date_start, event.date_end or event.date_start) == (first, date_end or first):
         return False
+    shift = (event.date_start - first).days
+    if shift:
+        CompetitionScheduleItem.objects.filter(competition=event).update(day=F("day") + shift)
+        getattr(event, "_prefetched_objects_cache", {}).pop("schedule", None)  # read afresh at their new days
     event.date_start, event.date_end = first, date_end
     # saved, not updated in the database alone: the journal, the search index and IndexNow hear of the new days, as
     # of any other change (the maintainer, 2026-12-09)
