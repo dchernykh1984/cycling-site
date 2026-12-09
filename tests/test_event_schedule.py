@@ -456,6 +456,13 @@ class ScheduleFormTests(TestCase):
             [(datetime.time(13, 30), "Discord", False), (datetime.time(14, 0), "Central loop", True)],
         )
         self.assertEqual(formset.start_prefix, "schedule-1")
+        # the route named in each language as its map names it, not in the one the ride was saved in
+        from trainer.records import route_names_by_language
+
+        names = route_names_by_language()["center"]
+        ride = formset.forms[1].initial
+        self.assertEqual((ride["text_ru"], ride["text_kk"]), (names["ru"], names["kk"]))
+        self.assertNotEqual(names["ru"], "Central loop")
 
     def test_a_copy_of_more_rows_than_twenty_shows_them_all_and_a_long_caption_fits_a_row(self):
         source = self._event(date_start=datetime.date(2026, 12, 13))
