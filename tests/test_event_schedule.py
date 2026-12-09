@@ -517,6 +517,17 @@ class SchedulePageTests(TestCase):
         self.assertEqual(html.count("UTC+5"), 1)
         self.assertIn("Local time at the event's place, UTC+5.", block)
 
+    def test_an_event_over_several_days_names_its_rows_day_even_when_they_all_fall_on_one(self):
+        days = {"date_start": datetime.date(2026, 12, 13), "date_end": datetime.date(2026, 12, 15)}
+        event = _event(location=self.venue, **days)
+        _row(event, datetime.time(7, 0), day=2, is_start=True)
+        _row(event, datetime.time(12, 0), day=2, text_en="Finish")
+        block = self._schedule(self._page(event))
+        self.assertEqual(block.count('<span class="d-block small text-muted">14 December</span>'), 1)
+        one_day = _event(location=self.venue, date_start=datetime.date(2026, 12, 20))
+        _row(one_day, datetime.time(7, 0), is_start=True)
+        self.assertNotIn("d-block small text-muted", self._schedule(self._page(one_day)))
+
     def test_a_start_without_words_reads_start(self):
         event = _event(location=self.venue)
         _row(event, datetime.time(7, 0), is_start=True)
