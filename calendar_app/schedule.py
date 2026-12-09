@@ -88,13 +88,31 @@ def attach_rides(events) -> None:
     for event in events:
         if event.virtual_ride:
             named.setdefault(event.virtual_ride, []).append(event)
-    found = GroupRide.objects.filter(Q(competition_id__in=by_id) | Q(pk__in=named)).order_by("start_at", "pk")
+    found = list(GroupRide.objects.filter(Q(competition_id__in=by_id) | Q(pk__in=named)).order_by("start_at", "pk"))
+    _attach_categories(found)
     for ride in found:
         holders = {e.pk: e for e in named.get(ride.pk, [])}
         if ride.competition_id in by_id:
             holders[ride.competition_id] = by_id[ride.competition_id]
         for event in holders.values():
             event.__dict__["_rides"].append(ride)
+
+
+def _attach_categories(rides: list) -> None:
+    """The categories of every race among ``rides`` whose categories start apart, read in one query and kept on each,
+    for its rows (``ride_rows``): a list of events or a calendar feed asks no query of each race (the maintainer,
+    2026-12-09)."""
+    from registrations.models import RegistrationCategory
+
+    gapped = {ride.competition_id for ride in rides if ride.group_gap_s and ride.competition_id}
+    by_event: dict[int, list] = {pk: [] for pk in gapped}
+    if gapped:
+        listed = RegistrationCategory.objects.filter(competition_id__in=gapped, is_deleted=False)
+        for category in listed.order_by("order", "pk"):
+            by_event[category.competition_id].append(category)
+    for ride in rides:
+        if ride.competition_id in by_event:
+            ride.__dict__["_categories"] = by_event[ride.competition_id]
 
 
 def _at(day: datetime.date, time: datetime.time, zone) -> datetime.datetime:
@@ -135,7 +153,10 @@ def ride_rows(rides: list, opened: int | None, zone) -> list[Row]:
             if ride.last_start_at is not None and ride.last_start_at > ride.start_at:
                 rows.append(_ride_row(ride.last_start_at, zone, is_start=False, ride=ride, last_start=True))
             continue
-        groups = categories(ride.competition) if ride.group_gap_s and ride.competition_id else []
+        groups: list = []
+        if ride.group_gap_s and ride.competition_id:
+            # read with the rides (_attach_categories), else now -- a draft's ride, read on its own
+            groups = ride.__dict__["_categories"] if "_categories" in ride.__dict__ else categories(ride.competition)
         if not groups:
             rows.append(_ride_row(ride.start_at, zone, is_start=True, ride=ride))
             continue

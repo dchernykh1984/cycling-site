@@ -12,10 +12,10 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from accounts.models import User
+from calendar_app import schedule
 from calendar_app.models import Competition, CompetitionScheduleItem
 from locations.models import add_location_child
 from registrations.models import RegistrationCategory
-from trainer import race as races
 from trainer.models import GroupRide
 
 UTC = datetime.UTC
@@ -120,9 +120,9 @@ class ScheduleApiTests(TestCase):
             competition=event, group_gap_s=120,
         )  # fmt: skip
         CompetitionScheduleItem.objects.create(competition=event, time=datetime.time(18, 30), text_ru="Discord")
-        with mock.patch.object(races, "categories", wraps=races.categories) as read:
+        with mock.patch.object(schedule, "ride_rows", wraps=schedule.ride_rows) as built:
             body = self._read(event)
-        self.assertEqual(read.call_count, 1)  # its rows read once a response, its link lines built from them
+        self.assertEqual(built.call_count, 1)  # its rows built once a response, its link lines built from them
         rides = [r for r in body["schedule"] if r["source"] == "virtual_ride"]
         self.assertEqual(
             [(r["ride_id"], r["category_id"], r["time"], r["start"]) for r in rides],
