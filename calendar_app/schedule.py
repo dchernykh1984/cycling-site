@@ -180,8 +180,8 @@ def has_rows(event: Competition) -> bool:
 
 
 def rows_of(event: Competition, zone=None) -> list[Row]:
-    """The event's rows as its page shows them, in order of their moments; its own first at the same moment. The
-    place's zone is worked out only for an event with rows."""
+    """The event's rows as its page shows them, in order of their day and time as written; its own first at the same
+    day and time. The place's zone is worked out only for an event with rows."""
     if not has_rows(event):
         return []
     zone = zone or event.timezone
