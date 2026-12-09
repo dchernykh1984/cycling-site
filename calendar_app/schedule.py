@@ -244,21 +244,41 @@ def entry_bounds(event: Competition, zone=None) -> tuple[datetime.datetime | Non
     return min(r.moment for r in rows), _end_of(event, rows, zone or event.timezone)
 
 
-def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None] | None:
-    """The days an event held in virtual rides takes from them (``follow_rides``), its rides read afresh: its first
-    day and its last, None for one day; None while every ride is cancelled, or for an event that holds none."""
+def rides_span(event: Competition) -> tuple[datetime.date, datetime.date] | None:
+    """The days of an event's rides' starts that are still to be ridden, at its place, read afresh: the first and the
+    last; None while every ride is cancelled, or for an event that holds none."""
     if event.pk is None:
         return None
     attach_rides([event])
-    zone = event.timezone
     # the starts alone: a time trial's last rider's start, which moves as riders join, adds no day
-    starts = [row for row in _ride_rows(event, zone) if row.is_start and not row.cancelled]
+    starts = [row for row in _ride_rows(event, event.timezone) if row.is_start and not row.cancelled]
     if not starts:
         return None
-    first, last = min(row.date for row in starts), max(row.date for row in starts)
+    return min(row.date for row in starts), max(row.date for row in starts)
+
+
+def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None] | None:
+    """The days an event held in virtual rides takes from them (``follow_rides``), its rides read afresh: its first
+    day and its last, None for one day; None while every ride is cancelled, or for an event that holds none."""
+    span = rides_span(event)
+    if span is None:
+        return None
+    first, last = span
     own_days = max((item.day for item in event.schedule.all()), default=1)
     last = max(last, first + datetime.timedelta(days=own_days - 1))
     return first, (last if last > first else None)
+
+
+def own_days_offered(event: Competition) -> int | None:
+    """How many days, counted from its first, an event held in virtual rides still to be ridden offers its own rows: to
+    the day after its rides' last -- a finish after midnight -- and no further, however far its own rows have taken its
+    days (SCHEDULE_HELD_EXTRA_DAYS). None for an event with no ride to be ridden: its own rows keep to its dates."""
+    from calendar_app.models import SCHEDULE_HELD_EXTRA_DAYS
+
+    span = rides_span(event)
+    if span is None:
+        return None
+    return max((span[1] - event.date_start).days + 1, 1) + SCHEDULE_HELD_EXTRA_DAYS
 
 
 def follow_rides(event: Competition) -> bool:
