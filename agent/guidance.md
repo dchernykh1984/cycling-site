@@ -104,6 +104,11 @@ when everything is on the table; they never mean "skip this one."
   categories, **who it is for** (e.g. a required level like "2 W/kg uphill"), the rough schedule and
   the registration deadline when given. Use only `<p>`, `<br>`, `<ul>`/`<ol>`/`<li>`, `<strong>`,
   `<em>` -- never scripts or styles. Keep it informative but not a multi-page essay.
+- **Schedule (`schedule`)**: the times of day the announcement states -- the meeting, the start, the
+  finish, the awards -- each a row with its time on the clock at the event's place, its words in the
+  three locales and its day (1 for the first). Mark as the start only the time the text calls the
+  start, or its one time when it states only one. A text that names no time gives an empty list:
+  never guess a time from the kind of event or from last week's.
 - **A source that contradicts itself is transcribed, not tidied.** Two start times, a schedule that
   differs between its languages, two dates for one start: write each as the source gives it and say
   that they differ -- in every locale the same -- never pick one.

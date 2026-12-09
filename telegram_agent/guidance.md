@@ -59,6 +59,11 @@ the day the message was published; if that is not possible, skip it rather than 
   needs to show up: the gathering time and the start time, the meeting place, the route, the pace
   or difficulty, whether anyone may join, the fee, and how to register when the message says.
   Keep the community's own concrete wording; do not invent details the message does not state.
+- **Schedule (`schedule`)**: the times of day the announcement states -- the meeting, the start, the
+  finish, the awards -- each a row with its time on the clock at the event's place, its words in the
+  three locales and its day (1 for the first). Mark as the start only the time the text calls the
+  start, or its one time when it states only one. A text that names no time gives an empty list:
+  never guess a time from the kind of event or from last week's.
 - **Names in Russian**: Korean surnames -- Ким, Пак, Ли, Цой, Тен, Огай, Югай, Хан, Шин and the like --
   and the surname Черных are not declined: «спасибо Олегу Ким», «с Денисом Черных», never
   «Олегу Киму» or «Черныхом». The first name declines as usual.
