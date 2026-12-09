@@ -186,7 +186,9 @@ def rows_of(event: Competition, zone=None) -> list[Row]:
     held = bool(rides_of(event))
     rows = [_own_row(event, item, zone, held) for item in event.schedule.all()]
     rows.extend(_ride_rows(event, zone))
-    return sorted(rows, key=lambda r: (r.moment, r.item is None, r.item.pk if r.item is not None else 0))
+    # in order of their day and time as written: on a day the clocks jump, a time they skip is still read where it is
+    # written, not by the moment it is taken as (the maintainer, 2026-12-09)
+    return sorted(rows, key=lambda r: (r.date, r.time, r.item is None, r.item.pk if r.item is not None else 0))
 
 
 def _timed(rows: list[Row]) -> list[Row]:
@@ -198,7 +200,7 @@ def _timed(rows: list[Row]) -> list[Row]:
 
 def start_of(rows: list[Row]) -> datetime.datetime | None:
     """The start among an event's rows: the earliest marked as the start and not cancelled, else None."""
-    return next((r.moment for r in _timed(rows) if r.is_start), None)
+    return min((r.moment for r in _timed(rows) if r.is_start), default=None)
 
 
 def start_moment(event: Competition, zone=None) -> datetime.datetime | None:
@@ -210,17 +212,18 @@ def entry_start(event: Competition, zone=None) -> datetime.datetime | None:
     """Where the event's calendar entry begins: its earliest row, marked or not; None without a schedule and while
     every ride of an event held in rides is cancelled."""
     rows = _timed(rows_of(event, zone))
-    return rows[0].moment if rows else None
+    return min(r.moment for r in rows) if rows else None
 
 
 def _end_of(event: Competition, rows: list[Row], zone) -> datetime.datetime | None:
-    if rows[-1].moment > rows[0].moment:
-        return rows[-1].moment
+    first, last = min(r.moment for r in rows), max(r.moment for r in rows)
+    if last > first:
+        return last
     if event.date_end and event.date_end > event.date_start:
         end = _at(event.date_end + datetime.timedelta(days=1), datetime.time(), zone)
         # a row past the last day -- dates cut short where nothing checks the rows, as the admin -- gets no end
         # before its start, which no calendar takes
-        return end if end > rows[0].moment else None
+        return end if end > first else None
     return None
 
 
@@ -236,7 +239,7 @@ def entry_bounds(event: Competition, zone=None) -> tuple[datetime.datetime | Non
     rows = _timed(rows_of(event, zone))  # the place's zone worked out only for an event with rows
     if not rows:
         return None, None
-    return rows[0].moment, _end_of(event, rows, zone or event.timezone)
+    return min(r.moment for r in rows), _end_of(event, rows, zone or event.timezone)
 
 
 def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None] | None:
