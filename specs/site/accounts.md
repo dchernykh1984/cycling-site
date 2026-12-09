@@ -108,7 +108,8 @@ once; confirming the address unlocks everything that writes.
    connection took the rides says they are not sent and offers connecting it again. intervals.icu's
    button opens the field for the member's own API key; the others go to the service's own page. Through
    the API (`tests/test_services_api.py`) `GET /api/v1/services/` reads the card as the profile shows it --
-   the providers with whose each linked account is, Strava's `rides`, intervals.icu, `can_disconnect` --
+   the providers with whose each linked account is, Strava's `rides`, intervals.icu, `can_disconnect`, the
+   services `connected` as the card's header counts them --
    and `DELETE /api/v1/services/accounts/{id}` takes a linked sign-in back as the card's button does: 409
    while it is the member's only way in, 404 for one not theirs, Strava's taking its grant with it.
    A linked account is named -- allauth's own word for it (Google's address, GitHub's login), a
@@ -514,8 +515,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **FR-ACC-020**: The cabinet's sections look alike and fold (the maintainer, 2026-12-07): every one is a card that
   folds by its header (`<details class="card cabinet-section">`, its header the `<summary>` holding the title as an
   `h2`), a list's header with its count -- active registrations, race photos (the photos, not the races), all
-  registrations, the virtual rides that count (not those ridden in demo), the people managed, who may manage the
-  member's, what they added. Each is open until the member
+  registrations, the virtual rides that count (not those ridden in demo), the services connected (a service once,
+  however many of its accounts are linked), the people managed, who may manage the member's, what they added. Each is open until the member
   folds it; the filters of the people they manage are folded until opened, their header counting the filters in
   force, the list narrowed and its "Shown" line kept when folded. The account keeps each fold
   (`User.cabinet_sections`, only what differs from the default; the keys are `accounts.cabinet.Section`) and the page

@@ -48,6 +48,8 @@ class ServicesCardOut(Schema):
     intervals: IntervalsCardOut
     # whether a linked account may go: not while it is the member's only way in
     can_disconnect: bool
+    # the services connected, as the card's header counts them: a service once, however many of its accounts
+    connected: int
 
 
 @router.get("/", response=ServicesCardOut, auth=member_auth, summary="My connected services, as my profile shows them")
@@ -72,6 +74,7 @@ def my_services(request):
             athlete=connection.athlete_name if connection else "",
         ),
         can_disconnect=card["can_disconnect"],
+        connected=card["connected"],
     )
 
 

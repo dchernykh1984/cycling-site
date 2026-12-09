@@ -4,10 +4,12 @@ member, whose account is linked, and taking a linked sign-in back as the card's 
 from unittest import mock
 
 from allauth.socialaccount.models import SocialAccount
+from bs4 import BeautifulSoup
 from django.test import Client, TestCase, override_settings
 
 from accounts.models import User
 from tests.test_virtual_ride_api import MemberClientMixin, _user
+from tests.test_virtual_ride_intervals import _connected
 from tests.test_virtual_ride_strava import ATHLETE, STRAVA_ON, _connect, _linked
 from trainer import strava
 from trainer.models import StravaConnection
@@ -39,6 +41,22 @@ class ServicesCardApiTests(MemberClientMixin, TestCase):
         self.assertTrue(body["can_disconnect"])
         _connect(self.user)
         self.assertTrue(self.client_m.get(SERVICES).json()["providers"][2]["rides"])
+
+    def test_the_card_s_header_counts_the_services_connected_and_the_api_says_the_same(self):
+        """A service once, however many of its accounts are linked; intervals.icu among them (the maintainer,
+        2026-12-09)."""
+
+        def count():
+            page = BeautifulSoup(self.client_m.get("/en/accounts/profile/").content, "html.parser")
+            badge = page.select_one("#services > summary .badge")
+            return badge and badge.get_text(strip=True), self.client_m.get(SERVICES).json()["connected"]
+
+        self.assertEqual(count(), (None, 0))  # nothing connected: no count
+        for uid in ("g1", "g2"):  # two Google accounts: one service
+            SocialAccount.objects.create(user=self.user, provider="google", uid=uid, extra_data={"email": f"{uid}@x"})
+        _linked(self.user)  # Strava
+        _connected(self.user)  # intervals.icu
+        self.assertEqual(count(), ("3", 3))
 
     @override_settings(INTEGRATIONS_ENCRYPTION_KEY="")
     def test_where_the_site_cannot_keep_strava_s_grant_strava_only_signs_in(self):
