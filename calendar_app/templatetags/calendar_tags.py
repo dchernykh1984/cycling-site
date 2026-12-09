@@ -144,7 +144,10 @@ def event_schedule(context, competition) -> dict | None:
     held = competition.held_in_rides
     ride_page = reverse("virtual_ride")
     map_page = active_locale_page_url(LocationsMapPage) or ""
-    dated = len({row.date for row in rows}) > 1
+    # rows on several days name each day once; an event over several days names its rows' day whatever they are, so
+    # that rows all on its second day are not read as its first's (the maintainer, 2026-12-09)
+    dated = bool(competition.date_end and competition.date_end > competition.date_start)
+    dated = dated or len({row.date for row in rows}) > 1
     shown = []
     for index, row in enumerate(rows):
         words = schedule.caption(row)
