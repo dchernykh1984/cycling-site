@@ -68,6 +68,15 @@ class VirtualEventTests(TestCase):
         self._gather(self._at(10))
         self.assertEqual(self._days(), (self._at(10).date(), None))
 
+    def test_the_days_a_ride_gives_are_saved_as_any_change_is_the_journal_hearing_of_them(self):
+        from audit.models import AuditLog
+
+        self._gather(self._at(3))
+        saved = AuditLog.objects.filter(
+            object_type="calendar_app.Competition", object_id=str(self.event.pk), action=AuditLog.ACTION_UPDATED
+        )
+        self.assertIn("date_end, date_start, updated_at", [entry.changes for entry in saved])
+
     def test_rides_on_two_days_give_the_event_both(self):
         self._gather(self._at(3))
         self._gather(self._at(4))

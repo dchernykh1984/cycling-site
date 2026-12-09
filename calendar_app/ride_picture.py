@@ -211,8 +211,6 @@ def redraw(event) -> bool:
     from django.core.files.base import ContentFile
     from django.db import transaction
 
-    from calendar_app.models import Competition
-
     if not drew(event) or not event.held_in_rides:
         return False
     lines = event.picture_lines
@@ -225,9 +223,7 @@ def redraw(event) -> bool:
     old, storage = event.preview_image.name, event.preview_image.storage
     event.preview_image.save(f"ride-{event.pk}.jpg", ContentFile(data), save=False)
     event.picture_lines = {**lines, "when": when}
-    Competition.objects.filter(pk=event.pk).update(
-        preview_image=event.preview_image.name, picture_lines=event.picture_lines
-    )
+    event.save(update_fields=["preview_image", "picture_lines"])  # saved: who listens to the event's saves hears of it
     if old and old != event.preview_image.name:
         transaction.on_commit(lambda: storage.delete(old))
     return True
