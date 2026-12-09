@@ -457,6 +457,19 @@ class ScheduleFormTests(TestCase):
         )
         self.assertEqual(formset.start_prefix, "schedule-1")
 
+    def test_a_copy_of_more_rows_than_twenty_shows_them_all_and_a_long_caption_fits_a_row(self):
+        source = self._event(date_start=datetime.date(2026, 12, 13))
+        for minute in range(20):
+            _row(source, datetime.time(10, minute), text_ru=f"Row {minute}")
+        GroupRide.objects.create(
+            route="a-route-of-no-map", route_name="Loop " * 24, host=self.host, competition=source,
+            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC),
+        )  # fmt: skip
+        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}")
+        forms = page.context["schedule_formset"].forms
+        self.assertEqual(len(forms), 21)
+        self.assertEqual(len(forms[-1].initial["text_en"]), 100)
+
 
 class SchedulePageTests(TestCase):
     """The event's page shows its schedule under its dates (Story 1, Story 7.3 and 7.4)."""

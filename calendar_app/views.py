@@ -77,6 +77,7 @@ from .listing_seo import describe_filters, index_policy, landing_filters
 from .models import (
     RELAY_MAX_MEMBERS_DEFAULT,
     SCHEDULE_MAX_DAYS,
+    SCHEDULE_TEXT_MAX_LENGTH,
     Competition,
     CompetitionComment,
     CompetitionFavorite,
@@ -1448,6 +1449,10 @@ def _schedule_formset(request, comp, form, initial=None, rides=None):
     if not posted:
         saved = comp is not None and comp.pk is not None and comp.schedule.exists()
         formset.extra = len(initial) if initial else 0 if saved or formset.held else 1
+        if initial and len(initial) > formset.max_num:
+            # a copy's rows -- its source's own and its rides' starts -- all shown, none cut unseen: the save's own
+            # limit asks its organizer which to leave out
+            formset.max_num = len(initial)
     return formset
 
 
@@ -1514,7 +1519,8 @@ def _copied_schedule(source) -> list[dict]:
             texts = {}
             for lang in ("ru", "kk", "en"):
                 with translation.override(lang):
-                    texts[f"text_{lang}"] = schedule.caption(row)
+                    # a route's and a category's names together may run past a row's text
+                    texts[f"text_{lang}"] = schedule.caption(row)[:SCHEDULE_TEXT_MAX_LENGTH]
         day = max((row.date - source.date_start).days + 1, 1)
         place = {}
         if row.item is not None:
