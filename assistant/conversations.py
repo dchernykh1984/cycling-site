@@ -127,7 +127,7 @@ def take_turn(
         current = prompt.describe_news(form, images)
         attachments = []
     else:
-        current = prompt.describe_form(form, conversation.competition, images)
+        current = prompt.describe_form(form, conversation.competition, images, user=user)
         attachments = _attachments(attachments)
     content = prompt.turn(text, current, attachments, today, language, editing=editing, kind=kind)
     answer = llm.complete(prompt.messages(conversation, content))
