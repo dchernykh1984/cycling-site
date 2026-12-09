@@ -259,13 +259,16 @@ class MapsTests(SimpleTestCase):
             for button in ("start", "mp.toStart"):
                 self.assertIn(texts[lang][button], texts[lang]["lead"], (lang, button))
 
-    def test_a_ride_s_and_a_race_s_event_carry_the_link_the_time_and_the_route(self):
+    def test_a_ride_s_and_a_race_s_event_carry_the_route_and_no_start_of_their_own(self):
+        """The start is the event's schedule's, read from its rides when shown (issue #614): the words name none."""
         texts = trainer_page.texts()
         for lang in ("ru", "kk", "en"):
             for kind in ("ride", "race"):
                 text = texts[lang][f"ev.{kind}Text"]
-                for part in ('<a href="{link}">', "{time}", "{name}", "{way}", "{finish}", "{wind}", "{join}"):
+                for part in ("{name}", "{way}", "{finish}", "{wind}", "{join}"):
                     self.assertIn(part, text, (lang, kind))
+                for part in ("{time}", "{link}"):
+                    self.assertNotIn(part, text, (lang, kind))
                 self.assertIn("{name}", texts[lang][f"ev.{kind}Title"], (lang, kind))
             # a race says how it starts and, on a loop, whose laps
             self.assertIn("{how}", texts[lang]["ev.raceText"], lang)
