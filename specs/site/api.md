@@ -47,9 +47,10 @@ and protocols with the event's upload token. The API has no language prefix.
    a time trial's last rider and `cancelled` -- and `start_at`, only read: the moment it starts with
    its place's offset, or null. A create or a patch takes the event's own rows, 20 at most, passing
    over those marked `virtual_ride`; a patch without `schedule` leaves them, `[]` clears them and null
-   is a 422. A wrong row -- a second start, a day past the event's last, a start in an event held in
-   virtual rides, a venue and a point together, a venue the caller may not choose -- is a 422 naming
-   the row and the field (`schedule[1].day`), and so are dates shortened past a row's day. An event
+   is a 422. A wrong row -- a second start, a day past the event's last (for an event held in a ride
+   still to be ridden, past the day after its rides' last), a start in an event held in virtual rides,
+   a venue and a point together, a venue the caller may not choose -- is a 422 naming the row and the
+   field (`schedule[1].day`), and so are dates a patch shortens past a row's day. An event
    held in virtual rides takes its days and the line under its link from its rides: a patch may send
    them as they are, any other value is a 422 naming the field, and its `preview_text` reads the built
    line ([events](events.md), Story 11). `GET /competitions/{id}/ics` reads the

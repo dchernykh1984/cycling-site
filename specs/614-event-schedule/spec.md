@@ -459,9 +459,11 @@ moderators' queue and each event's page as its organizer, a moderator and a read
   nothing; it keeps their old description, dates and picture outside the repository for rollback; and
   it leaves as it is a picture their organizer put in place of the one the site drew.
 - **FR-015**: The days of an event held in virtual rides are its rides' -- from the earliest start's
-  day to the latest's, at its place, or to the day of its own latest row when that is later --,
-  written by one function whenever one of its rides is gathered or cancelled, and shown fixed in its
-  forms; the rides are the source (principle VIII).
+  day to the latest's, at its place, reaching its own rows' days, which keep their dates as the first
+  day moves --, written by one function whenever one of its rides is gathered or cancelled, and shown
+  fixed in its forms; the rides are the source (principle VIII). While a ride is still to be ridden,
+  its own rows may stand to the day after its rides' last (a finish after midnight), no further (the
+  maintainer, 2026-12-09).
 - **FR-016**: The line a chat shows under the link of an event held in virtual rides is built from its
   schedule when shown and kept nowhere; its description carries no start of its own, the schedule's
   start row linking to its ride; the picture the site drew for it gives the start at its place and is

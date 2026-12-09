@@ -237,12 +237,14 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    section's hint says the times are the place's, and that without the start's time the page, the
    ready text for a chat and the phone's calendar give none.
 2. **Given** a row the form cannot keep -- a text without a time, a time it cannot read, a 21st row, a
-   text over 100 characters, a venue and a point together, a day past the event's dates, the dates
-   shortened past a row's day among them --, **Then** the form comes back with the error at the row
-   and the rest kept; no row is dropped.
+   text over 100 characters, a venue and a point together, a day past the event's dates (for an event
+   held in a ride still to be ridden, past the day after its rides' last), the dates shortened past a
+   row's day among them --, **Then** the form comes back with the error at the row and the rest kept;
+   no row is dropped.
 3. **Given** an event with a schedule, **Then** its page shows it under the dates, on a phone's first
    screen too, as one list: each row's time at the place -- each day named above its first row when
-   the rows fall on several days --, its words, and its place linked to the site's map
+   the event lasts several days or its rows fall on several --, its words, and its place linked to the
+   site's map
    ([locations](locations.md)); the start marked, or reading "Start" when it has no words of its own.
    A start row that names no place gives the event's venue, or, at its city's "Other location", says
    that the start's place is not given. The zone's UTC offset is said once under the list, and where
@@ -266,11 +268,13 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    start of its own. The event's own rows stand beside them, none of them the start; its forms show
    the rides' rows fixed -- another start comes only with another ride gathered on the virtual ride
    page.
-2. **Given** a ride gathered for it or cancelled, its draft saved, its place changed or a ride saved
-   in the admin, **Then** its days become its rides' -- from the earliest start's day to the latest
-   start's at its place (a time trial's last rider's start adds none), or to its own latest row's day
-   when that is later --, written by one function (`Competition.follow_rides`) and shown fixed in its
-   forms. While every ride is cancelled and none is gathered in its place, its days stay, the row of
+2. **Given** a ride gathered for it or cancelled, its draft saved, its place, its own rows or its
+   race's categories changed or a ride saved in the admin, **Then** its days become its rides' -- from
+   the earliest start's day to the latest start's at its place (a time trial's last rider's start adds
+   none), reaching its own rows' days, which keep their dates as the first day moves --, written by one
+   function (`Competition.follow_rides`) and shown fixed in its forms. While a ride is still to be
+   ridden, its own rows may stand to the day after its rides' last (a finish after midnight), no
+   further. While every ride is cancelled and none is gathered in its place, its days stay, the row of
    the one its page opens is marked cancelled and the event has no start.
 3. **Given** a link to it in a chat, **Then** the line under the link is its title and its start's
    day and time at its place -- the day alone while every ride is cancelled --, built when shown and
