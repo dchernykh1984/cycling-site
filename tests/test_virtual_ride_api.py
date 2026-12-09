@@ -305,7 +305,7 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.user = _user("anna")
         self.client_a = self.member(self.user)
 
-    def rides(self, user, count):
+    def rides(self, user, count, **fields):
         """``count`` rides a day apart, oldest first: "Loop 0" the oldest."""
         start = timezone.now() - timedelta(days=count)
         return VirtualRide.objects.bulk_create(
@@ -316,6 +316,7 @@ class RideHistoryTests(MemberClientMixin, TestCase):
                 duration_s=1500,
                 distance_m=10600,
                 finished_at=start + timedelta(days=n),
+                **fields,
             )
             for n in range(count)
         )
@@ -330,6 +331,17 @@ class RideHistoryTests(MemberClientMixin, TestCase):
         self.assertNotContains(self.client_a.get(profile), everything)
         self.rides(self.user, 1)
         self.assertContains(self.client_a.get(profile), f'href="{everything}"')
+
+    def test_the_card_lists_demo_rides_and_offers_the_rest_though_its_totals_leave_them_out(self):
+        """Its totals and its header count no demo ride (the maintainer, 2026-12-09); its list and its way to the rest
+        are every ride's."""
+        self.rides(self.user, 6, power_source=VirtualRide.PowerSource.DEMO)
+        card = BeautifulSoup(self.client_a.get(reverse("account_profile")).content, "html.parser").select_one(
+            "#virtual-rides"
+        )
+        self.assertEqual(len(card.select("li.border-bottom")), 5)  # the latest five
+        self.assertIsNotNone(card.select_one(".virtual-ride-all"))  # and the way to the sixth
+        self.assertIsNone(card.select_one("summary .badge"))  # none of them counts
 
     def test_every_ride_comes_a_page_at_a_time_newest_first_in_every_language(self):
         self.rides(self.user, 23)
