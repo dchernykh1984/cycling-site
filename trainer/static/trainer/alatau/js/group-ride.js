@@ -349,14 +349,16 @@ function mpCreateGroup() {
   mpAction('/groups', mpRace(when));
 }
 // With the calendar box ticked: the ride or race at that date and time -- the member's own of that kind on this route
-// at that minute, or a new one -- and the event form, filled from the route's template, for the member to check
+// at that minute, or a new one -- and the event form, filled from the route's template, for the member to check. A
+// race an event already holds is not sent on to another: the site would not let that event hold it, and the event
+// would be made with no start (issue #614)
 async function mpAddEvent() {
   const when = mpWhen(); if (!when || !when.start_at) { mpNote(t('mp.badTime')); return; }
   if (MP.status !== 'on' || MP.eventBusy || !mpKind()) return;
   MP.eventBusy = true; $('#mpCreate').disabled = true; // one race and one form for one press
   try {
     const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
-    const kind = mpKind(), same = x => x.is_host && x.route === r.id && (x.kind || 'race') === kind && Math.abs(Date.parse(x.start_at) - when.at) < 60e3;
+    const kind = mpKind(), same = x => x.is_host && !x.event && x.route === r.id && (x.kind || 'race') === kind && Math.abs(Date.parse(x.start_at) - when.at) < 60e3;
     const g = MP.groups.find(same) || mpRoomNote(await Site.post('/groups', mpRace(when)));
     sendEventDraft(r, g, new Date(Date.parse(g.start_at)));
   } catch (e) { mpFailed(e); }

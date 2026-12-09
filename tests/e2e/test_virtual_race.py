@@ -335,6 +335,30 @@ def test_the_calendar_box_is_kept_as_it_was_left_and_unticked_the_button_only_ga
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_an_event_already_holds_is_not_sent_on_to_another_event_s_form(page: Page, live_server):
+    """Issue #614: the second form would make an event that holds no race, and so no start."""
+    _trainer_in_its_menu(page, live_server)
+    asked = page.evaluate(
+        """async () => {
+            const asked = [];
+            MP.status = 'on'; settings.mode = 'race'; renderPlanEditor();
+            $('#mpDelay').value = 'at'; renderWhen();
+            const when = mpWhen(), r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
+            const held = { id: 5, is_host: true, route: r.id, kind: 'race', start_at: when.start_at, event: { id: 9 } };
+            MP.groups = [held];
+            Site.post = async (path, body) => { asked.push('gather'); return { ...held, id: 6, event: null }; };
+            sendEventDraft = (route, g) => asked.push('form for ' + g.id);
+            await mpAddEvent();
+            MP.groups = [{ ...held, event: null }];
+            await mpAddEvent();
+            return asked;
+        }"""
+    )
+    # the held race: another gathered for the form; one no event holds yet: that one
+    assert asked == ["gather", "form for 6", "form for 5"], asked
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_card_tells_a_ride_from_a_race_and_a_time_trial_says_the_rider_s_own_start(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     page.evaluate(
