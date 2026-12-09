@@ -4,8 +4,9 @@ the start and a place."""
 import datetime
 from decimal import Decimal
 
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import override as translation_override
@@ -533,6 +534,18 @@ class SchedulePageTests(TestCase):
         if reader_zone:
             self.client.cookies["tz"] = reader_zone
         return self.client.get(in_language(reverse("competition_detail", args=[event.pk]), "en"))
+
+    def test_the_page_reads_its_rows_and_their_venues_once_however_many_rows(self):
+        event = _event(location=self.venue, date_start=datetime.date(2026, 12, 13))
+        _row(event, datetime.time(7, 0), is_start=True, location=self.venue)
+        self._page(event)  # the caches the first view fills
+        with CaptureQueriesContext(connection) as one:
+            self._page(event)
+        for hour in range(8, 18):
+            _row(event, datetime.time(hour, 0), text_en=f"Row {hour}", location=self.venue)
+        with CaptureQueriesContext(connection) as eleven:
+            self._page(event)
+        self.assertEqual(len(eleven), len(one))
 
     def _schedule(self, response) -> str:
         html = response.content.decode()
