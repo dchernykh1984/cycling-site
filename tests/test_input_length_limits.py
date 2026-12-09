@@ -28,7 +28,7 @@ from django.test import SimpleTestCase
 from ninja import Schema
 
 from accounts.models import VirtualMember
-from calendar_app.models import Competition, CompetitionComment, CompetitionMaterial
+from calendar_app.models import Competition, CompetitionComment, CompetitionMaterial, CompetitionScheduleItem
 from event_photos.models import DeclaredBib, ExternalAlbum
 from gallery.models import Album, Photo
 from home.models import HomeCard
@@ -64,6 +64,7 @@ FORM_TARGETS = {
     "calendar_app.forms.AddCompetitionCommentForm": CompetitionComment,
     "calendar_app.forms.CompetitionFilterForm": None,
     "calendar_app.forms.CompetitionMaterialForm": CompetitionMaterial,
+    "calendar_app.forms.CompetitionScheduleItemForm": CompetitionScheduleItem,
     "calendar_app.forms.RegistrationSettingsForm": (Competition, RegistrationCategory),
     "calendar_app.forms.RejectCompetitionForm": Competition,
     "calendar_app.forms.ReportCompetitionForm": None,
