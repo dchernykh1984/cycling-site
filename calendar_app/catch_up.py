@@ -36,31 +36,22 @@ from calendar_app.models import Competition
 LANGUAGES = ("ru", "kk", "en")
 
 #: The "Start" item the virtual ride page wrote into an event's description (ev.raceText and ev.rideText before issue
-#: #614), in each language: the word in bold, the words before the time, and the words of the link to the ride on its
-#: page (?group=<id>), which the sanitizer gave its rel and target. Matched as the page wrote it, so that an item an
-#: organizer wrote stays.
+#: #614), in each language: the word in bold and the words before the time, then a link to the ride on its page
+#: (?group=<id>), which the sanitizer gave its rel and target. The page wrote it in three ways over time -- its link
+#: named "on the virtual ride page", earlier "on the race's (ride's) page", earliest those words before the link's bare
+#: address --, so the link's words are not matched, only its place in the item. An item an organizer wrote, without
+#: that link, stays.
 _START_WORDS = {
-    "ru": (
-        "\u0421\u0442\u0430\u0440\u0442",  # "Start"
-        "\u0432 ",  # "at"
-        # "on the virtual ride page"
-        "\u043d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u0432\u0438\u0440\u0442\u0443\u0430\u043b\u044c"
-        "\u043d\u043e\u0433\u043e \u0437\u0430\u0435\u0437\u0434\u0430",
-    ),
-    "kk": (
-        "\u0421\u0442\u0430\u0440\u0442",
-        "\u0441\u0430\u0493\u0430\u0442 ",
-        "\u0432\u0438\u0440\u0442\u0443\u0430\u043b\u0434\u044b \u0437\u0430\u0435\u0437\u0434 \u0431\u0435\u0442\u0456"
-        "\u043d\u0434\u0435",
-    ),
-    "en": ("Start", "at ", "on the virtual ride page"),
+    "ru": ("\u0421\u0442\u0430\u0440\u0442", "\u0432 "),  # "Start", "at"
+    "kk": ("\u0421\u0442\u0430\u0440\u0442", "\u0441\u0430\u0493\u0430\u0442 "),
+    "en": ("Start", "at "),
 }
 _START_ITEM = {
     language: re.compile(
         rf"\s*<li>\s*<strong>{re.escape(word)}</strong>:\s*{re.escape(before)}[^<]*"
-        rf'<a href="[^"]*\?group=\d+"[^>]*>\s*{re.escape(link)}\s*</a>\s*</li>'
+        rf'<a href="[^"]*\?group=\d+"[^>]*>[^<]*</a>\s*</li>'
     )
-    for language, (word, before, link) in _START_WORDS.items()
+    for language, (word, before) in _START_WORDS.items()
 }
 #: The route's length and climb as the page wrote them into the Russian description from the route's track -- "{km}
 #: km, climbing {climb} m", every route's way words in maps/*/map.js -- and the picture's words for them (route.meta in
