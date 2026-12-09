@@ -7,6 +7,7 @@ import uuid
 from datetime import timedelta
 from unittest import mock
 
+from bs4 import BeautifulSoup
 from django.db import connection, connections
 from django.test import Client, TestCase, TransactionTestCase
 from django.test.utils import CaptureQueriesContext
@@ -231,6 +232,16 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.post(self.client_a, "/rides", _ride(wind_ms=6))
         with translation_override("en"):
             self.assertContains(self.client_a.get(reverse("account_profile")), ", " + gettext("wind") + "</span>")
+
+    def test_the_profile_counts_the_rides_that_count_in_its_header(self):
+        def count():
+            page = BeautifulSoup(self.client_a.get(reverse("account_profile")).content, "html.parser")
+            return page.select_one("#virtual-rides > summary .badge")
+
+        self.post(self.client_a, "/rides", _ride(power_source="demo"))
+        self.assertIsNone(count())  # a demo ride alone: nothing to count
+        self.post(self.client_a, "/rides", _ride())
+        self.assertEqual(count().get_text(strip=True), "1")
 
     def test_records_sum_up_every_ride_and_keep_the_best_per_route(self):
         self.post(self.client_a, "/rides", _ride())

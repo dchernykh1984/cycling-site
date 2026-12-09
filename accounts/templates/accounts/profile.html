@@ -253,7 +253,7 @@
         {% if virtual_ride %}
         {% section_open SECTIONS.VIRTUAL_RIDES as open %}
         <details class="card mb-4 cabinet-section" id="{{ SECTIONS.VIRTUAL_RIDES }}" data-section="{{ SECTIONS.VIRTUAL_RIDES }}"{% if open %} open{% endif %}>
-            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Virtual rides" %}</h2></summary>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "Virtual rides" %}</h2>{% if virtual_ride.rides %} <span class="badge bg-secondary">{{ virtual_ride.rides }}</span>{% endif %}</summary>
             <div class="card-body">
                 {% comment %}The way to the ride is the body's first line: a link inside the header would be a control
                 inside the control that folds it.{% endcomment %}
