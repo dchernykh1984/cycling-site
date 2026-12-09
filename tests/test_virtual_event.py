@@ -387,6 +387,23 @@ class CatchUpTests(VirtualEventTests):
                 old = self._old(language, ride=7)
                 self.assertIn('?group=7" rel="noopener" target="_blank">', old)  # as the event's save keeps it
                 self.assertEqual(catch_up.without_start(old, language), self._old(language, ride=7, item=False))
+        # its earlier wordings: the link named after the race's or ride's page, earliest those words before its address
+        link = "https://universalbicycle.team/en/virtual-ride/?group=7"
+        finish = "<li><strong>Finish</strong>: after two laps</li>"
+        for item in (
+            f"<li><strong>Start</strong>: at 19:00 (UTC+5), <a href='{link}'>on the race's page</a></li>",
+            f"<li><strong>Start</strong>: at 19:00 (UTC+5), on the ride's page: <a href='{link}'>{link}</a></li>",
+        ):
+            with self.subTest(item=item):
+                old = sanitize_rich_html(f"<ul>{item}{finish}</ul>")
+                self.assertEqual(catch_up.without_start(old, "en"), sanitize_rich_html(f"<ul>{finish}</ul>"))
+        ru_link = "https://universalbicycle.team/ru/virtual-ride/?group=7"
+        earliest = (
+            "<ul><li><strong>\u0421\u0442\u0430\u0440\u0442</strong>: \u0432 19:00 (UTC+5), "
+            "\u043d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u0433\u043e\u043d\u043a\u0438: "
+            f"<a href='{ru_link}'>{ru_link}</a></li></ul>"
+        )
+        self.assertEqual(catch_up.without_start(sanitize_rich_html(earliest), "ru"), "<ul></ul>")
         own = sanitize_rich_html(
             "<ul><li><strong>Start</strong>: 06:15 by the main gate</li></ul>"
             '<p><a href="https://universalbicycle.team/en/virtual-ride/?group=7">Open the ride</a></p>'
