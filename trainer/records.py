@@ -243,4 +243,6 @@ def profile_context(user, recent: int = 5) -> dict:
         best.time_label = duration_label(best.duration_s)  # type: ignore[attr-defined]
     data["time_label"] = duration_label(data["time_s"])
     data["recent"] = labelled(list(history(user)[:recent]))
+    # every ride kept, demo ones too: the card lists them and offers the rest, though its totals leave them out
+    data["saved"] = VirtualRide.objects.filter(user=user).count()
     return data

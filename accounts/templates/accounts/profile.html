@@ -258,6 +258,7 @@
                 {% comment %}The way to the ride is the body's first line: a link inside the header would be a control
                 inside the control that folds it.{% endcomment %}
                 <p class="mb-3"><a href="{% url 'virtual_ride' %}" class="btn btn-sm btn-outline-primary virtual-ride-go">{% trans "Ride" %}</a></p>
+                {% if virtual_ride.saved %}
                 {% if virtual_ride.rides %}
                 <div class="row g-2 mb-3 text-center small">
                     <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.rides }}</div><div class="text-muted">{% blocktrans count counter=virtual_ride.rides %}ride{% plural %}rides{% endblocktrans %}</div></div>
@@ -265,6 +266,7 @@
                     <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.elevation_m }} {% trans "m" %}</div><div class="text-muted">{% trans "climbed" %}</div></div>
                     <div class="col-6 col-sm-3"><div class="fw-semibold fs-6">{{ virtual_ride.time_label }}</div><div class="text-muted">{% trans "in the saddle" %}</div></div>
                 </div>
+                {% endif %}
                 {% if virtual_ride.routes %}
                 <h3 class="h6">{% trans "Best times" %}</h3>
                 <div class="table-responsive mb-3">
@@ -296,7 +298,7 @@
                 </ul>
                 {% comment %}The rest of them on a page of their own (the maintainer, 2026-12-08): offered only when the card
                 does not list them all already.{% endcomment %}
-                {% if virtual_ride.rides > virtual_ride.recent|length %}
+                {% if virtual_ride.saved > virtual_ride.recent|length %}
                 <p class="mt-3 mb-0"><a href="{% url 'account_virtual_rides' %}" class="btn btn-sm btn-outline-secondary virtual-ride-all">{% trans "All rides" %}</a></p>
                 {% endif %}
                 {% else %}
