@@ -199,15 +199,22 @@ def history(user):
 
 
 @lru_cache(maxsize=1)
-def route_names() -> dict[str, tuple[str, ...]]:
-    """Each route's names in the languages its map gives them, by the route's id: a ride is found by them whatever
-    language its page was in when it was saved."""
+def route_names_by_language() -> dict[str, dict[str, str]]:
+    """Each route's names by language, as its map gives them, by the route's id: an event's schedule names a ride's
+    route in its reader's language (issue #614)."""
     names = {}
     for path in sorted(MAPS.glob("*/map.js")):
         data = re.search(r"addMap\((\{.*\})\);", path.read_text(encoding="utf-8"), re.DOTALL)
         for route in json.loads(data.group(1)).get("routes", []) if data else ():
-            names[route["id"]] = tuple(route.get("name", {}).values())
+            given = route.get("name", {})
+            names[route["id"]] = {lang: name for lang, name in given.items() if isinstance(name, str)}
     return names
+
+
+def route_names() -> dict[str, tuple[str, ...]]:
+    """Each route's names in the languages its map gives them, by the route's id: a ride is found by them whatever
+    language its page was in when it was saved."""
+    return {route: tuple(names.values()) for route, names in route_names_by_language().items()}
 
 
 def named(rides, query: str):

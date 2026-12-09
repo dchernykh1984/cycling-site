@@ -48,14 +48,18 @@ class Row:
 
 
 def caption(row: Row) -> str:
-    """A row's words in the active language: an event's own row's text; a ride's, its route's name -- with its
-    category's in a group race whose categories start apart --, or that it is the last rider's start of a time trial.
+    """A row's words in the active language: an event's own row's text; a ride's, its route's name -- in that language
+    as the route's map names it, else as the ride was saved --, with its category's in a group race whose categories
+    start apart, or that it is the last rider's start of a time trial.
     """
-    from django.utils.translation import gettext
+    from django.utils.translation import get_language, gettext
+
+    from trainer.records import route_names_by_language
 
     if row.item is not None:
         return row.item.text or ""
-    words = row.ride.route_name or row.ride.route
+    named = route_names_by_language().get(row.ride.route, {})
+    words = named.get((get_language() or "")[:2]) or row.ride.route_name or row.ride.route
     if row.category is not None:
         words = f"{words}, {row.category.name}"
     if row.last_start:
