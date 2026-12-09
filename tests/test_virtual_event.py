@@ -92,6 +92,8 @@ class VirtualEventTests(TestCase):
         self.assertEqual(self._days(), (self._at(3).date(), None))
 
     def test_an_own_row_past_the_rides_days_keeps_them_long_enough_for_it(self):
+        Competition.objects.filter(pk=self.event.pk).update(date_start=self._at(3).date())
+        self.event.refresh_from_db()
         CompetitionScheduleItem.objects.create(competition=self.event, day=2, time=datetime.time(12, 0))
         self._gather(self._at(3))
         self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
@@ -195,6 +197,20 @@ class VirtualEventTests(TestCase):
             far = {**row, "day": day}
             self.assertEqual(self.client.patch(url, json.dumps({"schedule": [far]}), **headers).status_code, 422)
         self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
+
+    def test_own_rows_keep_their_dates_as_the_first_ride_moves(self):
+        first = self._gather(self._at(3))
+        self._gather(self._at(5))
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
+        row = {"day": 3, "time": "21:00", "text": {"en": "Awards"}}  # the second ride's day
+        self.assertEqual(self.client.patch(url, json.dumps({"schedule": [row]}), **headers).status_code, 200)
+        self.client.post(f"{API}/groups/{first}/cancel")
+        self.assertEqual(self._days(), (self._at(5).date(), None))
+        self.assertEqual(list(self.event.schedule.values_list("day", flat=True)), [1])
+        self._gather(self._at(2))
+        self.assertEqual(self._days(), (self._at(2).date(), self._at(5).date()))
+        self.assertEqual(list(self.event.schedule.values_list("day", flat=True)), [4])
 
     def test_every_ride_cancelled_offers_no_day_past_the_event_s(self):
         ride = self._gather(self._at(3))
