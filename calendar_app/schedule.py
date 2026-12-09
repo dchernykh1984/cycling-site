@@ -69,6 +69,8 @@ def caption(row: Row) -> str:
 
 def rides_of(event: Competition) -> list:
     """The rides the event is held in, by start, cancelled or not; read once and kept on the event."""
+    if event.pk is None:
+        return []  # an event not saved yet -- a form's, a draft's -- holds no ride
     if "_rides" not in event.__dict__:
         attach_rides([event])
     return event.__dict__["_rides"]

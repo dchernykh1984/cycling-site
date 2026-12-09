@@ -153,6 +153,10 @@ class ScheduleMomentTests(TestCase):
         self.assertEqual(event.entry_start(), _utc(2026, 3, 29, 1, 15))
         self.assertEqual(event.end_moment(), _utc(2026, 3, 29, 1, 30))
 
+    def test_an_event_not_saved_yet_holds_no_ride(self):
+        event = Competition(title_ru="Draft", date_start=datetime.date(2026, 12, 13), virtual_ride=1)
+        self.assertEqual((event.rides(), event.held_in_rides, event.schedule_rows()), ([], False, []))
+
     def test_a_clock_time_the_place_passes_twice_is_the_first_of_the_two(self):
         event = _event(location=self.berlin, date_start=datetime.date(2026, 10, 25))
         _row(event, datetime.time(2, 30), is_start=True)
