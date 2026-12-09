@@ -164,6 +164,29 @@ class VirtualEventTests(TestCase):
         self.assertEqual(self.client.patch(url, json.dumps({"location_id": self.venue.pk}), **headers).status_code, 200)
         self.assertEqual(self._days(), (self._at(3).date(), None))
 
+    def test_an_own_row_a_day_past_its_rides_is_taken_and_the_event_s_days_reach_it(self):
+        self._gather(self._at(3, hour=22))  # its finish after midnight
+        edit = in_language(reverse("competition_edit", args=[self.event.pk]), "en")
+        self.assertContains(self.client.get(edit), 'data-extra-days="1"')
+        rows = {
+            "schedule-TOTAL_FORMS": "1", "schedule-INITIAL_FORMS": "0", "schedule-MIN_NUM_FORMS": "0",
+            "schedule-MAX_NUM_FORMS": "20", "schedule-0-day": "2", "schedule-0-time": "00:30",
+            "schedule-0-text_en": "Finish",
+        }  # fmt: skip
+        response = self.client.post(edit, {"title_ru": self.event.title_ru, "location": str(self.venue.pk), **rows})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
+
+    def test_the_api_takes_an_own_row_a_day_past_a_held_event_s_rides_and_no_further(self):
+        self._gather(self._at(3, hour=22))
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
+        row = {"day": 2, "time": "00:30", "text": {"en": "Finish"}}
+        self.assertEqual(self.client.patch(url, json.dumps({"schedule": [row]}), **headers).status_code, 200)
+        self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
+        far = {**row, "day": 4}  # two days past its days, the first now its rides' and the second its row's
+        self.assertEqual(self.client.patch(url, json.dumps({"schedule": [far]}), **headers).status_code, 422)
+
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))
         url = f"/api/v1/competitions/{self.event.pk}"

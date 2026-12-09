@@ -27,6 +27,7 @@ from registrations.models import RegistrationCategory
 from . import tracks
 from .files import sent_with
 from .models import (
+    SCHEDULE_HELD_EXTRA_DAYS,
     SCHEDULE_MAX_DAYS,
     SCHEDULE_MAX_ROWS,
     Competition,
@@ -702,6 +703,15 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
     default_error_messages: ClassVar[dict] = {"too_many_forms": _("A schedule has at most %(num)d rows.")}
     #: the most days the page's list of days offers, as the server's (SCHEDULE_MAX_DAYS)
     max_days = SCHEDULE_MAX_DAYS
+    #: the starts of the virtual rides the event is held in, shown fixed beside its own rows; set by the view
+    rides: ClassVar[list] = []
+    held = False
+
+    @property
+    def extra_days(self) -> int:
+        """How many days past its dates the page's list of days offers: one for an event held in virtual rides, whose
+        own rows may run past its rides' last day (a finish after midnight), none for any other."""
+        return SCHEDULE_HELD_EXTRA_DAYS if self.held else 0
 
     @property
     def awaiting_venue_ids(self) -> list[int]:

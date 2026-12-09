@@ -778,6 +778,9 @@ SCHEDULE_TEXT_MAX_LENGTH = 100
 # the most days a schedule's list of days offers: a year and a day -- an event's dates are not bounded, and its rows'
 # days are refused past its last day anyway
 SCHEDULE_MAX_DAYS = 366
+# how many days past its rides' an event held in virtual rides offers its own rows: a finish after midnight, its days
+# then reaching it (FR-015; the maintainer, 2026-12-09)
+SCHEDULE_HELD_EXTRA_DAYS = 1
 
 
 class CompetitionScheduleItem(models.Model):
