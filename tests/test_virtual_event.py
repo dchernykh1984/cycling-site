@@ -188,6 +188,15 @@ class VirtualEventTests(TestCase):
         far = {**row, "day": 4}  # two days past its days, the first now its rides' and the second its row's
         self.assertEqual(self.client.patch(url, json.dumps({"schedule": [far]}), **headers).status_code, 422)
 
+    def test_a_row_past_the_event_s_days_stops_no_patch_that_leaves_its_dates(self):
+        url = f"/api/v1/competitions/{self.event.pk}"
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}", "content_type": "application/json"}
+        # a row past its days, left by an older rule: a change of its title is still taken, a change of its dates not
+        CompetitionScheduleItem.objects.create(competition=self.event, day=2, time=datetime.time(0, 30), text_en="x")
+        self.assertEqual(self.client.patch(url, json.dumps({"title": {"en": "Renamed"}}), **headers).status_code, 200)
+        start = self.event.date_start.isoformat()
+        self.assertEqual(self.client.patch(url, json.dumps({"date_start": start}), **headers).status_code, 422)
+
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))
         url = f"/api/v1/competitions/{self.event.pk}"
