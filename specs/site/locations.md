@@ -6,7 +6,8 @@
 `calendar_app/templates/calendar_app/_location_cascade.html` and `_location_filter.html`
 **Tests**: `locations/tests.py`, `locations/test_maps.py`, `calendar_app/tests.py` (location proposals
 in the event form, map resolution), `tests/e2e/test_location_cascade.py`, `test_locations_map.py`,
-`test_location_proposal.py`, `test_location_filter.py`; `search/tests.py` (places in the site
+`test_location_proposal.py`, `test_location_filter.py`, `tests/test_event_schedule.py` (the map's point);
+`search/tests.py` (places in the site
 search)
 **Related**: [events](events.md), [calendar](calendar.md); the `locations` skill holds the rules for
 keeping the tree clean by hand
@@ -58,7 +59,8 @@ places, and lets managers maintain the tree.
    countries.
 2. **Given** an admin, **Then** they may edit names (per language), move a node (a level change only
    when it has no children and no events; never under its own descendant), hide it (twice restores),
-   and soft-delete it -- refused while active descendants or events depend on it; the catch-all can be
+   and soft-delete it -- refused while active descendants or events depend on it, an event's schedule row
+   naming it among them (issue #614); the catch-all can be
    neither moved, unhidden nor deleted.
 3. **Given** the map page, **Then** a visitor sees markers for places with points -- gathered into
    numbered clusters where they crowd, as on the calendar's map ([calendar](calendar.md)); a participant
@@ -68,6 +70,9 @@ places, and lets managers maintain the tree.
    filter is the calendar's place filter: a venue is typed into its own field straight away, without
    its country, region and city picked first ([calendar](calendar.md), Story 2), and a tick past its
    limit of 100 places is taken back (Story 6 there): the form sends a parameter a place.
+   An event's schedule links a row's place here: a venue by the filter's `location`, a point by
+   `?point=<lat>,<lng>` -- the map opens there, close in, with a pin of its own named "a point on the
+   map"; a `point` that is not two numbers on the earth is ignored (issue #614, `locations.models.asked_point`).
 4. **Given** a place drawn at an ancestor's marker -- a city's catch-all, a venue or a city without a
    point of its own -- **Then** the marker's popup lists it under its own name, with the places
    between the two when it lies deeper ("Other location (Town)"): the catch-all first, then the

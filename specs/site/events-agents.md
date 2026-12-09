@@ -22,8 +22,11 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
 ### Story 1 -- New events arrive for review (P1)
 
 1. **Given** a nightly run, **Then** each source is read in order, events with a real date in the
-   text are extracted with titles, descriptions and places in every site language, placed on the
-   location tree, checked against everything the site knows, and proposed as pending.
+   text are extracted with titles, descriptions and places in every site language -- and with the
+   times of day the text states as their schedule (issue #614): each row its day, its words in every
+   site language and the start marked as the text calls it, or the one time it states; no time is
+   guessed and no row given a place --, placed on the location tree, checked against everything the
+   site knows, and proposed as pending.
 2. **Given** a date shown only in an image, **Then** the event is left out rather than guessed; links
    are taken only from the page's real links; coordinates come from the text, or from the first point
    of a GPS track the page links to.
@@ -68,8 +71,8 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
   venue of a city or of a region); they never update, approve or delete anything.
 - **FR-AGT-002**: A run is started by the schedule or on the maintainer's request only; every run
   costs money at the language-model provider.
-- **FR-AGT-003**: The model never supplies a URL or a date of its own: links come from the page,
-  dates from the text, Telegram addresses from code.
+- **FR-AGT-003**: The model never supplies a URL, a date or a time of its own: links come from the
+  page, dates and times from the text, Telegram addresses from code.
 - **FR-AGT-004**: Each source may carry a free-text hint for the model; the maintainer's guidance
   files steer what matters and in what order.
 - **FR-AGT-005**: The model is named in code (`DEFAULT_LLM_MODEL` in `agent/config.py`, shared by
@@ -98,7 +101,8 @@ approved city follows the API's rule for the account's role (see [API](api.md)).
   the address it is read from.
 - **Candidate event**: titles, descriptions and places per language, dates, links, type and
   disciplines chosen from the site's ids -- each offered to the model with its direction, as several
-  directions have their "Relay" or "Other" -- coordinates when known.
+  directions have their "Relay" or "Other" -- coordinates when known, and its schedule's rows: a day,
+  a time of day, words per language, the start.
 
 ## Local assumptions
 

@@ -10,6 +10,7 @@
 - the event form's hooks in `calendar_app/templates/calendar_app/`:
   - `_location_cascade.html` (`window.eventLocation`);
   - `_disciplines_field.html` (`window.eventDisciplines`);
+  - `_schedule_js.html` (`window.eventSchedule`);
   - `_filter_multiselect_js.html` (`select`);
 - the link made on saving, in `calendar_app/views.py` (`SubmitCompetitionView`) and `news/views.py`
   (`NewsArticleCreateView`); the chat on `news/templates/news/article_form.html`.
@@ -46,7 +47,8 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
    disciplines, the conversation, the form as it stands and the user's date.
    - The reply comes in the page's language.
    - The form fills in: titles, descriptions and link previews in ru / kk / en, the dates, the
-     types, the disciplines, the links and the place.
+     types, the disciplines, the links, the place, and the schedule's rows the user names -- each its
+     day, time, words in ru / kk / en, place and the start's mark (issue #614).
    - What the model asks follows the kind of event, each kind's skill in its own folder: a ride; a
      race (format, schedule, entrants, fee and limit, then prizes, rules, weather and a contact);
      a multi-day event, where it asks whether the whole or one stage is added, whether the stages
@@ -105,6 +107,13 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
   - a city the site does not have leaves the place empty, with a note.
 
   Coordinates come only from a track or from numbers the user typed.
+- **A schedule row** is kept only with a time ("7:00" reads as 07:00); an answer none of whose times
+  read leaves the schedule as it was, with a note. The first row marked as the start is the start. Its
+  place is the one the form's row already holds, given back; a venue of the site's whose name matches;
+  or numbers the user typed, kept to six decimals. A spot the site does not have, or a city alone,
+  leaves the row without one, and the chat says to choose it in the form -- a row proposes no new
+  venue. On an event held in virtual rides, its days and the line under its link are fixed: the
+  answer leaves them, with a note.
 - **When the model fails** -- no money on the account, the key refused, no answer -- nothing is kept
   and the chat says what to do. The user's text stays, to be sent again.
 - **What is not theirs**: an organizer reaches the conversations they started and those of their own
@@ -129,6 +138,7 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
 - **FR-AST-003**: The model's answer is checked before it reaches the page:
   - texts are cut to their columns, and descriptions are sanitised;
   - dates are parsed, and only ids that exist are kept;
+  - schedule rows are kept with a time, 20 at most, one start, their texts cut to 100 characters;
   - links must come from the user's messages or the form as it stands, and places from the
     site's tree.
 - **FR-AST-004**: A turn -- the user's message and the reply together -- is stored only when the

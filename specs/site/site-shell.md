@@ -375,21 +375,26 @@ that route at that minute) and sends the whole window to the event form filled f
 -- "Virtual world: start of the route ...", so that nobody comes there to meet -- the one so named within 100 m of it,
 else one proposed then under the nearest public city (public for an organizer, awaiting review for anyone else); the
 ride or race itself, which the event's page opens as "Go to the virtual ride" and its forms show as its link, set by the site
-and never typed (`Competition.virtual_ride`; `virtual_ride_url` in the API), the words "on the virtual ride page" -- never the event's own, where they are read -- linking to it, a race's
+and never typed (`Competition.virtual_ride`; `virtual_ride_url` in the API); a race's words
 telling its registered riders to press "Go to the start" there or keep the page open,
-in the description; the route's track, attached as the event's track file when it is saved unless the member chose a
+in the description, which names no start: the event's schedule gives its rides' starts, each linking to its ride
+([events](events.md), Story 11); the route's track, attached as the event's track file when it is saved unless the member chose a
 file of their own; the ride's picture for a chat's card, 1200 by 630 -- the route's view in the virtual world
 (`maps/<map>/views/<route>.jpg`, rendered from its scene) under the logo of the skin `RIDE_PICTURE_SKIN` names, the
-day and time, the title and the route's length and climb in the page's language, in that skin's type -- shown on the
-form and attached as the event's link preview image unless the member chose one (`calendar_app/ride_picture.py`; a
+title, the route's length and climb and the start's day and time at the event's place, in the page's language and
+that skin's type -- shown on the form and attached as the event's link preview image unless the member chose one, and
+drawn again from the lines kept with the event (`picture_lines`) whenever the start moves (`calendar_app/ride_picture.py`; a
 route without a view, or a skin without a logo and fonts, has none); and for a race -- an organizer's only, as only an organizer's form registers riders --
 registration on the site with the categories Men (bibs 100-999) and Women (1-99), born from 1900 on, three
 laps each on a loop, each as many riders as its bibs and the race 999, a Strava link asked of each and listed, and the race itself, which
 the event holds once saved. The form takes its draft's extras only with the key the draft gave it, so a draft left
 over never lands on an event made by hand (`calendar_app/draft.py`, `tests/test_event_draft.py`). The page fills
-the start's time with its UTC offset, its day, the link on the site's page in each language, the route's name,
-length and climb, the wind and the word on the button that joins it, and for a race how it starts and, on a loop,
-whose laps; the date -- the race's day where its venue is, not the member's browser's -- goes into the event's date. A member who leaves a race to come
+in the route's name, length and climb, the wind and the word on the button that joins it, and for a race how it
+starts and, on a loop, whose laps -- not the start's day or time, which the site gives at the event's place (issue
+#614). The event's days are its rides' from then on, as are the line under its link, built from their start when
+shown, and the picture's day and time; its forms show them fixed, and the admin shows a ride's start read-only --
+another start is another ride -- its other changes followed by the event as the page's are (`calendar_app/schedule.py`,
+`tests/test_virtual_event.py`). A member who leaves a race to come
 hands it on if they are its host, to the rider who joined next, and only a host alone in it cancels it that way
 ("Cancel" cancels it for all). Each
 race card has "Share": the phone's share sheet, or the link copied, to `/<lang>/virtual-ride/?group=<id>`;

@@ -6,6 +6,7 @@
 token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 **Tests**: `api/tests.py`, `registrations/tests.py` (participants), `protocols/tests.py`,
 `tests/test_gallery_api.py`, `tests/test_input_length_limits.py`, `tests/test_virtual_ride_api.py`,
+`tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
 `tests/test_virtual_ride_sample_time.py`,
 `tests/test_managing_api.py`, `assistant/tests/test_api.py`, `tests/test_home_cards.py`,
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
@@ -37,7 +38,21 @@ and protocols with the event's upload token. The API has no language prefix.
    descriptions are sanitised and size-limited. An event's link preview text is read and written
    per language like its title (up to 200 characters each; a PATCH carrying one language clears
    the others). Reads preserve empty languages, so writing a response back keeps the chat's
-   date-and-place fallback in those languages (issue #318). `GET /competitions/{id}/ics` reads the
+   date-and-place fallback in those languages (issue #318).
+   Every event read carries its schedule (`schedule`, issue #614) as its page shows it -- each row's
+   `day` (1 for the first), `time` (`HH:MM` on the clock at the event's place), `text` per language
+   (up to 100 characters each), `start`, its place (`location_id`, a venue, or `point`, `{lat, lng}`)
+   and `source`: `event` for the event's own, `virtual_ride` for a start of a ride it is held in, only
+   read, with its `ride_id`, its `category_id` where a race's categories start apart, `last_start` for
+   a time trial's last rider and `cancelled` -- and `start_at`, only read: the moment it starts with
+   its place's offset, or null. A create or a patch takes the event's own rows, 20 at most, passing
+   over those marked `virtual_ride`; a patch without `schedule` leaves them, `[]` clears them and null
+   is a 422. A wrong row -- a second start, a day past the event's last, a start in an event held in
+   virtual rides, a venue and a point together, a venue the caller may not choose -- is a 422 naming
+   the row and the field (`schedule[1].day`), and so are dates shortened past a row's day. An event
+   held in virtual rides takes its days and the line under its link from its rides: a patch may send
+   them as they are, any other value is a 422 naming the field, and its `preview_text` reads the built
+   line ([events](events.md), Story 11). `GET /competitions/{id}/ics` reads the
    event's calendar file, the one its page offers, in the language asked for (`lang`, the site's
    default otherwise; another answers 422), to whoever may read the event (issue #398).
    `GET /competitions/{id}/fpg-config` reads the event's FinishProtocolGenerator config, the one its page offers
