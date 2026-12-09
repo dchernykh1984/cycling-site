@@ -41,8 +41,10 @@ row; a point is typed or tapped on a map opened for that row. A row names a venu
   places.forEach(function (l) { byPath[l.path] = l; });
   function nameOf(l) { return l['name_' + lang] || l.name_ru || ''; }
   var datalist = document.getElementById('schedule-venues');
+  // the member's own venues still awaiting review are no row's place: the server takes none of them either
+  var awaiting = JSON.parse(document.getElementById('schedule-awaiting-venues').textContent);
   places.forEach(function (l) {
-    if (l.depth !== 4 || l.is_hidden) return;
+    if (l.depth !== 4 || l.is_hidden || awaiting.indexOf(l.pk) >= 0) return;
     var city = byPath[l.path.slice(0, l.path.length / 4 * 3)];
     var label = nameOf(l) + (city ? ', ' + nameOf(city) : '');
     labelOf[l.pk] = label;

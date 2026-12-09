@@ -696,6 +696,20 @@ class BaseScheduleFormSet(forms.BaseInlineFormSet):
     max_days = SCHEDULE_MAX_DAYS
 
     @property
+    def awaiting_venue_ids(self) -> list[int]:
+        """The member's own venues still awaiting review: the page's search for a row's place offers none of them, as
+        the server takes none (_row_venues), so that both offer the same venues (the maintainer, 2026-12-09)."""
+        if not getattr(self.user, "is_authenticated", False):
+            return []
+        awaiting = Location.objects.filter(
+            depth=Level.VENUE,
+            is_deleted=False,
+            proposal__status=LocationProposal.Status.PENDING_APPROVAL,
+            proposal__submitted_by=self.user,
+        )
+        return list(awaiting.values_list("pk", flat=True))
+
+    @property
     def map_view(self) -> dict:
         """Where a row's map opens when the event has no venue yet: the site's own default view, a setting."""
         return settings.MAP_DEFAULT_VIEW
