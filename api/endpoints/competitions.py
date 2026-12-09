@@ -514,16 +514,19 @@ def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None
         data.pop(field, None)
 
 
-def _patched_rows(competition: Competition, payload, set_schedule: bool, user) -> list[ScheduleRowIn] | None:
+def _patched_rows(
+    competition: Competition, payload, set_schedule: bool, user, dates_changed: bool
+) -> list[ScheduleRowIn] | None:
     """The event's own rows a patch writes, checked against its days as patched; None when it leaves them. Dates
-    shortened past a saved row's day are refused rather than the row dropped, as on the site (#614). An event held in
-    virtual rides takes its own rows a day past its rides' too, as its form does -- a finish after midnight."""
+    shortened past a saved row's day are refused rather than the row dropped, as on the site (#614) -- checked only
+    when the patch changes them: a row left past them by an older rule does not stop a change of the title. An event
+    held in virtual rides takes its own rows a day past its rides' too, as its form does -- a finish after midnight."""
     days = _days_between(competition.date_start, competition.date_end)
     if set_schedule:
         held = competition.held_in_rides
         extra = SCHEDULE_HELD_EXTRA_DAYS if held else 0
         return _own_schedule(payload.schedule or [], days + extra, user, held=held)
-    if competition.schedule.filter(day__gt=days).exists():
+    if dates_changed and competition.schedule.filter(day__gt=days).exists():
         raise _unprocessable("date_end: the event's schedule has a row on a day past its new last day")
     return None
 
@@ -870,7 +873,8 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
             update_fields = _apply_patch_fields(competition, data, user)
             _validate_dates(competition.date_start, competition.date_end)
             _validate_title(competition)
-            own_rows = _patched_rows(competition, payload, set_schedule, user)
+            dates_changed = "date_start" in data or "date_end" in data
+            own_rows = _patched_rows(competition, payload, set_schedule, user, dates_changed)
             if update_fields or set_disciplines or set_event_types or own_rows is not None:
                 # The edit time moves with any change, the many-to-many ones too (#348).
                 competition.save(update_fields=[*update_fields, "updated_at"])
