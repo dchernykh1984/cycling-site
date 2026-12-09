@@ -9,19 +9,22 @@ word, a script in the production shell (the production-access skill) calls these
     events = catch_up.events()
     for event in events:
         print(catch_up.changes(event))  # what would change; nothing written
-    old = [catch_up.kept(event) for event in events]  # saved outside the repository before anything is written
+    path = catch_up.keep(events)  # the old values, in a file outside the repository, before anything is written
     for event in events:
         catch_up.catch_up(event)
 
-and ``catch_up.put_back(old[i])`` rolls one back. Nothing here runs by itself.
+and ``catch_up.put_back_from(path)`` rolls them back -- one, with its ``event_id``. The file outlives the shell's
+session; copy it off the instance as well. Nothing here runs by itself.
 """
 
 from __future__ import annotations
 
 import base64
 import datetime
+import json
 import re
-from pathlib import PurePosixPath
+import tempfile
+from pathlib import Path, PurePosixPath
 
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -165,6 +168,17 @@ def kept(event: Competition) -> dict:
     }
 
 
+def keep(events: list[Competition], folder: str | Path | None = None) -> Path:
+    """Write what ``catch_up`` may change in each of ``events`` (``kept``) to a JSON file outside the repository, before
+    anything is written -- in ``folder``, else the system's temporary one --, so that a session cut short after the
+    catch-up still has them to roll back with (FR-014). Returns the file's path, for ``put_back_from``."""
+    from django.utils import timezone
+
+    path = Path(folder or tempfile.gettempdir()) / f"catch-up-614-{timezone.now():%Y%m%d-%H%M%S}.json"
+    path.write_text(json.dumps([kept(event) for event in events], ensure_ascii=False), encoding="utf-8")
+    return path
+
+
 def catch_up(event: Competition) -> dict:
     """Bring the event into step with its rides: its days, the "Start" item out of its description in each language,
     and the picture the site drew for it drawn again, its lines kept; one its organizer put in its place stays as it
@@ -207,3 +221,12 @@ def put_back(old: dict) -> None:
     for name, value in fields.items():
         setattr(event, name, value)
     event.save(update_fields=[*fields, "updated_at"])
+
+
+def put_back_from(path: str | Path, event_id: int | None = None) -> int:
+    """Roll back from a file ``keep`` wrote: every event in it, or the one ``event_id`` names. Returns how many."""
+    olds = json.loads(Path(path).read_text(encoding="utf-8"))
+    chosen = [old for old in olds if event_id is None or old["id"] == event_id]
+    for old in chosen:
+        put_back(old)
+    return len(chosen)

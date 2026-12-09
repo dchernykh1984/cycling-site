@@ -413,9 +413,10 @@ class CatchUpTests(VirtualEventTests):
         event = Competition.objects.get(pk=self.event.pk)
         self.assertEqual((event.date_start, event.description_en), (self._at(2).date(), self._old("en", ride)))
         self.assertEqual(event.picture_lines, {})
-        old = catch_up.kept(event)
+        path = catch_up.keep([event], folder=tempfile.mkdtemp())  # a file outside the repository, before any write
+        [old] = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(old, catch_up.kept(event))
         self.assertEqual(base64.b64decode(old["picture"]["data"]), drawn)
-        self.assertEqual(json.loads(json.dumps(old)), old)  # kept as a file outside the repository
 
         with self.captureOnCommitCallbacks(execute=True):
             catch_up.catch_up(event)
@@ -428,7 +429,7 @@ class CatchUpTests(VirtualEventTests):
         self.assertNotEqual(event.preview_image.read(), drawn)
         self.assertEqual((catch_up.changes(event)["days"], catch_up.changes(event)["start_item"]), (None, []))
 
-        catch_up.put_back(old)
+        self.assertEqual(catch_up.put_back_from(path), 1)
         event = Competition.objects.get(pk=self.event.pk)
         self.assertEqual((event.date_start, event.date_end), (self._at(2).date(), None))
         self.assertEqual(event.description_ru, self._old("ru", ride))
