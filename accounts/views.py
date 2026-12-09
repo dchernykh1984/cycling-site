@@ -118,6 +118,7 @@ def connected_services(user) -> dict:
             }
         )
     offered = not needs_email_confirmation(user) and intervals.available()
+    connection = IntervalsConnection.objects.filter(user=user).first() if offered else None
     method_count = _ways_in(len(linked), password_ready)
     return {
         "has_email": has_email,
@@ -126,10 +127,9 @@ def connected_services(user) -> dict:
         "providers": providers,
         # Strava's own button, the one connection for everything: where the site can keep its tokens
         "strava_connect": strava.available(),
-        "intervals": {
-            "offered": offered,
-            "connection": IntervalsConnection.objects.filter(user=user).first() if offered else None,
-        },
+        "intervals": {"offered": offered, "connection": connection},
+        # the header's count: a service once, however many of its accounts are linked
+        "connected": sum(1 for provider in providers if provider["accounts"]) + (connection is not None),
         # what waits for each service: the rides that go there once connected, on their way, refused, held back
         "sending": sending(user),
         "method_count": method_count,
