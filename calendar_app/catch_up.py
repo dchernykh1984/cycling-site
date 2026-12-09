@@ -33,8 +33,6 @@ from django.db.models import Q
 from calendar_app import ride_picture, schedule
 from calendar_app.models import Competition
 
-LANGUAGES = ("ru", "kk", "en")
-
 #: The "Start" item the virtual ride page wrote into an event's description (ev.raceText and ev.rideText before issue
 #: #614), in each language: the word in bold and the words before the time, then a link to the ride on its page
 #: (?group=<id>), which the sanitizer gave its rel and target. The page wrote it in three ways over time -- its link
@@ -109,10 +107,14 @@ def _picture_left(event: Competition) -> str:
     return "no view of its route"
 
 
-def _texts(event: Competition) -> dict[str, str]:
-    """The descriptions the catch-up writes: each without the "Start" item, those it changes alone."""
-    texts = {f"description_{lang}": without_start(getattr(event, f"description_{lang}"), lang) for lang in LANGUAGES}
-    return {name: text for name, text in texts.items() if text != (getattr(event, name) or "")}
+def _descriptions(event: Competition) -> dict[str, str]:
+    """The event's description in each language, as stored."""
+    return {"ru": event.description_ru or "", "kk": event.description_kk or "", "en": event.description_en or ""}
+
+
+def _without_starts(event: Competition) -> dict[str, str]:
+    """The event's description in each language without the "Start" item."""
+    return {lang: without_start(text, lang) for lang, text in _descriptions(event).items()}
 
 
 def changes(event: Competition) -> dict:
@@ -128,7 +130,7 @@ def changes(event: Competition) -> dict:
         "id": event.pk,
         "title": event.title_ru,
         "days": move,
-        "start_item": [name.removeprefix("description_") for name in _texts(event)],
+        "start_item": [lang for lang, text in _without_starts(event).items() if text != _descriptions(event)[lang]],
         "picture": {"drawn again": lines} if lines else {"left": _picture_left(event)},
     }
 
@@ -153,7 +155,7 @@ def kept(event: Competition) -> dict:
         "id": event.pk,
         "date_start": event.date_start.isoformat(),
         "date_end": event.date_end.isoformat() if event.date_end else None,
-        **{f"description_{lang}": getattr(event, f"description_{lang}") or "" for lang in LANGUAGES},
+        **{f"description_{lang}": text for lang, text in _descriptions(event).items()},
         "picture": picture,
         "picture_lines": event.picture_lines,
     }
@@ -177,13 +179,12 @@ def catch_up(event: Competition) -> dict:
     found = changes(event)
     with transaction.atomic():
         schedule.follow(event)  # its days, and a picture drawn since the change
-        texts = _texts(event)
-        if texts:
-            for name, text in texts.items():
-                setattr(event, name, text)
+        before, after = _descriptions(event), _without_starts(event)
+        if after != before:
+            event.description_ru, event.description_kk, event.description_en = after["ru"], after["kk"], after["en"]
             # these fields alone saved -- not the event's others, nor its review --, and saved rather than updated in
             # the database: the journal, the search index and IndexNow hear of it
-            event.save(update_fields=[*texts, "updated_at"])
+            event.save(update_fields=["description_ru", "description_kk", "description_en", "updated_at"])
         lines = picture_lines(event)
         if lines is not None:
             event.picture_lines = lines
@@ -195,23 +196,22 @@ def catch_up(event: Competition) -> dict:
 def put_back(old: dict) -> None:
     """Roll the event back to what ``kept`` read: its days, its descriptions, its picture's file and lines."""
     event = Competition.objects.get(pk=old["id"])
-    fields = {
-        "date_start": datetime.date.fromisoformat(old["date_start"]),
-        "date_end": datetime.date.fromisoformat(old["date_end"]) if old["date_end"] else None,
-        **{f"description_{lang}": old[f"description_{lang}"] for lang in LANGUAGES},
-        "picture_lines": old["picture_lines"],
-    }
+    event.date_start = datetime.date.fromisoformat(old["date_start"])
+    event.date_end = datetime.date.fromisoformat(old["date_end"]) if old["date_end"] else None
+    event.description_ru = old["description_ru"]
+    event.description_kk = old["description_kk"]
+    event.description_en = old["description_en"]
+    event.picture_lines = old["picture_lines"]
+    saved = ["date_start", "date_end", "description_ru", "description_kk", "description_en", "picture_lines"]
     picture, drawn = old.get("picture") or {}, event.preview_image.name
     if picture.get("data") and picture["name"] != drawn:
         data = ContentFile(base64.b64decode(picture["data"]))
         event.preview_image.save(PurePosixPath(picture["name"]).name, data, save=False)
-        fields["preview_image"] = event.preview_image.name
+        saved.append("preview_image")
         storage = event.preview_image.storage
         if drawn:
             transaction.on_commit(lambda: storage.delete(drawn))
-    for name, value in fields.items():
-        setattr(event, name, value)
-    event.save(update_fields=[*fields, "updated_at"])
+    event.save(update_fields=[*saved, "updated_at"])
 
 
 def put_back_from(path: str | Path, event_id: int | None = None) -> int:

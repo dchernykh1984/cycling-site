@@ -547,7 +547,8 @@ class Competition(index.Indexed, models.Model):
         language = language or get_language() or settings.LANGUAGE_CODE
         if self.held_in_rides:
             return schedule.link_line(self, language)
-        return getattr(self, f"preview_text_{language}", "") or ""
+        own = {"ru": self.preview_text_ru, "kk": self.preview_text_kk, "en": self.preview_text_en}
+        return own.get(language) or ""
 
     def follow_rides(self) -> None:
         """For an event held in virtual rides, set its days from its rides' and draw the picture the site drew for it

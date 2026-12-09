@@ -496,8 +496,9 @@ def _refuse_changes_to_rides_words(competition: Competition, data: dict) -> None
     own, to be shown as it was should the event no longer be held in them."""
     if not competition.held_in_rides:
         return
-    for field in ("date_start", "date_end"):
-        if field in data and data[field] != getattr(competition, field):
+    stored = {"date_start": competition.date_start, "date_end": competition.date_end}
+    for field, value in stored.items():
+        if field in data and data[field] != value:
             raise _unprocessable(f"{field}: an event held in virtual rides takes its days from its rides")
     built = {code: competition.link_line(code) for code in ("ru", "kk", "en")}
     sent = data.get("preview_text")

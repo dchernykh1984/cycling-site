@@ -309,7 +309,8 @@ def link_line(event: Competition, language: str, rows: list[Row] | None = None, 
     kept nowhere, so that it never says a start the rides no longer have. ``rows`` and ``zone`` save reading them again
     when the caller has them."""
     zone = zone or event.timezone
-    title = getattr(event, f"title_{language}", "") or event.title_ru or ""
+    titles = {"ru": event.title_ru, "kk": event.title_kk, "en": event.title_en}
+    title = titles.get(language) or event.title_ru or ""
     start = start_of(rows) if rows is not None else start_moment(event, zone)
     return line_words(title, start, zone, event.date_start, language)
 
