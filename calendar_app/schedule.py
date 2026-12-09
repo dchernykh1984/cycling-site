@@ -296,7 +296,7 @@ def follow_rides(event: Competition) -> bool:
     keep their dates: when its first day moves, their days are counted afresh from it. While every ride is cancelled,
     or the event holds none, its days stay. Every listing filters and orders on the dates in the database, so they are
     kept as a copy of the rides' (Complexity Tracking); a ride gathered, cancelled or left, the draft's event saved, the
-    event's place or its own rows changed and a ride saved in the admin all come here. Returns
+    event's place, its own rows or its race's categories changed and a ride saved in the admin all come here. Returns
     whether the days changed."""
     from calendar_app.models import CompetitionScheduleItem
 

@@ -242,6 +242,21 @@ class VirtualEventTests(TestCase):
         self.client.post(f"{API}/groups/{ride}/cancel")
         self.assertIsNone(_offered_days(self.organizer, form, draft={"virtual_ride": ride}))
 
+    def test_a_category_added_to_a_race_whose_categories_start_apart_moves_the_event_s_days(self):
+        from registrations.models import RegistrationCategory
+
+        start = self._at(3, hour=23).replace(minute=30)
+        self._gather(start, group_gap_s=600)
+        made = [RegistrationCategory.objects.create(competition=self.event, name=f"C{i}", order=i) for i in range(3)]
+        self.event.follow_rides()
+        self.assertEqual(self._days(), (start.date(), None))  # 23:30, 23:40, 23:50
+        edit = in_language(reverse("competition_edit", args=[self.event.pk]), "en")
+        listed = [{"id": c.pk, "name": c.name} for c in made] + [{"name": "C3"}]  # its start at 00:00
+        posted = {"title_ru": self.event.title_ru, "location": str(self.venue.pk), "registration_enabled": "on"}
+        response = self.client.post(edit, {**posted, "categories_json": json.dumps(listed)})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self._days(), (start.date(), start.date() + datetime.timedelta(days=1)))
+
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))
         url = f"/api/v1/competitions/{self.event.pk}"
