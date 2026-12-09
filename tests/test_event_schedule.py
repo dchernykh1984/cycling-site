@@ -378,6 +378,7 @@ class ScheduleFormTests(TestCase):
     def test_a_bad_time_a_text_too_long_and_too_many_rows_are_refused(self):
         cases = [
             ([{"day": "1", "time": "25:00"}], "Enter a time of day, such as 07:30."),
+            ([{"day": "1", "time": "07:00:30"}], "Enter a time of day, such as 07:30."),  # to the minute, as the API
             ([{"day": "1", "time": "07:00", "text_kk": "x" * 101}], "at most 100 characters"),
             ([{"day": "1", "time": f"{h:02d}:00"} for h in range(21)], "A schedule has at most 20 rows."),
         ]

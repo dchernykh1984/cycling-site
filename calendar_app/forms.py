@@ -638,6 +638,14 @@ class CompetitionScheduleItemForm(LocalizedMaxLengthMixin, forms.ModelForm):
         if ready:
             self.fields["text_ru"].widget.attrs["placeholder"] = pgettext_lazy("a schedule's start", "Start")
 
+    def clean_time(self):
+        """A time of day to the minute, as the API takes it: seconds other than :00 are refused, not dropped (the
+        maintainer, 2026-12-09)."""
+        value = self.cleaned_data.get("time")
+        if value is not None and (value.second or value.microsecond):
+            raise forms.ValidationError(self.fields["time"].error_messages["invalid"], code="invalid")
+        return value
+
     def _day_given(self) -> int:
         """The day the row names now -- posted, or kept -- so that the list still holds it on days since shortened."""
         value = self.data.get(self.add_prefix("day")) if self.is_bound else self.initial.get("day")
