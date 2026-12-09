@@ -194,7 +194,13 @@ def catch_up(event: Competition) -> dict:
 
 
 def put_back(old: dict) -> None:
-    """Roll the event back to what ``kept`` read: its days, its descriptions, its picture's file and lines."""
+    """Roll the event back to what ``kept`` read: its days, its descriptions, its picture's file and lines -- in one
+    transaction, so that the picture drawn since is deleted only once the event no longer names it."""
+    with transaction.atomic():
+        _put_back(old)
+
+
+def _put_back(old: dict) -> None:
     event = Competition.objects.get(pk=old["id"])
     event.date_start = datetime.date.fromisoformat(old["date_start"])
     event.date_end = datetime.date.fromisoformat(old["date_end"]) if old["date_end"] else None
