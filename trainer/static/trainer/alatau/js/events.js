@@ -24,12 +24,13 @@ $('#finishKm').addEventListener('input', readFinishAt);
 $('#finishPoint').addEventListener('change', readFinishAt);
 $('#btnStart').onclick = async () => {
   // a workout picked from intervals.icu that has not loaded: the line under the list says why, and nothing starts
-  if (settings.mode === 'plan' && planWaits()) { $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
+  if (settings.mode === 'plan' && planWaits()) { Folds.show($('#plIcuInfo')); $('#plIcuInfo').scrollIntoView({ block: 'center' }); return; }
   // the ride or race the page's link named, or the member's own within the hour: ridden as its card's button rides it
   const g = mpStartTarget(); if (g) { MP.started.delete(g.id); mpJoinEnter(g); return; }
   groupRide = null; startRace();
 };
 $('#mpCreate').onclick = mpCreateGroup;
+document.querySelectorAll('#menu .fold').forEach(b => { b.onclick = () => Folds.toggle(b.dataset.fold); });
 // the rider's kit: its button opens and closes the list, a tap on the preview opens it
 $('#kitBtn').onclick = () => toggleKits();
 $('#charPrev').addEventListener('click', () => toggleKits(true));

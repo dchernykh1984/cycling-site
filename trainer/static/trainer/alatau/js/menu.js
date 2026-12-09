@@ -31,6 +31,30 @@ function renderMenu() {
   });
   renderStartSum(); renderSegState();
 }
+// The setup's sections fold by their headers, as the cabinet's do (the maintainer, 2026-12-09): each open until folded,
+// the folded ones kept with the settings -- in this browser and, for a member, in their account. A section the page
+// opens to show what is in it -- what a group's link named, why a workout waits -- is open for this visit alone.
+const Folds = {
+  shown: new Set(),
+  // the account's copy may come through the API: anything but a list of keys folds nothing
+  folded() { return Array.isArray(settings.folded) ? settings.folded : []; },
+  open(key) { return this.shown.has(key) || !this.folded().includes(key); },
+  render() {
+    document.querySelectorAll('#menu .fold').forEach(b => {
+      const open = this.open(b.dataset.fold);
+      b.setAttribute('aria-expanded', open); b.closest('.box').classList.toggle('folded', !open);
+    });
+  },
+  toggle(key) {
+    const folded = this.folded().filter(k => k !== key);
+    if (this.open(key)) folded.push(key);
+    this.shown.delete(key); settings.folded = folded; saveSettings(); this.render();
+  },
+  // open for the visit, the account's copy arriving later with it folded too
+  show(el) { this.shown.add(el.closest('.box').querySelector('.fold').dataset.fold); this.render(); }
+};
+// a page opened by a group's link shows what the link named: the group's card, or a guest's word on signing in to it
+if (LINKED) Folds.show($('#mpGroups'));
 // every change: kept in this browser and, for a signed-in member, with their account
 function saveSettings() {
   settings.unsent = true; store.set('settings', settings);
@@ -63,7 +87,7 @@ function readSettings() {
   readSegments();
   saveSettings();
 }
-function fillSettings() { renderWheel(); $('#trainer').value = settings.trainer; $('#mass').value = settings.mass; $('#height').value = settings.height || 178; $('#bikeType').innerHTML = Object.keys(BIKE_TYPES).map(k => '<option value="' + k + '">' + BIKE_TYPES[k].name + ', ≈' + fmt1(BIKE_TYPES[k].kg) + ' ' + t('u.kg') + '</option>').join(''); $('#bikeType').value = BIKE_TYPES[settings.bikeType] ? settings.bikeType : 'road'; $('#bikeKg').value = settings.bikeKg || bikeType().kg; renderBodyHint(); $('#bots').value = settings.bots; $('#level').value = settings.level; $('#difficulty').value = settings.difficulty; $('#hrmax').value = settings.hrmax; $('#view').value = settings.view; $('#cadSpeed').value = settings.cadSpeed || 'physics'; $('#musicVol').value = settings.musicVol || 0; $('#rideMusicVol').value = settings.rideMusicVol || 0; $('#ergBy').value = settings.ergBy === 'lead' ? 'lead' : 'trainer'; renderWind(); renderSegments(); $('#mpDiscord').checked = !!settings.discordRoom; $('#mpEvent').checked = !!settings.mpEvent; $('#hrvOn').checked = !!settings.hrv; renderKits(); }
+function fillSettings() { renderWheel(); $('#trainer').value = settings.trainer; $('#mass').value = settings.mass; $('#height').value = settings.height || 178; $('#bikeType').innerHTML = Object.keys(BIKE_TYPES).map(k => '<option value="' + k + '">' + BIKE_TYPES[k].name + ', ≈' + fmt1(BIKE_TYPES[k].kg) + ' ' + t('u.kg') + '</option>').join(''); $('#bikeType').value = BIKE_TYPES[settings.bikeType] ? settings.bikeType : 'road'; $('#bikeKg').value = settings.bikeKg || bikeType().kg; renderBodyHint(); $('#bots').value = settings.bots; $('#level').value = settings.level; $('#difficulty').value = settings.difficulty; $('#hrmax').value = settings.hrmax; $('#view').value = settings.view; $('#cadSpeed').value = settings.cadSpeed || 'physics'; $('#musicVol').value = settings.musicVol || 0; $('#rideMusicVol').value = settings.rideMusicVol || 0; $('#ergBy').value = settings.ergBy === 'lead' ? 'lead' : 'trainer'; renderWind(); renderSegments(); $('#mpDiscord').checked = !!settings.discordRoom; $('#mpEvent').checked = !!settings.mpEvent; $('#hrvOn').checked = !!settings.hrv; renderKits(); Folds.render(); }
 // the wind's box, kept with the other settings: its direction and speed shown while it is on
 function renderWind() {
   const w = settings.wind || {}; $('#windOn').checked = !!w.on; $('#windFrom').value = String(w.from || 0); $('#windMs').value = w.ms || 5;

@@ -1907,9 +1907,9 @@ _SIDEWAYS = """() => {
 }"""
 
 
-def _trainer_in_its_menu(page: Page, live_server, lang: str = "en") -> None:
+def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str = "") -> None:
     page.add_init_script(_FRAMES)
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}")
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}{query}")
     # the page's clock is the test's: the real one runs on through the test's own waits, no sleep of the system
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
@@ -3955,6 +3955,72 @@ def test_the_calendar_box_is_kept_with_the_member_s_settings(page: Page, live_se
         )
     kept = _kept(member)
     assert kept is not None and kept[0]["mpEvent"] is True, kept
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("width", [360, 1280])
+def test_a_setup_section_folds_by_its_header_and_the_next_visit_finds_it_folded(page: Page, live_server, width: int):
+    # as the cabinet's sections do (the maintainer, 2026-12-09): the whole header a finger's tap, the others left as
+    # they were
+    page.set_viewport_size({"width": width, "height": 740})
+    _trainer_in_its_menu(page, live_server)
+    header = page.locator("#hMode button")
+    expect(header).to_have_attribute("aria-expanded", "true")
+    header.scroll_into_view_if_needed()
+    wide, high = header.evaluate(_REACH)
+    assert wide >= 44 and high >= 44, (wide, high)
+    header.click()
+    expect(header).to_have_attribute("aria-expanded", "false")
+    expect(page.locator("#modeSeg")).to_be_hidden()
+    expect(page.locator("#cities")).to_be_visible()
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#hMode button")).to_have_attribute("aria-expanded", "false")
+    expect(page.locator("#modeSeg")).to_be_hidden()
+    page.locator("#hMode button").click()
+    expect(page.locator("#modeSeg")).to_be_visible()
+    assert page.evaluate("settings.folded") == []
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_sections_a_member_folds_are_kept_in_their_account(page: Page, live_server):
+    from trainer.models import TrainerSettings
+
+    member = _member_on_the_trainer(page, live_server)
+    TrainerSettings.objects.create(user=member, data={"folded": ["friends"]}, saved_at=1000)  # on another device
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#hMp button")).to_have_attribute("aria-expanded", "false")
+    expect(page.locator("#fMp")).to_be_hidden()
+    with page.expect_response(lambda r: r.url.endswith("/virtual-ride/settings") and r.request.method == "PUT"):
+        page.locator("#hRider button").click()
+    kept = _kept(member)
+    assert kept is not None and kept[0]["folded"] == ["friends", "rider"], kept
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_group_s_link_opens_the_folded_friends_section_for_that_visit_alone(page: Page, live_server):
+    page.add_init_script(
+        "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
+        " localStorage.setItem('alatau:settings', JSON.stringify({ folded: ['friends'] })); }"
+    )
+    _trainer_in_its_menu(page, live_server, query="&group=7")
+    # a guest is asked there to sign in to join what the link named
+    expect(page.locator("#mpStatus")).to_contain_text(page.evaluate("t('mp.guestLinked')"))
+    expect(page.locator("#hMp button")).to_have_attribute("aria-expanded", "true")
+    assert page.evaluate("settings.folded") == ["friends"]
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#fMp")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_that_waits_opens_its_folded_section_to_say_why(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='plan']")
+    page.locator("#hMode button").click()
+    expect(page.locator("#fMode")).to_be_hidden()
+    page.evaluate("() => { window.icuPicked = () => 9; Icu.plan = null; }")  # a workout from intervals.icu not loaded
+    page.click("#btnStart")
+    expect(page.locator("#fMode")).to_be_visible()
+    assert page.evaluate("[phase, settings.folded]") == ["menu", ["mode"]]
 
 
 @pytest.mark.django_db(transaction=True)

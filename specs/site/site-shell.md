@@ -253,7 +253,12 @@ The setup page lays its sections one a row -- the route, the mode, riding with f
 the bike, the ones set
 once last -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
-inside their section. The right corner of its top bar holds the volume of the menu's music (`data/menu-music.mp3`,
+inside their section. Each section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is
+the button, a finger's 44 px, its chevron down while the section is open and aside while it is folded, and a folded
+section is its header alone; each is open until folded, and the folded ones are kept with the settings -- in the
+browser and with a member's account. A section the page opens to show what is in it -- the friends' one on a group's
+link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is open for that visit alone
+(`tests/e2e/test_virtual_ride.py`). The right corner of its top bar holds the volume of the menu's music (`data/menu-music.mp3`,
 looped), above My records on a phone, which leaves it no room beside: its volume is kept with the member's settings,
 as their height is -- 0, silent, for a new one, a kept one sounding from the page's first touch --, the music
 plays while the setup page is on screen and its volume is above 0 -- from the first touch of the slider, as a browser
