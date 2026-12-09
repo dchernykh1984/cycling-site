@@ -3981,6 +3981,25 @@ def test_a_guest_sees_neither_settings_nor_records_a_member_left_in_the_browser(
     assert page.evaluate("[Records.data.totals.rides, Records.data.history.length]") == ([0, 0] if whose else [3, 1])
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_guest_s_totals_leave_demo_rides_out_as_a_member_s_do(page: Page, live_server):
+    # a demo ride's kilometres were not ridden (the maintainer, 2026-12-09): listed, never counted
+    _trainer_in_its_menu(page, live_server)
+    kept = page.evaluate(
+        """() => {
+            Records.data = Records.empty();
+            const ride = { id: 'r', date: Date.now(), route: 'center', time: 600, dist: 5, avgSpeed: 30, avgPower: 200,
+                           real: true, demo: false, maxSpeed: 40, gain: 20, place: 1, of: 1, char: settings.char };
+            Records.add({ ...ride, demo: true }, []);
+            Records.addWorkout({ ...ride, kind: 'plan', demo: true }, []);
+            Records.add(ride, []);
+            renderRecords();
+            return [Records.data.totals, Records.data.history.length, $('#recTotals .v').textContent];
+        }"""
+    )
+    assert kept == [{"rides": 1, "dist": 5, "gain": 20, "time": 600}, 3, "1"], kept
+
+
 def _devices_of(page: Page, kept: dict) -> None:
     page.add_init_script(
         "".join(f"localStorage.setItem('alatau:{k}', {json.dumps(json.dumps(v))});" for k, v in kept.items())
