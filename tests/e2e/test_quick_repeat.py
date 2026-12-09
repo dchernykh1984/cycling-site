@@ -6,6 +6,7 @@ the list, the card, the notice and the reminder fit a phone and answer a tap acr
 """
 
 import datetime
+import re
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
@@ -18,6 +19,9 @@ from tests.e2e.test_interface_rules import _REACH
 
 PHONE: ViewportSize = {"width": 360, "height": 740}
 LAST_WEEK = datetime.date.today() - datetime.timedelta(days=7)
+#: The event's page a sent card opens. The copy is read only once it has: a click can return before the form's answer
+#: comes (WebKit's did in CI), and then the copy is not made yet.
+EVENT_PAGE = re.compile(r"/en/calendar/\d+/$")
 
 
 def _ride(author, title="Sunday ride", **fields) -> Competition:
@@ -55,6 +59,7 @@ def test_three_taps_from_the_calendar_typing_nothing(page: Page, live_server, or
     publish = page.get_by_role("button", name="Publish", exact=True)
     expect(publish).to_be_in_viewport()
     publish.click()
+    page.wait_for_url(EVENT_PAGE)
     copy = Competition.objects.exclude(pk=ride.pk).get(title_ru="Sunday ride")
     expect(page).to_have_url(f"{live_server.url}/en/calendar/{copy.pk}/")
     assert copy.date_start == repeat.next_day(ride)
@@ -72,6 +77,7 @@ def test_two_taps_from_an_events_page(page: Page, live_server, organizer):
     # two taps, nothing typed: "Repeat" under the title, the card's button
     page.locator("#event-manage").get_by_role("link", name="Repeat", exact=True).click()
     page.get_by_role("button", name="Submit for review").click()
+    page.wait_for_url(EVENT_PAGE)
     copy = Competition.objects.get(submitted_by=rider)
     expect(page).to_have_url(f"{live_server.url}/en/calendar/{copy.pk}/")
     assert copy.repeated_from == ride
@@ -88,6 +94,7 @@ def test_someone_elses_copy_waits_for_review_and_its_author_is_told(page: Page, 
     expect(page.get_by_text("will wait for a moderator's review")).to_be_visible()
     expect(page.get_by_text("Its author will be told of it.")).to_be_visible()
     page.get_by_role("button", name="Submit for review").click()
+    page.wait_for_url(EVENT_PAGE)
     copy = Competition.objects.get(submitted_by=rider)
     # a moderator approves it on its page
     moderator = _member("moderator", User.Role.ORGANIZER)
@@ -118,6 +125,8 @@ def test_the_rule_is_told_once(page: Page, live_server, organizer):
     reminder = page.get_by_role("region", name="Repeating your events")
     expect(reminder).to_be_visible()
     reminder.get_by_role("button", name="Let them repeat").click()
+    # the answer's own page comes back without it; a page asked for before then could cut the answer off
+    expect(page.get_by_role("region", name="Repeating your events")).to_have_count(0)
     page.goto(f"{live_server.url}/en/calendar/list/")
     expect(page.get_by_role("region", name="Repeating your events")).to_have_count(0)
 
