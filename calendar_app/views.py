@@ -1237,6 +1237,14 @@ def _apply_registration_settings(comp, reg_form, is_organizer_plus):
         comp.registration_mode_locked = True
 
 
+def _race_count(comp) -> int:
+    """How many categories the event's race has: in a race whose categories start apart, one more or fewer moves its
+    last start (issue #614)."""
+    from registrations.models import RegistrationCategory
+
+    return RegistrationCategory.objects.filter(competition=comp, is_deleted=False).count()
+
+
 def _save_categories(comp, reg_form, is_organizer_plus):
     if not is_organizer_plus:  # categories are part of registration config -> organizer-only (#200)
         return
@@ -2088,12 +2096,15 @@ class EditCompetitionView(View):
                     comp.event_types.set(cd.get("event_types") or [])
                     _save_materials(material_formset, comp)
                     _save_schedule(schedule_formset, comp)
+                    races_before = _race_count(comp) if schedule_formset.held else None
                     _save_categories(comp, reg_form, is_org)
                     rows_changed = schedule_formset.is_bound and schedule_formset.has_changed()
-                    if comp.location_id != placed_at or (schedule_formset.held and rows_changed):
-                        # moved, an event held in virtual rides takes its rides' days at its new place, and its own
-                        # rows changed, it reaches the last of them (issue #614); an edit of anything else leaves its
-                        # days -- those made before the change are the one-off catch-up's to move (FR-014)
+                    races_changed = races_before is not None and _race_count(comp) != races_before
+                    if comp.location_id != placed_at or (schedule_formset.held and (rows_changed or races_changed)):
+                        # moved, an event held in virtual rides takes its rides' days at its new place; its own rows
+                        # changed, it reaches the last of them; a category added or taken away, its race's last
+                        # start, categories starting apart, may move past midnight (issue #614). An edit of anything
+                        # else leaves its days -- those made before the change are the one-off catch-up's (FR-014)
                         comp.follow_rides()
             except LocationConflictError:
                 form.add_error("location", _("This location is not available."))
