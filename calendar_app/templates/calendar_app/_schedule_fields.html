@@ -38,5 +38,5 @@ calendar give (Story 10). A new schedule comes with one row ready, marked as the
   <template id="schedule-empty-form">
     {% include "calendar_app/_schedule_row.html" with row=schedule_formset.empty_form prefix=schedule_formset.prefix start="" days=schedule_formset.days held=schedule_formset.held %}
   </template>
-  <button type="button" class="btn btn-sm btn-outline-primary schedule-add" id="add-schedule-btn">+ {% trans "Add to the schedule" %}</button>
+  <button type="button" class="btn btn-sm btn-outline-primary schedule-add" id="add-schedule-btn">+ {% trans "Add an item" context "a schedule's row" %}</button>
 </section>
