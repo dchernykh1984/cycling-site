@@ -3997,6 +3997,22 @@ def test_the_sections_a_member_folds_are_kept_in_their_account(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("folded", ["friends", {"friends": True}])
+def test_folds_an_account_keeps_as_anything_but_a_list_fold_nothing(page: Page, live_server, folded):
+    # the settings can be written through the API: a word would fold by its letters, an object stop the menu
+    from trainer.models import TrainerSettings
+
+    member = _member_on_the_trainer(page, live_server)
+    TrainerSettings.objects.create(user=member, data={"folded": folded, "height": 191}, saved_at=1000)
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#height")).to_have_value("191")  # the account's copy came
+    expect(page.locator("#hMp button")).to_have_attribute("aria-expanded", "true")
+    page.locator("#hMp button").click()
+    expect(page.locator("#fMp")).to_be_hidden()
+    assert page.evaluate("settings.folded") == ["friends"]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_group_s_link_opens_the_folded_friends_section_for_that_visit_alone(page: Page, live_server):
     page.add_init_script(
         "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
