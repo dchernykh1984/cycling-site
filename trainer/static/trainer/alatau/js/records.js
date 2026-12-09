@@ -96,13 +96,16 @@ const Records = {
     if (timed && ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
     D.routes[ride.route] = rr;
     if (!ride.demo && !ride.wind && (!D.maxSpeed || ride.maxSpeed > D.maxSpeed.v)) { D.maxSpeed = { v: ride.maxSpeed, date: now, route: ride.route }; if (D.totals.rides) news.push(t('rec.maxSpeed', { v: fmt1(ride.maxSpeed) })); }
-    D.totals.rides++; D.totals.dist += ride.dist; D.totals.gain += ride.gain; D.totals.time += ride.time;
+    countRide(D.totals, ride);
     D.history.unshift(ride); D.history = D.history.slice(0, 30);
     this.save(); this.push(ride, powerLog);
     return { news, prev };
   },
   reset() { this.data = this.empty(); ROUTES.forEach(r => store.set('pb:' + r.id, null)); return this.save(); }
 };
+// a demo ride's kilometres were not ridden: listed, never counted in the totals, as the site counts a member's
+// (trainer/records.py; the maintainer, 2026-12-09)
+function countRide(T, ride) { if (!ride.demo) { T.rides++; T.dist += ride.dist; T.gain += ride.gain; T.time += ride.time; } }
 // what a group ride was, as its card named it: a ride together, a time trial or a group race (a page saves each as a race)
 const heldOf = (kind, mode) => !kind ? undefined : kind === 'ride' ? 'ride' : mode === 'itt' ? 'itt' : 'group';
 // what a ride was, before its route in the history: a workout, a free ride, its group's kind; a race alone says nothing

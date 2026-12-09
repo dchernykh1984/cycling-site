@@ -71,7 +71,7 @@ Records.addWorkout = function (ride, powerLog) {
     });
     if (!ride.wind && (!D.maxSpeed || ride.maxSpeed > D.maxSpeed.v)) { D.maxSpeed = { v: ride.maxSpeed, date: now, route: ride.route }; if (D.totals.rides) news.push(t('rec.maxSpeed', { v: fmt1(ride.maxSpeed) })); }
   }
-  D.totals.rides++; D.totals.dist += ride.dist; D.totals.gain += ride.gain; D.totals.time += ride.time;
+  countRide(D.totals, ride);
   D.history.unshift(ride); D.history = D.history.slice(0, 30);
   this.save(); this.push(ride, powerLog);
   return { news };
