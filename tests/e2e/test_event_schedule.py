@@ -56,14 +56,14 @@ def test_an_organizer_fills_the_schedule_and_its_start_stands_on_the_event_s_fir
     meeting.get_by_label(text, exact=True).fill("Meeting")
     meeting.get_by_label(_ru("Where"), exact=True).fill("Velodrome, Almaty")
     # the start a row of its own, the mark moved to it
-    page.get_by_role("button", name=_ru("Add to the schedule")).click()
+    page.get_by_role("button", name=_ru("Add an item", "a schedule's row")).click()
     expect(rows).to_have_count(2)
     start = rows.nth(1)
     start.get_by_label(time, exact=True).fill("07:00")
     start.get_by_label(start_mark, exact=True).check()
     expect(meeting.get_by_label(start_mark, exact=True)).not_to_be_checked()
     # a row added by mistake goes outright with its "x"
-    page.get_by_role("button", name=_ru("Add to the schedule")).click()
+    page.get_by_role("button", name=_ru("Add an item", "a schedule's row")).click()
     rows.nth(2).get_by_label(time, exact=True).fill("12:00")
     rows.nth(2).get_by_role("button", name=_ru("Remove")).click()
     expect(rows).to_have_count(2)
@@ -149,7 +149,7 @@ def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a
     assert page.evaluate("document.documentElement.scrollWidth") <= PHONE_WIDTH
     page.mouse.move(0, 0)
     for control in (
-        page.get_by_role("button", name=_ru("Add to the schedule")),
+        page.get_by_role("button", name=_ru("Add an item", "a schedule's row")),
         rows.nth(0).get_by_role("button", name=_ru("Remove")),
         rows.nth(0).locator(".schedule-start-check"),  # the start's mark and its word, one label
     ):

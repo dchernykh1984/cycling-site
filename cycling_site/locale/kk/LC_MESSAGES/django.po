@@ -6415,10 +6415,6 @@ msgstr "Қазақша және ағылшынша"
 msgid "This row will be removed when you save."
 msgstr "Сақтаған кезде бұл жол жойылады."
 
-#: calendar_app/templates/calendar_app/_schedule_fields.html:20
-msgid "Add to the schedule"
-msgstr "Кестеге қосу"
-
 #: calendar_app/templates/calendar_app/detail.html:77
 msgid "The ride is cancelled"
 msgstr "Заезд тоқтатылды"
@@ -6506,3 +6502,8 @@ msgstr "Төмендегі заезд суреті іс-шара сақталғ�
 #: assistant/fields.py:386
 msgid "The event's days and the line under its link follow its virtual rides: they were left as they are."
 msgstr "Іс-шараның күндері мен сілтеме астындағы жол оның виртуалды заездарынан алынады: олар өзгеріссіз қалды."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:41
+msgctxt "a schedule's row"
+msgid "Add an item"
+msgstr "Тармақ қосу"

@@ -6431,10 +6431,6 @@ msgstr "На казахском и английском"
 msgid "This row will be removed when you save."
 msgstr "Строка будет удалена при сохранении."
 
-#: calendar_app/templates/calendar_app/_schedule_fields.html:20
-msgid "Add to the schedule"
-msgstr "Добавить в расписание"
-
 #: calendar_app/templates/calendar_app/detail.html:77
 msgid "The ride is cancelled"
 msgstr "Заезд отменён"
@@ -6522,3 +6518,8 @@ msgstr "Картинка заезда ниже приложится при со�
 #: assistant/fields.py:386
 msgid "The event's days and the line under its link follow its virtual rides: they were left as they are."
 msgstr "Дни мероприятия и строка под ссылкой следуют за его виртуальными заездами: они оставлены как были."
+
+#: calendar_app/templates/calendar_app/_schedule_fields.html:41
+msgctxt "a schedule's row"
+msgid "Add an item"
+msgstr "Добавить пункт"
