@@ -87,7 +87,7 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}" data-theme-url="{% url 'account_theme' %}">
-    {% wagtailuserbar %}
+    {% block userbar %}{% wagtailuserbar %}{% endblock %}
 
     {% comment %}Dark UBT skin: UBT Almaty's frame of every page (skins/orange/templates/base.html), with this
     skin's own images. Same links, buttons and forms as the site's own base.html, in the same order; what
