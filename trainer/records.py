@@ -84,9 +84,9 @@ def route_bests(user) -> list[RouteBest]:
 
 
 def summary(user) -> dict:
-    """Totals over every ride, record peaks and top speed over the counted ones."""
-    rides = VirtualRide.objects.filter(user=user)
-    totals = rides.aggregate(
+    """Totals, record peaks and top speed over the counted rides: a demo ride's kilometres were not ridden (the
+    maintainer, 2026-12-09)."""
+    totals = counted(user).aggregate(
         rides=Count("id"), distance_m=Sum("distance_m"), elevation_m=Sum("elevation_gain_m"), time_s=Sum("duration_s")
     )
     peaks = counted(user).aggregate(**{field: Max(field) for field in PEAK_FIELDS})

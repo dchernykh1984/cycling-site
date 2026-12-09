@@ -194,8 +194,9 @@ once; confirming the address unlocks everything that writes.
    totals, best time per route with attempts, peak power over 5 s, 1, 5 and 20 min, top speed and the
    latest rides, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
-   but never count, a ride with wind is marked "wind" and sets no best time or top speed, and a ride from further
-   on says the kilometre it started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`). The card
+   but never count, in the totals either (the maintainer, 2026-12-09: their kilometres were not ridden), a ride
+   with wind is marked "wind" and sets no best time or top speed, and a ride from further on says the kilometre it
+   started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`, `tests/test_virtual_ride_api.py`). The card
    lists the latest five; past them "All rides" opens every ride on a page of its own
    (`/<lang>/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the
    maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). Its "Route" field

@@ -183,7 +183,7 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         demo = self.post(self.client_a, "/rides", _ride(duration_s=900, power_source="demo", peak_5s_w=1500))
         self.assertEqual(demo.json()["records"], [])
         summary = self.client_a.get(f"{API}/records").json()
-        self.assertEqual(summary["rides"], 2)
+        self.assertEqual((summary["rides"], summary["distance_km"], summary["time_s"]), (1, 10.6, 1500))
         self.assertEqual(summary["routes"][0]["duration_s"], 1500)
         self.assertEqual(summary["peaks"]["peak_5s_w"], 600)
 
