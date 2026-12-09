@@ -34,9 +34,9 @@
     drew drawn again with its lines kept; tests.
 15. [x] Browser tests: the form and the page on every browser and device and once per skin; "Add to
     calendar" with rows.
-16. [ ] `specs/site/` (events, calendar, API, site shell, locations, assistant, events agents) and the
+16. [x] `specs/site/` (events, calendar, API, site shell, locations, assistant, events agents) and the
     `interface` skill's "Time first for a ride" row.
-17. [ ] Three review cycles, then `/code-review max` against `upstream/main`, each finding its own
+17. [x] Three review cycles, then `/code-review max` against `upstream/main`, each finding its own
     commit.
 18. [ ] Whichever of #613 and #614 lands second: the ready text names the start row's time and text.
 19. [ ] After the deploy, on the maintainer's word: the one-off script for the events held in virtual
