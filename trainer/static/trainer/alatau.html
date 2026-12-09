@@ -30,8 +30,11 @@
   <div class="setup"><div class="setup-in">
     <p class="lead" data-t="lead"></p>
     <div class="grid">
+      <!-- each section folds by its header, as the cabinet's do; the folded ones are kept with the settings (js/menu.js,
+           Folds) -->
       <section class="box wide" aria-labelledby="hRoute">
-        <h2 id="hRoute"><span class="num">1</span><span data-t="sec.route"></span></h2>
+        <h2 id="hRoute"><button class="fold" type="button" aria-expanded="true" aria-controls="fRoute" data-fold="route"><span class="num">1</span><span data-t="sec.route"></span></button></h2>
+        <div class="fold-body" id="fRoute">
         <div class="cities" id="cities"></div>
         <div class="routes" id="routes"></div>
         <!-- where the ride starts along the route (js/start-at.js) -->
@@ -56,9 +59,11 @@
         <p class="hint" id="finishHint" role="status"></p>
         <!-- the checkpoints it is timed at (js/start-at.js) -->
         <fieldset class="route-controls hidden" id="routeControls"><legend data-t="mp.controls"></legend><div id="routeControlList"></div></fieldset>
+        </div>
       </section>
       <section class="box" aria-labelledby="hMode">
-        <h2 id="hMode"><span class="num">2</span><span data-t="sec.mode"></span></h2>
+        <h2 id="hMode"><button class="fold" type="button" aria-expanded="true" aria-controls="fMode" data-fold="mode"><span class="num">2</span><span data-t="sec.mode"></span></button></h2>
+        <div class="fold-body" id="fMode">
     <div class="cities" id="modeSeg"><button class="city" type="button" data-mode="race" data-t="mode.raceBots"></button><button class="city" type="button" data-mode="plan" data-t="mode.plan"></button><button class="city" type="button" data-mode="free" data-t="mode.free"></button></div>
     <div id="raceOpts" class="cols"><div class="field"><label for="bots" data-t="race.bots"></label>
       <select id="bots"><option value="0" data-t="bots.none"></option><option value="3" data-t="bots.3"></option><option value="6" selected data-t="bots.6"></option><option value="10" data-t="bots.10"></option></select></div>
@@ -92,9 +97,11 @@
       <fieldset class="seg-fields"><legend data-t="seg.fields"></legend><div id="segFields"></div></fieldset>
     </div>
 
+        </div>
       </section>
       <section class="box wide" aria-labelledby="hMp">
-        <h2 id="hMp"><span class="num">3</span><span data-t="sec.friends"></span></h2>
+        <h2 id="hMp"><button class="fold" type="button" aria-expanded="true" aria-controls="fMp" data-fold="friends"><span class="num">3</span><span data-t="sec.friends"></span></button></h2>
+        <div class="fold-body" id="fMp">
         <p class="hint hidden" id="mpPlanNote" data-t="mp.planNote"></p>
         <div id="mpBody">
         <p class="hint" id="mpStatus" data-t="mp.connecting"></p>
@@ -114,9 +121,11 @@
         </div>
         <p class="hint" id="mpHint" data-t="mp.hint"></p>
         </div>
+        </div>
       </section>
       <section class="box" aria-labelledby="hRider">
-        <h2 id="hRider"><span class="num">4</span><span data-t="sec.rider"></span></h2>
+        <h2 id="hRider"><button class="fold" type="button" aria-expanded="true" aria-controls="fRider" data-fold="rider"><span class="num">4</span><span data-t="sec.rider"></span></button></h2>
+        <div class="fold-body" id="fRider">
         <div class="cols">
           <div>
     <canvas id="charPrev" data-t-label="a11y.riderPreview"></canvas>
@@ -133,9 +142,11 @@
 
           </div>
         </div>
+        </div>
       </section>
       <section class="box wide" aria-labelledby="hDev">
-        <h2 id="hDev"><span class="num">5</span><span data-t="sec.devices"></span></h2>
+        <h2 id="hDev"><button class="fold" type="button" aria-expanded="true" aria-controls="fDev" data-fold="devices"><span class="num">5</span><span data-t="sec.devices"></span></button></h2>
+        <div class="fold-body" id="fDev">
         <div class="cols">
           <div>
     <!-- two ways, two buttons (the maintainer, 2026-12-06): Bluetooth through the browser's chooser, as before; ANT+
@@ -196,6 +207,7 @@
       <select id="cadSpeed"><option value="direct" data-t="cad.direct"></option><option value="physics" selected data-t="cad.physics"></option></select></div>
 
           </div>
+        </div>
         </div>
       </section>
     </div>

@@ -135,6 +135,13 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .box.wide{grid-column:1/-1}
 .box h2{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:17px}
 .num{width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);display:inline-grid;place-items:center;font-size:13px;font-weight:700;flex:none}
+/* a section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is a button a finger
+   taps, its chevron pointing down while the section is open and aside while it is folded; folded, it is its header alone */
+.fold{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none}
+.fold::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 0 auto;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.fold[aria-expanded="false"]::after{transform:rotate(-45deg)}
+.box.folded h2{margin-bottom:0}
+.box.folded .fold-body{display:none}
 .box .routes{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));margin-top:12px}
 .box #modeSeg{margin-bottom:6px}
 .box #charPrev{height:210px;cursor:pointer}

@@ -162,7 +162,8 @@ and protocols with the event's upload token. The API has no language prefix.
    subscription) and their best effort's pace, read from Strava each time and kept nowhere; without it both answer
    409, Strava's trouble 502 (`tests/test_virtual_ride_segments.py`). The page's
    settings are kept with the member: `GET /settings` hands back the copy kept and the site's stamp of it,
-   `PUT /settings` keeps the page's object (64 KB at most) under a new stamp when the page names the copy
+   `PUT /settings` keeps the page's object (64 KB at most; the setup's folded sections are its `folded`, a list of
+   their keys) under a new stamp when the page names the copy
    it had (`base`), and otherwise leaves the later copy in place and answers with it
    (`tests/test_virtual_ride_api.py`). A ride sent to Strava or intervals.icu goes under the name of the event
    it was ridden in, when that event is published and open to the member, else of its route as the trainer page
