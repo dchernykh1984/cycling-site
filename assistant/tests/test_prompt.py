@@ -5,6 +5,7 @@ import json
 
 from django.test import TestCase
 
+from accounts.models import User
 from assistant import prompt
 from assistant.models import Conversation, Message
 from assistant.tests.helpers import city, competition, user, venue
@@ -51,6 +52,18 @@ class DescribeFormTests(TestCase):
         spot = venue()
         form = prompt.describe_form({"location": str(spot.pk)})
         self.assertEqual(form["place"], "Testland / Test Region / Testville / Giant shop, Abay 47")
+
+    def test_a_venue_awaiting_review_is_named_to_its_proposer_alone_and_never_for_a_schedule_s_row(self):
+        from locations.models import LocationProposal
+
+        spot = venue()
+        proposer, other = user("proposer", User.Role.PARTICIPANT), user("other", User.Role.PARTICIPANT)
+        LocationProposal.objects.create(location=spot, submitted_by=proposer)
+        raw = {"location": str(spot.pk), "schedule": [{"day": "1", "time": "09:00", "location": str(spot.pk)}]}
+        self.assertEqual(prompt.describe_form(raw, user=other)["place"], "")
+        mine = prompt.describe_form(raw, user=proposer)
+        self.assertEqual(mine["place"], "Testland / Test Region / Testville / Giant shop, Abay 47")
+        self.assertIsNone(mine["schedule"][0]["place"])  # a row names no venue still awaiting review
 
     def test_a_city_without_its_spot_says_so(self):
         town = city()

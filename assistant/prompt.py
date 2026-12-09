@@ -16,7 +16,7 @@ from django.db.models import Prefetch
 from assistant import images as pictures
 from assistant.models import Conversation, Message
 from calendar_app.models import SCHEDULE_MAX_ROWS, SCHEDULE_TEXT_MAX_LENGTH, Discipline, DisciplineCategory, EventType
-from locations.models import Location
+from locations.models import Location, location_visible_to
 
 SKILLS_DIR = Path(__file__).resolve().parent / "skills"
 LANGUAGES = ("ru", "kk", "en")
@@ -147,12 +147,15 @@ def _chain(location: Location) -> str:
     return " / ".join(node.name_ru or node.name_en or "" for node in nodes)
 
 
-def _place(raw: dict) -> dict | str:
-    """The place the form holds, in words: a venue of the site's, a new venue, or nothing."""
+def _place(raw: dict, user=None, venues=None) -> dict | str:
+    """The place the form holds, in words: a venue of the site's, a new venue, or nothing. Only a place the member
+    may see is named to the model -- a venue awaiting review is its proposer's alone (``location_visible_to``) --, and
+    for a schedule's row only one of ``venues``, those a row may name."""
     location_id = str(raw.get("location") or "")
     if location_id.isdecimal():
-        location = Location.objects.filter(pk=int(location_id), is_deleted=False).first()
-        if location is not None:
+        found = venues if venues is not None else Location.objects.filter(is_deleted=False)
+        location = found.filter(pk=int(location_id)).first()
+        if location is not None and location_visible_to(location, user):
             if location.is_hidden:
                 return f"{_chain(location.get_parent())} (the exact spot not chosen)"
             return _chain(location)
@@ -160,6 +163,7 @@ def _place(raw: dict) -> dict | str:
     names = {lang: _text(raw.get("new_venue_name" + ("" if lang == "ru" else f"_{lang}"))) for lang in LANGUAGES}
     if city_id.isdecimal() and any(names.values()):
         city = Location.objects.filter(pk=int(city_id), is_deleted=False).first()
+        city = city if city is not None and location_visible_to(city, user) else None
         point = [_text(raw.get("new_venue_lat")), _text(raw.get("new_venue_lng"))]
         return {
             "new_venue": names,
@@ -173,9 +177,13 @@ def _place(raw: dict) -> dict | str:
 FIXED_FIELDS = frozenset({"date_start", "date_end", "preview_text"})
 
 
-def _schedule(raw) -> list[dict]:
-    """The schedule's rows the form holds (issue #614), in the words of the contract, each place in names."""
+def _schedule(raw, user=None) -> list[dict]:
+    """The schedule's rows the form holds (issue #614), in the words of the contract, each place in names: a venue
+    only of those a row may name (``calendar_app.forms._row_venues``)."""
+    from calendar_app.forms import _row_venues
+
     rows = raw if isinstance(raw, list) else []
+    venues = _row_venues()
     described = []
     for row in rows[:SCHEDULE_MAX_ROWS]:
         if not isinstance(row, dict):
@@ -183,7 +191,7 @@ def _schedule(raw) -> list[dict]:
         # a place the form holds, in a shape the answer can give back to keep it: a venue's id with its names
         place: dict | None = None
         location = str(row.get("location") or "")
-        named = _place({"location": location}) if location.isdecimal() else ""
+        named = _place({"location": location}, user, venues) if location.isdecimal() else ""
         if named:
             place = {"location_id": int(location), "name": named}
         elif row.get("lat") and row.get("lng"):
@@ -206,8 +214,8 @@ def _existing_file(competition, name: str) -> str:
     return Path(stored.name).name if stored else ""
 
 
-def describe_form(raw: dict, competition=None, images: list[str] | None = None) -> dict:
-    """The form as the page sent it, in the words of the contract, with the place in names.
+def describe_form(raw: dict, competition=None, images: list[str] | None = None, user=None) -> dict:
+    """The form as the page sent it, in the words of the contract, with the place in names -- those ``user`` may see.
 
     The descriptions' pictures become marks (``assistant/images.py``), their originals added to
     ``images`` for the answer to be put back with.
@@ -219,8 +227,8 @@ def describe_form(raw: dict, competition=None, images: list[str] | None = None) 
     form["event_type_ids"] = _ids(raw.get("event_types"))
     form["discipline_ids"] = _ids(raw.get("disciplines"))
     form.update({name: _text(raw.get(name)) for name in URL_FIELDS})
-    form["place"] = _place(raw)
-    form["schedule"] = _schedule(raw.get("schedule"))
+    form["place"] = _place(raw, user)
+    form["schedule"] = _schedule(raw.get("schedule"), user)
     # what the form shows fixed -- an event held in virtual rides takes its days and its link's line from them (#614)
     fixed = {name for name in raw.get("fixed") or [] if isinstance(name, str)}
     fixed = {"preview_text" if name.startswith("preview_text_") else name for name in fixed}
