@@ -999,7 +999,11 @@ def _moderation_history(competition) -> list[dict]:
 class CompetitionDetailView(View):
     def get(self, request, pk):
         competition = get_object_or_404(
-            Competition.objects.select_related("submitted_by").prefetch_related("disciplines__category"),
+            # its schedule's rows and their venues read once, for every place that builds them: its start on the
+            # first screen, its schedule, the line under its link (the maintainer, 2026-12-09)
+            Competition.objects.select_related("submitted_by").prefetch_related(
+                "disciplines__category", "schedule__location"
+            ),
             pk=pk,
         )
         if not can_open(request.user, competition):
