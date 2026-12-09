@@ -37,8 +37,9 @@ and an IndexNow notice whenever something is published.
    article, written in one language, names its own-language address and that language only
    ([news and knowledge](news-and-knowledge.md)).
 5. **Given** an event page, **Then** `og:description` -- the line a chat shows under a pasted
-   link -- is the event's preview text in the page's language, else the sentence about the event
-   (date and place) in that language; `meta description`, which search engines read, stays that
+   link -- is the event's preview text in the page's language -- for an event held in virtual rides,
+   the line built from its rides' start ([events](events.md), Story 11) --, else the sentence about
+   the event (date and place) in that language; `meta description`, which search engines read, stays that
    sentence whatever the preview text says (issue #318). The sentence names the event's type
    unless it is the first in the types' order (the usual kind), and a direction's catch-all
    discipline as the direction -- "Road Cycling", not "Other (Road Cycling)" (issue #334).

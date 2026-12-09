@@ -2,7 +2,7 @@
 
 **Status**: Baseline -- describes the site as it works today
 **Verified against**: `main` on 2026-10-21
-**Code**: `calendar_app/` (models, forms, views, `visibility.py`, `preview_image.py`, `tracks.py`),
+**Code**: `calendar_app/` (models, forms, views, `visibility.py`, `preview_image.py`, `tracks.py`, `schedule.py`),
 `calendar_app/static/calendar_app/route_track.js`,
 `registrations/views.py` (`can_manage`), `cycling_site/context_processors.py`
 (moderation banner)
@@ -12,11 +12,12 @@ materials, upload token, rich description, several event types), `calendar_app/t
 `tests/test_clone_competition.py`, `tests/test_event_draft.py`, `tests/test_preview_image.py`, `tests/test_preview_text_form.py`,
 `tests/test_competition_link_order.py`, `tests/test_event_form_fields.py`,
 `tests/test_event_wording.py`, `tests/test_moderation_banner.py`, `tests/test_event_ics.py`,
+`tests/test_event_schedule.py`, `tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
 `tests/test_top_events.py`, `tests/test_material_files.py`, `tests/test_event_files_cleanup.py`, `tests/test_upload_on_pick.py`, `tests/test_moderation_history.py`, `tests/test_concurrent_review.py`,
 `tests/test_event_page_after_saving.py`,
 `calendar_app/test_tracks.py`, `tests/test_route_track_page.py`,
 `assistant/tests/test_chat.py`,
-`tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`,
+`tests/e2e/test_competition_form.py`, `test_file_drop.py`, `test_event_files_room.py`, `test_upload_on_pick.py`, `test_add_to_calendar.py`, `test_event_schedule.py`,
 `test_competition_materials.py`, `test_description_editor.py`, `test_resubmit.py`, `test_kept_files.py` (unit and e2e),
 `test_pending_moderation.py`, `test_invite_only_events.py`, `test_competition_link_order.py`,
 `test_map_links_menu.py`, `test_route_track.py`, `test_event_edit_and_clone_at_hand.py`,
@@ -69,7 +70,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 5. **Given** someone who may edit an event, **Then** its page offers "Edit" and "Clone" under the
    title, on a phone's first screen, in one row in every language, each answering a tap across 44 px
    (issue #611; the rest of their tools stays at the foot); "Clone" opens the form filled from it --
-   registration settings, categories and the link preview text included, dates and last year's results not.
+   registration settings, categories, the link preview text and the schedule (Story 10) included, dates, last
+   year's results and the line an event held in virtual rides took from them (Story 11) not.
 6. **Given** another page hands the form a draft (the virtual ride's calendar box, "Add it to the calendar as an
    event", ticked when a ride or race is gathered: a POST to
    `/<lang>/calendar/submit/draft/` with the titles, link preview lines and descriptions in each language,
@@ -85,7 +87,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    member chose a file of their own), is ridden in the ride or race -- its page opens it as "Go to the virtual ride", with "Voice chat on Discord" beside it when the race has a room (`discord_room_url` in the API's detail), its
    forms show the link, nobody types it, the API names it as `virtual_ride_url` -- and, an organizer's, holds a race; what is not a drawable track, someone
    else's race or a ride is taken by none (`calendar_app/draft.py`). "Virtual ride" is a type of event of its own
-   (`tests/test_event_draft.py`).
+   (`tests/test_event_draft.py`). An event made from a ride's or a race's draft is held in it (Story 11): the form
+   the draft opens shows the ride's start among the schedule's rows, and the days, the line under the link and
+   the picture fixed.
 7. **Given** the form is saved, **Then** the new event's own page opens, in the form's language, rather than
    the calendar: a published one is shared from there straight away; one waiting for review opens for its author
    and its moderators alone, says that it waits, and offers no share button -- its link would open for nobody it
@@ -151,7 +155,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    site with the token. The column headers and the laps' check need the latest FinishProtocolGenerator.
 4. **Given** someone who may edit or moderate an event, **Then** its page shows how a link to it
    looks in a chat: the title and the preview text in the page's language, or the date and the
-   place when that language has none (issue #318). Nobody else sees the block; the line itself
+   place when that language has none (issue #318) -- for an event held in virtual rides, the line its
+   rides' start builds (Story 11). Nobody else sees the block; the line itself
    lives only in a meta tag (see [search visibility](search-visibility.md)).
 
 ### Story 4 -- Report and discuss (P3)
@@ -183,9 +188,9 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 
 1. **Given** a published event's page, **Then** "Add to calendar" beside "Share", drawn like it
    (the icon alone on a phone, a tap reaching 44px), leads to the event's own calendar file
-   (`/<lang>/calendar/<id>/event.ics`, see [calendar](calendar.md)): one whole-day entry in the
-   page's language that the reader's calendar offers to add once. An event awaiting review or
-   rejected has no button.
+   (`/<lang>/calendar/<id>/event.ics`, see [calendar](calendar.md)): one entry in the page's language
+   that the reader's calendar offers to add once -- from the schedule's earliest row to its latest
+   (Story 10), whole days without one. An event awaiting review or rejected has no button.
 
 ### Story 7 -- Top events (P3)
 
@@ -219,14 +224,73 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 3. **Given** a reader of the event, **Then** `GET /api/v1/competitions/{id}/track` gives the same
    line as a GeoJSON feature with the file's address (see [API](api.md)).
 
+### Story 10 -- When it starts: the schedule (P1, issue #614)
+
+1. **Given** the add or the edit form, **Then** right after the dates a "Schedule" section takes up
+   to 20 rows: each a day -- asked only of an event over several days, its list following the dates
+   as they are typed --, a time of day on the clock at the event's place, what happens then (up to 100
+   characters, the Kazakh and the English folded under the Russian, an empty one showing the
+   Russian) and where -- a venue of the site's already reviewed, found by its name, or a point typed
+   or tapped on a map. A new schedule comes with one row ready, marked as the start and reading
+   "Start" until written; the mark is one across the rows, the plus adds a row, and a row goes by its
+   "x" and comes back by "Undo" as a material does. The ready row left empty is no schedule. The
+   section's hint says the times are the place's, and that without the start's time the page, the
+   ready text for a chat and the phone's calendar give none.
+2. **Given** a row the form cannot keep -- a text without a time, a time it cannot read, a 21st row, a
+   text over 100 characters, a venue and a point together, a day past the event's dates, the dates
+   shortened past a row's day among them --, **Then** the form comes back with the error at the row
+   and the rest kept; no row is dropped.
+3. **Given** an event with a schedule, **Then** its page shows it under the dates, on a phone's first
+   screen too, as one list: each row's time at the place -- each day named above its first row when
+   the rows fall on several days --, its words, and its place linked to the site's map
+   ([locations](locations.md)); the start marked, or reading "Start" when it has no words of its own.
+   A start row that names no place gives the event's venue, or, at its city's "Other location", says
+   that the start's place is not given. The zone's UTC offset is said once under the list, and where
+   the reader's browser gives another, the start's time on their clock beside it -- every row's, for
+   an event held in virtual rides.
+4. **Given** an event without a start -- no schedule, no row marked, or every ride it is held in
+   cancelled --, **Then** the moderators' queue and the approve button on its page mark it "No start
+   time", and its page says the same, with a link to the form's schedule, to whoever may edit it until
+   it is over -- the page its form opens when saved; nobody else sees it, and no setup hint names it.
+5. **Given** "Clone", **Then** the copy starts with the schedule as the source's page shows it: the
+   starts of the rides of one held in virtual rides become rows of its own, the earliest marked as
+   the start, since a copy is ridden in no ride.
+
+### Story 11 -- An event held in virtual rides (P2, issue #614)
+
+1. **Given** an event held in virtual rides -- the ride or race its page opens and every race
+   gathered for it ([site shell](site-shell.md)) --, **Then** their starts are rows of its schedule,
+   read from the rides on every use and stored nowhere else: each ride not cancelled gives its start,
+   a group race whose categories start apart each category's, a time trial its first start and its
+   last rider's; each row links to its ride on the virtual ride page, and its description names no
+   start of its own. The event's own rows stand beside them, none of them the start; its forms show
+   the rides' rows fixed -- another start comes only with another ride gathered on the virtual ride
+   page.
+2. **Given** a ride gathered for it or cancelled, its draft saved, its place changed or a ride saved
+   in the admin, **Then** its days become its rides' -- from the earliest start's day to the latest
+   start's at its place (a time trial's last rider's start adds none), or to its own latest row's day
+   when that is later --, written by one function (`Competition.follow_rides`) and shown fixed in its
+   forms. While every ride is cancelled and none is gathered in its place, its days stay, the row of
+   the one its page opens is marked cancelled and the event has no start.
+3. **Given** a link to it in a chat, **Then** the line under the link is its title and its start's
+   day and time at its place -- the day alone while every ride is cancelled --, built when shown and
+   kept nowhere; the picture the site drew for it is drawn again whenever that start moves, from the
+   lines it was drawn with (`picture_lines`), and one its organizer put in its place stays as it is.
+   Its forms show the line and the picture fixed; a patch through the API may send its days and line
+   only as they are ([API](api.md)).
+
 ### Edge Cases
 
 - An event is soft-deleted; a deleted comment is erased.
 - An event's time zone is worked out from its place on every use (`Competition.timezone`,
   `locations.models.timezone_of`): the venue's coordinates, else the nearest place above it that has
   them, else UTC. Nothing about it is stored, so moving an event moves its zone.
-- Registration closes at its deadline or, without one, at the end of the event's last day; the
-  overall and per-category limits close it too (see [registrations](registrations.md)).
+- A schedule's times are the clock at the event's place, read in its zone as above -- UTC, said so on
+  the page, without a point up its chain: a time the clocks skip that day is read with the offset
+  before the jump, one they pass twice as the first. Moved to another zone, an event keeps its own
+  rows' times, their moments moving with it; its rides' starts keep their moments.
+- Registration closes at its deadline or, without one, at the end of the event's last day, whatever
+  its schedule says; the overall and per-category limits close it too (see [registrations](registrations.md)).
 - A preview image is normalised: an enormous one is scaled down keeping its shape, a tiny one or a
   non-image refused, camera metadata stripped, transparency kept as PNG, photos stored as JPEG.
 - The event page lists registration, documents, protocols and materials before the description;
@@ -254,8 +318,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
   registration, make invite-only, use the event assistant on the events they manage -- organizer
   and up. A *manager* of an event is an admin or above, or its author while an organizer. Hide and
   unhide, delete comments, see the invitation link and replace it -- managers;
-  edit (materials included), delete, resubmit, see and manage the upload token -- managers and the
-  author whatever their role; dismiss reports, mark a top event -- admins and up.
+  edit (materials and the schedule included), delete, resubmit, see and manage the upload token --
+  managers and the author whatever their role; dismiss reports, mark a top event -- admins and up.
 - **FR-EVT-003**: Deleting is soft (`is_deleted`); a deleted event is seen by nobody. Its files leave the media
   disk at once -- documents, route, poster, materials, protocols and their versions -- and the row keeps no name
   of them: the row stays as the import agents' key, the files with it would be kept for nobody (the maintainer,
@@ -297,8 +361,12 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
 
 - **Competition** (event): titles and descriptions per locale, dates, status and rejection history,
   author, location, event types, disciplines, document links/files, preview image and preview text
-  per locale, registration
+  per locale, the lines of a picture the site drew from a virtual ride (`picture_lines`), registration
   settings, upload token, hidden / deleted / invite-only / top flags and invite key.
+- **CompetitionScheduleItem** (a schedule row): its event, its day within it (1 for the first), a
+  time of day at the event's place, a text per locale (up to 100 characters), whether it is the start
+  -- one row per event at most -- and a venue or a point, never both; ordered by day and time. The
+  starts of an event's virtual rides are rows read from the rides, not stored.
 - **CompetitionInvite**: a member let in by the invitation link.
 - **CompetitionComment**, **CompetitionReport** (open or dismissed), **CompetitionMaterial**
   (ordered named link).
