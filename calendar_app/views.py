@@ -1514,7 +1514,8 @@ def _copied_schedule(source) -> list[dict]:
     initial = []
     for index, row in enumerate(rows):
         if row.item is not None:
-            texts = {f"text_{lang}": getattr(row.item, f"text_{lang}") or "" for lang in ("ru", "kk", "en")}
+            item = row.item
+            texts = {"text_ru": item.text_ru or "", "text_kk": item.text_kk or "", "text_en": item.text_en or ""}
         else:
             texts = {}
             for lang in ("ru", "kk", "en"):
