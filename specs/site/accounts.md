@@ -514,7 +514,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 - **FR-ACC-020**: The cabinet's sections look alike and fold (the maintainer, 2026-12-07): every one is a card that
   folds by its header (`<details class="card cabinet-section">`, its header the `<summary>` holding the title as an
   `h2`), a list's header with its count -- active registrations, race photos (the photos, not the races), all
-  registrations, the people managed, who may manage the member's, what they added. Each is open until the member
+  registrations, the virtual rides that count (not those ridden in demo), the people managed, who may manage the
+  member's, what they added. Each is open until the member
   folds it; the filters of the people they manage are folded until opened, their header counting the filters in
   force, the list narrowed and its "Shown" line kept when folded. The account keeps each fold
   (`User.cabinet_sections`, only what differs from the default; the keys are `accounts.cabinet.Section`) and the page
