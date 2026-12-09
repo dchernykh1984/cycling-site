@@ -83,7 +83,7 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}" data-theme-url="{% url 'account_theme' %}">
-    {% wagtailuserbar %}
+    {% block userbar %}{% wagtailuserbar %}{% endblock %}
 
     {% comment %}UBT Almaty skin: the frame of every page. Same links, buttons and forms as the site's own
     base.html, in the same order; what changes is the look -- the team mark beside the brand, an icon in
