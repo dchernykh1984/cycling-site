@@ -622,6 +622,9 @@ class SchedulePlaceTests(TestCase):
         own = Location.propose_venue(self.city, "My yard", submitted_by=self.member)  # theirs, still awaiting review
         response = self._add([{"day": "1", "time": "05:00", "location": str(own.pk)}])
         self.assertContains(response, "Select a valid choice.")
+        # nor does the page's search offer it: the page and the server name the same venues
+        page = self.client.get(in_language(reverse("calendar_submit"), "en"))
+        self.assertContains(page, f'<script id="schedule-awaiting-venues" type="application/json">[{own.pk}]</script>')
         # nor is the name of someone else's proposal shown back for its id
         theirs = Location.propose_venue(self.city, "Secret garden", submitted_by=User.objects.create_user("other"))
         response = self._add([{"day": "1", "time": "05:00", "location": str(theirs.pk)}])
