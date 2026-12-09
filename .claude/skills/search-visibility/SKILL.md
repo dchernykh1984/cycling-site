@@ -71,7 +71,8 @@ language, so it is listed once, under that language's prefix (`get_languages_for
 ## Feeds
 
 `/calendar/calendar.ics` honours the same filters as the list view (`text/calendar`, folded at 75
-octets, all-day events ending the day after the last one). `/news/rss.xml`, `/news/atom.xml`,
+octets; an event with a schedule timed in UTC from its earliest row to its latest, `schedule.entry_bounds`, #614,
+any other all day, ending the day after the last one). `/news/rss.xml`, `/news/atom.xml`,
 `/calendar/events.rss`, `/calendar/events.atom` -- news, and events by approval date.
 
 ## Telling engines about a new page
