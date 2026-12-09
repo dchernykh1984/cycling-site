@@ -267,6 +267,14 @@ class ScheduleMomentTests(TestCase):
         self.assertIsNone(event.entry_start())
         self.assertIsNone(event.end_moment())
 
+    def test_every_ride_cancelled_gives_whole_days_with_own_rows_whatever_ride_its_page_names(self):
+        ride = self._race(None, _utc(2026, 12, 13, 14, 0), cancelled=True)
+        event = _event(location=self.almaty, date_start=datetime.date(2026, 12, 13), virtual_ride=ride.pk + 1000)
+        self._race(event, _utc(2026, 12, 13, 14, 0), competition=event, cancelled=True)
+        _row(event, datetime.time(18, 30), text_ru="Discord")
+        self.assertIsNone(event.start_moment())
+        self.assertEqual(schedule.entry_bounds(event), (None, None))
+
     def test_a_list_reads_the_categories_of_all_its_gapped_races_in_one_query(self):
         events = []
         for day in (13, 14):

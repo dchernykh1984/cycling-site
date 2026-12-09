@@ -168,9 +168,9 @@ def ride_rows(rides: list, opened: int | None, zone) -> list[Row]:
             for index, category in enumerate(groups)
         )
     if rides and not live:
-        shown = next((r for r in rides if r.pk == opened), None)
-        if shown is not None:
-            rows.append(_ride_row(shown.start_at, zone, is_start=True, ride=shown, cancelled=True))
+        # the one its page opens, else the first: a cancelled row stands for them, so the event gets no time
+        shown = next((r for r in rides if r.pk == opened), rides[0])
+        rows.append(_ride_row(shown.start_at, zone, is_start=True, ride=shown, cancelled=True))
     return rows
 
 
