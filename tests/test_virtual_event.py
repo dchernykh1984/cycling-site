@@ -7,6 +7,7 @@ import json
 import tempfile
 import uuid
 from decimal import Decimal
+from unittest import mock
 
 from django.contrib.admin.sites import site as admin_site
 from django.core.files.base import ContentFile
@@ -469,6 +470,10 @@ class CatchUpTests(VirtualEventTests):
         self.assertNotEqual(event.preview_image.read(), drawn)
         self.assertEqual((catch_up.changes(event)["days"], catch_up.changes(event)["start_item"]), (None, []))
 
+        with mock.patch.object(Competition, "save", side_effect=RuntimeError("the write fails")):
+            with self.assertRaises(RuntimeError), self.captureOnCommitCallbacks(execute=True) as deleted:
+                catch_up.put_back_from(path)
+        self.assertEqual(deleted, [])  # the picture drawn since stays while the event still names it
         self.assertEqual(catch_up.put_back_from(path), 1)
         event = Competition.objects.get(pk=self.event.pk)
         self.assertEqual((event.date_start, event.date_end), (self._at(2).date(), None))
