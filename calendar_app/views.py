@@ -1976,6 +1976,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         return {
             "repeat_source": source,
             "repeat_own": own,
+            "repeat_ride": ride,  # from the new ride's draft: its words and picture are the ride page's
             # a copy of someone else's event, or of the member's own copy of one: nobody else repeats it
             "copy_of_another": not own or bool(source.repeated_from_id),
             "repeat_files": {file["field"]: file["file"] for file in files if file["kept"]},

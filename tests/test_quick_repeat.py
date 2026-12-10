@@ -1258,6 +1258,15 @@ class VirtualRideRepeatTests(RepeatTestCase):
         mine = in_language(reverse("virtual_ride"), "en") + f"?repeat={own.pk}&ride={own_ride.pk}"
         self.assertIn(f"repeat={own.pk}", self.client.get(mine).context["trainer_query"])
 
+    def test_the_form_from_a_ride_s_draft_does_not_call_its_words_the_author_s(self):
+        """Its description and picture are the virtual ride page's, written for the new ride (the review, 2026-12-10);
+        the repeat's own form, filled from the original, still says so."""
+        event, _ride = self._ride_event(author=self.author)
+        with translation.override("en"):
+            page = self._draft(event, self._ride(self.rider, kind="ride"), self.rider)
+        self.assertEqual(page.context["repeat_source"], event)
+        self.assertNotContains(page, "check them for names, phones and dates")
+
     def _draft(self, event, ride, user):
         self.client.force_login(user)
         self.client.post(
