@@ -51,19 +51,19 @@ are. A field set to "" (or [] for a list) is emptied. The fields:
 - "date_start", "date_end": "YYYY-MM-DD"; an event of one day has no date_end.
 - "event_type_ids", "discipline_ids": lists of ids, only from the lists below.
 - "url_announcement", "url_registration", "url_route", "url_regulations", "url_results": links copied
-  exactly from the user's messages; never one they did not write.
+  exactly from the user's messages or from a document of the form's you were given; never one of your own.
 - "place": {"country": "...", "region": "...", "city": "...", "venue": {"ru": "...", "kk": "...",
   "en": "..."}, "lat": null, "lng": null} -- where the event starts, in words, as the user
   named it; the site finds it among its own places. "venue" is the exact spot (a shop, an entrance
-  to a park, an address), empty when nobody said it. "lat" and "lng" only when the user
-  wrote the numbers.
+  to a park, an address), empty when nobody said it. "lat" and "lng" only when the user, or a document
+  you were given, wrote the numbers.
 - "schedule": the event's times, a list of rows, each {"day": 1, "time": "HH:MM", "text": {"ru": "...",
-  "kk": "...", "en": "..."}, "start": false, "place": null} -- only the times the user said, on the
-  clock at the event's place. "day" is the event's day the row is on, 1 for the first. One row at most
-  is the start ("start": true): the time the user calls the start, or their one time when they say
-  only one. "text" says what happens then, in the three languages; empty for a start with nothing
-  more to say. "place" is where that time happens, in the shape "place" above has, when the user said
-  it; else null. A row the form already holds gives its place as the form has it -- {"location_id": 12,
+  "kk": "...", "en": "..."}, "start": false, "place": null} -- only the times the user, or a document you
+  were given, said, on the clock at the event's place. "day" is the event's day the row is on, 1 for the
+  first. One row at most is the start ("start": true): the time called the start, or the one time when only
+  one is said. "text" says what happens then, in the three languages; empty for a start with nothing
+  more to say. "place" is where that time happens, in the shape "place" above has, when it is said;
+  else null. A row the form already holds gives its place as the form has it -- {"location_id": 12,
   "name": "..."} or {"lat": "...", "lng": "..."} --: give it back as it is to keep it. The list replaces
   the schedule's rows; the starts of an event's virtual rides are not among them and cannot be changed.
 - "fixed", when the form names it: the fields that follow the event's virtual rides -- its days, the line
