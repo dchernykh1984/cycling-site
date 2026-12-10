@@ -280,9 +280,15 @@ class ReadApartTests(TestCase):
                     self.assertEqual(self._refused("rules.txt", b"Start"), why)
 
     @skipUnless(sys.platform == "linux", "only Linux, where the site runs, holds a process to its memory")
-    def test_a_file_that_takes_too_much_memory_is_refused(self):
-        paragraphs = "<w:p/>" * 2_500_000  # 15 MB of XML, half a gigabyte read
-        self.assertEqual(self._refused("heavy.docx", _docx(paragraphs)), documents.TOO_BIG)
+    def test_the_reader_is_held_to_its_share_of_memory(self):
+        """Asking for twice its share, it is refused and ended; unheld, it would be given it and say nothing."""
+        here = Path(reader.__file__).resolve().parent
+        hungry = f"import sys; sys.path.insert(0, {str(here)!r}); import reader; reader._held_in(10); "
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "hungry.py"
+            script.write_text(hungry + "bytearray(reader.MAX_MEMORY * 2)", encoding="utf-8")
+            with mock.patch.object(reader, "__file__", str(script)):
+                self.assertEqual(self._refused("rules.txt", b"Start"), documents.TOO_BIG)
 
 
 @override_settings(ASSISTANT_LLM_API_KEY="sk-test")
