@@ -2,15 +2,19 @@
 
 import datetime
 import io
+import re
+import sys
+import tempfile
+import time
 import zipfile
 from pathlib import Path
-from unittest import mock
+from unittest import mock, skipUnless
 
 from django.core.files.base import ContentFile
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from openpyxl import Workbook
 
-from assistant import conversations, documents, llm
+from assistant import conversations, documents, llm, reader
 from assistant.models import Message
 from assistant.tests.helpers import city, competition, user
 from calendar_app.models import PendingUpload
@@ -18,7 +22,7 @@ from calendar_app.models import PendingUpload
 FILES = Path(__file__).parent / "files"
 WORD = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 DRAWING = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
-ODF = 'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"'
+COMPAT = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 
 # what files/regulations.pdf says, a made-up cross-country run; its rows as a line each
 DAY = (
@@ -28,6 +32,7 @@ DAY = (
     "\u0441\u0442\u0430\u0440\u0442 \u0443 \u0433\u043b\u0430\u0432\u043d\u043e\u0433\u043e "
     "\u0432\u0445\u043e\u0434\u0430."
 )
+LINK = "https://example.org/forms/registration/cross-country-2027?category=10km&language=ru&source=regulations_2027"
 BIBS = (
     "09:00 \u0412\u044b\u0434\u0430\u0447\u0430 \u0441\u0442\u0430\u0440\u0442\u043e\u0432\u044b\u0445 "
     "\u043d\u043e\u043c\u0435\u0440\u043e\u0432"
@@ -52,18 +57,28 @@ def _paragraph(*runs: str) -> str:
     return f"<w:p>{''.join(f'<w:r><w:t>{run}</w:t></w:r>' for run in runs)}</w:p>"
 
 
-def _read(name: str, body: bytes) -> str:
-    return documents.text_of(ContentFile(body, name=name), name)
+def _text(name: str, body: bytes) -> str:
+    """What the reader makes of a file, in this process."""
+    text, cut = reader.read(name.rpartition(".")[2].lower(), io.BytesIO(body))
+    assert not cut
+    return text
 
 
-class TextOfTests(TestCase):
-    def _refused(self, name: str, body: bytes) -> str:
-        with self.assertRaises(documents.UnreadableError) as refused:
-            _read(name, body)
+def _office(name: str) -> str:
+    """A file LibreOffice saved (files/office)."""
+    return _text(name, (FILES / "office" / name).read_bytes())
+
+
+class ReaderTests(SimpleTestCase):
+    """What a document says, whichever program saved it (assistant/reader.py)."""
+
+    def _unread(self, name: str, body: bytes) -> str:
+        with self.assertRaises(reader.Unread) as refused:
+            reader.read(name.rpartition(".")[2], io.BytesIO(body))
         return str(refused.exception)
 
     def test_a_pdf_gives_its_words_and_its_tables_rows_in_russian(self):
-        text = _read("rules.PDF", (FILES / "regulations.pdf").read_bytes())
+        text = _text("rules.PDF", (FILES / "regulations.pdf").read_bytes())
         for line in (
             "\u041f\u041e\u041b\u041e\u0416\u0415\u041d\u0418\u0415",
             DAY,
@@ -73,65 +88,174 @@ class TextOfTests(TestCase):
         ):
             self.assertIn(line, text)
 
+    def test_office_programs_files_keep_breaks_hyphens_links_and_empty_cells(self):
+        told = (
+            "\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435\n"
+            f"\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f: {LINK}\n"
+            "\u0412\u043e\u043f\u0440\u043e\u0441\u044b "
+            "\u0437\u0430\u0434\u0430\u0432\u0430\u0439\u0442\u0435 "
+            "\u0437\u0434\u0435\u0441\u044c. (https://example.org/ask)\n"
+            "\u0414\u0435\u0442\u0438 8-12 \u043b\u0435\u0442\n"
+            "\u0441\u0442\u0430\u0440\u0442 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\n"
+            "\u0414\u0438\u0441\u0442\u0430\u043d\u0446\u0438\u044f | "
+            "\u041d\u043e\u043c\u0435\u0440\u0430 | \u0421\u0442\u0430\u0440\u0442\n"
+            "10 \u043a\u043c | | 12:00"
+        )
+        self.assertEqual(_office("rules.docx"), told)
+        slides = (
+            "18 \u044f\u043d\u0432\u0430\u0440\u044f\n"
+            "2027 \u0433\u043e\u0434\u0430\n"
+            "\u0421\u0442\u0430\u0440\u0442 11:00"
+        )
+        ask = "\u0412\u043e\u043f\u0440\u043e\u0441\u044b (https://example.org/ask)"
+        self.assertEqual(_office("slides.pptx"), f"{slides}\n\n{ask}")
+        self.assertEqual(_office("slides.odp"), f"{slides}\n{ask}")
+        sheet = _office("plan.xlsx")
+        self.assertIn("10 \u043a\u043c | | 12:00\n", sheet)
+        self.assertTrue(sheet.endswith("\u042d\u0441\u0442\u0430\u0444\u0435\u0442\u0430 | | | 15:00"), sheet)
+
+    def test_a_pdf_gives_a_link_broken_over_lines_whole_and_the_address_under_words(self):
+        text = _office("rules.pdf")
+        self.assertIn(f"\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f: {LINK}\n", text)
+        self.assertTrue(text.endswith("\nLinks on this page: https://example.org/ask"), text)
+
+    def test_an_address_is_not_joined_to_the_next_line_s_words_or_address(self):
+        for text in ("https://example.org/a\nStart at 11", "https://example.org/a\nwww.example.org/b"):
+            self.assertEqual(reader._unwrapped(text), text)
+        self.assertEqual(reader._unwrapped("https://example.org/a-\nb/c?d=e f"), "https://example.org/a-b/c?d=e f")
+
     def test_a_scan_and_a_locked_pdf_say_what_they_are(self):
         from pypdf import PdfReader, PdfWriter
 
-        self.assertEqual(self._refused("scan.pdf", (FILES / "scan.pdf").read_bytes()), documents.SCAN)
+        self.assertEqual(self._unread("scan.pdf", (FILES / "scan.pdf").read_bytes()), "scan")
         writer = PdfWriter(clone_from=PdfReader(FILES / "regulations.pdf"))
         writer.encrypt("secret")
         locked = io.BytesIO()
         writer.write(locked)
-        self.assertEqual(self._refused("locked.pdf", locked.getvalue()), documents.LOCKED)
+        self.assertEqual(self._unread("locked.pdf", locked.getvalue()), "locked")
 
-    def test_a_word_document_gives_its_paragraphs_and_a_table_row_by_row(self):
-        rows = (
-            (_paragraph("09:00"), _paragraph("\u041d\u043e\u043c\u0435\u0440", "\u0430")),
-            (_paragraph("11:00"), _paragraph("\u0421\u0442\u0430\u0440\u0442")),
-        )
-        table = "".join(f"<w:tr>{''.join(f'<w:tc>{cell}</w:tc>' for cell in row)}</w:tr>" for row in rows)
-        inside = f"<w:sdt><w:sdtContent>{_paragraph('In a content control')}</w:sdtContent></w:sdt>"
-        body = _docx(
-            _paragraph("\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435"),
-            _paragraph(" "),
-            f"<w:tbl>{table}</w:tbl>",
-            inside,
-        )
-        told = (
-            "\u041f\u043e\u043b\u043e\u0436\u0435\u043d\u0438\u0435\n"
-            "\n"
-            "09:00 | \u041d\u043e\u043c\u0435\u0440\u0430\n"
-            "11:00 | \u0421\u0442\u0430\u0440\u0442\n"
-        )
-        self.assertEqual(_read("rules.docx", body), told + "In a content control")
+    def test_a_scan_that_carries_its_scanner_s_name_is_a_scan(self):
+        page = mock.Mock()
+        page.get.return_value = []
+        with mock.patch("pypdf.PdfReader", return_value=mock.Mock(is_encrypted=False, pages=[page])):
+            for signed in (
+                "Scanned with CamScanner",
+                "\u041e\u0442\u0441\u043a\u0430\u043d\u0438\u0440\u043e\u0432\u0430\u043d\u043e",
+                "3",
+            ):
+                page.extract_text.return_value = signed
+                self.assertEqual(self._unread("x.pdf", b""), "scan")
+            page.extract_text.return_value = (
+                "\u0417\u0430\u0431\u0435\u0433 18 \u044f\u043d\u0432\u0430\u0440\u044f, 11:00"
+            )
+            self.assertEqual(
+                _text("poster.pdf", b""),
+                "\u0417\u0430\u0431\u0435\u0433 18 \u044f\u043d\u0432\u0430\u0440\u044f, 11:00",
+            )
 
-    def test_a_spreadsheet_gives_its_rows_with_dates_and_times_as_a_reader_sees_them(self):
+    def test_a_page_that_cannot_be_read_loses_its_words_alone(self):
+        good, heavy = mock.Mock(images=[]), mock.Mock(images=[])
+        good.extract_text.return_value, good.get.return_value = "Start 11:00 at the main gate", []
+        heavy.extract_text.side_effect, heavy.get.return_value = RuntimeError("a map drawn line by line"), []
+        with mock.patch("pypdf.PdfReader", return_value=mock.Mock(is_encrypted=False, pages=[heavy, good])):
+            self.assertEqual(_text("map.pdf", b""), "Start 11:00 at the main gate\n[Pages that could not be read: 1.]")
+        with mock.patch("pypdf.PdfReader", return_value=mock.Mock(is_encrypted=False, pages=[heavy])):
+            self.assertEqual(self._unread("map.pdf", b""), "scan")
+
+    def test_a_word_table_s_cells_and_a_text_box_come_once_and_in_place(self):
+        cell = f"<w:tc>{_paragraph('11:00')}</w:tc>"
+        inner = f"<w:tbl><w:tr><w:tc>{_paragraph('5 km')}</w:tc>{cell}</w:tr></w:tbl>"
+        table = f"<w:tbl><w:tr><w:tc>{_paragraph('Start')}</w:tc><w:tc>{inner}</w:tc></w:tr></w:tbl>"
+        self.assertEqual(_text("t.docx", _docx(table)), "Start | 5 km | 11:00")
+        box = f"<w:txbxContent>{_paragraph('10:00')}{_paragraph('5 km')}</w:txbxContent>"
+        copies = f"<mc:Choice xmlns:mc='{COMPAT}'>{box}</mc:Choice><mc:Fallback xmlns:mc='{COMPAT}'>{box}</mc:Fallback>"
+        drawn = f"<w:p><w:r><mc:AlternateContent xmlns:mc='{COMPAT}'>{copies}</mc:AlternateContent></w:r></w:p>"
+        self.assertEqual(_text("box.docx", _docx(drawn)), "10:00\n5 km")
+
+    def test_a_word_file_is_read_whatever_its_main_part_is_called(self):
+        kind = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+        main = f'<Relationship Type="{kind}/officeDocument" Target="/word/document2.xml"/>'
+        rels = f"<Relationships>{main}</Relationships>"
+        body = f"<w:document {WORD}><w:body>{_paragraph('Read')}</w:body></w:document>"
+        self.assertEqual(_text("r.docx", _archive(**{"_rels__.rels": rels, "word__document2.xml": body})), "Read")
+
+    def test_slides_come_in_their_order(self):
+        slide = "<p:sld xmlns:p='p' {0}><a:p><a:r><a:t>{1}</a:t></a:r></a:p></p:sld>"
+        parts = {f"ppt__slides__slide{n}.xml": slide.format(DRAWING, f"Slide {n}") for n in (10, 2, 1)}
+        self.assertEqual(_text("show.pptx", _archive(**parts)), "Slide 1\n\nSlide 2\n\nSlide 10")
+
+    def test_a_spreadsheet_gives_dates_and_times_as_a_reader_sees_them_and_no_hidden_sheet(self):
         book = Workbook()
         sheet = book.active
         sheet.title = "Programme"
         sheet.append([datetime.date(2027, 1, 18), datetime.time(9, 0), "Bibs", 5.0, None])
         sheet.append([datetime.datetime(2027, 1, 18, 11, 30), None, "Start", 7.5])
+        book.create_sheet("Lists").append(["hidden"])
+        book["Lists"].sheet_state = "hidden"
         out = io.BytesIO()
         book.save(out)
-        self.assertEqual(
-            _read("plan.xlsx", out.getvalue()),
-            "Programme:\n2027-01-18 | 09:00 | Bibs | 5\n2027-01-18 11:30 | Start | 7.5",
-        )
+        told = "Programme:\n2027-01-18 | 09:00 | Bibs | 5\n2027-01-18 11:30 | | Start | 7.5"
+        self.assertEqual(_text("plan.xlsx", out.getvalue()), told)
 
-    def test_slides_come_in_their_order_and_an_impress_show_gives_its_words(self):
-        slide = "<p:sld xmlns:p='p' {0}><a:p><a:r><a:t>{1}</a:t></a:r></a:p></p:sld>"
-        parts = {f"ppt__slides__slide{n}.xml": slide.format(DRAWING, f"Slide {n}") for n in (10, 2, 1)}
-        self.assertEqual(_read("show.pptx", _archive(**parts)), "Slide 1\n\nSlide 2\n\nSlide 10")
-        spoken = "<text:p>Start <text:span>11:00</text:span></text:p>"
-        words = f"<office xmlns:o='o' {ODF}><text:h>Title</text:h>{spoken}</office>"
-        self.assertEqual(_read("show.odp", _archive(**{"content.xml": words})), "Title\nStart 11:00")
+    def test_a_sheet_s_wrong_size_hides_none_of_it_and_costs_nothing(self):
+        out = io.BytesIO()
+        book = Workbook()
+        book.active.append(["Start", "11:00"])
+        book.save(out)
+        for size in ("A1", "A1:XFD1048576"):
+            fixed = io.BytesIO()
+            with zipfile.ZipFile(out) as source, zipfile.ZipFile(fixed, "w") as target:
+                for part in source.infolist():
+                    body = source.read(part)
+                    if part.filename == "xl/worksheets/sheet1.xml":
+                        body = re.sub(rb'<dimension ref="[^"]*"', f'<dimension ref="{size}"'.encode(), body)
+                    target.writestr(part, body)
+            with self.subTest(size=size):
+                started = time.monotonic()
+                self.assertEqual(_text("plan.xlsx", fixed.getvalue()), "Sheet:\nStart | 11:00")
+                self.assertLess(time.monotonic() - started, 5)
 
     def test_plain_text_is_read_in_the_encoding_it_was_saved_in(self):
+        told = "\u0421\u0442\u0430\u0440\u0442 \u0432 11:00"
         for encoding in ("utf-8", "utf-8-sig", "utf-16", "cp1251"):
             with self.subTest(encoding=encoding):
-                self.assertEqual(
-                    _read("notes.txt", "\u0421\u0442\u0430\u0440\u0442 \u0432 11:00".encode(encoding)),
-                    "\u0421\u0442\u0430\u0440\u0442 \u0432 11:00",
-                )
+                self.assertEqual(_text("notes.txt", told.encode(encoding)), told)
+
+    def test_what_holds_no_text_or_too_much_says_so(self):
+        for name, body, why in (
+            ("empty.docx", _docx(), "empty"),
+            ("blank.txt", b" \n ", "empty"),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(self._unread(name, body), why)
+        with mock.patch.object(reader, "MAX_UNPACKED", 100):
+            self.assertEqual(self._unread("bomb.docx", _docx(_paragraph("x" * 200))), "too_big")
+            # its pictures are not read, so they do not count
+            light = _archive(**{"word__document.xml": f"<w:document {WORD}/>", "word__media__a.jpg": b"0" * 200})
+            self.assertEqual(self._unread("photo.docx", light), "empty")
+
+    def test_a_long_or_slow_document_is_cut_and_says_so(self):
+        text, cut = reader.read("txt", io.BytesIO(b"word " * reader.MAX_CHARS))
+        self.assertTrue(reader.MAX_CHARS - 10 < len(text) <= reader.MAX_CHARS and cut)
+        # its spaces taken to one, it fits: nothing was left out
+        spaced = io.BytesIO(b"word" + b" " * reader.MAX_CHARS * 2 + b"end")
+        self.assertEqual(reader.read("txt", spaced), ("word end", False))
+        self.assertTrue(reader.read("docx", io.BytesIO(_docx(*[_paragraph("a")] * 3)), seconds=-1)[1])
+
+
+class ReadApartTests(TestCase):
+    """The reader runs in a process of its own, and what becomes of it is said (assistant/documents.py)."""
+
+    def _refused(self, name: str, body: bytes) -> str:
+        with self.assertRaises(documents.UnreadableError) as refused:
+            documents.text_of(ContentFile(body, name=name), name)
+        return str(refused.exception)
+
+    def test_it_reads_a_document_and_says_when_some_is_left_out(self):
+        body = (FILES / "regulations.pdf").read_bytes()
+        self.assertIn(BIBS, documents.text_of(ContentFile(body, name="r.pdf"), "r.pdf"))
+        long = documents.text_of(ContentFile(b"word " * reader.MAX_CHARS, name="long.txt"), "long.txt")
+        self.assertTrue(long.endswith("\n[The rest of the document is left out.]"))
 
     def test_what_is_not_read_says_why(self):
         for name, body, why in (
@@ -141,22 +265,23 @@ class TextOfTests(TestCase):
             ("show.key", b"", documents.KIND),
             ("broken.docx", b"PK a Word document", documents.DAMAGED),
             ("empty.docx", _docx(), documents.EMPTY),
-            ("blank.txt", b" \n ", documents.EMPTY),
+            ("scan.pdf", (FILES / "scan.pdf").read_bytes(), documents.SCAN),
         ):
             with self.subTest(name=name):
                 self.assertEqual(self._refused(name, body), why)
 
-    def test_an_office_file_that_unpacks_to_too_much_is_not_opened(self):
-        with mock.patch.object(documents, "MAX_UNPACKED", 100):
-            self.assertEqual(self._refused("bomb.docx", _docx(_paragraph("x" * 200))), documents.TOO_BIG)
-            # its pictures are not read, so they do not count
-            light = _archive(**{"word__document.xml": f"<w:document {WORD}/>", "word__media__photo.jpg": b"0" * 200})
-            self.assertEqual(self._refused("photo.docx", light), documents.EMPTY)
+    def test_a_reader_that_hangs_or_crashes_is_ended_and_the_site_goes_on(self):
+        for code, why in (("while True: pass", documents.TOO_BIG), ("import os; os.abort()", documents.TOO_BIG)):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as folder:
+                script = Path(folder) / "reader.py"
+                script.write_text(code, encoding="utf-8")
+                with mock.patch.object(reader, "__file__", str(script)), mock.patch.object(documents, "MAX_SECONDS", 0):
+                    self.assertEqual(self._refused("rules.txt", b"Start"), why)
 
-    def test_a_long_document_is_cut_and_says_so(self):
-        text = _read("long.txt", b"word " * documents.MAX_CHARS)
-        self.assertTrue(text.endswith("\n[The rest of the document is left out.]"))
-        self.assertLess(len(text), documents.MAX_CHARS + 100)
+    @skipUnless(sys.platform == "linux", "only Linux, where the site runs, holds a process to its memory")
+    def test_a_file_that_takes_too_much_memory_is_refused(self):
+        paragraphs = "<w:p/>" * 2_500_000  # 15 MB of XML, half a gigabyte read
+        self.assertEqual(self._refused("heavy.docx", _docx(paragraphs)), documents.TOO_BIG)
 
 
 @override_settings(ASSISTANT_LLM_API_KEY="sk-test")
