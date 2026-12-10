@@ -315,8 +315,10 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    time", and its page says the same, with a link to the form's schedule, to whoever may edit it until
    it is over -- the page its form opens when saved; nobody else sees it, and no setup hint names it.
 5. **Given** a repeat opened as the full form, **Then** it starts with the event's own schedule rows,
-   the start marked; an event held in virtual rides is repeated on the virtual ride page, with a ride
-   of its own (Story 1a).
+   the start marked, a venue since hidden, deleted or awaiting review left out of its row; an event held
+   in virtual rides is repeated on the virtual ride page, with a ride of its own (Story 1a), and the form
+   its draft opens starts with the event's own rows too, their days counted from its ride's day -- a row
+   before it has no day there.
 
 ### Story 11 -- An event held in virtual rides (P2, issue #614)
 
