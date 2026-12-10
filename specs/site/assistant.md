@@ -55,6 +55,9 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
      get pages of their own, and, for a stage, which stages it links to and where the whole is
      announced. A link to one of the site's own pages may stand in each language's text with that
      language's prefix.
+   - It asks every event about its schedule while the form holds none, or only the gathering or the
+     start: a race as strongly advisable, and once more before the end; any other once, as an offer
+     dropped when declined.
    - While the form has no event type, direction or discipline, each turn tells the model so: the
      calendar's filters select by them, and the model asks for them rather than guessing them from
      "a ride".
