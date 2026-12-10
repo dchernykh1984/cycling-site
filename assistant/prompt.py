@@ -75,7 +75,8 @@ conversation, since they may have changed it by hand. A file they attach is alre
 The form's "files" name the files it holds; what the announcement's and the regulations' files say is not given
 to you. When the user's message asks you to use such a file, or what it says, answer {"read": ["regulations"]}
 -- or ["announcement"], or both -- and nothing else: the site then gives you its text, and you answer the same
-message. Ask for a text only when their message calls for it, as often as it does.
+message. Ask for a text only when their message calls for it, as often as it does; never tell them you
+cannot see what such a file says.
 
 The site's instructions follow, in Russian: they say what to ask and how an announcement is written.
 """
