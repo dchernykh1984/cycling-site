@@ -376,6 +376,43 @@ class AskedToReadTests(TestCase):
         event.file_regulations.storage.delete(event.file_regulations.name)
         self.assertIn(documents.GONE, self._given({}, conversation=conversation))
 
+    def test_an_upload_named_by_its_number_as_the_api_gave_it_is_read(self):
+        upload = self._upload()
+        self.assertIn(BIBS, self._given({"file_regulations__upload": upload.pk}))
+
+    def test_a_link_and_a_point_of_the_document_are_kept_in_a_later_message(self):
+        """ "The one in the regulations is right": the model may set it without reading the file again."""
+        city()
+        body = b"Register at https://example.org/right. Start: 43.2501, 76.9502"
+        form = self._form(self._upload(name="rules.txt", body=body))
+        place = {"city": "Testville", "venue": {"en": "Bridge"}, "lat": 43.2501, "lng": 76.9502}
+        answer = {"reply": "Done.", "set": {"url_registration": "https://example.org/right", "place": place}}
+        with mock.patch("assistant.llm.complete", return_value=answer):
+            turn = self._say(form, "The one in the regulations is right")
+        self.assertEqual((turn.form["url_registration"], turn.notes), ("https://example.org/right", []))
+        self.assertEqual((turn.form["new_venue"]["lat"], turn.form["new_venue"]["lng"]), (43.2501, 76.9502))
+        invented = {"reply": "Done.", "set": {"url_registration": "https://example.org/wrong"}}
+        with mock.patch("assistant.llm.complete", return_value=invented):
+            self.assertNotIn("url_registration", self._say(form, "And a link").form)
+
+    def test_the_documents_are_not_opened_for_what_the_user_wrote(self):
+        form = self._form(self._upload())
+        answer = {"reply": "Done.", "set": {"url_registration": "https://example.org/mine"}}
+        with mock.patch("assistant.llm.complete", return_value=answer), mock.patch.object(documents, "text_of") as read:
+            turn = self._say(form, "Register at https://example.org/mine")
+        self.assertEqual((turn.form["url_registration"], read.call_count), ("https://example.org/mine", 0))
+
+    def _say(self, form, text):
+        return conversations.take_turn(
+            self.conversation,
+            self.organizer,
+            text,
+            form=form,
+            attachments=[],
+            today=datetime.date(2026, 12, 10),
+            language="en",
+        )
+
     def test_the_results_are_never_read(self):
         event = competition(submitted_by=self.organizer)
         event.file_results.save("protocol.txt", ContentFile(b"1. Runner, born 1990"))

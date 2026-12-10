@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import datetime
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import cached_property
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
@@ -149,9 +151,16 @@ def _numbers(place: dict) -> tuple[float, float] | None:
 
 class _Checker:
     def __init__(
-        self, current: dict, texts: list[str], rows: list[dict], point: places.Point | None, images: list[str]
+        self,
+        current: dict,
+        texts: list[str],
+        rows: list[dict],
+        point: places.Point | None,
+        images: list[str],
+        documents: Callable[[], list[str]],
     ):
         self.current = current
+        self._documents = documents
         self.images = images
         self.texts = texts
         # A link may also come from the form as it stands: an edited event's own links, and the ones
@@ -163,6 +172,21 @@ class _Checker:
         self.rows = rows
         self.point = point
         self.out = Checked()
+
+    @cached_property
+    def documents(self) -> list[str]:
+        """What the form's own documents say, read only for a link or a point found nowhere else."""
+        return self._documents()
+
+    def _known(self, url: str) -> bool:
+        """Whether people wrote this link: in the conversation, in the form, or in one of its documents."""
+        return written_by_them(url, self.sources) or written_by_them(url, self.documents)
+
+    def _typed(self, place: dict) -> places.Point | None:
+        """The place's coordinates, when the user or one of the form's documents wrote both numbers."""
+        if _numbers(place) is None:
+            return None
+        return _typed_point(place, self.texts) or _typed_point(place, self.documents)
 
     def texts_in_three_languages(self, answer: dict, names: tuple[str, ...]) -> None:
         for name in names:
@@ -198,7 +222,7 @@ class _Checker:
         soup = BeautifulSoup(html, "html.parser")
         for anchor in soup.find_all("a"):
             href = str(anchor.get("href") or "")
-            if href and not written_by_them(href, self.sources):
+            if href and not self._known(href):
                 self._left_out(href)
                 anchor.unwrap()
         return str(soup)
@@ -242,7 +266,7 @@ class _Checker:
                 self.out.set[name] = self.out.form[name] = ""
                 continue
             url = _url(value)
-            if url is None or not written_by_them(value, self.sources):
+            if url is None or not self._known(value):
                 self._left_out(value)
                 continue
             self.out.set[name] = self.out.form[name] = url
@@ -259,7 +283,7 @@ class _Checker:
             "lat": given.get("lat") if isinstance(given.get("lat"), (int, float, str)) else None,
             "lng": given.get("lng") if isinstance(given.get("lng"), (int, float, str)) else None,
         }
-        found = places.resolve(place, self.rows, _typed_point(place, self.texts) or self.point)
+        found = places.resolve(place, self.rows, self._typed(place) or self.point)
         if found.location is not None:
             self.out.form["location"] = found.location
         elif found.new_venue is not None:
@@ -343,7 +367,7 @@ class _ScheduleChecker(_Checker):
             "lat": given.get("lat") if isinstance(given.get("lat"), (int, float, str)) else None,
             "lng": given.get("lng") if isinstance(given.get("lng"), (int, float, str)) else None,
         }
-        typed = _typed_point(place, self.texts)
+        typed = self._typed(place)
         found = places.resolve(place, self.rows, typed)
         named = next((row for row in self.rows if row.get("pk") == found.location), None)
         if found.location is not None and named is not None and not named.get("is_hidden"):
@@ -371,14 +395,16 @@ def check(
     rows: list[dict],
     point: places.Point | None = None,
     images: list[str] | None = None,
+    documents: Callable[[], list[str]] = list,
 ) -> Checked:
     """The parts of the model's ``set`` that pass, as kept and as the page's form values, with notes.
 
     ``current`` is the form as it stands (``prompt.describe_form``), ``texts`` everything the
     user wrote in the conversation, ``rows`` the places the page offers, ``point`` the
-    start of a track they attached, and ``images`` the pictures the descriptions' marks stand for.
+    start of a track they attached, ``images`` the pictures the descriptions' marks stand for, and
+    ``documents`` reads what the form's documents say: the model may name a link it read there before.
     """
-    checker = _ScheduleChecker(current, texts, rows, point, images or [])
+    checker = _ScheduleChecker(current, texts, rows, point, images or [], documents)
     fixed = set(current.get("fixed") or [])
     if isinstance(answer, dict) and fixed & set(answer):
         # what follows the event's virtual rides is not the answer's to change (issue #614)
