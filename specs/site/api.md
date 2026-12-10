@@ -71,7 +71,8 @@ and protocols with the event's upload token. The API has no language prefix.
    once in `calendar_app/repeat.py` ([events](events.md) FR-EVT-002b): a member from participant up, the copy waiting
    for review as on the site -- a participant's, and anyone's copy of someone else's event -- or published as an
    organizer's own; its body's `date_start` and `date_end` optional (the next day of the original's weekday, its
-   length kept). 201 with the copy's detail; 404 for an event the caller may not read; 403 for one they read but may
+   length kept). 201 with the copy's detail and `missing_files`, the fields whose file the original no longer had on
+   the disk; 404 for an event the caller may not read; 403 for one they read but may
    not repeat -- its author's box or setting, or a copy of another member's event; 409 for a day on which they have
    the event already (`existing_id` names it), a place that can take no event, or an event tied to a virtual ride
    (`virtual_ride_url` names the page it is repeated on, nothing made); 422 for an end before the start, a day more

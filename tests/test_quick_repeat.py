@@ -1070,6 +1070,14 @@ class ApiTests(RepeatTestCase):
         self.assertTrue(original.repeat_forbidden)
         self.assertEqual(self.client.get("/api/v1/cabinet/repeat-notices", **headers).json(), [])
 
+    def test_the_answer_names_the_files_the_copy_could_not_keep(self):
+        """As the site's warning after a repeat does (the review, 2026-12-09)."""
+        event = self._with_files(self._event(author=self.organizer))
+        Path(event.file_route.path).unlink()
+        self.assertEqual(self._repeat(event, self.organizer).json()["missing_files"], ["file_route"])
+        whole = self._repeat(self._event(author=self.organizer, title_ru="Whole"), self.organizer)
+        self.assertEqual(whole.json()["missing_files"], [])
+
     def test_a_day_further_than_a_repeat_goes_is_a_422(self):
         event = self._event(date_end=TODAY - datetime.timedelta(days=1))
         for days in ({"date_start": "9999-12-30"}, {"date_start": TODAY.isoformat(), "date_end": "9999-12-31"}):

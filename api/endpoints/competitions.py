@@ -932,6 +932,13 @@ class RepeatIn(Schema):
     date_end: date | None = None
 
 
+class RepeatOut(CompetitionDetailOut):
+    """The copy's detail, and the fields whose file the original no longer had on the disk, so the copy has none (the
+    site's warning after a repeat says the same)."""
+
+    missing_files: list[str] = []  # noqa: RUF012
+
+
 class RepeatRefusedOut(Schema):
     """Why a repeat was not made: the event already on that day (``existing_id``), or the virtual ride page an event
     tied to a virtual ride is repeated on (``virtual_ride_url``)."""
@@ -956,7 +963,7 @@ _REFUSAL_STATUS = {
 @router.post(
     "/{competition_id}/repeat",
     response={
-        HTTPStatus.CREATED: CompetitionDetailOut,
+        HTTPStatus.CREATED: RepeatOut,
         HTTPStatus.CONFLICT: RepeatRefusedOut,
         HTTPStatus.UNPROCESSABLE_ENTITY: RepeatRefusedOut,
     },
@@ -982,7 +989,9 @@ def repeat_competition(request, competition_id: int, payload: RepeatIn | None = 
         url = request.build_absolute_uri(refused.url) if refused.url else ""
         existing = refused.existing.pk if refused.existing is not None else None
         return Status(status, RepeatRefusedOut(detail=refused.message, existing_id=existing, virtual_ride_url=url))
-    return Status(HTTPStatus.CREATED, _to_detail(_get_or_404(copy.pk), user))
+    detail = _to_detail(_get_or_404(copy.pk), user)
+    detail.missing_files = copy.missing_files
+    return Status(HTTPStatus.CREATED, detail)
 
 
 @router.post(
