@@ -1548,7 +1548,13 @@ def _save_schedule(formset, comp) -> None:
 def _copied_schedule(source) -> list[dict]:
     """The rows the full form of a repeat of ``source`` starts with (FR-006): its own, its start marked, which its
     organizer may change. An event held in virtual rides is repeated on the virtual ride page, with a ride of its own
-    (issue #613), so no ride's start is copied here."""
+    (issue #613), so no ride's start is copied here. A row's venue since hidden, deleted or awaiting review is left
+    out, the row kept, as the edit form leaves it -- the form would refuse it unseen (the review, 2026-12-10)."""
+    from .forms import _row_venues
+
+    rows = [row for row in source.schedule_rows() if row.item is not None]
+    named = {row.item.location_id for row in rows if row.item.location_id}
+    venues = set(_row_venues().filter(pk__in=named).values_list("pk", flat=True)) if named else set()
     return [
         {
             "day": row.item.day,
@@ -1556,13 +1562,12 @@ def _copied_schedule(source) -> list[dict]:
             "text_ru": row.item.text_ru or "",
             "text_kk": row.item.text_kk or "",
             "text_en": row.item.text_en or "",
-            "location": row.item.location_id,
+            "location": row.item.location_id if row.item.location_id in venues else None,
             "lat": row.item.lat,
             "lng": row.item.lng,
             "is_start": row.is_start,
         }
-        for row in source.schedule_rows()
-        if row.item is not None
+        for row in rows
     ]
 
 

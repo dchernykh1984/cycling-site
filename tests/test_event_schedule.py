@@ -723,6 +723,11 @@ class SchedulePlaceTests(TestCase):
         page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}")
         initial = [f.initial for f in page.context["schedule_formset"].forms]
         self.assertEqual([(i["location"], i["lat"]) for i in initial], [(self.shop.pk, None), (None, Decimal("43.1"))])
+        # a venue hidden since is no place a row may name: the row comes without it, and the form saves (the review,
+        # 2026-12-10), rather than refusing a place the member cannot see
+        Location.objects.filter(pk=self.shop.pk).update(is_hidden=True)
+        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?repeat={source.pk}")
+        self.assertIsNone(page.context["schedule_formset"].forms[0].initial["location"])
 
     def test_the_map_opens_at_a_point_asked_for(self):
         self.assertEqual(asked_point("43.25,76.9"), [43.25, 76.9])
