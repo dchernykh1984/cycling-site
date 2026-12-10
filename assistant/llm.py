@@ -9,6 +9,7 @@ from __future__ import annotations
 import http.client
 import json
 import logging
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -54,11 +55,22 @@ def _whole(response, until: float) -> bytes:
     """The whole answer, by ``until``: while it works on one, the provider sends empty lines, and each would start the
     connection's own timeout again."""
     read = b""
-    while chunk := response.read1(65536):
+    while True:
+        _wait_no_longer_than(response, until - time.monotonic())
+        chunk = response.read1(65536)
+        if not chunk:
+            return read
         read += chunk
         if time.monotonic() > until:
             raise TimeoutError
-    return read
+
+
+def _wait_no_longer_than(response, seconds: float) -> None:
+    """Silence on the connection ends the wait in ``seconds``. Python opens no public way to the socket of an answer
+    half read; were this one to go, silence would last the connection's whole timeout, as before."""
+    connection = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+    if isinstance(connection, socket.socket):
+        connection.settimeout(max(seconds, 0.1))
 
 
 def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS) -> dict:

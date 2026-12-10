@@ -452,20 +452,25 @@ class AskedToReadTests(TestCase):
             "reply": "Filled in.",
             "set": {"date_start": "2027-01-18", "url_registration": "https://example.org/proba-cross"},
         }
+        form = self._form(self._upload())
         with translation.override("en"):
-            turn, _ = self._turn({**self._form(self._upload()), **held}, answer)
-        self.assertEqual(
-            turn.notes,
-            [
-                "What the document says took the place of what was in the form: 20 January 2027, "
-                "https://example.org/old. If that was right, say so."
-            ],
-        )
-        # nothing replaced, or no document read: nothing to say
-        turn, _ = self._turn({**self._form(self._upload()), "date_start": "2027-01-18"}, answer)
+            turn, _ = self._turn({**form, **held}, answer)
+            was = "20 January 2027, https://example.org/old"
+            self.assertEqual(turn.notes, [f"Changed in the form, where it was: {was}. If that was right, say so."])
+            # nothing replaced; the same link written another way; a date no calendar reads, shown as it stands
+            for before, notes in (
+                ({"date_start": "2027-01-18"}, []),
+                ({"url_registration": "http://www.example.org/proba-cross/"}, []),
+                ({"date_start": "20.01.2027"}, ["20.01.2027"]),
+            ):
+                with self.subTest(before=before):
+                    turn, _ = self._turn({**form, **before}, answer)
+                    self.assertEqual([note.split(": ")[1].split(". If")[0] for note in turn.notes], notes)
+        # a link of the user's own, or no document read: nothing to say
+        turn, _ = self._turn({**form, **held, "date_start": ""}, answer, text="Take https://example.org/proba-cross")
         self.assertEqual(turn.notes, [])
         with mock.patch("assistant.llm.complete", return_value=answer):
-            self.assertEqual(self._say({**self._form(self._upload()), **held}, "The date is 18 January").notes, [])
+            self.assertEqual(self._say({**form, **held}, "The date is 18 January").notes, [])
 
     def test_a_document_is_not_read_unless_the_model_asks(self):
         upload = self._upload()
@@ -510,7 +515,7 @@ class AskedToReadTests(TestCase):
     def test_a_link_and_a_point_of_the_document_are_kept_in_a_later_message(self):
         """ "The one in the regulations is right": the model may set it without reading the file again."""
         city()
-        body = b"Register at https://example.org/right. Start: 43.2501, 76.9502"
+        body = b"Register at https://example.org/right. Start: 43.2501,76.9502"
         form = self._form(self._upload(name="rules.txt", body=body))
         place = {"city": "Testville", "venue": {"en": "Bridge"}, "lat": 43.2501, "lng": 76.9502}
         answer = {"reply": "Done.", "set": {"url_registration": "https://example.org/right", "place": place}}
