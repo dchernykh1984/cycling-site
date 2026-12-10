@@ -168,10 +168,14 @@ def take_turn(
         rows=_get_locations_data(user) if names_a_place else [],
         point=_track_start(conversation, attachments),
         images=images,
+        # a document read this turn is among the texts already; the others, while the turn has time
         documents=lambda: (
-            documents.texts(form, conversation.competition, user) if kind != Conversation.Kind.NEWS else []
+            documents.texts(form, conversation.competition, user, but=wanted)
+            if kind == Conversation.Kind.EVENT and time.monotonic() < until
+            else []
         ),
     )
+    note = fields.replaced(current, checked.form, said) if read else None
     with transaction.atomic():
         asked = Message.objects.create(
             conversation=conversation, role=Message.Role.USER, author=user, text=text, attachments=attachments
@@ -180,7 +184,6 @@ def take_turn(
             conversation=conversation, role=Message.Role.ASSISTANT, text=reply.strip(), fields=checked.set
         )
         conversation.save(update_fields=["updated_at"])
-    note = fields.replaced(current, checked.form) if read else None
     return Turn(
         reply=replied.text,
         form=checked.form,

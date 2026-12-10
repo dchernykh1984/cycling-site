@@ -1,9 +1,9 @@
 """The model's answer, checked into the event form's values (issue #353).
 
 The answer is input like any other (constitution X): each value is checked against its field, and
-only what passes reaches the page. A link must appear in the user's own messages and a
-place must be one of the site's (constitution I). What is left out becomes a note the chat shows, so
-that a reply never claims what the form does not hold.
+only what passes reaches the page. A link must appear in the user's own messages, in the form or in one of
+its documents, and a place must be one of the site's (constitution I). What is left out becomes a note the
+chat shows, so that a reply never claims what the form does not hold.
 """
 
 from __future__ import annotations
@@ -137,9 +137,12 @@ def _typed_point(place: dict, texts: list[str]) -> places.Point | None:
         return None
     if not on_earth(lat, lng):
         return None
-    joined = " ".join(texts).replace(",", ".")
-    written = all(re.search(rf"(?<![\d.]){re.escape(str(number))}", joined) for number in (place["lat"], place["lng"]))
-    return (lat, lng) if written else None
+    said = " ".join(texts)
+    # a comma is the decimal point of "43,25 76,95" and parts the two of "43.25,76.95"
+    for spoken in (said.replace(",", "."), said.replace(",", " ")):
+        if all(re.search(rf"(?<![\d.]){re.escape(str(number))}", spoken) for number in (place["lat"], place["lng"])):
+            return lat, lng
+    return None
 
 
 def _numbers(place: dict) -> tuple[float, float] | None:
@@ -387,23 +390,31 @@ class _ScheduleChecker(_Checker):
         return {}, None
 
 
-def replaced(current: dict, form: dict) -> str | None:
-    """A note naming the dates and links of the form's that a document's took the place of: the model does not always
-    say so, and nothing the organizer had put there goes unseen. None when there are none."""
-    held = [
-        (name, current[name])
-        for name in ("date_start", "date_end", *URL_FIELDS)
-        if current.get(name) and name in form and form[name] != current[name]
-    ]
-    if not held:
-        return None
-    values = [
-        date_format(datetime.date.fromisoformat(value), "j E Y") if name[:4] == "date" else value
-        for name, value in held
-    ]
-    return _("What the document says took the place of what was in the form: %(old)s. If that was right, say so.") % {
-        "old": ", ".join(values)
-    }
+def replaced(current: dict, form: dict, said: list[str]) -> str | None:
+    """A note naming the dates and links of the form's that an answer from a document changed: the model does not
+    always say so, and nothing the organizer had put there goes unseen. None when there are none -- a link the user
+    wrote themselves (``said``), or the same one written another way, is no surprise."""
+    held = []
+    for name in ("date_start", "date_end", *URL_FIELDS):
+        old, new = str(current.get(name) or ""), str(form.get(name) or "")
+        if not old or name not in form or new == old:
+            continue
+        if name in URL_FIELDS and (_bare(new) == _bare(old) or written_by_them(new, said)):
+            continue
+        held.append(_day(old) if name.startswith("date") else old)
+    return (
+        _("Changed in the form, where it was: %(old)s. If that was right, say so.") % {"old": ", ".join(held)}
+        if held
+        else None
+    )
+
+
+def _day(value: str) -> str:
+    """The form's day in the page's words; as it stands when the browser or a program wrote it some other way."""
+    try:
+        return date_format(datetime.date.fromisoformat(value), "j E Y")
+    except ValueError:
+        return value
 
 
 def check(

@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from collections.abc import Iterable
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -100,11 +101,11 @@ def for_model(names: list[str], form: dict, competition, user) -> tuple[str, lis
     return "\n\n".join(parts), texts
 
 
-def texts(form: dict, competition, user) -> list[str]:
+def texts(form: dict, competition, user, but: Iterable[str] = ()) -> list[str]:
     """What the form's announcement and regulations say, for a link or a point the model took from one it read for an
-    earlier message; one that cannot be read says nothing."""
+    earlier message, ``but`` those it was given now; one that cannot be read says nothing."""
     read = []
-    for name in READABLE:
+    for name in READABLE.keys() - set(but):
         try:
             read.append(text_of(*_of_form(name, form, competition, user)))
         except UnreadableError:

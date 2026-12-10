@@ -2,7 +2,10 @@
 
 import io
 import json
+import threading
+import time
 import urllib.error
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 from django.test import SimpleTestCase, override_settings
@@ -47,13 +50,46 @@ class CompleteTests(SimpleTestCase):
         self.assertEqual(caught.exception.reason, llm.UnavailableError.NO_KEY)
         urlopen.assert_not_called()
 
+    def test_silence_after_an_empty_line_is_not_waited_for_past_the_time_given(self):
+        """A real answer, on a real connection: the empty line does not start the connection's timeout again."""
+
+        class Quiet(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.send_response(200)
+                self.send_header("Content-Length", "100")
+                self.end_headers()
+                time.sleep(0.8)
+                self.wfile.write(b"\n")
+                self.wfile.flush()
+                done.wait(10)
+
+            def log_message(self, *args):
+                pass
+
+        done = threading.Event()
+        server = HTTPServer(("127.0.0.1", 0), Quiet)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.addCleanup(done.set)
+        started = time.monotonic()
+        with (
+            override_settings(ASSISTANT_LLM_BASE_URL=f"http://127.0.0.1:{server.server_port}"),
+            self.assertRaises(llm.UnavailableError) as caught,
+        ):
+            llm.complete([], timeout=1)
+        self.assertEqual(caught.exception.reason, llm.UnavailableError.BUSY)
+        self.assertLess(time.monotonic() - started, 1.6)  # not 0.8 + 1
+
     def test_a_provider_that_only_keeps_the_line_open_is_not_waited_for_past_the_time_given(self):
         response = mock.MagicMock()
         response.read1.return_value = b"\n"
         response.__enter__.return_value = response
         with (
             mock.patch("urllib.request.urlopen", return_value=response),
-            mock.patch("assistant.llm.time.monotonic", side_effect=[0, 1, 2, 3, 4]),
+            mock.patch(
+                "assistant.llm.time.monotonic", side_effect=[0, *[second for second in range(1, 5) for _ in "ab"]]
+            ),
             self.assertRaises(llm.UnavailableError) as caught,
         ):
             llm.complete([], timeout=3)
