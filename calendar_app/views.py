@@ -1492,8 +1492,8 @@ def _schedule_formset(request, comp, form, initial=None, rides=None, draft=None)
         saved = comp is not None and comp.pk is not None and comp.schedule.exists()
         formset.extra = len(initial) if initial else 0 if saved or formset.held else 1
         if initial and len(initial) > formset.max_num:
-            # a copy's rows -- its source's own and its rides' starts -- all shown, none cut unseen: the save's own
-            # limit asks its organizer which to leave out
+            # a repeat's rows -- its original's own -- all shown, none cut unseen: the save's own limit asks its
+            # organizer which to leave out
             formset.max_num = len(initial)
     return formset
 
@@ -1566,22 +1566,18 @@ def _copied_schedule(source) -> list[dict]:
     ]
 
 
-def _competition_initial(comp, *, with_dates: bool = True, with_results: bool = True) -> dict:
-    """The submit form's fields, filled from an existing competition.
-
-    Shared by editing (which wants everything) and cloning (which wants the shape of the event
-    without the parts that belong to the edition being copied).
-    """
+def _competition_initial(comp) -> dict:
+    """The edit form's fields, filled from an existing competition. A repeat fills its form otherwise
+    (calendar_app.repeat.form_initial)."""
     held = comp.held_in_rides
-    initial = {
+    return {
         "title_ru": comp.title_ru or "",
         "title_kk": comp.title_kk or "",
         "title_en": comp.title_en or "",
         "description_ru": comp.description_ru or "",
         "description_kk": comp.description_kk or "",
         "description_en": comp.description_en or "",
-        # Copied by a clone too: a weekly ride keeps its meeting point from one week to the next -- but not the line
-        # an event held in virtual rides took from them, which a copy, ridden in no ride, does not take (FR-006)
+        # not the line of an event held in virtual rides, built from its rides and shown fixed (_fixed_fields)
         "preview_text_ru": "" if held else comp.preview_text_ru or "",
         "preview_text_kk": "" if held else comp.preview_text_kk or "",
         "preview_text_en": "" if held else comp.preview_text_en or "",
@@ -1593,13 +1589,10 @@ def _competition_initial(comp, *, with_dates: bool = True, with_results: bool = 
         "url_route": comp.url_route,
         "url_regulations": comp.url_regulations,
         "invite_only": comp.invite_only,
+        "date_start": comp.date_start,
+        "date_end": comp.date_end,
+        "url_results": comp.url_results,
     }
-    if with_dates:
-        initial["date_start"] = comp.date_start
-        initial["date_end"] = comp.date_end
-    if with_results:
-        initial["url_results"] = comp.url_results
-    return initial
 
 
 def _registration_initial(comp) -> dict:
@@ -2058,7 +2051,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
 
         The categories go back as they were posted: they live in a hidden field the JavaScript
         editor owns, so a re-render that forgets them silently empties the list -- which is a whole
-        set of categories to retype after cloning an event that had eight of them.
+        set of categories to retype after repeating an event that had eight of them.
         """
         return {
             "form": form,
@@ -2236,7 +2229,7 @@ class EditCompetitionView(View):
 
     def get(self, request, pk):
         comp = _competition_or_403(request, pk)
-        # The top mark is the edition's, set by an admin: editing shows it, a clone starts without it.
+        # The top mark is the edition's, set by an admin: editing shows it, a repeat starts without it.
         form = SubmitCompetitionForm(
             initial={**_competition_initial(comp), "is_top": comp.is_top, "repeat_forbidden": comp.repeat_forbidden},
             user=request.user,
