@@ -7,6 +7,7 @@ import json
 import tempfile
 import uuid
 from decimal import Decimal
+from types import SimpleNamespace
 from unittest import mock
 
 from django.contrib.admin.sites import site as admin_site
@@ -256,6 +257,52 @@ class VirtualEventTests(TestCase):
         response = self.client.post(edit, {**posted, "categories_json": json.dumps(listed)})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self._days(), (start.date(), start.date() + datetime.timedelta(days=1)))
+
+    def test_a_category_added_or_deleted_in_the_admin_moves_the_event_s_days(self):
+        from registrations.models import RegistrationCategory
+
+        start = self._at(3, hour=23).replace(minute=30)
+        self._gather(start, group_gap_s=600)
+        for i in range(3):
+            RegistrationCategory.objects.create(competition=self.event, name=f"C{i}", order=i)
+        self.event.follow_rides()
+        self.assertEqual(self._days(), (start.date(), None))  # 23:30, 23:40, 23:50
+        staff = Client()
+        staff.force_login(make_user("root", role=User.Role.ADMIN, is_staff=True, is_superuser=True))
+        added = staff.post(
+            reverse("admin:registrations_registrationcategory_add"),
+            {"competition": self.event.pk, "name": "C3", "male": "on", "female": "on", "order": 3},
+        )
+        self.assertEqual(added.status_code, 302)
+        self.assertEqual(self._days(), (start.date(), start.date() + datetime.timedelta(days=1)))  # its start at 00:00
+        late = RegistrationCategory.objects.get(competition=self.event, name="C3")
+        deleted = staff.post(
+            reverse("admin:registrations_registrationcategory_delete", args=[late.pk]), {"post": "yes"}
+        )
+        self.assertEqual(deleted.status_code, 302)
+        self.assertEqual(self._days(), (start.date(), None))
+
+    def test_a_place_or_own_rows_changed_in_the_admin_move_the_event_s_days_and_its_other_fields_do_not(self):
+        self._gather(self._at(3))
+        Competition.objects.filter(pk=self.event.pk).update(date_start=self._at(2).date())  # made before the change
+        event = Competition.objects.get(pk=self.event.pk)
+        request = RequestFactory().post("/")
+        request.user = make_user("root", role=User.Role.ADMIN, is_staff=True, is_superuser=True)
+
+        def saved(changed, rows_changed=False):
+            # what the admin's change page hands its hook once the event and its inlines are saved
+            form = SimpleNamespace(changed_data=changed, instance=event, save_m2m=lambda: None)
+            rows = SimpleNamespace(model=CompetitionScheduleItem, has_changed=lambda: rows_changed, save=lambda: None)
+            admin_site._registry[Competition].save_related(request, form, [rows], change=True)
+
+        saved(["title_ru"])
+        self.assertEqual(self._days(), (self._at(2).date(), None))  # left to the catch-up
+        saved(["location"])
+        self.assertEqual(self._days(), (self._at(3).date(), None))
+        # a row as its inline saves it
+        CompetitionScheduleItem.objects.create(competition=event, day=2, time=datetime.time(9, 0))
+        saved([], rows_changed=True)
+        self.assertEqual(self._days(), (self._at(3).date(), self._at(4).date()))
 
     def test_the_api_takes_a_held_event_s_days_as_they_are_and_refuses_others(self):
         self._gather(self._at(3))

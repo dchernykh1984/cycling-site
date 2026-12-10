@@ -45,6 +45,14 @@ class CompetitionAdmin(admin.ModelAdmin):
     search_fields = ("title_ru", "title_kk", "title_en")
     inlines: ClassVar[list] = [CompetitionMaterialInline, CompetitionScheduleItemInline]
 
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        rows = any(formset.has_changed() for formset in formsets if formset.model is CompetitionScheduleItem)
+        if "location" in form.changed_data or rows:
+            # as on its edit page: moved, an event held in virtual rides takes its rides' days at its new place; its own
+            # rows changed, it reaches the last of them (issue #614). Its other fields leave its days to the catch-up
+            form.instance.follow_rides()
+
 
 @admin.register(CompetitionComment)
 class CompetitionCommentAdmin(admin.ModelAdmin):
