@@ -23,6 +23,7 @@ from calendar_app.models import (
     Competition,
     CompetitionMaterial,
     CompetitionReport,
+    CompetitionScheduleItem,
     CompetitionStatusChange,
     Discipline,
     DisciplineCategory,
@@ -304,6 +305,67 @@ class ListTests(RepeatTestCase):
         response = self._add_page(self.author)
         self.assertContains(response, "Sunday")
         self.assertContains(response, "Medeu")
+
+
+class ScheduleTests(RepeatTestCase):
+    """A repeat keeps the event's own schedule and its start time (FR-004, FR-005; the review, 2026-12-10)."""
+
+    def _rows(self, event):
+        return [
+            (row.day, row.time, row.text_ru, row.is_start)
+            for row in CompetitionScheduleItem.objects.filter(competition=event).order_by("day", "time")
+        ]
+
+    def _timed(self, **fields):
+        event = self._event(author=self.organizer, **fields)
+        CompetitionScheduleItem.objects.create(competition=event, day=1, time=datetime.time(7, 30), text_ru="Meet")
+        CompetitionScheduleItem.objects.create(
+            competition=event, day=1, time=datetime.time(8, 0), text_ru="Start", is_start=True
+        )
+        return event
+
+    def test_the_copy_takes_the_rows_on_the_same_days_and_times(self):
+        event = self._timed()
+        copy = repeat.copy(event, self.organizer)
+        self.assertEqual(self._rows(copy), self._rows(event))
+        self.assertEqual(repeat.start_clock(copy), datetime.time(8, 0))
+
+    def test_a_start_time_asked_for_moves_the_start_alone_and_gives_one_to_an_event_without(self):
+        event = self._timed()
+        copy = repeat.copy(event, self.organizer, start=datetime.time(9, 15))
+        self.assertEqual(
+            self._rows(copy), [(1, datetime.time(7, 30), "Meet", False), (1, datetime.time(9, 15), "Start", True)]
+        )
+        bare = repeat.copy(
+            self._event(author=self.organizer, title_ru="Bare"), self.organizer, start=datetime.time(6, 0)
+        )
+        self.assertEqual(self._rows(bare), [(1, datetime.time(6, 0), "", True)])
+
+    def test_the_card_asks_the_start_time_filled_in_and_publishes_it(self):
+        event = self._timed()
+        card = self._card(event, self.organizer)
+        self.assertEqual(card.context["form"].initial["start_time"], datetime.time(8, 0))
+        self.assertContains(card, 'name="start_time"')
+        self.assertContains(card, "the start at the time above")
+        self.client.post(
+            in_language(reverse("competition_repeat", args=[event.pk]), "en"),
+            {"date_start": repeat.next_day(event).isoformat(), "start_time": "10:45"},
+        )
+        self.assertEqual(repeat.start_clock(self._copy_of(event, self.organizer)), datetime.time(10, 45))
+
+    def test_the_api_takes_the_start_time_and_by_default_the_original_s(self):
+        event = self._timed()
+        self.organizer.api_token = uuid.uuid4()
+        self.organizer.save(update_fields=["api_token"])
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.organizer.api_token}"}
+        url = f"/api/v1/competitions/{event.pk}/repeat"
+        same = self.client.post(url, {}, content_type="application/json", **headers)
+        self.assertEqual(same.status_code, 201, same.content)
+        self.assertEqual(repeat.start_clock(Competition.objects.get(pk=same.json()["id"])), datetime.time(8, 0))
+        later = {"date_start": (repeat.next_day(event) + datetime.timedelta(days=7)).isoformat(), "start_time": "18:30"}
+        moved = self.client.post(url, later, content_type="application/json", **headers)
+        self.assertEqual(moved.status_code, 201, moved.content)
+        self.assertEqual(repeat.start_clock(Competition.objects.get(pk=moved.json()["id"])), datetime.time(18, 30))
 
 
 class CopyOfOwnEventTests(RepeatTestCase):

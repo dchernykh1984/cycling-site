@@ -6511,50 +6511,6 @@ msgstr "Іс-шараның күндері мен сілтеме астында�
 msgctxt "a schedule's row"
 msgid "Add an item"
 msgstr "Тармақ қосу"
-
-#, python-format
-msgid "Changed in the form, where it was: %(old)s. If that was right, say so."
-msgstr "Формада мынау ауыстырылды: %(old)s. Егер бұрынғысы дұрыс болса, айтыңыз."
-
-msgid "Partners"
-msgstr "Серіктестер"
-
-msgid "Add partner"
-msgstr "Серіктес қосу"
-
-msgid "New partner"
-msgstr "Жаңа серіктес"
-
-msgid "Edit partner"
-msgstr "Серіктесті өзгерту"
-
-msgid "Partner's name"
-msgstr "Серіктестің атауы"
-
-msgid "Their logos stand at the foot of every page, in this order; each opens the partner's site. Without partners nothing is shown."
-msgstr "Олардың логотиптері әр беттің төменгі жағында осы ретпен тұрады, әрқайсысы серіктестің сайтын ашады. Серіктестер болмаса, ештеңе көрсетілмейді."
-
-msgid "Remove this partner from every page?"
-msgstr "Бұл серіктесті барлық беттен алып тастау керек пе?"
-
-msgid "Logo"
-msgstr "Логотип"
-
-msgid "The logo now"
-msgstr "Қазіргі логотип"
-
-msgid "PNG, JPG or WebP; best a PNG with a transparent background and no wide margins."
-msgstr "PNG, JPG немесе WebP. Мөлдір фоны бар және кең жиектері жоқ PNG дұрысырақ."
-
-msgid "Read aloud and shown in place of a logo that does not load. One language is enough."
-msgstr "Оны экран дикторы оқиды, логотип жүктелмесе, орнында көрінеді. Бір тіл жеткілікті."
-
-msgid "A partner needs a name in at least one language."
-msgstr "Серіктеске кемінде бір тілде атау керек."
-
-#, python-format
-msgid "The logo's file is too large: %(size)d MB at most."
-msgstr "Логотип файлы тым үлкен: ең көбі %(size)d МБ."
 #: calendar_app/repeat.py
 msgid "Only a member with a confirmed address can repeat events."
 msgstr "Іс-шараларды тек мекенжайы расталған пайдаланушы қайталай алады."
@@ -6814,3 +6770,51 @@ msgstr "Қайталай берсін"
 msgid "A repeat goes at most five years from today: choose another day."
 msgstr ""
 "Қайталау бүгіннен ең көбі бес жыл қашықтықта жасалады: басқа күнді таңдаңыз."
+
+#: calendar_app/templates/calendar_app/repeat.html:61
+msgid "The schedule's rows, the start at the time above"
+msgstr "Кесте жолдары, старт жоғарыда көрсетілген уақытта"
+
+#, python-format
+msgid "Changed in the form, where it was: %(old)s. If that was right, say so."
+msgstr "Формада мынау ауыстырылды: %(old)s. Егер бұрынғысы дұрыс болса, айтыңыз."
+
+msgid "Partners"
+msgstr "Серіктестер"
+
+msgid "Add partner"
+msgstr "Серіктес қосу"
+
+msgid "New partner"
+msgstr "Жаңа серіктес"
+
+msgid "Edit partner"
+msgstr "Серіктесті өзгерту"
+
+msgid "Partner's name"
+msgstr "Серіктестің атауы"
+
+msgid "Their logos stand at the foot of every page, in this order; each opens the partner's site. Without partners nothing is shown."
+msgstr "Олардың логотиптері әр беттің төменгі жағында осы ретпен тұрады, әрқайсысы серіктестің сайтын ашады. Серіктестер болмаса, ештеңе көрсетілмейді."
+
+msgid "Remove this partner from every page?"
+msgstr "Бұл серіктесті барлық беттен алып тастау керек пе?"
+
+msgid "Logo"
+msgstr "Логотип"
+
+msgid "The logo now"
+msgstr "Қазіргі логотип"
+
+msgid "PNG, JPG or WebP; best a PNG with a transparent background and no wide margins."
+msgstr "PNG, JPG немесе WebP. Мөлдір фоны бар және кең жиектері жоқ PNG дұрысырақ."
+
+msgid "Read aloud and shown in place of a logo that does not load. One language is enough."
+msgstr "Оны экран дикторы оқиды, логотип жүктелмесе, орнында көрінеді. Бір тіл жеткілікті."
+
+msgid "A partner needs a name in at least one language."
+msgstr "Серіктеске кемінде бір тілде атау керек."
+
+#, python-format
+msgid "The logo's file is too large: %(size)d MB at most."
+msgstr "Логотип файлы тым үлкен: ең көбі %(size)d МБ."

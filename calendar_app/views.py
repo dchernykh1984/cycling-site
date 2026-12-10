@@ -2490,6 +2490,7 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 and geography_above_is_approved(event.location),
                 "runs_registration": roles.at_least(user, roles.PUBLISH_EVENTS),
                 "place": place_words(event),
+                "has_schedule": event.schedule.exists(),  # its own rows, which the copy takes
                 "files": files,
                 "author_told": not as_own and told is not None and told.pk != user.pk and not told.is_service_account,
                 "full_form_url": f"{reverse('calendar_submit')}?{query_string({'repeat': event.pk, 'day': day})}",
@@ -2503,15 +2504,22 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
         ride = repeat.ride_of(event)
         if ride is not None:  # repeated on the virtual ride page, where its own ride is made
             return redirect(repeat.ride_url(event, ride))
-        return self._card(request, event, RepeatDayForm(initial={"date_start": repeat.next_day(event)}))
+        return self._card(request, event, RepeatDayForm(initial=self._initial(event)))
+
+    @staticmethod
+    def _initial(event) -> dict:
+        """The card's day and start time as filled in: the repeat's own day, the original's start (#614)."""
+        return {"date_start": repeat.next_day(event), "start_time": repeat.start_clock(event)}
 
     def post(self, request, pk):
         event = _repeatable(request, pk)
-        form = RepeatDayForm(request.POST, initial={"date_start": repeat.next_day(event)})
+        form = RepeatDayForm(request.POST, initial=self._initial(event))
         if not form.is_valid():
             return self._card(request, event, form)
         try:
-            comp = repeat.copy(event, request.user, day=form.cleaned_data["date_start"])
+            comp = repeat.copy(
+                event, request.user, day=form.cleaned_data["date_start"], start=form.cleaned_data.get("start_time")
+            )
         except repeat.RepeatRefusedError as refused:
             if refused.kind == repeat.RepeatRefusedError.VIRTUAL_RIDE:
                 return redirect(refused.url)

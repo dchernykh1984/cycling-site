@@ -926,10 +926,12 @@ def update_competition(request, competition_id: int, payload: CompetitionPatchIn
 
 
 class RepeatIn(Schema):
-    """A repeat's days (issue #613): each optional -- the next day of the original's weekday, its length kept."""
+    """A repeat's days and start (issue #613), each optional: the next day of the original's weekday, its length kept,
+    and the original's start time on the clock at the event's place (#614)."""
 
     date_start: date | None = None
     date_end: date | None = None
+    start_time: time | None = None
 
 
 class RepeatOut(CompetitionDetailOut):
@@ -981,7 +983,7 @@ def repeat_competition(request, competition_id: int, payload: RepeatIn | None = 
     _validate_dates(days.date_start, days.date_end)
     try:
         with translation.override("en"):
-            copy = repeat.copy(competition, user, day=days.date_start, end=days.date_end)
+            copy = repeat.copy(competition, user, day=days.date_start, end=days.date_end, start=days.start_time)
     except repeat.RepeatRefusedError as refused:
         status = _REFUSAL_STATUS[refused.kind]
         if status in (HTTPStatus.NOT_FOUND, HTTPStatus.FORBIDDEN):

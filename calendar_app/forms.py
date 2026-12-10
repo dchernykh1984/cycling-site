@@ -810,11 +810,17 @@ class AddCompetitionCommentForm(forms.ModelForm):
 
 
 class RepeatDayForm(forms.Form):
-    """The repeat card's one question (issue #613): the day the copy is on, filled in."""
+    """The repeat card's questions (issue #613): the day the copy is on and its start time on the clock at its place
+    (#614), both filled in -- the time left empty, the original's start stays."""
 
     date_start = forms.DateField(
         label=_("Date start"),
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
+    )
+    start_time = forms.TimeField(
+        label=_("Start time"),
+        required=False,
+        widget=forms.TimeInput(attrs={"type": "time", "class": "form-control"}, format="%H:%M"),
     )
 
     def clean_date_start(self):
