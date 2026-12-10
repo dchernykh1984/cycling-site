@@ -314,7 +314,9 @@ change.
    every ride cancelled it says the ride is cancelled. The form shows the picture fixed.
 5. **Given** the site's admin pages, **Then** a ride's start is shown there and not changed, as
    everywhere: another start is another ride; their other changes to a ride -- cancelling it, tying
-   it to an event -- are followed by its event as the virtual ride page's are.
+   it to an event -- are followed by its event as the virtual ride page's are, and an event moved
+   there, its own rows changed or its race given or relieved of a category takes its days as its edit
+   page would give them.
 
 ---
 
@@ -470,7 +472,8 @@ moderators' queue and each event's page as its organizer, a moderator and a read
   start row linking to its ride; the picture the site drew for it gives the start at its place and is
   drawn again whenever the start changes. Its forms show the line and the picture fixed.
 - **FR-017**: A ride's start is not changed in the site's admin pages -- another start is another ride
-  --, and their other changes to a ride are followed by its event as the virtual ride page's are.
+  --, and their other changes to a ride are followed by its event as the virtual ride page's are; so
+  are an event's place, its own rows and its race's categories changed there, as on its edit page.
 - **FR-018**: A row may name its place -- a venue of the site's places, chosen as the event's own place
   is, or a point --, and the page links it to the site's map; the start row comes with the event's
   venue; an event at its city's "Other location" whose start row names no place of its own says beside
