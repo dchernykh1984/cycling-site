@@ -480,43 +480,31 @@ class ScheduleFormTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(event.schedule.get().time, datetime.time(7, 0))
 
-    def test_a_copy_starts_with_its_source_s_rows_its_virtual_rides_starts_among_them(self):
+    def test_a_repeat_on_the_form_starts_with_its_source_s_own_rows_the_start_marked(self):
         source = self._event(date_start=datetime.date(2026, 12, 13))
-        _row(source, datetime.time(13, 30), text_ru="Discord", text_en="Discord")
-        GroupRide.objects.create(
-            route="center",
-            route_name="Central loop",
-            host=self.host,
-            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC),
-            competition=source,
-        )
-        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}")
-        formset = page.context["schedule_formset"]
+        _row(source, datetime.time(13, 30), text_ru="Discord", text_kk="Discord-ta", text_en="Discord")
+        _row(source, datetime.time(14, 0), text_ru="Start", text_en="Start", is_start=True)
+        form = in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}"
+        formset = self.client.get(form).context["schedule_formset"]
         self.assertEqual(
             [(f.initial["time"], f.initial["text_en"], f.initial["is_start"]) for f in formset.forms],
-            [(datetime.time(13, 30), "Discord", False), (datetime.time(14, 0), "Central loop", True)],
+            [(datetime.time(13, 30), "Discord", False), (datetime.time(14, 0), "Start", True)],
         )
+        self.assertEqual(formset.forms[0].initial["text_kk"], "Discord-ta")
         self.assertEqual(formset.start_prefix, "schedule-1")
-        # the route named in each language as its map names it, not in the one the ride was saved in
-        from trainer.records import route_names_by_language
+        # one held in a virtual ride is repeated on the virtual ride page, with a ride of its own (issue #613)
+        start = datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC)
+        GroupRide.objects.create(route="center", host=self.host, start_at=start, competition=source)
+        held = self.client.get(form)
+        self.assertEqual(held.status_code, 302)
+        self.assertIn(f"/en/virtual-ride/?repeat={source.pk}&", held["Location"])
 
-        names = route_names_by_language()["center"]
-        ride = formset.forms[1].initial
-        self.assertEqual((ride["text_ru"], ride["text_kk"]), (names["ru"], names["kk"]))
-        self.assertNotEqual(names["ru"], "Central loop")
-
-    def test_a_copy_of_more_rows_than_twenty_shows_them_all_and_a_long_caption_fits_a_row(self):
+    def test_a_repeat_of_more_rows_than_twenty_shows_them_all(self):
         source = self._event(date_start=datetime.date(2026, 12, 13))
-        for minute in range(20):
+        for minute in range(21):
             _row(source, datetime.time(10, minute), text_ru=f"Row {minute}")
-        GroupRide.objects.create(
-            route="a-route-of-no-map", route_name="Loop " * 24, host=self.host, competition=source,
-            start_at=datetime.datetime(2026, 12, 13, 14, 0, tzinfo=UTC),
-        )  # fmt: skip
         page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={source.pk}")
-        forms = page.context["schedule_formset"].forms
-        self.assertEqual(len(forms), 21)
-        self.assertEqual(len(forms[-1].initial["text_en"]), 100)
+        self.assertEqual(len(page.context["schedule_formset"].forms), 21)
 
 
 class SchedulePageTests(TestCase):

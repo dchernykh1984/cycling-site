@@ -311,9 +311,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    cancelled --, **Then** the moderators' queue and the approve button on its page mark it "No start
    time", and its page says the same, with a link to the form's schedule, to whoever may edit it until
    it is over -- the page its form opens when saved; nobody else sees it, and no setup hint names it.
-5. **Given** "Clone", **Then** the copy starts with the schedule as the source's page shows it: the
-   starts of the rides of one held in virtual rides become rows of its own, the earliest marked as
-   the start, since a copy is ridden in no ride.
+5. **Given** a repeat opened as the full form, **Then** it starts with the event's own schedule rows,
+   the start marked; an event held in virtual rides is repeated on the virtual ride page, with a ride
+   of its own (Story 1a).
 
 ### Story 11 -- An event held in virtual rides (P2, issue #614)
 

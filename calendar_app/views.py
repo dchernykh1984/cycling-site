@@ -81,7 +81,6 @@ from .models import (
     RELAY_MAX_MEMBERS_DEFAULT,
     SCHEDULE_HELD_EXTRA_DAYS,
     SCHEDULE_MAX_DAYS,
-    SCHEDULE_TEXT_MAX_LENGTH,
     Competition,
     CompetitionComment,
     CompetitionFavorite,
@@ -1547,30 +1546,24 @@ def _save_schedule(formset, comp) -> None:
 
 
 def _copied_schedule(source) -> list[dict]:
-    """The rows a copy of ``source`` starts with (FR-006): its schedule as its page shows it, its rides' starts made
-    rows of the copy's own -- a copy is ridden in no ride --, the earliest start marked, which its organizer may
-    change; a cancelled ride's row is no start to copy."""
-    from calendar_app import schedule
-
-    rows = [row for row in source.schedule_rows() if not row.cancelled]
-    first = next((index for index, row in enumerate(rows) if row.is_start), None)
-    initial = []
-    for index, row in enumerate(rows):
-        if row.item is not None:
-            item = row.item
-            texts = {"text_ru": item.text_ru or "", "text_kk": item.text_kk or "", "text_en": item.text_en or ""}
-        else:
-            texts = {}
-            for lang in ("ru", "kk", "en"):
-                with translation.override(lang):
-                    # a route's and a category's names together may run past a row's text
-                    texts[f"text_{lang}"] = schedule.caption(row)[:SCHEDULE_TEXT_MAX_LENGTH]
-        day = max((row.date - source.date_start).days + 1, 1)
-        place = {}
-        if row.item is not None:
-            place = {"location": row.item.location_id, "lat": row.item.lat, "lng": row.item.lng}
-        initial.append({"day": day, "time": row.time, **texts, **place, "is_start": index == first})
-    return initial
+    """The rows the full form of a repeat of ``source`` starts with (FR-006): its own, its start marked, which its
+    organizer may change. An event held in virtual rides is repeated on the virtual ride page, with a ride of its own
+    (issue #613), so no ride's start is copied here."""
+    return [
+        {
+            "day": row.item.day,
+            "time": row.time,
+            "text_ru": row.item.text_ru or "",
+            "text_kk": row.item.text_kk or "",
+            "text_en": row.item.text_en or "",
+            "location": row.item.location_id,
+            "lat": row.item.lat,
+            "lng": row.item.lng,
+            "is_start": row.is_start,
+        }
+        for row in source.schedule_rows()
+        if row.item is not None
+    ]
 
 
 def _competition_initial(comp, *, with_dates: bool = True, with_results: bool = True) -> dict:

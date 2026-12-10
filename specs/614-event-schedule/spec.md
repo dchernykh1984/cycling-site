@@ -254,7 +254,8 @@ different days, a repeat for another time zone (the maintainer's review).
 
 **Independent Test**: gather for one event a race whose two categories start apart and a time trial;
 then cancel the race, and gather another; the form, the page, the calendar file, the ready text and
-the API follow each step; a copy of the event keeps the starts as rows of its own.
+the API follow each step; a repeat of the event is made on the virtual ride page, with a ride of
+its own (issue #613).
 
 **Acceptance Scenarios**:
 
@@ -278,9 +279,9 @@ the API follow each step; a copy of the event keeps the starts as rows of its ow
    of the one its page opens stays, saying the ride is cancelled, and the event has no start: the
    ready text names no time, the calendar entry is whole days and the API's `start_at` is null. A ride
    gathered for it brings its own start, and the cancelled one's row goes.
-5. **Given** a copy of such an event, **Then** the copy is ridden in no ride -- a ride and its Discord
-   room are gathered only on the virtual ride page --: the starts it keeps are rows of its own, the
-   earliest marked as the start, which its organizer may change.
+5. **Given** a repeat of such an event, **Then** it is made on the virtual ride page, with a ride of
+   its own -- a ride and its Discord room are gathered only there --, whose starts are its start rows
+   (issue #613).
 
 ---
 
@@ -422,9 +423,10 @@ moderators' queue and each event's page as its organizer, a moderator and a read
   one row, a one-day event's entry is that moment and a multi-day event's runs to the end of its last
   day. It is whole days when there is no schedule, or when every ride of an event held in virtual
   rides is cancelled.
-- **FR-006**: A copy of an event keeps its schedule as the event's page shows it: the starts of the
-  rides of one held in virtual rides become rows of the copy's own, the earliest marked as the start,
-  since a copy is ridden in no ride; the copy does not take the line under the link those rides built.
+- **FR-006**: The full form of a repeat starts with the event's own schedule rows, the start marked,
+  which its organizer may change. An event held in virtual rides is repeated on the virtual ride page,
+  with a ride of its own (issue #613): its starts are that ride's, and it does not take the line under
+  the link the old rides built.
 - **FR-007**: The ready text for a chat (issue #613) takes the start's time and text from the start
   row, and leaves the time out when there is none -- every ride cancelled included.
 - **FR-008**: The API carries the schedule as the optional field `schedule` in every event it returns
@@ -528,8 +530,8 @@ moderators' queue and each event's page as its organizer, a moderator and a read
   engines' structured data keep the day; the calendar entry's own description keeps its summary; the
   agents fill no row's place; a time trial's riders' own starts are not rows.
 - Issue #613 adds the ready text and the quick repeat; whichever of the two lands second joins them.
-  What a repeat of an event held in virtual rides offers is #613's to say; whatever it is, a copy is
-  ridden in no ride (FR-006).
+  A repeat of an event held in virtual rides is made on the virtual ride page, with a ride of its own
+  (FR-006).
 - The virtual ride page stops writing the start into its event's words; the site draws the picture's
   day and time at the event's place, as the schedule gives them (Story 8).
 - How the phones' calendars show the entry is not tried on real devices yet, as #398's own file was
