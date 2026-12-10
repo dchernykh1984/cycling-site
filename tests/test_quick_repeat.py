@@ -807,6 +807,22 @@ class NoticeTests(RepeatTestCase):
         )
         self.assertNotIn("elsewhere", response["Location"])
 
+    def test_a_copy_its_author_is_not_told_of_is_not_answered(self):
+        """A copy still waiting, or of a deleted original, is a 404 as an event that is no copy is: the author is not
+        told it exists, and its notice is kept for when it is public (the review, 2026-12-09)."""
+        waiting = repeat.copy(self._event(), self.rider)
+        gone = self._event(title_ru="Gone")
+        of_gone = self._published_copy(gone)
+        Competition.objects.filter(pk=gone.pk).update(is_deleted=True)
+        self.client.force_login(self.author)
+        for copy in (waiting, of_gone):
+            with self.subTest(copy=copy.title_ru):
+                response = self.client.post(reverse("competition_repeat_notice", args=[copy.pk]), {"forbid": "1"})
+                self.assertEqual(response.status_code, 404)
+                copy.refresh_from_db()
+                self.assertFalse(copy.repeat_noticed)
+        self.assertFalse(Competition.objects.filter(submitted_by=self.author, repeat_forbidden=True).exists())
+
 
 class RuleReminderTests(RepeatTestCase):
     def _page(self, user):
@@ -1069,6 +1085,19 @@ class ApiTests(RepeatTestCase):
         original.refresh_from_db()
         self.assertTrue(original.repeat_forbidden)
         self.assertEqual(self.client.get("/api/v1/cabinet/repeat-notices", **headers).json(), [])
+
+    def test_a_notice_its_author_is_not_told_of_is_a_404_as_for_no_copy(self):
+        waiting = repeat.copy(self._event(), self.rider)
+        response = self.client.post(
+            f"/api/v1/cabinet/repeat-notices/{waiting.pk}",
+            {"forbid": True},
+            content_type="application/json",
+            **self._token(self.author),
+        )
+        self.assertEqual(response.status_code, 404)
+        waiting.refresh_from_db()
+        self.assertFalse(waiting.repeat_noticed)
+        self.assertFalse(waiting.repeated_from.repeat_forbidden)
 
     def test_the_answer_names_the_files_the_copy_could_not_keep(self):
         """As the site's warning after a repeat does (the review, 2026-12-09)."""

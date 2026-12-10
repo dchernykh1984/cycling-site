@@ -315,7 +315,7 @@ and protocols with the event's upload token. The API has no language prefix.
   operation that takes a guest's session too, [accounts](accounts.md) FR-ACC-020; `/cabinet/repeats`, the
   member's two settings on repeating their events, FR-ACC-021; and `/cabinet/repeat-notices`, the copies of their
   events others published, answered as on the site's banner -- hidden, or with `forbid` their event's box ticked
-  too; a 404 for anybody else's, [events](events.md) Story 1a). A
+  too; a 404 for anybody else's and for a copy they are not told of, [events](events.md) Story 1a). A
   start-list upload also records which registration got which bib, from the lines' trailing `r<id>`
   field; its response is unchanged.
 - **FR-API-002**: Personal tokens belong to participants and up (generated on the profile); the
