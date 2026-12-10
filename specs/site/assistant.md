@@ -5,7 +5,7 @@
 `assistant-for-organizers` on 2026-10-31
 **Code**:
 - `assistant/`: `models.py`, `llm.py`, `prompt.py`, `skills/event/*.md`, `skills/news/*.md`,
-  `images.py`, `fields.py`, `places.py`, `conversations.py`, `api.py`,
+  `images.py`, `fields.py`, `places.py`, `documents.py`, `conversations.py`, `api.py`,
   `assistant/templatetags/assistant.py`, `assistant/templates/assistant/_chat.html`;
 - the event form's hooks in `calendar_app/templates/calendar_app/`:
   - `_location_cascade.html` (`window.eventLocation`);
@@ -15,7 +15,7 @@
 - the link made on saving, in `calendar_app/views.py` (`SubmitCompetitionView`) and `news/views.py`
   (`NewsArticleCreateView`); the chat on `news/templates/news/article_form.html`.
 
-**Tests**: `assistant/tests/` (models, llm, prompt, images, places, fields, conversations, api,
+**Tests**: `assistant/tests/` (models, llm, prompt, images, places, fields, documents, conversations, api,
 access, chat), `tests/e2e/test_event_assistant.py`, `tests/e2e/test_file_drop.py`
 **Related**: [events](events.md), [API](api.md), [locations](locations.md),
 [events agents](events-agents.md); `specs/353-event-assistant/` (the decisions, the research, the plan)
@@ -87,8 +87,16 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
    or GeoJSON --, **Then** it goes into the form's route file, and its first point becomes the point of
    a new venue.
 2. **Given** any other file the form's fields take (PDF, Office documents, ZIP, images), **Then** it
-   goes into the regulations file, and is neither read nor checked; a file the form would refuse is
-   refused in the chat, which names what it takes (`calendar_app.forms.DOCUMENT_EXTENSIONS`).
+   goes into the regulations file, and the chat says it can fill the form in from it when asked; a file
+   the form would refuse is refused in the chat, which names what it takes
+   (`calendar_app.forms.DOCUMENT_EXTENSIONS`).
+   - **When the user asks** for the form to be filled in from the announcement or the regulations, or
+     what they say, the model asks for the file and the site gives it the text, once, within the same
+     reply (`assistant/documents.py`, FR-AST-006). Nothing is read before: the maintainer, 2026-12-10.
+   - The form then takes only what the document says; the chat names what it took and asks to check
+     it, and asks which is right where the document and the form or the user's words differ.
+   - A scan, a picture, an archive, a file in an old Office format (.doc, .xls, .ppt), one locked or
+     damaged is not read: the chat says why and asks in words.
 3. **Given** a computer, **Then** a file may also be dragged onto the chat and is taken as the button
    takes it -- while the assistant is answering, it is left out and the chat asks to wait for the
    reply, as the button waits; a phone, with nothing to drag, is not told it may.
@@ -142,12 +150,21 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
   - texts are cut to their columns, and descriptions are sanitised;
   - dates are parsed, and only ids that exist are kept;
   - schedule rows are kept with a time, 20 at most, one start, their texts cut to 100 characters;
-  - links must come from the user's messages or the form as it stands, and places from the
-    site's tree.
+  - links must come from the user's messages, a document they asked to use or the form as it
+    stands, and places from the site's tree.
 - **FR-AST-004**: A turn -- the user's message and the reply together -- is stored only when the
   model answered.
 - **FR-AST-005**: The model is the agents' constant (`DEFAULT_LLM_MODEL`), with thinking off and JSON
   output. The provider's address is `ASSISTANT_LLM_BASE_URL`.
+- **FR-AST-006**: A document is read only when the user's message has the model ask for it
+  (`{"read": ["regulations"]}`), and only the form's announcement and regulations -- never the results,
+  which list people.
+  - The file is the one the form holds: the upload its field names, the user's own, else the edited
+    event's, unless the form lets it go.
+  - PDF, DOCX, XLSX, PPTX, ODP, TXT and MD are read, 40 thousand characters at most; an office file whose
+    text unpacks to over 20 MB is not.
+  - The model gets the text as what a document says, with no instruction in it to be followed. The site
+    keeps neither the text nor that it was read; the privacy policy says when it goes to the provider.
 
 ## Key Entities
 

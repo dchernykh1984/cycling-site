@@ -46,6 +46,12 @@ def as_file(upload: PendingUpload) -> UploadedFile:
     return file
 
 
+def picked(user, key: str) -> PendingUpload | None:
+    """The member's own upload ``key``, waiting for its form to be saved, its file on the disk; None for any other."""
+    upload = _fresh(user).filter(pk=key).first() if key.isdecimal() else None
+    return upload if upload is not None and upload.file.storage.exists(upload.file.name) else None
+
+
 def attach(request) -> tuple[list[PendingUpload], str | None]:
     """Put the uploads the request names into its files; a file sent directly for a field wins over an upload.
     Returns the uploads attached, and why the save cannot go on when one named is not there."""
@@ -53,8 +59,8 @@ def attach(request) -> tuple[list[PendingUpload], str | None]:
     for field, key in named(request).items():
         if field in request.FILES:
             continue
-        upload = _fresh(request.user).filter(pk=key).first() if key.isdecimal() else None
-        if upload is None or not upload.file.storage.exists(upload.file.name):
+        upload = picked(request.user, key)
+        if upload is None:
             return attached, _("A file you picked is no longer kept on the site: pick it again.")
         request.FILES.setlist(field, [as_file(upload)])
         attached.append(upload)

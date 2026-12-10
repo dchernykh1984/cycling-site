@@ -3,6 +3,7 @@
 import json
 from unittest import mock
 
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.utils import translation
@@ -13,6 +14,7 @@ from api.tests import ApiTestMixin
 from assistant import llm
 from assistant.models import Conversation, Message
 from assistant.tests.helpers import city, competition, news, user, venue
+from calendar_app.models import PendingUpload
 
 API = "/api/v1/assistant"
 KEY = "sk-never-shown"
@@ -85,6 +87,22 @@ class AssistantApiTests(ApiTestMixin, TestCase):
         stored = Conversation.objects.get(pk=conversation_id).messages.all()
         self.assertEqual([m.text for m in stored], ["Coffee ride, track https://strava.com/routes/1", body["reply"]])
         self.assertNotIn("url_registration", stored[1].fields)
+
+    def test_a_document_uploaded_by_the_form_is_read_when_the_message_asks_about_it(self):
+        body = b"Start at 11:00, register at https://example.org/cross"
+        upload = PendingUpload.objects.create(
+            user=self.admin, file=ContentFile(body, name="rules.txt"), name="rules.txt", size=len(body)
+        )
+        answers = [
+            {"read": ["regulations"]},
+            {"reply": "Took the link.", "set": {"url_registration": "https://example.org/cross"}},
+        ]
+        form = {"file_regulations": "rules.txt", "file_regulations__upload": str(upload.pk)}
+        with mock.patch("assistant.llm.complete", side_effect=answers) as complete:
+            response = self._say(self._start().json()["id"], text="Fill it in from the regulations", form=form)
+        self.assertEqual((response.status_code, response.json()["notes"]), (200, []))
+        self.assertEqual(response.json()["fields"], {"url_registration": "https://example.org/cross"})
+        self.assertIn("Start at 11:00", complete.call_args.args[0][-1]["content"])
 
     def test_a_schedule_row_s_venue_is_found_when_the_answer_names_no_place_of_the_event_s(self):
         conversation_id = self._start().json()["id"]

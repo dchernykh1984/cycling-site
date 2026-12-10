@@ -64,7 +64,7 @@ def _model(monkeypatch, *answers):
     """Stands in for the model, answering in turn; returns the prompts it was given."""
     asked: list = []
 
-    def complete(messages):
+    def complete(messages, timeout=None):
         asked.append(messages)
         answer = answers[min(len(asked), len(answers)) - 1]
         if isinstance(answer, Exception):
@@ -251,6 +251,34 @@ def test_a_word_document_goes_into_the_form_as_the_regulations_as_the_form_itsel
     page.click("#assistant-send")
     expect(log).to_contain_text("Noted.")
     assert "rules.docx" in str(asked[-1][-1])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_regulations_fill_the_form_when_the_message_asks_for_it(
+    page: Page, live_server, admin_user, chat_on, monkeypatch, tmp_path
+):
+    """The file goes to the site as it is attached; the assistant reads it there, once, when asked."""
+    rules = tmp_path / "rules.txt"
+    rules.write_text("Cross-country run, 18 January 2027. Start 11:00.", encoding="utf-8")
+    asked = _model(
+        monkeypatch,
+        {"reply": "I can fill the form in from it, if you ask.", "set": {}},
+        {"read": ["regulations"]},
+        {"reply": "Took the date: check it.", "set": {"date_start": "2027-01-18"}},
+    )
+    inject_session(page, live_server, admin_user)
+    page.goto(f"{live_server.url}/en/calendar/submit/")
+    page.click("#assistant-toggle")
+    page.set_input_files("#assistant-file", str(rules))
+    log = page.locator("#assistant-log")
+    expect(log).to_contain_text("I can fill the form in from it")
+    expect(page.locator("input[name='file_regulations__upload'] + .upload-line")).to_contain_text("Uploaded")
+    assert "18 January 2027" not in str(asked)
+    page.fill("#assistant-text", "Fill it in from the regulations")
+    page.click("#assistant-send")
+    expect(log).to_contain_text("Took the date: check it.")
+    expect(page.locator("#id_date_start")).to_have_value("2027-01-18")
+    assert "Cross-country run, 18 January 2027. Start 11:00." in asked[2][-1]["content"]
 
 
 @pytest.mark.django_db(transaction=True)

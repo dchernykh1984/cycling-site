@@ -113,6 +113,15 @@ class DescribeFormTests(TestCase):
         form = prompt.describe_form({}, event)
         self.assertEqual(form["files"]["route"], "coffee-ride.gpx")
         self.assertEqual(prompt.describe_form({"file_route": "new.gpx"}, event)["files"]["route"], "new.gpx")
+        # let go in the form, it is the event's no more
+        self.assertEqual(prompt.describe_form({"file_route-clear": "on"}, event)["files"]["route"], "")
+
+    def test_the_model_is_told_how_to_ask_for_a_document(self):
+        from assistant import documents
+
+        for name in documents.READABLE:
+            self.assertIn(f'"{name}"', prompt.CONTRACT.split('The form\'s "files"')[1])
+        self.assertEqual(documents.asked_for({"read": ["regulations"]}), ["regulations"])
 
 
 class TurnTests(TestCase):

@@ -176,6 +176,9 @@ def get_conversation(request, conversation_id: int):
     summary="Say something to the assistant and get its reply and the form's new values (organizer: their own)",
 )
 def send_message(request, conversation_id: int, payload: TurnIn):
+    """``form`` is the event's form as it stands, by the form's field names. A message that asks about its announcement
+    or its regulations has the assistant read them: the file uploaded (``POST /uploads/``) and named as
+    ``file_regulations__upload``, or the edited event's own."""
     user = _member(request)
     conversation = _conversation(user, conversation_id)
     text = payload.text.strip()
