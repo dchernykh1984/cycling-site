@@ -94,7 +94,8 @@ calls every entry an "event" whatever its kind -- in Russian "meropriyatie", nev
    the picture fixed.
 7. **Given** the form is saved, **Then** the new event's own page opens, in the form's language, rather than
    the calendar: a published one is shared from there straight away, its "Share" handing over one text for a
-   chat -- its day, its place, its title and its link, in the page's language -- to the share sheet of a phone
+   chat -- its day with its start time after it (#614), its place, its title and its link, in the page's
+   language -- to the share sheet of a phone
    or a tablet, or copying it on a computer ([site shell](site-shell.md), Story 4; issue #613,
    `tests/test_share_text.py`); one waiting for review opens for its author and its moderators alone, says that
    it waits, and offers no share button -- its link would open for nobody it was sent to (issue #611,
