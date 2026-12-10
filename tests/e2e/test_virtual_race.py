@@ -469,6 +469,41 @@ def test_a_registered_member_s_race_card_counts_down_lists_the_registered_and_it
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_press_the_race_s_card_is_drawn_again_under_still_lands(page: Page, live_server):
+    """The card is drawn again each second. A button whose words were written again between a press and its release
+    lost it in WebKit -- "Go to the start" did nothing (CI, 2026-12-10) --, and the event's link, built again, lost it
+    in every browser."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_AN_EVENT_S_RACE, True)
+    page.evaluate(
+        """() => {
+            const race = MP.groups[0];
+            race.discord_invite_url = 'https://example.org/';
+            race.start_at = new Date(Date.now() + 1800e3).toISOString(); // within the hour its words tick each second
+            renderMP();
+            window.pressed = [];
+            document.addEventListener('click', e => {
+                e.preventDefault(); e.stopPropagation(); window.pressed.push(e.target.textContent);
+            }, true);
+        }"""
+    )
+    card = page.locator('#mpGroups .mp-group[data-gid="9"]')
+    parts = [card.locator(part) for part in (".go", ".act", ".share", ".discord", "small a")]
+    for part in parts:
+        part.hover()
+        page.mouse.down()
+        page.evaluate(
+            """() => {
+                const race = MP.groups[0];
+                race.start_at = new Date(Date.parse(race.start_at) - 1000).toISOString(); // a second on
+                renderMP();
+            }"""
+        )
+        page.mouse.up()
+    assert page.evaluate("window.pressed") == [part.text_content() for part in parts]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_host_of_a_race_their_event_holds_registers_before_they_go_to_its_start(page: Page, live_server):
     """Not registered for their own event, its host was offered "Go to the start" and rode outside the race: nobody
     saw them, and the site refused their ride. Their card registers them first; registered, they ride it."""
