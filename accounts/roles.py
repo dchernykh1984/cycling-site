@@ -31,7 +31,7 @@ DESCRIPTIONS: dict[str, Promise] = {
     ),
     Role.ORGANIZER: _("Publishes their events at once, runs their registration and checks other people's events."),
     Role.ADMIN: _("Looks after all content: events, news, articles, places and the gallery."),
-    Role.OWNER: _("Runs the site: all an administrator does, plus the home page and statistics."),
+    Role.OWNER: _("Runs the site: all an administrator does, plus the home page, the partners and statistics."),
 }
 
 # The least role for each rule the site checks in more than one place, so that one line moves it.
@@ -62,6 +62,7 @@ PROPOSE_PLACES = Role.PARTICIPANT
 # The gallery is curated: the people who run the site fill it, everybody else looks.
 MANAGE_GALLERY = Role.ADMIN
 EDIT_HOME_PAGE = Role.OWNER
+MANAGE_PARTNERS = Role.OWNER  # the partners' logos at the foot of every page
 
 # The site's own statistics (stats/, issue #184): the owners read them. The pages the people who run
 # the site open are their work, not readers' visits: counted apart, as the team's activity.

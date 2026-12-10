@@ -1093,3 +1093,23 @@ main .article-body h3 {
     opacity: 0;
     cursor: pointer;
 }
+
+/* The partners' logos at the foot of every page (_partners.html) and in the owner's list (home_edit.html): one height
+   for all, each on a light plate, its width the logo's own. */
+.partners { margin-bottom: 1.25rem; }
+.partners-heading { font-weight: 600; margin-bottom: 0.5rem; }
+.partners-logos { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+.partner-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 3.5rem;
+    max-width: 10rem;
+    height: 3.5rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--bs-white);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+}
+.partner-logo img { width: auto; height: 100%; max-width: 100%; object-fit: contain; }
+.home-cards .partner-logo { height: 3rem; flex: 0 0 auto; }

@@ -1,6 +1,6 @@
 from modeltranslation.translator import TranslationOptions, register
 
-from .models import HomeCard, SiteContent
+from .models import HomeCard, Partner, SiteContent
 
 
 @register(SiteContent)
@@ -11,3 +11,8 @@ class SiteContentTranslationOptions(TranslationOptions):
 @register(HomeCard)
 class HomeCardTranslationOptions(TranslationOptions):
     fields = ("title", "body")
+
+
+@register(Partner)
+class PartnerTranslationOptions(TranslationOptions):
+    fields = ("name",)
