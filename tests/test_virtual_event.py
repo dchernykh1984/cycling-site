@@ -550,6 +550,29 @@ class CatchUpTests(VirtualEventTests):
         self.assertEqual(event.picture_lines, {})
         self.assertEqual(event.preview_image.read(), drawn)
 
+    def test_putting_an_event_back_keeps_its_own_rows_on_their_dates(self):
+        self._gather(self._at(3))
+        old_day = self._at(4).date()
+        Competition.objects.filter(pk=self.event.pk).update(date_start=old_day, date_end=None)  # made before the change
+        CompetitionScheduleItem.objects.create(competition=self.event, day=1, time=datetime.time(9, 0), text_en="Desk")
+        old = catch_up.kept(Competition.objects.get(pk=self.event.pk))
+
+        def dates():
+            event = Competition.objects.get(pk=self.event.pk)
+            rows = [event.date_start + datetime.timedelta(days=row.day - 1) for row in event.schedule.order_by("pk")]
+            return (event.date_start, event.date_end), rows
+
+        catch_up.catch_up(Competition.objects.get(pk=self.event.pk))
+        self.assertEqual(dates(), ((self._at(3).date(), old_day), [old_day]))
+        catch_up.put_back(old)
+        self.assertEqual(dates(), ((old_day, None), [old_day]))  # its days as they were, its row where it was
+
+        catch_up.catch_up(Competition.objects.get(pk=self.event.pk))
+        CompetitionScheduleItem.objects.create(competition=self.event, day=1, time=datetime.time(18, 0), text_en="Talk")
+        catch_up.put_back(old)
+        # a row put since on a day before its old first: its days reach it rather than leave it on none of them
+        self.assertEqual(dates(), ((self._at(3).date(), old_day), [old_day, self._at(3).date()]))
+
     def test_a_picture_its_organizer_put_in_place_of_the_site_s_is_left(self):
         ride = self._gather(self._at(3), route="oldtown")
         self._made_before(ride, picture_name="own-{pk}.jpg")

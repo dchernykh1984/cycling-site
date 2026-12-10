@@ -194,16 +194,22 @@ def catch_up(event: Competition) -> dict:
 
 
 def put_back(old: dict) -> None:
-    """Roll the event back to what ``kept`` read: its days, its descriptions, its picture's file and lines -- in one
-    transaction, so that the picture drawn since is deleted only once the event no longer names it."""
+    """Roll the event back to what ``kept`` read: its days, its own rows keeping their dates, its descriptions, its
+    picture's file and lines -- in one transaction, so that the picture drawn since is deleted only once the event no
+    longer names it."""
     with transaction.atomic():
         _put_back(old)
 
 
 def _put_back(old: dict) -> None:
     event = Competition.objects.get(pk=old["id"])
-    event.date_start = datetime.date.fromisoformat(old["date_start"])
-    event.date_end = datetime.date.fromisoformat(old["date_end"]) if old["date_end"] else None
+    first = datetime.date.fromisoformat(old["date_start"])
+    end = datetime.date.fromisoformat(old["date_end"]) if old["date_end"] else None
+    reach = schedule.with_own_rows(event, first, end or first)
+    if reach[0] < first or (reach[1] or reach[0]) > (end or first):
+        first, end = reach  # a row put since lies outside its old days: they reach it, as they do as its rides move
+    # its own rows keep their dates, counted afresh from its old first day, as when its rides move
+    schedule.move_days(event, first, end)
     event.description_ru = old["description_ru"]
     event.description_kk = old["description_kk"]
     event.description_en = old["description_en"]
