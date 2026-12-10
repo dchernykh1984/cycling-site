@@ -20,7 +20,7 @@ rows are drawn from the member's events each time (calendar_app.repeat.choices).
       <li class="list-group-item list-group-item-action p-0">
         <a href="{{ row.url }}" class="d-block px-3 py-2 text-reset text-decoration-none repeat-row">
           <span class="d-block fw-semibold">{{ row.event.title }}</span>
-          <span class="d-block small text-muted">{{ row.weekday }}{% if row.place %}, {{ row.place }}{% endif %}</span>
+          <span class="d-block small text-muted">{{ row.weekday }}{% if row.start %}, {{ row.start|time:"H:i" }}{% endif %}{% if row.place %}, {{ row.place }}{% endif %}</span>
         </a>
       </li>
       {% endfor %}
