@@ -231,13 +231,15 @@ class DayTests(RepeatTestCase):
             date_end=TODAY - datetime.timedelta(days=1),
             registration_deadline=timezone.now() - datetime.timedelta(days=5),
         )
-        far = datetime.date(9999, 12, 30)
-        with self.assertRaises(repeat.RepeatRefusedError) as refused:
-            repeat.copy(event, self.organizer, day=far)
-        self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.DATES)
-        self.assertContains(self._publish(event, self.organizer, day=far), "at most five years ahead")
-        full = self.client.get(f"{in_language(reverse('calendar_submit'), 'en')}?repeat={event.pk}&day={far}")
-        self.assertContains(full, repeat.next_day(event).isoformat())
+        # the first day the calendar has, too: the deadline moved back fell off it (the review, 2026-12-10)
+        for far in (datetime.date(9999, 12, 30), datetime.date(1, 1, 1)):
+            with self.subTest(day=far.isoformat()):
+                with self.assertRaises(repeat.RepeatRefusedError) as refused:
+                    repeat.copy(event, self.organizer, day=far)
+                self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.DATES)
+                self.assertContains(self._publish(event, self.organizer, day=far), "at most five years from today")
+                full = self.client.get(f"{in_language(reverse('calendar_submit'), 'en')}?repeat={event.pk}&day={far}")
+                self.assertContains(full, repeat.next_day(event).isoformat())
         self.assertFalse(Competition.objects.exclude(pk=event.pk).exists())
 
 
@@ -1109,12 +1111,16 @@ class ApiTests(RepeatTestCase):
 
     def test_a_day_further_than_a_repeat_goes_is_a_422(self):
         event = self._event(date_end=TODAY - datetime.timedelta(days=1))
-        for days in ({"date_start": "9999-12-30"}, {"date_start": TODAY.isoformat(), "date_end": "9999-12-31"}):
+        for days in (
+            {"date_start": "9999-12-30"},
+            {"date_start": TODAY.isoformat(), "date_end": "9999-12-31"},
+            {"date_start": "0001-01-01"},
+        ):
             with self.subTest(days=days):
                 response = self._repeat(event, self.author, days)
                 self.assertEqual(response.status_code, 422)
                 self.assertEqual(
-                    response.json()["detail"], "A repeat goes at most five years ahead: choose an earlier day."
+                    response.json()["detail"], "A repeat goes at most five years from today: choose another day."
                 )
         self.assertFalse(Competition.objects.exclude(pk=event.pk).exists())
 

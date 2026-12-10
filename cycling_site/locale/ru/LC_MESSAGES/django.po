@@ -6827,6 +6827,6 @@ msgid "Let them repeat"
 msgstr "Пусть повторяют"
 
 #: calendar_app/repeat.py:189
-msgid "A repeat goes at most five years ahead: choose an earlier day."
+msgid "A repeat goes at most five years from today: choose another day."
 msgstr ""
-"Повтор возможен не дальше чем на пять лет вперёд: выберите день раньше."
+"Повтор возможен не дальше чем на пять лет от сегодняшнего дня: выберите другой день."

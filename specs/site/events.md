@@ -114,7 +114,7 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    repeat/`, `calendar_app/repeat.html`): the event's title, place and picture, its day filled in -- the first
    on its weekday that is today or later at its place and later than its own first day; a multi-day event
    keeps its length, its registration deadline its distance from the start as the wall-clock at the place --,
-   a day more than five years ahead refused under it (and not taken from the full form's `?day=`), one button
+   a day more than five years from today, ahead or back, refused under it (and not taken from the full form's `?day=`), one button
    named for what happens to the copy ("Publish", "Submit for review"), what is copied and what is not, and
    "Open the full form", filled in as the card would publish it, the files the copy keeps listed as kept files
    with "Remove". After the card the new event's page opens.

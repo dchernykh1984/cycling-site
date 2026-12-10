@@ -6811,5 +6811,6 @@ msgid "Let them repeat"
 msgstr "Қайталай берсін"
 
 #: calendar_app/repeat.py:189
-msgid "A repeat goes at most five years ahead: choose an earlier day."
-msgstr "Қайталау ең көбі бес жыл алға жасалады: ертерек күнді таңдаңыз."
+msgid "A repeat goes at most five years from today: choose another day."
+msgstr ""
+"Қайталау бүгіннен ең көбі бес жыл қашықтықта жасалады: басқа күнді таңдаңыз."
