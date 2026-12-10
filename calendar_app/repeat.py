@@ -204,6 +204,47 @@ def end_for(event, day: datetime.date) -> datetime.date | None:
     return day + (event.date_end - event.date_start)
 
 
+def ride_day(event) -> datetime.date | None:
+    """The day, at ``event``'s place, of the ride it is repeated with on the virtual ride page (``ride_of``); None for
+    an event tied to none, or to one no longer on the site."""
+    from trainer.models import GroupRide
+
+    start = GroupRide.objects.filter(pk=ride_of(event) or 0).values_list("start_at", flat=True).first()
+    return timezone.localtime(start, event.timezone).date() if start is not None else None
+
+
+def own_rows(source, first: datetime.date | None = None) -> list[dict]:
+    """The original's own schedule rows a repeat starts with (issue #614): each on the same day of the event, at the
+    same time on the clock at its place, with its words and its place, the start marked -- none in an event held in
+    virtual rides, whose rides' starts are its starts. A venue since hidden, deleted or awaiting review is left out,
+    the row kept, as the edit form leaves it (calendar_app.forms._row_venues). ``first`` counts the days from another
+    day than the original's first: its ride's, for a repeat on the virtual ride page, whose event begins on the new
+    ride's day -- a row before it has no day there and is left out. ``text`` is the column the row's translated text
+    falls back to, as it stands."""
+    from .forms import _row_venues
+    from .models import CompetitionScheduleItem
+
+    items = list(CompetitionScheduleItem.objects.filter(competition=source).order_by("day", "time", "pk"))
+    named = {item.location_id for item in items if item.location_id}
+    venues = set(_row_venues().filter(pk__in=named).values_list("pk", flat=True)) if named else set()
+    held = bool(items) and source.held_in_rides
+    shift = (first - source.date_start).days if first is not None else 0
+    return [
+        {
+            "day": item.day - shift,
+            "time": item.time,
+            "text": item.__dict__.get("text") or "",
+            **{f"text_{code}": getattr(item, f"text_{code}") or "" for code in ("ru", "kk", "en")},
+            "location": item.location_id if item.location_id in venues else None,
+            "lat": item.lat,
+            "lng": item.lng,
+            "is_start": item.is_start and not held,
+        }
+        for item in items
+        if item.day - shift >= 1
+    ]
+
+
 def title_key(titles) -> tuple[str, ...]:
     """Titles as a repeat compares them: in every language, ignoring case and the spaces at their ends."""
     return tuple((title or "").strip().casefold() for title in titles)

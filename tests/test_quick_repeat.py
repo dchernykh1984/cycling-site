@@ -1273,6 +1273,24 @@ class VirtualRideRepeatTests(RepeatTestCase):
         mine = in_language(reverse("virtual_ride"), "en") + f"?repeat={own.pk}&ride={own_ride.pk}"
         self.assertIn(f"repeat={own.pk}", self.client.get(mine).context["trainer_query"])
 
+    def test_the_form_from_a_ride_s_draft_starts_with_the_original_s_own_rows_counted_from_its_ride_s_day(self):
+        """A weekly virtual race's "Discord 13:30" is not lost (the review, 2026-12-10): its rows come on the form,
+        their days counted from the original's ride's day, as the new event begins on its new ride's; a row before the
+        ride has no day there."""
+        from calendar_app.models import CompetitionScheduleItem
+
+        event, ride = self._ride_event()
+        ride_day = timezone.localtime(ride.start_at, event.timezone).date()
+        Competition.objects.filter(pk=event.pk).update(date_start=ride_day - datetime.timedelta(days=1))
+        CompetitionScheduleItem.objects.create(competition=event, day=1, time=datetime.time(18, 0), text_ru="Brief")
+        CompetitionScheduleItem.objects.create(competition=event, day=2, time=datetime.time(13, 30), text_ru="Discord")
+        page = self._draft(Competition.objects.get(pk=event.pk), self._ride(self.organizer), self.organizer)
+        rows = [form.initial for form in page.context["schedule_formset"].forms]
+        self.assertEqual(
+            [(row["day"], row["time"], row["text_ru"], row["is_start"]) for row in rows],
+            [(1, datetime.time(13, 30), "Discord", False)],
+        )
+
     def test_the_form_from_a_ride_s_draft_does_not_call_its_words_the_author_s(self):
         """Its description and picture are the virtual ride page's, written for the new ride (the review, 2026-12-10);
         the repeat's own form, filled from the original, still says so."""
