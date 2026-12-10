@@ -144,7 +144,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    who asked for it in the profile gets one mail too, in their language, once the copy is first approved
    ([accounts](accounts.md) FR-ACC-021).
 6. **Given** an event tied to a virtual ride or race -- its page opens one, or it holds one --, **Then** every
-   door leads to the virtual ride page with the ride, the copy's day and the ride's time (`ride_url`), whose
+   door leads to the virtual ride page with the ride of its earliest start not cancelled, as its page shows it
+   (else, every one cancelled, the one its page opens), the copy's day on that start's weekday and the ride's
+   time (`ride_url`), whose
    gather form, filled in, makes the new ride or race and the copy's draft; the draft that names the event
    takes its registration settings and categories, and saving it follows the rules above; the original's
    ride, riders, bibs and room are left as they are. The API makes no such copy and names the page.

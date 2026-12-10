@@ -136,13 +136,15 @@ def may_repeat(user, event) -> bool:
 
 
 def ride_of(event) -> int | None:
-    """The virtual ride or race ``event`` is tied to -- the one its page opens, or the race it holds -- whose repeat is
-    made on the virtual ride page with a ride of its own; None for any other event."""
-    if event.virtual_ride:
-        return event.virtual_ride
-    from trainer.models import GroupRide
-
-    return GroupRide.objects.filter(competition=event).order_by("pk").values_list("pk", flat=True).first()
+    """The virtual ride or race ``event`` is tied to whose repeat is made on the virtual ride page with a ride of its
+    own: the one of its earliest start not cancelled, which its page shows (issue #614) -- else, every one cancelled,
+    the one its page opens, else the first; None for an event tied to none. One its page opens that is no longer on the
+    site still ties it: the virtual ride page says it is gone."""
+    rides = event.rides()  # by start
+    live = [ride for ride in rides if not ride.cancelled]
+    if live:
+        return live[0].pk
+    return event.virtual_ride or (rides[0].pk if rides else None)
 
 
 def ride_url(event, ride: int, day: datetime.date | None = None) -> str:
@@ -152,27 +154,29 @@ def ride_url(event, ride: int, day: datetime.date | None = None) -> str:
     takes no start in the past. A ride no longer on the site gives the day alone, and the page says it is gone."""
     from trainer.models import GroupRide
 
-    asked = day is not None
-    day = day or next_day(event)
-    query: dict[str, str | int] = {"repeat": event.pk, "ride": ride, "start": day.isoformat()}
     start = GroupRide.objects.filter(pk=ride).values_list("start_at", flat=True).first()
-    if start is not None:
-        zone = event.timezone
-        clock = timezone.localtime(start, zone).time().replace(microsecond=0)
-        at = datetime.datetime.combine(day, clock).replace(tzinfo=zone)
-        if not asked and at <= timezone.now():
-            at += datetime.timedelta(days=7)
-        query["start"] = at.isoformat()
-    return f"{reverse('virtual_ride')}?{urlencode(query)}"
+    if start is None:
+        day = day or next_day(event)
+        return f"{reverse('virtual_ride')}?{urlencode({'repeat': event.pk, 'ride': ride, 'start': day.isoformat()})}"
+    zone = event.timezone
+    there = timezone.localtime(start, zone)
+    asked = day is not None
+    # by default on the weekday of the ride's start, which need not be the event's first day's
+    day = day or next_day(event, first=there.date())
+    at = datetime.datetime.combine(day, there.time().replace(microsecond=0)).replace(tzinfo=zone)
+    if not asked and at <= timezone.now():
+        at += datetime.timedelta(days=7)
+    return f"{reverse('virtual_ride')}?{urlencode({'repeat': event.pk, 'ride': ride, 'start': at.isoformat()})}"
 
 
-def next_day(event, today: datetime.date | None = None) -> datetime.date:
+def next_day(event, today: datetime.date | None = None, first: datetime.date | None = None) -> datetime.date:
     """The day a repeat of ``event`` is given: the first day on its weekday that is today or later at its place and
     later than its own first day -- last Sunday's ride goes to the coming Sunday, the coming Sunday's to the one
-    after."""
+    after. ``first`` stands for its first day where another day gives the weekday: its ride's (``ride_url``)."""
+    first = first or event.date_start
     today = today or timezone.localdate(timezone=event.timezone)
-    day = max(today, event.date_start + datetime.timedelta(days=1))
-    return day + datetime.timedelta(days=(event.date_start.weekday() - day.weekday()) % 7)
+    day = max(today, first + datetime.timedelta(days=1))
+    return day + datetime.timedelta(days=(first.weekday() - day.weekday()) % 7)
 
 
 #: How far from today a repeat may go, ahead or back: further, the day is a slip of the keyboard, and near either end

@@ -1163,9 +1163,9 @@ class VirtualRideRepeatTests(RepeatTestCase):
         start = datetime.datetime.fromisoformat(
             card["Location"].split("start=")[1].replace("%3A", ":").replace("%2B", "+")
         )
-        zone = event.timezone
-        self.assertEqual(start.date(), repeat.next_day(event))
-        self.assertEqual(start.time(), timezone.localtime(ride.start_at, zone).time().replace(microsecond=0))
+        there = timezone.localtime(ride.start_at, event.timezone)
+        self.assertEqual(start.date(), repeat.next_day(event, first=there.date()))  # on the weekday of the ride's start
+        self.assertEqual(start.time(), there.time().replace(microsecond=0))
 
     def test_a_ride_whose_time_has_gone_today_is_offered_a_week_later(self):
         """The gather form takes no start in the past: last Sunday's 08:00 ride, repeated on Sunday at noon, starts
@@ -1187,6 +1187,47 @@ class VirtualRideRepeatTests(RepeatTestCase):
             asked = start(repeat.ride_url(event, ride.pk, datetime.date(2027, 1, 3)))
         self.assertEqual((offered.date(), offered.time()), (datetime.date(2027, 1, 10), datetime.time(8, 0)))
         self.assertEqual(asked.date(), datetime.date(2027, 1, 3))
+
+    def test_of_several_rides_the_earliest_start_not_cancelled_is_repeated_on_its_own_weekday(self):
+        """As the event's page shows it (the review, 2026-12-10): a Saturday 19:00 race cancelled and gathered again
+        for 10:00 repeats the 10:00 one; one held on Friday and on Saturday repeats Friday's on a Friday."""
+        from urllib.parse import parse_qs, urlsplit
+
+        from trainer.models import GroupRide
+
+        event, cancelled = self._ride_event()
+        zone = event.timezone
+        saturday = datetime.date(2027, 1, 9)
+        GroupRide.objects.filter(pk=cancelled.pk).update(
+            start_at=datetime.datetime.combine(saturday, datetime.time(19, 0), tzinfo=zone), cancelled=True
+        )
+        again = GroupRide.objects.create(
+            route="oldtown",
+            host=self.organizer,
+            kind="race",
+            start_at=datetime.datetime.combine(saturday, datetime.time(10, 0), tzinfo=zone),
+            competition=event,
+        )
+        Competition.objects.filter(pk=event.pk).update(date_start=saturday)
+        self.assertEqual(repeat.ride_of(Competition.objects.get(pk=event.pk)), again.pk)
+        friday = GroupRide.objects.create(
+            route="oldtown",
+            host=self.organizer,
+            kind="race",
+            start_at=datetime.datetime.combine(
+                saturday - datetime.timedelta(days=1), datetime.time(18, 0), tzinfo=zone
+            ),
+            competition=event,
+        )
+        Competition.objects.filter(pk=event.pk).update(date_start=saturday - datetime.timedelta(days=1))
+        event = Competition.objects.get(pk=event.pk)
+        self.assertEqual(repeat.ride_of(event), friday.pk)
+        start = parse_qs(urlsplit(repeat.ride_url(event, friday.pk)).query)["start"][0]
+        at = datetime.datetime.fromisoformat(start)
+        self.assertEqual((at.weekday(), at.time()), (4, datetime.time(18, 0)))
+        # every one cancelled: the one its page opens
+        GroupRide.objects.filter(competition=event).update(cancelled=True)
+        self.assertEqual(repeat.ride_of(Competition.objects.get(pk=event.pk)), cancelled.pk)
 
     def test_the_page_tells_its_frame_which_event_to_repeat(self):
         event, ride = self._ride_event()
