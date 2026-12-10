@@ -4032,6 +4032,8 @@ class CompetitionCityFieldTests(ApiTestMixin, TestCase):
 
         for n in range(3):
             _competition(title_ru=f"Race {n}", location=self.venue)
+        # a process's first request also clears the uploads no save took, once an hour (stats.middleware): not a row's
+        self.get("/api/v1/competitions/?status=approved")
         with CaptureQueriesContext(connection) as few:
             rows = self.get("/api/v1/competitions/?status=approved").json()
         self.assertEqual({row["location_city_id"] for row in rows}, {self.city.pk})
