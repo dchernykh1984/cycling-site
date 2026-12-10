@@ -16,6 +16,7 @@ from playwright.sync_api import Page, expect
 from calendar_app.models import CompetitionScheduleItem
 from tests.e2e.conftest import inject_session
 from tests.e2e.test_interface_rules import _REACH
+from tests.e2e.test_quick_repeat import _told_of_the_rule
 
 PHONE_WIDTH = 360
 
@@ -46,6 +47,7 @@ def _row(event, hour, minute, **fields):
 def test_an_organizer_fills_the_schedule_and_its_start_stands_on_the_event_s_first_screen(
     page: Page, live_server, organizer, kz_competition, location_tree
 ):
+    _told_of_the_rule(organizer)  # the reminder of repeats, shown once above every page, answered (issue #613)
     rows = _edit(page, live_server, organizer, kz_competition)
     start_mark, time, text = _ru("Start", "a schedule's start"), _ru("Time"), _ru("What happens")
     # the row a new schedule comes with, marked as the start: its organizer makes it the meeting, at a venue
@@ -165,6 +167,7 @@ def test_on_a_phone_the_start_is_on_the_first_screen_and_the_plus_and_x_answer_a
 def test_on_a_phone_the_link_beside_no_start_time_answers_a_tap_across_44px(
     page: Page, live_server, organizer, kz_competition
 ):
+    _told_of_the_rule(organizer)  # the reminder of repeats, shown once above every page, answered (issue #613)
     inject_session(page, live_server, organizer)
     page.set_viewport_size({"width": PHONE_WIDTH, "height": 740})
     page.goto(f"{live_server.url}/ru/calendar/{kz_competition.pk}/")
