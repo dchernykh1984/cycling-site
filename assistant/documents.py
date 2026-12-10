@@ -88,6 +88,18 @@ def for_model(names: list[str], form: dict, competition, user) -> tuple[str, lis
     return "\n\n".join(parts), texts
 
 
+def texts(form: dict, competition, user) -> list[str]:
+    """What the form's announcement and regulations say, for a link or a point the model took from one it read for an
+    earlier message; one that cannot be read says nothing."""
+    read = []
+    for name in READABLE:
+        try:
+            read.append(text_of(*_of_form(name, form, competition, user)))
+        except UnreadableError:
+            continue
+    return read
+
+
 def _of_form(name: str, form: dict, competition, user):
     """The form's document ``name`` and the name it was sent under: the upload its field names, else the edited event's
     stored one, unless the form lets that one go."""

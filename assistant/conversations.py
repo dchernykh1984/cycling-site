@@ -168,6 +168,9 @@ def take_turn(
         rows=_get_locations_data(user) if names_a_place else [],
         point=_track_start(conversation, attachments),
         images=images,
+        documents=lambda: (
+            documents.texts(form, conversation.competition, user) if kind != Conversation.Kind.NEWS else []
+        ),
     )
     with transaction.atomic():
         asked = Message.objects.create(
