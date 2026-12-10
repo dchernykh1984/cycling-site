@@ -175,18 +175,22 @@ def next_day(event, today: datetime.date | None = None) -> datetime.date:
     return day + datetime.timedelta(days=(event.date_start.weekday() - day.weekday()) % 7)
 
 
-#: How far ahead a repeat may go: further, the day is a slip of the keyboard, and near the calendar's end the copy's
-#: last day or registration deadline would fall off it (the maintainer's review, 2026-12-09).
-AHEAD = datetime.timedelta(days=5 * 366)
+#: How far from today a repeat may go, ahead or back: further, the day is a slip of the keyboard, and near either end
+#: of the calendar the copy's last day or registration deadline would fall off it (the maintainer's reviews,
+#: 2026-12-09 and 2026-12-10).
+REACH = datetime.timedelta(days=5 * 366)
 
 
 def too_far(day: datetime.date | None) -> bool:
-    """Whether ``day`` lies further ahead than a repeat goes (``AHEAD``)."""
-    return day is not None and day > timezone.localdate() + AHEAD
+    """Whether ``day`` lies further from today than a repeat goes (``REACH``), ahead or back."""
+    if day is None:
+        return False
+    today = timezone.localdate()
+    return not today - REACH <= day <= today + REACH
 
 
 def too_far_text() -> str:
-    return _("A repeat goes at most five years ahead: choose an earlier day.")
+    return _("A repeat goes at most five years from today: choose another day.")
 
 
 def end_for(event, day: datetime.date) -> datetime.date | None:
