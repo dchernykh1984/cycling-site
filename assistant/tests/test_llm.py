@@ -16,7 +16,7 @@ KEY = "sk-test-key"
 def _reply(content, usage=None, finish_reason="stop"):
     body = {"choices": [{"message": {"content": content}, "finish_reason": finish_reason}], "usage": usage or {}}
     response = mock.MagicMock()
-    response.read.return_value = json.dumps(body).encode()
+    response.read1.side_effect = [json.dumps(body).encode(), b""]
     response.__enter__.return_value = response
     return response
 
@@ -46,6 +46,18 @@ class CompleteTests(SimpleTestCase):
                 llm.complete([])
         self.assertEqual(caught.exception.reason, llm.UnavailableError.NO_KEY)
         urlopen.assert_not_called()
+
+    def test_a_provider_that_only_keeps_the_line_open_is_not_waited_for_past_the_time_given(self):
+        response = mock.MagicMock()
+        response.read1.return_value = b"\n"
+        response.__enter__.return_value = response
+        with (
+            mock.patch("urllib.request.urlopen", return_value=response),
+            mock.patch("assistant.llm.time.monotonic", side_effect=[0, 1, 2, 3, 4]),
+            self.assertRaises(llm.UnavailableError) as caught,
+        ):
+            llm.complete([], timeout=3)
+        self.assertEqual((caught.exception.reason, response.read1.call_count), (llm.UnavailableError.BUSY, 4))
 
     def test_each_refusal_says_what_can_be_done(self):
         for code, reason in (
