@@ -805,11 +805,12 @@ Medeu's way). Tests:
 ### Story 2a -- The partners at the foot of every page (P3, the maintainer, 2026-12-10)
 
 1. **Given** partners, **Then** the footer of every page, in every skin, begins with "Partners" and their
-   logos in the owner's order, each opening the partner's own site in a new tab; a phone shows as many to
+   logos in the owner's order, each opening the partner's own site in a new tab -- one with no link
+   opens nothing --; a phone shows as many to
    a row as fit. The logos stand still: no carousel and no banner, which readers pass over and which move the
    page. Each is on a light plate, so that a dark logo shows on a dark skin.
 2. **Given** no partners, **Then** no page shows anything of them: the footer is as it was.
-3. **Given** the owner, **Then** below the cards on `/home/edit/` they add a partner -- a logo, a link and a
+3. **Given** the owner, **Then** below the cards on `/home/edit/` they add a partner -- a logo, a link (not required) and a
    name in at least one language --, change it, move it up or down and remove it, on every page at once. Nobody
    else may (`roles.MANAGE_PARTNERS`): a guest is sent to sign in, any other member gets a 403. The API does the
    same (`/api/v1/home/partners/`, [API](api.md)).

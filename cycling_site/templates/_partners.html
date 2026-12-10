@@ -7,7 +7,7 @@ while there are none. Each is on a light plate of its own, so that a dark logo s
     <div class="partners-heading" id="partners-heading">{% trans "Partners" %}</div>
     <ul class="partners-logos list-unstyled">
         {% for partner in shown %}
-        <li><a class="partner-logo" href="{{ partner.url }}" target="_blank" rel="sponsored noopener"><img src="{{ partner.logo }}" width="{{ partner.width }}" height="{{ partner.height }}" alt="{{ partner.name }}" loading="lazy" decoding="async"></a></li>
+        <li>{% if partner.url %}<a class="partner-logo" href="{{ partner.url }}" target="_blank" rel="sponsored noopener">{% else %}<span class="partner-logo">{% endif %}<img src="{{ partner.logo }}" width="{{ partner.width }}" height="{{ partner.height }}" alt="{{ partner.name }}" loading="lazy" decoding="async">{% if partner.url %}</a>{% else %}</span>{% endif %}</li>
         {% endfor %}
     </ul>
 </section>

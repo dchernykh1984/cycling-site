@@ -132,7 +132,7 @@
         {% for partner in partners %}
         <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
           <span class="partner-logo"><img src="{{ partner.logo.url }}" width="{{ partner.logo_width }}" height="{{ partner.logo_height }}" alt=""></span>
-          <span class="flex-grow-1 text-break">{{ partner.name }}<br><a href="{{ partner.url }}" target="_blank" rel="noopener" class="small">{{ partner.url }}</a></span>
+          <span class="flex-grow-1 text-break">{{ partner.name }}{% if partner.url %}<br><a href="{{ partner.url }}" target="_blank" rel="noopener" class="small">{{ partner.url }}</a>{% endif %}</span>
           {% include "home/_order_buttons.html" with thing=partner edit="partner_edit" move="partner_move" delete="partner_delete" confirm=partner_confirm %}
         </li>
         {% endfor %}

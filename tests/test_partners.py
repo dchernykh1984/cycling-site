@@ -226,3 +226,29 @@ class ApiTests(ApiTestMixin, TestCase):
                 self.assertEqual(self.client.delete(one, **self._auth(user)).status_code, 403)
         self.assertEqual(self.client.post(self.URL, {}).status_code, 401)
         self.assertEqual(self.client.delete(f"{self.URL}999999", **self._auth()).status_code, 404)
+
+
+class WithoutALinkTests(TestCase):
+    """The link is not required: a partner without one shows its logo, which opens nothing."""
+
+    def test_the_strip_shows_the_logo_as_it_is_without_a_link_and_the_owner_adds_one_so(self):
+        owner = _member(User.Role.OWNER)
+        self.client.force_login(owner)
+        added = self.client.post(reverse("partner_add"), {"name_ru": "Giant", "logo": _logo()})
+        self.assertRedirects(added, reverse("home_edit") + "#partners", fetch_redirect_response=False)
+        self.assertEqual(Partner.objects.get().url, "")
+        _partner("Federation", url="https://example.org/fed")
+        cache.clear()
+        body = self.client.get(in_language(reverse("news_index"), "en"), follow=True).content.decode()
+        self.assertEqual(body.count('class="partner-logo"'), 2)
+        self.assertEqual(body.count('class="partner-logo" href='), 1)
+        self.assertIn("Giant", self.client.get(reverse("home_edit")).content.decode())
+
+    def test_the_api_takes_a_partner_without_a_link(self):
+        owner = _member(User.Role.OWNER)
+        sent = self.client.post(
+            "/api/v1/home/partners/",
+            {"name_en": "Giant", "logo": _logo()},
+            HTTP_AUTHORIZATION=f"Bearer {owner.api_token}",
+        )
+        self.assertEqual((sent.status_code, sent.json()["url"]), (201, ""))
