@@ -3,6 +3,7 @@ them (issues #439, #440): the profile's card -- the member's word first, then th
 filters and the fold the account keeps -- and the page's filters by name, team and category."""
 
 import datetime
+import re
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -85,6 +86,8 @@ def test_the_card_takes_the_members_word_first_and_then_adds_a_person(page: Page
     word = card.get_by_role("button", name="I am authorized to handle their personal data")
     expect(word).to_be_hidden()
     card.get_by_role("button", name="Add a person").click()
+    # the fold open to its end: while it opens the button moves, and a press let go off it is lost (CI, Firefox)
+    expect(card.locator("#virtual-members")).to_have_class(re.compile(r"\bshow\b"))
     expect(word).to_be_visible()
     word.click()
     card = page.locator("#managing")
