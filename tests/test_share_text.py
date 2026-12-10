@@ -80,6 +80,22 @@ class ChatTextTests(TestCase):
         event = _event(date_end=SUNDAY + datetime.timedelta(days=2))
         self.assertEqual(_text(event).splitlines()[0], "13 December, Sunday \u2013 15 December")
 
+    def test_the_start_time_follows_the_day_it_falls_on(self):
+        """The start (#614) on the clock at the event's place (the review, 2026-12-10); none without one."""
+        from calendar_app.models import CompetitionScheduleItem
+
+        place = _place("Kazakhstan", "Almaty Region", "Almaty", "Medeu")
+        Location.objects.filter(pk=place.pk).update(lat="43.15", lng="77.05")
+        event = _event(location=Location.objects.get(pk=place.pk))
+        CompetitionScheduleItem.objects.create(competition=event, day=1, time=datetime.time(7, 30))
+        self.assertEqual(_text(event).splitlines()[0], "13 December, Sunday")
+        CompetitionScheduleItem.objects.create(competition=event, day=1, time=datetime.time(8, 0), is_start=True)
+        self.assertEqual(_text(event).splitlines()[0], "13 December, Sunday, 08:00")
+        Competition.objects.filter(pk=event.pk).update(date_end=SUNDAY + datetime.timedelta(days=1))
+        CompetitionScheduleItem.objects.filter(competition=event, is_start=True).update(day=2)
+        later = Competition.objects.get(pk=event.pk)
+        self.assertEqual(_text(later).splitlines()[0], "13 December, Sunday \u2013 14 December, 08:00")
+
     def test_without_a_named_place_the_line_is_left_out(self):
         stand_ins = _place("Other country", "Other region", "Other city", "Other location", hidden={1, 2, 3, 4})
         for case, event in (("no place", _event()), ("stand-ins only", _event(location=stand_ins))):
