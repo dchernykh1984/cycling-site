@@ -31,7 +31,7 @@ from accounts.models import VirtualMember
 from calendar_app.models import Competition, CompetitionComment, CompetitionMaterial, CompetitionScheduleItem
 from event_photos.models import DeclaredBib, ExternalAlbum
 from gallery.models import Album, Photo
-from home.models import HomeCard
+from home.models import HomeCard, Partner
 from knowledge.models import DraftSubmission, KnowledgeArticle, KnowledgeArticleComment
 from locations.models import Location
 from news.models import NewsArticle, NewsArticleComment
@@ -71,6 +71,7 @@ FORM_TARGETS = {
     "calendar_app.forms.SubmitCompetitionForm": Competition,
     "home.forms.SiteContentForm": None,
     "home.forms.HomeCardForm": HomeCard,
+    "home.forms.PartnerForm": Partner,
     "knowledge.forms.AddKnowledgeArticleCommentForm": KnowledgeArticleComment,
     "knowledge.forms.DraftSubmissionForm": DraftSubmission,
     "knowledge.forms.KnowledgeArticleForm": KnowledgeArticle,
@@ -99,6 +100,8 @@ SCHEMA_TARGETS = {
     "api.endpoints.gallery.PhotoPatchIn": Photo,
     "api.endpoints.home.HomeCardIn": HomeCard,
     "api.endpoints.home.HomeCardPatchIn": HomeCard,
+    "api.endpoints.home.PartnerIn": Partner,
+    "api.endpoints.home.PartnerPatchIn": Partner,
     "api.endpoints.event_photos.AlbumIn": ExternalAlbum,
     "api.endpoints.event_photos.AlbumPatchIn": ExternalAlbum,
     "api.endpoints.event_photos.DeclaredBibIn": DeclaredBib,

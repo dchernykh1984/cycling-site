@@ -107,6 +107,9 @@ PLACES_HOME_ACCOUNTS = {
     "home edit page":               "302     403   403       403       403     200     403",
     "home page: edit link":         "n       n     n         n         n       y       n",
     "API new home card":            "401     403   403       403       403     201     403",
+    # the logos at the foot of every page: their page, and one added
+    "partners page":                "302     403   403       403       403     200     403",
+    "API new partner":              "401     403   403       403       403     201     403",
     # and its cards: contact the owners, appearance; and whether the address counts as confirmed
     "profile":                      "302     200:nnn 200:yyn 200:yyy   200:yyy 200:yyy 200:nnn",
     "needs email confirmation":     "n       y     n         n         n       n       n",
@@ -427,6 +430,17 @@ def api_new_home_card(site, v):
     return str(v.post_json("/api/v1/home/cards/", {"title": {"ru": "Card"}}).status_code)
 
 
+def partners_page(site, v):
+    return str(v.browser.get("/en/home/partners/new/").status_code)
+
+
+def api_new_partner(site, v):
+    from tests.test_partners import _logo
+
+    partner = {"url": "https://example.org/", "name_en": "Partner", "logo": _logo()}
+    return str(v.program.post("/api/v1/home/partners/", partner, **v.headers).status_code)
+
+
 def profile(site, v):
     page = v.browser.get("/en/accounts/profile/")
     if page.status_code != 200:
@@ -663,6 +677,8 @@ class RoleMatrixTests(TestCase):
                 "home edit page": home_edit_page,
                 "home page: edit link": home_edit_link,
                 "API new home card": api_new_home_card,
+                "partners page": partners_page,
+                "API new partner": api_new_partner,
                 "profile": profile,
                 "needs email confirmation": needs_confirmation,
                 "virtual rides page": virtual_rides_page,

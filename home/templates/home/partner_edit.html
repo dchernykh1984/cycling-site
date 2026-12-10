@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% if partner %}{% trans "Edit partner" %}{% else %}{% trans "New partner" %}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <h1 class="mb-4">{% if partner %}{% trans "Edit partner" %}{% else %}{% trans "New partner" %}{% endif %}</h1>
+
+    <form method="post" enctype="multipart/form-data" id="partner-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ form.logo.id_for_label }}">{% trans "Logo" %}</label>
+        {% if form.initial.logo %}
+        <div class="mb-2"><span class="partner-logo"><img src="{{ form.initial.logo.url }}" alt="{% trans 'The logo now' %}"></span></div>
+        {% endif %}
+        {{ form.logo }}
+        <div class="form-text">{% trans "PNG, JPG or WebP; best a PNG with a transparent background and no wide margins." %}</div>
+        {% for e in form.logo.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ form.url.id_for_label }}">{% trans "Link" %}</label>
+        {{ form.url }}
+        {% for e in form.url.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+      </div>
+
+      <fieldset class="mb-4">
+        <legend class="form-label fw-semibold fs-6">{% trans "Partner's name" %}</legend>
+        <div class="form-text mb-2">{% trans "Read aloud and shown in place of a logo that does not load. One language is enough." %}</div>
+        {% for field, language in form.names %}
+        <div class="input-group mb-2">
+          <label class="input-group-text" for="{{ field.id_for_label }}">{{ language }}</label>
+          {{ field }}
+        </div>
+        {% for e in field.errors %}<div class="text-danger small mb-2">{{ e }}</div>{% endfor %}
+        {% endfor %}
+      </fieldset>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">{% trans "Save" %}</button>
+        <a href="{% url 'home_edit' %}#partners" class="btn btn-outline-secondary">{% trans "Cancel" %}</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

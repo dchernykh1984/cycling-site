@@ -111,30 +111,32 @@
         {% for card in cards %}
         <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
           <span class="flex-grow-1">{% if card.title %}{{ card.title }}{% else %}{{ card.body|striptags|truncatewords:12 }}{% endif %}</span>
-          <a href="{% url 'home_card_edit' card.pk %}" class="btn btn-sm btn-outline-secondary">{% trans "Edit" %}</a>
-          {% if not forloop.first %}
-          <form method="post" action="{% url 'home_card_move' card.pk %}">
-            {% csrf_token %}
-            <input type="hidden" name="position" value="{{ forloop.counter0|add:'-1' }}">
-            <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Move up" %}</button>
-          </form>
-          {% endif %}
-          {% if not forloop.last %}
-          <form method="post" action="{% url 'home_card_move' card.pk %}">
-            {% csrf_token %}
-            <input type="hidden" name="position" value="{{ forloop.counter }}">
-            <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Move down" %}</button>
-          </form>
-          {% endif %}
-          <form method="post" action="{% url 'home_card_delete' card.pk %}" onsubmit="return confirm('{{ delete_confirm|escapejs }}')">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</button>
-          </form>
+          {% include "home/_order_buttons.html" with thing=card edit="home_card_edit" move="home_card_move" delete="home_card_delete" confirm=delete_confirm %}
         </li>
         {% endfor %}
       </ol>
       {% else %}
       <p class="text-body-secondary">{% trans "No cards yet." %}</p>
+      {% endif %}
+    </section>
+
+    <section id="partners" class="mt-5">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h4 mb-0">{% trans "Partners" %}</h2>
+        <a href="{% url 'partner_add' %}" class="btn btn-primary">{% trans "Add partner" %}</a>
+      </div>
+      <p class="text-body-secondary">{% trans "Their logos stand at the foot of every page, in this order; each opens the partner's site. Without partners nothing is shown." %}</p>
+      {% if partners %}
+      {% trans "Remove this partner from every page?" as partner_confirm %}
+      <ol class="list-group list-group-numbered home-cards">
+        {% for partner in partners %}
+        <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+          <span class="partner-logo"><img src="{{ partner.logo.url }}" width="{{ partner.logo_width }}" height="{{ partner.logo_height }}" alt=""></span>
+          <span class="flex-grow-1 text-break">{{ partner.name }}<br><a href="{{ partner.url }}" target="_blank" rel="noopener" class="small">{{ partner.url }}</a></span>
+          {% include "home/_order_buttons.html" with thing=partner edit="partner_edit" move="partner_move" delete="partner_delete" confirm=partner_confirm %}
+        </li>
+        {% endfor %}
+      </ol>
       {% endif %}
     </section>
   </div>

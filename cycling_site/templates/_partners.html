@@ -1,0 +1,14 @@
+{% load i18n home_tags %}
+{% comment %}The partners' logos at the top of every page's footer, the owner's to set (/home/edit/#partners); nothing at all
+while there are none. Each is on a light plate of its own, so that a dark logo shows on a dark skin too.{% endcomment %}
+{% partners as shown %}
+{% if shown %}
+<section class="partners" aria-labelledby="partners-heading">
+    <div class="partners-heading" id="partners-heading">{% trans "Partners" %}</div>
+    <ul class="partners-logos list-unstyled">
+        {% for partner in shown %}
+        <li><a class="partner-logo" href="{{ partner.url }}" target="_blank" rel="sponsored noopener"><img src="{{ partner.logo }}" width="{{ partner.width }}" height="{{ partner.height }}" alt="{{ partner.name }}" loading="lazy" decoding="async"></a></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}

@@ -1,0 +1,23 @@
+{% load i18n %}
+{% comment %}What the owner does with one of an ordered list -- a home card, a partner --: change it, move it up or down,
+take it away. `thing`, its place in the list from the loop around, `edit`, `move` and `delete` the names of their
+addresses, `confirm` what is asked before it goes.{% endcomment %}
+<a href="{% url edit thing.pk %}" class="btn btn-sm btn-outline-secondary">{% trans "Edit" %}</a>
+{% if not forloop.first %}
+<form method="post" action="{% url move thing.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="position" value="{{ forloop.counter0|add:'-1' }}">
+  <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Move up" %}</button>
+</form>
+{% endif %}
+{% if not forloop.last %}
+<form method="post" action="{% url move thing.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="position" value="{{ forloop.counter }}">
+  <button type="submit" class="btn btn-sm btn-outline-secondary">{% trans "Move down" %}</button>
+</form>
+{% endif %}
+<form method="post" action="{% url delete thing.pk %}" onsubmit="return confirm('{{ confirm|escapejs }}')">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Delete" %}</button>
+</form>

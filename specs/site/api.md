@@ -202,7 +202,10 @@ and protocols with the event's upload token. The API has no language prefix.
 9. **Given** the home page's cards ([site shell](site-shell.md)), **Then** anybody lists them in
    their order (`GET /home/cards/`), and the owner adds one -- after the others, or at the `position`
    given, counted from 0 --, changes it, moves it (`position`) and deletes it; a card with no heading
-   and no text in any language is refused with a 422, as on the site.
+   and no text in any language is refused with a 422, as on the site. The partners at the foot of every page are
+   kept the same way: anybody lists them (`GET /home/partners/`), the owner adds one with its logo as a file
+   (multipart `logo`, with `url` and `name_ru` / `name_kk` / `name_en`), changes it, replaces its logo
+   (`POST /home/partners/{id}/logo`) and deletes it.
 10. **Given** the site's statistics ([statistics](statistics.md), issue #184), **Then** an owner's
    token reads what the statistics page shows for a period, the server's resources included
    (`GET /stats/?period=`): 401 without a token, 403 for anybody below an owner. A page of the site

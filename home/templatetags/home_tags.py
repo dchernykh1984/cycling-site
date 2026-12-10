@@ -1,5 +1,6 @@
 from django import template
 from django.core.cache import cache
+from django.db import DatabaseError
 from wagtail.models import Locale
 
 register = template.Library()
@@ -44,6 +45,20 @@ def get_about_url():
         url = page.url if page else ""
         cache.set(cache_key, url, timeout=CACHE_SECONDS)
     return url or None
+
+
+@register.simple_tag(takes_context=True)
+def partners(context) -> list[dict]:
+    """The partners a page shows at its foot (_partners.html), in the page's language. None when the database cannot
+    be asked: the page that says so is built on the same frame."""
+    from django.utils.translation import get_language
+
+    from home.models import partners_shown
+
+    try:
+        return partners_shown(getattr(context.get("request"), "LANGUAGE_CODE", None) or get_language())
+    except DatabaseError:
+        return []
 
 
 @register.simple_tag(takes_context=True)

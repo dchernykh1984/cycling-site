@@ -11,7 +11,7 @@ fix/trainer-routes-on-streets on 2026-11-25
 **Code**: `cycling_site/` (templates `base.html`, `_setup_hint.html`, `_share_button.html`;
 `setup_hints.py`, `context_processors.py`, `middleware.py`, `richtext.py`, `storage.py`), `home/` (home page, site
 content, legal pages), `search/`
-**Tests**: `home/tests.py`, `tests/test_home_cards.py`, `cycling_site/tests.py`, `tests/test_setup_hints.py`,
+**Tests**: `home/tests.py`, `tests/test_home_cards.py`, `tests/test_partners.py`, `tests/e2e/test_partners.py`, `cycling_site/tests.py`, `tests/test_setup_hints.py`,
 `tests/test_share_button.py`, `tests/test_language_switch.py`, `tests/test_locale_cache.py`,
 `tests/test_kazakh_account_pages.py`, `tests/test_page_meta.py`, `tests/test_favicon.py`, `search/tests.py`,
 `tests/test_template_comments.py`, `tests/test_sign_in_link.py`, `tests/test_signing_out.py`,
@@ -802,6 +802,18 @@ Medeu's way). Tests:
    and any other member gets a 403. The cards are the owner's through the API too
    (`/api/v1/home/cards/`, [API](api.md)).
 
+### Story 2a -- The partners at the foot of every page (P3, the maintainer, 2026-12-10)
+
+1. **Given** partners, **Then** the footer of every page, in every skin, begins with "Partners" and their
+   logos in the owner's order, each opening the partner's own site in a new tab; a phone shows as many to
+   a row as fit. The logos stand still: no carousel and no banner, which readers pass over and which move the
+   page. Each is on a light plate, so that a dark logo shows on a dark skin.
+2. **Given** no partners, **Then** no page shows anything of them: the footer is as it was.
+3. **Given** the owner, **Then** below the cards on `/home/edit/` they add a partner -- a logo, a link and a
+   name in at least one language --, change it, move it up or down and remove it, on every page at once. Nobody
+   else may (`roles.MANAGE_PARTNERS`): a guest is sent to sign in, any other member gets a 403. The API does the
+   same (`/api/v1/home/partners/`, [API](api.md)).
+
 ### Story 3 -- Setup hints (P2, issue #319)
 
 1. **Given** a signed-out reader, **Then** every page except the account pages (sign-in, sign-up,
@@ -900,6 +912,10 @@ Medeu's way). Tests:
   introduction. A document such as a knowledge article may instead belong to one locale and be
   listed only in it. IDs, dates, numbers and URLs are not translated; other exceptions are explicit
   in the area's specification.
+- **FR-SHL-007**: A partner's logo is PNG, JPG or WebP, at least 80 pixels on its longer side and 5 MB at most; it is
+  kept re-encoded, without metadata, at 600 pixels at most, and leaves the disk with the partner or with the logo that
+  replaces it. The link is http or https, and carries `rel="sponsored"`: search engines ask it of links placed under an
+  agreement. Every page asks for the partners, so they are read once in `CACHE_SECONDS`; a change is seen at once.
 
 ## Key Entities
 
