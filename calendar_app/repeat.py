@@ -279,9 +279,14 @@ def titles_of(event) -> tuple[str, ...]:
 
 def choices(user) -> list:
     """The add page's "Repeat" list: the member's own events, neither deleted, hidden nor rejected, one row for those
-    with the same titles at the same place on the same weekday -- the one with the latest first day --, the latest
-    first, at most CHOICES. Grouped by what they say rather than by the event they were copied from, so the events
-    cloned before repeating existed fall into their rows too."""
+    with the same titles at the same place on the same weekday at the same start time (``start_clock``) -- the one
+    with the latest first day --, the latest first, at most CHOICES: a training at 07:00 and one at 19:00 are two
+    events, each its row (the maintainer, 2026-12-10). Grouped by what they say rather than by the event they were
+    copied from, so the events cloned before repeating existed fall into their rows too."""
+    from django.db.models import prefetch_related_objects
+
+    from . import schedule
+
     if not getattr(user, "is_authenticated", False):
         return []
     events = (
@@ -293,23 +298,33 @@ def choices(user) -> list:
     )
     rows: list = []
     seen: set = set()
-    for event in events.iterator(chunk_size=50):
-        key = (titles_of(event), event.location_id, event.date_start.weekday())
-        if key in seen:
-            continue
-        seen.add(key)
-        rows.append(event)
-        if len(rows) == CHOICES:
+    read = 0
+    while len(rows) < CHOICES:
+        # fifty at a time, their rows and rides read in a query each: a member's hundred weekly rides are one row
+        chunk = list(events[read : read + 50])
+        if not chunk:
             break
+        read += len(chunk)
+        prefetch_related_objects(chunk, "schedule")
+        schedule.attach_rides(chunk)
+        for event in chunk:
+            key = (titles_of(event), event.location_id, event.date_start.weekday(), start_clock(event))
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append(event)
+            if len(rows) == CHOICES:
+                break
     return rows
 
 
-def same_day(user, titles: tuple[str, ...], location_id, day: datetime.date):
-    """The member's event, not deleted, with these titles at this place on ``day``: a repeat onto it would be a second
-    copy of a tap made twice or a request retried."""
+def same_day(user, titles: tuple[str, ...], location_id, day: datetime.date, start: datetime.time | None = None):
+    """The member's event, not deleted, with these titles at this place on ``day`` at the ``start`` time (none for an
+    event without one, ``start_clock``): a repeat onto it would be a second copy of a tap made twice or a request
+    retried. The same training at another time that day is another event (the maintainer, 2026-12-10)."""
     on_day = Competition.objects.filter(submitted_by=user, is_deleted=False, location_id=location_id, date_start=day)
-    for event in on_day.only("pk", "title_ru", "title_kk", "title_en", "date_start"):
-        if titles_of(event) == titles:
+    for event in on_day.select_related("location").defer(*DESCRIPTIONS):
+        if titles_of(event) == titles and start_clock(event) == start:
             return event
     return None
 
@@ -383,11 +398,20 @@ def as_own(user, source) -> bool:
     return edits(user, source) and (not source.repeated_from_id or source.status == Competition.Status.APPROVED)
 
 
-def check(source, user, *, titles, location_id, day: datetime.date, names_original: bool) -> None:
+def check(
+    source,
+    user,
+    *,
+    titles,
+    location_id,
+    day: datetime.date,
+    names_original: bool,
+    start: datetime.time | None = None,
+) -> None:
     """Refuse a repeat of the locked ``source`` by ``user`` onto ``day``, as ``RepeatRefusedError``, when it may not be
-    made: the member may not repeat it, their day of copies is used up, or they have the event on that day already.
-    Inside the transaction that saves the copy: the member's own row is locked first, so two taps or two retries
-    cannot both pass."""
+    made: the member may not repeat it, their day of copies is used up, or they have the event on that day already, at
+    the ``start`` time the copy would have (``same_day``). Inside the transaction that saves the copy: the member's own
+    row is locked first, so two taps or two retries cannot both pass."""
     why = refusal(user, source)
     if why:
         raise RepeatRefusedError(RepeatRefusedError.FORBIDDEN, why)
@@ -396,7 +420,7 @@ def check(source, user, *, titles, location_id, day: datetime.date, names_origin
         over = day_cap_refusal(user)
         if over:
             raise RepeatRefusedError(RepeatRefusedError.DAY_CAP, over)
-    existing = same_day(user, titles, location_id, day)
+    existing = same_day(user, titles, location_id, day, start)
     if existing is not None:
         raise RepeatRefusedError(RepeatRefusedError.EXISTS, exists_text(existing), existing=existing)
 
@@ -584,6 +608,7 @@ def copy(
             location_id=source.location_id,
             day=day,
             names_original=original_of(source, user) is not None,
+            start=start if start is not None else start_clock(source),
         )
         comp = Competition(
             submitted_by=user,

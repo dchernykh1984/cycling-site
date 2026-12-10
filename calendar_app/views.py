@@ -1906,11 +1906,32 @@ def _box_on_save(form, user, source) -> bool:
     return source is not None and repeat.edits(user, source) and source.repeat_forbidden
 
 
+def _posted_start(formset, draft: dict, location, user):
+    """The start time of the event the posted form makes, on the clock at its place, to the minute: its draft's ride's
+    when the event will be ridden in it (``_apply_draft``), else the row marked as the start; None without one."""
+    from locations.models import timezone_of
+    from trainer.models import GroupRide
+
+    ride = GroupRide.objects.filter(pk=draft.get("virtual_ride") or 0, host=user, cancelled=False)
+    start = ride.values_list("start_at", flat=True).first()
+    if start is not None:
+        return timezone.localtime(start, timezone_of(location)).time().replace(second=0, microsecond=0)
+    if not formset.is_bound:
+        return None
+    for form in formset.forms:
+        if form.prefix == formset.start_prefix and form not in formset.deleted_forms and form.cleaned_data:
+            time = form.cleaned_data.get("time")
+            return time.replace(second=0, microsecond=0) if time else None
+    return None
+
+
 def _repeat_row(event) -> dict:
-    """One row of the add page's "Repeat" list: the event, its weekday and its place, and where its repeat is made."""
+    """One row of the add page's "Repeat" list: the event, its weekday, its start time and its place, and where its
+    repeat is made."""
     return {
         "event": event,
         "weekday": calendar_date_words()["weekdays"][event.date_start.weekday()],
+        "start": repeat.start_clock(event),  # a training at 07:00 and one at 19:00 are two rows
         "place": place_words(event),  # as the event's text for a chat names it (calendar_app.share)
         "url": reverse("competition_repeat", args=[event.pk]),
     }
@@ -1962,10 +1983,11 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "repeat_missing": [file for file in files if not file["kept"]],  # said, as the card says them
         }
 
-    def _checked_repeat(self, source, cd, location):
+    def _checked_repeat(self, source, cd, location, start=None):
         """The event the posted form repeats, read again under its lock -- so the files the copy keeps are its files
         still --, once the rules of a repeat let the save go on (calendar_app.repeat): who may repeat it, the member's
-        day of copies, one copy a day. None for a form that repeats nothing. Inside the save's transaction."""
+        day of copies, one copy a day at its ``start`` time (``_posted_start``). None for a form that repeats nothing.
+        Inside the save's transaction."""
         if source is None:
             if getattr(self, "repeat_gone", None):
                 raise repeat.gone()
@@ -1984,6 +2006,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             location_id=location.pk if location is not None else None,
             day=cd["date_start"],
             names_original=repeat.original_of(source, user) is not None,
+            start=start,
         )
         return source
 
@@ -2156,7 +2179,8 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     location = lock_competition_location(
                         location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
                     )
-                    source = self._checked_repeat(source, cd, location)
+                    start = _posted_start(schedule_formset, posted, location, request.user)
+                    source = self._checked_repeat(source, cd, location, start)
                     comp = Competition(
                         location=location,
                         submitted_by=request.user,

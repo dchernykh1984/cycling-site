@@ -107,8 +107,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
 
 1. **Given** a member with events of their own -- neither deleted, hidden nor rejected --, **When** they open
    the add page ("+" on a phone, "Submit event" on a wide screen), **Then** it opens with "Repeat": at most five
-   of them, those with the same titles at the same place on the same weekday one row, the one with the latest
-   first day, the latest first, each naming the event, its weekday and its place; and "New event" (`?new=1`)
+   of them, those with the same titles at the same place on the same weekday at the same start time one row,
+   the one with the latest first day, the latest first, each naming the event, its weekday, its start time and
+   its place; and "New event" (`?new=1`)
    for the empty form. A member with none gets the form at once, as does a draft (`?draft=1`), a repeat in the
    full form (`?repeat=<id>`) and a form sent back with a mistake (`calendar_app/add.html`).
 2. **Given** a row, or "Repeat" under an event's title, **Then** the repeat card opens (`/<lang>/calendar/<id>/
@@ -133,7 +134,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    checked. Neither takes results, materials, comments,
    entries, favourites, reports, ratings, protocols, the top mark or a virtual race; a copy gets an upload
    token and an invitation link of its own.
-4. **Given** a member who already has the event on that day, **Then** the repeat is refused, the card linking
+4. **Given** a member who already has the event on that day at the same start time -- one at another time that
+   day is another event, as the calendar shows it --, **Then** the repeat is refused, the card linking
    to that event (409); **given** a participant's fourth copy of other members' events within 24 hours, it is
    refused, saying when the next is possible.
 5. **Given** a copy of someone else's event that is public, **Then** the original's author sees in the
@@ -404,7 +406,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
   the member may not edit -- names it in `repeated_from` (its maker's repeats of the copy name the same one),
   waits for review whoever makes it, and counts against a participant's `REPEATS_PARTICIPANT_DAILY` (3) in any
   24 hours, an organizer not counted (`roles.REPEATS_UNCAPPED`); the history's "added" steps count them. A
-  repeat onto a day on which the member has an event with the same titles at the same place is refused; the
+  repeat onto a day on which the member has an event with the same titles at the same place and start time (none
+  for an event without one) is refused; the
   member's row is locked first, so two taps make one copy. The form shows a line in place of the box on a copy
   of someone else's event and while the author's profile forbids repeats, and a save leaves the box as it was.
 - **FR-EVT-003**: Deleting is soft (`is_deleted`); a deleted event is seen by nobody. Its files leave the media

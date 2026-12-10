@@ -658,6 +658,28 @@ class OneCopyADayTests(RepeatTestCase):
         link = in_language(reverse("competition_detail", args=[first.pk]), "en")
         self.assertContains(response, link, status_code=409)
 
+    def test_the_same_training_at_another_time_that_day_is_another_event(self):
+        """A training at 07:00 and one at 19:00 are two events (the maintainer, 2026-12-10): both repeat onto the same
+        day and stand as two rows of the "Repeat" list, the time beside each; a second tap on either is refused."""
+        morning = self._event()
+        evening = self._event(date_start=morning.date_start)
+        for event, hour in ((morning, 7), (evening, 19)):
+            CompetitionScheduleItem.objects.create(competition=event, day=1, time=datetime.time(hour), is_start=True)
+        day = repeat.next_day(morning)
+        first = repeat.copy(morning, self.author, day=day)
+        second = repeat.copy(evening, self.author, day=day)
+        self.assertNotEqual(first.pk, second.pk)
+        with self.assertRaises(repeat.RepeatRefusedError) as refused:
+            repeat.copy(evening, self.author, day=day)
+        self.assertEqual(refused.exception.existing, second)
+        # one asked for at another time is another event again
+        self.assertIsNotNone(repeat.copy(evening, self.author, day=day, start=datetime.time(20, 0)).pk)
+        self.assertEqual(len(repeat.choices(self.author)), 3)
+        self.client.force_login(self.author)
+        page = self.client.get(in_language(reverse("calendar_submit"), "en"))
+        self.assertContains(page, ", 07:00, ")
+        self.assertContains(page, ", 19:00, ")
+
     def test_an_end_before_the_start_is_refused(self):
         with self.assertRaises(repeat.RepeatRefusedError) as refused:
             repeat.copy(self._event(), self.author, day=TODAY, end=TODAY - datetime.timedelta(days=1))
