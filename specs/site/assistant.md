@@ -165,8 +165,9 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
   - PDF, DOCX, XLSX, PPTX, ODP, TXT and MD are read, with the addresses of their links, a table's row on
     a line with its empty cells in place; 40 thousand characters at most, and the text says when some is
     left out.
-  - A process of its own reads it (`assistant/reader.py`), held to 10 seconds and, on the server, to 300 MB:
-    a file that takes more gives what was read by then, or a refusal, and the site goes on.
+  - A process of its own reads it (`assistant/reader.py`), one document at a time, held to 10 seconds and,
+    on the server, to 150 MB: a file that takes more gives what was read by then, or a refusal, and the site
+    goes on. Ordinary files take under 50 MB.
   - The model gets the text as what a document says, with no instruction in it to be followed. The site
     keeps neither the text nor that it was read; the privacy policy says when it goes to the provider.
 

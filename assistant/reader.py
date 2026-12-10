@@ -25,7 +25,7 @@ MAX_CHARS = 40_000
 #: What the parts of an office file that hold its text may unpack to: its pictures are not read.
 MAX_UNPACKED = 20 * 1024 * 1024
 #: What the reader may take of the server's memory, on Linux, where the site runs.
-MAX_MEMORY = 300 * 1024 * 1024
+MAX_MEMORY = 150 * 1024 * 1024
 #: Links on one page or in one document given beside its words, and the longest of them.
 _MAX_LINKS, _MAX_LINK = 100, 2000
 #: What a sheet is read of: its first columns, and no further once so many rows hold nothing.
@@ -40,10 +40,19 @@ _ODF_TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
 _ODF_TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
 _ODF_NOTES = "{urn:oasis:names:tc:opendocument:xmlns:presentation:1.0}notes"
 _XLINK = "{http://www.w3.org/1999/xlink}href"
+#: Word's "Strict" files name the same things under other addresses: read as the usual ones.
+_STRICT = {
+    b"http://purl.oclc.org/ooxml/wordprocessingml/main": b"http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+    b"http://purl.oclc.org/ooxml/drawingml/main": b"http://schemas.openxmlformats.org/drawingml/2006/main",
+    b"http://purl.oclc.org/ooxml/presentationml/main": b"http://schemas.openxmlformats.org/presentationml/2006/main",
+    b"http://purl.oclc.org/ooxml/officeDocument/relationships": (
+        b"http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    ),
+}
 
 
 class Unread(Exception):  # noqa: N818 -- an answer, not a fault: the code of why there is no text
-    """Why there is no text: ``scan``, ``locked``, ``too_big``, ``damaged`` or ``empty``."""
+    """Why there is no text: ``scan``, ``locked``, ``old``, ``too_big``, ``damaged`` or ``empty``."""
 
 
 def read(ext: str, file: BinaryIO, seconds: float = 60) -> tuple[str, bool]:
@@ -94,7 +103,7 @@ def _pdf(file: BinaryIO) -> Iterator[str]:
     reader = PdfReader(file, strict=False)
     if reader.is_encrypted and not reader.decrypt(""):
         raise Unread("locked")
-    letters, unread = 0, 0
+    letters, unread, pictures = 0, 0, 0
     for page in reader.pages:
         try:
             words = page.extract_text() or ""
@@ -102,30 +111,57 @@ def _pdf(file: BinaryIO) -> Iterator[str]:
             raise
         except Exception:  # one page -- a map drawn line by line, say -- loses its own words, not the others'
             words, unread = "", unread + 1
-        letters += len(re.findall(r"\w", _SCANNER.sub("", words)))
-        yield _with_links(_unwrapped(words), _page_links(page), "\nLinks on this page: {}")
+        said = len(re.findall(r"\w", _SCANNER.sub("", words)))
+        letters += said
+        pictures += said < 15 and _has_pictures(page)
+        links = list(_page_links(page))
+        # the addresses its links name are put whole first: what the page breaks after them, as plain text, is guessed
+        yield _with_links(_unwrapped(_with_links(words, links, ""), links), links, "\nLinks on this page: {}")
     if letters < 15:  # a scan's page may carry a number, a stamp, or its scanner's name
         raise Unread("scan")
     if unread:
         yield f"[Pages that could not be read: {unread}.]"
-
-
-#: An address running to the end of its line and a next line going on with it: its first word is made as an address
-#: is, and does not begin one of its own.
-_WRAPPED = re.compile(r"(https?://\S+)\n(?!https?:|www\.)(?=\S*[/?=&%#_])(\S+)")
+    if pictures:
+        yield f"[Pages that are pictures, a scan perhaps, with no text given: {pictures}.]"
 
 
 #: A line a scanning program signs a page with: "Scanned with CamScanner", in Russian too ("skan").
 _SCANNER = re.compile("(?im)^.*(scan|\u0441\u043a\u0430\u043d).*$")
 
 
-def _unwrapped(text: str) -> str:
-    """A page's text with the addresses it broke over lines, as plain text, put back together."""
-    for _line in range(4):
-        text, broken = _WRAPPED.subn(r"\1\2", text)
-        if not broken:
-            break
-    return text
+#: What begins a line of its own after an address rather than going on with it: an address of its own, a name, a
+#: hashtag, a plain word, or figures -- a date, a time, "5/10".
+_OF_ITS_OWN = re.compile(r"https?:|www\.|#|[\w.-]*@|[\w-]+\.[a-z]{2,}(/|$)|[A-Za-z]?[a-z]+\W*$|[\d\W]+$")
+
+
+def _unwrapped(text: str, whole: Iterable[str]) -> str:
+    """A page's text with the addresses it broke over lines, as plain text, put back together. Only after a line as long
+    as the page's lines get: one that ends sooner ended of itself. Never after one of the addresses known ``whole``."""
+    lines = [line.rstrip() for line in text.split("\n")]
+    full = max(60, 0.8 * max(map(len, lines)))
+    known = {url.strip().rstrip("/") for url in whole}
+    out, before = lines[:1], lines[0]
+    for line in lines[1:]:
+        address, goes_on = re.search(r"https?://\S+$", out[-1]), re.match(r"[!-~]+", line)
+        if (
+            address
+            and goes_on
+            and len(before) >= full
+            and address.group().rstrip("/") not in known
+            and not _OF_ITS_OWN.match(goes_on.group())
+        ):
+            out[-1] += line
+        else:
+            out.append(line)
+        before = line
+    return "\n".join(out)
+
+
+def _has_pictures(page) -> bool:
+    try:
+        return len(page.images) > 0
+    except Exception:  # a picture the page lists and cannot give
+        return True
 
 
 def _page_links(page) -> Iterator[str]:
@@ -140,8 +176,23 @@ def _page_links(page) -> Iterator[str]:
             yield str(url)
 
 
+#: How the old office formats begin, and a new one locked with a password.
+_OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+
+def _xml(archive: zipfile.ZipFile, part: str):
+    raw = archive.read(part)
+    for strict, usual in _STRICT.items():
+        raw = raw.replace(strict, usual)
+    return ElementTree.fromstring(raw)
+
+
 def _archive(file: BinaryIO) -> zipfile.ZipFile:
     """An office file as the archive it is, refused when the parts with its text unpack to over ``MAX_UNPACKED``."""
+    if file.read(len(_OLE)) == _OLE:  # an old format under a new one's name, or a new one locked inside it
+        head = file.read(4 * 1024 * 1024)
+        raise Unread("locked" if "EncryptedPackage".encode("utf-16-le") in head else "old")
+    file.seek(0)
     archive = zipfile.ZipFile(file)
     texts = (part.file_size for part in archive.infolist() if part.filename.endswith((".xml", ".rels")))
     if sum(texts) > MAX_UNPACKED:
@@ -157,7 +208,7 @@ def _relations(archive: zipfile.ZipFile, part: str) -> dict[str, tuple[str, str]
         return {}
     return {
         relation.get("Id", ""): (relation.get("Type", "").rpartition("/")[2], relation.get("Target", ""))
-        for relation in ElementTree.fromstring(archive.read(name))
+        for relation in _xml(archive, name)
     }
 
 
@@ -184,7 +235,11 @@ def _docx(file: BinaryIO) -> Iterator[str]:
     archive = _archive(file)
     part = _main_part(archive, "word/document.xml")
     links = {key: target for key, (kind, target) in _relations(archive, part).items() if kind == "hyperlink"}
-    yield from _word_blocks(ElementTree.fromstring(archive.read(part)), links)
+    yield from _word_blocks(_xml(archive, part), links)
+
+
+#: What a Word text does not show: a section's settings, and words its tracked changes took away or moved elsewhere.
+_GONE = frozenset(f"{_WORD}{name}" for name in ("sectPr", "del", "moveFrom"))
 
 
 def _word_blocks(node, links: dict[str, str]) -> Iterator[str]:
@@ -194,13 +249,28 @@ def _word_blocks(node, links: dict[str, str]) -> Iterator[str]:
             yield _with_links(*_word_paragraph(child, links))
         elif child.tag == f"{_WORD}tbl":
             for row in _held(child, f"{_WORD}tr"):
-                yield _row(" ".join(_word_blocks(cell, links)) for cell in _held(row, f"{_WORD}tc"))
+                yield _row(_word_cells(row, links))
         elif child.tag == f"{_COMPAT}AlternateContent":
             # a newer program's drawing with an older one's copy of it: the text once
             for choice in list(child)[:1]:
                 yield from _word_blocks(choice, links)
-        elif child.tag != f"{_WORD}sectPr":
+        elif child.tag not in _GONE:
             yield from _word_blocks(child, links)
+
+
+def _word_cells(row, links: dict[str, str]) -> Iterator[str]:
+    """The row's cells, one merged across several columns followed by the empty ones it covers."""
+    before = row.find(f"{_WORD}trPr/{_WORD}gridBefore")
+    yield from [""] * _count(before)
+    for cell in _held(row, f"{_WORD}tc"):
+        yield " ".join(_word_blocks(cell, links))
+        yield from [""] * (_count(cell.find(f"{_WORD}tcPr/{_WORD}gridSpan"), 1) - 1)
+
+
+def _count(node, usual: int = 0) -> int:
+    """A count of columns a part gives as its value, within reason."""
+    value = node.get(f"{_WORD}val", "") if node is not None else ""
+    return min(int(value), _MAX_COLUMNS) if value.isdecimal() else usual
 
 
 def _held(node, tag: str) -> Iterator:
@@ -220,7 +290,7 @@ def _row(cells: Iterable[str]) -> str:
 def _word_paragraph(paragraph, links: dict[str, str]) -> tuple[str, list[str]]:
     """The paragraph's words and the links it holds, whichever way Word kept them."""
     marks = {f"{_WORD}tab": "\t", f"{_WORD}br": "\n", f"{_WORD}cr": "\n", f"{_WORD}noBreakHyphen": "-"}
-    words, urls = [], []
+    words, urls, fields = [], [], []
 
     def walk(node):
         for part in node:
@@ -228,8 +298,10 @@ def _word_paragraph(paragraph, links: dict[str, str]) -> tuple[str, list[str]]:
                 words.append(part.text or "")
             elif part.tag in marks:
                 words.append(marks[part.tag])
-            elif part.tag == f"{_WORD}instrText":  # a link kept as a field: HYPERLINK "https://..."
-                urls.extend(re.findall(r'HYPERLINK\s+"([^"]+)"', part.text or ""))
+            elif part.tag == f"{_WORD}instrText":  # a link kept as a field, cut into pieces at will
+                fields.append(part.text or "")
+            elif part.tag in _GONE:
+                continue
             elif part.tag in (f"{_WORD}p", f"{_WORD}tbl"):  # a text box inside the paragraph
                 words.append("" if words and words[-1].endswith("\n") else "\n")
                 words.append("\n".join(_word_blocks([part], links)) + "\n")
@@ -238,9 +310,11 @@ def _word_paragraph(paragraph, links: dict[str, str]) -> tuple[str, list[str]]:
             else:
                 if part.tag == f"{_WORD}hyperlink" and part.get(f"{_RELATION}id") in links:
                     urls.append(links[part.get(f"{_RELATION}id")])
+                fields.append(part.get(f"{_WORD}instr", ""))  # a field kept in one piece
                 walk(part)
 
     walk(paragraph)
+    urls += re.findall(r'HYPERLINK\s+"([^"]+)"', "".join(fields))
     return "".join(words), urls
 
 
@@ -249,7 +323,13 @@ def _pptx(file: BinaryIO) -> Iterator[str]:
     for part in _slides_in_order(archive):
         relations = _relations(archive, part)
         links = {key: target for key, (kind, target) in relations.items() if kind == "hyperlink"}
-        yield from _slide_blocks(ElementTree.fromstring(archive.read(part)), links)
+        said = [*_slide_blocks(_xml(archive, part), links)]
+        yield from said
+        apart = _with_links(
+            "", (url for url in links.values() if url not in "\n".join(said)), "Links on this slide: {}"
+        )
+        if apart:  # set on a shape, not on words
+            yield apart
         yield ""
 
 
@@ -259,7 +339,7 @@ def _slides_in_order(archive: zipfile.ZipFile) -> list[str]:
     part = _main_part(archive, "ppt/presentation.xml")
     if part in archive.namelist():
         relations = _relations(archive, part)
-        slides = ElementTree.fromstring(archive.read(part)).iter(f"{_SLIDES}sldId")
+        slides = _xml(archive, part).iter(f"{_SLIDES}sldId")
         ordered = [_target(part, relations[key][1]) for s in slides if (key := s.get(f"{_RELATION}id")) in relations]
         if set(ordered) == set(found):
             return ordered
@@ -291,7 +371,7 @@ def _slide_paragraph(paragraph, links: dict[str, str]) -> str:
 
 
 def _odp(file: BinaryIO) -> Iterator[str]:
-    yield from _odf_blocks(ElementTree.fromstring(_archive(file).read("content.xml")))
+    yield from _odf_blocks(_xml(_archive(file), "content.xml"))
 
 
 def _odf_blocks(node) -> Iterator[str]:
@@ -299,7 +379,12 @@ def _odf_blocks(node) -> Iterator[str]:
         if child.tag in (f"{_ODF_TEXT}p", f"{_ODF_TEXT}h"):
             yield _with_links(*_odf_words(child))
         elif child.tag == f"{_ODF_TABLE}table-row":
-            yield _row(" ".join(_odf_blocks(cell)) for cell in child.findall(f"{_ODF_TABLE}table-cell"))
+            cells: list[str] = []
+            for cell in child:
+                if cell.tag in (f"{_ODF_TABLE}table-cell", f"{_ODF_TABLE}covered-table-cell"):
+                    times = cell.get(f"{_ODF_TABLE}number-columns-repeated", "1")
+                    cells += [" ".join(_odf_blocks(cell))] * min(int(times) if times.isdecimal() else 1, _MAX_COLUMNS)
+            yield _row(cells[:_MAX_COLUMNS]).rstrip(" |")
         elif child.tag != _ODF_NOTES:
             yield from _odf_blocks(child)
 
@@ -325,7 +410,7 @@ def _odf_words(node) -> tuple[str, list[str]]:
 def _xlsx(file: BinaryIO) -> Iterator[str]:
     from openpyxl import load_workbook
 
-    _archive(file)
+    archive = _archive(file)
     for sheet in load_workbook(file, read_only=True, data_only=True).worksheets:
         if sheet.sheet_state != "visible":
             continue
@@ -341,6 +426,12 @@ def _xlsx(file: BinaryIO) -> Iterator[str]:
                 yield _row(cells)
             elif empty > _MAX_EMPTY_ROWS:
                 break  # a format set on every row there can be, and nothing more said
+        relations = _relations(archive, getattr(sheet, "_worksheet_path", "").lstrip("/") or "-")
+        apart = _with_links(
+            "", (url for kind, url in relations.values() if kind == "hyperlink"), "Links in this sheet: {}"
+        )
+        if apart:
+            yield apart
         yield ""
 
 
@@ -356,7 +447,7 @@ def _cell(value) -> str:
 
 
 def _plain(file: BinaryIO) -> Iterator[str]:
-    raw = file.read(MAX_CHARS * 4 + 4)
+    raw = file.read(2_000_000)
     if raw[:2] in (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE):
         yield raw.decode("utf-16", errors="replace")
         return
