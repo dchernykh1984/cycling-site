@@ -549,7 +549,9 @@ function renderMP() {
     online.appendChild(el);
   });
   const mine = mpMyGroup();
-  // cards are updated in place: rebuilt every second, they would swallow a tap landing mid-rebuild
+  // cards are updated in place: rebuilt every second, they would swallow a tap landing mid-rebuild -- and so would a
+  // button whose words are written again between a press and its release, in WebKit (Safari; CI, 2026-12-10)
+  const relabel = (el, words) => { if (el.textContent !== words) el.textContent = words; };
   const ids = MP.groups.map(g => String(g.id));
   [...box.children].forEach(c => { if (!ids.includes(c.dataset.gid)) c.remove(); });
   MP.groups.forEach(g => {
@@ -559,7 +561,7 @@ function renderMP() {
     let card = box.querySelector('[data-gid="' + g.id + '"]');
     if (!card) {
       card = document.createElement('div'); card.dataset.gid = g.id;
-      card.innerHTML = '<div><b></b><span class="mp-countdown hidden"></span><small></small></div><div class="mp-wind hidden"><label class="mp-field"><span></span><input class="ms" type="number" min="0" max="30" step="1" inputmode="numeric"></label><label class="mp-field"><span></span><select class="from"></select></label></div><div class="mp-acts"><button class="btn primary go hidden" type="button"></button><button class="btn act" type="button"></button><button class="btn share" type="button"></button><a class="btn discord hidden" target="_blank" rel="noopener"></a></div>';
+      card.innerHTML = '<div><b></b><span class="mp-countdown hidden"></span><small><span></span><a class="hidden" target="_top"></a><span></span></small></div><div class="mp-wind hidden"><label class="mp-field"><span></span><input class="ms" type="number" min="0" max="30" step="1" inputmode="numeric"></label><label class="mp-field"><span></span><select class="from"></select></label></div><div class="mp-acts"><button class="btn primary go hidden" type="button"></button><button class="btn act" type="button"></button><button class="btn share" type="button"></button><a class="btn discord hidden" target="_blank" rel="noopener"></a></div>';
       box.appendChild(card);
     }
     card.className = 'mp-group' + (g.is_member ? ' on' : '') + (g.id === LINKED ? ' linked' : '');
@@ -571,15 +573,16 @@ function renderMP() {
     // its riders count down: its members -- a host of a race no event holds always one -- and an event's registered riders
     const count = card.querySelector('.mp-countdown'), counting = (g.is_member || mpRegistered(g)) && own > 0;
     count.classList.toggle('hidden', !counting); if (counting) count.textContent = t('mp.countdown', { t: fmtCountdown(own) });
-    const small = card.querySelector('small');
-    small.textContent = (g.id === LINKED ? t('mp.byLink') : '') + (far ? t('mp.startsOn', { when }) : left ? t('mp.startsIn', { t: fmtTime(left) }) : Date.now() - mpStartLocal(g) < MP_STARTING_MS ? t('mp.starting') : t('mp.going')) + (g.members.length ? t('mp.members', { list: g.members.map(m => ((Records.me && m.user_id === Records.me.user_id) ? t('youLower') : m.name) + (m.bib ? ' #' + m.bib : '')).join(', ') }) : '.') + (groupWind(g) ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg) }) : '') + (g.start_m ? t('mp.startKm', { km: kmWords(g.start_m) }) : '') + (g.finish_m != null ? t('mp.finishKm', { km: kmWords(g.finish_m) }) : '') + ((g.controls || []).length ? t('mp.controlsN', { n: g.controls.length }) : '');
+    const [said, event, more] = card.querySelector('small').children; // its event's link is kept: built again, it lost a press
+    let words = (g.id === LINKED ? t('mp.byLink') : '') + (far ? t('mp.startsOn', { when }) : left ? t('mp.startsIn', { t: fmtTime(left) }) : Date.now() - mpStartLocal(g) < MP_STARTING_MS ? t('mp.starting') : t('mp.going')) + (g.members.length ? t('mp.members', { list: g.members.map(m => ((Records.me && m.user_id === Records.me.user_id) ? t('youLower') : m.name) + (m.bib ? ' #' + m.bib : '')).join(', ') }) : '.') + (groupWind(g) ? t('mp.wind', { ms: Math.round(g.wind_ms), from: windFrom(g.wind_from_deg) }) : '') + (g.start_m ? t('mp.startKm', { km: kmWords(g.start_m) }) : '') + (g.finish_m != null ? t('mp.finishKm', { km: kmWords(g.finish_m) }) : '') + ((g.controls || []).length ? t('mp.controlsN', { n: g.controls.length }) : ''), rest = '';
     if (g.event) { // a race with protocols: its event, linked; a time trial said so; the member's own bib, category, laps and start
-      const [before, after] = t('mp.raceOf', { title: '\u0000' }).split('\u0000'), a = document.createElement('a');
-      a.href = langPath(g.event.url); a.target = '_top'; a.textContent = L(g.event.title);
-      small.append(before, a, after + (g.mode === 'itt' ? t('mp.raceItt') : '') + (g.me ? t('mp.raceMe', { bib: g.me.bib, group: g.me.group, laps: g.me.laps }) + (g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : '') : ''));
+      const [before, after] = t('mp.raceOf', { title: '\u0000' }).split('\u0000');
+      words += before; event.href = langPath(g.event.url); relabel(event, L(g.event.title));
+      rest = after + (g.mode === 'itt' ? t('mp.raceItt') : '') + (g.me ? t('mp.raceMe', { bib: g.me.bib, group: g.me.group, laps: g.me.laps }) + (g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : '') : '');
     } else if (g.mode === 'itt') { // a time trial without an event: the member's own start, as they joined
-      small.append(t('mp.raceItt') + (g.me && g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : ''));
+      words += t('mp.raceItt') + (g.me && g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : '');
     }
+    relabel(said, words); relabel(more, rest); event.classList.toggle('hidden', !g.event);
     // its host changes its wind until the start, the riders on its line too taking it: not while one sets it
     const windRow = card.querySelector('.mp-wind'), setting = g.is_host && left > 0;
     windRow.classList.toggle('hidden', !setting);
@@ -597,25 +600,25 @@ function renderMP() {
     const late = own === 0 && (g.is_member || mpRegistered(g) || !g.event);
     // one whose page went off in the middle of it comes back where they were, the clock having run on (mpResume)
     const back = late && g.resume_m != null ? { km: fmt1(Math.max(0, g.resume_m - COURSE_S0 - (g.start_m || 0)) / 1000) } : null;
-    go.classList.toggle('hidden', !counting && !unregistered && !late); go.textContent = unregistered ? t('mp.register') : back ? t('mp.resume', back) : late ? t('mp.joinLate') : t('mp.toStart');
+    go.classList.toggle('hidden', !counting && !unregistered && !late); relabel(go, g.left ? t('mp.left') : unregistered ? t('mp.register') : back ? t('mp.resume', back) : late ? t('mp.joinLate') : t('mp.toStart'));
     go.onclick = unregistered ? () => window.open(langPath(g.event.register_url), '_top') : late ? () => { MP.started.delete(g.id); mpJoinEnter(g); } : () => { if (!MP.started.has(g.id)) { MP.refused.delete(g.id); mpEnter(g); } };
     // left by hand past its start: said, and nothing more offered (the maintainer, 2026-12-07)
     go.disabled = !!g.left;
-    if (g.left) { go.classList.remove('hidden'); go.textContent = t('mp.left'); go.onclick = null; }
-    const share = card.querySelector('.share'); share.textContent = t('mp.share'); share.onclick = () => mpShare(g);
+    if (g.left) { go.classList.remove('hidden'); go.onclick = null; }
+    const share = card.querySelector('.share'); relabel(share, t('mp.share')); share.onclick = () => mpShare(g);
     // its Discord room, when its host opened one: a voice channel on the club's server
     const room = card.querySelector('.discord'); room.classList.toggle('hidden', !g.discord_invite_url);
-    if (g.discord_invite_url) { room.href = g.discord_invite_url; room.textContent = t('mp.discordRoom'); }
+    if (g.discord_invite_url) { room.href = g.discord_invite_url; relabel(room, t('mp.discordRoom')); }
     const btn = card.querySelector('.act'); btn.disabled = false;
     const ev = g.event;
-    if (g.is_host) { btn.textContent = t('mp.cancel'); btn.onclick = () => mpAction('/groups/' + g.id + '/cancel'); }
+    if (g.is_host) { relabel(btn, t('mp.cancel')); btn.onclick = () => mpAction('/groups/' + g.id + '/cancel'); }
     // a race an event holds is its registered riders': theirs see who else is, anyone else is sent to register
-    else if (ev && ev.registered) { btn.textContent = t('mp.registered'); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
-    else if (ev) { btn.textContent = t('mp.register'); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
+    else if (ev && ev.registered) { relabel(btn, t('mp.registered')); btn.onclick = () => window.open(langPath(ev.participants_url), '_top'); }
+    else if (ev) { relabel(btn, t('mp.register')); btn.onclick = () => window.open(langPath(ev.register_url), '_top'); }
     // a race they rode past their own start and have not finished: leaving it here is leaving it for good, asked first
     // as the pause asks -- when the site says so (abandons)
-    else if (g.is_member) { btn.textContent = t('mp.leave'); btn.onclick = () => { if (g.abandons && !confirm(t('mp.leaveRace'))) return; mpAction('/groups/' + g.id + '/leave'); }; }
-    else { btn.textContent = t('mp.join'); btn.disabled = mpClash(g); btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
+    else if (g.is_member) { relabel(btn, t('mp.leave')); btn.onclick = () => { if (g.abandons && !confirm(t('mp.leaveRace'))) return; mpAction('/groups/' + g.id + '/leave'); }; }
+    else { relabel(btn, t('mp.join')); btn.disabled = mpClash(g); btn.onclick = () => mpAction('/groups/' + g.id + '/join'); }
     // under way, its first button joins; left, nothing to leave again -- its host still runs it
     btn.classList.toggle('hidden', (!!g.left && !g.is_host) || (late && !g.is_member && !g.is_host && !ev));
   });
