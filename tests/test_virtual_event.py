@@ -146,12 +146,19 @@ class VirtualEventTests(TestCase):
         # the line under its link is built from its rides when shown, never stored as its own
         self.assertFalse(Competition.objects.get(pk=self.event.pk).preview_text_en)
 
-    def test_a_copy_takes_neither_the_line_its_rides_built_nor_the_one_the_page_wrote_before(self):
+    def test_a_repeat_takes_the_line_of_its_own_ride_and_not_the_one_the_page_wrote_before(self):
         self._gather(self._at(3))
-        Competition.objects.filter(pk=self.event.pk).update(preview_text_en="Virtual race: 13 December, 19:00")
-        page = self.client.get(in_language(reverse("calendar_submit"), "en") + f"?clone={self.event.pk}")
-        self.assertEqual(page.status_code, 200)
-        self.assertRegex(page.content.decode(), r'<input type="text" name="preview_text_en"(?![^>]*value=")[^>]*>')
+        Competition.objects.filter(pk=self.event.pk).update(preview_text_en="Virtual race: the page wrote this before")
+        ride = GroupRide.objects.create(
+            route="granfondo", route_name="Granfondo", host=self.organizer, start_at=self._at(10)
+        )
+        # repeated on the virtual ride page, whose draft names the event repeated and the ride of its own (issue #613)
+        draft = {"title_ru": "Virtual race", "date_start": self._at(10).date().isoformat(), "virtual_ride": ride.pk}
+        self.client.post(reverse("calendar_submit_draft"), {**draft, "repeat": self.event.pk})
+        page = self.client.get(in_language(reverse("calendar_submit"), "en") + "?draft=1")
+        self.assertEqual(page.context["repeat_source"], self.event)
+        line = page.context["form"]["preview_text_en"].value()
+        self.assertTrue(line.startswith(f"Virtual race, {self._at(10):%-d %B}, "), line)
 
     def test_an_edit_of_anything_but_its_place_leaves_the_days_of_an_event_made_before_the_change(self):
         self._gather(self._at(3))
