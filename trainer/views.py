@@ -52,7 +52,8 @@ def _repeat_query(request) -> dict[str, str]:
     """An event tied to a virtual ride, repeated here with a ride of its own (issue #613, calendar_app.repeat): for the
     framed page to fill its gather form from the original's ride, start it on the copy's day and name the event. Only
     an event within the reader's reach -- one they may open, or edit -- that they may repeat; the ride and the start as
-    the event's "Repeat" gave them."""
+    the event's "Repeat" gave them. A participant whose day of copies is used up is told so before gathering a ride
+    for a copy the event's form would refuse (the review, 2026-12-10), and the page repeats nothing."""
     from calendar_app import repeat
     from calendar_app.models import Competition
 
@@ -61,6 +62,10 @@ def _repeat_query(request) -> dict[str, str]:
         return {}
     event = Competition.objects.select_related("submitted_by").filter(pk=int(pk), is_deleted=False).first()
     if event is None or not repeat.within_reach(request.user, event) or not repeat.may_repeat(request.user, event):
+        return {}
+    over = repeat.day_cap_refusal(request.user) if repeat.original_of(event, request.user) is not None else None
+    if over:
+        messages.error(request, over)
         return {}
     query = {"repeat": str(event.pk), "repeat_title": event.title}
     if re.fullmatch(r"[0-9]{1,12}", ride):

@@ -1242,6 +1242,22 @@ class VirtualRideRepeatTests(RepeatTestCase):
         closed = in_language(reverse("virtual_ride"), "en") + f"?repeat={forbidden.pk}&ride={_ride.pk}"
         self.assertNotIn("repeat=", self.client.get(closed).context["trainer_query"])
 
+    def test_a_participant_whose_day_of_copies_is_used_up_is_told_before_gathering(self):
+        """Not once the ride is gathered and the event's form refuses it (the review, 2026-12-10)."""
+        for n in range(3):
+            repeat.copy(self._event(title_ru=f"Ride {n}"), self.rider)
+        event, ride = self._ride_event(author=self.author)
+        url = in_language(reverse("virtual_ride"), "en") + f"?repeat={event.pk}&ride={ride.pk}&start=2027-01-03T08:00"
+        self.client.force_login(self.rider)
+        with translation.override("en"):
+            page = self.client.get(url)
+        self.assertNotIn("repeat=", page.context["trainer_query"])
+        self.assertContains(page, "copies of other members&#x27; events in a day")
+        # their own event's ride counts nothing
+        own, own_ride = self._ride_event(author=self.rider, title_ru="Mine")
+        mine = in_language(reverse("virtual_ride"), "en") + f"?repeat={own.pk}&ride={own_ride.pk}"
+        self.assertIn(f"repeat={own.pk}", self.client.get(mine).context["trainer_query"])
+
     def _draft(self, event, ride, user):
         self.client.force_login(user)
         self.client.post(

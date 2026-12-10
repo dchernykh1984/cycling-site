@@ -149,7 +149,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    time (`ride_url`), whose
    gather form, filled in, makes the new ride or race and the copy's draft; the draft that names the event
    takes its registration settings and categories, and saving it follows the rules above; the original's
-   ride, riders, bibs and room are left as they are. The API makes no such copy and names the page.
+   ride, riders, bibs and room are left as they are; a participant whose day of copies is used up is told so
+   on the page before gathering, which then repeats nothing. The API makes no such copy and names the page.
 
 ### Story 2 -- Review (P1)
 
