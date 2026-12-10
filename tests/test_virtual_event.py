@@ -12,6 +12,7 @@ from unittest import mock
 
 from django.contrib.admin.sites import site as admin_site
 from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.test import Client, RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -432,6 +433,16 @@ class VirtualEventWordsTests(VirtualEventTests):
         Competition.objects.filter(pk=self.event.pk).update(
             preview_image=self.event.preview_image.name, picture_lines={**lines, "when": "when"}
         )
+
+    def test_a_picture_drawn_again_stays_on_the_disk_while_a_repeat_of_the_event_names_it(self):
+        self._gather(self._at(3))
+        self._drawn()
+        old = Competition.objects.get(pk=self.event.pk).preview_image.name
+        make_open_competition(submitted_by=self.organizer, location=self.venue, preview_image=old)  # a repeat keeps it
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertTrue(ride_picture.redraw(Competition.objects.get(pk=self.event.pk)))
+        self.assertNotEqual(Competition.objects.get(pk=self.event.pk).preview_image.name, old)
+        self.assertTrue(default_storage.exists(old))
 
     def test_the_edit_form_shows_the_line_and_the_picture_the_site_drew_fixed(self):
         self._gather(self._at(3))
