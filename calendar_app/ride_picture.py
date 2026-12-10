@@ -209,7 +209,8 @@ def redraw(event) -> bool:
     cancelled -- from the lines it was drawn with; a picture its organizer put in its place is left as it is. Returns
     whether it was drawn again."""
     from django.core.files.base import ContentFile
-    from django.db import transaction
+
+    from calendar_app import files
 
     if not drew(event) or not event.held_in_rides:
         return False
@@ -220,10 +221,10 @@ def redraw(event) -> bool:
     data = draw(lines.get("route", ""), when, lines.get("title", ""), lines.get("facts", ""))
     if data is None:
         return False
-    old, storage = event.preview_image.name, event.preview_image.storage
+    old = event.preview_image.name
     event.preview_image.save(f"ride-{event.pk}.jpg", ContentFile(data), save=False)
     event.picture_lines = {**lines, "when": when}
     event.save(update_fields=["preview_image", "picture_lines"])  # saved: who listens to the event's saves hears of it
-    if old and old != event.preview_image.name:
-        transaction.on_commit(lambda: storage.delete(old))
+    if old != event.preview_image.name:
+        files.forget_on_commit([old])  # but while a repeat of the event still names it (issue #613)
     return True

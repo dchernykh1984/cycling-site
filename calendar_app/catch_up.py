@@ -30,7 +30,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.db.models import Q
 
-from calendar_app import ride_picture, schedule
+from calendar_app import files, ride_picture, schedule
 from calendar_app.models import Competition
 
 #: The "Start" item the virtual ride page wrote into an event's description (ev.raceText and ev.rideText before issue
@@ -220,9 +220,7 @@ def _put_back(old: dict) -> None:
         data = ContentFile(base64.b64decode(picture["data"]))
         event.preview_image.save(PurePosixPath(picture["name"]).name, data, save=False)
         saved.append("preview_image")
-        storage = event.preview_image.storage
-        if drawn:
-            transaction.on_commit(lambda: storage.delete(drawn))
+        files.forget_on_commit([drawn])  # but while a repeat of the event still names it (issue #613)
     event.save(update_fields=[*saved, "updated_at"])
 
 
