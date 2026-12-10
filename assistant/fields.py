@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from assistant import images as pictures
@@ -384,6 +385,25 @@ class _ScheduleChecker(_Checker):
             if note not in self.out.notes:
                 self.out.notes.append(note)
         return {}, None
+
+
+def replaced(current: dict, form: dict) -> str | None:
+    """A note naming the dates and links of the form's that a document's took the place of: the model does not always
+    say so, and nothing the organizer had put there goes unseen. None when there are none."""
+    held = [
+        (name, current[name])
+        for name in ("date_start", "date_end", *URL_FIELDS)
+        if current.get(name) and name in form and form[name] != current[name]
+    ]
+    if not held:
+        return None
+    values = [
+        date_format(datetime.date.fromisoformat(value), "j E Y") if name[:4] == "date" else value
+        for name, value in held
+    ]
+    return _("What the document says took the place of what was in the form: %(old)s. If that was right, say so.") % {
+        "old": ", ".join(values)
+    }
 
 
 def check(

@@ -6507,3 +6507,7 @@ msgstr "Іс-шараның күндері мен сілтеме астында�
 msgctxt "a schedule's row"
 msgid "Add an item"
 msgstr "Тармақ қосу"
+
+#, python-format
+msgid "What the document says took the place of what was in the form: %(old)s. If that was right, say so."
+msgstr "Формадағының орнына енді құжатта жазылғаны қойылды. Бұрынғысы: %(old)s. Егер сол дұрыс болса, айтыңыз."
