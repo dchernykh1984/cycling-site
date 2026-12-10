@@ -24,7 +24,7 @@ from locations.models import (
 )
 from registrations.models import RegistrationCategory
 
-from . import tracks
+from . import repeat, tracks
 from .files import sent_with
 from .models import (
     SCHEDULE_MAX_DAYS,
@@ -816,6 +816,12 @@ class RepeatDayForm(forms.Form):
         label=_("Date start"),
         widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}, format="%Y-%m-%d"),
     )
+
+    def clean_date_start(self):
+        day = self.cleaned_data["date_start"]
+        if repeat.too_far(day):
+            raise forms.ValidationError(repeat.too_far_text())
+        return day
 
 
 class RejectCompetitionForm(forms.Form):

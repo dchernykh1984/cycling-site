@@ -6809,3 +6809,7 @@ msgstr "<strong>Іс-шараларыңыздың қайталануы.</strong>
 #: cycling_site/templates/_moderation_banner.html
 msgid "Let them repeat"
 msgstr "Қайталай берсін"
+
+#: calendar_app/repeat.py:189
+msgid "A repeat goes at most five years ahead: choose an earlier day."
+msgstr "Қайталау ең көбі бес жыл алға жасалады: ертерек күнді таңдаңыз."

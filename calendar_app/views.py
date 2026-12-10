@@ -1885,11 +1885,13 @@ def _repeatable(request, pk) -> Competition:
 
 
 def _asked_day(value) -> datetime.date | None:
-    """The day the address asks a repeat for, if it names one: else the repeat's own (calendar_app.repeat.next_day)."""
+    """The day the address asks a repeat for, if it names one a repeat can take: else the repeat's own
+    (calendar_app.repeat.next_day)."""
     try:
-        return datetime.date.fromisoformat(value or "")
+        day = datetime.date.fromisoformat(value or "")
     except ValueError:
         return None
+    return None if repeat.too_far(day) else day
 
 
 def _repeat_box(user, event=None, source=None) -> bool:

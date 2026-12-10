@@ -222,6 +222,24 @@ class DayTests(RepeatTestCase):
         local = timezone.localtime(copy.registration_deadline, zone)
         self.assertEqual((local.date(), local.hour), (datetime.date(2026, 12, 12), 20))
 
+    def test_a_day_further_than_a_repeat_goes_is_refused_and_nothing_fails(self):
+        """Near the calendar's end a multi-day event's last day and deadline fell off it, a 500 (the review,
+        2026-12-09): the repeat refuses the day, the card names the limit under it, the full form's address falls back
+        to the repeat's own day, and nothing is made."""
+        event = self._event(
+            author=self.organizer,
+            date_end=TODAY - datetime.timedelta(days=1),
+            registration_deadline=timezone.now() - datetime.timedelta(days=5),
+        )
+        far = datetime.date(9999, 12, 30)
+        with self.assertRaises(repeat.RepeatRefusedError) as refused:
+            repeat.copy(event, self.organizer, day=far)
+        self.assertEqual(refused.exception.kind, repeat.RepeatRefusedError.DATES)
+        self.assertContains(self._publish(event, self.organizer, day=far), "at most five years ahead")
+        full = self.client.get(f"{in_language(reverse('calendar_submit'), 'en')}?repeat={event.pk}&day={far}")
+        self.assertContains(full, repeat.next_day(event).isoformat())
+        self.assertFalse(Competition.objects.exclude(pk=event.pk).exists())
+
 
 class ListTests(RepeatTestCase):
     def _add_page(self, user, query=""):
@@ -1051,6 +1069,17 @@ class ApiTests(RepeatTestCase):
         original.refresh_from_db()
         self.assertTrue(original.repeat_forbidden)
         self.assertEqual(self.client.get("/api/v1/cabinet/repeat-notices", **headers).json(), [])
+
+    def test_a_day_further_than_a_repeat_goes_is_a_422(self):
+        event = self._event(date_end=TODAY - datetime.timedelta(days=1))
+        for days in ({"date_start": "9999-12-30"}, {"date_start": TODAY.isoformat(), "date_end": "9999-12-31"}):
+            with self.subTest(days=days):
+                response = self._repeat(event, self.author, days)
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(
+                    response.json()["detail"], "A repeat goes at most five years ahead: choose an earlier day."
+                )
+        self.assertFalse(Competition.objects.exclude(pk=event.pk).exists())
 
     def test_the_members_two_settings_are_read_and_written(self):
         headers = self._token(self.rider)
