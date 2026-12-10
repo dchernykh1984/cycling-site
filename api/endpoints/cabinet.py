@@ -16,7 +16,6 @@ from accounts import cabinet
 from api.auth import ApiTokenAuth, member_auth
 from api.schemas import LocalizedStr, localize_field
 from calendar_app import repeat
-from calendar_app.models import Competition
 
 router = Router(tags=["cabinet"])
 fold_auth = [ApiTokenAuth(), SessionAuth()]  # a guest's session too
@@ -125,9 +124,8 @@ def my_repeat_notices(request):
     summary="Answer the notice of a copy of my event: hide it, or forbid others to repeat the event too",
 )
 def answer_repeat_notice(request, copy_id: int, payload: RepeatNoticeIn):
-    """As the banner's two buttons; a 404 for a copy of anybody else's event: the notice is its author's alone."""
-    copy = get_object_or_404(
-        Competition.objects.select_related("repeated_from"), pk=copy_id, repeated_from__submitted_by=request.auth
-    )
+    """As the banner's two buttons; a 404 for a copy of anybody else's event -- the notice is its author's alone --
+    and for one its author is not told of (repeat.notice_copies), one still waiting among them."""
+    copy = get_object_or_404(repeat.notice_copies(request.auth).select_related("repeated_from"), pk=copy_id)
     repeat.answer(copy, forbid=payload.forbid)
     return Status(HTTPStatus.NO_CONTENT, None)

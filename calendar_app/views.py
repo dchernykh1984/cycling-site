@@ -2556,12 +2556,11 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
 
 class RepeatNoticeView(LoginRequiredMixin, View):
     """The original's author answers the notice of a copy of their event (issue #613): "Hide" only hides it; "Forbid
-    others to repeat" also ticks the box on their event. Anyone else gets a 404: the notice is theirs alone."""
+    others to repeat" also ticks the box on their event. Anyone else gets a 404: the notice is theirs alone -- and so
+    does a copy they are not told of (repeat.notice_copies), one still waiting among them."""
 
     def post(self, request, pk):
-        copy_event = get_object_or_404(
-            Competition.objects.select_related("repeated_from"), pk=pk, repeated_from__submitted_by=request.user
-        )
+        copy_event = get_object_or_404(repeat.notice_copies(request.user).select_related("repeated_from"), pk=pk)
         repeat.answer(copy_event, forbid=bool(request.POST.get("forbid")))
         return redirect(_safe_next(request, "calendar"))
 

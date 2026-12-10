@@ -530,19 +530,22 @@ def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | 
     return comp
 
 
-def notices(user) -> list:
-    """The copies of ``user``'s events that someone else made and that are public now, not yet answered, their
-    originals not deleted: the newest first, NOTICES_AT_ONCE at a time. None for the events agents' account."""
+def notice_copies(user):
+    """The copies of ``user``'s events that someone else made and that are public now, their originals not deleted:
+    those ``user`` is told of and may answer, and nobody else -- a copy still waiting is not confirmed to exist. None
+    for the events agents' account."""
     if not getattr(user, "is_authenticated", False) or user.is_service_account:
-        return []
+        return Competition.objects.none()
+    return Competition.objects.filter(
+        public_events_q(), repeated_from__submitted_by=user, repeated_from__is_deleted=False
+    ).exclude(submitted_by=user)
+
+
+def notices(user) -> list:
+    """The ``notice_copies`` of ``user`` not yet answered: the newest first, NOTICES_AT_ONCE at a time."""
     return list(
-        Competition.objects.filter(
-            public_events_q(),
-            repeated_from__submitted_by=user,
-            repeated_from__is_deleted=False,
-            repeat_noticed=False,
-        )
-        .exclude(submitted_by=user)
+        notice_copies(user)
+        .filter(repeat_noticed=False)
         .select_related("submitted_by", "repeated_from")
         .defer(*DESCRIPTIONS, *(f"repeated_from__{name}" for name in DESCRIPTIONS))  # a megabyte of pictures, each
         .order_by("-pk")[:NOTICES_AT_ONCE]
