@@ -541,7 +541,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
 
 - **FR-ACC-021**: Repeating (issue #613, `calendar_app/repeat.py`): `User.forbid_repeats` is read wherever an
   event's own box is (`repeat.refusal`) and never written onto the events, so turning it off opens again those whose
-  box is not ticked; `User.repeat_mail` asks for the mail of [events](events.md). Both are on the profile's form and
+  box is not ticked -- but for an account deleted with it on: its events, left without an author, get their own box
+  ticked, so the rule outlives it (the maintainer, 2026-12-10); `User.repeat_mail` asks for the mail of [events](events.md). Both are on the profile's form and
   at `GET`/`PATCH /api/v1/cabinet/repeats` (a confirmed member's token or session; a setting left out stays as it
   is). The reminder of the rule (`repeat.rule_reminder`) is answered at `repeat-rule/` -- a safe `next` followed --
   and kept as `repeat_rule` among `dismissed_hints`: no setup hint, which stands one at a time under the menu.

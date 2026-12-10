@@ -152,6 +152,21 @@ class WhoMayRepeatTests(RepeatTestCase):
         event = Competition.objects.select_related("submitted_by").get(pk=event.pk)
         self.assertTrue(repeat.may_repeat(self.rider, event))
 
+    def test_the_profile_s_rule_outlives_the_deleted_account(self):
+        """Its events, left without an author, keep the rule each on its own box (the maintainer, 2026-12-10); those
+        of an author who forbade nothing stay open."""
+        event = self._event()
+        self.author.forbid_repeats = True
+        self.author.save(update_fields=["forbid_repeats"])
+        self.author.delete()
+        event = Competition.objects.select_related("submitted_by").get(pk=event.pk)
+        self.assertIsNone(event.submitted_by)
+        self.assertTrue(event.repeat_forbidden)
+        self.assertFalse(repeat.may_repeat(self.rider, event))
+        open_event = self._event(author=self.organizer, title_ru="Open")
+        self.organizer.delete()
+        self.assertFalse(Competition.objects.get(pk=open_event.pk).repeat_forbidden)
+
     def test_a_copy_of_another_members_event_is_repeated_by_nobody_else(self):
         original = self._event()
         copy = self._event(author=self.organizer, repeated_from=original, date_start=TODAY + datetime.timedelta(days=4))
