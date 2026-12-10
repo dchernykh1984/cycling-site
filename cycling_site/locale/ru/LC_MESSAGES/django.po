@@ -6527,50 +6527,6 @@ msgstr "Дни мероприятия и строка под ссылкой сл
 msgctxt "a schedule's row"
 msgid "Add an item"
 msgstr "Добавить пункт"
-
-#, python-format
-msgid "Changed in the form, where it was: %(old)s. If that was right, say so."
-msgstr "В форме заменено: %(old)s. Если верно прежнее, скажите."
-
-msgid "Partners"
-msgstr "Партнёры"
-
-msgid "Add partner"
-msgstr "Добавить партнёра"
-
-msgid "New partner"
-msgstr "Новый партнёр"
-
-msgid "Edit partner"
-msgstr "Изменить партнёра"
-
-msgid "Partner's name"
-msgstr "Название партнёра"
-
-msgid "Their logos stand at the foot of every page, in this order; each opens the partner's site. Without partners nothing is shown."
-msgstr "Их логотипы стоят внизу каждой страницы в этом порядке, каждый открывает сайт партнёра. Нет партнёров — ничего не показывается."
-
-msgid "Remove this partner from every page?"
-msgstr "Убрать этого партнёра со всех страниц?"
-
-msgid "Logo"
-msgstr "Логотип"
-
-msgid "The logo now"
-msgstr "Логотип сейчас"
-
-msgid "PNG, JPG or WebP; best a PNG with a transparent background and no wide margins."
-msgstr "PNG, JPG или WebP. Лучше PNG с прозрачным фоном и без широких полей."
-
-msgid "Read aloud and shown in place of a logo that does not load. One language is enough."
-msgstr "Его читает экранный диктор, и он виден, если логотип не загрузился. Достаточно одного языка."
-
-msgid "A partner needs a name in at least one language."
-msgstr "Партнёру нужно название хотя бы на одном языке."
-
-#, python-format
-msgid "The logo's file is too large: %(size)d MB at most."
-msgstr "Файл логотипа слишком большой: не больше %(size)d МБ."
 #: calendar_app/repeat.py
 msgid "Only a member with a confirmed address can repeat events."
 msgstr "Повторять мероприятия может только пользователь с подтверждённым адресом."
@@ -6830,3 +6786,51 @@ msgstr "Пусть повторяют"
 msgid "A repeat goes at most five years from today: choose another day."
 msgstr ""
 "Повтор возможен не дальше чем на пять лет от сегодняшнего дня: выберите другой день."
+
+#: calendar_app/templates/calendar_app/repeat.html:61
+msgid "The schedule's rows, the start at the time above"
+msgstr "Строки расписания, старт во время, указанное выше"
+
+#, python-format
+msgid "Changed in the form, where it was: %(old)s. If that was right, say so."
+msgstr "В форме заменено: %(old)s. Если верно прежнее, скажите."
+
+msgid "Partners"
+msgstr "Партнёры"
+
+msgid "Add partner"
+msgstr "Добавить партнёра"
+
+msgid "New partner"
+msgstr "Новый партнёр"
+
+msgid "Edit partner"
+msgstr "Изменить партнёра"
+
+msgid "Partner's name"
+msgstr "Название партнёра"
+
+msgid "Their logos stand at the foot of every page, in this order; each opens the partner's site. Without partners nothing is shown."
+msgstr "Их логотипы стоят внизу каждой страницы в этом порядке, каждый открывает сайт партнёра. Нет партнёров — ничего не показывается."
+
+msgid "Remove this partner from every page?"
+msgstr "Убрать этого партнёра со всех страниц?"
+
+msgid "Logo"
+msgstr "Логотип"
+
+msgid "The logo now"
+msgstr "Логотип сейчас"
+
+msgid "PNG, JPG or WebP; best a PNG with a transparent background and no wide margins."
+msgstr "PNG, JPG или WebP. Лучше PNG с прозрачным фоном и без широких полей."
+
+msgid "Read aloud and shown in place of a logo that does not load. One language is enough."
+msgstr "Его читает экранный диктор, и он виден, если логотип не загрузился. Достаточно одного языка."
+
+msgid "A partner needs a name in at least one language."
+msgstr "Партнёру нужно название хотя бы на одном языке."
+
+#, python-format
+msgid "The logo's file is too large: %(size)d MB at most."
+msgstr "Файл логотипа слишком большой: не больше %(size)d МБ."

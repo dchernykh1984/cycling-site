@@ -34,6 +34,9 @@ script; the full form, filled in as the card would publish it, is a link away fo
         {{ form.date_start }}
         {% if form.date_start.errors %}<div class="text-danger small mt-1">{% for e in form.date_start.errors %}{{ e }}{% endfor %}</div>{% endif %}
         {% if end %}<div class="form-text">{% blocktrans with day=end|date:"j E" %}Until {{ day }}: the event keeps its length.{% endblocktrans %}</div>{% endif %}
+        <label class="form-label fw-semibold mt-3" for="{{ form.start_time.id_for_label }}">{% trans "Start time" %}</label>
+        {{ form.start_time }}
+        {% if form.start_time.errors %}<div class="text-danger small mt-1">{% for e in form.start_time.errors %}{{ e }}{% endfor %}</div>{% endif %}
         {% if refused %}
         <div class="alert alert-danger mt-3 mb-0" role="alert">
           {{ refused.message }}
@@ -55,6 +58,7 @@ script; the full form, filled in as the card would publish it, is a link away fo
     <ul class="small mb-3">
       <li>{% trans "The title, the description and the link preview line, in every language" %}</li>
       <li>{% trans "The type, the disciplines and the place" %}</li>
+      {% if has_schedule %}<li>{% trans "The schedule's rows, the start at the time above" %}</li>{% endif %}
       {% if own %}
       <li>{% trans "The links to the announcement, the registration, the route and the regulations" %}</li>
       {% else %}

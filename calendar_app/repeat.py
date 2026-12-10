@@ -219,8 +219,7 @@ def own_rows(source, first: datetime.date | None = None) -> list[dict]:
     virtual rides, whose rides' starts are its starts. A venue since hidden, deleted or awaiting review is left out,
     the row kept, as the edit form leaves it (calendar_app.forms._row_venues). ``first`` counts the days from another
     day than the original's first: its ride's, for a repeat on the virtual ride page, whose event begins on the new
-    ride's day -- a row before it has no day there and is left out. ``text`` is the column the row's translated text
-    falls back to, as it stands."""
+    ride's day -- a row before it has no day there and is left out."""
     from .forms import _row_venues
     from .models import CompetitionScheduleItem
 
@@ -233,7 +232,6 @@ def own_rows(source, first: datetime.date | None = None) -> list[dict]:
         {
             "day": item.day - shift,
             "time": item.time,
-            "text": item.__dict__.get("text") or "",
             **{f"text_{code}": getattr(item, f"text_{code}") or "" for code in ("ru", "kk", "en")},
             "location": item.location_id if item.location_id in venues else None,
             "lat": item.lat,
@@ -243,6 +241,31 @@ def own_rows(source, first: datetime.date | None = None) -> list[dict]:
         for item in items
         if item.day - shift >= 1
     ]
+
+
+def with_start(rows: list[dict], start: datetime.time | None) -> list[dict]:
+    """``rows`` (``own_rows``) with their start at ``start`` -- a row of its own on the first day where none is marked
+    --; as they are when ``start`` is None."""
+    if start is None:
+        return rows
+    marked = next((row for row in rows if row["is_start"]), None)
+    if marked is not None:
+        marked["time"] = start
+        return rows
+    blank = {"text_ru": "", "text_kk": "", "text_en": "", "location": None, "lat": None, "lng": None}
+    return [*rows, {"day": 1, "time": start, **blank, "is_start": True}]
+
+
+def start_clock(event, zone=None) -> datetime.time | None:
+    """The time of ``event``'s start on the clock at its place, to the minute -- its own row marked as the start, or
+    its rides' earliest (issue #614); None for an event without one."""
+    from . import schedule
+
+    if not schedule.has_rows(event):
+        return None
+    zone = zone or event.timezone
+    moment = event.start_moment(zone)
+    return moment.astimezone(zone).time().replace(second=0, microsecond=0) if moment is not None else None
 
 
 def title_key(titles) -> tuple[str, ...]:
@@ -490,6 +513,16 @@ def _copy_categories(source, comp) -> None:
     )
 
 
+def _copy_rows(source, comp, start: datetime.time | None) -> None:
+    """The original's own schedule rows on its copy, on the same days of the event, the start at ``start`` when given
+    (``with_start``): a weekly ride keeps its meeting time and its start (FR-005; the review, 2026-12-10)."""
+    from .models import CompetitionScheduleItem
+
+    CompetitionScheduleItem.objects.bulk_create(
+        CompetitionScheduleItem(competition=comp, **row) for row in with_start(own_rows(source), start)
+    )
+
+
 def _refuse_at_once(event, user, day: datetime.date | None) -> None:
     """Refuse what no lock changes: a member who may not repeat ``event`` -- told so before anything else --, and an
     event tied to a virtual ride, repeated on the virtual ride page, which the refusal names."""
@@ -517,10 +550,18 @@ def _lock_place(location, user):
         ) from None
 
 
-def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | None = None):
+def copy(
+    event,
+    user,
+    *,
+    day: datetime.date | None = None,
+    end: datetime.date | None = None,
+    start: datetime.time | None = None,
+):
     """Repeat ``event`` as ``user``'s own event on ``day`` (``next_day`` when not given), ending on ``end`` (its length
-    kept when not given), in one transaction. Raises ``RepeatRefusedError`` when it may not be made; the new event
-    carries the fields whose kept file was missing from the disk in ``missing_files``."""
+    kept when not given), starting at ``start`` on the clock at its place (its original's start when not given), its
+    own schedule rows taken (``own_rows``), in one transaction. Raises ``RepeatRefusedError`` when it may not be made;
+    the new event carries the fields whose kept file was missing from the disk in ``missing_files``."""
     _refuse_at_once(event, user, day)
     if too_far(day) or too_far(end):
         raise RepeatRefusedError(RepeatRefusedError.DATES, too_far_text())
@@ -575,6 +616,7 @@ def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | 
         comp.disciplines.set(source.disciplines.all())
         if runs_registration:
             _copy_categories(source, comp)
+        _copy_rows(source, comp, start)
     comp.missing_files = missing
     return comp
 
