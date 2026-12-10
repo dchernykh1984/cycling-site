@@ -175,6 +175,20 @@ def next_day(event, today: datetime.date | None = None) -> datetime.date:
     return day + datetime.timedelta(days=(event.date_start.weekday() - day.weekday()) % 7)
 
 
+#: How far ahead a repeat may go: further, the day is a slip of the keyboard, and near the calendar's end the copy's
+#: last day or registration deadline would fall off it (the maintainer's review, 2026-12-09).
+AHEAD = datetime.timedelta(days=5 * 366)
+
+
+def too_far(day: datetime.date | None) -> bool:
+    """Whether ``day`` lies further ahead than a repeat goes (``AHEAD``)."""
+    return day is not None and day > timezone.localdate() + AHEAD
+
+
+def too_far_text() -> str:
+    return _("A repeat goes at most five years ahead: choose an earlier day.")
+
+
 def end_for(event, day: datetime.date) -> datetime.date | None:
     """The last day of a repeat of ``event`` starting on ``day``: a multi-day event keeps its length."""
     if not event.date_end or event.date_end <= event.date_start:
@@ -459,6 +473,8 @@ def copy(event, user, *, day: datetime.date | None = None, end: datetime.date | 
     kept when not given), in one transaction. Raises ``RepeatRefusedError`` when it may not be made; the new event
     carries the fields whose kept file was missing from the disk in ``missing_files``."""
     _refuse_at_once(event, user, day)
+    if too_far(day) or too_far(end):
+        raise RepeatRefusedError(RepeatRefusedError.DATES, too_far_text())
     with transaction.atomic():
         # the place first, then the event, as every write that binds an event to a place takes them (locations.models):
         # the other way round, a repeat and an edit of the event at the same place would wait for each other

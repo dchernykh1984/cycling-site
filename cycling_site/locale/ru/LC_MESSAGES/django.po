@@ -6825,3 +6825,8 @@ msgstr "<strong>Повторы ваших мероприятий.</strong> Др�
 #: cycling_site/templates/_moderation_banner.html
 msgid "Let them repeat"
 msgstr "Пусть повторяют"
+
+#: calendar_app/repeat.py:189
+msgid "A repeat goes at most five years ahead: choose an earlier day."
+msgstr ""
+"Повтор возможен не дальше чем на пять лет вперёд: выберите день раньше."
