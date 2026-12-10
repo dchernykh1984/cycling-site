@@ -204,7 +204,7 @@ and protocols with the event's upload token. The API has no language prefix.
    given, counted from 0 --, changes it, moves it (`position`) and deletes it; a card with no heading
    and no text in any language is refused with a 422, as on the site. The partners at the foot of every page are
    kept the same way: anybody lists them (`GET /home/partners/`), the owner adds one with its logo as a file
-   (multipart `logo`, with `url` and `name_ru` / `name_kk` / `name_en`), changes it, replaces its logo
+   (multipart `logo`, with an optional `url` and `name_ru` / `name_kk` / `name_en`), changes it, replaces its logo
    (`POST /home/partners/{id}/logo`) and deletes it.
 10. **Given** the site's statistics ([statistics](statistics.md), issue #184), **Then** an owner's
    token reads what the statistics page shows for a period, the server's resources included

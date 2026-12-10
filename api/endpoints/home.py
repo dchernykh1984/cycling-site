@@ -139,7 +139,7 @@ class PartnerOut(Schema):
 class PartnerIn(Schema):
     """Sent as a form, with the logo's file beside it."""
 
-    url: str = Field(max_length=500)
+    url: str = Field("", max_length=500)  # none: the logo opens nothing
     name_ru: str = Field("", max_length=100)
     name_kk: str = Field("", max_length=100)
     name_en: str = Field("", max_length=100)

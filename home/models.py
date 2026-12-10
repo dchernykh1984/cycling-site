@@ -131,11 +131,13 @@ class HomeCard(Ordered):  # type: ignore[django-manager-missing]
 
 
 class Partner(Ordered):  # type: ignore[django-manager-missing]
-    """A partner of the site's: its logo at the foot of every page opens its own site. The owner adds them, in order;
-    with none, no page shows anything of them."""
+    """A partner of the site's: its logo at the foot of every page opens its own site, when it has a link. The owner
+    adds them, in order; with none, no page shows anything of them."""
 
     name = models.CharField(max_length=100, blank=True, verbose_name="Name")
-    url = models.URLField(max_length=500, validators=[URLValidator(schemes=["http", "https"])], verbose_name="Link")
+    url = models.URLField(
+        max_length=500, blank=True, validators=[URLValidator(schemes=["http", "https"])], verbose_name="Link"
+    )  # none: the logo opens nothing
     logo = models.ImageField(
         upload_to="partners/", width_field="logo_width", height_field="logo_height", verbose_name="Logo"
     )
