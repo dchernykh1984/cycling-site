@@ -180,7 +180,14 @@ def take_turn(
             conversation=conversation, role=Message.Role.ASSISTANT, text=reply.strip(), fields=checked.set
         )
         conversation.save(update_fields=["updated_at"])
-    return Turn(reply=replied.text, form=checked.form, notes=checked.notes, asked=asked, replied=replied)
+    note = fields.replaced(current, checked.form) if read else None
+    return Turn(
+        reply=replied.text,
+        form=checked.form,
+        notes=[*checked.notes, *([note] if note else [])],
+        asked=asked,
+        replied=replied,
+    )
 
 
 def link(conversation_id, subject, user) -> bool:

@@ -94,7 +94,8 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
      what they say, the model asks for the file and the site gives it the text, once, within the same
      reply (`assistant/documents.py`, FR-AST-006). Nothing is read before: the maintainer, 2026-12-10.
    - The form then takes only what the document says; the chat names what it took and asks to check
-     it, and asks which is right where the document and the form or the user's words differ.
+     it, and asks which is right where the document and the user's own words differ. A date or a link
+     the form held and the document's replaced is named by the chat itself, whatever the model says.
    - A scan, a picture, an archive, a file in an old Office format (.doc, .xls, .ppt), one locked or
      damaged is not read: the chat says why and asks in words.
 3. **Given** a computer, **Then** a file may also be dragged onto the chat and is taken as the button

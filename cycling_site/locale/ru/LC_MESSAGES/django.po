@@ -6523,3 +6523,7 @@ msgstr "Дни мероприятия и строка под ссылкой сл
 msgctxt "a schedule's row"
 msgid "Add an item"
 msgstr "Добавить пункт"
+
+#, python-format
+msgid "What the document says took the place of what was in the form: %(old)s. If that was right, say so."
+msgstr "Вместо того, что было в форме, теперь то, что в документе. Было: %(old)s. Если верно прежнее, скажите."

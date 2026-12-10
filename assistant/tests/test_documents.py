@@ -12,6 +12,7 @@ from unittest import mock, skipUnless
 
 from django.core.files.base import ContentFile
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import translation
 from openpyxl import Workbook
 
 from assistant import conversations, documents, llm, reader
@@ -339,6 +340,27 @@ class AskedToReadTests(TestCase):
         kept = list(self.conversation.messages.values_list("role", "text"))
         self.assertEqual(kept, [(Message.Role.USER, "Fill it in from the regulations"), ("assistant", answer["reply"])])
         self.assertNotIn(BIBS, str(list(self.conversation.messages.values_list("attachments", "fields"))))
+
+    def test_what_the_document_replaced_in_the_form_is_said(self):
+        held = {"date_start": "2027-01-20", "url_registration": "https://example.org/old", "url_route": ""}
+        answer = {
+            "reply": "Filled in.",
+            "set": {"date_start": "2027-01-18", "url_registration": "https://example.org/proba-cross"},
+        }
+        with translation.override("en"):
+            turn, _ = self._turn({**self._form(self._upload()), **held}, answer)
+        self.assertEqual(
+            turn.notes,
+            [
+                "What the document says took the place of what was in the form: 20 January 2027, "
+                "https://example.org/old. If that was right, say so."
+            ],
+        )
+        # nothing replaced, or no document read: nothing to say
+        turn, _ = self._turn({**self._form(self._upload()), "date_start": "2027-01-18"}, answer)
+        self.assertEqual(turn.notes, [])
+        with mock.patch("assistant.llm.complete", return_value=answer):
+            self.assertEqual(self._say({**self._form(self._upload()), **held}, "The date is 18 January").notes, [])
 
     def test_a_document_is_not_read_unless_the_model_asks(self):
         upload = self._upload()
