@@ -9,6 +9,7 @@ from __future__ import annotations
 import http.client
 import json
 import logging
+import time
 import urllib.error
 import urllib.request
 from http import HTTPStatus
@@ -49,6 +50,17 @@ _REASONS: dict[int, str] = {
 }
 
 
+def _whole(response, until: float) -> bytes:
+    """The whole answer, by ``until``: while it works on one, the provider sends empty lines, and each would start the
+    connection's own timeout again."""
+    read = b""
+    while chunk := response.read1(65536):
+        read += chunk
+        if time.monotonic() > until:
+            raise TimeoutError
+    return read
+
+
 def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS) -> dict:
     """The model's answer to ``messages``, a JSON object, waited for ``timeout`` seconds; raises UnavailableError."""
     key = settings.ASSISTANT_LLM_API_KEY
@@ -72,8 +84,9 @@ def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS) -> dict:
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
     try:
+        until = time.monotonic() + timeout
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            body = json.loads(response.read().decode())
+            body = json.loads(_whole(response, until).decode())
     except urllib.error.HTTPError as exc:
         raise UnavailableError(_REASONS.get(exc.code, UnavailableError.BUSY)) from None
     except (OSError, http.client.HTTPException, ValueError):
