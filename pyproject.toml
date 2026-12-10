@@ -23,6 +23,9 @@ dependencies = [
     "defusedxml>=0.7.1,<1",
     # Fernet: the intervals.icu keys members give are kept encrypted (trainer/secret_box.py)
     "cryptography>=50,<51",
+    # the documents the event assistant reads when asked (assistant/documents.py): PDF and spreadsheets
+    "pypdf>=6,<7",
+    "openpyxl>=3.1,<4",
 ]
 
 [dependency-groups]

@@ -49,8 +49,8 @@ _REASONS: dict[int, str] = {
 }
 
 
-def complete(messages: list[dict]) -> dict:
-    """The model's answer to ``messages``, a JSON object; raises UnavailableError."""
+def complete(messages: list[dict], timeout: float = TIMEOUT_SECONDS) -> dict:
+    """The model's answer to ``messages``, a JSON object, waited for ``timeout`` seconds; raises UnavailableError."""
     key = settings.ASSISTANT_LLM_API_KEY
     if not key:
         raise UnavailableError(UnavailableError.NO_KEY)
@@ -72,7 +72,7 @@ def complete(messages: list[dict]) -> dict:
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
             body = json.loads(response.read().decode())
     except urllib.error.HTTPError as exc:
         raise UnavailableError(_REASONS.get(exc.code, UnavailableError.BUSY)) from None

@@ -72,6 +72,11 @@ are. A field set to "" (or [] for a list) is emptied. The fields:
 The form as it stands comes with each message of the user's: trust it over the
 conversation, since they may have changed it by hand. A file they attach is already in the form.
 
+The form's "files" name the files it holds; what the announcement's and the regulations' files say is not given
+to you. When the user's message asks you to use such a file, or what it says, answer {"read": ["regulations"]}
+-- or ["announcement"], or both -- and nothing else: the site then gives you its text, and you answer the same
+message. Ask for a text only when their message calls for it, as often as it does.
+
 The site's instructions follow, in Russian: they say what to ask and how an announcement is written.
 """
 
@@ -235,7 +240,10 @@ def describe_form(raw: dict, competition=None, images: list[str] | None = None, 
     if fixed & FIXED_FIELDS:
         form["fixed"] = sorted(fixed & FIXED_FIELDS)
     form["files"] = {
-        name.removeprefix("file_"): _text(raw.get(name)) or _existing_file(competition, name) for name in FILE_FIELDS
+        # a file of the event's the form lets go is no longer its file
+        name.removeprefix("file_"): _text(raw.get(name))
+        or ("" if raw.get(f"{name}-clear") else _existing_file(competition, name))
+        for name in FILE_FIELDS
     }
     form["registration_on_the_site"] = raw.get("registration_enabled") is True
     return form

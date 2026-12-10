@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import datetime
+import json
+import time
 from dataclasses import dataclass
 
 from django.db import transaction
 
 from accounts import roles
-from assistant import fields, llm, prompt
+from assistant import documents, fields, llm, prompt
 from assistant.models import Conversation, Message
 from calendar_app.visibility import manages
 from locations.models import on_earth
@@ -104,6 +106,18 @@ def _names_a_place(changes: dict) -> bool:
     return isinstance(rows, list) and any(isinstance(row, dict) and isinstance(row.get("place"), dict) for row in rows)
 
 
+def _read_and_answer(asked: list[dict], wanted: list[str], form: dict, competition, user, until: float):
+    """The model's answer once it has been given the form's documents it asked to read -- or why each cannot be read
+    --, within what is left of the turn's time; and the texts it was given."""
+    given, read = documents.for_model(wanted, form, competition, user)
+    asked = [
+        *asked,
+        {"role": "assistant", "content": json.dumps({"read": wanted})},
+        {"role": "user", "content": given},
+    ]
+    return llm.complete(asked, timeout=max(until - time.monotonic(), 1)), read
+
+
 def take_turn(
     conversation: Conversation,
     user,
@@ -114,7 +128,8 @@ def take_turn(
     today: datetime.date,
     language: str,
 ) -> Turn:
-    """Ask the model; keep the user's message and the reply only when it answered.
+    """Ask the model -- a second time with a document's text, when the user's message had it ask to read one
+    (``documents``) --; keep the user's message and the reply only when it answered.
 
     Raises ``llm.UnavailableError``: nothing is stored then, so the message can simply be sent again.
     """
@@ -130,7 +145,13 @@ def take_turn(
         current = prompt.describe_form(form, conversation.competition, images, user=user)
         attachments = _attachments(attachments)
     content = prompt.turn(text, current, attachments, today, language, editing=editing, kind=kind)
-    answer = llm.complete(prompt.messages(conversation, content))
+    asked_model = prompt.messages(conversation, content)
+    read: list[str] = []
+    until = time.monotonic() + llm.TIMEOUT_SECONDS
+    answer = llm.complete(asked_model)
+    wanted = documents.asked_for(answer) if kind == Conversation.Kind.EVENT else []
+    if wanted:
+        answer, read = _read_and_answer(asked_model, wanted, form, conversation.competition, user, until)
     reply = answer.get("reply")
     if not isinstance(reply, str) or not reply.strip():
         raise llm.UnavailableError(llm.UnavailableError.BAD_ANSWER)
@@ -143,7 +164,7 @@ def take_turn(
         changes,
         kind=kind,
         current=current,
-        texts=said,
+        texts=[*said, *read],  # a document the user asked to use is theirs: its links and points are kept
         rows=_get_locations_data(user) if names_a_place else [],
         point=_track_start(conversation, attachments),
         images=images,

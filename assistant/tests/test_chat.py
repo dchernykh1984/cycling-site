@@ -182,8 +182,10 @@ class PrivacyPolicyTests(TestCase):
     LINE = (
         "<strong>The assistant.</strong> The site's organizers and administrators may write events by talking to "
         "an assistant on their pages, and administrators news as well. What they write to it, and the form as it "
-        "stands, go to a language-model provider, which prepares the texts; the conversation is kept on the site "
-        "with its event or news item."
+        "stands, go to a language-model provider, which prepares the texts. What the form's announcement or "
+        "regulations file says goes there only when they ask the assistant to use the file, with the request that "
+        "asks for it. The conversation is kept on the site with its event or news item; what the file says is not "
+        "kept with it."
     )
 
     def test_the_policy_says_the_chat_goes_to_a_language_model_without_naming_one(self):

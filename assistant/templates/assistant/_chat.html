@@ -152,6 +152,11 @@ inside a form is not HTML.
       // a file still in its field, or the one it uploaded as it was picked (calendar_app/_upload_on_pick.html)
       var input = document.getElementById('id_' + name), upload = document.querySelector('input[name="' + name + '__upload"]');
       data[name] = input && input.files && input.files.length ? input.files[0].name : (upload && upload.value ? upload.dataset.name || '' : '');
+      // where the site keeps it until the save, for the assistant to read when asked (assistant/documents.py); and the
+      // event's own file let go in the form (calendar_app/_kept_file.html)
+      data[name + '__upload'] = upload ? upload.value : '';
+      var clear = document.querySelector('input[name="' + name + '-clear"]');
+      data[name + '-clear'] = clear ? clear.value : '';
     });
     var registration = document.getElementById('reg_enabled');
     data.registration_enabled = !!(registration && registration.checked);
