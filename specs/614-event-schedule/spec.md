@@ -456,8 +456,9 @@ moderators' queue and each event's page as its organizer, a moderator and a read
   read out of their descriptions, and no migration rewrites them (principles I and IX). Those held in
   virtual rides are brought into step with their rides (FR-015, FR-016) after the deploy, only on the
   maintainer's word, by a one-off command: it first lists them with what would change and writes
-  nothing; it keeps their old description, dates and picture outside the repository for rollback; and
-  it leaves as it is a picture their organizer put in place of the one the site drew.
+  nothing; it keeps their old description, dates and picture outside the repository for rollback, which
+  puts them back with the event's own rows keeping their dates -- its old days reaching a row that lies
+  further --; and it leaves as it is a picture their organizer put in place of the one the site drew.
 - **FR-015**: The days of an event held in virtual rides are its rides' -- from the earliest start's
   day to the latest's, at its place, reaching its own rows' days, which keep their dates as the first
   day moves --, written by one function whenever one of its rides is gathered or cancelled, and shown

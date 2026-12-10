@@ -265,7 +265,14 @@ def rides_days(event: Competition) -> tuple[datetime.date, datetime.date | None]
     span = rides_span(event)
     if span is None:
         return None
-    first, last = span
+    return with_own_rows(event, *span)
+
+
+def with_own_rows(
+    event: Competition, first: datetime.date, last: datetime.date
+) -> tuple[datetime.date, datetime.date | None]:
+    """The days from ``first`` to ``last``, reaching the event's own rows where they lie further: its rows keep their
+    dates. Its first day and its last, None for one day."""
     own = [event.date_start + datetime.timedelta(days=item.day - 1) for item in _own_items(event)]
     if own:
         first, last = min(first, *own), max(last, *own)
@@ -298,23 +305,29 @@ def follow_rides(event: Competition) -> bool:
     kept as a copy of the rides' (Complexity Tracking); a ride gathered, cancelled or left, the draft's event saved, the
     event's place, its own rows or its race's categories changed and a ride saved in the admin all come here. Returns
     whether the days changed."""
-    from calendar_app.models import CompetitionScheduleItem
-
     days = rides_days(event)
     if days is None:
         return False
     first, date_end = days
     if (event.date_start, event.date_end or event.date_start) == (first, date_end or first):
         return False
+    move_days(event, first, date_end)
+    # saved, not updated in the database alone: the journal, the search index and IndexNow hear of the new days, as
+    # of any other change (the maintainer, 2026-12-09)
+    event.save(update_fields=["date_start", "date_end", "updated_at"])
+    return True
+
+
+def move_days(event: Competition, first: datetime.date, date_end: datetime.date | None) -> None:
+    """Give the event these days, not saved, its own rows keeping their dates: when its first day moves, their days
+    are counted afresh from it."""
+    from calendar_app.models import CompetitionScheduleItem
+
     shift = (event.date_start - first).days
     if shift:
         CompetitionScheduleItem.objects.filter(competition=event).update(day=F("day") + shift)
         getattr(event, "_prefetched_objects_cache", {}).pop("schedule", None)  # read afresh at their new days
     event.date_start, event.date_end = first, date_end
-    # saved, not updated in the database alone: the journal, the search index and IndexNow hear of the new days, as
-    # of any other change (the maintainer, 2026-12-09)
-    event.save(update_fields=["date_start", "date_end", "updated_at"])
-    return True
 
 
 def line_words(title: str, start, zone, day: datetime.date, language: str) -> str:
