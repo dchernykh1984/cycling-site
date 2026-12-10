@@ -6,7 +6,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("calendar_app", "0049_pending_upload"),
+        ("calendar_app", "0051_picture_lines"),
     ]
 
     operations = [
