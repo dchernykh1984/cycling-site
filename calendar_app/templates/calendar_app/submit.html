@@ -14,7 +14,7 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
   {% endfor %}
   {% if not repeat_own %}
   <div class="mt-1">{% trans "The copy will be your own event and will wait for a moderator's review." %} {% trans "Its links to the announcement, the registration and the regulations and their files are not copied: add your own below." %}</div>
-  <div class="mt-1">{% trans "Its description and picture are its author's: check them for names, phones and dates." %}</div>
+  {% if not repeat_ride %}<div class="mt-1">{% trans "Its description and picture are its author's: check them for names, phones and dates." %}</div>{% endif %}
   {% endif %}
 </div>
 {% endif %}
