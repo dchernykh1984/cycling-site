@@ -23,6 +23,7 @@ from calendar_app.models import PendingUpload
 FILES = Path(__file__).parent / "files"
 WORD = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 DRAWING = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+ODF = 'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"'
 COMPAT = "http://schemas.openxmlformats.org/markup-compatibility/2006"
 
 # what files/regulations.pdf says, a made-up cross-country run; its rows as a line each
@@ -120,10 +121,98 @@ class ReaderTests(SimpleTestCase):
         self.assertIn(f"\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f: {LINK}\n", text)
         self.assertTrue(text.endswith("\nLinks on this page: https://example.org/ask"), text)
 
-    def test_an_address_is_not_joined_to_the_next_line_s_words_or_address(self):
-        for text in ("https://example.org/a\nStart at 11", "https://example.org/a\nwww.example.org/b"):
-            self.assertEqual(reader._unwrapped(text), text)
-        self.assertEqual(reader._unwrapped("https://example.org/a-\nb/c?d=e f"), "https://example.org/a-b/c?d=e f")
+    def test_an_address_is_joined_only_where_the_page_broke_it(self):
+        """A line as long as the page's lines ends where the page broke it; one that ends sooner ended of itself."""
+        address = "https://example.org/forms/d/1FAIpQLSfK3dZ9wq0xX2mB7vYt5uR8nL4pC6sE1hJ0"
+        line = f"Register: {address}"
+        for goes_on in ("W5yQ/viewform?usp=sf_link", "QeRkUi", "a-b_c&d=1 by 16 January"):
+            self.assertEqual(reader._unwrapped(f"{line}\n{goes_on}", []), line + goes_on)
+        for own in (
+            "5/10 km, start 11:00",
+            "18/01/2027",
+            "100%",
+            "info_club@example.org",
+            "#velo",
+            "t.me/club_kz",
+            "www.example.org/b",
+            "https://example.org/b",
+            "Start at 11",
+            "\u0421\u0442\u0430\u0440\u0442/\u0444\u0438\u043d\u0438\u0448",
+        ):
+            with self.subTest(own=own):
+                self.assertEqual(reader._unwrapped(f"{line}\n{own}", []), f"{line}\n{own}")
+        # an address its link names whole, and one on a line that ends sooner than the page's
+        self.assertEqual(reader._unwrapped(f"{line}\nW5yQ/x?y", [address + "/"]), f"{line}\nW5yQ/x?y")
+        short = f"{'x' * 100}\nTrack: https://example.org/routes/3141592653589793238462643383\n?x=1"
+        self.assertEqual(reader._unwrapped(short, []), short)
+
+    def test_a_pdf_with_some_pages_as_pictures_says_so(self):
+        from pypdf import PdfReader, PdfWriter
+
+        writer = PdfWriter()
+        for name in ("regulations.pdf", "scan.pdf"):
+            writer.append(PdfReader(FILES / name))
+        both = io.BytesIO()
+        writer.write(both)
+        text = _text("both.pdf", both.getvalue())
+        self.assertIn(BIBS, text)
+        self.assertTrue(text.endswith("[Pages that are pictures, a scan perhaps, with no text given: 1.]"), text)
+
+    def test_a_merged_cell_keeps_its_row_s_others_under_their_heads(self):
+        span = '<w:tcPr><w:gridSpan w:val="2"/></w:tcPr>'
+        cells = f"<w:tc>{span}{_paragraph('Kids')}</w:tc><w:tc>{_paragraph('10:00')}</w:tc>"
+        after = '<w:trPr><w:gridBefore w:val="1"/></w:trPr>'
+        rows = f"<w:tr>{cells}</w:tr><w:tr>{after}<w:tc>{_paragraph('x')}</w:tc></w:tr>"
+        self.assertEqual(_text("m.docx", _docx(f"<w:tbl>{rows}</w:tbl>")), "Kids | | 10:00\n| x")
+        table = 'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"'
+        cell = "<table:table-cell{}><text:p>{}</text:p></table:table-cell>"
+        row = (
+            cell.format(' table:number-columns-spanned="2"', "Kids")
+            + "<table:covered-table-cell/>"
+            + cell.format("", "10:00")
+        )
+        words = f"<office xmlns:o='o' {ODF} {table}><table:table-row>{row}</table:table-row></office>"
+        self.assertEqual(_text("m.odp", _archive(**{"content.xml": words})), "Kids | | 10:00")
+
+    def test_links_of_a_sheet_a_shape_and_a_word_field_are_given(self):
+        book = Workbook()
+        book.active.append(["Register here"])
+        book.active["A1"].hyperlink = "https://example.org/ask"
+        out = io.BytesIO()
+        book.save(out)
+        self.assertTrue(_text("p.xlsx", out.getvalue()).endswith("\nLinks in this sheet: https://example.org/ask"))
+        kind = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+        shape = "<p:cNvPr><a:hlinkClick/></p:cNvPr>"
+        slide = f"<p:sld xmlns:p='p' {DRAWING}>{shape}<a:p><a:r><a:t>Ask</a:t></a:r></a:p></p:sld>"
+        rels = (
+            f'<Relationships><Relationship Id="rId1" Type="{kind}" Target="https://example.org/ask"/></Relationships>'
+        )
+        parts = {"ppt__slides__slide1.xml": slide, "ppt__slides___rels__slide1.xml.rels": rels}
+        self.assertEqual(_text("s.pptx", _archive(**parts)), "Ask\nLinks on this slide: https://example.org/ask")
+        field = "<w:r><w:instrText>{}</w:instrText></w:r>"
+        pieces = field.format(" HYPER") + field.format('LINK "https://example.org/a" ')
+        simple = "<w:fldSimple w:instr=' HYPERLINK \"https://example.org/b\" '><w:r><w:t>B</w:t></w:r></w:fldSimple>"
+        self.assertEqual(
+            _text("f.docx", _docx(f"<w:p>{pieces}<w:r><w:t>A</w:t></w:r></w:p>")), "A (https://example.org/a)"
+        )
+        self.assertEqual(_text("f.docx", _docx(f"<w:p>{simple}</w:p>")), "B (https://example.org/b)")
+
+    def test_words_a_word_file_s_tracked_changes_took_away_are_not_given(self):
+        moved = "<w:moveFrom><w:r><w:t>Start 10:00 </w:t></w:r></w:moveFrom>"
+        self.assertEqual(_text("t.docx", _docx(f"<w:p>{moved}<w:r><w:t>Start 11:00</w:t></w:r></w:p>")), "Start 11:00")
+
+    def test_a_strict_word_file_is_read(self):
+        strict = WORD.replace(
+            "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+            "http://purl.oclc.org/ooxml/wordprocessingml/main",
+        )
+        body = f"<w:document {strict}><w:body>{_paragraph('Read')}</w:body></w:document>"
+        self.assertEqual(_text("s.docx", _archive(**{"word__document.xml": body})), "Read")
+
+    def test_a_locked_office_file_and_an_old_one_renamed_say_what_they_are(self):
+        ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 600
+        self.assertEqual(self._unread("l.docx", ole + "EncryptedPackage".encode("utf-16-le")), "locked")
+        self.assertEqual(self._unread("o.docx", ole + "WordDocument".encode("utf-16-le")), "old")
 
     def test_a_scan_and_a_locked_pdf_say_what_they_are(self):
         from pypdf import PdfReader, PdfWriter
@@ -271,24 +360,34 @@ class ReadApartTests(TestCase):
             with self.subTest(name=name):
                 self.assertEqual(self._refused(name, body), why)
 
-    def test_a_reader_that_hangs_or_crashes_is_ended_and_the_site_goes_on(self):
-        for code, why in (("while True: pass", documents.TOO_BIG), ("import os; os.abort()", documents.TOO_BIG)):
-            with self.subTest(code=code), tempfile.TemporaryDirectory() as folder:
-                script = Path(folder) / "reader.py"
-                script.write_text(code, encoding="utf-8")
-                with mock.patch.object(reader, "__file__", str(script)), mock.patch.object(documents, "MAX_SECONDS", 0):
-                    self.assertEqual(self._refused("rules.txt", b"Start"), why)
+    def _with_reader(self, code: str, why: str, seconds: int = documents.MAX_SECONDS):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "reader.py"
+            script.write_text(code, encoding="utf-8")
+            with (
+                mock.patch.object(reader, "__file__", str(script)),
+                mock.patch.object(documents, "MAX_SECONDS", seconds),
+            ):
+                self.assertEqual(self._refused("rules.txt", b"Start"), why)
+
+    def test_a_reader_that_hangs_or_is_ended_is_the_file_s_fault_and_one_that_fell_over_the_site_s(self):
+        self._with_reader("while True: pass", documents.TOO_BIG, seconds=0)
+        self._with_reader("import os; os.abort()", documents.TOO_BIG)
+        with self.assertLogs("assistant.documents", "ERROR") as logged:
+            self._with_reader("import a_package_gone", documents.NOT_NOW)
+        self.assertIn("No module named 'a_package_gone'", logged.output[0])
+
+    def test_one_document_is_read_at_a_time(self):
+        with documents._ONE_AT_A_TIME, mock.patch.object(documents, "MAX_SECONDS", 0):
+            self.assertEqual(self._refused("rules.txt", b"Start"), documents.NOT_NOW)
+        self.assertEqual(documents.text_of(ContentFile(b"Start", name="rules.txt"), "rules.txt"), "Start")
 
     @skipUnless(sys.platform == "linux", "only Linux, where the site runs, holds a process to its memory")
     def test_the_reader_is_held_to_its_share_of_memory(self):
         """Asking for twice its share, it is refused and ended; unheld, it would be given it and say nothing."""
         here = Path(reader.__file__).resolve().parent
         hungry = f"import sys; sys.path.insert(0, {str(here)!r}); import reader; reader._held_in(10); "
-        with tempfile.TemporaryDirectory() as folder:
-            script = Path(folder) / "hungry.py"
-            script.write_text(hungry + "bytearray(reader.MAX_MEMORY * 2)", encoding="utf-8")
-            with mock.patch.object(reader, "__file__", str(script)):
-                self.assertEqual(self._refused("rules.txt", b"Start"), documents.TOO_BIG)
+        self._with_reader(hungry + "bytearray(reader.MAX_MEMORY * 2)", documents.TOO_BIG)
 
 
 @override_settings(ASSISTANT_LLM_API_KEY="sk-test")

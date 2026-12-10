@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -42,10 +43,21 @@ NOT_YET = "it is still on its way to the site: in a moment the user may ask agai
 GONE = "the site no longer keeps it: the user may attach it again"
 NONE = "the form holds no such file"
 NOT_THAT_ONE = "only the announcement's and the regulations' files can be read"
+NOT_NOW = "the site could not read it this time: the user may ask again in a minute"
 
 
 #: Why the reader gave no text, in words for the model, by its codes (``reader.Unread``).
-_WHY = {"scan": SCAN, "locked": LOCKED, "too_big": TOO_BIG, "damaged": DAMAGED, "empty": EMPTY}
+_WHY = {
+    "scan": SCAN,
+    "locked": LOCKED,
+    "old": OLD,
+    "too_big": TOO_BIG,
+    "damaged": DAMAGED,
+    "empty": EMPTY,
+    "not_now": NOT_NOW,
+}
+#: One document is read at a time: whatever several at once would take, the server has room for one reader.
+_ONE_AT_A_TIME = threading.Lock()
 _WHY_NOT = {
     **dict.fromkeys(("jpg", "jpeg", "png", "gif", "webp"), PICTURE),
     "zip": ARCHIVE,
@@ -154,15 +166,32 @@ def _read_apart(ext: str, file) -> dict:
     """What the reader says of the file, in a process held to ``MAX_SECONDS`` and to its share of memory: whatever the
     file makes of its reader, the site's own process goes on."""
     command = [sys.executable, "-I", str(Path(reader.__file__).resolve()), ext, str(MAX_SECONDS)]
+    if not _ONE_AT_A_TIME.acquire(timeout=MAX_SECONDS):
+        return {"why": "not_now"}
     try:
         done = subprocess.run(  # noqa: S603 -- our own reader, the extension one of its own
-            command, stdin=file, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=MAX_SECONDS + 2, check=False
+            command, stdin=file, capture_output=True, timeout=MAX_SECONDS + 2, check=False
         )
-        answer = json.loads(done.stdout) if done.returncode == 0 else {"why": "too_big"}
+        answer = _answer(done.returncode, done.stdout, done.stderr)
     except subprocess.TimeoutExpired:
         answer = {"why": "too_big"}
-    except ValueError:
-        answer = {"why": "damaged"}
+    finally:
+        _ONE_AT_A_TIME.release()
     if "why" in answer:
         logger.info("assistant: a %s gave no text: %s", ext, answer["why"])
     return answer
+
+
+def _answer(code: int, said: bytes, trouble: bytes) -> dict:
+    """What the reader printed; ended by the system for what it took, the file is too much for it; one that fell over
+    by itself -- a package gone, say -- is the site's own trouble, for its log."""
+    if code < 0 or b"MemoryError" in trouble[-2000:]:
+        return {"why": "too_big"}
+    try:
+        answer = json.loads(said)
+    except ValueError:
+        answer = None
+    if code == 0 and isinstance(answer, dict):
+        return answer
+    logger.error("assistant: the document reader failed: %s", trouble[-2000:].decode(errors="replace").strip())
+    return {"why": "not_now"}
