@@ -3,11 +3,14 @@
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.conf import settings
 
 PAGE = Path(settings.BASE_DIR) / "trainer" / "static" / "trainer" / "alatau.html"
 MAPS = PAGE.parent / "alatau" / "maps"
+# The page's folder under an address of its own, for a test that loads some of its files on a blank page
+ADDRESS = "https://trainer.test"
 
 
 def _attribute(attributes: str, name: str) -> str | None:
@@ -69,3 +72,21 @@ def texts() -> dict:
     """The page's words, a ``const TEXT_RU = {...};`` per language, as Python: ``{"ru": {...}, ...}``."""
     found = re.findall(r"^const TEXT_(RU|KK|EN) = (\{.*?^\});$", source(), re.DOTALL | re.MULTILINE)
     return {lang.lower(): json.loads(block) for lang, block in found}
+
+
+def blank_page_with_three(page) -> None:
+    """A blank page with three.js as the trainer page has it (js/boot.js: the global THREE), for a test that loads
+    some of the page's files by themselves. three.js is a module, loaded by its address: the page's folder is
+    served under ``ADDRESS``, as a page written in place (``page.set_content``) has none."""
+
+    def serve(route) -> None:
+        path = urlsplit(route.request.url).path
+        if path == "/":
+            route.fulfill(body="<!doctype html><title>trainer</title>", content_type="text/html")
+        else:
+            route.fulfill(path=PAGE.parent / path.lstrip("/"))
+
+    page.route(f"{ADDRESS}/**", serve)
+    page.goto(f"{ADDRESS}/")
+    page.add_script_tag(url=f"{ADDRESS}/alatau/js/boot.js", type="module")
+    page.wait_for_function("window.THREE")

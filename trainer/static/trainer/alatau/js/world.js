@@ -902,8 +902,8 @@ function farHaze(mat) {
   const C = RANGE_CLEAR_M.toFixed(1), k = RANGE_HAZE.toFixed(2);
   mat.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment
-      .replace('#ifdef FOG_EXP2', '#ifdef FOG_EXP2\n\t\tfloat hazeDepth = fogDepth < ' + C + ' ? fogDepth : ' + C + ' + (fogDepth - ' + C + ') * ' + k + ';')
-      .replace('fogDepth * fogDepth', 'hazeDepth * hazeDepth'));
+      .replace('#ifdef FOG_EXP2', '#ifdef FOG_EXP2\n\t\tfloat hazeDepth = vFogDepth < ' + C + ' ? vFogDepth : ' + C + ' + (vFogDepth - ' + C + ') * ' + k + ';')
+      .replace('vFogDepth * vFogDepth', 'hazeDepth * hazeDepth'));
   };
   mat.customProgramCacheKey = () => 'far-range';
 }

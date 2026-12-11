@@ -849,8 +849,7 @@ def test_a_map_far_from_the_others_is_laid_out_from_its_own_origin(page: Page):
     """A kilometre's road east to west, a thousand kilometres north of the first map, is a kilometre on the scene --
     ridden there and back, two: laid out from the first map's origin it would come out 16 % longer, its latitude's
     degrees being shorter."""
-    page.set_content("<!doctype html><title>map</title>")
-    page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")
+    trainer_page.blank_page_with_three(page)
     for name in _MAP_ALONE:
         page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
     laid = page.evaluate(
@@ -874,8 +873,7 @@ def test_a_map_far_from_the_others_is_laid_out_from_its_own_origin(page: Page):
 
 def test_a_route_passes_the_sights_of_its_own_map_only(page: Page):
     """Two maps may list one sight, each for its own routes: on either route it stands once, not twice."""
-    page.set_content("<!doctype html><title>map</title>")
-    page.add_script_tag(url="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js")
+    trainer_page.blank_page_with_three(page)
     for name in _MAP_ALONE:
         page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
     passed = page.evaluate(

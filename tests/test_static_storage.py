@@ -49,7 +49,6 @@ class TrainerPageHashedLinksTests(SimpleTestCase):
             self.assertTrue(self.storage.exists("trainer/" + link), link)
 
     def test_addresses_with_a_scheme_stay_as_they_are(self):
-        self.assertIn('src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"', self.page)
         self.assertIn('href="https://fonts.googleapis.com"', self.page)
 
     def test_a_skin_template_collected_beside_it_is_left_alone(self):

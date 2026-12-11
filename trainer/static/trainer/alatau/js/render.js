@@ -61,7 +61,7 @@ function onResize() {
   const v = new THREE.Vector2(); renderer.getDrawingBufferSize(v);
   if (rt) rt.dispose();
   const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-  rt = (renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget) ? new THREE.WebGLMultisampleRenderTarget(v.x, v.y, opts) : new THREE.WebGLRenderTarget(v.x, v.y, opts);
+  rt = new THREE.WebGLRenderTarget(v.x, v.y, Object.assign({ samples: 4 }, opts)); // multisampled, as r128's WebGLMultisampleRenderTarget
   postMat.uniforms.uRes.value.set(v.x, v.y);
   bars.position.set(0, -.36 - (w < h ? .04 : 0), -.5);
   drawProfileBase();
