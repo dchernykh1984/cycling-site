@@ -53,7 +53,7 @@ const PALETTES = {
 const SUN_LOW = 0xff9a55, MOON_LIGHT = 0xa8c0ff, MOON_DISTANCE = 900, MOON_RADIUS = 14, EVERY_MS = 2000;
 
 // the route's place: the ridden course's origin, else the chosen route's map's
-function place() {
+export function place() {
   if (world && world.T && world.T.origin) return world.T.origin;
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
   return r.origin || mapOf(r).origin;

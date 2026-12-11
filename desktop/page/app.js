@@ -1,4 +1,6 @@
 // The desktop app's own part of the trainer page (issue #618), loaded by js/boot.js once the page's scripts have run
 import { startSky } from './sky.js';
+import { startSkyTime } from './sky-time.js';
 
 window.appSky = startSky();
+startSkyTime(window.appSky);
