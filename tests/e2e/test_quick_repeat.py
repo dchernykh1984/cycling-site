@@ -13,7 +13,7 @@ from playwright.sync_api import Page, ViewportSize, expect
 
 from accounts.models import User
 from calendar_app import repeat
-from calendar_app.models import Competition
+from calendar_app.models import Competition, CompetitionScheduleItem
 from tests.e2e.conftest import inject_session
 from tests.e2e.test_interface_rules import _REACH
 
@@ -82,6 +82,28 @@ def test_two_taps_from_an_events_page(page: Page, live_server, organizer):
     expect(page).to_have_url(f"{live_server.url}/en/calendar/{copy.pk}/")
     assert copy.repeated_from == ride
     assert copy.status == Competition.Status.PENDING_APPROVAL
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_full_form_opens_with_the_day_and_start_typed_on_the_card(page: Page, live_server, organizer):
+    """The card's "Open the full form" was a link drawn with its first day: what the member typed was left behind
+    (the review, 2026-12-11)."""
+    ride = _ride(organizer)
+    CompetitionScheduleItem.objects.create(
+        competition=ride, day=1, time=datetime.time(8, 0), text_ru="Start", is_start=True
+    )
+    _told_of_the_rule(organizer)
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{ride.pk}/repeat/")
+    day = repeat.next_day(ride) + datetime.timedelta(days=1)
+    page.locator("#id_date_start").fill(day.isoformat())
+    page.locator("#id_start_time").fill("19:30")
+    page.get_by_role("button", name="Open the full form").click()
+    expect(page).to_have_url(re.compile(r"/en/calendar/submit/\?"))
+    expect(page.locator("#id_date_start")).to_have_value(day.isoformat())
+    start = page.locator("#schedule-container .schedule-row").first.get_by_label("Time", exact=True)
+    expect(start).to_have_value(re.compile(r"^19:30"))
+    assert not Competition.objects.filter(submitted_by=organizer).exclude(pk=ride.pk).exists()
 
 
 @pytest.mark.django_db(transaction=True)

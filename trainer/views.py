@@ -1,3 +1,4 @@
+import datetime
 import re
 from urllib.parse import parse_qsl, urlencode
 
@@ -67,12 +68,34 @@ def _repeat_query(request) -> dict[str, str]:
     if over:
         messages.error(request, over)
         return {}
+    # and whose copy the member already has on the ride's day at its time: told before a second ride is gathered for a
+    # copy the event's form would refuse (the review, 2026-12-11)
+    at = _ride_start(start, event)
+    existing = at and repeat.same_day(
+        request.user, repeat.titles_of(event), event.location_id, at.date(), at.time().replace(second=0, microsecond=0)
+    )
+    if existing:
+        messages.error(request, repeat.exists_text(existing))
+        return {}
     query = {"repeat": str(event.pk), "repeat_title": event.title}
     if re.fullmatch(r"[0-9]{1,12}", ride):
         query["ride"] = ride
     if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9:.]+([+-][0-9]{2}:[0-9]{2}|Z)?)?", start):
         query["start"] = start
     return query
+
+
+def _ride_start(value: str, event) -> datetime.datetime | None:
+    """The start a "Repeat" link names (calendar_app.repeat.ride_url), on the clock at the event's place; None for a
+    day alone or none."""
+    if "T" not in value:
+        return None
+    try:
+        moment = datetime.datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    zone = event.timezone
+    return moment.replace(tzinfo=zone) if moment.tzinfo is None else moment.astimezone(zone)
 
 
 def _services_card(service: str) -> str:

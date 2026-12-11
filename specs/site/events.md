@@ -119,7 +119,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    a day more than five years from today, ahead or back, refused under it (and not taken from the full form's `?day=`),
    its start time filled in from the original's start (#614) -- left empty, the original's stays --, one button
    named for what happens to the copy ("Publish", "Submit for review"), what is copied and what is not, and
-   "Open the full form", filled in as the card would publish it, the files the copy keeps listed as kept files
+   "Open the full form", filled in as the card would publish it -- with the day and the start time the card holds
+   --, the files the copy keeps listed as kept files
    with "Remove". After the card the new event's page opens.
 3. **Given** a copy of an event the member may edit, **Then** it takes its titles, descriptions and link
    preview lines, types, disciplines, place, links, invite-only (from an organizer up), its box, its own schedule
@@ -155,8 +156,9 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    time (`ride_url`), whose
    gather form, filled in, makes the new ride or race and the copy's draft; the draft that names the event
    takes its registration settings and categories, and saving it follows the rules above; the original's
-   ride, riders, bibs and room are left as they are; a participant whose day of copies is used up is told so
-   on the page before gathering, which then repeats nothing. The API makes no such copy and names the page.
+   ride, riders, bibs and room are left as they are; a participant whose day of copies is used up, or a member who
+   has the event at that time on the ride's day already, is told so on the page before gathering, which then
+   repeats nothing. The API makes no such copy and names the page.
 
 ### Story 2 -- Review (P1)
 

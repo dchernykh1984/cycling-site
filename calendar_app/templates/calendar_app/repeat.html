@@ -18,7 +18,7 @@ script; the full form, filled in as the card would publish it, is a link away fo
     </nav>
     <h1 class="h3 mb-3">{% trans "Repeat the event" %}</h1>
 
-    <form method="post" class="card mb-3" novalidate>
+    <form method="post" class="card mb-3" id="repeat-card" novalidate>
       {% csrf_token %}
       <div class="card-body">
         <div class="d-flex gap-3 align-items-start mb-3">
@@ -79,7 +79,8 @@ script; the full form, filled in as the card would publish it, is a link away fo
       {% for file in files %}{% if not file.kept %}<li>{% blocktrans with label=file.label name=file.name %}{{ label }}: {{ name }} is no longer on the site{% endblocktrans %}</li>{% endif %}{% endfor %}
     </ul>
 
-    <a href="{{ full_form_url }}" class="btn btn-outline-secondary">{% trans "Open the full form" %}</a>
+    {# a button of the card's form: the full form opens with the day and the start the card holds #}
+    <button type="submit" form="repeat-card" name="full" value="1" class="btn btn-outline-secondary">{% trans "Open the full form" %}</button>
   </div>
 </div>
 {% endblock %}

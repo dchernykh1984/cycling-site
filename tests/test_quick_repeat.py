@@ -260,6 +260,26 @@ class DayTests(RepeatTestCase):
 
 
 class ListTests(RepeatTestCase):
+    def test_the_list_reads_a_place_s_time_zone_once_however_many_events_it_holds(self):
+        """A member's weekly rides at a place without coordinates cost a query each (the review, 2026-12-11)."""
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        place = self.city.add_child(name_ru="Park", name_en="Park")  # no coordinates: its zone is its city's
+        counts = []
+        for weeks in (range(1, 3), range(3, 11)):
+            for week in weeks:
+                event = self._event(
+                    author=self.rider, location=place, date_start=TODAY - datetime.timedelta(weeks=week)
+                )
+                CompetitionScheduleItem.objects.create(
+                    competition=event, day=1, time=datetime.time(8, 0), text_ru="Start", is_start=True
+                )
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(len(repeat.choices(self.rider)), 1)
+            counts.append(len(queries))
+        self.assertEqual(counts[0], counts[1])
+
     def _add_page(self, user, query=""):
         self.client.force_login(user)
         return self.client.get(in_language(reverse("calendar_submit"), "en") + query)
@@ -691,6 +711,24 @@ class FullFormTests(RepeatTestCase):
         self.client.force_login(user)
         return self.client.get(in_language(reverse("calendar_submit"), "en") + f"?repeat={event.pk}{query}")
 
+    def test_the_card_opens_the_full_form_with_the_day_and_start_it_holds(self):
+        """A link drawn with the card's first day left behind what the member typed (the review, 2026-12-11)."""
+        event = self._event(author=self.organizer)
+        CompetitionScheduleItem.objects.create(
+            competition=event, day=1, time=datetime.time(8, 0), text_ru="Start", is_start=True
+        )
+        day = repeat.next_day(event) + datetime.timedelta(days=1)
+        self.client.force_login(self.organizer)
+        card = in_language(reverse("competition_repeat", args=[event.pk]), "en")
+        self.assertContains(self.client.get(card), 'name="full"')
+        response = self.client.post(card, {"date_start": day.isoformat(), "start_time": "19:30", "full": "1"})
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Competition.objects.filter(submitted_by=self.organizer).exclude(pk=event.pk).exists())
+        form = self.client.get(response["Location"])
+        self.assertEqual(form.context["form"].initial["date_start"], day)
+        starts = [row.initial["time"] for row in form.context["schedule_formset"].forms if row.initial.get("is_start")]
+        self.assertEqual(starts, [datetime.time(19, 30)])
+
     def _post(self, event, user, **fields):
         payload = {
             "repeat": event.pk,
@@ -866,6 +904,22 @@ class NoticeTests(RepeatTestCase):
         self.assertContains(response, in_language(reverse("competition_detail", args=[copy.pk]), "en"))
         self.assertContains(response, "Ann Rider")
         self.assertContains(response, "report it from its page")
+
+    def test_a_maker_whose_account_is_gone_is_named_as_the_mail_names_them(self):
+        """Their name was left empty -- "Sunday ride", repeated by : -- on the page and in the API (the review,
+        2026-12-11)."""
+        maker = _member("gone")
+        copy = self._published_copy(self._event(), maker)
+        maker.delete()
+        with translation.override("en"):
+            word = gettext("Participant")
+        self.assertContains(self._page(self.author), f"repeated by {word}:")
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        headers = {"HTTP_AUTHORIZATION": f"Bearer {self.author.api_token}"}
+        listed = self.client.get("/api/v1/cabinet/repeat-notices", **headers).json()
+        self.assertEqual([row["copy_id"] for row in listed], [copy.pk])
+        self.assertTrue(listed[0]["maker"])
 
     def test_three_at_a_time_the_newest_first(self):
         copies = [self._published_copy(self._event(title_ru=f"Ride {n}")) for n in range(3)]
@@ -1073,6 +1127,31 @@ class ApiTests(RepeatTestCase):
                 content_type="application/json",
                 **self._token(user),
             )
+
+    def test_a_copy_made_shorter_keeps_no_row_past_its_last_day(self):
+        """A three-day event repeated as one day left its start on a day the copy has not: refused, as the site's form
+        and the API's own create refuse such a row (the review, 2026-12-11)."""
+        event = self._event(author=self.organizer, date_end=TODAY - datetime.timedelta(days=1))
+        CompetitionScheduleItem.objects.create(competition=event, day=1, time=datetime.time(7, 30), text_ru="Meet")
+        CompetitionScheduleItem.objects.create(
+            competition=event, day=3, time=datetime.time(9, 0), text_ru="Start", is_start=True
+        )
+        day = repeat.next_day(event).isoformat()
+        response = self._repeat(event, self.organizer, {"date_start": day, "date_end": day})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("no day 3", response.json()["detail"])
+        self.assertFalse(Competition.objects.filter(submitted_by=self.organizer).exclude(pk=event.pk).exists())
+        # made shorter where its rows still fit: made
+        CompetitionScheduleItem.objects.filter(competition=event, day=3).update(day=1)
+        self.assertEqual(self._repeat(event, self.organizer, {"date_start": day, "date_end": day}).status_code, 201)
+
+    def test_a_start_with_seconds_is_one_copy_however_often_it_is_sent(self):
+        """A retried request whose start had seconds made a second copy: a start counts to the minute (the review,
+        2026-12-11)."""
+        event = self._event(author=self.organizer)
+        body = {"date_start": repeat.next_day(event).isoformat(), "start_time": "08:00:30"}
+        self.assertEqual([self._repeat(event, self.organizer, body).status_code for _ in range(2)], [201, 409])
+        self.assertEqual(Competition.objects.filter(submitted_by=self.organizer).exclude(pk=event.pk).count(), 1)
 
     def test_one_request_makes_the_copy_and_answers_with_it(self):
         event = self._event(author=self.organizer)
@@ -1340,6 +1419,54 @@ class VirtualRideRepeatTests(RepeatTestCase):
         self.client.force_login(self.rider)
         closed = in_language(reverse("virtual_ride"), "en") + f"?repeat={forbidden.pk}&ride={_ride.pk}"
         self.assertNotIn("repeat=", self.client.get(closed).context["trainer_query"])
+
+    def test_a_member_with_the_copy_on_that_day_is_told_before_gathering_a_second_ride(self):
+        """The page let them gather a ride for a copy the event's form then refused as already there (the review,
+        2026-12-11)."""
+        from urllib.parse import urlencode
+
+        event, ride = self._ride_event(author=self.author)
+        start = timezone.localtime(timezone.now() + datetime.timedelta(days=9), event.timezone)
+        start = start.replace(hour=8, minute=0, second=0, microsecond=0)
+        mine = self._event(author=self.rider, date_start=start.date(), virtual_ride=None)  # their copy, made before
+        CompetitionScheduleItem.objects.create(
+            competition=mine, day=1, time=datetime.time(8, 0), text_ru="Start", is_start=True
+        )
+        query = urlencode({"repeat": event.pk, "ride": ride.pk, "start": start.isoformat()})
+        self.client.force_login(self.rider)
+        with translation.override("en"):
+            page = self.client.get(in_language(reverse("virtual_ride"), "en") + f"?{query}")
+        self.assertNotIn("repeat=", page.context["trainer_query"])
+        self.assertContains(page, "You already have this event on that day")
+        # another time that day is another event
+        later = urlencode({"repeat": event.pk, "ride": ride.pk, "start": start.replace(hour=19).isoformat()})
+        page = self.client.get(in_language(reverse("virtual_ride"), "en") + f"?{later}")
+        self.assertIn(f"repeat={event.pk}", page.context["trainer_query"])
+
+    def test_a_draft_with_a_day_no_repeat_takes_is_no_error(self):
+        """A draft posted with 0001-01-01 moved the registration's deadline off the calendar: a 500 (the review,
+        2026-12-11)."""
+        # its registration closing a week before its start, as registration does
+        closes = timezone.now() - datetime.timedelta(days=10)
+        event, _ride = self._ride_event(registration_enabled=True, registration_deadline=closes)
+        self.client.force_login(self.organizer)
+        payload = {
+            "title_ru": "Virtual race",
+            "date_start": "0001-01-01",
+            "virtual_ride": str(self._ride(self.rider).pk),  # not theirs: the posted day is kept
+            "registration": "1",
+            "repeat": str(event.pk),
+        }
+        self.assertEqual(self.client.post(reverse("calendar_submit_draft"), payload).status_code, 302)
+
+    def test_the_form_from_a_ride_s_draft_says_it_repeats_with_a_ride_of_its_own(self):
+        """Not that it is filled in as the card would publish it: an event tied to a ride has no card (the review,
+        2026-12-11)."""
+        event, _ride = self._ride_event(author=self.author)
+        with translation.override("en"):
+            page = self._draft(event, self._ride(self.rider, kind="ride"), self.rider)
+        self.assertContains(page, "with a virtual ride of its own")
+        self.assertNotContains(page, "as its card would publish it")
 
     def test_a_participant_whose_day_of_copies_is_used_up_is_told_before_gathering(self):
         """Not once the ride is gathered and the event's form refuses it (the review, 2026-12-10)."""

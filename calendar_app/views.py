@@ -1699,6 +1699,8 @@ def _draft_repeat(request, draft: dict) -> None:
         day = datetime.date.fromisoformat(draft.get("date_start", ""))
     except ValueError:
         day = repeat.next_day(source)
+    if repeat.too_far(day):  # a day no repeat takes moved its deadline off the calendar: a 500 (the review, 2026-12-11)
+        day = repeat.next_day(source)
     registration = {**_registration_initial(source), **repeat.registration_changes(source, request.user, day)}
     deadline = registration["registration_deadline"]
     registration["registration_deadline"] = deadline.strftime("%Y-%m-%dT%H:%M") if deadline else None  # for the session
@@ -1857,6 +1859,14 @@ def _asked_day(value) -> datetime.date | None:
     except ValueError:
         return None
     return None if repeat.too_far(day) else day
+
+
+def _asked_start(value) -> datetime.time | None:
+    """The start time the address asks a repeat for (the card's, issue #613), to the minute; None for none."""
+    try:
+        return datetime.time.fromisoformat(value or "").replace(second=0, microsecond=0)
+    except ValueError:
+        return None
 
 
 def _repeat_box(user, event=None, source=None) -> bool:
@@ -2074,7 +2084,9 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
     def get(self, request):
         source = self._repeat_source(request.GET)
         draft = None
+        start = None
         if source is not None:
+            start = _asked_start(request.GET.get("start"))
             asked = _asked_day(request.GET.get("day"))
             ride = repeat.ride_of(source)
             if ride is not None:  # repeated on the virtual ride page, where its own ride is made (issue #613)
@@ -2120,6 +2132,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
         copied = None
         if source is not None:
             copied = repeat.own_rows(source, first=repeat.ride_day(source) if draft is not None else None)
+            copied = repeat.with_start(copied, start)  # the start the card held, when it sent the member here
         return render(
             request,
             self.template_name,
@@ -2517,7 +2530,6 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
                 "has_schedule": event.schedule.exists(),  # its own rows, which the copy takes
                 "files": files,
                 "author_told": not as_own and told is not None and told.pk != user.pk and not told.is_service_account,
-                "full_form_url": f"{reverse('calendar_submit')}?{query_string({'repeat': event.pk, 'day': day})}",
                 "refused": refused,
             },
             status=status,
@@ -2540,6 +2552,13 @@ class RepeatCompetitionView(ParticipantRequiredMixin, View):
         form = RepeatDayForm(request.POST, initial=self._initial(event))
         if not form.is_valid():
             return self._card(request, event, form)
+        if request.POST.get("full"):
+            # "Open the full form": with the day and the start the card holds -- a link drawn with the card's first day
+            # left what the member typed behind (the review, 2026-12-11)
+            query = {"repeat": event.pk, "day": form.cleaned_data["date_start"]}
+            if form.cleaned_data.get("start_time") is not None:
+                query["start"] = form.cleaned_data["start_time"].strftime("%H:%M")
+            return redirect(f"{reverse('calendar_submit')}?{query_string(query)}")
         try:
             comp = repeat.copy(
                 event, request.user, day=form.cleaned_data["date_start"], start=form.cleaned_data.get("start_time")

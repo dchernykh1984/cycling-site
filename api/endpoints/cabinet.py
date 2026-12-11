@@ -9,6 +9,7 @@ import datetime
 from http import HTTPStatus
 
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from ninja import Router, Schema, Status
 from ninja.security import SessionAuth
 
@@ -109,7 +110,8 @@ def my_repeat_notices(request):
             "copy_id": copy.pk,
             "title": localize_field(copy, "title"),
             "date_start": copy.date_start,
-            "maker": copy.submitted_by.public_display_name if copy.submitted_by else "",
+            # a maker whose account is gone is named as the mail names them (calendar_app.repeat._mail_author)
+            "maker": copy.submitted_by.public_display_name if copy.submitted_by else _("Participant"),
             "original_id": copy.repeated_from_id,
             "original_title": localize_field(copy.repeated_from, "title"),
         }

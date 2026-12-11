@@ -6653,6 +6653,11 @@ msgid "A repeat of \"%(title)s\", filled in as its card would publish it: change
 msgstr "«%(title)s» қайталауы, карточка жариялайтындай толтырылған: қажетін өзгертіп, сақтаңыз."
 
 #: calendar_app/templates/calendar_app/submit.html
+#, python-format
+msgid "A repeat of \"%(title)s\" with a virtual ride of its own: change what you need and save."
+msgstr "«%(title)s» қайталауы өзінің виртуалды заезымен: қажетін өзгертіп, сақтаңыз."
+
+#: calendar_app/templates/calendar_app/submit.html
 msgid "Its links to the announcement, the registration and the regulations and their files are not copied: add your own below."
 msgstr "Оның анонсқа, тіркелуге және ережеге сілтемелері мен олардың файлдары көшірілмейді: өзіңіздікін төменде қосыңыз."
 
