@@ -19,7 +19,8 @@ upload and protocol versions. three.js moves from r128 to the current release fo
 **Primary Dependencies** (each checked for its licence before it lands; all are permissive):
 - Electron (current stable) and electron-builder (zip targets); Playwright's `_electron` for the app's tests.
 - Licences: public domain, CC0, CC BY with credit, or equivalent permissive -- never NC, ND or SA -- except
-  OpenStreetMap data (ODbL, credited) and fonts under the SIL OFL; confirmed before a file is committed.
+  OpenStreetMap data and timezone-boundary-builder's polygons (both ODbL, credited) and fonts under the SIL OFL;
+  confirmed before a file is committed.
 - three.js (current release, MIT), vendored under `trainer/static/trainer/vendor/three/`: the core, plus the
   addons used (GLTFLoader, KTX2Loader, EffectComposer and passes, Sky, Water, CSM) -- no more CDN.
 - astronomy-engine (MIT): the sun, the moon and its phase, the stars' apparent places, for any moment and place.
@@ -126,8 +127,8 @@ three.js no longer ships a classic-script build.
   - Offline, the main process answers `/me`, `/records`, `/rides` and `/settings` from that account's last copies,
     marked as copies. On such an answer the page keeps its own `Records.data` -- today `Records.pull()` replaces it --
     so a record set offline stays, and no rule of records is copied into the main process. A queued save answers
-    "kept, sent when online" rather than an error (today's page shows "not saved"):
-    today's page falls back to "the member whose settings this browser keeps" (js/records.js), which would hand one
+    "kept, sent when online" rather than an error (today's page shows "not saved"). Without a partition per
+    account, today's fallback -- "the member whose settings this browser keeps" (js/records.js) -- would hand one
     child another's data.
   - Electron registers a protocol and the device and permission handlers per session: each partition gets
     `app://` and the handlers when it is made.
@@ -150,6 +151,9 @@ three.js no longer ships a classic-script build.
   - a loopback redirect to `http://127.0.0.1:<port>/callback` with `state` and a PKCE `code_challenge`;
   - the site's allow page (a member signed in, one button) redirects there with a one-time code;
   - the app exchanges the code and its verifier for the token at `POST /api/v1/virtual-ride/app/token`.
+- **While uploads are pending** -- offline, or just after the connection returns -- the main process answers
+  `/records` and `/rides` as copies with the unsent rides in, and refreshes the page once they are sent. A ride the
+  site refused is listed with the site's reason.
 - **Offline:**
   - The page keeps working as a guest or as an account. The page's localStorage is not enough for rides: it drops a
     write silently, and a long ride is about 1.5 MB.
@@ -178,26 +182,32 @@ three.js no longer ships a classic-script build.
     7.3 and RFC 9700 4.1: PKCE alone does not stop an attacker who starts the flow with their own redirect;
   - names the signed-in account, with a link to switch, and everything the token allows: rides including deleting
     them, records, settings, group rides, connecting and disconnecting Strava and intervals.icu;
-  - "Allow" is a POST with CSRF. It makes the code, good for five minutes and one exchange. A new token of the same
-    member and computer replaces the earlier one;
+  - "Allow" is a POST with CSRF. It makes the code, good for five minutes and one exchange (the earlier token of the
+    same member and installation is replaced at the exchange);
   - a test sends a foreign redirect and expects a refusal.
 - **API:**
   - `POST /app/token` (code + verifier -> token);
   - `GET /app/tokens` and `DELETE /app/tokens/{id}` -- the member's own, API parity with the cabinet;
   - `GET /me` gains `protocol: {current, oldest}` (optional fields);
   - `POST /rides` gains an optional `client_id`, unique per member: a repeat answers with the ride already saved.
-    It also gains an optional `finished_at` (not in the future, not older than a year): today a ride is dated when it
-    is saved (`VirtualRide.finished_at` defaults to now), and FIT, Strava and the records follow that date;
+    It also gains an optional `finished_at`: today a ride is dated when it is saved (`VirtualRide.finished_at`
+    defaults to now), and FIT, Strava and the records follow that date;
   - presence gains the headlight's state: a `LiveRider` column with its migration and a `PresenceIn` field (today an
     unknown field is dropped);
   - the protocol version (FR-DSK-014) arrives as a header and is answered in `/me`. Its home is `trainer/protocol.py`
     (current, oldest). Beside it sit the pinned SHA-256 of the presence and group schemas' OpenAPI JSON and of the
     race rules' own files, hashed without comments and blank lines: the shared JS rules move into files of their own
     first. A test fails when one changes without the version moving; another checks the shared code's constant
-    against it. The app also carries the oldest site protocol it works with, moved only by an incompatible change, so a
-    compatible app released during the day still rides with others before the night deploy;
+    against it. Each side speaks a range [oldest, current]; the app keeps the range it was released with, and an app
+    and a site ride together when the ranges overlap -- so a compatible app released during the day still rides with
+    others before the night deploy;
+  - a route fingerprint (FR-DSK-016): the shared code hashes a route's points and the profile `buildTrack` makes, with
+    its length; `GroupIn`/`GroupOut` carry it, the group stores it (a migration), and the page refuses to join a
+    group whose fingerprint differs from its own copy's, saying which side is behind. `buildTrack` and `gradeAt` move
+    with the race rules into files of their own;
   - the app token is keyed by member and installation id, a random id the app keeps in its user data; the earlier
-    token is replaced at the exchange;
+    token is replaced at the exchange; through an app token `/app/tokens` lists and revokes only itself;
+  - `/me`'s answer to a guest carries the protocol versions too;
   - an app token acts with a member's powers only (default awaiting the maintainer). `roles.py` gains the rule;
     `_runs`, `can_tie` (one's own event too), the Discord room check and `_sees_event` refuse organizer, manager and
     admin powers through an app token. `/me` reports `discord_rooms: false` through it, and `organizes` stays, so "Add
@@ -205,7 +215,8 @@ three.js no longer ships a classic-script build.
   - the loopback listener binds 127.0.0.1 and ::1 only (Node binds every interface by default, which brings a firewall
     prompt);
   - `/<lang>/virtual-ride/app/open/`: the member check for links the app opens in the browser (FR-DSK-008);
-  - `finished_at` up to a day ahead, or before 2020, is taken as now and flagged; no ride is refused for its date;
+  - a `finished_at` ahead of the site's clock, or before 2020, is taken as now and logged; no ride is refused for its
+    date;
   - `app://` serves only the bundle and the packs folder, the resolved path checked to stay inside them.
 - **Cabinet:** the virtual rides section lists the app tokens with "Revoke" and links to the releases. The virtual
   ride page gains one modest line about the app.
@@ -283,7 +294,8 @@ three.js no longer ships a classic-script build.
 - **7.** Devices: the Bluetooth chooser, USB for ANT+, the shifter, drivers (Windows WinUSB through libwdi, else
   steps; Linux udev through pkexec).
 - **8.** Packs: build, manifest, their release, download, check, fallback.
-- **9.** Release: the five platforms' zips; release-please for `desktop`; the update check; install notes.
+- **9.** Release: the five platforms' zips; a release on every merge touching the app or the shared code (or
+  release-please's PR, as the maintainer decides); the update check; install notes.
 - **10.** Visual pass over every route (low and high, day and night) with fixes; frames measured on the M1 Pro.
 - **11.** The PR, then three review cycles of one agent for 20 minutes each.
 

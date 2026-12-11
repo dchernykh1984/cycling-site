@@ -38,7 +38,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T033 Time modes "now" and a chosen date and time (the place's local time from coordinates); the sky moves during a ride
 - [ ] T034 Lighting from the sun and the moon; night slightly lighter than life
 - [ ] T039 Map attributes without moving anything: a fresh OSM extract matched by position (species, colours, roofs, surfaces, lit roads), street lamps added; a test that every existing object's geometry is unchanged
-- [ ] T035 Street lights drawn from the map data T039 adds, on medium and high; children's routes' lights on by default with a switch
+- [ ] T035 Street lights drawn from the map data T039 adds (none on routes marked without them: the Cosmostation's top, Kyrbaltabay), on medium and high; children's routes' lights on by default with a switch
 - [ ] T036 Headlight on/auto/off (starting on auto; on under 2 degrees of sun, off over 4) in settings and during a ride, in the app
 - [ ] T038 A group ride's sky the same for every app rider (the default; changed if the maintainer answers otherwise)
 - [ ] T037 Tests for each behaviour (astronomy against reference values, modes, lights from data)
@@ -58,13 +58,14 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 5: The site
 
-- [ ] T052 Move the shared race rules into JS files of their own (a web refactor, behaviour unchanged, the browser suite green)
+- [ ] T058 Move the shared race rules (with `buildTrack` and `gradeAt`) into JS files of their own (a web refactor, behaviour unchanged, the browser suite green)
+- [ ] T059 Route fingerprints: computed by the shared code; stored with a gathered group (GroupIn/GroupOut, migration); a page with another fingerprint does not join and says which side is behind; tests
 - [ ] T050 `AppToken` model and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled; member powers only through an app token (roles.py rule; `_runs`, `can_tie` own events too, Discord rooms, `_sees_event`; `/me` discord_rooms false)
 - [ ] T051 Allow page (loopback redirects only, strictly parsed; POST with CSRF; names the account and everything the token allows; switch link) with S256 PKCE; `POST /api/v1/virtual-ride/app/token`; tests for foreign and tricky redirects
 - [ ] T056 `/<lang>/virtual-ride/app/open/`: the member check for links the app opens; `next` only a path of the site (tests: full address, `//`, `/\`)
 - [ ] T052 `GET/DELETE /api/v1/virtual-ride/app/tokens`; cabinet list with Revoke and the releases link
-- [ ] T053 `trainer/protocol.py` (current, oldest, pinned file hashes) and its tests; `/me` versions and the protocol header; `POST /rides` optional `client_id` (idempotent) and `finished_at` (bounded, a day's skew taken as now); presence's headlight state (LiveRider column, migration, PresenceIn field); AppToken keyed by installation id; the app's oldest-site-protocol compatibility; `finished_at` never refused
-- [ ] T057 Others' headlights drawn in the app from presence (after T053, T036)
+- [ ] T053 `trainer/protocol.py` (current, oldest, pinned file hashes) and its tests; `/me` versions and the protocol header; `POST /rides` optional `client_id` (idempotent) and `finished_at` (a future or pre-2020 date taken as now and logged; never refused); presence's headlight state (LiveRider column, migration, PresenceIn field); AppToken keyed by installation id; the app's oldest-site-protocol compatibility; `finished_at` never refused
+- [ ] T057 Others' headlights drawn in the app from presence (after T053, T036); a rider with no state (web) on auto
 - [ ] T054 The virtual ride page's line about the app
 - [ ] T055 Tests (unit, e2e), translations ru/kk, specs/site (api.md, the trainer's area)
 
@@ -72,8 +73,8 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 - [ ] T060 Accounts in user data with tokens encrypted by safeStorage (Linux without a keychain: say so, ask); an installation id; a session partition per account and for Guest, each with `app://` and the handlers; offline `/me`, `/records`, `/rides`, `/settings` from the account's copies marked as copies, the page keeping its own records then; the chooser at start with Guest; "Sign out on this computer" (revocation queued offline)
 - [ ] T061 Sign in through the site: loopback (bound to 127.0.0.1 and ::1 only), state, PKCE, exchange; errors explained
-- [ ] T062 Unsent rides as files in user data (written before the first attempt, removed on 201 or the same client id); the page builds a guest's ride too; uploader when online; the guest's question (upload where, or not)
-- [ ] T063 Protocol check: a plain warning and no group rides when older than the oldest the site speaks, or newer than its newest
+- [ ] T062 Unsent rides (listed in the history while pending, refused ones with the site's reason) as files in user data (written before the first attempt, removed on 201 or the same client id); the page builds a guest's ride too; uploader when online; the guest's question (upload where, or not)
+- [ ] T063 Protocol check: the app's and the site's ranges [oldest, current] must overlap; otherwise a plain warning naming which side to update, and no group rides
 - [ ] T064 Tests (node, Electron)
 
 ## Phase 7: Devices
