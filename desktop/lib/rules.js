@@ -53,10 +53,10 @@ export function allowPermission(permission, origin) {
 }
 export const DEVICES = new Set(['hid', 'serial', 'usb', 'bluetooth']);
 
-// The app's pages run its own scripts alone; styles inline as the page sets them; fonts from Google until bundled
+// The app's pages run its own scripts alone, styles inline as the page sets them, its own fonts (lib/serve.js)
 export const CSP = [
-  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob:", "media-src 'self' blob:",
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'", "img-src 'self' data: blob:", "media-src 'self' blob:",
   "connect-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-src 'none'",
   "form-action 'none'",
 ].join('; ');

@@ -16,6 +16,21 @@ export function fileFor(root, address) {
   return file.startsWith(path.resolve(root) + path.sep) ? file : null;
 }
 
+// The app's fonts are served beside the page's files, under app-fonts/ (desktop/fonts/)
+export const FONTS_PREFIX = '/app-fonts/';
+export function locate(roots, address) {
+  const fonts = fileFor(roots.fonts, address.replace(FONTS_PREFIX, '/'));
+  return new URL(address).pathname.startsWith(FONTS_PREFIX) ? fonts : fileFor(roots.bundle, address);
+}
+
+// The trainer page as the app shows it: the fonts its own, not Google's -- offline it looks the same, and Google
+// is asked for nothing
+export function withOwnFonts(html) {
+  return html
+    .replace(/<link rel="preconnect" href="https:\/\/fonts\.(?:googleapis|gstatic)\.com"[^>]*>\n?/g, '')
+    .replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]*/, FONTS_PREFIX.slice(1) + 'fonts.css');
+}
+
 // What a file is served as: a module script needs a JavaScript type, a page its HTML
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
