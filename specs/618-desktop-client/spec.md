@@ -142,16 +142,21 @@ opens on a list of the three and Guest, and each picks their own.
 3. **Given** an upload the site refuses (a ride too long, a token revoked), **Then** the ride stays local with the
    reason shown, never lost.
 4. **Given** rides not sent yet, **Then** the member's history and records in the app include them, marked "sent when
-   online"; finishing a ride offline says it is kept, never that it was not saved.
+   online", also while they are being sent after the connection returns; finishing a ride offline says it is kept,
+   never that it was not saved. A ride the site refused is listed with the site's reason.
 
 ### User Story 4 -- Web and desktop riders ride and race together (Priority: P1)
 
 **Acceptance Scenarios**:
 1. **Given** a group ride gathered on the site, **When** a rider joins from the app and another from the web,
    **Then** each sees the other, as two web riders do.
-2. **Given** an app newer than the site (released at merge, the site deploying at night) whose protocol the site
-   does not speak yet, **Then** it keeps out of group rides and races with a line saying the site has not been
-   updated yet; solo rides go on.
+2. **Given** an app newer than the site (released at merge, the site deploying at night), **Then** it rides with
+   others when the protocol ranges of the app and the site overlap (FR-DSK-014). Only when they do not -- the site
+   older than the oldest protocol the app works with -- does it keep out of group rides and races, with a line
+   saying the site has not been updated yet; solo rides go on.
+5. **Given** a route whose shape changed on the site after the app was released (or the other way round), **When**
+   riders gather a race on it, **Then** a page whose copy of the route differs does not join that race and says
+   which side is behind; other routes and solo rides are not affected.
 3. **Given** the site's protocol moved on incompatibly, **When** an older app starts, **Then** it says plainly that it
    must be updated for group rides and races, with the link; solo rides still work.
 4. **Given** only a model or a texture changed in a newer app, **Then** an older app is not warned and still rides
@@ -165,7 +170,8 @@ opens on a list of the three and Guest, and each picks their own.
 2. **Given** a chosen date and time, **Then** the sun, the moon (in its real phase) and the stars stand where they
    stood at that moment over the route, and move on during the ride.
 3. **Given** a night on a route in a city, **Then** the street lights the map knows are lit; on the Cosmostation's top
-   there are none; on a children's route the lights are on unless the rider switched them off.
+   and on the Kyrbaltabay road there are none, whatever OpenStreetMap tags there (a route's "no street lights" in the
+   map data, from the maintainer's word); on a children's route the lights are on unless the rider switched them off.
 4. **Given** the headlight on auto, **When** dusk comes during a ride, **Then** it lights; others see it.
 
 ### User Story 6 -- The same routes, drawn in detail (Priority: P2)
@@ -273,6 +279,8 @@ opens on a list of the three and Guest, and each picks their own.
     - group rides and races;
     - reading starred Strava segments and efforts, and intervals.icu's planned workouts;
     - disconnecting Strava; connecting and disconnecting intervals.icu.
+    Through an app token, `/app/tokens` lists and revokes only that token itself (signing out); the member manages
+    the others in the cabinet.
   - A new token of the same member and the same installation of the app (a random id the app keeps) replaces the
     earlier one when the code is exchanged, not when "Allow" is pressed.
   - An app token MUST act with a member's powers only (default, to be confirmed). Refused through it:
@@ -283,7 +291,8 @@ opens on a list of the three and Guest, and each picks their own.
 
     Through it, `/me` reports `discord_rooms: false`. `organizes` stays, so the page still offers "Add it to the
     calendar", which in the app opens the site (FR-DSK-006). The allow page says these powers stay on the site.
-- **FR-DSK-011**: An app token MUST be usable only for `/api/v1/virtual-ride/` (`/me` included), MUST NOT expire, and
+- **FR-DSK-011**: An app token MUST be usable only for `/api/v1/virtual-ride/` (`/me` included -- whose answer to a
+  guest MUST carry the protocol versions too), MUST NOT expire, and
   MUST be revocable by its member from the cabinet's virtual rides section and through the API.
   - The site stores only a hash of it.
   - It works only for an active account with a confirmed e-mail.
@@ -298,6 +307,10 @@ opens on a list of the three and Guest, and each picks their own.
   - A ride saved offline is answered as "kept, sent when online".
   - "Sign out on this computer" MUST revoke the token through the API -- offline, at the next connection --, delete it
     and the account's storage, after asking what to do with that account's unsent rides.
+- **FR-DSK-016**: Every route MUST have a fingerprint: a hash of its points and of the profile the shared code builds
+  from them, with its length. A gathered group ride or race MUST store its route's fingerprint. A page whose own copy
+  gives another fingerprint MUST NOT join it, and says which side is behind. Model, texture or attribute edits do not
+  change a fingerprint.
 - **FR-DSK-015**: The token MUST never leave for another host.
   - The app's bridge to the site MUST accept only paths under `/api/v1/virtual-ride/` and follow no redirects.
   - The window MUST refuse navigation away from the app and new windows.
@@ -306,8 +319,8 @@ opens on a list of the three and Guest, and each picks their own.
     never the accounts' files.
   - Each rule has a test.
 - **FR-DSK-013**: Saving a ride MUST accept an optional client id, so a retried upload never makes a second ride, and an
-  optional `finished_at`, so a ride sent later keeps its own date. A date ahead of the site's clock by up to a day, or
-  before 2020, is taken as now and flagged; no ride is ever refused for its date. Both are
+  optional `finished_at`, so a ride sent later keeps its own date. A date ahead of the site's clock, or before 2020,
+  is taken as now (and logged); no ride is ever refused for its date. Both are
   optional fields (principle XI).
 - **FR-DSK-014**: The protocol is what riders on different versions must agree on:
   - the presence and group schemas;
@@ -315,9 +328,12 @@ opens on a list of the three and Guest, and each picks their own.
 
   Its version is a constant in the shared code, sent as a header. The site MUST tell the app the versions it speaks.
   An app older than the oldest MUST say plainly it needs updating and MUST NOT join group rides or races until it
-  is; solo rides go on. An app also carries the oldest site protocol it works with, moved only by an incompatible
-  change. A site older than that keeps the app out of group rides and races, saying the site has not been updated
-  yet; a newer app on a compatible site rides as usual.
+  is; solo rides go on.
+  - Each side speaks a range, from its oldest to its current version. `trainer/protocol.py` is the range's one home;
+    the shared code's copy is checked against it by a test, and the app keeps the range it was released with.
+  - "Oldest" moves only by an incompatible change.
+  - An app and a site ride together when their ranges overlap: a newer app on a compatible site rides as usual.
+    Otherwise the app keeps out of group rides and races, saying which side has to be updated.
   - The versions' one home is the site (`trainer/protocol.py`: current and oldest). The shared code's constant is
     checked against it by a test.
   - A test MUST fail when the protocol changes without the constant moving. The pinned SHA-256 cover:
@@ -343,7 +359,8 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-033**: The headlight MUST have on, auto and off; auto lights it at dusk; it MUST be set in the settings and
   switched during a ride; it starts on auto. Auto lights it while the sun is under 2 degrees above the horizon and
   puts it out above 4 (a gap, so it does not flicker). Its state travels in presence (an optional field the site stores and
-  passes on), and riders in the app MUST see the others' headlights; the web draws none.
+  passes on), and riders in the app MUST see the others' headlights; the web draws none. A rider whose state is
+  unknown (a web rider) is drawn with the headlight on auto.
 - **FR-DSK-034**: In a group ride or race every rider in the app MUST see the same sky: the route's real time
   (default, to be confirmed by the maintainer). The web keeps its own fixed sky.
 - **FR-DSK-035**: Roadside snow banks MUST follow the same height rule as the web's snow (`SNOW_FROM_M` in
