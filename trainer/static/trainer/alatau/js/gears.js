@@ -22,6 +22,8 @@ let gearF = 2, gearR = 6;
 // The gear the bike's shifter is in, the first connected one's that has told it (an ANT+ shifter, the maintainer,
 // 2026-12-11): { f, r, nf, nr } -- the gears from 1 as here, null where unknown, and how many there are; null with none
 function shifterGear() { const d = Sensors.devs.find(x => x.gear); return d ? d.gear : null; }
+// a shifter telling a gear, either side of it: the gear ridden is then its, not the page's buttons'
+const shifterTells = () => { const g = shifterGear(); return !!g && !!(g.f || g.r); };
 // A gear the shifter told, ridden where the trainer rides by its gears (a cadence sensor's speed, the plan by gears):
 // its teeth from the bike set here, the trainer's own cassette and not the bike's (the maintainer, 2026-12-11)
 function rideGear(g) {
@@ -38,7 +40,8 @@ function gearText(g) {
 // A track point's gear (js/ride.js trackPoint): [front, its teeth, rear, its teeth], 0 for what is unknown -- a gear
 // past the bike set here has no teeth --; none without a shifter
 function gearOfPoint() {
-  const g = shifterGear(); if (!g) return null;
+  if (!shifterTells()) return null; // none known yet: a plan's step still shifts (review, 2026-12-11)
+  const g = shifterGear();
   const F = bikeF(), R = bikeR(), teeth = (n, list) => n && n <= list.length ? list[n - 1] : 0;
   return [g.f || 0, teeth(g.f, F), g.r || 0, teeth(g.r, R)];
 }

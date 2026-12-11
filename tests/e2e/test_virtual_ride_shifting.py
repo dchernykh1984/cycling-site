@@ -147,3 +147,13 @@ def test_a_plan_s_step_says_its_gear_and_leaves_the_shifter_s_ridden(page: Page,
     page.wait_for_function("gearR === 6", polling=_POLL)
     _riding(page, "ride", "center")
     assert page.evaluate(_PLAN_STEP) == [2, 6]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_shifter_that_knows_no_gear_yet_leaves_a_plan_s_step_to_shift(page: Page, live_server):
+    # front 7 and rear 31: either side unknown (review, 2026-12-11)
+    _connected_shifter(page, live_server, _gear(7, 31))
+    page.wait_for_function("Sensors.devs.some(d => d.gear)", polling=_POLL)
+    assert page.evaluate("readInput().gear") is None
+    _riding(page, "ride", "center")
+    assert page.evaluate(_PLAN_STEP) == [1, 2]
