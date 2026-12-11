@@ -50,7 +50,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T040 Creatures of the fairy maps: detailed textured models, today's behaviour (the leader's fire included)
 - [ ] T041 Trees: species presets, seeded variants, instancing, distance levels
 - [ ] T042 Grass and surfaces: blades near the camera, PBR asphalt (photos for the Cosmostation), gravel, kerbs; roadside snow banks by `SNOW_FROM_M` -- done: the road's asphalt normals on high (surfaces pack); left: grass blades, gravel, kerbs, the Cosmostation's photos, snow banks
-- [ ] T043 Buildings: facades from floors, colour, roof, material; windows lit at night
+- [ ] T043 Buildings: facades from floors, colour, roof, material; windows lit at night -- done: windows lit at night on medium and high; left: facades by floors and material on high
 - [ ] T044 Sky and water: physical sky, raymarched clouds on high, water with reflections
 - [ ] T045 Cosmostation from the photos (barriers, pipe, snow banks, spruces and junipers, station buildings, lake colour)
 - [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
