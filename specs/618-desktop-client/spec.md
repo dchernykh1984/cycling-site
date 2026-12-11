@@ -23,8 +23,8 @@ The questions and every answer are kept outside the repository with the working 
   - A 2020 laptop with integrated graphics: 30 frames at 1080p on low.
 - **What becomes beautiful, in order:** the creatures of the fairy maps (dragons, penguins and the rest, behaving as
   today -- the dragons fly, and the leader over Dragon Volcano breathes fire now and then, as it has since
-  2026-12-06; the maintainer asked for "beautiful dragons breathing fire" and declined only NEW interaction, such
-  as a dragon climbing out of the volcano at a rider), then trees, then grass and road surfaces, then buildings,
+  2026-12-06; the maintainer asked for "really beautiful textured models of dragons breathing fire (some dragons
+  there breathe fire)" and declined only NEW interaction, such as a dragon climbing out of the volcano at a rider), then trees, then grass and road surfaces, then buildings,
   then the sky and water. Every route at once, not one first.
 - **Free and own material only, no budget.** Models and textures are free (CC0 and similar), procedural, or made by
   us. The maintainer's own photos of the Cosmostation route and of the Sokol racetrack (with their videos) are used
@@ -74,12 +74,15 @@ The questions and every answer are kept outside the repository with the working 
 - **Defaults awaiting the maintainer's word** (asked 2026-12-12):
   - a group ride or race shows the route's real sky "now", the same for every rider in the app; a chosen time is for
     solo rides only;
+  - an app token acts with a member's powers only: what an organizer or an admin may do to others' races or events
+    (cancelling or changing someone else's race, tying a race to an event) is done on the site, so a family computer
+    where anyone can pick the owner's account gives nobody those powers;
   - a release on every merge, with no release PR. The version is worked out from the commits since the app's last
     tag, as release-please counts them. The alternative is release-please's release PR, merged by the maintainer as
     for the referee apps -- release-please itself cannot release without its PR.
 - **The app may be a deploy ahead of the site** (it is built at merge, the site deploys at night): what the site
   does not offer yet is hidden in the app with a line saying the site has not been updated, never an error.
-- **Not in this version:** interaction on the route (a dragon breathing fire), spring and autumn, a coach riding for
+- **Not in this version:** new interaction on the route (a dragon climbing out of the volcano at a rider), spring and autumn, a coach riding for
   a child without an account, the beautiful mode on the web.
 
 ## User Scenarios & Testing
@@ -119,6 +122,9 @@ opens on a list of the three and Guest, and each picks their own.
    own settings, devices and records.
 3. **Given** a member revokes the app's token in their cabinet, **When** the app next calls the site with it,
    **Then** the site refuses it and the app asks that member to sign in again; the others are not affected.
+5. **Given** a friend signed in once on the family computer, **When** they choose "Sign out on this computer",
+   **Then** the app asks what to do with their unsent rides, revokes their token on the site, and deletes the token and
+   that account's storage from the computer.
 4. **Given** the computer's disk is read by someone else, **Then** the tokens are stored encrypted by the operating
    system's keychain (Electron's safeStorage), not in plain text. Where the system has no keychain (a Linux without a
    secret service, where safeStorage falls back to a fixed password), the app says so and asks before remembering a
@@ -134,18 +140,20 @@ opens on a list of the three and Guest, and each picks their own.
    them and to which member, and does what was chosen; declined rides stay local.
 3. **Given** an upload the site refuses (a ride too long, a token revoked), **Then** the ride stays local with the
    reason shown, never lost.
+4. **Given** rides not sent yet, **Then** the member's history and records in the app include them, marked "sent when
+   online"; finishing a ride offline says it is kept, never that it was not saved.
 
 ### User Story 4 -- Web and desktop riders ride and race together (Priority: P1)
 
 **Acceptance Scenarios**:
 1. **Given** a group ride gathered on the site, **When** a rider joins from the app and another from the web,
    **Then** each sees the other, as two web riders do.
-4. **Given** an app newer than the site (released at merge, the site deploying at night) whose protocol the site
+2. **Given** an app newer than the site (released at merge, the site deploying at night) whose protocol the site
    does not speak yet, **Then** it keeps out of group rides and races with a line saying the site has not been
    updated yet; solo rides go on.
-2. **Given** the site's protocol moved on incompatibly, **When** an older app starts, **Then** it says plainly that it
+3. **Given** the site's protocol moved on incompatibly, **When** an older app starts, **Then** it says plainly that it
    must be updated for group rides and races, with the link; solo rides still work.
-3. **Given** only a model or a texture changed in a newer app, **Then** an older app is not warned and still rides
+4. **Given** only a model or a texture changed in a newer app, **Then** an older app is not warned and still rides
    with others.
 
 ### User Story 5 -- The sky and the night are real (Priority: P2)
@@ -221,7 +229,9 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-003**: A quality preset (low, medium, high) MUST choose what is drawn from the same map data. The web uses
   low and nothing it did not draw before; the app defaults to high.
 - **FR-DSK-004**: The map files MUST gain semantic attributes only -- what a thing is, never which model draws it --
-  that the web ignores.
+  that the web ignores. The OpenStreetMap extract the maps were built from (2026-11-23) was not kept, so attributes
+  are added to the existing objects without moving them: a fresh extract is matched to them by position, and new
+  objects (street lamps) are added. A test MUST show that every existing object's geometry is unchanged.
 - **FR-DSK-005**: What each preset draws (the web draws as today, whatever the app adds):
 
   | | low | medium | high |
@@ -233,11 +243,15 @@ opens on a list of the three and Guest, and each picks their own.
 
 - **FR-DSK-006**: Inside the app, every link to the site MUST open in the system browser at the site's address; share
   links MUST be built from the site's address; "Sign in" MUST start the app's own sign-in; making an event from the
-  gather form MUST send the member to the site's virtual ride page in the browser.
+  gather form MUST send the member to the site's virtual ride page in the browser with what they typed, so nothing is
+  typed twice (principle XIII).
 - **FR-DSK-008**: A link to the site that acts as the member -- connecting Strava, registering for a race, the profile
   -- MUST name the app's member. The site MUST check that its signed-in member is the same before going on, and
-  otherwise say whose session it is, with a way to switch. Connecting Strava has no API: it is an API gap, recorded in
-  `specs/site/`.
+  otherwise say whose session it is, with a way to switch. Connecting Strava stays the browser round trip that
+  specs/site/accounts.md already lists as an **Exception** to the API.
+  - The page's `next` MUST be a path of this site: a full address, `//host` or `/\host` is refused.
+  - The app MUST send its member-bound links through that page. Until the site has it (FR-DSK-007), it opens the
+    plain address and says which account to be signed in as.
 - **FR-DSK-009**: The app's language MUST be the system's when it is Russian, Kazakh or English, else English; each
   account keeps its own choice (principles IV and VI).
 - **FR-DSK-007**: The app MUST work against a site one deploy behind: features the site does not offer yet are hidden
@@ -254,15 +268,27 @@ opens on a list of the three and Guest, and each picks their own.
     including deleting them; records and settings; group rides and races; disconnecting Strava; connecting and
     disconnecting intervals.icu.
   - A new token of the same member and the same installation of the app (a random id the app keeps) replaces the
-    earlier one.
+    earlier one when the code is exchanged, not when "Allow" is pressed.
+  - An app token MUST act with a member's powers only (default, to be confirmed): the router's organizer and admin
+    powers over others' races and events are refused with it, and the allow page says that these stay on the site.
 - **FR-DSK-011**: An app token MUST be usable only for `/api/v1/virtual-ride/` (`/me` included), MUST NOT expire, and
   MUST be revocable by its member from the cabinet's virtual rides section and through the API.
   - The site stores only a hash of it.
   - It works only for an active account with a confirmed e-mail.
   - Its "last used" time is written at most once every 15 minutes: a group ride sends presence every second.
-- **FR-DSK-012**: The app MUST keep several members' tokens, encrypted by the operating system, and a guest. Each one
-  MUST have a storage of its own (a persistent session partition), so their settings, devices and records never mix,
-  online or offline. Offline, the app answers the page's `/me` from that account's last copy.
+- **FR-DSK-012**: The app MUST keep several members' tokens, encrypted by the operating system, and a guest.
+  - Each account MUST have a storage of its own (a persistent session partition), so their settings, devices and
+    records never mix, online or offline.
+  - Offline, the app answers the page's `/me`, `/records`, `/rides` and `/settings` from that account's last copies,
+    with its unsent rides merged in.
+  - A ride saved offline is answered as "kept, sent when online".
+  - "Sign out on this computer" MUST revoke the token through the API, delete it and the account's storage, after
+    asking what to do with that account's unsent rides.
+- **FR-DSK-015**: The token MUST never leave for another host.
+  - The app's bridge to the site MUST accept only paths under `/api/v1/virtual-ride/` and follow no redirects.
+  - The window MUST refuse navigation away from the app and new windows.
+  - The app opens in the system browser only `https` addresses of the site and of a short allow-list.
+  - Each rule has a test.
 - **FR-DSK-013**: Saving a ride MUST accept an optional client id, so a retried upload never makes a second ride, and an
   optional `finished_at` (not in the future, not older than a year), so a ride sent later keeps its own date. Both are
   optional fields (principle XI).
@@ -276,8 +302,9 @@ opens on a list of the three and Guest, and each picks their own.
   saying the site has not been updated yet.
   - The versions' one home is the site (`trainer/protocol.py`: current and oldest). The shared code's constant is
     checked against it by a test.
-  - A test MUST fail when those schemas or rule files change without the constant moving: their SHA-256 hashes are
-    pinned per version in the repository.
+  - A test MUST fail when the protocol changes without the constant moving. The pinned SHA-256 cover the presence
+    and group schemas as the API describes them (their OpenAPI JSON) and the files of race rules only. The shared
+    JS rules live in files of their own, so an edit of a lobby screen does not trip the test.
 
 **Offline**
 - **FR-DSK-020**: Everything except group rides, races and services (Strava, intervals.icu) MUST work without a
@@ -294,7 +321,8 @@ opens on a list of the three and Guest, and each picks their own.
   them has none. They and lit windows are drawn on medium and high. The children's routes' lights MUST be on by
   default with an option to switch them off.
 - **FR-DSK-033**: The headlight MUST have on, auto and off; auto lights it at dusk; it MUST be set in the settings and
-  switched during a ride; it starts on auto. Its state travels in presence (an optional field the site stores and
+  switched during a ride; it starts on auto. Auto lights it while the sun is under 2 degrees above the horizon and
+  puts it out above 4 (a gap, so it does not flicker). Its state travels in presence (an optional field the site stores and
   passes on), and riders in the app MUST see the others' headlights; the web draws none.
 - **FR-DSK-034**: In a group ride or race every rider in the app MUST see the same sky: the route's real time
   (default, to be confirmed by the maintainer). The web keeps its own fixed sky.
@@ -306,8 +334,10 @@ opens on a list of the three and Guest, and each picks their own.
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
   and roofs; the real sky; water with reflections; roadside snow (FR-DSK-035); the other riders as detailed figures
   with pedalling and their teams' kits in high resolution.
-- **FR-DSK-041**: Every model and texture MUST be free to redistribute (CC0 or equivalent), procedural, or our own;
-  each third-party one is listed with its licence and source.
+- **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
+  equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike. Each
+  third-party one is listed with its licence and source, and its terms are confirmed BEFORE it is committed (git
+  history keeps what lands).
 - **FR-DSK-042**: No photo with a person in it is published or used as a texture.
 
 **Devices**
@@ -317,8 +347,10 @@ opens on a list of the three and Guest, and each picks their own.
   WinUSB; Linux: a udev rule), asking for rights once; otherwise it MUST show the steps.
 
 **Release and packs**
-- **FR-DSK-060**: A merge touching the app or the shared code MUST lead to a release with zips for Linux x64 and
-  arm64, Windows x64 and arm64 and macOS arm64, versioned by release-please.
+- **FR-DSK-060**: Every merge touching the app or the shared code -- whatever its commit types -- MUST lead to a
+  release with zips for Linux x64 and arm64, Windows x64 and arm64 and macOS arm64. The version is worked out from the
+  conventional commits since the app's last tag; a merge with only refactor, chore or build commits makes a patch
+  release (default; release-please's PR flow if the maintainer chooses it).
 - **FR-DSK-061**: The app MUST tell a member a newer release exists, with its link, and MUST NOT update itself. It
   looks only at the app's own releases (their tag), not the packs'.
 - **FR-DSK-062**: Map packs MUST be published apart from the app's releases, listed in a manifest with sizes and
@@ -333,9 +365,14 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-063**: The site MUST link to the releases from the cabinet's virtual rides section and mention the app in
   one line on the virtual ride page.
 - **FR-DSK-064**: The app MUST carry its fonts: offline it looks as online.
-- **FR-DSK-065**: The Linux zip MUST start on current Ubuntu, whose AppArmor restricts the sandbox of an app unpacked
-  by its user: the app offers to install its AppArmor profile through pkexec, and the install notes give the manual
-  steps.
+- **FR-DSK-065**: The Linux zip MUST start on current Ubuntu, whose AppArmor stops the sandbox of an app unpacked by
+  its user before the app's own code runs.
+  - The zip's entry point is a launcher script. It checks the restriction and the profile, offers to install the
+    AppArmor profile through pkexec or prints the steps, then starts Electron.
+  - The profile is bound to a path, so it is offered again when the app is unpacked elsewhere.
+  - The install notes give the manual steps.
+- **FR-DSK-066**: The install notes MUST say that Windows Smart App Control, when on, refuses an unsigned app with no
+  "Run anyway", and how to turn it off.
 
 ### Key Entities
 
@@ -349,10 +386,11 @@ opens on a list of the three and Guest, and each picks their own.
 
 ## Success Criteria
 
-- **SC-001**: On a MacBook M1 Pro, every route runs at 60 frames a second at 1440p on high most of the time and never
-  under 25.
+- **SC-001**: On a MacBook M1 Pro, every route runs at 60 frames a second on high with a 2560x1440 drawing buffer most
+  of the time, and never under 25.
 - **SC-002**: The web's routes look the same as before the change: screenshots taken route by route with a frozen
-  clock and frozen randomness differ by no more than 2 of 255 on average per channel.
+  clock and frozen randomness differ by no more than 2 of 255 on average per channel, no 64x64 tile by more than 8,
+  and at most 0.5 % of the pixels by more than 24 -- a missing dragon or landmark fails it.
 - **SC-003**: With the network off, a guest rides every route; with it back, nothing ridden is lost or doubled.
 - **SC-004**: A web rider and an app rider see each other in one group ride.
 - **SC-005**: A release for the five platforms appears after a merge without anyone's hand.

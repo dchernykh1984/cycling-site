@@ -18,6 +18,8 @@ upload and protocol versions. three.js moves from r128 to the current release fo
 
 **Primary Dependencies** (each checked for its licence before it lands; all are permissive):
 - Electron (current stable) and electron-builder (zip targets); Playwright's `_electron` for the app's tests.
+- Licences: public domain, CC0, CC BY with credit, or equivalent permissive -- never NC, ND or SA; confirmed before
+  a file is committed.
 - three.js (current release, MIT), vendored under `trainer/static/trainer/vendor/three/`: the core, plus the
   addons used (GLTFLoader, KTX2Loader, EffectComposer and passes, Sky, Water, CSM) -- no more CDN.
 - astronomy-engine (MIT): the sun, the moon and its phase, the stars' apparent places, for any moment and place.
@@ -105,6 +107,12 @@ three.js no longer ships a classic-script build.
   - the packs;
   - the update check;
   - the driver installers.
+- **The token never leaves for another host.**
+  - The bridge takes only a path matching `^/api/v1/virtual-ride/` and joins it to the site's address itself (never
+    `new URL(path, site)`, which an absolute path would override); it follows no redirects.
+  - `will-navigate` and `setWindowOpenHandler` refuse everything but the app's own pages.
+  - `shell.openExternal` takes only `https` addresses of the site and a short allow-list.
+  - Node tests for each rule.
 - **The site is called from the main process.** `site.js` (shared) uses `window.desktop.site(path, options)` when the
   app provides it, else `fetch` with the session as today. The main process adds the site's address and the active
   account's `Authorization: Bearer` token: the token never reaches the page, and no CORS rule is needed on the site.
@@ -115,16 +123,23 @@ three.js no longer ships a classic-script build.
 - **One storage per account.**
   - Each account, and Guest, runs the page in its own persistent session partition (`persist:account-<id>`,
     `persist:guest`), so settings, devices and records never mix.
-  - Offline, the main process answers `/me`, `/records`, `/rides` and `/settings` from that account's last copies:
+  - Offline, the main process answers `/me`, `/records`, `/rides` and `/settings` from that account's last copies,
+    with the unsent rides merged into the history and the totals (`Records.pull()` replaces both from those answers),
+    and answers a queued save "kept, sent when online" rather than an error (today's page shows "not saved"):
     today's page falls back to "the member whose settings this browser keeps" (js/records.js), which would hand one
     child another's data.
   - Electron registers a protocol and the device and permission handlers per session: each partition gets
     `app://` and the handlers when it is made.
+- **Sign out on this computer** revokes the token through the API, deletes it and the account's partition, after
+  asking what to do with its unsent rides.
 - **Links to the site.** Every site-relative address the page opens (sign-in, profile, Strava, registration, the event
   draft) goes to the system browser at the site's address (`shell.openExternal`). One that acts as the member goes
   through the site's `/<lang>/virtual-ride/app/open/?next=...&member=<id>`. That page checks that the browser's
   session is the app's member and otherwise says whose it is, with a way to switch: the family's browser is usually
-  signed in as someone else. Share links are built from the
+  signed in as someone else. Its `next` must be a path of the site (`url_has_allowed_host_and_scheme`, as
+  `strava_connect` does); tests send full addresses, `//host` and `/\host`. Until the site has the page, the app opens
+  the plain address and names the account to be signed in as. The gather form's values travel to the site's page in
+  its address. Share links are built from the
   site's address, not `location.origin`. "Sign in" starts the app's flow. Making an event from the gather form opens
   the site's virtual ride page in the browser.
 - **A site one deploy behind.** The app reads what the site offers from `/me` (protocol versions, and later a list of
@@ -174,9 +189,15 @@ three.js no longer ships a classic-script build.
   - presence gains the headlight's state: a `LiveRider` column with its migration and a `PresenceIn` field (today an
     unknown field is dropped);
   - the protocol version (FR-DSK-014) arrives as a header and is answered in `/me`. Its home is `trainer/protocol.py`
-    (current, oldest). The pinned SHA-256 of the protocol's files sit beside it. A test fails when a file changes
-    without the version moving, and another checks the shared code's constant against it;
-  - the app token is keyed by member and installation id, a random id the app keeps in its user data;
+    (current, oldest). Beside it sit the pinned SHA-256 of the presence and group schemas' OpenAPI JSON and of the race
+    rules' own files: the shared JS rules move into files of their own first. A test fails when one changes without the
+    version moving; another checks the shared code's constant against it;
+  - the app token is keyed by member and installation id, a random id the app keeps in its user data; the earlier
+    token is replaced at the exchange;
+  - an app token acts with a member's powers only (default awaiting the maintainer): `roles.py` gains the rule, and
+    `_runs`, `can_tie` and the Discord room check refuse organizer and admin powers through an app token;
+  - the loopback listener binds 127.0.0.1 and ::1 only (Node binds every interface by default, which brings a firewall
+    prompt);
   - `/<lang>/virtual-ride/app/open/`: the member check for links the app opens in the browser (FR-DSK-008);
   - `finished_at` up to a day ahead is taken as now.
 - **Cabinet:** the virtual rides section lists the app tokens with "Revoke" and links to the releases. The virtual
@@ -188,6 +209,10 @@ three.js no longer ships a classic-script build.
   sculpted procedural meshes with PBR materials.
 - **Trees:** species presets (Tian Shan spruce, poplar, elm, birch, apple, juniper, pine), generated per seed,
   instanced with distance levels and impostors.
+- **Attributes without moving anything.** The OSM extract the maps were built from (2026-11-23) was not kept, and
+  rerunning the tools on a fresh one would move today's objects (and the web's look). So a fresh extract is matched to
+  the existing objects by position to annotate them, and new objects (street lamps) are added. A test asserts every
+  existing object's geometry is unchanged.
 - **Species and lights come from data:**
   - species from OSM `genus`, `species` and `leaf_type` where present, else a seeded mix per land cover;
   - street lights from OSM `highway=street_lamp` (the route tools in `scripts/virtual_ride/`);
@@ -271,13 +296,21 @@ three.js no longer ships a classic-script build.
 - **Web Bluetooth on Linux** is experimental in Chromium. It needs the `enable-experimental-web-platform-features`
   switch and BlueZ 5.41 or newer. Checked early (Phase 2), so the plan learns before Phase 7 whether Linux needs a
   native path.
-- **Linux sandbox:** Ubuntu 24.04's AppArmor stops the sandbox of an app unpacked by its user. The app offers its
-  AppArmor profile through pkexec, and the install notes give the steps. CI sets
-  `kernel.apparmor_restrict_unprivileged_userns=0` for the smoke test.
+- **Linux sandbox:** Ubuntu 24.04's AppArmor stops the sandbox of an app unpacked by its user before the app's code
+  runs. So the zip's entry point is a launcher script: it checks the restriction and the profile, offers the profile
+  through pkexec or prints the steps, then starts Electron. The profile is path-bound and offered again for a new
+  folder. CI runs the smoke test once with the restriction off and once with it on, through the launcher.
+- **Windows Smart App Control** refuses unsigned apps with no "Run anyway": the install notes say how to turn it off.
+- **WebGL2 in CI:** three.js needs WebGL2 since r163; the first step of Phase 1 checks that every CI browser (chromium,
+  firefox, webkit, Pixel 7, iPhone 15) gets a WebGL2 context, before anything depends on it.
 - **macOS keychain and the ad-hoc signature:** after an update the keychain may ask again for the tokens. The install
   notes say so.
 - **release-please and shared code:**
-  - **Inclusion.** release-please counts commits by path and has no "include" outside a package. The `desktop`
+  - **Every merge releases.** Any commit touching the app or the shared code releases, whatever its type (a vendored
+    three.js bump is a `build` commit): feat gives a minor version, a breaking change a major one, anything else a
+    patch.
+  - **Inclusion** (if release-please is chosen). release-please counts commits by path and has no "include" outside
+    a package. The `desktop`
     package uses the root path with `exclude-paths` listing everything but the app and the shared files:
     - every other top-level folder;
     - inside `trainer/`, the site's own parts (models, views, migrations, templates, tests);
