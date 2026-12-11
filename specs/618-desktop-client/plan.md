@@ -62,7 +62,7 @@ M1 Pro.
 ## Renderer decision
 
 **WebGLRenderer (WebGL2), not WebGPURenderer.**
-- The shared code patches its materials with `onBeforeCompile` (six places). WebGPURenderer does not run GLSL patches
+- The shared code patches its materials with `onBeforeCompile` (five assignments of four functions). WebGPURenderer does not run GLSL patches
   and would need every material rewritten in node materials -- a second rendering path to keep in step with the web.
 - WebGL2 gives what the high preset needs:
   - PBR materials and an environment from the sky;
@@ -79,12 +79,18 @@ three.js no longer ships a classic-script build.
 - `boot.js` imports three.js, exposes it as `window.THREE`, then runs the page's classic scripts in their order.
   Today's `<script>` list stays in the HTML, marked to run after three.js. The web imports the core only; the app's
   boot imports the addons too (`THREE_ADDONS`), so the web downloads nothing it does not use.
-- The app's page (`desktop/app/index.html`) uses the same boot with its extra scripts.
+- The app loads `alatau.html` itself over `app://` -- no second start page, and the relative paths
+  (`new Worker('alatau/js/ticker-worker.js')`) keep working. `boot.js` adds the app's own scripts and the addons
+  when `window.desktop` exists.
 - Compatibility with r128's look:
   - `THREE.ColorManagement.enabled = false` and `outputColorSpace = LinearSRGBColorSpace` (r128 drew linear);
   - light intensities scaled by `Math.PI` where r155 removed the legacy factor;
   - the shader patches: five assignments of four functions. `farHaze` (js/world.js) uses `fogDepth`, which current
     three.js names `vFogDepth`, so it is rewritten; the other chunks still exist;
+  - `MeshLambertMaterial` moved to per-fragment lighting after r128: the relief's large facets may shade a little
+    differently. The screenshots show it; a difference that cannot be removed is shown to the maintainer side by
+    side;
+  - the web without WebGL2 (three.js dropped WebGL 1) says it needs WebGL2 instead of a blank page;
   - each checked by screenshots before and after, route by route: a frozen clock and frozen randomness (Fairyland
     is drawn anew each day and each ride; the clouds move), compared with a tolerance of 2 of 255 on average.
 
@@ -102,13 +108,23 @@ three.js no longer ships a classic-script build.
 - **The site is called from the main process.** `site.js` (shared) uses `window.desktop.site(path, options)` when the
   app provides it, else `fetch` with the session as today. The main process adds the site's address and the active
   account's `Authorization: Bearer` token: the token never reaches the page, and no CORS rule is needed on the site.
+- **Processes.** The preload is CommonJS (a sandboxed preload has no ES modules). Every window has `sandbox`
+  and `contextIsolation` on and `nodeIntegration` off.
+- **The language** is the system's when it is ru, kk or en, else en; each account keeps its own choice and the page
+  gets it as `?lang=`.
 - **One storage per account.**
   - Each account, and Guest, runs the page in its own persistent session partition (`persist:account-<id>`,
     `persist:guest`), so settings, devices and records never mix.
-  - Offline, the main process answers `/me` from that account's last copy: today's page falls back to "the member
-    whose settings this browser keeps" (js/records.js), which would hand one child another's data.
+  - Offline, the main process answers `/me`, `/records`, `/rides` and `/settings` from that account's last copies:
+    today's page falls back to "the member whose settings this browser keeps" (js/records.js), which would hand one
+    child another's data.
+  - Electron registers a protocol and the device and permission handlers per session: each partition gets
+    `app://` and the handlers when it is made.
 - **Links to the site.** Every site-relative address the page opens (sign-in, profile, Strava, registration, the event
-  draft) goes to the system browser at the site's address (`shell.openExternal`). Share links are built from the
+  draft) goes to the system browser at the site's address (`shell.openExternal`). One that acts as the member goes
+  through the site's `/<lang>/virtual-ride/app/open/?next=...&member=<id>`. That page checks that the browser's
+  session is the app's member and otherwise says whose it is, with a way to switch: the family's browser is usually
+  signed in as someone else. Share links are built from the
   site's address, not `location.origin`. "Sign in" starts the app's flow. Making an event from the gather form opens
   the site's virtual ride page in the browser.
 - **A site one deploy behind.** The app reads what the site offers from `/me` (protocol versions, and later a list of
@@ -123,7 +139,8 @@ three.js no longer ships a classic-script build.
   - Each finished ride -- a guest's too: the page builds the body for a guest as well -- goes to the main process as
     a file in user data (`rides/<client id>.json`). The file is written before the first attempt and removed only when
     the site answers 201 or names the same client id.
-  - The ride carries its `finished_at`. A guest's rides wait for the member's choice.
+  - The ride carries its `finished_at`: the computer's clock corrected by the site's last known offset. A guest's rides
+    wait for the member's choice.
 - **Packs:**
   - a manifest (JSON: map id, version, format version, size, SHA-256, URL) at a configurable address; an app takes the
     newest pack of a format it reads, and older packs stay published;
@@ -156,7 +173,12 @@ three.js no longer ships a classic-script build.
     is saved (`VirtualRide.finished_at` defaults to now), and FIT, Strava and the records follow that date;
   - presence gains the headlight's state: a `LiveRider` column with its migration and a `PresenceIn` field (today an
     unknown field is dropped);
-  - the protocol version (FR-DSK-014) arrives as a header and is answered in `/me`.
+  - the protocol version (FR-DSK-014) arrives as a header and is answered in `/me`. Its home is `trainer/protocol.py`
+    (current, oldest). The pinned SHA-256 of the protocol's files sit beside it. A test fails when a file changes
+    without the version moving, and another checks the shared code's constant against it;
+  - the app token is keyed by member and installation id, a random id the app keeps in its user data;
+  - `/<lang>/virtual-ride/app/open/`: the member check for links the app opens in the browser (FR-DSK-008);
+  - `finished_at` up to a day ahead is taken as now.
 - **Cabinet:** the virtual rides section lists the app tokens with "Revoke" and links to the releases. The virtual
   ride page gains one modest line about the app.
 
@@ -246,6 +268,12 @@ three.js no longer ships a classic-script build.
   Electron smoke test starts the app with `--use-angle=swiftshader-webgl --enable-unsafe-swiftshader`.
 - **Remembered devices:** Electron keeps USB permissions in memory only and has no Bluetooth permission type. The app
   remembers devices itself and answers its own `select-*` handlers.
+- **Web Bluetooth on Linux** is experimental in Chromium. It needs the `enable-experimental-web-platform-features`
+  switch and BlueZ 5.41 or newer. Checked early (Phase 2), so the plan learns before Phase 7 whether Linux needs a
+  native path.
+- **Linux sandbox:** Ubuntu 24.04's AppArmor stops the sandbox of an app unpacked by its user. The app offers its
+  AppArmor profile through pkexec, and the install notes give the steps. CI sets
+  `kernel.apparmor_restrict_unprivileged_userns=0` for the smoke test.
 - **macOS keychain and the ad-hoc signature:** after an update the keychain may ask again for the tokens. The install
   notes say so.
 - **release-please and shared code:**
@@ -256,5 +284,8 @@ three.js no longer ships a classic-script build.
     - the root files.
 
     A test pins the list against the repository's tree. Only `feat`, `fix` and `perf` commits make a release.
-  - **Release PR.** release-please releases when its release PR is merged, and agents do not merge pull requests.
-    Whether that is wanted, or a release on every merge without one, was asked of the maintainer on 2026-12-12.
+  - **Release PR.** release-please releases only from its merged release PR ("github-release ... based on the last
+    merged release PR"), and agents do not merge pull requests. The default, asked of the maintainer on 2026-12-12,
+    is a release on every merge. The workflow works the version out from the conventional commits since the last
+    `desktop-v*` tag (feat: minor, fix and perf: patch, a breaking change: major), then tags and releases. If the
+    maintainer chooses release-please's PR instead, T091 uses it.
