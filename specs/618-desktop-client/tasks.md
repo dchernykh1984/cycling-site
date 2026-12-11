@@ -39,7 +39,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [x] T034 Lighting from the sun and the moon; night slightly lighter than life
 - [ ] T039 Map attributes without moving anything: a fresh OSM extract matched by position (species, colours, roofs, surfaces, lit roads), street lamps added; a test that every existing object's geometry is unchanged
 - [ ] T035 Street lights drawn from the map data T039 adds (none on routes marked without them: the Cosmostation's top, Kyrbaltabay), on medium and high; children's routes' lights on by default with a switch
-- [ ] T036 Headlight on/auto/off (starting on auto; on under 2 degrees of sun, off over 4) in settings and during a ride, in the app
+- [x] T036 Headlight on/auto/off (starting on auto; on under 2 degrees of sun, off over 4) in settings and during a ride, in the app
 - [x] T038 A group ride's sky the same for every app rider (the default; changed if the maintainer answers otherwise)
 - [ ] T037 Tests for each behaviour (astronomy against reference values, modes, lights from data)
 

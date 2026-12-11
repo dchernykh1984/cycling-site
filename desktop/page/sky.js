@@ -76,11 +76,11 @@ export function startSky(clock = { now: () => new Date() }) {
   }));
   moon.renderOrder = -9; moon.frustumCulled = false; scene.add(moon);
   const top = new THREE.Color(), hor = new THREE.Color(), bot = new THREE.Color(), c = new THREE.Color();
-  let at = 0, light = null;
+  let at = 0, light = null, last = null;
 
   function apply() {
     const { lat, lon } = place(), seen = skyAt(clock.now(), lat, lon);
-    light = lightOf(seen);
+    light = lightOf(seen); last = seen;
     const s = directionOf(seen.sun.alt, seen.sun.az), m = directionOf(seen.moon.alt, seen.moon.az);
     trueSun.set(s.x, s.y, s.z); moonDir.set(m.x, m.y, m.z);
     // the sky: night, lighter under a high bright moon, then dusk's glow, then the day's own
@@ -113,5 +113,5 @@ export function startSky(clock = { now: () => new Date() }) {
     moon.position.copy(camera.position).addScaledVector(moonDir, MOON_DISTANCE);
     moon.lookAt(camera.position);
   });
-  return { clock, apply: () => { at = Date.now(); apply(); }, light: () => light };
+  return { clock, apply: () => { at = Date.now(); apply(); }, light: () => light, seen: () => last };
 }
