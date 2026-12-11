@@ -7,12 +7,13 @@ import { app, BrowserWindow, Menu, ipcMain, net, protocol, session, shell } from
 
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
-import { HOST, fileFor, typeOf } from './lib/serve.js';
+import { HOST, locate, typeOf, withOwnFonts } from './lib/serve.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The shared files: the site's trainer folder in a working tree, the release's own copy of it when packaged
 const BUNDLE = app.isPackaged ? path.join(process.resourcesPath, 'trainer') : path.resolve(here, '../trainer/static/trainer');
+const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts') };
 const GUEST = 'persist:guest';
 // The site the app rides with; another (a developer's own, a test's closed port) through VIRTUAL_RIDE_SITE
 const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicycle.team');
@@ -23,10 +24,11 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 async function serve(request) {
-  const file = fileFor(BUNDLE, request.url);
+  const file = locate(ROOTS, request.url);
   if (!file) return new Response('Not found', { status: 404 });
   try {
-    return new Response(await readFile(file), { headers: { 'Content-Type': typeOf(file), 'Content-Security-Policy': CSP } });
+    const body = file.endsWith('.html') ? withOwnFonts(await readFile(file, 'utf8')) : await readFile(file);
+    return new Response(body, { headers: { 'Content-Type': typeOf(file), 'Content-Security-Policy': CSP } });
   } catch {
     return new Response('Not found', { status: 404 });
   }

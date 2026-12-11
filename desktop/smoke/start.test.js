@@ -11,7 +11,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 describe('the app with no site', () => {
   let app, page;
-  const errors = [];
+  const errors = [], away = [];
 
   before(async () => {
     app = await electron.launch({
@@ -22,6 +22,7 @@ describe('the app with no site', () => {
     });
     page = await app.firstWindow();
     page.on('pageerror', error => errors.push(String(error)));
+    page.on('request', request => { if (!/^app:/.test(request.url())) away.push(request.url()); });
     await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
   });
 
@@ -35,6 +36,14 @@ describe('the app with no site', () => {
     assert.match(seen.address, /^app:\/\/trainer\/alatau\.html\?lang=(ru|kk|en)$/);
     assert.deepEqual([seen.three, seen.app, seen.drawing], ['187', true, true]);
     assert.deepEqual(errors, []);
+  });
+
+  test('the page draws its words in the app\'s own fonts and asks no other host for anything', async () => {
+    // each face loads from the app, Kazakh letters too
+    const fonts = await page.evaluate(() => Promise.all(['400 16px "Golos Text"', '700 16px "Unbounded"']
+      .map(face => document.fonts.load(face, 'Қазақша Latin').then(loaded => loaded.length > 0 && document.fonts.check(face, 'Қазақша Latin')))));
+    assert.deepEqual(fonts, [true, true]);
+    assert.deepEqual(away, []);
   });
 
   test('the page reaches the site through the app, and only its API', async () => {
