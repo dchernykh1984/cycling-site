@@ -83,6 +83,32 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
 
+  desktop:
+    # The desktop app (desktop/, issue #618): its code parses, its rules' tests pass, and it starts and draws the
+    # trainer as a guest with no site -- in software WebGL on a virtual display, the runner having no GPU
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Electron's own binary
+        run: node node_modules/electron/install.js
+      - run: npm run lint
+      - run: npm test
+      # Ubuntu 24.04's AppArmor stops the sandbox of an app it has no profile for (the release's launcher deals with
+      # that on a member's computer, FR-DSK-065); here the runner lifts the restriction
+      - name: The app starts and draws
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run -a npm run smoke
+
   tests:
     runs-on: ubuntu-latest
     services:

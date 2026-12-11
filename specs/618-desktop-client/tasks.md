@@ -27,7 +27,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T027 Fonts bundled in the app
 - [ ] T028 The app's language from the system (ru/kk/en, else en), kept per account
 - [ ] T029 Spike: Web Bluetooth on Linux in Electron (experimental switch, BlueZ); Linux sandbox and AppArmor; findings into the plan
-- [ ] T023 CI job `desktop`: lint, `node --test`, Playwright `_electron` smoke test under xvfb (`--use-angle=swiftshader-webgl --enable-unsafe-swiftshader`)
+- [x] T023 CI job `desktop`: lint, `node --test`, Playwright `_electron` smoke test under xvfb (`--use-angle=swiftshader-webgl --enable-unsafe-swiftshader`)
 - [x] T024 A script to run the app from the working tree (`npm start` in `desktop/`)
 
 ## Phase 3: Presets, sky, time, light
