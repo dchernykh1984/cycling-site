@@ -12,7 +12,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [x] T009 Check that every CI browser (chromium, firefox, webkit, Pixel 7, iPhone 15) gets a WebGL2 context today -- done 2026-12-12: chromium, webkit, Pixel 7 and iPhone 15 give WebGL2 and draw r187 (a probe run on ubuntu-24.04, Playwright 1.60); headless Firefox on CI gets no WebGL at all, as with r128 today, and the tests already treat it as a browser without 3D
 - [ ] T010 Screenshots of every route on the web at r128, with a frozen clock and Math.random, kept for comparison
 - [x] T011 Vendor three.js (current release) under `trainer/static/trainer/vendor/three/<version>/`, with its licence; each addon lands with the task that first uses it
-- [ ] T012 `js/boot.js` + import map: three.js as a global (the app adds the addons), then the page's classic scripts in order
+- [x] T012 `js/boot.js` + import map: three.js as a global (the app adds the addons), then the page's classic scripts in order
 - [ ] T013 r128 compatibility: colour management off and linear output, legacy light factor; `farHaze` uses `vFogDepth`; fix removed APIs
 - [ ] T014 Screenshots compared route by route (mean 2/255, tile 8/255, at most 0.5 % of pixels off by 24); differences fixed or shown to the maintainer
 - [ ] T015 The browser suite of the trainer green on all five (chromium, firefox, webkit, Pixel 7, iPhone 15); the web's message for a browser without WebGL2 or import maps (a classic script before the module); specs/site updated (three.js no longer from a CDN)

@@ -68,6 +68,18 @@ class VirtualRideTests(TestCase):
             name = path.relative_to(trainer_page.PAGE.parent.parent).as_posix()
             self.assertIsNotNone(finders.find(name), name)
 
+    def test_the_three_js_the_page_imports_ships_with_the_site(self):
+        # js/boot.js imports three.js by its path, and the module its core: neither is in the page's list of files
+        boot = trainer_page.PAGE.parent / "alatau" / "js" / "boot.js"
+        module = (
+            boot.parent / re.search(r"^import \* as THREE from '([^']+)';$", boot.read_text(encoding="utf-8"), re.M)[1]
+        )
+        core = re.findall(r'from"\./([^"]+)"', module.read_text(encoding="utf-8"))
+        self.assertEqual(set(core), {"three.core.min.js"})
+        for path in (module, module.parent / core[0]):
+            name = path.resolve().relative_to(trainer_page.PAGE.parent.parent.resolve()).as_posix()
+            self.assertIsNotNone(finders.find(name), name)
+
     def test_no_two_files_of_the_trainer_declare_one_name(self):
         # the page's files share one scope: a second "const segDist" stopped the page before its menu
         declared = re.compile(r"^(?:async )?(?:function\*?|const|let|var|class) ([A-Za-z_$][\w$]*)", re.MULTILINE)
