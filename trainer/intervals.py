@@ -213,8 +213,8 @@ def upload(ride: VirtualRide) -> IntervalsUpload | None:
         "external_id": f"universalbicycle-virtual-ride-{ride.pk}",
         "device_name": "Universal Bicycle Team virtual ride",
     }
-    # the file Strava gets -- a FIT with the rider's RR intervals, else the TCX unpacked: intervals.icu does not
-    # document taking it gzipped
+    # the file Strava gets -- a FIT with the rider's RR intervals or a gear told, else the TCX unpacked: intervals.icu
+    # does not document taking it gzipped
     files = {"file": strava.ride_file(ride, *kept, gzipped=False)}
     try:
         response = _call(key, "POST", f"/athlete/{connection.athlete_id}/activities", params=params, files=files)

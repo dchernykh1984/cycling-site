@@ -175,8 +175,9 @@ and protocols with the event's upload token. The API has no language prefix.
    A saved ride may carry its track, and with it the rider's RR intervals (`rr`, 220 to 2500 ms each, 422
    otherwise), which send it as a FIT file rather than a TCX; a track's points may each carry the gear after their
    nine values -- `[front_gear, front_teeth, rear_gear, rear_teeth]`, whole, 0 for what is unknown, at most 7 and 31
-   gears and 254 teeth, every point of the track with it or none, 422 otherwise --, which sends it as a FIT file too,
-   each shift a gear change (`tests/test_virtual_ride_gears.py`); a ride whose track file the site cannot write is not
+   gears and 254 teeth, every point of the track with it or none, 422 otherwise --, which sends it as a FIT file too
+   once a gear in it is known, each shift a gear change; a track whose gears are all 0 goes as the TCX
+   (`tests/test_virtual_ride_gears.py`); a ride whose track file the site cannot write is not
    saved, 503 with why in the page's language (`X-Page-Language`); a track point's `t_s` is the real time from the
    ride's start, its pauses in -- up to a week, a ride paused overnight saved the next day --, and its last point the
    moment it was saved, so a file ends at the save and places each point when it was ridden; with Strava connected, a ride that is not in demo

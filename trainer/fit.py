@@ -1,10 +1,11 @@
-"""A ride as a FIT activity file: what Strava and intervals.icu take when it carries the rider's RR intervals.
+"""A ride as a FIT activity file: what Strava and intervals.icu take when it carries the rider's RR intervals or a gear
+their shifter told.
 
-A TCX has no place for heart rate variability; FIT has, its ``hrv`` message -- the RR intervals one after another, in
-seconds. Written with the FIT protocol's own layout (a 14-byte header, a definition message before each kind of data
-message, a CRC over everything), the messages a device writes for a ride: the file's id, a timer start, a record a
-second with the gear changes between them, the RR intervals, a timer stop, the lap, the session and the activity. Only
-what this ride has is written.
+A TCX has no place for heart rate variability nor for gears; FIT has, its ``hrv`` message -- the RR intervals one after
+another, in seconds -- and its gear change events. Written with the FIT protocol's own layout (a 14-byte header, a
+definition message before each kind of data message, a CRC over everything), the messages a device writes for a ride:
+the file's id, a timer start, a record a second with the gear changes between them, the RR intervals, a timer stop, the
+lap, the session and the activity. Only what this ride has is written.
 """
 
 import struct
