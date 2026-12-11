@@ -35,6 +35,8 @@ describe('the app with no site', () => {
     }));
     assert.match(seen.address, /^app:\/\/trainer\/alatau\.html\?lang=(ru|kk|en)$/);
     assert.deepEqual([seen.three, seen.app, seen.drawing], ['187', true, true]);
+    // the trainer's devices: Web Bluetooth there on every system (on Linux behind Chromium's experimental switch)
+    assert.equal(await page.evaluate(() => typeof (navigator.bluetooth && navigator.bluetooth.requestDevice)), 'function');
     assert.deepEqual(errors, []);
   });
 
