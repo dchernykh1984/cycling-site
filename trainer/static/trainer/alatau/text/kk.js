@@ -437,6 +437,7 @@ const TEXT_KK = {
     "headlight.auto": "Ымыртта өзі жанады",
     "headlight.on": "Қосулы",
     "headlight.off": "Өшірулі",
+    "lamps.kids": "Түнде балалар трассаларындағы шамдар",
     "mp.share": "Бөлісу",
     "mp.shareTitle": "Жарыс: {route}",
     "mp.shareTitleRide": "Бірге заезд: {route}",

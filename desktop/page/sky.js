@@ -106,6 +106,13 @@ export function startSky(clock = { now: () => new Date() }) {
       if (o.name === 'sky' || o.name === 'cirrus') o.material.color.setScalar(clouds);
       else if (Array.isArray(o.material)) o.material.forEach(dim); else dim(o.material);
     });
+    // a kids' map's clouds share their glowing material with its lava and stars: each cloud gets a copy of its own to dim
+    const kids = scenery && scenery.getObjectByName('clouds');
+    if (kids) kids.traverse(o => {
+      if (!o.isMesh) return;
+      if (!o.userData.ownMaterial) { o.material = o.material.clone(); o.userData.ownMaterial = true; }
+      o.material.color.setScalar(clouds);
+    });
   }
 
   appHooks.frame.push(() => {

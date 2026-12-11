@@ -65,7 +65,8 @@
 const CITIES = [], ROUTES = [], LANDMARKS = [];
 function addMap(map) {
   const routes = map.routes || [];
-  CITIES.push({ id: map.id, name: L(map.name) + (routes.length ? '' : ', ' + t('city.soon')), ready: routes.length > 0, origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null });
+  // lamps: the street lamps the desktop app lights at night (scripts/virtual_ride/lamps.py); the web draws none
+  CITIES.push({ id: map.id, name: L(map.name) + (routes.length ? '' : ', ' + t('city.soon')), ready: routes.length > 0, origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null , lamps: map.lamps || null });
   // its name in the page's language, and in every language for what is written for all of them (an event)
   routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
   // a sight's name in the page's language, and in every language for an event's words (a ride's finish at it)

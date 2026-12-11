@@ -437,6 +437,7 @@ const TEXT_RU = {
     "headlight.auto": "Сама в сумерках",
     "headlight.on": "Включена",
     "headlight.off": "Выключена",
+    "lamps.kids": "Фонарики на детских трассах ночью",
     "mp.share": "Поделиться",
     "mp.shareTitle": "Гонка: {route}",
     "mp.shareTitleRide": "Совместный заезд: {route}",
