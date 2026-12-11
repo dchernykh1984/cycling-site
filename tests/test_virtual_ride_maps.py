@@ -451,6 +451,39 @@ class MapsTests(SimpleTestCase):
         self.assertEqual([name for name in names if len(name) > longest], [])
 
 
+class LampsTests(SimpleTestCase):
+    """A map's street lamps (issue #618, FR-DSK-032), from OpenStreetMap by scripts/virtual_ride/lamps.py: the desktop
+    app lights them at night; the web draws none."""
+
+    # within the tool's reach of a route, and a few metres for its rounding
+    REACH_M = 62
+    DARK = frozenset({"kyrbaltabay-tuganbay"})  # no lamps along it in life (the maintainer, 2026-12-11)
+
+    @staticmethod
+    def _metres(a, b):
+        k = math.cos(math.radians((a[0] + b[0]) / 2))
+        return math.hypot((a[0] - b[0]) * 111_195, (a[1] - b[1]) * 111_195 * k)
+
+    def test_a_lamp_is_a_point_by_a_route_of_its_map_and_a_dark_route_has_none(self):
+        for folder, data in trainer_page.maps().items():
+            lamps = data.get("lamps", [])
+            for lamp in lamps:
+                self.assertEqual(len(lamp), 2, folder)
+                self.assertTrue(all(round(v, 5) == v for v in lamp), (folder, lamp))
+            points = [p for r in data.get("routes", []) for p in r["pts"]]
+            dark = [p for r in data.get("routes", []) if r["id"] in self.DARK for p in r["pts"]]
+            far = [lamp for lamp in lamps[::7] if min(self._metres(lamp, p) for p in points) > self.REACH_M]
+            self.assertEqual(far, [], folder)
+            lit_dark = [lamp for lamp in lamps if dark and min(self._metres(lamp, p) for p in dark) <= 60]
+            self.assertEqual(lit_dark, [], folder)
+
+    def test_the_city_has_its_lamps_and_its_mountain_road_is_dark_at_the_top(self):
+        data = trainer_page.maps()["almaty"]
+        self.assertGreater(len(data["lamps"]), 500)
+        top = max((p for r in data["routes"] if r["id"] == "kosmostantsiya" for p in r["pts"]), key=lambda p: p[2])
+        self.assertFalse(any(self._metres(lamp, top) < 2000 for lamp in data["lamps"]))
+
+
 class ObjectsTests(SimpleTestCase):
     def test_the_page_loads_every_object_file_once_after_the_registry(self):
         files = trainer_page.local_files()
