@@ -144,6 +144,13 @@
     <!-- the desktop app's graphics, per computer (quality(), js/site.js); the web draws as it always has -->
     <div class="field hidden" id="qualityField"><label for="quality" data-t="quality.label"></label>
       <select id="quality"><option value="low" data-t="quality.low"></option><option value="medium" data-t="quality.medium"></option><option value="high" data-t="quality.high"></option></select></div>
+    <!-- the desktop app's sky: now, or a chosen moment in the route's local time (desktop/page/sky-time.js); the web
+         keeps its fixed sky -->
+    <div class="field hidden" id="skyField"><label for="skyMode" data-t="sky.label"></label>
+      <select id="skyMode"><option value="now" data-t="sky.now"></option><option value="at" data-t="sky.at"></option></select></div>
+    <div class="field hidden" id="skyAtField"><label for="skyDate"><span data-t="sky.zone"></span> <span id="skyZone"></span></label>
+      <input id="skyDate" type="date"><input id="skyTime" type="time"></div>
+    <p class="hint hidden" id="skyHint" data-t="sky.together"></p>
 
           </div>
         </div>

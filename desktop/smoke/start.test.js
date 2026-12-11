@@ -90,6 +90,23 @@ describe('the app with no site', () => {
     assert.deepEqual([night, sunDown, Math.round(dark * 100) / 100], [0, 0, 0.2]);
   });
 
+  test('the sky shows now, or a date and time in the route\'s own local time, kept with the settings', async () => {
+    await page.waitForFunction(() => !document.querySelector('#skyField').classList.contains('hidden'));
+    const zone = await page.evaluate(() => window.tzlookup(...Object.values((({ lat, lon }) => ({ lat, lon }))(world && world.T ? world.T.origin : (ROUTES.find(r => r.id === routeSel).origin || mapOf(ROUTES.find(r => r.id === routeSel)).origin)))));
+    assert.equal(await page.textContent('#skyZone'), zone.replace(/_/g, ' '));
+    await page.selectOption('#skyMode', 'at');
+    await page.fill('#skyDate', '2026-12-20'); await page.fill('#skyTime', '19:00'); await page.dispatchEvent('#skyTime', 'change');
+    const chosen = await page.evaluate(() => [settings.sky.mode, settings.sky.local, appSky.clock.now().getTime()]);
+    const expected = await page.evaluate(([local, z]) => {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(Date.UTC(2026, 11, 20, 12))).map(x => [x.type, x.value]));
+      return Date.UTC(2026, 11, 20, 19) - (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Date.UTC(2026, 11, 20, 12));
+    }, ['2026-12-20T19:00', zone]);
+    assert.deepEqual(chosen.slice(0, 2), ['at', '2026-12-20T19:00']);
+    assert.ok(Math.abs(chosen[2] - expected) < 5000, `${chosen[2]} ${expected}`);
+    await page.selectOption('#skyMode', 'now');
+    assert.ok(Math.abs(await page.evaluate(() => appSky.clock.now().getTime() - Date.now())) < 1000);
+  });
+
   test('the window stays on the app\'s page and opens no other', async () => {
     const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
     await page.evaluate(() => { location.href = 'https://evil.example/'; });
