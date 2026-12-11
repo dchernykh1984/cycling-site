@@ -73,6 +73,13 @@ class FitGearChangeTests(TestCase):
             ],
         )
 
+    def test_a_side_not_known_for_a_moment_keeps_its_gear(self):
+        # a shifter's "unknown" rear for a second is no shift to gear 0 and back (review, 2026-12-11); a first gear
+        # with the front alone known is the front's change
+        gears = [[2, 50, 0, 0], BIG_6, [2, 50, 0, 0], BIG_6, [0, 0, 7, 16]]
+        changes = _gear_events(_messages(fit.activity(self.ride, _geared(_track(5), gears), [])))
+        self.assertEqual(changes, [(42, 3, [0, 0, 2, 50]), (43, 3, [6, 18, 2, 50]), (43, 3, [7, 16, 2, 50])])
+
     def test_a_change_comes_just_before_the_record_of_its_second(self):
         gears = [BIG_6, [2, 50, 7, 16], [2, 50, 7, 16]]
         messages = _messages(fit.activity(self.ride, _geared(_track(3), gears), []))
