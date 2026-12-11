@@ -26,7 +26,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [x] T026 A site one deploy behind: features from `/me`, hidden with a line when absent
 - [x] T027 Fonts bundled in the app
 - [x] T028 The app's language from the system (ru/kk/en, else en), kept per account (a menu of languages; kept per owner in prefs.json, Guest's until T060 brings accounts)
-- [ ] T029 Spike: Web Bluetooth on Linux in Electron (experimental switch, BlueZ); Linux sandbox and AppArmor; findings into the plan
+- [x] T029 Spike: Web Bluetooth on Linux in Electron (experimental switch, BlueZ); Linux sandbox and AppArmor; findings into the plan
 - [x] T023 CI job `desktop`: lint, `node --test`, Playwright `_electron` smoke test under xvfb (`--use-angle=swiftshader-webgl --enable-unsafe-swiftshader`)
 - [x] T024 A script to run the app from the working tree (`npm start` in `desktop/`)
 
