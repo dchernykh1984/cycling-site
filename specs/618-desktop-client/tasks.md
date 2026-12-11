@@ -9,19 +9,20 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 1: three.js upgrade (the web keeps its look)
 
+- [ ] T009 Check that every CI browser (chromium, firefox, webkit, Pixel 7, iPhone 15) gets a WebGL2 context today
 - [ ] T010 Screenshots of every route on the web at r128, with a frozen clock and Math.random, kept for comparison
 - [ ] T011 Vendor three.js (current release) and the addons under `trainer/static/trainer/vendor/three/`, with its licence
 - [ ] T012 `js/boot.js` + import map: three.js as a global (the app adds the addons), then the page's classic scripts in order
 - [ ] T013 r128 compatibility: colour management off and linear output, legacy light factor; `farHaze` uses `vFogDepth`; fix removed APIs
-- [ ] T014 Screenshots compared route by route (mean difference at most 2 of 255); differences fixed
-- [ ] T015 The browser suite of the trainer green on chromium and webkit; the web's WebGL2 message; specs/site updated (three.js no longer from a CDN)
+- [ ] T014 Screenshots compared route by route (mean 2/255, tile 8/255, at most 0.5 % of pixels off by 24); differences fixed or shown to the maintainer
+- [ ] T015 The browser suite of the trainer green on all five (chromium, firefox, webkit, Pixel 7, iPhone 15); the web's WebGL2 message; specs/site updated (three.js no longer from a CDN)
 
 ## Phase 2: The app's shell
 
 - [ ] T020 `desktop/` with package.json, Electron, main, a CommonJS preload (sandbox and context isolation on); one instance; `app://` serving the shared files; `alatau.html` itself loaded
 - [ ] T021 The trainer page runs in the app as a guest with no network (rides kept: T062)
-- [ ] T022 `site.js` uses the app's bridge when present; the main process holds the site's address
-- [ ] T025 Links to the site open in the system browser; share links from the site's address; the event draft opens the site
+- [ ] T022 `site.js` uses the app's bridge when present; the main process holds the site's address; the bridge takes only `/api/v1/virtual-ride/` paths, no redirects; navigation and new windows refused; `openExternal` allow-list; node tests
+- [ ] T025 Links to the site open in the system browser; share links from the site's address; member-bound links through `/app/open/` (plain address with the account named while the site lacks it); the gather form's values travel to the site's page
 - [ ] T026 A site one deploy behind: features from `/me`, hidden with a line when absent
 - [ ] T027 Fonts bundled in the app
 - [ ] T028 The app's language from the system (ru/kk/en, else en), kept per account
@@ -33,32 +34,33 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 - [ ] T030 Quality presets (low, medium, high) in shared settings; web pinned to low; app defaults high; switch in settings
 - [ ] T031 Vendor astronomy-engine; sun, moon (phase) and stars for a moment and the route's coordinates
-- [ ] T032 Stars from BSC5 (reduced) and the Milky Way texture (NASA Deep Star Maps) with credits
+- [ ] T032 BLOCKED (terms confirmed first): stars and the Milky Way texture with credits
 - [ ] T033 Time modes "now" and a chosen date and time (the place's local time from coordinates); the sky moves during a ride
 - [ ] T034 Lighting from the sun and the moon; night slightly lighter than life
 - [ ] T035 Street lights from map data (OSM street lamps and `lit=yes` roads through the route tools), on medium and high; children's routes' lights on by default with a switch
-- [ ] T036 Headlight on/auto/off (starting on auto) in settings and during a ride, in the app
-- [ ] T038 BLOCKED (the maintainer's answer): a group ride's sky the same for every app rider
+- [ ] T036 Headlight on/auto/off (starting on auto; on under 2 degrees of sun, off over 4) in settings and during a ride, in the app
+- [ ] T038 A group ride's sky the same for every app rider (the default; changed if the maintainer answers otherwise)
 - [ ] T037 Tests for each behaviour (astronomy against reference values, modes, lights from data)
 
 ## Phase 4: High graphics (in the maintainer's order)
 
 - [ ] T040 Creatures of the fairy maps: detailed textured models, today's behaviour (the leader's fire included)
-- [ ] T041 Trees: species presets, seeded variants, instancing, distance levels; species attributes in the maps
+- [ ] T039 Map attributes without moving anything: a fresh OSM extract matched by position (species, colours, roofs, surfaces, lit roads), street lamps added; a test that every existing object's geometry is unchanged
+- [ ] T041 Trees: species presets, seeded variants, instancing, distance levels
 - [ ] T042 Grass and surfaces: blades near the camera, PBR asphalt (photos for the Cosmostation), gravel, kerbs; roadside snow banks by `SNOW_FROM_M`
 - [ ] T043 Buildings: facades from floors, colour, roof, material; windows lit at night
 - [ ] T044 Sky and water: physical sky, raymarched clouds on high, water with reflections
 - [ ] T045 Cosmostation from the photos (barriers, pipe, snow banks, spruces and junipers, station buildings, lake colour)
 - [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM)
-- [ ] T048 Licences: a list of every third-party asset with its source and licence (star catalogue and Milky Way verified first)
+- [ ] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed
 - [ ] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution
 
 ## Phase 5: The site
 
-- [ ] T050 `AppToken` model and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled
+- [ ] T050 `AppToken` model and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled; member powers only through an app token (roles.py rule; `_runs`, `can_tie`, Discord rooms)
 - [ ] T051 Allow page (loopback redirects only, strictly parsed; POST with CSRF; names the account and everything the token allows; switch link) with S256 PKCE; `POST /api/v1/virtual-ride/app/token`; tests for foreign and tricky redirects
-- [ ] T056 `/<lang>/virtual-ride/app/open/`: the member check for links the app opens; Strava connect recorded as an API gap
+- [ ] T056 `/<lang>/virtual-ride/app/open/`: the member check for links the app opens; `next` only a path of the site (tests: full address, `//`, `/\`)
 - [ ] T052 `GET/DELETE /api/v1/virtual-ride/app/tokens`; cabinet list with Revoke and the releases link
 - [ ] T053 `trainer/protocol.py` (current, oldest, pinned file hashes) and its tests; `/me` versions and the protocol header; `POST /rides` optional `client_id` (idempotent) and `finished_at` (bounded, a day's skew taken as now); presence's headlight state (LiveRider column, migration, PresenceIn field); AppToken keyed by installation id
 - [ ] T057 Others' headlights drawn in the app from presence (after T053, T036)
@@ -67,8 +69,8 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 6: Accounts and offline
 
-- [ ] T060 Accounts in user data with tokens encrypted by safeStorage (Linux without a keychain: say so, ask); an installation id; a session partition per account and for Guest, each with `app://` and the handlers; offline `/me`, `/records`, `/rides`, `/settings` from the account's copies; the chooser at start with Guest
-- [ ] T061 Sign in through the site: loopback, state, PKCE, exchange; errors explained
+- [ ] T060 Accounts in user data with tokens encrypted by safeStorage (Linux without a keychain: say so, ask); an installation id; a session partition per account and for Guest, each with `app://` and the handlers; offline `/me`, `/records`, `/rides`, `/settings` from the account's copies with unsent rides merged; the chooser at start with Guest; "Sign out on this computer"
+- [ ] T061 Sign in through the site: loopback (bound to 127.0.0.1 and ::1 only), state, PKCE, exchange; errors explained
 - [ ] T062 Unsent rides as files in user data (written before the first attempt, removed on 201 or the same client id); the page builds a guest's ride too; uploader when online; the guest's question (upload where, or not)
 - [ ] T063 Protocol check: a plain warning and no group rides when older than the oldest the site speaks, or newer than its newest
 - [ ] T064 Tests (node, Electron)
@@ -77,7 +79,8 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 - [ ] T070 The app's Bluetooth chooser
 - [ ] T071 USB permissions for ANT+ sticks; the shifter (#640) works
-- [ ] T072 Drivers and Linux: Windows WinUSB through libwdi (or steps); Linux udev and the AppArmor profile through pkexec (or steps); Linux Bluetooth switch
+- [ ] T072 Drivers and Linux: Windows WinUSB through libwdi (or steps); Linux udev through pkexec (or steps); Linux Bluetooth switch
+- [ ] T074 The Linux launcher script: AppArmor restriction and profile checked, pkexec offered or steps printed, then Electron; re-offered for a new folder; CI runs it with the restriction on and off
 - [ ] T073 Tests where testable
 
 ## Phase 8: Map packs
@@ -90,9 +93,9 @@ resumes at the first unticked task that is not marked BLOCKED.
 ## Phase 9: Release
 
 - [ ] T090 electron-builder zips for the five platforms; ad-hoc signature on macOS
-- [ ] T091 The release on every merge (version from conventional commits since the last `desktop-v*` tag; paths: the app and the shared code, pinned by a test), or release-please's PR if the maintainer chooses it
+- [ ] T091 The release on every merge touching the app or the shared code, whatever its commit types (version from conventional commits since the last `desktop-v*` tag; a patch otherwise; paths pinned by a test), or release-please's PR if the maintainer chooses it
 - [ ] T092 Update check (the app's own release tags only) and its line in the app
-- [ ] T093 Install notes (xattr, "Run anyway", drivers, Linux sandbox steps, the macOS keychain asking again after an update) in the release notes and beside the download link
+- [ ] T093 Install notes (xattr, "Run anyway", Smart App Control, drivers, Linux sandbox steps, the macOS keychain asking again after an update) in the release notes and beside the download link
 - [ ] T094 Skills: `.claude/skills/desktop-client/` and `.agents/` copy; CLAUDE.md table
 
 ## Phase 10: Visual pass
