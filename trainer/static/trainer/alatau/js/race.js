@@ -181,6 +181,7 @@ function startRace() {
     if (plan) Work.start(plan.steps, plan.cues, plan.name);
     // the own plan starts on its first step's gear; any other ride, a workout by power too, on a middle one
     if (first && first.f != null) { gearF = first.f; gearR = first.r; } else { gearF = bikeF().length; gearR = Math.ceil(bikeR().length / 2); }
+    const told = shifterGear(); if (told) rideGear(told); // a shifter's gear is ridden from the start, whatever the plan's
     $('#planList').classList.toggle('hidden', !planMode); $('#target').classList.toggle('hidden', !planMode); planListIdx = -2;
     $('#resEvent').classList.add('hidden'); // an earlier race's event is not this ride's: only a race its event holds links it
     $('#pauseHint').textContent = freeMode ? t('pause.free') : planMode ? t('pause.plan') : t('pause.race');

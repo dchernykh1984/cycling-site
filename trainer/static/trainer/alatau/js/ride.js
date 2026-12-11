@@ -58,19 +58,24 @@ function keepRR(r, rr) { for (const ms of rr || []) if (ms >= 220 && ms <= 2500 
 // in it and the files place every point when it was ridden (fit.ridden: the activity ends at its last point); within
 // the site's six hours, the last point moved rather than one more
 function trackToSave() {
-  const tr = me.track, end = tr[tr.length - 1], now = Math.round((raceT + pausedT) * 10) / 10;
+  const tr = withGears(me.track), end = tr[tr.length - 1], now = Math.round((raceT + pausedT) * 10) / 10;
   if (!end || now <= end[0] + 1) return tr;
-  const close = [now, end[1], end[2], end[3], end[4], 0, 0, 0, end[8]];
+  const close = [now, end[1], end[2], end[3], end[4], 0, 0, 0, end[8], ...end.slice(9)];
   return tr.length < MAX_TRACK ? tr.concat([close]) : tr.slice(0, -1).concat([close]);
 }
+// Every point with the gear once one has it, the site taking a track's points all of one kind: those before the shifter
+// told it with the gear unknown
+function withGears(tr) { return tr.some(p => p.length > 9) ? tr.map(p => (p.length > 9 ? p : p.concat([0, 0, 0, 0]))) : tr; }
 // [t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]: the route's place on the map, not a GPS fix;
-// t_s the ride's real time, its pauses in (pausedT)
+// t_s the ride's real time, its pauses in (pausedT); then, with a shifter connected, its gear and their teeth (the
+// input's, js/gears.js gearOfPoint), a second at a time (the maintainer, 2026-12-11: recorded for analysis)
 // its height the road's own: a humpbacked bridge's arch, left out of the ride's climb, rose 2.4 m and fell again in the
 // file's records (review, 2026-12-06)
 function trackPoint(inp) {
   const o = riderPos(me, {}), ll = unproj(o.px, o.pz, world.T.origin), y = o.y - (world.T.hump ? world.T.hump(me.s) : 0);
-  return [Math.round((raceT + pausedT) * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
+  const point = [Math.round((raceT + pausedT) * 10) / 10, +ll.lat.toFixed(6), +ll.lon.toFixed(6), Math.round(y * 10) / 10, Math.round(me.stats.dist * 10) / 10,
     Math.round(clamp(me.v, 0, MAX_SPEED_MS) * 100) / 100, Math.round(clamp(inp.P || 0, 0, 3000)), Math.round(clamp(inp.cad || 0, 0, 250)), Math.round(clamp(inp.hr || 0, 0, 260))];
+  return inp.gear ? point.concat(inp.gear) : point;
 }
 /* ---- выполнение плана во время заезда ---- */
 // A step of the own plan is { f, r, cad, min }: a gear and a cadence. A step of a workout from intervals.icu
@@ -91,11 +96,13 @@ const Work = {
     const from = i ? this.ends[i - 1] : 0, f = clamp((this.t - from) / (this.ends[i] - from), 0, 1);
     return Math.round(s.w + ((s.w2 == null ? s.w : s.w2) - s.w) * f);
   },
-  update(dt, cad, mode, P) {
+  // told: a shifter tells the gear ridden (the input's gear)
+  update(dt, cad, mode, P, told = false) {
     this.t += dt;
     let i = this.ends.findIndex(e => this.t < e); if (i < 0) { this.active = false; return true; }
     if (i !== this.idx) {
-      this.idx = i; this.warned = false; const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo');
+      // a shifter's gear is the rider's own: the step's gear is then only said, the rider shifting to it
+      this.idx = i; this.warned = false; const s = this.steps[i], shift = s.f != null && (mode === 'cadence' || mode === 'demo') && !told;
       if (shift) { gearF = s.f; gearR = s.r; }
       rideEvent('planStep', i, s, shift);
     }
@@ -195,7 +202,7 @@ function stepRide(dt, inp, t, left = 0) {
         // together lap it as long as their riders like
         const lap = Math.floor(me.stats.dist / (world.FIN - world.S0));
         if (lap > me.lap) { me.lap = lap; world.lms.forEach(l => { l.done = false; }); rideEvent('lap', lap + 1); }
-        if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P)) rideEvent('planDone');
+        if (rideMode === 'plan' && Work.active && Work.update(dt, inp.cad, inp.mode, inp.P, !!inp.gear)) rideEvent('planDone');
       } else if (me.finishT == null && me.s >= world.FIN) { me.finishT = raceT; rideEvent('finish'); }
       else if (me.finishT == null && world.FIN - world.S0 > T.L * 1.5) { // a race of several laps: each one said, at its line
         const lap = Math.floor((me.s - world.S0 + (world.finBack || 0)) / T.L);
