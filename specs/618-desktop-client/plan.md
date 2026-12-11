@@ -18,8 +18,8 @@ upload and protocol versions. three.js moves from r128 to the current release fo
 
 **Primary Dependencies** (each checked for its licence before it lands; all are permissive):
 - Electron (current stable) and electron-builder (zip targets); Playwright's `_electron` for the app's tests.
-- Licences: public domain, CC0, CC BY with credit, or equivalent permissive -- never NC, ND or SA; confirmed before
-  a file is committed.
+- Licences: public domain, CC0, CC BY with credit, or equivalent permissive -- never NC, ND or SA -- except
+  OpenStreetMap data (ODbL, credited) and fonts under the SIL OFL; confirmed before a file is committed.
 - three.js (current release, MIT), vendored under `trainer/static/trainer/vendor/three/`: the core, plus the
   addons used (GLTFLoader, KTX2Loader, EffectComposer and passes, Sky, Water, CSM) -- no more CDN.
 - astronomy-engine (MIT): the sun, the moon and its phase, the stars' apparent places, for any moment and place.
@@ -124,14 +124,15 @@ three.js no longer ships a classic-script build.
   - Each account, and Guest, runs the page in its own persistent session partition (`persist:account-<id>`,
     `persist:guest`), so settings, devices and records never mix.
   - Offline, the main process answers `/me`, `/records`, `/rides` and `/settings` from that account's last copies,
-    with the unsent rides merged into the history and the totals (`Records.pull()` replaces both from those answers),
-    and answers a queued save "kept, sent when online" rather than an error (today's page shows "not saved"):
+    marked as copies. On such an answer the page keeps its own `Records.data` -- today `Records.pull()` replaces it --
+    so a record set offline stays, and no rule of records is copied into the main process. A queued save answers
+    "kept, sent when online" rather than an error (today's page shows "not saved"):
     today's page falls back to "the member whose settings this browser keeps" (js/records.js), which would hand one
     child another's data.
   - Electron registers a protocol and the device and permission handlers per session: each partition gets
     `app://` and the handlers when it is made.
-- **Sign out on this computer** revokes the token through the API, deletes it and the account's partition, after
-  asking what to do with its unsent rides.
+- **Sign out on this computer** revokes the token through the API (offline, queued for the next connection),
+  deletes it and the account's partition, after asking what to do with its unsent rides.
 - **Links to the site.** Every site-relative address the page opens (sign-in, profile, Strava, registration, the event
   draft) goes to the system browser at the site's address (`shell.openExternal`). One that acts as the member goes
   through the site's `/<lang>/virtual-ride/app/open/?next=...&member=<id>`. That page checks that the browser's
@@ -139,7 +140,8 @@ three.js no longer ships a classic-script build.
   signed in as someone else. Its `next` must be a path of the site (`url_has_allowed_host_and_scheme`, as
   `strava_connect` does); tests send full addresses, `//host` and `/\host`. Until the site has the page, the app opens
   the plain address and names the account to be signed in as. The gather form's values travel to the site's page in
-  its address. Share links are built from the
+  its address. A round trip's `next` (Strava's `topPath()` today) is rewritten to the cabinet's services card, never
+  an `app://` address, and the app reads `/me` again when its window regains focus. Share links are built from the
   site's address, not `location.origin`. "Sign in" starts the app's flow. Making an event from the gather form opens
   the site's virtual ride page in the browser.
 - **A site one deploy behind.** The app reads what the site offers from `/me` (protocol versions, and later a list of
@@ -189,17 +191,22 @@ three.js no longer ships a classic-script build.
   - presence gains the headlight's state: a `LiveRider` column with its migration and a `PresenceIn` field (today an
     unknown field is dropped);
   - the protocol version (FR-DSK-014) arrives as a header and is answered in `/me`. Its home is `trainer/protocol.py`
-    (current, oldest). Beside it sit the pinned SHA-256 of the presence and group schemas' OpenAPI JSON and of the race
-    rules' own files: the shared JS rules move into files of their own first. A test fails when one changes without the
-    version moving; another checks the shared code's constant against it;
+    (current, oldest). Beside it sit the pinned SHA-256 of the presence and group schemas' OpenAPI JSON and of the
+    race rules' own files, hashed without comments and blank lines: the shared JS rules move into files of their own
+    first. A test fails when one changes without the version moving; another checks the shared code's constant
+    against it. The app also carries the oldest site protocol it works with, moved only by an incompatible change, so a
+    compatible app released during the day still rides with others before the night deploy;
   - the app token is keyed by member and installation id, a random id the app keeps in its user data; the earlier
     token is replaced at the exchange;
-  - an app token acts with a member's powers only (default awaiting the maintainer): `roles.py` gains the rule, and
-    `_runs`, `can_tie` and the Discord room check refuse organizer and admin powers through an app token;
+  - an app token acts with a member's powers only (default awaiting the maintainer). `roles.py` gains the rule;
+    `_runs`, `can_tie` (one's own event too), the Discord room check and `_sees_event` refuse organizer, manager and
+    admin powers through an app token. `/me` reports `discord_rooms: false` through it, and `organizes` stays, so "Add
+    it to the calendar" opens the site;
   - the loopback listener binds 127.0.0.1 and ::1 only (Node binds every interface by default, which brings a firewall
     prompt);
   - `/<lang>/virtual-ride/app/open/`: the member check for links the app opens in the browser (FR-DSK-008);
-  - `finished_at` up to a day ahead is taken as now.
+  - `finished_at` up to a day ahead, or before 2020, is taken as now and flagged; no ride is refused for its date;
+  - `app://` serves only the bundle and the packs folder, the resolved path checked to stay inside them.
 - **Cabinet:** the virtual rides section lists the app tokens with "Revoke" and links to the releases. The virtual
   ride page gains one modest line about the app.
 
@@ -299,7 +306,9 @@ three.js no longer ships a classic-script build.
 - **Linux sandbox:** Ubuntu 24.04's AppArmor stops the sandbox of an app unpacked by its user before the app's code
   runs. So the zip's entry point is a launcher script: it checks the restriction and the profile, offers the profile
   through pkexec or prints the steps, then starts Electron. The profile is path-bound and offered again for a new
-  folder. CI runs the smoke test once with the restriction off and once with it on, through the launcher.
+  folder. CI runs the smoke test once with the restriction off and once with it on, through the launcher. With it
+  on and no one to answer pkexec, the launcher must print the steps and exit non-zero, and the test checks exactly
+  that.
 - **Windows Smart App Control** refuses unsigned apps with no "Run anyway": the install notes say how to turn it off.
 - **WebGL2 in CI:** three.js needs WebGL2 since r163; the first step of Phase 1 checks that every CI browser (chromium,
   firefox, webkit, Pixel 7, iPhone 15) gets a WebGL2 context, before anything depends on it.

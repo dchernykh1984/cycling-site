@@ -122,13 +122,14 @@ opens on a list of the three and Guest, and each picks their own.
    own settings, devices and records.
 3. **Given** a member revokes the app's token in their cabinet, **When** the app next calls the site with it,
    **Then** the site refuses it and the app asks that member to sign in again; the others are not affected.
-5. **Given** a friend signed in once on the family computer, **When** they choose "Sign out on this computer",
-   **Then** the app asks what to do with their unsent rides, revokes their token on the site, and deletes the token and
-   that account's storage from the computer.
 4. **Given** the computer's disk is read by someone else, **Then** the tokens are stored encrypted by the operating
    system's keychain (Electron's safeStorage), not in plain text. Where the system has no keychain (a Linux without a
    secret service, where safeStorage falls back to a fixed password), the app says so and asks before remembering a
    token; otherwise the member signs in again at each start.
+5. **Given** a friend signed in once on the family computer, **When** they choose "Sign out on this computer",
+   **Then** the app asks what to do with their unsent rides, revokes their token on the site, and deletes the token and
+   that account's storage from the computer. Offline, the revocation waits and is sent at the next connection, and
+   the app says so.
 
 ### User Story 3 -- Rides made offline or as a guest reach the site later (Priority: P1)
 
@@ -252,6 +253,8 @@ opens on a list of the three and Guest, and each picks their own.
   - The page's `next` MUST be a path of this site: a full address, `//host` or `/\host` is refused.
   - The app MUST send its member-bound links through that page. Until the site has it (FR-DSK-007), it opens the
     plain address and says which account to be signed in as.
+  - The page a round trip ends on MUST be a page of the site saying to return to the app (the cabinet's services
+    card), never an `app://` address. The app reads `/me` again when its window regains focus.
 - **FR-DSK-009**: The app's language MUST be the system's when it is Russian, Kazakh or English, else English; each
   account keeps its own choice (principles IV and VI).
 - **FR-DSK-007**: The app MUST work against a site one deploy behind: features the site does not offer yet are hidden
@@ -264,13 +267,22 @@ opens on a list of the three and Guest, and each picks their own.
   - "Allow" MUST be a POST with CSRF protection.
   - The redirect MUST be parsed strictly: an exact host and path, no user part (`http://127.0.0.1:1@evil.example/`),
     S256 PKCE only. Tests send each of these variants.
-  - The page MUST name the signed-in account, with a way to switch, and everything the token allows: rides,
-    including deleting them; records and settings; group rides and races; disconnecting Strava; connecting and
-    disconnecting intervals.icu.
+  - The page MUST name the signed-in account, with a way to switch, and everything the token allows:
+    - rides, including deleting them, and sending them to Strava and intervals.icu;
+    - records and settings;
+    - group rides and races;
+    - reading starred Strava segments and efforts, and intervals.icu's planned workouts;
+    - disconnecting Strava; connecting and disconnecting intervals.icu.
   - A new token of the same member and the same installation of the app (a random id the app keeps) replaces the
     earlier one when the code is exchanged, not when "Allow" is pressed.
-  - An app token MUST act with a member's powers only (default, to be confirmed): the router's organizer and admin
-    powers over others' races and events are refused with it, and the allow page says that these stay on the site.
+  - An app token MUST act with a member's powers only (default, to be confirmed). Refused through it:
+    - tying a race to an event, one's own included;
+    - opening a Discord room;
+    - running others' races as an admin;
+    - seeing races of hidden or invite-only events beyond what the member may see.
+
+    Through it, `/me` reports `discord_rooms: false`. `organizes` stays, so the page still offers "Add it to the
+    calendar", which in the app opens the site (FR-DSK-006). The allow page says these powers stay on the site.
 - **FR-DSK-011**: An app token MUST be usable only for `/api/v1/virtual-ride/` (`/me` included), MUST NOT expire, and
   MUST be revocable by its member from the cabinet's virtual rides section and through the API.
   - The site stores only a hash of it.
@@ -279,18 +291,23 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-012**: The app MUST keep several members' tokens, encrypted by the operating system, and a guest.
   - Each account MUST have a storage of its own (a persistent session partition), so their settings, devices and
     records never mix, online or offline.
-  - Offline, the app answers the page's `/me`, `/records`, `/rides` and `/settings` from that account's last copies,
-    with its unsent rides merged in.
+  - Offline, the app answers the page's `/me`, `/records`, `/rides` and `/settings` from that account's last copies.
+    The answers are marked as copies; the page then keeps its own records and history, the unsent rides included,
+    instead of replacing them. The records' rules stay in one place (the site, and the page's own as today), never
+    copied into the app.
   - A ride saved offline is answered as "kept, sent when online".
-  - "Sign out on this computer" MUST revoke the token through the API, delete it and the account's storage, after
-    asking what to do with that account's unsent rides.
+  - "Sign out on this computer" MUST revoke the token through the API -- offline, at the next connection --, delete it
+    and the account's storage, after asking what to do with that account's unsent rides.
 - **FR-DSK-015**: The token MUST never leave for another host.
   - The app's bridge to the site MUST accept only paths under `/api/v1/virtual-ride/` and follow no redirects.
   - The window MUST refuse navigation away from the app and new windows.
   - The app opens in the system browser only `https` addresses of the site and of a short allow-list.
+  - `app://` serves only the app's bundle and its packs folder, the path resolved and checked to stay inside them --
+    never the accounts' files.
   - Each rule has a test.
 - **FR-DSK-013**: Saving a ride MUST accept an optional client id, so a retried upload never makes a second ride, and an
-  optional `finished_at` (not in the future, not older than a year), so a ride sent later keeps its own date. Both are
+  optional `finished_at`, so a ride sent later keeps its own date. A date ahead of the site's clock by up to a day, or
+  before 2020, is taken as now and flagged; no ride is ever refused for its date. Both are
   optional fields (principle XI).
 - **FR-DSK-014**: The protocol is what riders on different versions must agree on:
   - the presence and group schemas;
@@ -298,13 +315,16 @@ opens on a list of the three and Guest, and each picks their own.
 
   Its version is a constant in the shared code, sent as a header. The site MUST tell the app the versions it speaks.
   An app older than the oldest MUST say plainly it needs updating and MUST NOT join group rides or races until it
-  is; solo rides go on. An app newer than the newest the site speaks MUST keep out of group rides and races too,
-  saying the site has not been updated yet.
+  is; solo rides go on. An app also carries the oldest site protocol it works with, moved only by an incompatible
+  change. A site older than that keeps the app out of group rides and races, saying the site has not been updated
+  yet; a newer app on a compatible site rides as usual.
   - The versions' one home is the site (`trainer/protocol.py`: current and oldest). The shared code's constant is
     checked against it by a test.
-  - A test MUST fail when the protocol changes without the constant moving. The pinned SHA-256 cover the presence
-    and group schemas as the API describes them (their OpenAPI JSON) and the files of race rules only. The shared
-    JS rules live in files of their own, so an edit of a lobby screen does not trip the test.
+  - A test MUST fail when the protocol changes without the constant moving. The pinned SHA-256 cover:
+    - the presence and group schemas as the API describes them (their OpenAPI JSON);
+    - the race rules' own files, hashed without their comments and blank lines.
+
+    The shared JS rules move into files of their own first, so an edit of a lobby screen does not trip the test.
 
 **Offline**
 - **FR-DSK-020**: Everything except group rides, races and services (Strava, intervals.icu) MUST work without a
@@ -335,7 +355,9 @@ opens on a list of the three and Guest, and each picks their own.
   and roofs; the real sky; water with reflections; roadside snow (FR-DSK-035); the other riders as detailed figures
   with pedalling and their teams' kits in high resolution.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
-  equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike. Each
+  equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
+  two named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today) and fonts under the
+  SIL Open Font Licence. Each
   third-party one is listed with its licence and source, and its terms are confirmed BEFORE it is committed (git
   history keeps what lands).
 - **FR-DSK-042**: No photo with a person in it is published or used as a texture.
@@ -376,10 +398,11 @@ opens on a list of the three and Guest, and each picks their own.
 
 ### Key Entities
 
-- **App token** (site): a member, a name the app gives (the computer's), a hash of the token, when it was made and
-  last used, when revoked.
+- **App token** (site): a member, an installation id, a name the app gives (the computer's), a hash of the token,
+  when it was made and last used, when revoked.
 - **Account** (app): a member's id and name, their token (encrypted), their settings, devices and records; Guest is
   one with no token.
+- **Installation id** (app): a random id the app keeps in its user data, naming this installation to the site.
 - **Unsent ride** (app): a ride with its client id, its member (or Guest) and why it is not on the site yet.
 - **Map pack** (release): a map's id, the pack's version, size, SHA-256 and address.
 - **Protocol versions** (site): the version the site speaks and the oldest it still accepts.
