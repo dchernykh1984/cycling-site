@@ -69,7 +69,7 @@ $('#demoP').addEventListener('input', e => setDemo(+e.target.value));
 $('#gUp').onclick = () => { gearR = Math.min(bikeR().length, gearR + 1); updateModeUI(); };
 $('#gDown').onclick = () => { gearR = Math.max(1, gearR - 1); updateModeUI(); };
 $('#gearV').parentElement.style.pointerEvents = 'auto'; $('#gearV').title = t('plan.chainringTitle');
-$('#gearV').onclick = () => { gearF = gearF >= bikeF().length ? 1 : gearF + 1; updateModeUI(); };
+$('#gearV').onclick = () => { if (shifterTells()) return; gearF = gearF >= bikeF().length ? 1 : gearF + 1; updateModeUI(); };
 document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { settings.mode = b.dataset.mode; saveSettings(); renderPlanEditor(); });
 $('#plFront').onchange = e => { settings.plan.front = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };
 $('#plCass').onchange = e => { settings.plan.cass = e.target.value; savePlan(); renderPlanEditor(); updateModeUI(); };

@@ -157,3 +157,21 @@ def test_a_shifter_that_knows_no_gear_yet_leaves_a_plan_s_step_to_shift(page: Pa
     assert page.evaluate("readInput().gear") is None
     _riding(page, "ride", "center")
     assert page.evaluate(_PLAN_STEP) == [1, 2]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_gear_box_s_buttons_wait_while_a_shifter_tells_the_gear(page: Page, live_server):
+    _connected_shifter(page, live_server, _gear(1, 5))
+    page.wait_for_function("gearR === 6", polling=_POLL)
+    # a tap, a key or the box itself moved the gear ridden away from the bike's until its next shift (review,
+    # 2026-12-11): held in their places, they wait
+    taps = page.evaluate(
+        """() => { const before = [gearF, gearR];
+            $('#gUp').click(); $('#gDown').click(); $('#gearV').click();
+            document.dispatchEvent(new KeyboardEvent('keydown', { key: ']' }));
+            return [before, [gearF, gearR], $('#gUp').disabled, $('#gDown').disabled]; }"""
+    )
+    assert taps == [[2, 6], [2, 6], True, True], taps
+    # without it, they shift again
+    page.locator("#devList li button").first.click()
+    assert page.evaluate("$('#gUp').click(), [gearR, $('#gUp').disabled]") == [7, False]
