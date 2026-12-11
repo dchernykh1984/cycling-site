@@ -1,0 +1,38 @@
+// The frame on high (issue #618, FR-DSK-005, T047): the glow of what is lit at night -- lamps, the headlight's pool, a
+// screen -- and the sun's shadows round the rider. Below high the frame is the page's own (js/loop.js).
+import { UnrealBloomPass } from './vendor/three-addons/0.187.0/postprocessing/UnrealBloomPass.js';
+
+const BLOOM = { strength: 0.85, radius: 0.55, threshold: 0.82 };
+const SHADOW = { size: 2048, reach: 55, from: 220 };
+
+export function startPost(sky) {
+  const THREE = window.THREE;
+  if (quality() !== 'high') return { on: () => false };
+  const bloom = new UnrealBloomPass(new THREE.Vector2(rt.width, rt.height), 0, BLOOM.radius, BLOOM.threshold);
+  // the sun's shadows, cast within SHADOW.reach of the rider: the shadow's box follows them
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true; sun.shadow.mapSize.set(SHADOW.size, SHADOW.size); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
+  Object.assign(sun.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: 1, far: SHADOW.from * 2 });
+  sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);
+  let size = '', built = null, night = 0;
+  const shadowed = () => {
+    if (!scenery) return;
+    scenery.traverse(o => { if (o.isMesh && o.name !== 'sky' && o.name !== 'cirrus' && o.name !== 'lamps') { o.receiveShadow = true; o.castShadow = o.name !== 'road' && o.name !== 'ground'; } });
+    playerAvatar.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  };
+  appHooks.frame.push(() => {
+    if (built !== world) { built = world; shadowed(); }
+    const light = sky.light();
+    night = light ? 1 - Math.max(light.day, light.dusk * 0.5) : 0;
+    // the shadow box over the rider, the sun's light from where it truly is
+    const at = playerAvatar.g.position;
+    sun.target.position.copy(at); sun.position.copy(at).addScaledVector(sky.sunDirection(), SHADOW.from);
+  });
+  appHooks.render = u => {
+    if (`${rt.width}x${rt.height}` !== size) { size = `${rt.width}x${rt.height}`; bloom.setSize(rt.width, rt.height); }
+    renderer.setRenderTarget(rt); renderer.render(scene, camera);
+    if (night > 0.05) { bloom.strength = BLOOM.strength * night; bloom.render(renderer, null, rt, 0, false); }
+    u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  };
+  return { on: () => true };
+}
