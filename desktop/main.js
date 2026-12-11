@@ -18,6 +18,9 @@ const GUEST = 'persist:guest';
 // The site the app rides with; another (a developer's own, a test's closed port) through VIRTUAL_RIDE_SITE
 const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicycle.team');
 
+// Chromium offers Web Bluetooth on Linux (BlueZ) only behind its experimental switch; Windows and macOS have it as is
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-experimental-web-platform-features');
+
 // a standard, secure scheme: the page's localStorage and IndexedDB work as on a site, and its modules load
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
