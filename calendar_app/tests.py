@@ -876,6 +876,43 @@ class ModerationViewTests(TestCase):
         response = self.client.get(reverse("calendar_moderate"))
         self.assertIn(on_approved, response.context["competitions"])
 
+    def test_every_column_of_the_proposed_places_is_named(self):
+        """The buttons' column had an empty header: a screen reader named nothing, and Wagtail's check marked it beside
+        the table, which made a phone's page wider than its screen (CI, 2026-12-10)."""
+        from html.parser import HTMLParser
+
+        from locations.models import Location, LocationProposal, add_location_child
+
+        region = add_location_child(Location.add_root(name="KZ3", name_ru="KZ3"), name="R3", name_ru="R3")
+        LocationProposal.objects.create(
+            location=add_location_child(region, name="P3", name_ru="P3"), submitted_by=self.organizer
+        )
+        _make_user("names-admin@example.com", User.Role.ADMIN)
+        self.client.login(username="names-admin@example.com", password="password123")
+
+        class Headers(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.names, self.inside = [], False
+
+            def handle_starttag(self, tag, attrs):
+                if tag == "th":
+                    self.inside = True
+                    self.names.append("")
+
+            def handle_endtag(self, tag):
+                if tag == "th":
+                    self.inside = False
+
+            def handle_data(self, data):
+                if self.inside:
+                    self.names[-1] += data.strip()
+
+        headers = Headers()
+        headers.feed(self.client.get(reverse("calendar_moderate")).content.decode())
+        self.assertTrue(headers.names)
+        self.assertNotIn("", headers.names)
+
     def test_participant_gets_403(self):
         self.client.login(username="participant@example.com", password="password123")
         response = self.client.get(reverse("calendar_moderate"))

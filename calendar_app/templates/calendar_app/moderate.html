@@ -137,7 +137,8 @@ admin edits, deletes, comments, or dismisses the report. Only admins+ get this s
       <tr>
         <th>{% trans "Name" %}</th>
         <th>{% trans "Submitted by" %}</th>
-        <th></th>
+        {# named for a screen reader: an empty header was flagged by Wagtail's check, whose mark widened a phone's page #}
+        <th><span class="visually-hidden">{% trans "Actions" %}</span></th>
       </tr>
     </thead>
     <tbody>
