@@ -12,4 +12,9 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   // the graphics this computer draws with (low, medium, high); choosing another draws the page anew
   quality: ipcRenderer.sendSync('desktop:quality'),
   setQuality: value => ipcRenderer.invoke('desktop:set-quality', value),
+  // an asset of the packs, by pack and file: its address in the app, or null -- then the page draws medium
+  asset: (() => {
+    const packs = ipcRenderer.sendSync('desktop:packs');
+    return (pack, file) => (packs[pack] && packs[pack].includes(file) ? `app://trainer/packs/${pack}/${file}` : null);
+  })(),
 }));

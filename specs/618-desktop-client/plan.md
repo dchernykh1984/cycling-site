@@ -396,3 +396,6 @@ three.js no longer ships a classic-script build.
   starting the app; a member's computer gets the launcher's profile instead (FR-DSK-065, T074).
 - **npm and Electron's binary:** `npm install` here did not run Electron's install script, so the binary was missing;
   CI runs `node node_modules/electron/install.js` after `npm ci`.
+- **Packs on the page's own origin** (T065): the app serves a pack's files at `app://trainer/packs/<pack>/<file>`,
+  not a second `app://packs` host: a texture WebGL reads then needs no CORS answer and the page's CSP no second
+  origin. The files come from the user data's `packs/` once downloaded (Phase 8), else from `desktop/packs/build/`.

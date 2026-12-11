@@ -1,4 +1,5 @@
 // The virtual ride as a desktop app (issue #618): the web trainer's own files, served over app://, in a window.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,20 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // The shared files: the site's trainer folder in a working tree, the release's own copy of it when packaged
 const BUNDLE = app.isPackaged ? path.join(process.resourcesPath, 'trainer') : path.resolve(here, '../trainer/static/trainer');
 const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts'), page: path.join(here, 'page') };
+// The asset packs: those downloaded into user data, else -- in a working tree -- what packs/build.mjs built
+function packsRoot() {
+  const downloaded = path.join(app.getPath('userData'), 'packs');
+  return existsSync(downloaded) && readdirSync(downloaded).length ? downloaded : path.join(here, 'packs', 'build');
+}
+// what each pack holds, by its pack.json: { pack: [file, ...] }; none when there are none
+function packList() {
+  const root = packsRoot(), list = {};
+  if (!existsSync(root)) return list;
+  for (const id of readdirSync(root)) {
+    try { list[id] = JSON.parse(readFileSync(path.join(root, id, 'pack.json'), 'utf8')).files.map(f => f.name); } catch { /* not a pack */ }
+  }
+  return list;
+}
 const GUEST = 'persist:guest';
 // The site the app rides with; another (a developer's own, a test's closed port) through VIRTUAL_RIDE_SITE
 const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicycle.team');
@@ -29,7 +44,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 async function serve(request) {
-  const file = locate(ROOTS, request.url);
+  const file = locate({ ...ROOTS, packs: packsRoot() }, request.url);
   if (!file) return new Response('Not found', { status: 404 });
   try {
     const body = file.endsWith('.html') ? withOwnFonts(await readFile(file, 'utf8')) : await readFile(file);
@@ -77,6 +92,7 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}
 }
 ipcMain.handle('desktop:site', (event, request) => (isOwn(event.senderFrame && event.senderFrame.url) ? callSite(request) : { status: 403, data: null }));
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
+ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
 // the graphics, per computer (Guest's and every account's alike): high unless chosen otherwise (FR-DSK-003)
 const QUALITIES = ['low', 'medium', 'high'];
 const quality = () => (QUALITIES.includes(prefs.get('computer', 'quality')) ? prefs.get('computer', 'quality') : 'high');

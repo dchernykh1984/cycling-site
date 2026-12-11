@@ -26,7 +26,9 @@ test('the app carries every family and weight the page asks Google for', () => {
 });
 
 test('a font is found in the app\'s fonts, and nothing beside them', () => {
-  const roots = { bundle: '/bundle/trainer', fonts: '/app/fonts', page: '/app/page' };
+  const roots = { bundle: '/bundle/trainer', fonts: '/app/fonts', page: '/app/page', packs: '/data/packs' };
+  assert.equal(locate(roots, 'app://trainer/packs/surfaces/asphalt_diff.jpg'), path.join('/data/packs', 'surfaces', 'asphalt_diff.jpg'));
+  assert.equal(locate(roots, 'app://trainer/packs/..%2f..%2fprefs.json'), null);
   assert.equal(locate(roots, 'app://trainer/app/sky.js'), path.join('/app/page', 'sky.js'));
   assert.equal(locate(roots, 'app://trainer/app/..%2f..%2fmain.js'), null);
   assert.equal(locate(roots, 'app://trainer/app-fonts/fonts.css'), path.join('/app/fonts', 'fonts.css'));
