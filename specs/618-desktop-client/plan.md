@@ -56,7 +56,8 @@ M1 Pro.
 
 **Constraints**:
 - The web keeps its look and its load: it loads nothing it did not before, except three.js itself, now from the
-  site.
+  site, and the map files' new attributes. Those are encoded compactly (short keys, codes), and a map file may grow
+  by at most 25 % -- Almaty's is 2.6 MB today.
 - Source files are ASCII.
 - No asset in git larger than a few MB: packs are built in CI and attached to a release.
 
@@ -109,8 +110,9 @@ three.js no longer ships a classic-script build.
   - the update check;
   - the driver installers.
 - **The token never leaves for another host.**
-  - The bridge takes only a path matching `^/api/v1/virtual-ride/` and joins it to the site's address itself (never
-    `new URL(path, site)`, which an absolute path would override); it follows no redirects.
+  - The bridge takes only a path matching `^/api/v1/virtual-ride/`, with no `.` or `..` segment in any encoding,
+    and joins it to the site's address itself (never `new URL(path, site)`, which an absolute path would override);
+    it follows no redirects.
   - `will-navigate` and `setWindowOpenHandler` refuse everything but the app's own pages.
   - `shell.openExternal` takes only `https` addresses of the site and a short allow-list.
   - Node tests for each rule.
@@ -152,8 +154,9 @@ three.js no longer ships a classic-script build.
   - the site's allow page (a member signed in, one button) redirects there with a one-time code;
   - the app exchanges the code and its verifier for the token at `POST /api/v1/virtual-ride/app/token`.
 - **While uploads are pending** -- offline, or just after the connection returns -- the main process answers
-  `/records` and `/rides` as copies with the unsent rides in, and refreshes the page once they are sent. A ride the
-  site refused is listed with the site's reason.
+  `/rides` as a copy with the unsent rides listed, and `/records` as the last copy, the page keeping its own records
+  meanwhile -- no rule of records in the app. It refreshes the page once they are sent. A ride the site refused is
+  listed with the site's reason.
 - **Offline:**
   - The page keeps working as a guest or as an account. The page's localStorage is not enough for rides: it drops a
     write silently, and a long ride is about 1.5 MB.
@@ -201,10 +204,18 @@ three.js no longer ships a classic-script build.
     against it. Each side speaks a range [oldest, current]; the app keeps the range it was released with, and an app
     and a site ride together when the ranges overlap -- so a compatible app released during the day still rides with
     others before the night deploy;
-  - a route fingerprint (FR-DSK-016): the shared code hashes a route's points and the profile `buildTrack` makes, with
-    its length; `GroupIn`/`GroupOut` carry it, the group stores it (a migration), and the page refuses to join a
-    group whose fingerprint differs from its own copy's, saying which side is behind. `buildTrack` and `gradeAt` move
-    with the race rules into files of their own;
+  - route shapes (FR-DSK-016):
+    - a script (node, run in CI and by a test) writes `alatau/data/route-shapes.json`: per route a fingerprint -- a
+      hash of its definition in its map file, numbers rounded, so no browser arithmetic is involved -- and a shape
+      version;
+    - the version moves with the definition, or with the pinned hash of the shared functions that build a route from
+      it (`buildTrack`, `gradeAt`, moved into files of their own);
+    - the site reads its own deployed copy and answers each route's current shape in `GroupOut`; nothing is stored
+      with a group, so an edit deployed tomorrow never strands a race gathered today;
+    - a page compares with its own copy, refuses to join on a mismatch, and names the side with the lower version;
+    - a test checks chromium, firefox and webkit read the same shapes;
+  - each group keeps the protocol range its riders share (the intersection of their headers' ranges); a rider whose
+    range does not overlap is refused;
   - the app token is keyed by member and installation id, a random id the app keeps in its user data; the earlier
     token is replaced at the exchange; through an app token `/app/tokens` lists and revokes only itself;
   - `/me`'s answer to a guest carries the protocol versions too;

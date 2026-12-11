@@ -71,7 +71,7 @@ The questions and every answer are kept outside the repository with the working 
 - **Map packs.** The detailed models of a map are a pack downloaded on the first ride on that map and kept. Packs
   live in one release of their own, not in every app release, listed by a manifest with their sizes and hashes. The
   manifest's address may later point at the site instead of GitHub.
-- **Defaults awaiting the maintainer's word** (asked 2026-12-12):
+- **Defaults awaiting the maintainer's word** (asked 2026-12-12; the strictness of route shapes, FR-DSK-016, too):
   - a group ride or race shows the route's real sky "now", the same for every rider in the app; a chosen time is for
     solo rides only;
   - an app token acts with a member's powers only: what an organizer or an admin may do to others' races or events
@@ -154,13 +154,13 @@ opens on a list of the three and Guest, and each picks their own.
    others when the protocol ranges of the app and the site overlap (FR-DSK-014). Only when they do not -- the site
    older than the oldest protocol the app works with -- does it keep out of group rides and races, with a line
    saying the site has not been updated yet; solo rides go on.
-5. **Given** a route whose shape changed on the site after the app was released (or the other way round), **When**
-   riders gather a race on it, **Then** a page whose copy of the route differs does not join that race and says
-   which side is behind; other routes and solo rides are not affected.
 3. **Given** the site's protocol moved on incompatibly, **When** an older app starts, **Then** it says plainly that it
    must be updated for group rides and races, with the link; solo rides still work.
 4. **Given** only a model or a texture changed in a newer app, **Then** an older app is not warned and still rides
    with others.
+5. **Given** a route whose shape changed on the site after the app was released (or the other way round), **When**
+   riders gather a race on it, **Then** a page whose copy of the route differs does not join that race and says
+   which side is behind; other routes and solo rides are not affected.
 
 ### User Story 5 -- The sky and the night are real (Priority: P2)
 
@@ -220,7 +220,7 @@ opens on a list of the three and Guest, and each picks their own.
   the site's address, never inside the app. If the browser is signed in as another member than the app's, the site
   says so before anything is done there (FR-DSK-008).
 - A computer clock running ahead: the app dates a ride by its clock corrected by the site's last known offset, and
-  the site takes a `finished_at` up to a day ahead as now, so no retry is refused forever.
+  the site takes any `finished_at` ahead of its clock as now, so no retry is refused forever.
 - A browser without WebGL2 on the web: the trainer says it needs WebGL2 (three.js dropped WebGL 1 after r128),
   never a blank page.
 
@@ -307,16 +307,25 @@ opens on a list of the three and Guest, and each picks their own.
   - A ride saved offline is answered as "kept, sent when online".
   - "Sign out on this computer" MUST revoke the token through the API -- offline, at the next connection --, delete it
     and the account's storage, after asking what to do with that account's unsent rides.
-- **FR-DSK-016**: Every route MUST have a fingerprint: a hash of its points and of the profile the shared code builds
-  from them, with its length. A gathered group ride or race MUST store its route's fingerprint. A page whose own copy
-  gives another fingerprint MUST NOT join it, and says which side is behind. Model, texture or attribute edits do not
-  change a fingerprint.
+- **FR-DSK-016**: Every route MUST have a shape: a fingerprint and a shape version, kept in one generated file
+  (`alatau/data/route-shapes.json`) that a test pins.
+  - The fingerprint is a hash of the route's own definition in its map file -- its points and heights, rounded,
+    with its start, finish and checkpoints -- never of values a browser computes. So it is the same in every
+    browser.
+  - The shape version moves when that definition changes, or when the shared code changes how a route is built
+    from it (a pinned hash of those functions, as for the protocol).
+  - The site answers a route's current shape with every group. A page compares it with its own copy, not with a
+    snapshot taken when the group was gathered.
+  - On a mismatch, the page does not join and says which side is behind: the lower shape version.
+  - Model, texture or attribute edits change nothing.
+  - Strict by default: any change of shape (to be confirmed by the maintainer).
 - **FR-DSK-015**: The token MUST never leave for another host.
   - The app's bridge to the site MUST accept only paths under `/api/v1/virtual-ride/` and follow no redirects.
   - The window MUST refuse navigation away from the app and new windows.
   - The app opens in the system browser only `https` addresses of the site and of a short allow-list.
   - `app://` serves only the app's bundle and its packs folder, the path resolved and checked to stay inside them --
     never the accounts' files.
+  - The bridge refuses a path with `..` or `.` segments, in any encoding.
   - Each rule has a test.
 - **FR-DSK-013**: Saving a ride MUST accept an optional client id, so a retried upload never makes a second ride, and an
   optional `finished_at`, so a ride sent later keeps its own date. A date ahead of the site's clock, or before 2020,
@@ -329,11 +338,13 @@ opens on a list of the three and Guest, and each picks their own.
   Its version is a constant in the shared code, sent as a header. The site MUST tell the app the versions it speaks.
   An app older than the oldest MUST say plainly it needs updating and MUST NOT join group rides or races until it
   is; solo rides go on.
-  - Each side speaks a range, from its oldest to its current version. `trainer/protocol.py` is the range's one home;
-    the shared code's copy is checked against it by a test, and the app keeps the range it was released with.
+  - Each side speaks a range, from its oldest to its current version. The shared code's copy of the range is
+    checked against `trainer/protocol.py` by a test, and the app keeps the range it was released with.
   - "Oldest" moves only by an incompatible change.
   - An app and a site ride together when their ranges overlap: a newer app on a compatible site rides as usual.
     Otherwise the app keeps out of group rides and races, saying which side has to be updated.
+  - A group keeps the range its riders share. A rider whose range does not overlap it is refused, so an old and a
+    new app cannot meet in one race on a site that accepts both.
   - The versions' one home is the site (`trainer/protocol.py`: current and oldest). The shared code's constant is
     checked against it by a test.
   - A test MUST fail when the protocol changes without the constant moving. The pinned SHA-256 cover:
