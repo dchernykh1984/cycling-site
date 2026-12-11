@@ -1,7 +1,9 @@
 """The "Virtual ride" tab: the trainer page in the site's frame, linked from the navbar in every skin."""
 
+import json
 import re
 from collections import Counter
+from urllib.parse import parse_qs
 
 from django.contrib.staticfiles import finders
 from django.test import TestCase, override_settings
@@ -12,6 +14,7 @@ from django.utils.translation import override as translation_override
 from accounts.models import User
 from cycling_site import skins
 from tests import trainer_page
+from trainer.views import GATHER_MAX_LENGTH
 
 
 class VirtualRideTests(TestCase):
@@ -39,6 +42,17 @@ class VirtualRideTests(TestCase):
         self.assertContains(self.client.get(url, {"group": "12"}), "alatau.html?lang=kk&amp;group=12", count=2)
         for junk in ("abc", "12x", "\u00b2", "1" * 13):
             self.assertContains(self.client.get(url, {"group": junk}), 'alatau.html?lang=kk"', count=2)
+
+    def test_a_gather_form_the_desktop_app_hands_over_reaches_the_trainer(self):
+        # what the member typed in the app's gather form, to gather here with the site's session (issue #618)
+        with translation_override("en"):
+            url = reverse("virtual_ride")
+        typed = json.dumps({"route": "center", "kind": "race", "start_at": "2026-12-20T19:00:00+05:00"})
+        query = self.client.get(url, {"gather": typed}).context["trainer_query"]
+        self.assertEqual(parse_qs(query)["gather"], [typed])
+        # nothing, or more than a form's values, is not passed on
+        for junk in ("", "x" * (GATHER_MAX_LENGTH + 1)):
+            self.assertNotIn("gather", parse_qs(self.client.get(url, {"gather": junk}).context["trainer_query"]))
 
     def test_the_frame_may_use_bluetooth_and_usb_keep_the_screen_on_and_share_a_link(self):
         self.assertContains(

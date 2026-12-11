@@ -23,6 +23,9 @@ from accounts.access import needs_email_confirmation
 from . import intervals, services, strava
 from .models import IntervalsConnection
 
+# A gather form's values (js/group-ride.js mpRace) take a few hundred characters; anything longer is not one
+GATHER_MAX_LENGTH = 4000
+
 
 @ensure_csrf_cookie
 def virtual_ride(request):
@@ -38,6 +41,10 @@ def virtual_ride(request):
     if re.fullmatch(r"[0-9]{1,12}", group):
         query["group"] = group
     query.update(_repeat_query(request))
+    # a gather form the desktop app hands over (issue #618): the framed page reads and checks it, as it would the form
+    gather = request.GET.get("gather", "")
+    if 0 < len(gather) <= GATHER_MAX_LENGTH:
+        query["gather"] = gather
     return render(
         request,
         "trainer/virtual_ride.html",
