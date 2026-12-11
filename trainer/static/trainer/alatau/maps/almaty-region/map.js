@@ -27,7 +27,10 @@
    (scripts/virtual_ride/build_route.py with against_oneway): its loops meet on the Alatau road's two carriageways,
    each ridden one way on its left one against its one-way tag, and the carriageways' parts it does not ride are
    drawn beside it (surroundings.py with own_rest). Its sky: cumulus, altocumulus and cirrus at the levels Almaty's
-   summer has them (js/clouds.js names the sources). */
+   summer has them (js/clouds.js names the sources).
+   The street lamps ("lamps", the desktop app's at night) are OpenStreetMap's, Geofabrik's extract of 2026-12-12:
+   its mapped street_lamp nodes, and on a street tagged lit=yes without them one every 35 m, 6 m to its right --
+   where each of those stands is a guess (scripts/virtual_ride/lamps.py). */
 addMap({
   "id": "almaty-region",
   "name": {"ru": "Алматинская область", "kk": "Алматы облысы", "en": "Almaty Region"},
@@ -70,5 +73,6 @@ addMap({
   "landmarks": [
     {"type": "mast", "point": false, "name": {"ru": "вышка сотовой связи", "kk": "ұялы байланыс мұнарасы", "en": "mobile phone mast"}, "lat": 43.6013, "lon": 77.49008, "h": 40, "r": 6},
     {"id": "u-turn", "type": "sign", "told": "ahead", "name": {"ru": "разворот", "kk": "кері бұрылу", "en": "the U-turn"}, "lat": 43.687787, "lon": 77.387213, "routes": ["kyrbaltabay-tuganbay"], "text": {"ru": "РАЗВОРОТ", "kk": "КЕРІ БҰРЫЛУ", "en": "U-TURN"}, "w": 3.4, "board": 0.8, "c": "#1f4e8c", "r": 4}
-  ]
+  ],
+  "lamps": [[43.34376, 77.13905]]
 });
