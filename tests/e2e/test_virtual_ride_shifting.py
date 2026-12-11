@@ -56,9 +56,9 @@ def test_the_chooser_lists_a_shifter_by_its_kind_and_its_gear_and_names_it_by_it
 
 @pytest.mark.django_db(transaction=True)
 def test_a_connected_shifter_s_gear_is_ridden_and_said_in_the_devices(page: Page, live_server):
-    _connected_shifter(page, live_server, _gear(1, 5))
-    # ridden as it connects, then as it shifts
-    page.wait_for_function("gearF === 2 && gearR === 6", polling=_POLL)
+    _connected_shifter(page, live_server, _gear(0, 2))
+    # ridden as it connects -- the small ring and the 3rd sprocket, no gear the page starts on --, then as it shifts
+    page.wait_for_function("gearF === 1 && gearR === 3", polling=_POLL)
     _hear(page, 34, ER9, _gear(1, 3, count=1))
     page.wait_for_function("gearR === 4", polling=_POLL)
     expect(page.locator("#gearV")).to_have_text(_said("2x4", "50x19"))
@@ -135,12 +135,15 @@ def test_a_ride_without_a_shifter_keeps_its_points_as_they_were(page: Page, live
     assert len(page.evaluate("trackPoint(readInput())")) == 9
 
 
+# a plan by gears ridden a second on a cadence sensor, as the ride's step takes its input: [gearF, gearR] after it
+_PLAN_STEP = """() => { rideMode = 'plan';
+    Work.start([{ f: 1, r: 2, cad: 80, min: 1 }, { f: 1, r: 1, cad: 75, min: 1 }], [], null);
+    stepRide(1, Object.assign(readInput(), { mode: 'cadence', cad: 80, P: 100 }), 0); return [gearF, gearR]; }"""
+
+
 @pytest.mark.django_db(transaction=True)
 def test_a_plan_s_step_says_its_gear_and_leaves_the_shifter_s_ridden(page: Page, live_server):
     _connected_shifter(page, live_server, _gear(1, 5))
     page.wait_for_function("gearR === 6", polling=_POLL)
-    moved = page.evaluate(
-        """() => { Work.start([{ f: 1, r: 2, cad: 80, min: 1 }, { f: 1, r: 1, cad: 75, min: 1 }], [], null);
-            Work.update(1, 80, 'cadence', 0, !!readInput().gear); return [gearF, gearR]; }"""
-    )
-    assert moved == [2, 6], moved
+    _riding(page, "ride", "center")
+    assert page.evaluate(_PLAN_STEP) == [2, 6]
