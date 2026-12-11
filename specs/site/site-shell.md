@@ -180,7 +180,8 @@ listed by its kind and the gear it is in ("2x6 . 50x15": the gears from the smal
 sprocket, their teeth from the bike set on the page), named by its number alone, the ER9 naming Garmin's maker id.
 Connected, its gear is the one ridden where the trainer rides by its gears -- a cadence sensor's speed, a ride's start,
 a plan by gears, whose step then only says its gear -- on the chainrings and cassette set here: the trainer's own
-cassette, not the bike's (the maintainer, 2026-12-11); a gear past them is ridden on the last, and one the shifter
+cassette, not the bike's (the maintainer, 2026-12-11); the gear box's buttons wait while it tells a gear, a shifter that
+knows none yet leaving a plan's step to shift; a gear past them is ridden on the last, and one the shifter
 counts other numbers of than the bike set here says so under them. Asleep between shifts it falls silent and stays
 connected with its gear, reconnecting only once the stick is gone. The ride's track keeps its gear a second at a time,
 each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; a ride with a gear
