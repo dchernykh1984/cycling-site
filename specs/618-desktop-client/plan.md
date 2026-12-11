@@ -134,6 +134,9 @@ three.js no longer ships a classic-script build.
     child another's data.
   - Electron registers a protocol and the device and permission handlers per session: each partition gets
     `app://` and the handlers when it is made.
+- **Carrying the guest's setup.** When a member connects an account, the question about the guest's rides also offers
+  to carry the guest's settings and remembered devices into that account if its site copy is empty, as the web hands
+  a browser's settings to an empty account (js/site.js, js/bluetooth.js).
 - **Sign out on this computer** revokes the token through the API (offline, queued for the next connection),
   deletes it and the account's partition, after asking what to do with its unsent rides.
 - **Links to the site.** Every site-relative address the page opens (sign-in, profile, Strava, registration, the event
@@ -207,7 +210,8 @@ three.js no longer ships a classic-script build.
   - route shapes (FR-DSK-016):
     - a script (node, run in CI and by a test) writes `alatau/data/route-shapes.js`, a global loaded by `<script src>`
       (hashed like the map files, so a page holds its own deploy's shapes); the site parses the same file;
-    - the shape code (`proj`, the curve and its spacing, smoothing, `sampleAt`, `trackAlong`, `gradeAt`) moves out of
+    - the shape code (`proj`, the curve and its spacing, smoothing, `sampleAt`, `trackAlong`, `gradeAt`, and the
+      course's own `buildCourse`, `lineBack` and `COURSE_S0` -- a finish before the line moves a race) moves out of
       `buildTrack`'s drawing parts into a file of its own, used by the page and by the generator;
     - per route: a fingerprint -- the generator builds the route with that code and the vendored three.js, samples the
       ridden shape every few metres, rounds the samples and hashes them with the length, start, finish and
@@ -216,7 +220,14 @@ three.js no longer ships a classic-script build.
   - checking at the moment of riding, nothing used to refuse that was stored in advance:
     - `POST /groups/{id}/enter`, called and awaited by `mpEnter` before `startRace`, carries the page's route shape
       and protocol range;
-    - the site stores them on the rider's `LiveRider` (a migration);
+    - the site stores them on the rider's `LiveRider` (a migration), and `/enter` marks the rider on the line inside
+      its transaction (the live row names the group and the time it entered); a lobby presence does not clear that
+      mark before the start;
+    - joining an event's race (a registered rider's bib) checks the same fields first, so no bib goes to a rider then
+      refused;
+    - `/me` hands the page the site's shapes (route id to version and fingerprint): the page marks a route whose
+      shape differs where it is chosen and gathered, names the side behind, does not offer gathering on a route the
+      site lacks, and a ride on a differing route says riders on another copy are left out;
     - it compares them, under `select_for_update` on the `GroupRide` row, with the riders on the line, or with its
       own when the line is empty;
     - on a mismatch it refuses, naming the lower version's side; a call without the fields is admitted as before;
