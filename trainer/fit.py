@@ -3,7 +3,8 @@
 A TCX has no place for heart rate variability; FIT has, its ``hrv`` message -- the RR intervals one after another, in
 seconds. Written with the FIT protocol's own layout (a 14-byte header, a definition message before each kind of data
 message, a CRC over everything), the messages a device writes for a ride: the file's id, a timer start, a record a
-second, the RR intervals, a timer stop, the lap, the session and the activity. Only what this ride has is written.
+second with the gear changes between them, the RR intervals, a timer stop, the lap, the session and the activity. Only
+what this ride has is written.
 """
 
 import struct
@@ -28,6 +29,8 @@ ENUM, UINT8, UINT16, SINT32, UINT32, UINT32Z = (
 FILE_ID, LAP, SESSION, RECORD, EVENT, ACTIVITY, HRV = 0, 19, 18, 20, 21, 34, 78
 _ACTIVITY_FILE, _DEVELOPMENT, _CYCLING, _VIRTUAL_ACTIVITY = 4, 255, 2, 58
 _TIMER, _START, _STOP, _STOP_ALL, _LAP_EVENT, _SESSION_EVENT, _ACTIVITY_EVENT = 0, 0, 1, 4, 9, 8, 26
+# a gear change: an event of the front gear or the rear one, a marker, its data the gear after it
+_FRONT_GEAR_CHANGE, _REAR_GEAR_CHANGE, _MARKER = 42, 43, 3
 # RR intervals an hrv message carries, as a device writes them
 HRV_PER_MESSAGE = 5
 _SEMICIRCLES = 2**31 / 180
@@ -92,8 +95,27 @@ def ridden(ride: VirtualRide, points: list) -> tuple[float, float]:
     return max(ride.duration_s, points[-1][0]), max(ride.distance_m, points[-1][4])
 
 
+def has_gear(points: list) -> bool:
+    """A track whose points carry a gear the rider's shifter told (tracks.GEAR_VALUES after the nine)."""
+    return any(len(point) > 9 and (point[9] or point[11]) for point in points)
+
+
+def needed(points: list, rr: list) -> bool:
+    """A FIT file rather than a TCX: the ride carries the rider's RR intervals or the gears, a TCX having no place for
+    either."""
+    return bool(rr) or has_gear(points)
+
+
+def _gear_change(moment: int, event: int, front: float, front_teeth: float, rear: float, rear_teeth: float) -> list:
+    """A gear change's event: its data the gear after it, the rear gear and its teeth in the low bytes, the front's
+    above them -- as a Garmin with an ANT+ shifter writes it (the maintainer's Edge 540 files, 2026-12-11)."""
+    data = round(rear) | round(rear_teeth) << 8 | round(front) << 16 | round(front_teeth) << 24
+    return [(253, UINT32, moment), (0, ENUM, event), (1, ENUM, _MARKER), (3, UINT32, data)]
+
+
 def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
-    """The ride as a FIT activity: its track, a point a second, and the rider's RR intervals in milliseconds."""
+    """The ride as a FIT activity: its track, a point a second, the gear changes where it carries the gear, and the
+    rider's RR intervals in milliseconds."""
     seconds, metres = ridden(ride, points)
     start = ride.finished_at - timedelta(seconds=seconds)
     end = _stamp(ride.finished_at)
@@ -104,11 +126,20 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
          (4, UINT32, _stamp(start))],
     )  # fmt: skip
     out.message(EVENT, [(253, UINT32, _stamp(start)), (0, ENUM, _TIMER), (1, ENUM, _START)])
-    for t, lat, lon, ele, distance, speed, power, cadence, pulse in points:
+    gear_before = None
+    for t, lat, lon, ele, distance, speed, power, cadence, pulse, *gear in points:
+        moment = _stamp(start + timedelta(seconds=t))
+        # the first gear known, then each change: the front's and the rear's apart, as two shifts are two events
+        if gear and (gear[0] or gear[2]) and (gear[0], gear[2]) != gear_before:
+            if gear_before is not None and gear[0] != gear_before[0]:
+                out.message(EVENT, _gear_change(moment, _FRONT_GEAR_CHANGE, *gear))
+            if gear_before is None or gear[2] != gear_before[1]:
+                out.message(EVENT, _gear_change(moment, _REAR_GEAR_CHANGE, *gear))
+            gear_before = (gear[0], gear[2])
         out.message(
             RECORD,
             [
-                (253, UINT32, _stamp(start + timedelta(seconds=t))),
+                (253, UINT32, moment),
                 (0, SINT32, round(lat * _SEMICIRCLES)),
                 (1, SINT32, round(lon * _SEMICIRCLES)),
                 (2, UINT16, _bounded((ele + 500) * 5, UINT16)),  # scale 5, offset 500 m

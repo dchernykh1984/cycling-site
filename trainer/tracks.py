@@ -2,10 +2,11 @@
 hundred megabytes a week to the database, and the disk grows more easily).
 
 A file a ride, ``<root>/<thousands>/<ride>.json.gz``: the points' nine columns, each value counted in the unit its
-precision asks (tenths of a second, millionths of a degree...) and kept as its difference from the one before, and the
-RR intervals the same way, gzipped -- 14 KB an hour of riding where the database kept 97 (the site's 36 tracks,
-2026-12-05). The root is MEDIA_ROOT's private part, which serve_media never hands out (RIDE_TRACKS_DIR moves it). A
-file is written whole or not at all, a temporary one renamed over it.
+precision asks (tenths of a second, millionths of a degree...) and kept as its difference from the one before, the
+gear's four beside them when the rider's shifter told it, and the RR intervals the same way, gzipped -- 14 KB an hour
+of riding where the database kept 97 (the site's 36 tracks, 2026-12-05). The root is MEDIA_ROOT's private part, which
+serve_media never hands out (RIDE_TRACKS_DIR moves it). A file is written whole or not at all, a temporary one renamed
+over it.
 """
 
 import gzip
@@ -31,6 +32,10 @@ FORMAT = 1
 # What a point's nine values are kept to, as the trainer page writes them (js/ride.js trackPoint): tenths of a second;
 # millionths of a degree; tenths of a metre, up and along; hundredths of a metre a second; whole watts, turns, beats
 SCALES = (10, 10**6, 10**6, 10, 10, 100, 1, 1, 1)
+# A point's gear after the nine, where the rider's ANT+ shifter told it (the maintainer, 2026-12-11): the front gear and
+# its teeth, the rear gear and its teeth, whole numbers, 0 where unknown. Kept apart from the nine, which a release
+# before reads alone as it always did
+GEAR_VALUES = 4
 _PER_FOLDER = 1000  # rides a folder: none grows past what a listing reads at once
 
 
@@ -59,11 +64,19 @@ def _counts(points: list) -> list[list[int]]:
     return [[round(point[i] * scale) for point in points] for i, scale in enumerate(SCALES)]
 
 
+def _gear(points: list) -> list[list[int]]:
+    """The gear's four columns, none for a track without them."""
+    if not points or len(points[0]) == len(SCALES):
+        return []
+    return [[round(point[i]) for point in points] for i in range(len(SCALES), len(SCALES) + GEAR_VALUES)]
+
+
 def canonical(points: list) -> list:
     """The points as their file keeps them: each value to its precision, a ride's own digits past it dropped."""
+    gear = list(zip(*_gear(points), strict=True)) or [()] * len(points)
     return [
-        [_value(count, scale) for count, scale in zip(row, SCALES, strict=True)]
-        for row in zip(*_counts(points), strict=True)
+        [*(_value(count, scale) for count, scale in zip(row, SCALES, strict=True)), *its_gear]
+        for row, its_gear in zip(zip(*_counts(points), strict=True), gear, strict=True)
     ]
 
 
@@ -73,6 +86,8 @@ def _differences(values: list[int]) -> list[int]:
 
 def pack(points: list, rr: list) -> bytes:
     body = {"v": FORMAT, "cols": [_differences(column) for column in _counts(points)], "rr": _differences(list(rr))}
+    if gear := _gear(points):
+        body["gear"] = [_differences(column) for column in gear]
     return gzip.compress(json.dumps(body, separators=(",", ":")).encode(), mtime=0)
 
 
@@ -84,6 +99,9 @@ def unpack(data: bytes) -> tuple[list, list]:
     points = [
         [_value(count, scale) for count, scale in zip(row, SCALES, strict=True)] for row in zip(*columns, strict=True)
     ]
+    if "gear" in body:
+        gear = zip(*(itertools.accumulate(column) for column in body["gear"]), strict=True)
+        points = [[*point, *its_gear] for point, its_gear in zip(points, gear, strict=True)]
     return points, list(itertools.accumulate(body["rr"]))
 
 

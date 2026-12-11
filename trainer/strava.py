@@ -254,7 +254,7 @@ def tcx(ride: VirtualRide, points: list) -> bytes:
     sub(lap, "Intensity", "Active")
     sub(lap, "TriggerMethod", "Manual")
     track = sub(lap, "Track")
-    for t, lat, lon, ele, distance, speed, power, cadence, pulse in points:
+    for t, lat, lon, ele, distance, speed, power, cadence, pulse, *_gear in points:
         point = sub(track, "Trackpoint")
         sub(point, "Time", stamp(start + timedelta(seconds=t)))
         position = sub(point, "Position")
@@ -273,9 +273,9 @@ def tcx(ride: VirtualRide, points: list) -> bytes:
 
 
 def ride_file(ride: VirtualRide, points: list, rr: list, gzipped: bool = True) -> tuple[str, bytes, str]:
-    """The ride's file for an upload: a FIT when it carries the rider's RR intervals, which a TCX has no place for,
-    else the TCX, gzipped for Strava; as (name, bytes, type)."""
-    if rr:
+    """The ride's file for an upload: a FIT when it carries the rider's RR intervals or the gears, which a TCX has no
+    place for, else the TCX, gzipped for Strava; as (name, bytes, type)."""
+    if fit.needed(points, rr):
         return f"virtual-ride-{ride.pk}.fit", fit.activity(ride, points, rr), "application/octet-stream"
     if gzipped:
         return f"virtual-ride-{ride.pk}.tcx.gz", tcx(ride, points), "application/gzip"
@@ -351,7 +351,7 @@ def upload(ride: VirtualRide) -> StravaUpload | None:
     record.athlete_id = connection.athlete_id
     points, rr = kept
     data = {
-        "data_type": "fit" if rr else "tcx.gz",
+        "data_type": "fit" if fit.needed(points, rr) else "tcx.gz",
         # the type Strava would guess from a TCX is a plain ride; this is a ride on a trainer in a virtual world
         "sport_type": "VirtualRide",
         "name": ride_name(ride),
