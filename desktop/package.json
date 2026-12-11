@@ -10,8 +10,8 @@
   "scripts": {
     "start": "electron .",
     "lint": "node scripts/check.js",
-    "test": "node --test test/",
-    "smoke": "node --test smoke/"
+    "test": "node --test \"test/*.test.js\"",
+    "smoke": "node --test \"smoke/*.test.js\""
   },
   "devDependencies": {
     "electron": "45.7.0",
