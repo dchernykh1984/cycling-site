@@ -17,10 +17,15 @@ export function fileFor(root, address) {
 }
 
 // The app's fonts are served beside the page's files, under app-fonts/ (desktop/fonts/)
+// and its own scripts for the page under app/ (desktop/page/)
 export const FONTS_PREFIX = '/app-fonts/';
+export const PAGE_PREFIX = '/app/';
 export function locate(roots, address) {
-  const fonts = fileFor(roots.fonts, address.replace(FONTS_PREFIX, '/'));
-  return new URL(address).pathname.startsWith(FONTS_PREFIX) ? fonts : fileFor(roots.bundle, address);
+  let pathname;
+  try { pathname = new URL(address).pathname; } catch { return null; }
+  for (const [prefix, root] of [[FONTS_PREFIX, roots.fonts], [PAGE_PREFIX, roots.page]])
+    if (pathname.startsWith(prefix)) return root ? fileFor(root, address.replace(prefix, '/')) : null;
+  return fileFor(roots.bundle, address);
 }
 
 // The trainer page as the app shows it: the fonts its own, not Google's -- offline it looks the same, and Google

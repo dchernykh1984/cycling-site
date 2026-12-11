@@ -7,6 +7,12 @@ const store = {
 // three.js drawing as r128 did (issue #618): no colour management (js/boot.js), linear output, and lights times PI,
 // the factor r155 took out of its shaders
 const LEGACY_LIGHT = Math.PI;
+// Where the desktop app's own scripts (desktop/page/) hook into the page: each frame's, with its seconds. The web adds
+// none, so it draws as it always has (issue #618)
+const appHooks = { frame: [] };
+// A face printed with words or a sign, drawn unlit like a poster in daylight: the desktop app dims it at night, a glow
+// (a signal's lens, a screen, fire) it leaves alight
+const printed = material => { material.userData.printed = true; return material; };
 function newRenderer(opts) { const r = new THREE.WebGLRenderer(opts); r.outputColorSpace = THREE.LinearSRGBColorSpace; return r; }
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hash2(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }

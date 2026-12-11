@@ -112,6 +112,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const step = rideStep(now);
   if (!step) return;
+  appHooks.frame.forEach(hook => hook(step.dt)); // the desktop app's sky and lights; none on the web
   if (step.menu) { renderPreview(step.dt); return; }
   // a frozen browser's gap drawn as none: the scene moves on from where it stood, its word shown its own time
   const { inp, grade, frozen, T } = step, dt = step.dt;

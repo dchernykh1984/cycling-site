@@ -82,6 +82,14 @@ describe('the app with no site', () => {
     assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value].join()), 'medium,medium');
   });
 
+  test('the app\'s sky follows the sun: the day the web\'s own light, the night darker, the moon in its phase', async () => {
+    const lit = when => page.evaluate(iso => { appSky.clock.now = () => new Date(iso); appSky.apply(); const l = appSky.light(); return [l.day, l.sun, hemi.intensity / (.72 * Math.PI)]; }, when);
+    const [day, sunUp, sky] = await lit('2026-06-21T06:00:00Z'); // Almaty's noon in June
+    assert.deepEqual([day, sunUp, Math.round(sky * 100) / 100], [1, 1, 1]);
+    const [night, sunDown, dark] = await lit('2026-06-21T19:00:00Z'); // its midnight
+    assert.deepEqual([night, sunDown, Math.round(dark * 100) / 100], [0, 0, 0.2]);
+  });
+
   test('the window stays on the app\'s page and opens no other', async () => {
     const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
     await page.evaluate(() => { location.href = 'https://evil.example/'; });

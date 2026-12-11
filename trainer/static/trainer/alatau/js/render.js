@@ -22,9 +22,9 @@ function initGL() {
   scene.fog = new THREE.FogExp2(0xbfd2e3, .000042);
   sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { top: { value: new THREE.Color(0x3f78b8) }, hor: { value: new THREE.Color(0xc6d8e8) }, bot: { value: new THREE.Color(0x8f9aa0) }, sunDir: { value: sunDir } },
+    uniforms: { top: { value: new THREE.Color(0x3f78b8) }, hor: { value: new THREE.Color(0xc6d8e8) }, bot: { value: new THREE.Color(0x8f9aa0) }, sunDir: { value: sunDir }, glow: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_Position.z=gl_Position.w*0.9999; }',
-    fragmentShader: 'uniform vec3 top,hor,bot,sunDir; varying vec3 vD; void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.55)); c=mix(c,bot,clamp(-h*5.,0.,1.)); float s=max(dot(d,normalize(sunDir)),0.); c+=vec3(1.,.86,.62)*(pow(s,900.)*3.5+pow(s,10.)*.22); gl_FragColor=vec4(c,1.); }'
+    fragmentShader: 'uniform vec3 top,hor,bot,sunDir; uniform float glow; varying vec3 vD; void main(){ vec3 d=normalize(vD); float h=d.y; vec3 c=mix(hor,top,pow(clamp(h,0.,1.),.55)); c=mix(c,bot,clamp(-h*5.,0.,1.)); float s=max(dot(d,normalize(sunDir)),0.); c+=vec3(1.,.86,.62)*(pow(s,900.)*3.5+pow(s,10.)*.22)*glow; gl_FragColor=vec4(c,1.); }'
   }));
   sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
