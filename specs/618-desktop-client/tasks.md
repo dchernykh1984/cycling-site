@@ -21,7 +21,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 - [x] T020 `desktop/` with package.json, Electron, main, a CommonJS preload (sandbox and context isolation on); one instance; `app://` serving the shared files; `alatau.html` itself loaded
 - [x] T021 The trainer page runs in the app as a guest with no network (rides kept: T062)
-- [ ] T022 `site.js` uses the app's bridge when present; `app://` serves only the bundle and packs (path checked); the main process holds the site's address; the bridge takes only `/api/v1/virtual-ride/` paths, no redirects; navigation and new windows refused; `openExternal` allow-list; permission request and check handlers per partition allowing only what the trainer uses (Bluetooth, USB and serial devices, fullscreen, screen wake lock); node tests
+- [x] T022 `site.js` uses the app's bridge when present; `app://` serves only the bundle and packs (path checked); the main process holds the site's address; the bridge takes only `/api/v1/virtual-ride/` paths, no redirects; navigation and new windows refused; `openExternal` allow-list; permission request and check handlers per partition allowing only what the trainer uses (Bluetooth, USB and serial devices, fullscreen, screen wake lock); node tests
 - [ ] T025 Links to the site open in the system browser (a round trip's `next` is the cabinet's services card; `/me` re-read on focus); share links from the site's address; member-bound links through `/app/open/` (plain address with the account named while the site lacks it); the gather form's values travel to the site's page
 - [ ] T026 A site one deploy behind: features from `/me`, hidden with a line when absent
 - [ ] T027 Fonts bundled in the app

@@ -1,33 +1,54 @@
-// The app starts and the trainer reaches its menu as a guest, with no site (issue #618). Run with a display:
-// `npm run smoke` (CI: under xvfb, with software WebGL)
+// The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
+// API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { _electron as electron } from 'playwright-core';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-test('the trainer opens in the app as a guest and draws with three.js r187', async () => {
-  const app = await electron.launch({
-    // a Linux runner has no GPU: WebGL in software there
-    args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
-    env: { ...process.env, ELECTRON_ENABLE_LOGGING: '0' },
-  });
-  try {
-    const page = await app.firstWindow();
-    const errors = [];
+describe('the app with no site', () => {
+  let app, page;
+  const errors = [];
+
+  before(async () => {
+    app = await electron.launch({
+      // a Linux runner has no GPU: WebGL in software there
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      // a closed port: the site is unreachable, as offline
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9' },
+    });
+    page = await app.firstWindow();
     page.on('pageerror', error => errors.push(String(error)));
     await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+  });
+
+  after(async () => { await app.close(); });
+
+  test('the trainer opens as a guest and draws with three.js r187', async () => {
     const seen = await page.evaluate(() => ({
-      address: location.href, three: THREE.REVISION, app: window.desktop && window.desktop.app,
+      address: location.href, three: THREE.REVISION, app: window.desktop.app,
       drawing: !!renderer && renderer.getContext() instanceof WebGL2RenderingContext,
     }));
     assert.match(seen.address, /^app:\/\/trainer\/alatau\.html\?lang=(ru|kk|en)$/);
     assert.deepEqual([seen.three, seen.app, seen.drawing], ['187', true, true]);
     assert.deepEqual(errors, []);
-  } finally {
-    await app.close();
-  }
+  });
+
+  test('the page reaches the site through the app, and only its API', async () => {
+    assert.equal(await page.evaluate(() => Site.get('/me').then(() => 'answered', error => error.message)), 'network');
+    const refused = await page.evaluate(() => window.desktop.site({ method: 'GET', path: '/api/v1/accounts/' }));
+    assert.equal(refused.status, 400);
+  });
+
+  test('the window stays on the app\'s page and opens no other', async () => {
+    const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
+    await page.evaluate(() => { location.href = 'https://evil.example/'; });
+    await page.waitForTimeout(500);
+    assert.equal(opened, true);
+    assert.match(page.url(), /^app:\/\/trainer\/alatau\.html/);
+    assert.equal(app.windows().length, 1);
+  });
 });

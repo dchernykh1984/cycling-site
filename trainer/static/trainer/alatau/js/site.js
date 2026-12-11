@@ -7,6 +7,8 @@ const Site = {
   // keepalive: sent as the page closes, which a request outlives only so (js/site.js, SettingsSync.flush); timeoutMs:
   // given up after so long unanswered, an AbortError thrown
   async req(method, path, body, keepalive, timeoutMs) {
+    // the desktop app calls the site for the page, with its account's token, which the page never holds (desktop/main.js)
+    if (window.desktop) return this.answer(await window.desktop.site({ method, path: API_BASE + path, body, language: LANG, timeoutMs }));
     // the page's language, for what the site writes out in words for this rider (a ride's line on Strava)
     const headers = { 'Accept': 'application/json', 'X-Page-Language': LANG };
     if (body) headers['Content-Type'] = 'application/json';
@@ -14,11 +16,16 @@ const Site = {
     const ctl = timeoutMs ? new AbortController() : null, timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
     try {
       const r = await fetch(API_BASE + path, { method, credentials: 'same-origin', headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive, signal: ctl ? ctl.signal : undefined });
-      if (r.status === 204) return null;
-      const data = await r.json().catch(e => { if (e.name === 'AbortError') throw e; return null; });
-      if (!r.ok) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
-      return data;
+      const data = r.status === 204 ? null : await r.json().catch(e => { if (e.name === 'AbortError') throw e; return null; });
+      return this.answer({ status: r.status, data });
     } finally { clearTimeout(timer); }
+  },
+  // the site's answer, from the page's fetch or the app's call: its JSON, or an error with the site's words and status
+  answer({ status, data, error }) {
+    if (error) { const e = new Error(error); if (error === 'timeout') e.name = 'AbortError'; throw e; }
+    if (status === 204) return null;
+    if (status < 200 || status > 299) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + status)); e.status = status; throw e; }
+    return data;
   },
   get(p) { return this.req('GET', p); },
   post(p, b, timeoutMs) { return this.req('POST', p, b || {}, false, timeoutMs); },
