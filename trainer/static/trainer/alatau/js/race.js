@@ -73,8 +73,8 @@ let prev = null;
 function initPreview() {
   const cv = $('#charPrev'); if (!cv) return;
   try {
-    const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xe6efff, 0x6a5e4c, .85)); const dl = new THREE.DirectionalLight(0xfff2dc, .9); dl.position.set(-2, 3, 2); sc.add(dl);
+    const r = newRenderer({ canvas: cv, antialias: true, alpha: true }); r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xe6efff, 0x6a5e4c, .85 * LEGACY_LIGHT)); const dl = new THREE.DirectionalLight(0xfff2dc, .9 * LEGACY_LIGHT); dl.position.set(-2, 3, 2); sc.add(dl);
     const disc = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), new THREE.MeshLambertMaterial({ color: 0x9aa3ab })); disc.rotation.x = -Math.PI / 2; sc.add(disc);
     const c = new THREE.PerspectiveCamera(30, 1, .1, 50); c.position.set(3.1, 1.65, 3.45); c.lookAt(0, .88, 0);
     prev = { r, sc, c, model: null, rot: -.6, ph: 0 };

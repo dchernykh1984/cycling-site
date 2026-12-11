@@ -11,14 +11,14 @@ const look = Object.assign({}, LOOKS.bodycam);
 
 function initGL() {
   const canvas = $('#gl');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, logarithmicDepthBuffer: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer = newRenderer({ canvas, antialias: false, logarithmicDepthBuffer: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(90, 1, .15, 120000);
   scene.add(camera);
   const sunDir = new THREE.Vector3(-.55, .48, .38).normalize();
-  sun = new THREE.DirectionalLight(0xfff0d8, .95); sun.position.copy(sunDir); scene.add(sun);
-  hemi = new THREE.HemisphereLight(0xd6e6ff, 0x5b5242, .72); scene.add(hemi);
+  sun = new THREE.DirectionalLight(0xfff0d8, .95 * LEGACY_LIGHT); sun.position.copy(sunDir); scene.add(sun);
+  hemi = new THREE.HemisphereLight(0xd6e6ff, 0x5b5242, .72 * LEGACY_LIGHT); scene.add(hemi);
   scene.fog = new THREE.FogExp2(0xbfd2e3, .000042);
   sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,

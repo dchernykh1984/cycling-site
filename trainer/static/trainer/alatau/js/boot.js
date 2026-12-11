@@ -2,4 +2,5 @@
 // written for. alatau.html defers those scripts, so they run after this module, in their order.
 import * as THREE from '../../vendor/three/0.187.0/three.module.min.js';
 
+THREE.ColorManagement.enabled = false; // colours as given, as r128 drew them (its linear output: newRenderer, js/helpers.js)
 window.THREE = THREE;

@@ -23,7 +23,7 @@ function kitThumb(kit, female) {
   if (prev && prev.model) {
     try {
       if (!kitThumbGL) {
-        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), v = KIT_THUMB_VIEW;
+        const r = newRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), v = KIT_THUMB_VIEW;
         const c = new THREE.PerspectiveCamera(v.fov, 1, .1, 50); c.position.set(...v.from); c.lookAt(...v.at);
         r.setPixelRatio(1); r.setSize(KIT_THUMB_PX, KIT_THUMB_PX, false);
         kitThumbGL = { r, c };
