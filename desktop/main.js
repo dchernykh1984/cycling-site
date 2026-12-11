@@ -3,10 +3,12 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { app, BrowserWindow, ipcMain, net, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, ipcMain, net, protocol, session, shell } from 'electron';
 
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
+import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
 import { HOST, fileFor, typeOf } from './lib/serve.js';
+import { LANGUAGE_NAMES, TEXT } from './text.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The shared files: the site's trainer folder in a working tree, the release's own copy of it when packaged
@@ -87,20 +89,41 @@ app.on('web-contents-created', (_event, contents) => {
   });
 });
 
-// the system's language when the page has it, else English
+let prefs;
+// Whose the window is: Guest's for now (accounts: phase 6), each with a language of their own
+const WHO = 'guest';
 function language() {
-  const known = ['ru', 'kk', 'en'];
-  return app.getPreferredSystemLanguages().map(tag => tag.slice(0, 2).toLowerCase()).find(code => known.includes(code)) || 'en';
+  const chosen = prefs.get(WHO, 'lang');
+  return LANGUAGES.includes(chosen) ? chosen : systemLanguage(app.getPreferredSystemLanguages());
+}
+function pageAddress() { return `app://${HOST}/alatau.html?lang=${language()}`; }
+
+// The menu: the language, the view; on a Mac the application's and the editing menus a Mac app has
+function setMenu() {
+  const words = TEXT[language()];
+  const choose = code => () => {
+    prefs.set(WHO, 'lang', code);
+    setMenu();
+    for (const win of BrowserWindow.getAllWindows()) win.loadURL(pageAddress());
+  };
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }] : []),
+    { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
+    { label: words.view, submenu: [
+      { label: words.reload, role: 'reload' }, { label: words.fullscreen, role: 'togglefullscreen' },
+      ...(process.platform === 'darwin' ? [] : [{ type: 'separator' }, { label: words.quit, role: 'quit' }]),
+    ] },
+  ]));
 }
 
 function open(partition) {
   prepare(partition);
   const win = new BrowserWindow({
-    width: 1280, height: 800, backgroundColor: '#0b1220', show: false,
+    width: 1280, height: 800, backgroundColor: '#0b1220', show: false, autoHideMenuBar: true,
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   win.once('ready-to-show', () => win.show());
-  win.loadURL(`app://${HOST}/alatau.html?lang=${language()}`);
+  win.loadURL(pageAddress());
   return win;
 }
 
@@ -111,5 +134,9 @@ else {
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
   });
   app.on('window-all-closed', () => app.quit());
-  app.whenReady().then(() => open(GUEST));
+  app.whenReady().then(() => {
+    prefs = new Prefs(app.getPath('userData'));
+    setMenu();
+    open(GUEST);
+  });
 }
