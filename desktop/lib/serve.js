@@ -20,10 +20,12 @@ export function fileFor(root, address) {
 // and its own scripts for the page under app/ (desktop/page/)
 export const FONTS_PREFIX = '/app-fonts/';
 export const PAGE_PREFIX = '/app/';
+// and the asset packs under packs/<pack>/<file> (downloaded ones in user data, else a working tree's build)
+export const PACKS_PREFIX = '/packs/';
 export function locate(roots, address) {
   let pathname;
   try { pathname = new URL(address).pathname; } catch { return null; }
-  for (const [prefix, root] of [[FONTS_PREFIX, roots.fonts], [PAGE_PREFIX, roots.page]])
+  for (const [prefix, root] of [[FONTS_PREFIX, roots.fonts], [PAGE_PREFIX, roots.page], [PACKS_PREFIX, roots.packs]])
     if (pathname.startsWith(prefix)) return root ? fileFor(root, address.replace(prefix, '/')) : null;
   return fileFor(roots.bundle, address);
 }

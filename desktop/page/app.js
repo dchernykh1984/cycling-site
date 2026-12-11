@@ -3,8 +3,10 @@ import { startHeadlight } from './headlight.js';
 import { startLamps } from './lamps.js';
 import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
+import { startSurfaces } from './surfaces.js';
 
 window.appSky = startSky();
 startSkyTime(window.appSky);
 window.appHeadlight = startHeadlight(window.appSky);
 window.appLamps = startLamps(window.appSky);
+window.appSurfaces = startSurfaces();
