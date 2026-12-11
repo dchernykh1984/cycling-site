@@ -2406,7 +2406,7 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
             .prefetch_related("event_types")
             .prefetch_related("disciplines__category")
             .prefetch_related("schedule")
-            .order_by("date_start"),
+            .order_by("date_start", "pk"),  # one order on every load: events of a day in the order they were sent
         )
         # which of them gives no start: the queue marks it "No start time" (issue #614, FR-019)
         schedule.attach_rides(context["competitions"])
@@ -2437,7 +2437,7 @@ class ModerationView(ModeratorRequiredMixin, TemplateView):
                         to_attr="open_reports",
                     ),
                 )
-                .order_by("date_start")
+                .order_by("date_start", "pk")
             )
         return context
 
