@@ -45,6 +45,8 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 4: High graphics (in the maintainer's order)
 
+- [ ] T065 The pack builder run locally (models and textures from their sources, licences checked first) and the app's `app://packs/...` lookup with the medium fallback -- what Phase 4 loads its assets through; publishing and downloading stay in Phase 8
+
 - [ ] T040 Creatures of the fairy maps: detailed textured models, today's behaviour (the leader's fire included)
 - [ ] T041 Trees: species presets, seeded variants, instancing, distance levels
 - [ ] T042 Grass and surfaces: blades near the camera, PBR asphalt (photos for the Cosmostation), gravel, kerbs; roadside snow banks by `SNOW_FROM_M`
@@ -59,7 +61,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 ## Phase 5: The site
 
 - [ ] T058 Move the shared race rules (with `buildTrack` and `gradeAt`) into JS files of their own (a web refactor, behaviour unchanged, the browser suite green)
-- [ ] T059 Route fingerprints: computed by the shared code; stored with a gathered group (GroupIn/GroupOut, migration); a page with another fingerprint does not join and says which side is behind; tests
+- [ ] T059 Route shapes: the generator of `alatau/data/route-shapes.json` (fingerprints from the map definitions, rounded; shape versions; the pinned hash of the shape functions) and its test; the site answers each route's current shape in GroupOut; a page with another shape does not join and names the side behind; the same shapes in chromium, firefox and webkit; a group's shared protocol range and the refusal of a rider outside it
 - [ ] T050 `AppToken` model and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled; member powers only through an app token (roles.py rule; `_runs`, `can_tie` own events too, Discord rooms, `_sees_event`; `/me` discord_rooms false)
 - [ ] T051 Allow page (loopback redirects only, strictly parsed; POST with CSRF; names the account and everything the token allows; switch link) with S256 PKCE; `POST /api/v1/virtual-ride/app/token`; tests for foreign and tricky redirects
 - [ ] T056 `/<lang>/virtual-ride/app/open/`: the member check for links the app opens; `next` only a path of the site (tests: full address, `//`, `/\`)
