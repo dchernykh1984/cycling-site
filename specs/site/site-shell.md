@@ -183,9 +183,10 @@ a plan by gears, whose step then only says its gear -- on the chainrings and cas
 cassette, not the bike's (the maintainer, 2026-12-11); a gear past them is ridden on the last, and one the shifter
 counts other numbers of than the bike set here says so under them. Asleep between shifts it falls silent and stays
 connected with its gear, reconnecting only once the stick is gone. The ride's track keeps its gear a second at a time,
-each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; such a ride goes to
-Strava and intervals.icu as a FIT file, each shift a gear change of its derailleur as a Garmin writes it
-(`tests/e2e/test_virtual_ride_shifting.py`, `tests/test_virtual_ride_gears.py`).
+each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; a ride with a gear
+known goes to Strava and intervals.icu as a FIT file, each shift a gear change of its derailleur as a Garmin writes it,
+a side not known for a moment keeping its gear (`tests/e2e/test_virtual_ride_shifting.py`,
+`tests/test_virtual_ride_gears.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
 ride is saved with them beside its track; a ride that has them -- or a shifter's gears -- goes to Strava and
