@@ -138,7 +138,9 @@ opens on a list of the three and Guest, and each picks their own.
    a retried upload never makes a second ride on the site -- each dated when it was ridden, not when it was sent
    (its FIT, Strava activity and records follow that date).
 2. **Given** rides made as Guest, **When** a member connects an account, **Then** the app asks whether to upload
-   them and to which member, and does what was chosen; declined rides stay local.
+   them and to which member, and does what was chosen; declined rides stay local. In the same question it offers to
+   carry the guest's settings (height, weight, trainer, plan, preset) and remembered devices into that account when
+   the account's own copy on the site is still empty, as the web hands a browser's settings to an empty account.
 3. **Given** an upload the site refuses (a ride too long, a token revoked), **Then** the ride stays local with the
    reason shown, never lost.
 4. **Given** rides not sent yet, **Then** the member's history and records in the app include them, marked "sent when
@@ -333,6 +335,14 @@ opens on a list of the three and Guest, and each picks their own.
     changed since, and may cancel and gather it again (an event's race on the site).
   - Riding free or together on a route, riders whose shape or protocol does not match do not see or draft each
     other: presence carries both, and the site leaves out the riders that do not match. Only a race refuses a rider.
+  - The site MUST hand the page its own shapes (route id to version and fingerprint, in `/me`), so the page can say
+    what happens: a route whose shape differs is marked where it is chosen and gathered, with the side that is behind,
+    and a ride on it says that riders on another copy of the route are left out. A route the site lacks is not
+    offered for gathering (FR-DSK-007's line), never an error.
+  - "On the line" means marked by `POST /groups/{id}/enter` inside its transaction (the rider's live row names the
+    group and when it entered); a lobby presence does not clear the mark before the race starts.
+  - A registered rider is checked in the same way before being joined to an event's race, so no bib is given to a
+    rider who is then refused.
   - Model, texture or attribute edits change nothing.
   - Strict by default: any change of shape (to be confirmed by the maintainer).
 - **FR-DSK-015**: The token MUST never leave for another host.
