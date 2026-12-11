@@ -4,6 +4,10 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('alatau:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('alatau:' + k, JSON.stringify(v)); } catch (e) {} }
 };
+// three.js drawing as r128 did (issue #618): no colour management (js/boot.js), linear output, and lights times PI,
+// the factor r155 took out of its shaders
+const LEGACY_LIGHT = Math.PI;
+function newRenderer(opts) { const r = new THREE.WebGLRenderer(opts); r.outputColorSpace = THREE.LinearSRGBColorSpace; return r; }
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function hash2(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
 function vnoise(x, z) { const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi; const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf); const a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; }
