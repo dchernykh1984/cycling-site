@@ -150,11 +150,12 @@ in its row, "reconnecting" followed by the last try's answer; once in a ride, af
 the console. The browser gives no reason for a link that dropped, only for a try that failed. A device that connects
 with none of the services the page uses answers with the first service's refusal, the trainer's own
 (`tests/e2e/test_virtual_ride.py`, 2026-11-29: a trainer the chooser found never connected on Windows).
-ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, read only; a smart trainer is driven over
-Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that names itself as one, as
-the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome and Edge on a computer or
-Android) (the maintainer, 2026-12-05). Two ways, two buttons (the maintainer, 2026-12-06: a page cannot list the
-Bluetooth devices near, only the browser's chooser can): "Connect via Bluetooth" opens the browser's Bluetooth chooser,
+ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, read only; a smart
+trainer is driven over Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that
+names itself as one, as the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome
+and Edge on a computer or Android) (the maintainer, 2026-12-05). Two ways, two buttons (the maintainer, 2026-12-06:
+a page cannot list the Bluetooth devices near, only the browser's chooser can): "Connect via Bluetooth" opens the
+browser's Bluetooth chooser,
 as "Connect a device" did before it was named for its way, and "Connect via ANT+" beside it, shown only there, opens the
 stick -- through the browser's chooser of sticks the first time, at once after that, the site being given the stick --
 and then the page's own chooser of sensors: the stick listens all the time (ANT's receive scan mode), and the chooser
@@ -173,10 +174,23 @@ not heard for 5 s is reconnecting until it is heard again, its last counts let g
 sensors come back as it is plugged in again; a stick that will not open says so with the browser's words under the
 devices, and a stick pulled out while the chooser is open, in it; the stick is let go once no sensor and no chooser
 needs it (`tests/e2e/test_virtual_ride_ant.py`).
+An electronic groupset's shifter -- the ANT+ Shifting profile's: the maintainer's LTWOO ER9, SRAM's, Campagnolo's,
+Wheeltop's; not Shimano's Di2, whose network and key are its own (the maintainer, 2026-12-11: no Shimano key) -- is
+listed by its kind and the gear it is in ("2x6 . 50x15": the gears from the smallest chainring and the largest
+sprocket, their teeth from the bike set on the page), named by its number alone, the ER9 naming Garmin's maker id.
+Connected, its gear is the one ridden where the trainer rides by its gears -- a cadence sensor's speed, a ride's start,
+a plan by gears, whose step then only says its gear -- on the chainrings and cassette set here: the trainer's own
+cassette, not the bike's (the maintainer, 2026-12-11); a gear past them is ridden on the last, and one the shifter
+counts other numbers of than the bike set here says so under them. Asleep between shifts it falls silent and stays
+connected with its gear, reconnecting only once the stick is gone. The ride's track keeps its gear a second at a time,
+each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; such a ride goes to
+Strava and intervals.icu as a FIT file, each shift a gear change of its derailleur as a Garmin writes it
+(`tests/e2e/test_virtual_ride_shifting.py`, `tests/test_virtual_ride_gears.py`).
 "Write HRV" (kept with the settings, and so with the account) keeps the RR intervals a heart rate strap sends with
 its pulse -- 220 to 2500 ms each, from the start of the ride to its finish, at most six hours of them -- and the
-ride is saved with them beside its track; a ride that has them goes to Strava and intervals.icu as a FIT file,
-which has a place for them (its `hrv` messages, `trainer/fit.py`), and one without them as the TCX it always did.
+ride is saved with them beside its track; a ride that has them -- or a shifter's gears -- goes to Strava and
+intervals.icu as a FIT file, which has a place for them (its `hrv` messages and gear changes, `trainer/fit.py`), and
+one without them as the TCX it always did.
 A strap may send its pulse with no RR intervals at all -- the maintainer's HRM-Pro Plus over Bluetooth did, 2026-11-29:
 with the box on, a strap that has sent its pulse 20 s without one is said to send none (its 20 s counted anew after
 5 s of silence, when its pulse is let go), in a box on the warning colour
