@@ -207,19 +207,24 @@ three.js no longer ships a classic-script build.
   - route shapes (FR-DSK-016):
     - a script (node, run in CI and by a test) writes `alatau/data/route-shapes.js`, a global loaded by `<script src>`
       (hashed like the map files, so a page holds its own deploy's shapes); the site parses the same file;
-    - per route: a fingerprint -- a hash of its definition in its map file, numbers rounded, with the map origin -- and
-      a shape version;
-    - the version moves with the definition, or with the pinned hash of the shape code. That code (projection, curve,
-      spacing, smoothing, gradient: `proj`, `sampleAt`, `trackAlong`, `gradeAt` and the curve spacing) moves out of
-      `buildTrack`'s drawing parts into a file of its own; the vendored three.js version is pinned with it;
-    - versions only rise (a test against main's file); a route removed and re-added keeps counting;
-  - checking at the moment of riding, nothing stored in advance:
-    - join and entering a group's line carry the page's route shape and protocol range;
-    - the site compares them with the riders on the line, or with its own current shape and range when the line is
-      empty;
-    - on a mismatch it refuses, naming the lower version's side;
+    - the shape code (`proj`, the curve and its spacing, smoothing, `sampleAt`, `trackAlong`, `gradeAt`) moves out of
+      `buildTrack`'s drawing parts into a file of its own, used by the page and by the generator;
+    - per route: a fingerprint -- the generator builds the route with that code and the vendored three.js, samples the
+      ridden shape every few metres, rounds the samples and hashes them with the length, start, finish and
+      checkpoints -- and a shape version that moves only when the samples change;
+    - versions only rise (a test against main's file; CI fetches main); removed routes stay in the file as removed;
+  - checking at the moment of riding, nothing used to refuse that was stored in advance:
+    - `POST /groups/{id}/enter`, called and awaited by `mpEnter` before `startRace`, carries the page's route shape
+      and protocol range;
+    - the site stores them on the rider's `LiveRider` (a migration);
+    - it compares them, under `select_for_update` on the `GroupRide` row, with the riders on the line, or with its
+      own when the line is empty;
+    - on a mismatch it refuses, naming the lower version's side; a call without the fields is admitted as before;
+    - presence carries them too, and `riders_beside` leaves out riders who do not match, so free and together riders
+      never see or draft a different shape -- only a race refuses;
     - a route absent from the site's shapes cannot be gathered on, and pages hide groups on routes they lack;
-    - a race gathered on an older shape keeps its metres, and its host is told the route changed;
+    - `GroupRide` stores the shape version it was gathered on, only to tell its host the route changed since (cancel
+      and gather again);
   - the app token is keyed by member and installation id, a random id the app keeps in its user data; the earlier
     token is replaced at the exchange; through an app token `/app/tokens` lists and revokes only itself;
   - `/me`'s answer to a guest carries the protocol versions too;
