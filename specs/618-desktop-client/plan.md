@@ -21,10 +21,14 @@ upload and protocol versions. three.js moves from r128 to the current release fo
 - three.js (current release, MIT), vendored under `trainer/static/trainer/vendor/three/`: the core, plus the
   addons used (GLTFLoader, KTX2Loader, EffectComposer and passes, Sky, Water, CSM) -- no more CDN.
 - astronomy-engine (MIT): the sun, the moon and its phase, the stars' apparent places, for any moment and place.
-- A bright-star catalogue: the Yale Bright Star Catalogue (BSC5, public domain), reduced to the visible stars.
-- The Milky Way: NASA/Goddard SVS "Deep Star Maps" (public domain, credited), reduced to a sky texture.
-- A time zone from coordinates offline: a small MIT lookup (tz-lookup or an equivalent), used only to show and
-  choose the place's local time. The sky itself needs only the instant and the coordinates.
+- A star catalogue and a Milky Way texture whose terms allow redistribution with credit. Candidates: the Yale Bright
+  Star Catalogue (BSC5) and NASA/Goddard SVS "Deep Star Maps" -- their background (Milky Way) layer, so bright stars
+  are not drawn twice. Their terms are NOT confirmed yet (Debian files BSC5 as non-free; Deep Star Maps credits
+  ESA/Gaia/DPAC): verified before either lands, else another source.
+- A time zone from coordinates offline, used only to show and choose the place's local time; the sky itself needs
+  only the instant and the coordinates. A maintained lookup built on timezone-boundary-builder's polygons -- the same
+  source as the site's `tzfpy` -- for example `@photostructure/tz-lookup`. This is a second runtime of the site's
+  rule (principle VIII), accepted because the app works offline; it reads the same data.
 - Procedural trees: ez-tree (MIT) or an equivalent generator, seeded per tree.
 - Textures and models: CC0 sources (Poly Haven, ambientCG, Quaternius, Poly Pizza CC0), procedural ones, and the
   maintainer's photos.
@@ -72,13 +76,17 @@ M1 Pro.
 
 three.js no longer ships a classic-script build.
 - `alatau.html` gets an import map and one module, `js/boot.js`.
-- `boot.js` imports three.js and the addons, exposes them as `window.THREE` (and `THREE_ADDONS`), then runs the page's
-  classic scripts in their order. Today's `<script>` list stays in the HTML, marked to run after three.js.
+- `boot.js` imports three.js, exposes it as `window.THREE`, then runs the page's classic scripts in their order.
+  Today's `<script>` list stays in the HTML, marked to run after three.js. The web imports the core only; the app's
+  boot imports the addons too (`THREE_ADDONS`), so the web downloads nothing it does not use.
 - The app's page (`desktop/app/index.html`) uses the same boot with its extra scripts.
 - Compatibility with r128's look:
   - `THREE.ColorManagement.enabled = false` and `outputColorSpace = LinearSRGBColorSpace` (r128 drew linear);
   - light intensities scaled by `Math.PI` where r155 removed the legacy factor;
-  - each checked by screenshots before and after, route by route.
+  - the shader patches: five assignments of four functions. `farHaze` (js/world.js) uses `fogDepth`, which current
+    three.js names `vFogDepth`, so it is rewritten; the other chunks still exist;
+  - each checked by screenshots before and after, route by route: a frozen clock and frozen randomness (Fairyland
+    is drawn anew each day and each ride; the clouds move), compared with a tolerance of 2 of 255 on average.
 
 ## The app (`desktop/`)
 
@@ -94,15 +102,32 @@ three.js no longer ships a classic-script build.
 - **The site is called from the main process.** `site.js` (shared) uses `window.desktop.site(path, options)` when the
   app provides it, else `fetch` with the session as today. The main process adds the site's address and the active
   account's `Authorization: Bearer` token: the token never reaches the page, and no CORS rule is needed on the site.
+- **One storage per account.**
+  - Each account, and Guest, runs the page in its own persistent session partition (`persist:account-<id>`,
+    `persist:guest`), so settings, devices and records never mix.
+  - Offline, the main process answers `/me` from that account's last copy: today's page falls back to "the member
+    whose settings this browser keeps" (js/records.js), which would hand one child another's data.
+- **Links to the site.** Every site-relative address the page opens (sign-in, profile, Strava, registration, the event
+  draft) goes to the system browser at the site's address (`shell.openExternal`). Share links are built from the
+  site's address, not `location.origin`. "Sign in" starts the app's flow. Making an event from the gather form opens
+  the site's virtual ride page in the browser.
+- **A site one deploy behind.** The app reads what the site offers from `/me` (protocol versions, and later a list of
+  features) and hides what is not there yet, with a line saying so.
 - **Sign in through the site:**
   - a loopback redirect to `http://127.0.0.1:<port>/callback` with `state` and a PKCE `code_challenge`;
   - the site's allow page (a member signed in, one button) redirects there with a one-time code;
   - the app exchanges the code and its verifier for the token at `POST /api/v1/virtual-ride/app/token`.
-- **Offline:** the page keeps working as a guest or as an account. Unsent rides are kept in the page's store with a
-  client id and sent by the main process when the site answers and an account is chosen; a guest's rides wait for
-  the member's choice.
+- **Offline:**
+  - The page keeps working as a guest or as an account. The page's localStorage is not enough for rides: it drops a
+    write silently, and a long ride is about 1.5 MB.
+  - Each finished ride -- a guest's too: the page builds the body for a guest as well -- goes to the main process as
+    a file in user data (`rides/<client id>.json`). The file is written before the first attempt and removed only when
+    the site answers 201 or names the same client id.
+  - The ride carries its `finished_at`. A guest's rides wait for the member's choice.
 - **Packs:**
-  - a manifest (JSON: map id, version, size, SHA-256, URL) at a configurable address;
+  - a manifest (JSON: map id, version, format version, size, SHA-256, URL) at a configurable address; an app takes the
+    newest pack of a format it reads, and older packs stay published;
+  - unpacking refuses paths outside the pack's folder; a pack holds no code;
   - the pack downloaded on a map's first ride, checked and unpacked into user data;
   - the page asks the main process for a model by name and gets a local `app://packs/...` URL, or none: it then draws
     medium.
@@ -110,17 +135,28 @@ three.js no longer ships a classic-script build.
 ## The site
 
 - `trainer.models.AppToken`:
-  - fields: user, name, `token_hash` (SHA-256), created, last used, revoked;
-  - `api.auth.AppTokenAuth` accepts it on `/api/v1/virtual-ride/` only.
+  - fields: user, name, `token_hash` (SHA-256), created, last used (written at most every 15 minutes), revoked;
+  - `api.auth.AppTokenAuth` accepts it on `/api/v1/virtual-ride/` only, `/me` included (today `OptionalApiTokenAuth`,
+    which would answer 401), and only for an active account with a confirmed e-mail.
 - **Allow page** `/<lang>/virtual-ride/app/allow/`:
-  - login required;
-  - names what the app gets: rides, records, settings, group rides -- nothing else;
-  - its one button makes the code, which is good for five minutes and one exchange.
+  - login and a confirmed e-mail required;
+  - accepts only a loopback redirect (`http://127.0.0.1:<port>/callback`, `http://[::1]:<port>/callback`) -- RFC 8252
+    7.3 and RFC 9700 4.1: PKCE alone does not stop an attacker who starts the flow with their own redirect;
+  - names the signed-in account, with a link to switch, and everything the token allows: rides including deleting
+    them, records, settings, group rides, connecting and disconnecting Strava and intervals.icu;
+  - "Allow" is a POST with CSRF. It makes the code, good for five minutes and one exchange. A new token of the same
+    member and computer replaces the earlier one;
+  - a test sends a foreign redirect and expects a refusal.
 - **API:**
   - `POST /app/token` (code + verifier -> token);
   - `GET /app/tokens` and `DELETE /app/tokens/{id}` -- the member's own, API parity with the cabinet;
   - `GET /me` gains `protocol: {current, oldest}` (optional fields);
   - `POST /rides` gains an optional `client_id`, unique per member: a repeat answers with the ride already saved.
+    It also gains an optional `finished_at` (not in the future, not older than a year): today a ride is dated when it
+    is saved (`VirtualRide.finished_at` defaults to now), and FIT, Strava and the records follow that date;
+  - presence gains the headlight's state: a `LiveRider` column with its migration and a `PresenceIn` field (today an
+    unknown field is dropped);
+  - the protocol version (FR-DSK-014) arrives as a header and is answered in `/me`.
 - **Cabinet:** the virtual rides section lists the app tokens with "Revoke" and links to the releases. The virtual
   ride page gains one modest line about the app.
 
@@ -143,9 +179,12 @@ three.js no longer ships a classic-script build.
   - a physical sky, the sun and the moon with the real phase, stars from BSC5, the Milky Way texture;
   - clouds raymarched on high;
   - water with reflections.
+- **What each preset draws:** see FR-DSK-005. The sky, the time modes and the headlight are on every preset; street
+  lights and lit windows on medium and high.
+- **Snow banks** follow the web's height rule (`SNOW_FROM_M`, `SNOW_WHOLE_M` in js/world.js).
 - **Light:**
   - the sun and the moon;
-  - street lamps;
+  - street lamps: OSM `highway=street_lamp` points and roads tagged `lit=yes`;
   - the rider's headlight: a spot light for the rider, a light cone and glow for the others;
   - the headlight state travels in presence as an optional field.
 
@@ -203,9 +242,19 @@ three.js no longer ships a classic-script build.
   need sculpting in code; the result is shown to the maintainer early.
 - **Windows driver installation:** libwdi needs a built helper. If no redistributable build can be produced in CI,
   the instruction (Zadig) is the fallback the maintainer accepted.
+- **CI and WebGL:** a runner without a GPU draws WebGL only in software, and Chromium allows it only when asked. The
+  Electron smoke test starts the app with `--use-angle=swiftshader-webgl --enable-unsafe-swiftshader`.
+- **Remembered devices:** Electron keeps USB permissions in memory only and has no Bluetooth permission type. The app
+  remembers devices itself and answers its own `select-*` handlers.
+- **macOS keychain and the ad-hoc signature:** after an update the keychain may ask again for the tokens. The install
+  notes say so.
 - **release-please and shared code:**
-  - **Inclusion.** release-please counts commits by path. The `desktop` package needs the shared files counted too:
-    the root path, with `exclude-paths` listing every other top-level folder, pinned by a test against the
-    repository's tree.
-  - **Release PR.** release-please releases when its release PR is merged; whether that is wanted, or a release on
-    every merge, is NEEDS CLARIFICATION.
+  - **Inclusion.** release-please counts commits by path and has no "include" outside a package. The `desktop`
+    package uses the root path with `exclude-paths` listing everything but the app and the shared files:
+    - every other top-level folder;
+    - inside `trainer/`, the site's own parts (models, views, migrations, templates, tests);
+    - the root files.
+
+    A test pins the list against the repository's tree. Only `feat`, `fix` and `perf` commits make a release.
+  - **Release PR.** release-please releases when its release PR is merged, and agents do not merge pull requests.
+    Whether that is wanted, or a release on every merge without one, was asked of the maintainer on 2026-12-12.
