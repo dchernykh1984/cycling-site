@@ -54,7 +54,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T044 Sky and water: physical sky, raymarched clouds on high, water with reflections
 - [ ] T045 Cosmostation from the photos (barriers, pipe, snow banks, spruces and junipers, station buildings, lake colour)
 - [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
-- [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM)
+- [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
 - [ ] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed
 - [ ] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution
 

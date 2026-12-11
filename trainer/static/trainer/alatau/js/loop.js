@@ -129,8 +129,9 @@ function frame(now) {
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
   u.uBlur.value = photo ? 0 : look.blur * clamp((me.v - 5) / 14, 0, 1) * .045;
-  renderer.setRenderTarget(rt); renderer.render(scene, camera);
-  u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  // the frame: the desktop app's own way on high (its bloom, desktop/page/post.js), else the page's
+  if (appHooks.render) appHooks.render(u);
+  else { renderer.setRenderTarget(rt); renderer.render(scene, camera); u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   // интерфейс
   hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(inp, grade); }
   placeTags();
