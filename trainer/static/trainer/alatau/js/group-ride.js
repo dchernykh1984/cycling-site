@@ -7,6 +7,8 @@ const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchPar
 // member who may repeat it, the event, its title, its ride -- the one its page opens, or the race it holds -- and the
 // copy's start (trainer/views.py, calendar_app.repeat.ride_of)
 const REPEAT = (q => /^[0-9]{1,12}$/.test(q.get('repeat') || '') ? { event: +q.get('repeat'), title: q.get('repeat_title') || '', ride: /^[0-9]{1,12}$/.test(q.get('ride') || '') ? +q.get('ride') : null, start: q.get('start') || '' } : null)(new URLSearchParams(location.search));
+// a gather form the desktop app handed over: { route, kind, start_at, ... } as it sends a ride (mpRace), else null
+const GATHER = (q => { try { const g = JSON.parse(q.get('gather') || 'null'); return g && typeof g === 'object' && typeof g.route === 'string' && typeof g.start_at === 'string' ? g : null; } catch (e) { return null; } })(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
 // the cookie the page needs to join -- never the trainer page (alatau.html) on its own
 function groupLink(id) {
@@ -57,13 +59,14 @@ async function mpRepeatRide() {
   if (g === undefined || phase !== 'menu') return;
   REPEAT.done = true; mpRepeatFill(g);
 }
-// The setup as the original's ride was, each control set as the member sets it by hand, so that no redraw undoes it:
-// its route, a ride or a race -- a race's mode, gap, interval, drafting and ghosts --, its wind, start, finish and
-// checkpoints; at a date and time, the copy's start on the member's clock, and the calendar box ticked. The Discord
-// box stays as the member left it. A ride gone, or on a route the maps no longer have, leaves the form as it was.
-function mpRepeatFill(g) {
+// The setup as a ride was -- an event's, repeated, or a gather form the desktop app handed over --, each control set
+// as the member sets it by hand, so that no redraw undoes it: its route, a ride or a race -- a race's mode, gap,
+// interval, drafting and ghosts --, its wind, start, finish and checkpoints; at a date and time, `day` and `time`
+// ('YYYY-MM-DD', 'HH:MM') if given, and the calendar box ticked. The Discord box stays as the member left it. A ride
+// on a route the maps no longer have leaves the form as it was: false.
+function mpFillFrom(g, day, time) {
   const r = g && ROUTES.find(x => x.id === g.route);
-  if (!r) { mpRepeatSay(t('mp.repeatGone', { title: REPEAT.title })); $('#mpRepeat').scrollIntoView({ block: 'center' }); return; }
+  if (!r) return false;
   const race = (g.kind || 'race') === 'race', own = (kept, v) => Object.assign({}, kept, { [r.id]: v }), km = m => Math.round(m / 100) / 10;
   // where it starts and finishes: the route's line, one of its points, else a kilometre
   const from = g.start_m ? pointNear(r, g.start_m) : null, to = g.finish_m != null ? pointNear(r, g.finish_m) : null;
@@ -80,13 +83,38 @@ function mpRepeatFill(g) {
     $('#mpRaceMode').value = g.mode === 'itt' ? 'itt' : 'group'; $('#mpRaceGap').value = g.group_gap_s || 0; $('#mpRaceInterval').value = g.itt_interval_s || 30;
     $('#mpRaceDraft').checked = g.draft_between_groups !== false; $('#mpRaceGhosts').checked = !!g.show_ghosts;
   }
-  // the copy's start on the member's clock; on a bare day, at the ride's own time of day
-  const pad = n => String(n).padStart(2, '0'), bare = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(REPEAT.start), at = new Date(bare ? g.start_at : REPEAT.start);
   $('#mpDelay').value = 'at';
-  if (REPEAT.start && !isNaN(at)) { $('#mpDate').value = bare ? REPEAT.start : at.getFullYear() + '-' + pad(at.getMonth() + 1) + '-' + pad(at.getDate()); $('#mpTime').value = pad(at.getHours()) + ':' + pad(at.getMinutes()); }
+  if (day) { $('#mpDate').value = day; $('#mpTime').value = time; }
   pickRoute(r.id); renderWind(); renderPlanEditor(); renderMP(); // the settings kept, and every block drawn from them
+  return true;
+}
+const ymd = at => at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0') + '-' + String(at.getDate()).padStart(2, '0');
+const hm = at => String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+// An event's ride repeated: the copy's start on the member's clock; on a bare day, at the ride's own time of day. A
+// ride gone fills nothing, and the page says so.
+function mpRepeatFill(g) {
+  const bare = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(REPEAT.start), at = new Date(bare ? g && g.start_at : REPEAT.start);
+  const known = REPEAT.start && !isNaN(at);
+  if (!mpFillFrom(g, known ? (bare ? REPEAT.start : ymd(at)) : null, known ? hm(at) : null)) {
+    mpRepeatSay(t('mp.repeatGone', { title: REPEAT.title })); $('#mpRepeat').scrollIntoView({ block: 'center' }); return;
+  }
   // a race goes to the calendar from an organizer alone (renderWhen): anyone else is told how to repeat its event
+  const race = (g.kind || 'race') === 'race';
   mpRepeatSay(race && !mpOrganizes() ? t('mp.repeatRace', { title: REPEAT.title }) : t('mp.repeating', { title: REPEAT.title }));
+  $('#mpRepeat').scrollIntoView({ block: 'center' });
+}
+// A gather form the desktop app handed over (issue #618, FR-DSK-006): what the member typed there, set up here to gather
+// with the site's session, the event's form after it -- nothing typed twice. Filled once the account's settings are
+// in, as a repeat is.
+async function mpGatherFill() {
+  if (!GATHER || GATHER.busy || GATHER.done) return;
+  GATHER.busy = true;
+  try { await Records.settled; } catch (e) {}
+  GATHER.busy = false;
+  if (phase !== 'menu' || GATHER.done) return;
+  GATHER.done = true;
+  const at = new Date(GATHER.start_at);
+  mpRepeatSay(!isNaN(at) && mpFillFrom(GATHER, ymd(at), hm(at)) ? t('mp.gathered') : t('mp.gatherGone'));
   $('#mpRepeat').scrollIntoView({ block: 'center' });
 }
 let groupRide = null;   // { gid, startAt, wind, race } во время групповой гонки; wind, { ms, from }, is its host's
@@ -269,7 +297,7 @@ async function mpPoll() {
       if (g) { groupRide.wind = groupWind(g); rideWind = groupRide.wind; groupRide.startAt = mpStartOf(g); groupRide.startUtc = Date.parse(g.start_at); groupRide.race = groupRules(g); groupRide.startM = g.start_m || 0; groupRide.finishM = g.finish_m ?? null; groupRide.controls = g.controls || []; }
       else if (Date.now() < groupRide.raceAt - MP_GONE_MARGIN_MS) { startMenu(); mpNote(t('mp.linkCancelled')); }
     }
-    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); } else mpSyncRemotes();
+    if (phase === 'menu') { mpFollowLink(); mpMaybeStart(); renderMP(); mpCheckLink(); mpRepeatRide(); mpGatherFill(); } else mpSyncRemotes();
   } catch (e) {
     if (e.status === 401 || e.status === 403) { MP.status = 'guest'; renderMP(); MP.busy = false; return; }
     late = e.name === 'AbortError'; if (late) MP.patience = Math.min(MP.patience * 2, MP_PATIENCE_MAX_MS);
@@ -409,6 +437,9 @@ function mpCreateGroup() {
 async function mpAddEvent() {
   const when = mpWhen(); if (!when || !when.start_at) { mpNote(t('mp.badTime')); return; }
   if (MP.status !== 'on' || MP.eventBusy || !mpKind()) return;
+  // the desktop app makes no event: the site's page in the browser gets what was typed, to gather it there with the
+  // site's own session and fill the event's form (FR-DSK-006)
+  if (window.desktop) { window.open(siteAddress() + langPath(Records.me.page_url) + '?gather=' + encodeURIComponent(JSON.stringify(mpRace(when))), '_blank'); return; }
   MP.eventBusy = true; $('#mpCreate').disabled = true; // one race and one form for one press
   try {
     const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];

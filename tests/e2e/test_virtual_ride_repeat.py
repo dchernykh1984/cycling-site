@@ -6,6 +6,7 @@ import datetime
 import json
 import re
 import time
+from urllib.parse import quote
 
 import pytest
 from django.urls import reverse
@@ -225,3 +226,60 @@ def test_a_member_who_may_not_add_a_race_to_the_calendar_is_told_to_repeat_its_e
     trainer.locator("#modeSeg [data-mode='free']").click()
     expect(trainer.locator("#mpEventL")).to_be_visible()
     expect(trainer.locator("#mpEvent")).to_be_checked()
+
+
+def _open_gather(page: Page, live_server, member: User, typed: dict) -> Frame:
+    """The site's virtual ride page as the desktop app opens it in the browser (issue #618): what the member typed in
+    the app's gather form, in its address."""
+    inject_session(page, live_server, member)
+    page.goto(live_server.url + in_language(reverse("virtual_ride"), "en") + "?gather=" + quote(json.dumps(typed)))
+    trainer = page.frame(url=re.compile(r"alatau\.html"))
+    if trainer is None or not trainer.evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
+        pytest.skip("this browser cannot draw 3D, so the trainer stops before its menu")
+    return trainer
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_gather_form_handed_over_by_the_desktop_app_is_filled_to_gather_here(page: Page, live_server):
+    organizer = _member("e2e_vr_gather", User.Role.ORGANIZER)
+    page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))")
+    typed = {
+        "route": "center",
+        "kind": "race",
+        "mode": "itt",
+        "itt_interval_s": 45,
+        "show_ghosts": True,
+        "draft_between_groups": True,
+        "group_gap_s": 0,
+        "wind_ms": 6,
+        "wind_from_deg": 270,
+        "start_m": 0,
+        "finish_m": None,
+        "controls": [],
+        "start_at": "2031-05-20T19:30:00+05:00",
+    }
+    trainer = _open_gather(page, live_server, organizer, typed)
+    expect(trainer.locator("#mpRepeat")).to_have_text(trainer.evaluate("t('mp.gathered')"))
+    # the app's form as it was typed: its route, a time trial 45 s apart with ghosts, at its date and time on the
+    # member's clock, and the calendar box ticked, for the member to gather and check the event's form
+    expect(trainer.locator("#routes button[aria-pressed='true'] b")).to_have_text("Central loop")
+    expect(trainer.locator("#modeSeg [data-mode='race']")).to_have_attribute("aria-pressed", "true")
+    expect(trainer.locator("#mpRaceMode")).to_have_value("itt")
+    expect(trainer.locator("#mpRaceInterval")).to_have_value("45")
+    expect(trainer.locator("#mpDelay")).to_have_value("at")
+    at = trainer.evaluate("iso => { const d = new Date(iso); return [ymd(d), hm(d)]; }", typed["start_at"])
+    expect(trainer.locator("#mpDate")).to_have_value(at[0])
+    expect(trainer.locator("#mpTime")).to_have_value(at[1])
+    expect(trainer.locator("#mpEvent")).to_be_checked()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_gather_form_on_a_route_the_site_does_not_have_fills_nothing_and_says_so(page: Page, live_server):
+    member = _member("e2e_vr_gather_gone", User.Role.PARTICIPANT)
+    page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))")
+    trainer = _open_gather(
+        page, live_server, member, {"route": "nowhere", "kind": "ride", "start_at": "2031-05-20T19:30:00+05:00"}
+    )
+    expect(trainer.locator("#mpRepeat")).to_have_text(trainer.evaluate("t('mp.gatherGone')"))
+    expect(trainer.locator("#routes button[aria-pressed='true'] b")).to_have_text("Old centre")
+    expect(trainer.locator("#mpEvent")).not_to_be_checked()
