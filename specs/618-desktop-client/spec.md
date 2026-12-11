@@ -159,7 +159,7 @@ opens on a list of the three and Guest, and each picks their own.
 4. **Given** only a model or a texture changed in a newer app, **Then** an older app is not warned and still rides
    with others.
 5. **Given** a route whose shape changed on the site after the app was released (or the other way round), **When**
-   riders gather a race on it, **Then** a page whose copy of the route differs does not join that race and says
+   a rider enters a race's line on it, **Then** a page whose copy of the route differs does not join that race and says
    which side is behind; other routes and solo rides are not affected.
 
 ### User Story 5 -- The sky and the night are real (Priority: P2)
@@ -310,22 +310,29 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-016**: Every route MUST have a shape: a fingerprint and a shape version, kept in one generated file
   (`alatau/data/route-shapes.js`, a global loaded by `<script src>` like the map files, so a page always holds the
   shapes of its own deploy; the site parses the same file) that a test pins.
-  - The fingerprint is a hash of the route's own definition in its map file -- its points and heights, rounded,
-    with its start, finish and checkpoints and the map origin it is projected from -- never of values a browser
-    computes. It is worked out once, in node.
-  - The shape version moves when that definition changes, or when the code that turns it into the ridden shape
-    changes. That code -- projection, curve, spacing, smoothing, gradient -- lives in a file of its own, pinned by a
-    hash without comments, together with the vendored three.js version. Drawing-only code (streets, lanes, humps) is
-    outside it.
-  - Versions only rise: a test compares with main's file. A route removed and added again does not start over.
-  - Nothing is stored with a group in advance. When a rider joins or enters a group's line, the page sends its
-    route shape and protocol range. The site compares them with the riders already on the line, or, when nobody is
-    there yet, with its own current ones.
+  - The fingerprint is a hash of the ridden shape itself: the node generator builds each route with the shared
+    shape code (projection, curve, spacing, smoothing, gradient -- a file of its own, apart from the drawing) and
+    the vendored three.js, samples it every few metres, rounds the samples and hashes them with the length and the
+    start, finish and checkpoints. It is worked out once, in node, never in a browser.
+  - The shape version moves only when those samples change: a three.js bump, a refactor or a comment that leaves the
+    ridden shape alone moves nothing.
+  - Versions only rise: a test compares with main's file (CI fetches main for it). A route removed stays in the file
+    as removed, so its version is never reused, and the site treats it as absent.
+  - Nothing is used to refuse that was stored in advance. Entering a group's line is a call to the site of its own
+    (`POST /groups/{id}/enter`), made and awaited before the race starts on the page, carrying the page's route
+    shape and protocol range.
+    - The site keeps them with the rider (a migration) and compares them with the riders already on the line -- or,
+      when nobody is there yet, with its own current ones -- under a lock on the group's row, so two riders entering
+      at once cannot both meet an empty line.
+    - A call without these fields (an older page, an API client) is admitted as before (principle XI).
   - On a mismatch the rider does not enter, and is told which side is behind: the lower version.
   - A route missing from the site's shapes (one only a newer app has) cannot be gathered on. Pages hide groups on
     routes they do not have.
-  - A race gathered on an older shape keeps its start, finish and checkpoints as stored, in metres. Its host is told
-    the route changed since, so they can check them.
+  - A race keeps its start, finish and checkpoints as stored, in metres. The shape version it was gathered on is
+    stored for one purpose only, never to refuse: when it differs from the current one, its host is told the route
+    changed since, and may cancel and gather it again (an event's race on the site).
+  - Riding free or together on a route, riders whose shape or protocol does not match do not see or draft each
+    other: presence carries both, and the site leaves out the riders that do not match. Only a race refuses a rider.
   - Model, texture or attribute edits change nothing.
   - Strict by default: any change of shape (to be confirmed by the maintainer).
 - **FR-DSK-015**: The token MUST never leave for another host.
@@ -458,8 +465,9 @@ opens on a list of the three and Guest, and each picks their own.
 
 ## Assumptions
 
-- The site's protocol keeps its present endpoints (`/api/v1/virtual-ride/`); the app adds headers and an optional
-  field, nothing else.
+- The site's protocol keeps its present endpoints (`/api/v1/virtual-ride/`) and only grows: the app adds headers,
+  optional fields and the new calls this specification names (app tokens, entering a line), nothing removed or
+  changed for older callers.
 - The maintainer's photos and video are theirs and may be used. The video ("Big Almaty Lake uphill", in the working
   notes' `video/` since 2026-12-12) shows Garmin figures over the road: a reference, not a texture.
 - GitHub Releases hold files up to 2 GB each, up to 1000 files a release, with no limit on a release's total size or
