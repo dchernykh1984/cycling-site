@@ -126,16 +126,20 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
          (4, UINT32, _stamp(start))],
     )  # fmt: skip
     out.message(EVENT, [(253, UINT32, _stamp(start)), (0, ENUM, _TIMER), (1, ENUM, _START)])
-    gear_before = None
+    known = None  # the gear after the last change: [front, its teeth, rear, its teeth]
     for t, lat, lon, ele, distance, speed, power, cadence, pulse, *gear in points:
         moment = _stamp(start + timedelta(seconds=t))
-        # the first gear known, then each change: the front's and the rear's apart, as two shifts are two events
-        if gear and (gear[0] or gear[2]) and (gear[0], gear[2]) != gear_before:
-            if gear_before is not None and gear[0] != gear_before[0]:
-                out.message(EVENT, _gear_change(moment, _FRONT_GEAR_CHANGE, *gear))
-            if gear_before is None or gear[2] != gear_before[1]:
-                out.message(EVENT, _gear_change(moment, _REAR_GEAR_CHANGE, *gear))
-            gear_before = (gear[0], gear[2])
+        # The first gear known, then each change: the front's and the rear's apart, as two shifts are two events. A side
+        # a point does not know (0) keeps its gear: a shifter's "unknown" for a moment is no shift to none and back
+        # (review, 2026-12-11)
+        if gear and (gear[0] or gear[2]):
+            before = known or [0, 0, 0, 0]
+            after = [*(gear[0:2] if gear[0] else before[0:2]), *(gear[2:4] if gear[2] else before[2:4])]
+            if after[0] != before[0] and (known is not None or not after[2]):
+                out.message(EVENT, _gear_change(moment, _FRONT_GEAR_CHANGE, *after))
+            if after[2] != before[2]:
+                out.message(EVENT, _gear_change(moment, _REAR_GEAR_CHANGE, *after))
+            known = after
         out.message(
             RECORD,
             [
