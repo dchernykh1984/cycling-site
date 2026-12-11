@@ -1,5 +1,5 @@
 'use strict';
-/* ---------------- ANT+ sensors through a USB stick (WebUSB): heart rate, power, speed and cadence, read only ---------------- */
+/* ---------------- ANT+ sensors through a USB stick (WebUSB): heart rate, power, speed, cadence and gears, read only ---------------- */
 // The sticks Garmin's Dynastream makes, USB2 and USB-m, and the clones that call themselves theirs -- the maintainer's
 // Magene stick does (2026-12-05). The oldest stick, a serial chip inside, is no device a page may open.
 const ANT_STICKS = [{ vendorId: 0x0fcf, productId: 0x1008 }, { vendorId: 0x0fcf, productId: 0x1009 }];
@@ -36,7 +36,12 @@ const ANT_KINDS = {
     read: (d, b, now) => { d.crankFrom(antWord(b, 2), antWord(b, 0), now); d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN); }
   },
   123: { word: () => t('ant.kindSpeed'), roles: ['speed'], shows: ['speed'], read: (d, b, now) => d.wheelFrom(antWord(b, 6), antWord(b, 4), now, ANT_COUNT_SPAN), maker: antMakerOnPage2 },
-  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], shows: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now), maker: antMakerOnPage2 }
+  122: { word: () => t('ant.kindCadence'), roles: ['cadence'], shows: ['cadence'], read: (d, b, now) => d.crankFrom(antWord(b, 6), antWord(b, 4), now), maker: antMakerOnPage2 },
+  // An electronic groupset's shifter, the ANT+ Shifting profile's (the maintainer's LTWOO ER9, 2026-12-11; SRAM's,
+  // Campagnolo's and Wheeltop's too -- Shimano's Di2 keeps a network of its own, not read): the gear it is in, said in
+  // place of readings. Asleep between shifts it falls silent and keeps its gear (`quiet`); it names no maker of its own --
+  // the ER9 says Garmin's -- and goes by its number
+  34: { word: () => t('ant.kindShift'), roles: ['gear'], shows: [], read: (d, b) => d.gearFrom(b), maker: () => null, quiet: true, says: d => gearText(d.gear) }
 };
 // A sensor's name in the devices' list, its protocol first as a Bluetooth device's is (the maintainer, 2026-12-05:
 // "Bluetooth: ..." and "ANT+: ..."), then its maker where it said it and the number every stick hears it by -- the same in
@@ -109,6 +114,21 @@ class AntDev extends BLEDev {
     this.powerV = antWord(b, 6); this.at.p = now;
     if (b[3] !== 0xFF) { this.role('cadence'); this.crankRpm = b[3]; this.at.c = now; }
   }
+  // A shifter's page 1, as the maintainer's ER9 sends it (captured 2026-12-11) and the ANT+ Shifting profile gives it to
+  // Garmin's Connect IQ: byte 3 the gear it is in -- the front's index in its top three bits (7 unknown), the rear's in
+  // its low five (31 unknown) --, byte 4 how many there are, the same way. An index counts from 0, from the smallest
+  // chainring and the largest sprocket, as the trainer's gears do from 1; a gear new to a connected shifter is ridden
+  gearFrom(b) {
+    if ((b[0] & 0x7F) !== 1) return;
+    const f = b[3] >> 5, r = b[3] & 0x1F, nf = b[4] >> 5, nr = b[4] & 0x1F;
+    this.gear = { f: f === 7 ? null : f + 1, r: r === 31 ? null : r + 1, nf: nf || null, nr: nr || null };
+    this.tellGear();
+  }
+  // its gear ridden once it is connected and the gear is new to it: as it connects, and as it shifts
+  tellGear() {
+    const key = this.gear && [this.gear.f, this.gear.r, this.gear.nf, this.gear.nr].join();
+    if (key && Sensors.devs.includes(this) && key !== this.applied) { this.applied = key; rideGear(this.gear); }
+  }
   // Silent for ANT_SILENT_MS: out of reach, said in a ride as a Bluetooth device's lost link is. Its last counts and
   // beat let go too, as a Bluetooth device's are as its link drops: their times are 16-bit, 64 s round, and a page after
   // a longer silence read against them made a wheel turn at 400 km/h (review, 2026-12-05)
@@ -164,16 +184,16 @@ const Ant = {
   },
   // a sensor the member chose in the chooser: in the devices, remembered
   connect(d) {
-    d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
+    d.manual = false; d.rrQ = []; d.applied = null; Sensors.devs.push(d); Sensors.left.delete(d.dev.id);
     const s = { id: d.dev.id, type: d.type, number: d.number }; if (d.maker) s.maker = d.maker;
-    this.keep(s); Sensors.changed();
+    this.keep(s); Sensors.changed(); d.tellGear();
   },
   // a remembered sensor, in the devices: connecting until the stick hears it
   want(s) {
     if (Sensors.devs.some(d => d.dev.id === s.id)) return;
     // the one heard already, else a new one: in the chooser once it is heard, as every sensor is (review, 2026-12-05)
     const d = this.heard.get(s.id) || new AntDev(s.type, s.number, s.maker);
-    d.manual = false; d.rrQ = []; Sensors.devs.push(d); Sensors.left.delete(s.id); Sensors.changed();
+    d.manual = false; d.rrQ = []; d.applied = null; Sensors.devs.push(d); Sensors.left.delete(s.id); Sensors.changed(); d.tellGear();
   },
   // a remembered sensor's Connect, in the devices' list
   async reopen(s) { if (await this.open(true)) this.want(s); },
@@ -263,9 +283,10 @@ const Ant = {
     if (!this.heard.has(id)) this.heard.set(id, d);
     d.hear(p.slice(1, 9), performance.now());
   },
-  // each second: a sensor silent ANT_SILENT_MS is out of reach; the chooser's readings
+  // each second: a sensor silent ANT_SILENT_MS is out of reach -- a shifter asleep only once the stick is gone, its
+  // silence between shifts being its way (2026-12-11: the ER9 slept 30 s); the chooser's readings
   check(now) {
-    this.heard.forEach(d => { if (d.status === 'online' && now - d.heardAt > ANT_SILENT_MS) d.hush(now); });
+    this.heard.forEach(d => { if (d.status === 'online' && !(ANT_KINDS[d.type].quiet && this.usb) && now - d.heardAt > ANT_SILENT_MS) d.hush(now); });
     if (!$('#antM').classList.contains('hidden')) renderAnt();
   },
   // the stick pulled out, or taken from the page: its sensors fall silent, and come back as it is plugged in again
@@ -312,7 +333,7 @@ function renderAnt() {
     if (btn.getAttribute('aria-label') !== label + ': ' + d.name) { btn.textContent = label; btn.setAttribute('aria-label', label + ': ' + d.name); }
     // its readings a line each, a dash while it is silent: a row keeps its lines as readings come and go (review,
     // 2026-12-05: a row under one that fell silent moved up)
-    const vals = li.querySelector('.dev-vals'), said = Object.keys(METRICS).filter(m => ANT_KINDS[d.type].shows.includes(m))
+    const kind = ANT_KINDS[d.type], vals = li.querySelector('.dev-vals'), said = kind.says ? kind.says(d) : Object.keys(METRICS).filter(m => kind.shows.includes(m))
       .map(m => { const v = Sensors.own(m, d, now); return v != null ? readingText(m, v) : '— ' + READING_UNIT[m](); }).join('\n');
     if (vals.textContent !== said) vals.textContent = said;
   });

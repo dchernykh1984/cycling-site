@@ -19,6 +19,37 @@ const bikeR = () => settings.plan.cass === 'custom' && (settings.plan.cassCustom
 const gearTeeth = (f, r) => [bikeF()[clamp(f, 1, bikeF().length) - 1], bikeR()[clamp(r, 1, bikeR().length) - 1]];
 const gearLabel = (f, r) => f + '×' + r;
 let gearF = 2, gearR = 6;
+// The gear the bike's shifter is in, the first connected one's that has told it (an ANT+ shifter, the maintainer,
+// 2026-12-11): { f, r, nf, nr } -- the gears from 1 as here, null where unknown, and how many there are; null with none
+function shifterGear() { const d = Sensors.devs.find(x => x.gear); return d ? d.gear : null; }
+// A gear the shifter told, ridden where the trainer rides by its gears (a cadence sensor's speed, the plan by gears):
+// its teeth from the bike set here, the trainer's own cassette and not the bike's (the maintainer, 2026-12-11)
+function rideGear(g) {
+  if (g.f) gearF = clamp(g.f, 1, bikeF().length);
+  if (g.r) gearR = clamp(g.r, 1, bikeR().length);
+  updateModeUI();
+}
+// a shifter's gear as the devices' list and the chooser say it, as the gear's own box does: "2×6 · 50×17"
+function gearText(g) {
+  if (!g || (!g.f && !g.r)) return '—';
+  const F = bikeF(), R = bikeR(), known = g.f && g.r && g.f <= F.length && g.r <= R.length;
+  return (g.f || '–') + '×' + (g.r || '–') + (known ? ' · ' + F[g.f - 1] + '×' + R[g.r - 1] : '');
+}
+// A track point's gear (js/ride.js trackPoint): [front, its teeth, rear, its teeth], 0 for what is unknown -- a gear
+// past the bike set here has no teeth --; none without a shifter
+function gearOfPoint() {
+  const g = shifterGear(); if (!g) return null;
+  const F = bikeF(), R = bikeR(), teeth = (n, list) => n && n <= list.length ? list[n - 1] : 0;
+  return [g.f || 0, teeth(g.f, F), g.r || 0, teeth(g.r, R)];
+}
+// the shifter telling other numbers of chainrings or sprockets than the bike set here: said under them
+function renderGearWarn() {
+  const el = $('#gearWarn'), g = shifterGear(), F = bikeF().length, R = bikeR().length;
+  const off = !!g && ((g.nf != null && g.nf !== F) || (g.nr != null && g.nr !== R));
+  el.classList.toggle('hidden', !off);
+  const said = off ? t('gear.countWarn', { f: g.nf ?? F, r: g.nr ?? R, bf: F, br: R }) : '';
+  if (el.textContent !== said) el.textContent = said;
+}
 function defaultPlan() {
   return { front: '50-34', cass: '10:11-28', updated: 0, steps: [
     { f: 1, r: 1, cad: 80, min: 5 }, { f: 1, r: 2, cad: 80, min: 5 }, { f: 1, r: 3, cad: 85, min: 5 },
@@ -89,6 +120,8 @@ function renderPlanEditor() {
     li.querySelector('.x').onclick = () => { if (P.steps.length > 1) { P.steps.splice(i, 1); savePlan(); renderPlanEditor(); } };
     ol.appendChild(li);
   });
+  // a shifter's gear ridden on the chainrings and cassette as now set, and said where they differ from its own
+  const told = shifterGear(); if (told) rideGear(told); else renderGearWarn();
   renderPlanTotal(); if (phase === 'menu') renderStartSum();
 }
 // смена стартовой передачи сдвигает весь план на ту же разницу

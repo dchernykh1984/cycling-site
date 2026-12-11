@@ -22,7 +22,8 @@ function readInput() {
   // rr: the strap's RR intervals since the last frame, for the ride to keep when "Write HRV" is on (off, a strap's
   // queue stays at its few minutes, and the frames out of the ride let it go)
   const rr = settings.hrv && Sensors.takeRR ? Sensors.takeRR() : [];
-  return { P, cad, mode, wheelKmh, direct, hr: Sensors.hr(), rr };
+  // gear: the gear a shifter told and their teeth, for the track (gearOfPoint), the ride knowing no devices
+  return { P, cad, mode, wheelKmh, direct, hr: Sensors.hr(), rr, gear: gearOfPoint() };
 }
 // The demo's power from its slider's place, 0..1000, and back: up to 5 kW on a curve, finer where most ride -- a step
 // of the slider under a watt up to 150 W, 25 W at the top -- in 5 W
@@ -40,6 +41,7 @@ function updateModeUI() {
   $('#gear').classList.toggle('hidden', !(inRace && mode === 'cadence'));
   $('#uPower').textContent = mode === 'demo' ? t('u.wDemo') : mode === 'power' ? t('u.w') : t('u.wEst');
   const gt = gearTeeth(gearF, gearR); $('#gearV').textContent = gearLabel(gearF, gearR) + ' · ' + gt[0] + '×' + gt[1];
+  renderGearWarn();
   // ERG on or off, while a workout with power steps rides on a trainer that holds a power
   const erg = $('#btnErg'); erg.classList.toggle('hidden', !(inRace && rideMode === 'plan' && Work.active && Work.steps.some(s => s.w != null) && Trainer.canErg()));
   erg.setAttribute('aria-pressed', settings.erg !== false ? 'true' : 'false');

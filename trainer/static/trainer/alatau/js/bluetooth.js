@@ -47,7 +47,7 @@ function parseCP(dv) {
   if ((f & 32) && fits(dv, o, 4)) { r.cr = dv.getUint16(o, true); r.ct = dv.getUint16(o + 2, true); }
   return r;
 }
-const ROLE_NAMES = [['speed', t('role.speed')], ['cadence', t('role.cadence')], ['power', t('role.power')], ['hr', t('role.hr')], ['trainer', t('role.trainer')]];
+const ROLE_NAMES = [['speed', t('role.speed')], ['cadence', t('role.cadence')], ['power', t('role.power')], ['hr', t('role.hr')], ['trainer', t('role.trainer')], ['gear', t('role.gear')]];
 class BLEDev {
   constructor(dev) {
     this.dev = dev; this.name = dev.name || t('dev.unnamed'); this.roles = new Set(); this.status = 'connecting'; this.retries = 0; this.ls = new WeakSet();
@@ -562,7 +562,8 @@ function showReadings() {
   const now = performance.now(), find = key => Sensors.devs.find(d => devKey(d) === key);
   document.querySelectorAll('#devList .dev-vals').forEach(el => {
     const d = find(el.dataset.key);
-    const said = d ? Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)).join(' · ') : '';
+    const said = d ? [...Object.keys(METRICS).filter(m => d.roles.has(METRICS[m].role)).map(m => [m, Sensors.own(m, d, now)]).filter(([, v]) => v != null).map(([m, v]) => readingText(m, v)),
+      ...(d.roles.has('gear') ? [gearText(d.gear)] : [])].join(' · ') : '';
     if (el.textContent !== said) el.textContent = said;
   });
   document.querySelectorAll('#srcList .src-val').forEach(el => {
