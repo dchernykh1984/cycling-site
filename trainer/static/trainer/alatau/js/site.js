@@ -82,5 +82,9 @@ function topPath() {
 // What the site offers the desktop app beyond the page's own (MeOut.features, trainer/protocol.py): an app newer than
 // its site -- the site updates at night -- hides what the site does not take yet, with a line saying so. Never on the web.
 function siteBehind(feature) { return !!window.desktop && !(Records.me && (Records.me.features || []).includes(feature)); }
+// What the scene draws (FR-DSK-003): low on the web, as it always has; in the desktop app the computer's own choice,
+// high unless changed -- a laptop's graphics and a desktop's differ, so it is kept with the app, not the account
+const QUALITIES = ['low', 'medium', 'high'];
+function quality() { return window.desktop && QUALITIES.includes(window.desktop.quality) ? window.desktop.quality : 'low'; }
 // the site's address, for a link built to it: the page's own on the site, the site's in the desktop app
 function siteAddress() { return window.desktop ? window.desktop.siteAddress : location.origin; }
