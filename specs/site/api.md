@@ -76,7 +76,8 @@ and protocols with the event's upload token. The API has no language prefix.
    the disk; 404 for an event the caller may not read; 403 for one they read but may
    not repeat -- its author's box or setting, or a copy of another member's event; 409 for a day on which they have
    the event already (`existing_id` names it), a place that can take no event, or an event tied to a virtual ride
-   (`virtual_ride_url` names the page it is repeated on, nothing made); 422 for an end before the start, a day more
+   (`virtual_ride_url` names the page it is repeated on, nothing made); 422 for an end before the start, an end that
+   leaves one of the event's schedule rows past the copy's last day (its day named), a day more
    than five years from today, ahead or back, or a participant's day of copies, saying when the next is possible. An event reads and writes its author's box
    (`repeat_forbidden`) with its other fields, and reads the event a copy was made from (`repeated_from_id`), whose
    copies `repeated_from_ids` lists. A PATCH's null for a field that cannot be empty -- the box, the first day, a link

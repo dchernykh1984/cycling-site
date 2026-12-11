@@ -75,7 +75,7 @@ answered -- "Forbid others to repeat" ticks the box on the reader's event, "Hide
     <ul class="list-unstyled mb-2 d-flex flex-column gap-2">
         {% for copy in repeat_notices %}
         <li class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-            <span>{% blocktrans with original=copy.repeated_from.title maker=copy.submitted_by.public_display_name %}"{{ original }}", repeated by {{ maker }}:{% endblocktrans %}
+            <span>{% blocktrans with original=copy.repeated_from.title maker=copy.submitted_by.public_display_name|default:_("Participant") %}"{{ original }}", repeated by {{ maker }}:{% endblocktrans %}
                 <a href="{% url 'competition_detail' copy.pk %}">{{ copy.title }}</a> <span class="small text-nowrap">{{ copy.date_start|date:"d.m.Y" }}</span></span>
             <span class="d-flex flex-wrap gap-2">
                 <form method="post" action="{% url 'competition_repeat_notice' copy.pk %}">

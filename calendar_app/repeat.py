@@ -204,6 +204,11 @@ def end_for(event, day: datetime.date) -> datetime.date | None:
     return day + (event.date_end - event.date_start)
 
 
+def _days_of(event) -> int:
+    """How many days ``event`` runs: one for an event without a later last day."""
+    return (event.date_end - event.date_start).days + 1 if event.date_end and event.date_end > event.date_start else 1
+
+
 def ride_day(event) -> datetime.date | None:
     """The day, at ``event``'s place, of the ride it is repeated with on the virtual ride page (``ride_of``); None for
     an event tied to none, or to one no longer on the site."""
@@ -298,6 +303,7 @@ def choices(user) -> list:
     )
     rows: list = []
     seen: set = set()
+    zones: dict = {}  # each place's zone once: worked out per event, a place without coordinates was a query each
     read = 0
     while len(rows) < CHOICES:
         # fifty at a time, their rows and rides read in a query each: a member's hundred weekly rides are one row
@@ -308,7 +314,14 @@ def choices(user) -> list:
         prefetch_related_objects(chunk, "schedule")
         schedule.attach_rides(chunk)
         for event in chunk:
-            key = (titles_of(event), event.location_id, event.date_start.weekday(), start_clock(event))
+            if event.location_id not in zones:
+                zones[event.location_id] = event.timezone
+            key = (
+                titles_of(event),
+                event.location_id,
+                event.date_start.weekday(),
+                start_clock(event, zones[event.location_id]),
+            )
             if key in seen:
                 continue
             seen.add(key)
@@ -547,6 +560,26 @@ def _copy_rows(source, comp, start: datetime.time | None) -> None:
     )
 
 
+def _minute(start: datetime.time | None) -> datetime.time | None:
+    """A start to the minute, as ``start_clock`` reads one: asked with seconds, it passed ``same_day`` (the review,
+    2026-12-11)."""
+    return start.replace(second=0, microsecond=0) if start is not None else None
+
+
+def _refuse_rows_past(source, day: datetime.date, end: datetime.date | None) -> None:
+    """Refuse a copy made shorter than ``source`` (the API's date_end) that would keep a row past its last day, the day
+    named, as the site's form and the API's create and patch refuse such a row (the review, 2026-12-11)."""
+    days = (end - day).days + 1 if end is not None else 1
+    if days >= _days_of(source):
+        return
+    past = max((row["day"] for row in own_rows(source)), default=0)
+    if past > days:
+        raise RepeatRefusedError(
+            RepeatRefusedError.DATES,
+            _("The event has no day %(day)s: change this row's day or the event's dates.") % {"day": past},
+        )
+
+
 def _refuse_at_once(event, user, day: datetime.date | None) -> None:
     """Refuse what no lock changes: a member who may not repeat ``event`` -- told so before anything else --, and an
     event tied to a virtual ride, repeated on the virtual ride page, which the refusal names."""
@@ -586,6 +619,7 @@ def copy(
     kept when not given), starting at ``start`` on the clock at its place (its original's start when not given), its
     own schedule rows taken (``own_rows``), in one transaction. Raises ``RepeatRefusedError`` when it may not be made;
     the new event carries the fields whose kept file was missing from the disk in ``missing_files``."""
+    start = _minute(start)
     _refuse_at_once(event, user, day)
     if too_far(day) or too_far(end):
         raise RepeatRefusedError(RepeatRefusedError.DATES, too_far_text())
@@ -601,6 +635,7 @@ def copy(
         end = end if end is not None else end_for(source, day)
         if end is not None and end < day:
             raise RepeatRefusedError(RepeatRefusedError.DATES, _("The last day cannot be before the first."))
+        _refuse_rows_past(source, day, end)
         check(
             source,
             user,
