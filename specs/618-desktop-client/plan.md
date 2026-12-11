@@ -380,3 +380,19 @@ three.js no longer ships a classic-script build.
     is a release on every merge. The workflow works the version out from the conventional commits since the last
     `desktop-v*` tag (feat: minor, fix and perf: patch, a breaking change: major), then tags and releases. If the
     maintainer chooses release-please's PR instead, T091 uses it.
+
+## Findings while building
+
+- **three.js r187 in the test browsers** (T009, 2026-12-12, a probe on ubuntu-24.04 with Playwright 1.60): Chromium,
+  WebKit, Pixel 7 and iPhone 15 give WebGL2 and draw r187; headless Firefox there gives no WebGL at all, as with r128,
+  and the tests already treat it as a browser without 3D.
+- **The look after the upgrade** (T014): 38 of 39 frames within SC-002 once the page's and three.js's `Math.random`
+  are taken as two streams (three.js draws a different number of object ids between releases). The one over,
+  Fairyland's flower kittens at 60 %, is `MeshLambertMaterial` lit per pixel on a large facet: worst tile 8.8 of 255.
+- **Web Bluetooth on Linux** (T029): Electron 45 offers `navigator.bluetooth` on Linux with Chromium's
+  `enable-experimental-web-platform-features` switch, which the app sets there (checked in CI, which has no adapter:
+  pairing a trainer through BlueZ still needs a real Linux computer). macOS offers it as is.
+- **The Linux sandbox** (T029): on Ubuntu 24.04 the CI job lifts `kernel.apparmor_restrict_unprivileged_userns` before
+  starting the app; a member's computer gets the launcher's profile instead (FR-DSK-065, T074).
+- **npm and Electron's binary:** `npm install` here did not run Electron's install script, so the binary was missing;
+  CI runs `node node_modules/electron/install.js` after `npm ci`.
