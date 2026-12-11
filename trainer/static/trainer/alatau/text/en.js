@@ -423,6 +423,7 @@ const TEXT_EN = {
     "photo.save": "To save it, press and hold the picture (on a computer, right-click and choose “Save image”).",
     "boot.noThree": "Could not load the 3D engine. Check your internet connection and reload the page.",
     "boot.failed": "Could not start 3D: {msg}",
+    "boot.noWebGL2": "3D needs WebGL2, which this browser or device does not support. Try another browser, or update this one.",
     "mp.share": "Share",
     "mp.shareTitle": "Race: {route}",
     "mp.shareTitleRide": "Ride together: {route}",
