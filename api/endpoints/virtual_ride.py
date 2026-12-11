@@ -85,6 +85,10 @@ _TRACK_BOUNDS = (
     (0, 250),
     (0, 260),
 )
+# A point's gear after those nine, every point of a track with it or none (js/ride.js trackPoint): the front gear and
+# its teeth, the rear gear and its teeth, whole numbers, 0 where unknown -- an ANT+ shifter tells seven front gears and
+# thirty-one rear ones at most, the first the smallest chainring and the largest sprocket; teeth as FIT holds them
+_GEAR_BOUNDS = ((0, 7), (0, 254), (0, 31), (0, 254))
 
 
 # -- Schemas ---------------------------------------------------------------
@@ -180,13 +184,19 @@ class RideIn(Schema):
     @field_validator("track")
     @classmethod
     def _track_points(cls, track):
+        width = len(track[0]) if track else 0
+        bounds = _TRACK_BOUNDS if width == len(_TRACK_BOUNDS) else (*_TRACK_BOUNDS, *_GEAR_BOUNDS)
         for point in track or []:
-            if len(point) != len(_TRACK_BOUNDS) or not all(
-                lo <= v <= hi for v, (lo, hi) in zip(point, _TRACK_BOUNDS, strict=True)
+            if (
+                len(point) != width
+                or width != len(bounds)
+                or not all(lo <= v <= hi for v, (lo, hi) in zip(point, bounds, strict=True))
+                or not all(float(v).is_integer() for v in point[len(_TRACK_BOUNDS) :])
             ):
                 raise ValueError(
                     "each track point is [t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]"
-                    " within their bounds"
+                    " within their bounds, every point of a track followed by whole [front_gear, front_teeth,"
+                    " rear_gear, rear_teeth] or none"
                 )
         return track
 
