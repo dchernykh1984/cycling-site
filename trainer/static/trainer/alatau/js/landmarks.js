@@ -113,7 +113,7 @@ function archParts(g, w) {
     const fit = Math.min(1, cw * (w + 1.2) / (w + 3) / c.measureText(text).width);
     c.font = '700 ' + Math.floor(px * fit) + 'px Unbounded, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 4 * high / 128);
   });
-  const ban = new THREE.Mesh(new THREE.BoxGeometry(w + 3, size.band, .5), [red, red, red, red, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+  const ban = new THREE.Mesh(new THREE.BoxGeometry(w + 3, size.band, .5), [red, red, red, red, printed(new THREE.MeshBasicMaterial({ map: tex })), printed(new THREE.MeshBasicMaterial({ map: tex }))]);
   ban.position.y = size.h - .3; g.add(ban);
   g.userData.w = w;
 }
@@ -165,7 +165,7 @@ function portalParts(g, w) {
   // the lintel, cracked, its words on its faces
   const tex = portalRunes(text, w + 3.2, size.band + .3), geo = new THREE.BoxGeometry(w + 3.2, size.band + .3, 1.1);
   geo.clearGroups(); geo.addGroup(0, 24, 0); geo.addGroup(24, 12, 1); // its sides and ends of stone, its two faces of words
-  const lintel = new THREE.Mesh(geo, [new THREE.MeshLambertMaterial({ color: PORTAL_STONE }), new THREE.MeshBasicMaterial({ map: tex })]);
+  const lintel = new THREE.Mesh(geo, [new THREE.MeshLambertMaterial({ color: PORTAL_STONE }), printed(new THREE.MeshBasicMaterial({ map: tex }))]);
   lintel.position.y = size.h - .1; lintel.name = 'lintel'; g.add(lintel); // level on both pillars: tilted, one ran into it
   g.userData.runes = tex.userData.runes;
 }

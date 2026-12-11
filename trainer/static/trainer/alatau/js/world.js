@@ -765,7 +765,7 @@ function addRails(grp, T, W, rails, ground, onRoad) {
     c.fillStyle = '#d23a2f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff';
     for (let k = 0; k < 3; k++) { const x = 40 + k * 72; c.beginPath(); c.moveTo(x, 10); c.lineTo(x + 34, h / 2); c.lineTo(x, h - 10); c.lineTo(x + 18, h - 10); c.lineTo(x + 52, h / 2); c.lineTo(x + 18, 10); c.fill(); }
   });
-  const c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = new THREE.MeshBasicMaterial({ map: chev });
+  const c = {}, grey = new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), face = printed(new THREE.MeshBasicMaterial({ map: chev }));
   const pole = new THREE.MeshLambertMaterial({ color: 0x8d9296 }), boardG = new THREE.BoxGeometry(1.6, .6, .05), postG = new THREE.BoxGeometry(.08, 3.2, .08);
   const heading = x => { sampleAt(T, x, c); return Math.atan2(c.tx, c.tz); }, turned = (p, q) => ((q - p + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
   const rate = x => Math.abs(turned(heading(x - 2), heading(x + 2))) / 4;

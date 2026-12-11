@@ -870,7 +870,7 @@ function fairyWater(fair, grp, W, stand) {
         while (lines.some(l => c.measureText(l).width > cw * .9) && size > 8) { size *= .93; c.font = '800 ' + size + 'px Golos Text, sans-serif'; }
         lines.forEach((l, i) => c.fillText(l, cw / 2, ch * (i + .5) / lines.length));
       });
-      const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .07), [mats.lit, mats.lit, mats.lit, mats.lit, new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .07), [mats.lit, mats.lit, mats.lit, mats.lit, printed(new THREE.MeshBasicMaterial({ map: tex })), printed(new THREE.MeshBasicMaterial({ map: tex }))]);
       board.position.y = 1.1 + h / 2; G.add(board);
       // on two posts at its ends, up to its top: one in its middle ran up through its words (review, 2026-12-06)
       const wood = new THREE.MeshLambertMaterial({ color: 0x6a4526 });

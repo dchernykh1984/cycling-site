@@ -13,7 +13,7 @@ import { LANGUAGE_NAMES, TEXT } from './text.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The shared files: the site's trainer folder in a working tree, the release's own copy of it when packaged
 const BUNDLE = app.isPackaged ? path.join(process.resourcesPath, 'trainer') : path.resolve(here, '../trainer/static/trainer');
-const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts') };
+const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts'), page: path.join(here, 'page') };
 const GUEST = 'persist:guest';
 // The site the app rides with; another (a developer's own, a test's closed port) through VIRTUAL_RIDE_SITE
 const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicycle.team');
