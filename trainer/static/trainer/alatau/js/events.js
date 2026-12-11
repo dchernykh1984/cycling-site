@@ -36,6 +36,8 @@ $('#kitBtn').onclick = () => toggleKits();
 $('#charPrev').addEventListener('click', () => toggleKits(true));
 // the calendar box as the member left it last time, kept with the settings and so with the account
 $('#mpEvent').addEventListener('change', e => { settings.mpEvent = e.target.checked; saveSettings(); });
+// the desktop app's graphics: kept by the app for this computer, the page drawn anew with them
+$('#quality').addEventListener('change', e => { if (window.desktop) window.desktop.setQuality(e.target.value); });
 // the Discord box, kept with the settings and so with the account
 $('#mpDiscord').addEventListener('change', e => { settings.discordRoom = e.target.checked; saveSettings(); });
 $('#mpDelay').addEventListener('change', () => { renderWhen(); renderMP(); });

@@ -1094,6 +1094,14 @@ def test_every_button_of_the_setup_page_is_big_enough_to_tap_on_a_phone(page: Pa
     assert small == [], small
 
 
+def test_the_web_draws_as_it_always_has_with_no_choice_of_graphics(page: Page, live_server):
+    # the graphics presets are the desktop app's (issue #618): the web stays on low, and offers no choice
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.wait_for_function("typeof quality === 'function'")
+    assert page.evaluate("quality()") == "low"
+    expect(page.locator("#qualityField")).to_be_hidden()
+
+
 def test_a_device_without_3d_is_told_so_and_the_page_raises_nothing_more(page: Page, live_server):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

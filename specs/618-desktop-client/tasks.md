@@ -32,7 +32,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 3: Presets, sky, time, light
 
-- [ ] T030 Quality presets (low, medium, high) in shared settings; web pinned to low; app defaults high; switch in settings
+- [x] T030 Quality presets (low, medium, high) in shared settings; web pinned to low; app defaults high; switch in settings (kept per computer by the app, not with the account: a laptop's graphics and a desktop's differ)
 - [ ] T031 Vendor astronomy-engine; sun, moon (phase) and stars for a moment and the route's coordinates
 - [ ] T032 BLOCKED (terms confirmed first): stars and the Milky Way texture with credits
 - [ ] T033 Time modes "now" and a chosen date and time (the place's local time from coordinates); the sky moves during a ride

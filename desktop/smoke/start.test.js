@@ -1,6 +1,8 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +20,7 @@ describe('the app with no site', () => {
       // a Linux runner has no GPU: WebGL in software there
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
       // a closed port: the site is unreachable, as offline
-      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9' },
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
     });
     page = await app.firstWindow();
     page.on('pageerror', error => errors.push(String(error)));
@@ -70,6 +72,14 @@ describe('the app with no site', () => {
       return [before, siteBehind('gather'), siteBehind('something-newer')];
     });
     assert.deepEqual(held, [true, false, true]);
+  });
+
+  test('the app draws on high unless the computer chose otherwise, and a choice is kept', async () => {
+    assert.equal(await page.evaluate(() => quality()), 'high');
+    assert.equal(await page.isVisible('#qualityField'), true);
+    await Promise.all([page.waitForEvent('load'), page.evaluate(() => window.desktop.setQuality('medium'))]);
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu');
+    assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value].join()), 'medium,medium');
   });
 
   test('the window stays on the app\'s page and opens no other', async () => {

@@ -20,6 +20,8 @@ const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicyc
 
 // Chromium offers Web Bluetooth on Linux (BlueZ) only behind its experimental switch; Windows and macOS have it as is
 if (process.platform === 'linux') app.commandLine.appendSwitch('enable-experimental-web-platform-features');
+// a folder of its own for a test's run: its choices and its pages' storage start empty and stay apart
+if (process.env.VIRTUAL_RIDE_USER_DATA) app.setPath('userData', process.env.VIRTUAL_RIDE_USER_DATA);
 
 // a standard, secure scheme: the page's localStorage and IndexedDB work as on a site, and its modules load
 protocol.registerSchemesAsPrivileged([
@@ -75,6 +77,15 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}
 }
 ipcMain.handle('desktop:site', (event, request) => (isOwn(event.senderFrame && event.senderFrame.url) ? callSite(request) : { status: 403, data: null }));
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
+// the graphics, per computer (Guest's and every account's alike): high unless chosen otherwise (FR-DSK-003)
+const QUALITIES = ['low', 'medium', 'high'];
+const quality = () => (QUALITIES.includes(prefs.get('computer', 'quality')) ? prefs.get('computer', 'quality') : 'high');
+ipcMain.on('desktop:quality', event => { event.returnValue = quality(); });
+ipcMain.handle('desktop:set-quality', (event, value) => {
+  if (!isOwn(event.senderFrame && event.senderFrame.url) || !QUALITIES.includes(value)) return;
+  prefs.set('computer', 'quality', value);
+  event.sender.reload();
+});
 
 // No page but the app's own in its windows: a link elsewhere opens in the system browser if it is the site's or an
 // allowed host's, else nowhere; no new windows, no embedded views
