@@ -1104,7 +1104,8 @@ def test_a_device_without_3d_is_told_so_and_the_page_raises_nothing_more(page: P
                 return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; })()"""
     )
     page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
-    expect(page.locator("#loading")).to_contain_text(page.evaluate("TEXT.en['boot.failed'].split('{')[0]"))
+    # three.js draws with WebGL2 alone: the page names what the browser lacks
+    expect(page.locator("#loading")).to_have_text(page.evaluate("TEXT.en['boot.noWebGL2']"))
     page.wait_for_timeout(1500)  # the fonts arrive after the failed start
     assert errors == [], errors
 
