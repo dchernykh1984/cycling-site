@@ -61,6 +61,15 @@ describe('the app with no site', () => {
     assert.equal(built.back, '/ru/accounts/profile/#services');
   });
 
+  test('what the site does not offer the app yet is held back, and what it offers is not', async () => {
+    const held = await page.evaluate(() => {
+      const before = siteBehind('gather');
+      Records.me = { features: ['gather'] };
+      return [before, siteBehind('gather'), siteBehind('something-newer')];
+    });
+    assert.deepEqual(held, [true, false, true]);
+  });
+
   test('the window stays on the app\'s page and opens no other', async () => {
     const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
     await page.evaluate(() => { location.href = 'https://evil.example/'; });

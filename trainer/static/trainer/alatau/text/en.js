@@ -438,6 +438,7 @@ const TEXT_EN = {
     "mp.repeatGone": "Repeating “{title}”: its last ride or race is no longer here to fill the form from — set up the ride yourself, choose “At a date and time”, tick “Add it to the calendar as an event” and gather it.",
     "mp.gathered": "From the app: the ride is set up as you gathered it there — gather it here, then check the event's form.",
     "mp.gatherGone": "From the app: this route is not on the site's maps, so the form is not filled — set up the ride yourself.",
+    "mp.eventLater": "Adding an event from the app works after the site's next update; until then, on the site's page.",
     "mp.repeatRace": "Repeating “{title}”: only an organizer adds a race to the calendar — to repeat the event, choose “Free ride” in block 2 and gather a ride.",
     "strava.offer": "Connect Strava, and every ride you finish here goes there as a virtual ride along the streets of its route.",
     "strava.on": "Your rides go to Strava as virtual rides.",

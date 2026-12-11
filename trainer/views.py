@@ -24,7 +24,7 @@ from . import intervals, services, strava
 from .models import IntervalsConnection
 
 # A gather form's values (js/group-ride.js mpRace) take a few hundred characters; anything longer is not one
-GATHER_MAX_LENGTH = 4000
+GATHER_MAX_LENGTH = 4000  # trainer/protocol.py GATHER
 
 
 @ensure_csrf_cookie

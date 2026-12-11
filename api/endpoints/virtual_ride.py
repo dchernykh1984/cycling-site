@@ -30,7 +30,7 @@ from api.schemas import LocalizedStr, localize_field
 from calendar_app import schedule
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, public_events
-from trainer import discord, intervals, limits, live, race, records, services, strava, tracks
+from trainer import discord, intervals, limits, live, protocol, race, records, services, strava, tracks
 from trainer.models import (
     GroupRide,
     GroupRideMember,
@@ -128,6 +128,9 @@ class MeOut(Schema):
     # where to allow it (Strava's connection again, asking for that too)
     strava_segments: bool = False
     strava_segments_url: str = ""
+    # what the site offers the desktop app beyond the page's own (trainer/protocol.py): an app newer than its site
+    # hides the rest, with a line saying so
+    features: list[str] = Field(default_factory=list)
     intervals_available: bool = False
     intervals_connected: bool = False
     intervals_athlete: str = ""
@@ -769,7 +772,12 @@ def _drawn_female(row: LiveRider) -> bool:
 def me(request):
     user = request.auth if request.auth.is_authenticated else request.user
     if not user.is_authenticated or needs_email_confirmation(user):
-        return MeOut(authenticated=False, login_url=reverse("account_login"), page_url=reverse("virtual_ride"))
+        return MeOut(
+            authenticated=False,
+            login_url=reverse("account_login"),
+            page_url=reverse("virtual_ride"),
+            features=list(protocol.APP_FEATURES),
+        )
     connection = StravaConnection.objects.filter(user=user).first()
     sent = services.state(user)
     return MeOut(
@@ -794,6 +802,7 @@ def me(request):
         intervals_available=sent[services.INTERVALS]["available"],
         intervals_connected=sent[services.INTERVALS]["connected"],
         intervals_athlete=sent[services.INTERVALS]["athlete"],
+        features=list(protocol.APP_FEATURES),
     )
 
 

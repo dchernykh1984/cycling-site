@@ -225,7 +225,7 @@ function renderRaceOpts() {
   $('#mpHint').classList.toggle('hidden', kind === null);
   $('#mpCreate').textContent = ride ? t('mp.createRide') : t('mp.create');
   $('#mpHint').textContent = ride ? t('mp.hintRide') : t('mp.hint');
-  $('#mpEventHint').textContent = ride ? t('mp.eventHintRide') : t('mp.eventHint');
+  $('#mpEventHint').textContent = siteBehind('gather') ? t('mp.eventLater') : ride ? t('mp.eventHintRide') : t('mp.eventHint');
   renderDiscordBox();
   $('#mpRaceOpts').classList.toggle('hidden', kind !== 'race');
   // categories riding together start apart by the gap; riding apart, each rides a route of its own and needs none
@@ -332,9 +332,10 @@ function mpWhen() {
 // a date and time to start from: the next whole hour but one, today or tomorrow
 function renderWhen() {
   const at = $('#mpDelay').value === 'at', pad = n => String(n).padStart(2, '0'), day = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-  // an event for a ride, by anyone; for a race, with its registration, by an organizer
-  const offered = at && (mpKind() === 'ride' || (mpKind() === 'race' && mpOrganizes()));
-  $('#mpWhen').classList.toggle('hidden', !at); ['#mpEventL', '#mpEventHint'].forEach(id => $(id).classList.toggle('hidden', !offered));
+  // an event for a ride, by anyone; for a race, with its registration, by an organizer -- in the desktop app through the
+  // site's page, which a site a deploy behind does not take yet: the box then hidden and its hint saying so
+  const may = at && (mpKind() === 'ride' || (mpKind() === 'race' && mpOrganizes())), offered = may && !siteBehind('gather');
+  $('#mpWhen').classList.toggle('hidden', !at); $('#mpEventL').classList.toggle('hidden', !offered); $('#mpEventHint').classList.toggle('hidden', !may);
   if (at && !$('#mpDate').value) { const d = new Date(Date.now() + 2 * MP_HOUR); $('#mpDate').value = day(d); $('#mpTime').value = pad(d.getHours()) + ':00'; }
   $('#mpDate').min = day(new Date()); $('#mpDate').max = day(new Date(Date.now() + 365 * 864e5));
 }
