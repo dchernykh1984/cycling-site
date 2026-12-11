@@ -52,6 +52,15 @@ describe('the app with no site', () => {
     assert.equal(refused.status, 400);
   });
 
+  test('a link the page builds to the site is the site\'s, and a round trip ends at the cabinet\'s services card', async () => {
+    const built = await page.evaluate(() => {
+      Records.me = { page_url: '/ru/virtual-ride/' }; Records.accountUrl = '/ru/accounts/profile/';
+      return { share: groupLink(7), back: topPath() };
+    });
+    assert.equal(built.share, 'http://127.0.0.1:9/' + (await page.evaluate(() => LANG)) + '/virtual-ride/?group=7');
+    assert.equal(built.back, '/ru/accounts/profile/#services');
+  });
+
   test('the window stays on the app\'s page and opens no other', async () => {
     const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
     await page.evaluate(() => { location.href = 'https://evil.example/'; });

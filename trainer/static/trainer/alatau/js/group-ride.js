@@ -11,7 +11,7 @@ const REPEAT = (q => /^[0-9]{1,12}$/.test(q.get('repeat') || '') ? { event: +q.g
 // the cookie the page needs to join -- never the trainer page (alatau.html) on its own
 function groupLink(id) {
   const page = Records.me && Records.me.page_url;
-  let base = page ? location.origin + langPath(page) + '?' : location.origin + location.pathname + '?lang=' + LANG + '&';
+  let base = page ? siteAddress() + langPath(page) + '?' : location.origin + location.pathname + '?lang=' + LANG + '&';
   try { if (!page && window.top !== window) base = window.top.location.origin + window.top.location.pathname + '?'; } catch (e) {}
   return base + 'group=' + id;
 }

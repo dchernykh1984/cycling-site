@@ -9,6 +9,13 @@ const Records = {
     const d = store.get('records', null); this.data = d ? Object.assign(this.empty(), d) : this.empty();
     ROUTES.forEach(r => { const pb = store.get('pb:' + r.id, null); if (pb && !this.data.routes[r.id]) this.data.routes[r.id] = { time: pb, date: null, attempts: 1 }; });
   },
+  // In the desktop app: the member, back from a page of the site in the browser (Strava connected, the profile
+  // changed), is read anew when the app's window regains focus
+  async refreshMe() {
+    if (!this.synced) return;
+    try { this.me = await Site.get('/me'); } catch (e) { return; }
+    renderStravaNote(); renderIntervalsNote(); renderSegState();
+  },
   async connect() {
     try {
       const me = await Site.get('/me'); this.me = me; this.loginUrl = langPath(me.login_url || '');

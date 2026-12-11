@@ -11,5 +11,6 @@ function webgl2() { try { return !!document.createElement('canvas').getContext('
     renderDevs(); // the devices come once the site says whose they are (Records.known)
     applyOSM(null); try { IDB.del('osm').catch(() => {}); } catch (e) {} // загрузка карты города отключена
     startMenu(); showLoading(false); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
+    if (window.desktop) window.desktop.onFocus(() => Records.refreshMe());
   } catch (e) { console.error(e); $('#loading').textContent = webgl2() ? t('boot.failed', { msg: e.message }) : t('boot.noWebGL2'); }
 })();

@@ -73,4 +73,11 @@ const SettingsSync = {
   }
 };
 // the address the reader sees: the site's page that frames the trainer, or the trainer itself
-function topPath() { try { return window.top.location.pathname + window.top.location.search; } catch (e) { return location.pathname + location.search; } }
+// The address a round trip through the site comes back to: the page framing the trainer; in the desktop app, which the
+// site cannot send back to, the cabinet's services card (the member returns to the app by hand)
+function topPath() {
+  if (window.desktop) return (Records.accountUrl || '/') + '#services';
+  try { return window.top.location.pathname + window.top.location.search; } catch (e) { return location.pathname + location.search; }
+}
+// the site's address, for a link built to it: the page's own on the site, the site's in the desktop app
+function siteAddress() { return window.desktop ? window.desktop.siteAddress : location.origin; }

@@ -71,6 +71,7 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}
   }
 }
 ipcMain.handle('desktop:site', (event, request) => (isOwn(event.senderFrame && event.senderFrame.url) ? callSite(request) : { status: 403, data: null }));
+ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
 
 // No page but the app's own in its windows: a link elsewhere opens in the system browser if it is the site's or an
 // allowed host's, else nowhere; no new windows, no embedded views
@@ -125,6 +126,7 @@ function open(partition) {
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   win.once('ready-to-show', () => win.show());
+  win.on('focus', () => win.webContents.send('desktop:focus'));
   win.loadURL(pageAddress());
   return win;
 }

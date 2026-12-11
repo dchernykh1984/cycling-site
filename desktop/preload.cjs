@@ -5,4 +5,8 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   app: true,
   // a call to the site's virtual ride API, made by the app: { method, path, body, language, timeoutMs } -> { status, data } or { status: 0, error }
   site: request => ipcRenderer.invoke('desktop:site', request),
+  // the site's address, for the links the page builds to it (a share link, a page of the site)
+  siteAddress: ipcRenderer.sendSync('desktop:site-address'),
+  // the window regained focus: the member may be back from the site's page in the browser
+  onFocus: callback => { ipcRenderer.on('desktop:focus', () => callback()); },
 }));
