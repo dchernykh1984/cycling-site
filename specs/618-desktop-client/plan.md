@@ -205,17 +205,21 @@ three.js no longer ships a classic-script build.
     and a site ride together when the ranges overlap -- so a compatible app released during the day still rides with
     others before the night deploy;
   - route shapes (FR-DSK-016):
-    - a script (node, run in CI and by a test) writes `alatau/data/route-shapes.json`: per route a fingerprint -- a
-      hash of its definition in its map file, numbers rounded, so no browser arithmetic is involved -- and a shape
-      version;
-    - the version moves with the definition, or with the pinned hash of the shared functions that build a route from
-      it (`buildTrack`, `gradeAt`, moved into files of their own);
-    - the site reads its own deployed copy and answers each route's current shape in `GroupOut`; nothing is stored
-      with a group, so an edit deployed tomorrow never strands a race gathered today;
-    - a page compares with its own copy, refuses to join on a mismatch, and names the side with the lower version;
-    - a test checks chromium, firefox and webkit read the same shapes;
-  - each group keeps the protocol range its riders share (the intersection of their headers' ranges); a rider whose
-    range does not overlap is refused;
+    - a script (node, run in CI and by a test) writes `alatau/data/route-shapes.js`, a global loaded by `<script src>`
+      (hashed like the map files, so a page holds its own deploy's shapes); the site parses the same file;
+    - per route: a fingerprint -- a hash of its definition in its map file, numbers rounded, with the map origin -- and
+      a shape version;
+    - the version moves with the definition, or with the pinned hash of the shape code. That code (projection, curve,
+      spacing, smoothing, gradient: `proj`, `sampleAt`, `trackAlong`, `gradeAt` and the curve spacing) moves out of
+      `buildTrack`'s drawing parts into a file of its own; the vendored three.js version is pinned with it;
+    - versions only rise (a test against main's file); a route removed and re-added keeps counting;
+  - checking at the moment of riding, nothing stored in advance:
+    - join and entering a group's line carry the page's route shape and protocol range;
+    - the site compares them with the riders on the line, or with its own current shape and range when the line is
+      empty;
+    - on a mismatch it refuses, naming the lower version's side;
+    - a route absent from the site's shapes cannot be gathered on, and pages hide groups on routes they lack;
+    - a race gathered on an older shape keeps its metres, and its host is told the route changed;
   - the app token is keyed by member and installation id, a random id the app keeps in its user data; the earlier
     token is replaced at the exchange; through an app token `/app/tokens` lists and revokes only itself;
   - `/me`'s answer to a guest carries the protocol versions too;

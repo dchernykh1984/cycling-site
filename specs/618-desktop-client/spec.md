@@ -308,15 +308,24 @@ opens on a list of the three and Guest, and each picks their own.
   - "Sign out on this computer" MUST revoke the token through the API -- offline, at the next connection --, delete it
     and the account's storage, after asking what to do with that account's unsent rides.
 - **FR-DSK-016**: Every route MUST have a shape: a fingerprint and a shape version, kept in one generated file
-  (`alatau/data/route-shapes.json`) that a test pins.
+  (`alatau/data/route-shapes.js`, a global loaded by `<script src>` like the map files, so a page always holds the
+  shapes of its own deploy; the site parses the same file) that a test pins.
   - The fingerprint is a hash of the route's own definition in its map file -- its points and heights, rounded,
-    with its start, finish and checkpoints -- never of values a browser computes. So it is the same in every
-    browser.
-  - The shape version moves when that definition changes, or when the shared code changes how a route is built
-    from it (a pinned hash of those functions, as for the protocol).
-  - The site answers a route's current shape with every group. A page compares it with its own copy, not with a
-    snapshot taken when the group was gathered.
-  - On a mismatch, the page does not join and says which side is behind: the lower shape version.
+    with its start, finish and checkpoints and the map origin it is projected from -- never of values a browser
+    computes. It is worked out once, in node.
+  - The shape version moves when that definition changes, or when the code that turns it into the ridden shape
+    changes. That code -- projection, curve, spacing, smoothing, gradient -- lives in a file of its own, pinned by a
+    hash without comments, together with the vendored three.js version. Drawing-only code (streets, lanes, humps) is
+    outside it.
+  - Versions only rise: a test compares with main's file. A route removed and added again does not start over.
+  - Nothing is stored with a group in advance. When a rider joins or enters a group's line, the page sends its
+    route shape and protocol range. The site compares them with the riders already on the line, or, when nobody is
+    there yet, with its own current ones.
+  - On a mismatch the rider does not enter, and is told which side is behind: the lower version.
+  - A route missing from the site's shapes (one only a newer app has) cannot be gathered on. Pages hide groups on
+    routes they do not have.
+  - A race gathered on an older shape keeps its start, finish and checkpoints as stored, in metres. Its host is told
+    the route changed since, so they can check them.
   - Model, texture or attribute edits change nothing.
   - Strict by default: any change of shape (to be confirmed by the maintainer).
 - **FR-DSK-015**: The token MUST never leave for another host.
@@ -343,8 +352,9 @@ opens on a list of the three and Guest, and each picks their own.
   - "Oldest" moves only by an incompatible change.
   - An app and a site ride together when their ranges overlap: a newer app on a compatible site rides as usual.
     Otherwise the app keeps out of group rides and races, saying which side has to be updated.
-  - A group keeps the range its riders share. A rider whose range does not overlap it is refused, so an old and a
-    new app cannot meet in one race on a site that accepts both.
+  - A rider whose range does not overlap the ranges of the riders already on a group's line is refused, so an old
+    and a new app cannot meet in one race on a site that accepts both. Nothing is stored in advance, so a change
+    deployed later never strands a race gathered earlier.
   - The versions' one home is the site (`trainer/protocol.py`: current and oldest). The shared code's constant is
     checked against it by a test.
   - A test MUST fail when the protocol changes without the constant moving. The pinned SHA-256 cover:
