@@ -116,3 +116,6 @@ db.sqlite3
 
 backup/
 media/
+
+# The desktop app's dependencies (desktop/package-lock.json pins them)
+node_modules/

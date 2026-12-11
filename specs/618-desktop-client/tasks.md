@@ -19,8 +19,8 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 2: The app's shell
 
-- [ ] T020 `desktop/` with package.json, Electron, main, a CommonJS preload (sandbox and context isolation on); one instance; `app://` serving the shared files; `alatau.html` itself loaded
-- [ ] T021 The trainer page runs in the app as a guest with no network (rides kept: T062)
+- [x] T020 `desktop/` with package.json, Electron, main, a CommonJS preload (sandbox and context isolation on); one instance; `app://` serving the shared files; `alatau.html` itself loaded
+- [x] T021 The trainer page runs in the app as a guest with no network (rides kept: T062)
 - [ ] T022 `site.js` uses the app's bridge when present; `app://` serves only the bundle and packs (path checked); the main process holds the site's address; the bridge takes only `/api/v1/virtual-ride/` paths, no redirects; navigation and new windows refused; `openExternal` allow-list; permission request and check handlers per partition allowing only what the trainer uses (Bluetooth, USB and serial devices, fullscreen, screen wake lock); node tests
 - [ ] T025 Links to the site open in the system browser (a round trip's `next` is the cabinet's services card; `/me` re-read on focus); share links from the site's address; member-bound links through `/app/open/` (plain address with the account named while the site lacks it); the gather form's values travel to the site's page
 - [ ] T026 A site one deploy behind: features from `/me`, hidden with a line when absent
@@ -28,7 +28,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T028 The app's language from the system (ru/kk/en, else en), kept per account
 - [ ] T029 Spike: Web Bluetooth on Linux in Electron (experimental switch, BlueZ); Linux sandbox and AppArmor; findings into the plan
 - [ ] T023 CI job `desktop`: lint, `node --test`, Playwright `_electron` smoke test under xvfb (`--use-angle=swiftshader-webgl --enable-unsafe-swiftshader`)
-- [ ] T024 A script to run the app from the working tree (`npm start` in `desktop/`)
+- [x] T024 A script to run the app from the working tree (`npm start` in `desktop/`)
 
 ## Phase 3: Presets, sky, time, light
 

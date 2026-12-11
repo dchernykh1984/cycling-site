@@ -1,0 +1,20 @@
+{
+  "name": "virtual-ride-desktop",
+  "productName": "Virtual Ride",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The virtual ride of the cycling site as a desktop app: the web trainer's own files in a window (issue #618)",
+  "license": "MIT",
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "lint": "node scripts/check.js",
+    "test": "node --test test/",
+    "smoke": "node --test smoke/"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "playwright-core": "1.60.0"
+  }
+}
