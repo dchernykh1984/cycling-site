@@ -143,6 +143,11 @@ class WhoIsRidingTests(MemberClientMixin, TestCase):
         # a participant's event form registers no one: their page offers no race's event
         self.assertFalse(body["organizes"])
 
+    def test_the_desktop_app_is_told_what_the_site_offers_it_signed_in_or_not(self):
+        # an app newer than its site hides what the site does not take yet (issue #618)
+        self.assertEqual(self.client.get(f"{API}/me").json()["features"], ["gather"])
+        self.assertEqual(self.member(_user("anna")).get(f"{API}/me").json()["features"], ["gather"])
+
     def test_an_organizer_is_told_they_may_make_a_race_an_event_with_its_registration(self):
         organizer = _user("olga", role=User.Role.ORGANIZER)
         self.assertTrue(self.member(organizer).get(f"{API}/me").json()["organizes"])

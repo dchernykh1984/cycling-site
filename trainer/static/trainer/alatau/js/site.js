@@ -79,5 +79,8 @@ function topPath() {
   if (window.desktop) return (Records.accountUrl || '/') + '#services';
   try { return window.top.location.pathname + window.top.location.search; } catch (e) { return location.pathname + location.search; }
 }
+// What the site offers the desktop app beyond the page's own (MeOut.features, trainer/protocol.py): an app newer than
+// its site -- the site updates at night -- hides what the site does not take yet, with a line saying so. Never on the web.
+function siteBehind(feature) { return !!window.desktop && !(Records.me && (Records.me.features || []).includes(feature)); }
 // the site's address, for a link built to it: the page's own on the site, the site's in the desktop app
 function siteAddress() { return window.desktop ? window.desktop.siteAddress : location.origin; }
