@@ -223,8 +223,8 @@ opens on a list of the three and Guest, and each picks their own.
   says so before anything is done there (FR-DSK-008).
 - A computer clock running ahead: the app dates a ride by its clock corrected by the site's last known offset, and
   the site takes any `finished_at` ahead of its clock as now, so no retry is refused forever.
-- A browser without WebGL2 on the web: the trainer says it needs WebGL2 (three.js dropped WebGL 1 after r128),
-  never a blank page.
+- A browser without WebGL2 or import maps on the web (three.js dropped WebGL 1 after r128; Safari before 16.4 has
+  no import maps): the trainer says what the browser lacks, never a blank page.
 
 ## Requirements
 
@@ -369,7 +369,7 @@ opens on a list of the three and Guest, and each picks their own.
   - "Oldest" moves only by an incompatible change.
   - An app and a site ride together when their ranges overlap: a newer app on a compatible site rides as usual.
     Otherwise the app keeps out of group rides and races, saying which side has to be updated.
-  - A rider whose range does not overlap the ranges of the riders already on a group's line is refused, so an old
+  - A rider whose range does not overlap the ranges of the riders already on a race's line is refused, so an old
     and a new app cannot meet in one race on a site that accepts both. Nothing is stored in advance, so a change
     deployed later never strands a race gathered earlier.
   - The versions' one home is the site (`trainer/protocol.py`: current and oldest). The shared code's constant is
@@ -411,10 +411,10 @@ opens on a list of the three and Guest, and each picks their own.
   with pedalling and their teams' kits in high resolution.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
   equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
-  two named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today) and fonts under the
-  SIL Open Font Licence. Each
-  third-party one is listed with its licence and source, and its terms are confirmed BEFORE it is committed (git
-  history keeps what lands).
+  three named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today),
+  timezone-boundary-builder's time zone polygons under ODbL (credited with it) and fonts under the SIL Open Font
+  Licence. Each third-party one is listed with its licence and source, and its terms are confirmed BEFORE it is
+  committed (git history keeps what lands).
 - **FR-DSK-042**: No photo with a person in it is published or used as a texture.
 
 **Devices**
@@ -446,6 +446,8 @@ opens on a list of the three and Guest, and each picks their own.
   its user before the app's own code runs.
   - The zip's entry point is a launcher script. It checks the restriction and the profile, offers to install the
     AppArmor profile through pkexec or prints the steps, then starts Electron.
+  - The launcher speaks the system's language (ru, kk, en): its messages are read from a UTF-8 text file beside it,
+    since the repository's shell files are ASCII; English when the file or the language is missing.
   - The profile is bound to a path, so it is offered again when the app is unpacked elsewhere.
   - The install notes give the manual steps.
 - **FR-DSK-066**: The install notes MUST say that Windows Smart App Control, when on, refuses an unsigned app with no

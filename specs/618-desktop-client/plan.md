@@ -80,6 +80,8 @@ M1 Pro.
 
 three.js no longer ships a classic-script build.
 - `alatau.html` gets an import map and one module, `js/boot.js`.
+- A classic script before them checks `HTMLScriptElement.supports('importmap')` and WebGL2; without either (Safari
+  before 16.4, a browser without WebGL2) it shows what the browser lacks instead of a blank page.
 - `boot.js` imports three.js, exposes it as `window.THREE`, then runs the page's classic scripts in their order.
   Today's `<script>` list stays in the HTML, marked to run after three.js. The web imports the core only; the app's
   boot imports the addons too (`THREE_ADDONS`), so the web downloads nothing it does not use.
@@ -94,7 +96,8 @@ three.js no longer ships a classic-script build.
   - `MeshLambertMaterial` moved to per-fragment lighting after r128: the relief's large facets may shade a little
     differently. The screenshots show it; a difference that cannot be removed is shown to the maintainer side by
     side;
-  - the web without WebGL2 (three.js dropped WebGL 1) says it needs WebGL2 instead of a blank page;
+  - the web without WebGL2 (three.js dropped WebGL 1) or import maps says what it lacks instead of a blank page (the
+    classic check above);
   - each checked by screenshots before and after, route by route: a frozen clock and frozen randomness (Fairyland
     is drawn anew each day and each ride; the clouds move), compared with a tolerance of 2 of 255 on average.
 
@@ -134,6 +137,9 @@ three.js no longer ships a classic-script build.
     child another's data.
   - Electron registers a protocol and the device and permission handlers per session: each partition gets
     `app://` and the handlers when it is made.
+  - Electron grants every permission by default, so each partition's request and check handlers allow only what the
+    trainer uses (Bluetooth, USB and serial devices, fullscreen, screen wake lock) and refuse the rest (camera,
+    microphone, geolocation, notifications), with a node test.
 - **Carrying the guest's setup.** When a member connects an account, the question about the guest's rides also offers
   to carry the guest's settings and remembered devices into that account if its site copy is empty, as the web hands
   a browser's settings to an empty account (js/site.js, js/bluetooth.js).

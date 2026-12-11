@@ -5,23 +5,23 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 0: Specification
 
-- [ ] T001 Spec, plan and tasks reviewed by an independent agent; findings fixed; repeat until no High or Medium
+- [x] T001 Spec, plan and tasks reviewed by an independent agent; findings fixed; repeat until no High or Medium
 
 ## Phase 1: three.js upgrade (the web keeps its look)
 
-- [ ] T009 Check that every CI browser (chromium, firefox, webkit, Pixel 7, iPhone 15) gets a WebGL2 context today
+- [x] T009 Check that every CI browser (chromium, firefox, webkit, Pixel 7, iPhone 15) gets a WebGL2 context today -- done 2026-12-12: chromium, webkit, Pixel 7 and iPhone 15 give WebGL2 and draw r187 (a probe run on ubuntu-24.04, Playwright 1.60); headless Firefox on CI gets no WebGL at all, as with r128 today, and the tests already treat it as a browser without 3D
 - [ ] T010 Screenshots of every route on the web at r128, with a frozen clock and Math.random, kept for comparison
 - [ ] T011 Vendor three.js (current release) and the addons under `trainer/static/trainer/vendor/three/`, with its licence
 - [ ] T012 `js/boot.js` + import map: three.js as a global (the app adds the addons), then the page's classic scripts in order
 - [ ] T013 r128 compatibility: colour management off and linear output, legacy light factor; `farHaze` uses `vFogDepth`; fix removed APIs
 - [ ] T014 Screenshots compared route by route (mean 2/255, tile 8/255, at most 0.5 % of pixels off by 24); differences fixed or shown to the maintainer
-- [ ] T015 The browser suite of the trainer green on all five (chromium, firefox, webkit, Pixel 7, iPhone 15); the web's WebGL2 message; specs/site updated (three.js no longer from a CDN)
+- [ ] T015 The browser suite of the trainer green on all five (chromium, firefox, webkit, Pixel 7, iPhone 15); the web's message for a browser without WebGL2 or import maps (a classic script before the module); specs/site updated (three.js no longer from a CDN)
 
 ## Phase 2: The app's shell
 
 - [ ] T020 `desktop/` with package.json, Electron, main, a CommonJS preload (sandbox and context isolation on); one instance; `app://` serving the shared files; `alatau.html` itself loaded
 - [ ] T021 The trainer page runs in the app as a guest with no network (rides kept: T062)
-- [ ] T022 `site.js` uses the app's bridge when present; `app://` serves only the bundle and packs (path checked); the main process holds the site's address; the bridge takes only `/api/v1/virtual-ride/` paths, no redirects; navigation and new windows refused; `openExternal` allow-list; node tests
+- [ ] T022 `site.js` uses the app's bridge when present; `app://` serves only the bundle and packs (path checked); the main process holds the site's address; the bridge takes only `/api/v1/virtual-ride/` paths, no redirects; navigation and new windows refused; `openExternal` allow-list; permission request and check handlers per partition allowing only what the trainer uses (Bluetooth, USB and serial devices, fullscreen, screen wake lock); node tests
 - [ ] T025 Links to the site open in the system browser (a round trip's `next` is the cabinet's services card; `/me` re-read on focus); share links from the site's address; member-bound links through `/app/open/` (plain address with the account named while the site lacks it); the gather form's values travel to the site's page
 - [ ] T026 A site one deploy behind: features from `/me`, hidden with a line when absent
 - [ ] T027 Fonts bundled in the app
@@ -60,14 +60,14 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 5: The site
 
-- [ ] T058 Move the shared race rules into JS files of their own, and the shape code (`proj`, curve and spacing, smoothing, `sampleAt`, `trackAlong`, `gradeAt`) into a file of its own apart from the drawing (a web refactor, behaviour unchanged, the browser suite green)
+- [ ] T058 Move the shared race rules into JS files of their own, and the shape code (`proj`, curve and spacing, smoothing, `sampleAt`, `trackAlong`, `gradeAt`, `buildCourse`, `lineBack`, `COURSE_S0`) into a file of its own apart from the drawing (a web refactor, behaviour unchanged, the browser suite green)
 - [ ] T066 `trainer/protocol.py` (current, oldest, pinned hashes of the presence and group schemas and the race rule files) and the shared constant with its test; the protocol header (before T059)
 - [ ] T059 Route shapes: the generator of `alatau/data/route-shapes.js` (sampled ridden shape with the shape file and vendored three.js, rounded, hashed; versions moving only when samples change; removed routes kept as removed) and its tests (regenerated equal; versions only rise against main, CI fetching main); `POST /groups/{id}/enter` awaited before the race starts, carrying shape and range, stored on LiveRider (migration), compared under a lock with the riders on the line or the site's own, older callers admitted; presence carrying both and `riders_beside` leaving out mismatches; routes absent from the site refused for gathering and hidden; GroupRide's gathered shape version telling its host; `/enter` marks the rider on the line in its transaction; an event race's join checks first; `/me` hands the page the site's shapes and the page marks differing routes, hides gathering on absent ones and says when riders are left out
-- [ ] T050 `AppToken` model and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled; member powers only through an app token (roles.py rule; `_runs`, `can_tie` own events too, Discord rooms, `_sees_event`; `/me` discord_rooms false)
+- [ ] T050 `AppToken` model (keyed by the installation id it was issued to) and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled; member powers only through an app token (roles.py rule; `_runs`, `can_tie` own events too, Discord rooms, `_sees_event`; `/me` discord_rooms false)
 - [ ] T051 Allow page (loopback redirects only, strictly parsed; POST with CSRF; names the account and everything the token allows; switch link) with S256 PKCE; `POST /api/v1/virtual-ride/app/token`; tests for foreign and tricky redirects
 - [ ] T056 `/<lang>/virtual-ride/app/open/`: the member check for links the app opens; `next` only a path of the site (tests: full address, `//`, `/\`)
 - [ ] T052 `GET/DELETE /api/v1/virtual-ride/app/tokens`; cabinet list with Revoke and the releases link
-- [ ] T053 `/me` versions; `POST /rides` optional `client_id` (idempotent) and `finished_at` (a future or pre-2020 date taken as now and logged; never refused); presence's headlight state (LiveRider column, migration, PresenceIn field); AppToken keyed by installation id
+- [ ] T053 `/me` versions; `POST /rides` optional `client_id` (idempotent) and `finished_at` (a future or pre-2020 date taken as now and logged; never refused); presence's headlight state (LiveRider column, migration, PresenceIn field)
 - [ ] T057 Others' headlights drawn in the app from presence (after T053, T036); a rider with no state (web) on auto
 - [ ] T054 The virtual ride page's line about the app
 - [ ] T055 Tests (unit, e2e), translations ru/kk, specs/site (api.md, the trainer's area)
@@ -76,7 +76,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 - [ ] T060 Accounts in user data with tokens encrypted by safeStorage (Linux without a keychain: say so, ask); an installation id; a session partition per account and for Guest, each with `app://` and the handlers; offline `/me`, `/records`, `/rides`, `/settings` from the account's copies marked as copies, the page keeping its own records then; the chooser at start with Guest; "Sign out on this computer" (revocation queued offline)
 - [ ] T061 Sign in through the site: loopback (bound to 127.0.0.1 and ::1 only), state, PKCE, exchange; errors explained
-- [ ] T062 Unsent rides (listed in the history while pending, refused ones with the site's reason) as files in user data; connecting an account offers the guest's rides and, for an empty account, the guest's settings and remembered devices (written before the first attempt, removed on 201 or the same client id); the page builds a guest's ride too; uploader when online; the guest's question (upload where, or not)
+- [ ] T062 Unsent rides (listed in the history while pending, refused ones with the site's reason) as files in user data (written before the first attempt, removed on 201 or the same client id); connecting an account offers the guest's rides and, for an empty account, the guest's settings and remembered devices; the page builds a guest's ride too; uploader when online; the guest's question (upload where, or not)
 - [ ] T063 Protocol check: the app's and the site's ranges [oldest, current] must overlap; otherwise a plain warning naming which side to update, and no group rides
 - [ ] T064 Tests (node, Electron), including carrying a guest's settings and devices into an empty account
 
@@ -85,7 +85,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T070 The app's Bluetooth chooser
 - [ ] T071 USB permissions for ANT+ sticks; the shifter (#640) works
 - [ ] T072 Drivers and Linux: Windows WinUSB through libwdi (or steps); Linux udev through pkexec (or steps); Linux Bluetooth switch
-- [ ] T074 The Linux launcher script: AppArmor restriction and profile checked, pkexec offered or steps printed, then Electron; re-offered for a new folder; CI runs it with the restriction on and off
+- [ ] T074 The Linux launcher script: AppArmor restriction and profile checked, pkexec offered or steps printed, then Electron; its messages in ru/kk/en from a UTF-8 file beside it; re-offered for a new folder; CI runs it with the restriction on and off
 - [ ] T073 Tests where testable
 
 ## Phase 8: Map packs
