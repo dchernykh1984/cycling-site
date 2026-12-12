@@ -8,6 +8,7 @@ required -- and the text ones, ``comment``.
 import datetime
 from http import HTTPStatus
 
+from django.db import IntegrityError
 from django.shortcuts import get_object_or_404
 from django.utils import translation
 from ninja import Router, Schema, Status
@@ -471,4 +472,10 @@ def put_rating_config(request, payload: RatingConfigIO):
         replace_config(payload.dict())
     except ConfigRefusedError as exc:
         raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, str(exc)) from None
+    except IntegrityError:
+        # a discipline or a kind of event deleted between the check and the write: nothing was changed
+        raise HttpError(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            "A discipline or a kind of event was deleted meanwhile: read them and send the data again",
+        ) from None
     return _config()
