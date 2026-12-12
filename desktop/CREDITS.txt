@@ -22,6 +22,12 @@ Textures
 - Asphalt 02, Rob Tuytel, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/asphalt_02: the road's grain on medium and
   high, carried by the app; its other maps in the surfaces pack
 
+Models the trees of the high preset are drawn from (Poly Haven, CC0 1.0; changed: put together into whole trees and
+drawn into pictures by scripts/virtual_ride/bake_trees.py, the pictures carried by the app)
+- Fir Sapling, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/fir_sapling: the spruces' boughs
+- Island Tree 02, Rob Tuytel and Rico Cilliers -- https://polyhaven.com/a/island_tree_02: the broadleaf trees and the
+  poplars' leaves
+
 Models of the creatures pack (downloaded for the high preset; CC BY 4.0, https://creativecommons.org/licenses/by/4.0/;
 changed: textures made smaller and packed with the model into one file)
 - "Flint Maw", Spinnee -- https://sketchfab.com/3d-models/flint-maw-f301bd397cd6492b9df719313ecc51fe: the volcano's
