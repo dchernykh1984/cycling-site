@@ -230,6 +230,8 @@ const MALE_FIGURE = { hips: 1.15, shoulders: 1.45, torso: 1.25, chest: .135, lim
 const FEMALE_FIGURE = { hips: 1.3, shoulders: 1.22, torso: 1.12, chest: .118, limbs: .88 };
 function makeRider(ch) {
   const g = new THREE.Group(); g.rotation.order = 'YXZ';
+  // how finely round shapes are cut: the web's 1; the desktop app's higher presets twice (appHooks.detail)
+  const cut = n => Math.round(n * Math.min(appHooks.detail || 1, 2));
   const L = c => new THREE.MeshLambertMaterial({ color: c });
   const mFrame = L(ch.bike), mDark = L(0x1c1f23), mTire = L(0x151618), mRim = L(ch.rim || 0xb9bec4), mSkin = L(ch.skin), mBib = L(ch.bib || 0x16191d), mHelm = L(ch.helmet), mShoe = L(ch.shoe), mSleeve = ch.sleeveTex ? new THREE.MeshLambertMaterial({ map: sleeveTex(ch) }) : L(ch.sleeve || ch.a), mBody = L(ch.a), mBust = ch.bust ? L(ch.bust) : mBody;
   // a long sleeve down to the glove, the shorts' legs and the socks where the kit has them
@@ -238,13 +240,13 @@ function makeRider(ch) {
   const mGlass = new THREE.MeshStandardMaterial({ color: ch.glass || 0x0d0f12, metalness: ch.mirror ? .9 : .2, roughness: ch.mirror ? .15 : .4, emissive: ch.mirror ? ch.glass : 0, emissiveIntensity: ch.mirror ? .25 : 0 });
   const mJersey = new THREE.MeshLambertMaterial({ map: jerseyTex(ch) });
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r2 == null ? r : r2, 1, 12), m); placeSeg(t, a, b); g.add(t); return t; };
-  const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), m); s.position.copy(p); g.add(s); return s; };
+  const tube = (a, b, r, m, r2) => { const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r2 == null ? r : r2, 1, cut(12)), m); placeSeg(t, a, b); g.add(t); return t; };
+  const ball = (p, r, m) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, cut(16), cut(12)), m); s.position.copy(p); g.add(s); return s; };
   // велосипед
   [.52, -.48].forEach(z => {
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(.335, ch.tire || .021, 8, 30), mTire); tire.rotation.y = Math.PI / 2; tire.position.set(0, .34, z); g.add(tire);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.305, ch.deep ? .03 : .014, 6, 30), mRim); rim.rotation.y = Math.PI / 2; rim.position.set(0, .34, z); g.add(rim);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, 8), mDark); hub.rotation.z = Math.PI / 2; hub.position.set(0, .34, z); g.add(hub);
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(.335, ch.tire || .021, cut(8), cut(30)), mTire); tire.rotation.y = Math.PI / 2; tire.position.set(0, .34, z); g.add(tire);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.305, ch.deep ? .03 : .014, cut(6), cut(30)), mRim); rim.rotation.y = Math.PI / 2; rim.position.set(0, .34, z); g.add(rim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .11, cut(8)), mDark); hub.rotation.z = Math.PI / 2; hub.position.set(0, .34, z); g.add(hub);
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; tube(V(0, .34, z), V(0, .34 + Math.sin(a) * .3, z + Math.cos(a) * .3), .004, mRim); }
   });
   // the saddle under the rider's seat, its top 3 cm into the seat's lowest point and the rest of it below, seen under
@@ -260,7 +262,7 @@ function makeRider(ch) {
   const saddle = new THREE.Mesh(new THREE.BoxGeometry(.11, .025, .22), mDark); saddle.position.set(0, .894, -.14); saddle.name = 'saddle'; g.add(saddle);
   tube(H, V(0, .93, .49), .016, mDark); tube(V(-.21, .94, .5), V(.21, .94, .5), .013, mDark);
   [-1, 1].forEach(s => { tube(V(s * .21, .94, .5), V(s * .21, .86, .56), .012, mDark); tube(V(s * .21, .86, .56), V(s * .21, .82, .48), .012, mDark); });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 6, 24), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(.07, .3, .03); g.add(ring);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, cut(6), cut(24)), mRim); ring.rotation.y = Math.PI / 2; ring.position.set(.07, .3, .03); g.add(ring);
   // гонщик: мультяшные пропорции, голова чуть крупнее; a woman's figure (ch.female) narrower in the shoulders and
   // wider in the hips, slimmer in the arms and legs, with a bust and a long ponytail from under the helmet
   const she = !!ch.female, fig = she ? FEMALE_FIGURE : MALE_FIGURE;
@@ -274,9 +276,9 @@ function makeRider(ch) {
   }
   tube(sh, V(0, 1.47, .34), .05, mSkin);
   const hc = V(0, 1.53, .39), hr = .128; ball(hc, hr, mSkin).scale.set(1, 1.04, 1);
-  const helm = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.2, 20, 12, 0, Math.PI * 2, 0, Math.PI * .56), mHelm); helm.position.set(0, 1.585, .37); helm.scale.set(1, .85, 1.2); helm.rotation.x = .12; g.add(helm);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(hr * 1.2, cut(20), cut(12), 0, Math.PI * 2, 0, Math.PI * .56), mHelm); helm.position.set(0, 1.585, .37); helm.scale.set(1, .85, 1.2); helm.rotation.x = .12; g.add(helm);
   if (ch.helmetType === 'aero') { // каплевидный хвост и полоса
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(.1, 14, 10), mHelm); tail.position.set(0, 1.6, .22); tail.scale.set(1.0, .7, 2.0); tail.rotation.x = -.28; g.add(tail);
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(.1, cut(14), cut(10)), mHelm); tail.position.set(0, 1.6, .22); tail.scale.set(1.0, .7, 2.0); tail.rotation.x = -.28; g.add(tail);
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(.045, .02, .22), L(ch.stripe)); stripe.position.set(0, 1.705, .37); stripe.rotation.x = .05; g.add(stripe);
   }
   if (ch.helmetType === 'cat') { // два вентиляционных «ушка»
@@ -284,7 +286,7 @@ function makeRider(ch) {
   }
   const glasses = new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .035), mGlass); glasses.position.set(0, 1.525, .515); g.add(glasses);
   [-1, 1].forEach(s => { const arm = new THREE.Mesh(new THREE.BoxGeometry(.012, .012, .13), mDark); arm.position.set(s * .125, 1.53, .45); g.add(arm); });
-  const mouth = new THREE.Mesh(new THREE.TorusGeometry(.032, .007, 6, 12, Math.PI), L(she ? 0x9a3b45 : 0x5a2a22)); mouth.rotation.z = Math.PI; mouth.position.set(0, 1.47, .508); mouth.rotation.x = -.2; g.add(mouth);
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(.032, .007, cut(6), cut(12), Math.PI), L(she ? 0x9a3b45 : 0x5a2a22)); mouth.rotation.z = Math.PI; mouth.position.set(0, 1.47, .508); mouth.rotation.x = -.2; g.add(mouth);
   if (ch.hair === 'pony' && !she) { const p = ball(V(0, 1.49, .22), .05, L(ch.hairC)); p.scale.set(.8, 1.6, .8); }
   if (she) { // a long ponytail out of the back of the helmet, down to between the shoulder blades
     const mh = L(ch.hairC || 0x3a2416), tail = [V(0, 1.55, .27), V(0, 1.49, .2), V(0, 1.42, .14), V(0, 1.34, .1)], r = [.05, .042, .033, .022];
@@ -292,7 +294,7 @@ function makeRider(ch) {
     ball(tail[0], .035, L(ch.tie || 0x17181a)); // its band
     for (let k = 0; k < 3; k++) { tube(tail[k], tail[k + 1], r[k + 1], mh, r[k]); ball(tail[k + 1], r[k + 1], mh); }
   }
-  if (ch.hair === 'beard') { const b = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 8, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), L(ch.hairC)); b.position.set(0, 1.49, .41); g.add(b); }
+  if (ch.hair === 'beard') { const b = new THREE.Mesh(new THREE.SphereGeometry(.1, cut(12), cut(8), 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), L(ch.hairC)); b.position.set(0, 1.49, .41); g.add(b); }
   if (ch.hair === 'braids') { // две короткие косички
     const mh = L(ch.hairC);
     [-1, 1].forEach(s => { for (let k = 0; k < 3; k++) ball(V(s * (.1 + k * .008), 1.47 - k * .045, .3 - k * .02), .033 - k * .004, mh); ball(V(s * .118, 1.345, .255), .018, L(ch.tie || 0xf3e3c3)); });
@@ -302,8 +304,8 @@ function makeRider(ch) {
     tube(so, el, .055 * fig.limbs * bw, mSleeve, .048 * fig.limbs * bw); ball(el, .045 * fig.limbs, mForearm); tube(el, ha, .042 * fig.limbs * bw, mForearm, .036 * fig.limbs); ball(ha, .045, mDark);
   });
   const legs = [-1, 1].map(s => {
-    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.08 * fig.limbs * bw, .062 * fig.limbs, 1, 10), mThigh), shin = new THREE.Mesh(new THREE.CylinderGeometry(.056 * fig.limbs * bw, .04 * fig.limbs, 1, 10), mShin);
-    const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, 10, 8), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, 6), mDark);
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(.08 * fig.limbs * bw, .062 * fig.limbs, 1, cut(10)), mThigh), shin = new THREE.Mesh(new THREE.CylinderGeometry(.056 * fig.limbs * bw, .04 * fig.limbs, 1, cut(10)), mShin);
+    const knee = new THREE.Mesh(new THREE.SphereGeometry(.058, cut(10), cut(8)), mSkin), shoe = new THREE.Mesh(new THREE.BoxGeometry(.085, .065, .25), mShoe), crank = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, 1, cut(6)), mDark);
     [thigh, shin, knee, shoe, crank].forEach(m => g.add(m));
     return { s, thigh, shin, knee, shoe, crank, hip: V(s * .1, .99, -.17) };
   });
