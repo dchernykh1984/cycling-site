@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BACK_BONES, BIKE_PARTS, crankAt, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BIKE_PARTS, LIMB_TURN, crankAt, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -23,6 +23,33 @@ test('the models the app carries hold what the code asks of them by name: the pa
     for (const m of rider.materials) assert.ok(dressed.includes(m.name), `${file}'s material ${m.name} has a colour`);
     // the kit's pictures have their places on the figure
     for (const part of ['jersey', 'sleeve', 'thigh', 'shin']) assert.ok(rider.materials.some(m => m.name === part), `${file}'s ${part}`);
+  }
+});
+
+// a model's points and their places in a picture, for the parts of one material: [[x, y, z, u, v], ...]
+const points = (file, material) => {
+  const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
+  const bin = data.subarray(20 + long + 8), which = gltf.materials.findIndex(m => m.name === material), out = [];
+  const read = (index, width) => {
+    const a = gltf.accessors[index], view = gltf.bufferViews[a.bufferView], step = view.byteStride || width * 4, from = (view.byteOffset || 0) + (a.byteOffset || 0);
+    return Array.from({ length: a.count }, (_, i) => Array.from({ length: width }, (__, k) => bin.readFloatLE(from + i * step + k * 4)));
+  };
+  for (const mesh of gltf.meshes) for (const p of mesh.primitives) if (p.material === which) { const at = read(p.attributes.POSITION, 3), uv = read(p.attributes.TEXCOORD_0, 2); at.forEach((xyz, i) => out.push([...xyz, ...uv[i]])); }
+  return out;
+};
+
+test('round a limb the models\' pictures begin at its front, which the code turns to the back as the page has it; a jersey\'s begins at the chest', () => {
+  assert.equal(LIMB_TURN, 0.5);
+  const seam = u => Math.abs(u - Math.round(u)) < 0.04, mean = list => list.reduce((sum, v) => sum + v, 0) / list.length;
+  for (const file of ['rider_m', 'rider_f']) {
+    for (const part of ['thigh', 'shin', 'sleeve', 'jersey']) {
+      // the model stands facing +z as it was dressed: the points on the picture's seam lie in front of the part's middle
+      for (const side of [-1, 1]) {
+        const own = points(file, part).filter(p => p[0] * side > 0), on = own.filter(p => seam(p[3]));
+        assert.ok(on.length > 3, `${file} ${part}: its seam has points`);
+        assert.ok(mean(on.map(p => p[2])) > mean(own.map(p => p[2])), `${file} ${part} ${side}: the seam at the front`);
+      }
+    }
   }
 });
 

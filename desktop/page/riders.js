@@ -24,6 +24,7 @@ export function paints(ch) {
 // what the code asks of the models by name (a model built anew with other names fails the test, not a ride): the
 // bike's parts that turn, the bones a race's number is hung between
 export const BIKE_PARTS = { crank: 'crank', pedals: ['pedalL', 'pedalR'], wheels: ['wheelRear', 'wheelFront'] }, BACK_BONES = ['lumbar1', 'neck1'];
+export const LIMB_TURN = 0.5; // how far round a limb its picture is turned on the model (see dressed)
 const KIT_SCALE = 2; // the kit's pictures as fine as kits.js paints them
 const FILES = { bike: 'bike', m: 'rider_m', f: 'rider_f' };
 
@@ -54,7 +55,13 @@ export function startRiders() {
     return name => {
       if (!made.has(name)) {
         const paint = of[name];
-        if (typeof paint === 'string') { const map = finer(() => window[paint](ch)); map.wrapS = THREE.RepeatWrapping; made.set(name, new THREE.MeshLambertMaterial({ map })); }
+        if (typeof paint === 'string') {
+          const map = finer(() => window[paint](ch)); map.wrapS = THREE.RepeatWrapping;
+          // round a limb the model's picture begins at its front, the page's at its back, where its seam is hidden:
+          // turned half way round, as the jersey's own picture already is (js/riders.js jerseyTex)
+          if (paint !== 'jerseyTex') map.offset.x = LIMB_TURN;
+          made.set(name, new THREE.MeshLambertMaterial({ map }));
+        }
         else made.set(name, new THREE.MeshLambertMaterial({ color: paint != null ? paint : 0x888888 }));
       }
       return made.get(name);
@@ -130,7 +137,7 @@ export function startRiders() {
     if (R && !R.real && ready && !R.asked && !thumb) { R.asked = true; if (!changed(R)) upgrade(R); }
     const m = R && R.real;
     if (!m) return pagePose.call(this, R, phase);
-    // in another picture than the ride's -- the menu's turning figure, a kit's thumbnail -- always the model
+    // in another picture than the ride's -- the menu's turning figure -- always the model
     const near = !R.g.parent || R.g.parent !== scene || R.g.getWorldPosition(at).distanceTo(camera.position) < NEAR_M;
     m.g.visible = near; m.far.visible = !near;
     if (!near) return pagePose.call(this, R, phase);

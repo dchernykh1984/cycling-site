@@ -5,7 +5,8 @@ blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview]
 A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
 (build_bike.py), their hands on its hoods, their feet turning its pedals through one turn of the cranks, and dressed:
 each part of the body a material of its own (jersey, sleeve, forearm, glove, thigh, shin, shoe, skin) laid out as
-the page's kit pictures are (js/riders.js: jerseyTex, sleeveTex, legTex, shinTex), with a helmet, glasses and, hers, a
+the page's kit pictures are (js/riders.js: jerseyTex, sleeveTex, legTex, shinTex) -- a limb's beginning at its front,
+which the app turns to the back (desktop/page/riders.js LIMB_TURN) --, with a helmet, glasses and, hers, a
 ponytail. Run in Blender 5.3 after build_bike.py. Written as rider_m.glb and rider_f.glb (to desktop/page/models/),
 the turn of the cranks their one animation, "ride": at its start the right foot is at the top, as the page's poseRider
 has it at phase 0.
