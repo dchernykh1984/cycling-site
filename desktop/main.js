@@ -12,6 +12,7 @@ import { COPIED, Copies } from './lib/copies.js';
 import { chosenAtOnce, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
 import { newest } from './lib/updates.js';
+import { download as downloadPack, kept as keptPack, pick as pickPack } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
@@ -23,10 +24,32 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const BUNDLE = app.isPackaged ? path.join(process.resourcesPath, 'trainer') : path.resolve(here, '../trainer/static/trainer');
 const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts'), page: path.join(here, 'page') };
 // The asset packs: those downloaded into user data, else -- in a working tree -- what packs/build.mjs built
+const downloadedPacks = () => path.join(app.getPath('userData'), 'packs');
 function packsRoot() {
-  const downloaded = path.join(app.getPath('userData'), 'packs');
-  return existsSync(downloaded) && readdirSync(downloaded).length ? downloaded : path.join(here, 'packs', 'build');
+  const downloaded = downloadedPacks();
+  return existsSync(downloaded) && readdirSync(downloaded).some(name => !name.endsWith('.new')) ? downloaded : path.join(here, 'packs', 'build');
 }
+// The packs' manifest (FR-DSK-062): a setting; a pack the computer lacks, or an older one, is downloaded while the ride
+// goes on medium, and the next ride draws with it
+const PACKS = process.env.VIRTUAL_RIDE_PACKS || 'https://github.com/dchernykh1984/cycling-site/releases/download/desktop-packs/manifest.json';
+let fetchingPacks = null;
+function fetchPacks(ids) {
+  fetchingPacks ||= (async () => {
+    try {
+      const answer = await net.fetch(PACKS, { credentials: 'omit' });
+      if (!answer.ok) return;
+      const manifest = await answer.json();
+      for (const id of ids) {
+        const pack = pickPack(manifest, id), have = keptPack(downloadedPacks(), id);
+        if (pack && (!have || have.version !== pack.version)) {
+          await downloadPack(downloadedPacks(), id, pack, async url => Buffer.from(await (await net.fetch(url, { credentials: 'omit' })).arrayBuffer()));
+        }
+      }
+    } catch { /* offline, or a pack that failed its check: the next ride tries again */ } finally { fetchingPacks = null; }
+  })();
+  return fetchingPacks;
+}
+ipcMain.handle('desktop:fetch-packs', (event, ids) => (isOwn(event.senderFrame && event.senderFrame.url) && Array.isArray(ids) ? fetchPacks(ids.filter(id => /^[a-z0-9-]{1,40}$/.test(id))) : null));
 // what each pack holds, by its pack.json: { pack: [file, ...] }; none when there are none
 function packList() {
   const root = packsRoot(), list = {};

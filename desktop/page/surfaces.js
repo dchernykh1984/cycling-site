@@ -6,7 +6,8 @@ const ROADS = new Set(['road', 'onward']);
 
 export function startSurfaces() {
   const THREE = window.THREE, url = window.desktop.asset('surfaces', 'asphalt_nor.jpg');
-  if (!url) return { on: () => false };
+  // without the pack: the road as the web draws it, and the pack fetched for the next ride (FR-DSK-062)
+  if (!url) { if (quality() === 'high') window.desktop.fetchPacks(['surfaces']); return { on: () => false }; }
   const normals = new THREE.TextureLoader().load(url);
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   const done = new WeakSet();

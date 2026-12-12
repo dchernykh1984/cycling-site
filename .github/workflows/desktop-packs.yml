@@ -1,0 +1,44 @@
+name: Desktop packs
+
+# The desktop app's asset packs (desktop/packs/, issue #618, FR-DSK-062): built from their sources -- licences allowed,
+# checksums pinned -- and published to a release of their own, desktop-packs, apart from the app's: every file on its
+# own, and manifest.json listing each pack's versions, an older one kept for an older app.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/packs/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-packs
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE: desktop-packs
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: The manifest published so far, if any
+        run: |
+          gh release download "$RELEASE" -p manifest.json -O before.json || echo '{"packs": {}}' > before.json
+      - name: Build the packs and what to publish
+        run: node desktop/packs/build.mjs packs-out
+        env:
+          PACKS_URL_BASE: https://github.com/${{ github.repository }}/releases/download/desktop-packs
+          PACKS_MANIFEST_BEFORE: before.json
+      - name: Publish
+        run: |
+          gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --title "Virtual Ride packs" \
+            --notes "What the desktop app's high preset draws with, downloaded by the app itself. Not an app release." --latest=false
+          gh release upload "$RELEASE" packs-out/publish/* --clobber

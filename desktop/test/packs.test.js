@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { FORMAT, download, kept, pick, sound } from '../lib/packs.js';
+
+const bytes = Buffer.from('asphalt'), sha = createHash('sha256').update(bytes).digest('hex');
+const file = (name, more = {}) => ({ name, size: bytes.length, sha256: sha, url: `https://example.com/${name}`, ...more });
+
+test('the newest version in a format this app reads', () => {
+  const manifest = { packs: { surfaces: [{ version: 1, format: FORMAT }, { version: 3, format: FORMAT + 1 }, { version: 2, format: FORMAT }] } };
+  assert.equal(pick(manifest, 'surfaces').version, 2);
+  assert.equal(pick(manifest, 'trees'), null);
+});
+
+test('a listing with a path, code, a bad hash or an http address is not taken', () => {
+  assert.equal(sound({ files: [file('asphalt.jpg')] }), true);
+  for (const bad of [file('../main.js'), file('model.js'), file('x.jpg', { sha256: 'zz' }), file('x.jpg', { url: 'http://example.com/x' })])
+    assert.equal(sound({ files: [bad] }), false, bad.name);
+  assert.equal(sound({ files: [] }), false);
+});
+
+test('a pack is checked file by file and put in place whole, or not at all', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'packs-'));
+  const pack = { version: 2, format: FORMAT, files: [file('asphalt.jpg')] };
+  assert.equal(await download(root, 'surfaces', pack, async () => bytes), 2);
+  assert.equal(kept(root, 'surfaces').version, 2);
+  await assert.rejects(download(root, 'surfaces', { ...pack, version: 3 }, async () => Buffer.from('tampered')));
+  assert.equal(kept(root, 'surfaces').version, 2); // the kept one stays
+  assert.deepEqual(readdirSync(root), ['surfaces']);
+  assert.equal(existsSync(path.join(root, 'surfaces.new')), false);
+});
