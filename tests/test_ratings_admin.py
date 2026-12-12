@@ -4,7 +4,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from ratings.models import AgeGroup
+from calendar_app.models import Discipline, DisciplineCategory
+from ratings.models import AgeGroup, RatingGroup
 
 NAMES = {"name_ru": "a", "name_kk": "a", "name_en": "a", "order": 0}
 
@@ -24,3 +25,17 @@ class AdminFormsTest(TestCase):
         self.assertFalse(AgeGroup.objects.exists())
         self._add("agegroup", age_from=0, half_life_months=1)
         self.assertEqual(AgeGroup.objects.get().half_life_months, 1)
+
+    def test_a_discipline_rates_in_one_group_only(self):
+        road = Discipline.objects.create(name="Road", category=DisciplineCategory.objects.create(name="Cycling"))
+        RatingGroup.objects.create(name_en="Road", name_ru="Road", name_kk="Road").disciplines.set([road])
+        self._add("ratinggroup", disciplines=[road.pk])
+        self.assertEqual(RatingGroup.objects.count(), 1)
+        self._add("ratinggroup")
+        self.assertEqual(RatingGroup.objects.count(), 2)
+
+    def test_an_age_group_cannot_end_before_it_begins(self):
+        self._add("agegroup", age_from=20, age_to=10, half_life_months=12)
+        self.assertFalse(AgeGroup.objects.exists())
+        self._add("agegroup", age_from=10, age_to=20, half_life_months=12)
+        self.assertTrue(AgeGroup.objects.exists())
