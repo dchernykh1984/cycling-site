@@ -1,0 +1,22 @@
+Virtual Ride for your computer -- what it is made with, and whose (issue #618, FR-DSK-041)
+
+The app's own code and the trainer's, the cycling site's (MIT).
+
+Software
+- Electron (MIT) -- https://www.electronjs.org
+- three.js 0.187.0 (MIT) -- https://threejs.org, the package's LICENSE in trainer/vendor/three/0.187.0/
+- astronomy-engine 2.1.19 (MIT), Don Cross -- https://github.com/cosinekitty/astronomy
+- @photostructure/tz-lookup 11.8.0 (CC0 1.0) -- https://github.com/photostructure/tz-lookup
+  Its time zones: timezone-boundary-builder, Evan Siroky (ODbL 1.0) -- https://github.com/evansiroky/timezone-boundary-builder
+
+Fonts (SIL Open Font Licence 1.1)
+- Golos Text, The Golos Text Project Authors -- https://github.com/googlefonts/golos-text
+- Unbounded, The Unbounded Project Authors -- https://github.com/googlefonts/unbounded
+
+Map data
+- OpenStreetMap contributors (ODbL 1.0) -- https://www.openstreetmap.org/copyright: the roads, the buildings and the
+  street lamps the maps are drawn from
+- SRTM 30 m through OpenTopoData: the heights
+
+Textures of the packs (downloaded for the high preset)
+- Asphalt 02, Rob Tuytel, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/asphalt_02

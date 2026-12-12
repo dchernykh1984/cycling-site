@@ -55,7 +55,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T045 Cosmostation from the photos (barriers, pipe, snow banks, spruces and junipers, station buildings, lake colour)
 - [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
-- [ ] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed
+- [x] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed -- desktop/CREDITS.txt, opened from the app's View menu; each vendored folder keeps its README and licence
 - [ ] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution
 
 ## Phase 5: The site

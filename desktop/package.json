@@ -36,7 +36,8 @@
       "lib/**",
       "page/**",
       "fonts/**",
-      "package.json"
+      "package.json",
+      "CREDITS.txt"
     ],
     "extraResources": [
       {
