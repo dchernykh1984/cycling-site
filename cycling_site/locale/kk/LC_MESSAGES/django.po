@@ -6961,6 +6961,7 @@ msgstr "Бұл сызықтағы шабандоздар бірлескен жү
 #: trainer/shapes.py
 msgid "The site speaks another version of riding together: the one behind has to update."
 msgstr "Сайт бірлескен жүрудің басқа нұсқасында: артта қалғаны жаңартуы керек."
+
 #, python-format
 msgid "Already in another group: %(groups)s."
 msgstr "Басқа топта тұр: %(groups)s."

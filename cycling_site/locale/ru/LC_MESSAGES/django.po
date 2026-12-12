@@ -6977,6 +6977,7 @@ msgstr "Гонщики на этой линии говорят на другой
 #: trainer/shapes.py
 msgid "The site speaks another version of riding together: the one behind has to update."
 msgstr "Сайт говорит на другой версии совместной езды: отстающему нужно обновиться."
+
 #, python-format
 msgid "Already in another group: %(groups)s."
 msgstr "Уже в другой группе: %(groups)s."
