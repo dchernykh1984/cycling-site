@@ -258,7 +258,7 @@
                 <h3 class="h6{% if not forloop.first %} mt-3{% endif %}">{{ person.name }}</h3>
                 <ul class="list-unstyled mb-0 my-ratings">
                     {% for standing in standings %}
-                    <li class="mb-1"><a href="{% url 'ratings:person' person.key %}">{{ standing.group.name }}</a>: <span class="fw-semibold">{{ standing.entry.rating|floatformat:0 }}{% if standing.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</span>{% if standing.overall %}, {% blocktrans with place=standing.overall.0 total=standing.overall.1 %}{{ place }} of {{ total }} overall{% endblocktrans %}{% endif %}</li>
+                    <li class="mb-1"><a href="{% url 'ratings:person' person.key %}">{{ standing.group.name }}</a>: <span class="fw-semibold">{{ standing.entry.rating|floatformat:0 }}{% if standing.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</span>{% if standing.overall %}, {% blocktrans with place=standing.overall.0 total=standing.overall.1 %}{{ place }} of {{ total }} overall{% endblocktrans %}{% else %}. {% trans "Not in the lists now: the last race was too long ago." %}{% endif %}</li>
                     {% endfor %}
                 </ul>
                 {% endfor %}
