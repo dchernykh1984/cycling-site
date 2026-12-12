@@ -40,10 +40,10 @@ export function startSurfaces() {
   const normals = new THREE.TextureLoader().load(url, () => { loaded = true; });
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   const done = new WeakSet();
-  // the gravel of the shoulders: its normals, and its stones lighter and darker over the shoulder's own colour
-  const heights = gravelHeights(rng(5)), gravel = new THREE.DataTexture(normalsOf(heights, GRAVEL_PX), GRAVEL_PX, GRAVEL_PX);
-  const shade = new THREE.DataTexture(Uint8ClampedArray.from({ length: GRAVEL_PX * GRAVEL_PX * 4 }, (_, i) => (i % 4 === 3 ? 255 : 196 + 59 * heights[i >> 2])), GRAVEL_PX, GRAVEL_PX);
-  for (const t of [gravel, shade]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.repeat.set(1.5, 6); t.needsUpdate = true; }
+  // the gravel of the shoulders: its stones lighter and darker over the shoulder's own colour
+  const heights = gravelHeights(rng(5));
+  const shade = new THREE.DataTexture(Uint8ClampedArray.from({ length: GRAVEL_PX * GRAVEL_PX * 4 }, (_, i) => (i % 4 === 3 ? 255 : 214 + 41 * heights[i >> 2])), GRAVEL_PX, GRAVEL_PX);
+  for (const t of [shade]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.repeat.set(1.3, 4.3); t.needsUpdate = true; }
   let built = null, on = false;
   appHooks.frame.push(() => {
     if (built === world || !loaded) return;
@@ -69,7 +69,9 @@ export function startSurfaces() {
       if (Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
       if (!gravelled.has(o.material)) {
         const copy = o.material.clone();
-        copy.normalMap = gravel; copy.normalScale.set(1, 1); copy.map = shade;
+        // its pebbles as shades alone, no relief: lit along a long straight road at a low angle, their relief shimmered
+        // and stood in bands as the rider moved (the maintainer on Kyrbaltabay, 2026-12-12)
+        copy.map = shade;
         gravelled.set(o.material, copy);
       }
       o.material = gravelled.get(o.material);
