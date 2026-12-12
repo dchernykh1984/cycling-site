@@ -3,7 +3,8 @@
 import datetime
 from pathlib import Path
 
-from django.test import TestCase
+from django.core.cache import cache
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
 
@@ -275,3 +276,21 @@ class TheAccountsHolderTest(_World):
         keys = [f.person for f in results.collect(TODAY)[0][0].race.finishers]
         self.assertTrue(all(key.startswith(f"u{nameless.pk}-") for key in keys))
         self.assertNotEqual(keys[0], keys[1])
+
+
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+class KeptTest(_World):
+    """The rating is kept between pages and worked out again when what it is made of changes."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def test_an_event_hidden_leaves_the_rating_at_once(self):
+        event = self._race(["Ann Bell", "Bob Card"])
+        self.assertEqual(len(participants.snapshot().boards[self.road_group.pk]), 2)
+        # Hiding an event saves no time of change of its own: the rating must see it all the same
+        self.client.force_login(make_user("admin", role=User.Role.ADMIN))
+        self.client.post(_url("competition_hide", event.pk))
+        self.assertTrue(Competition.objects.get(pk=event.pk).is_hidden)
+        self.assertEqual(participants.snapshot().boards, {})
