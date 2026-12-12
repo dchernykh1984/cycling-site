@@ -6,7 +6,7 @@ function webgl2() { try { return !!document.createElement('canvas').getContext('
 // older one cannot even read it, and is told so -- not to check its internet, which only one that could is told
 const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
 (function boot() {
-  if (!window.THREE) { $('#loading').textContent = t(tooOld() ? 'boot.oldBrowser' : webgl2() ? 'boot.noThree' : 'boot.noWebGL2'); return; }
+  if (!window.THREE) { $('#loading').textContent = tooOld() ? t('boot.oldBrowser') : webgl2() ? t('boot.noThree') : t('boot.noWebGL2'); return; }
   try {
     setDemo(demoPos(demoP));
     Records.load(); initGL(); makeMaterials(); fillSettings(); renderMenu(); initPreview(); renderChars(); setPreview(settings.char); renderPlanEditor();
