@@ -298,13 +298,26 @@ async function startSignIn() {
   }
 }
 
-// Sign out on this computer: the token revoked on the site (offline: at the next connection -- not yet), forgotten
-// here, the account's storage cleared; Guest after it
+// A token revoked on the site: true once it is done or nothing is left to do (already revoked or gone: 401, 404); false
+// while the site cannot be reached or cannot answer now (offline, 429, 5xx)
+async function revoke(tokenId, token) {
+  try {
+    const answer = await net.fetch(`${SITE}/api/v1/virtual-ride/app/tokens/${tokenId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, redirect: 'error', credentials: 'omit' });
+    return answer.status < 500 && answer.status !== 429;
+  } catch {
+    return false;
+  }
+}
+// what a sign-out offline left to revoke, tried again with the rides waiting; a token the system no longer opens dropped
+async function revokeWaiting() {
+  for (const r of accounts.revocations()) if (!r.token || await revoke(r.tokenId, r.token)) accounts.revoked(r.tokenId);
+}
+
+// Sign out on this computer: the token revoked on the site -- offline, at the next connection --, forgotten here, the
+// account's storage cleared; Guest after it
 async function signOut(id) {
   const kept = accounts.list().find(a => a.id === id), token = accounts.token(id);
-  if (kept && token) {
-    try { await net.fetch(`${SITE}/api/v1/virtual-ride/app/tokens/${kept.tokenId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, redirect: 'error', credentials: 'omit' }); } catch { /* offline */ }
-  }
+  if (kept && token && !(await revoke(kept.tokenId, token))) accounts.queueRevoke(id);
   accounts.remove(id);
   copies.forget(id);
   switchTo(GUEST);
@@ -365,7 +378,8 @@ else {
     copies = new Copies(app.getPath('userData'));
     setMenu();
     open(partitionOf(accounts.current));
-    sendWaiting(); setInterval(sendWaiting, RETRY_MS);
+    const retry = () => { sendWaiting(); revokeWaiting(); };
+    retry(); setInterval(retry, RETRY_MS);
     if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
   });
 }

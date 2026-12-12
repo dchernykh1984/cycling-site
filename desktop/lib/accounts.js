@@ -17,6 +17,7 @@ export class Accounts {
     this.data.installation ||= randomUUID();
     this.data.accounts = Array.isArray(this.data.accounts) ? this.data.accounts : [];
     this.data.current ??= GUEST;
+    this.data.revoke = Array.isArray(this.data.revoke) ? this.data.revoke : [];
     this.save();
   }
 
@@ -46,6 +47,24 @@ export class Accounts {
     if (this.data.current === id) this.data.current = GUEST;
     this.save();
   }
+
+  // a member signed out while the site could not be reached: the token kept as it was, encrypted, only until the site
+  // revokes it -- tried again with the rides waiting (FR-DSK-012)
+  queueRevoke(id) {
+    const kept = this.data.accounts.find(a => a.id === id);
+    if (!kept) return;
+    this.data.revoke = [...this.data.revoke.filter(r => r.tokenId !== kept.tokenId), { tokenId: kept.tokenId, token: kept.token }];
+    this.save();
+  }
+
+  // what waits to be revoked: { tokenId, token } -- the token null when the system no longer opens it
+  revocations() {
+    return this.data.revoke.map(r => {
+      try { return { tokenId: r.tokenId, token: this.vault.decrypt(Buffer.from(r.token, 'base64')) }; } catch { return { tokenId: r.tokenId, token: null }; }
+    });
+  }
+
+  revoked(tokenId) { this.data.revoke = this.data.revoke.filter(r => r.tokenId !== tokenId); this.save(); }
 
   save() {
     mkdirSync(path.dirname(this.file), { recursive: true });

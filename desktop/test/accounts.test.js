@@ -24,6 +24,29 @@ test('a member\'s token is kept encrypted, never as it is, and Guest is there fr
   assert.deepEqual([partitionOf(GUEST), partitionOf(7)], ['persist:guest', 'persist:account-7']);
 });
 
+test('a token signed out offline waits encrypted to be revoked, and leaves once the site has it', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+  const accounts = new Accounts(folder, vault);
+  accounts.add({ id: 7, name: 'Anna', token: 'secret-token-value', tokenId: 3 });
+  accounts.queueRevoke(7);
+  accounts.remove(7);
+  assert.deepEqual(accounts.list(), []);
+  assert.doesNotMatch(readFileSync(path.join(folder, 'accounts.json'), 'utf8'), /secret-token-value/);
+  const again = new Accounts(folder, vault);
+  assert.deepEqual(again.revocations(), [{ tokenId: 3, token: 'secret-token-value' }]);
+  again.revoked(3);
+  assert.deepEqual(new Accounts(folder, vault).revocations(), []);
+});
+
+test('a waiting revocation the system can no longer open says so instead of throwing', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+  const accounts = new Accounts(folder, vault);
+  accounts.add({ id: 7, name: 'Anna', token: 't', tokenId: 3 });
+  accounts.queueRevoke(7);
+  const locked = new Accounts(folder, { ...vault, decrypt: () => { throw new Error('locked'); } });
+  assert.deepEqual(locked.revocations(), [{ tokenId: 3, token: null }]);
+});
+
 test('without the system\'s safe storage a token is not kept at all', () => {
   const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), { ...vault, available: () => false });
   assert.throws(() => accounts.add({ id: 1, name: 'A', token: 't', tokenId: 1 }), /no-vault/);
