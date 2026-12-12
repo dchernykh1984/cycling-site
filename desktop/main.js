@@ -182,22 +182,27 @@ ipcMain.handle('desktop:site', (event, request) => {
   if (owner === undefined || !request || typeof request !== 'object') return { status: 403, data: null };
   const { method, path, body, language, timeoutMs } = request;
   const answer = callSite({ method, path, body, language, timeoutMs, owner });
-  if (owner !== GUEST && path === ME_PATH && String(method || 'GET').toUpperCase() === 'GET') answer.then(got => { if (got.status === 200 && !got.copy && got.data) followAccount(owner, got.data.language, event.sender); });
+  const asked = Date.now();
+  if (owner !== GUEST && path === ME_PATH && String(method || 'GET').toUpperCase() === 'GET') answer.then(got => { if (got.status === 200 && !got.copy && got.data) followAccount(owner, got.data.language, event.sender, asked); });
   return answer;
 });
 // The member's language (lib/language.js): the app speaks the account's, and a choice made in the app's menu is the
 // account's too. Told by /me as the page starts and comes back into view; the page is loaded again in the account's
 // language only while it stands in its menu -- a ride is never interrupted for it
 const ME_PATH = '/api/v1/virtual-ride/me', LANGUAGE_PATH = '/api/v1/virtual-ride/me/language';
+// when each member's language was last said here -- chosen in the menu, or taken by the site: an answer of /me asked
+// before that names the account's older one, and is not followed
+const languageSaid = new Map();
 async function sendLanguage(owner) {
   const code = prefs.get(String(owner), 'langToSite');
   if (!LANGUAGES.includes(code)) return;
   const got = await callSite({ method: 'PUT', path: LANGUAGE_PATH, body: { language: code }, owner });
   // still the one to send: another chosen meanwhile goes with its own call
-  if (got.status === 204 && prefs.get(String(owner), 'langToSite') === code) prefs.set(String(owner), 'langToSite', null);
+  if (got.status === 204 && prefs.get(String(owner), 'langToSite') === code) { prefs.set(String(owner), 'langToSite', null); languageSaid.set(String(owner), Date.now()); }
 }
-async function followAccount(owner, account, contents) {
+async function followAccount(owner, account, contents, asked) {
   const key = String(owner);
+  if (asked < (languageSaid.get(key) || 0)) return;
   const now = contents.isDestroyed() ? '' : await contents.executeJavaScript("typeof phase === 'undefined' ? '' : phase").catch(() => '');
   const step = reconcile({ kept: prefs.get(key, 'lang'), toSend: prefs.get(key, 'langToSite'), account, languages: LANGUAGES, riding: now !== 'menu' });
   if (step.sent) prefs.set(key, 'langToSite', null);
@@ -263,7 +268,7 @@ function setMenu() {
     if (!(await rideMayStop())) return setMenu();
     prefs.set(who(), 'lang', code);
     // a member's choice is their account's too: told now, or as soon as the site answers
-    if (who() !== GUEST) { prefs.set(who(), 'langToSite', code); sendLanguage(accounts.current); }
+    if (who() !== GUEST) { prefs.set(who(), 'langToSite', code); languageSaid.set(who(), Date.now()); sendLanguage(accounts.current); }
     setMenu();
     for (const win of BrowserWindow.getAllWindows()) win.loadURL(pageAddress());
   };
