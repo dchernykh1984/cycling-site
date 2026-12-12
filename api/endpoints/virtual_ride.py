@@ -1519,9 +1519,10 @@ def close_discord_rooms(request):
 )
 def race_events(request):
     """The member's own public events that are not over (every such event for an admin), soonest first."""
-    today = timezone.localdate()
-    events = public_events().exclude(date_end__lt=today)
-    events = events.filter(date_start__gte=today) | events.filter(date_end__gte=today)
+    # from yesterday by the server's day: an event's own place may still be on it (race.can_tie judges by the place)
+    since = timezone.localdate() - timedelta(days=1)
+    events = public_events().exclude(date_end__lt=since)
+    events = events.filter(date_start__gte=since) | events.filter(date_end__gte=since)
     if not roles.at_least(request.auth, roles.MANAGE_ALL_EVENTS):
         events = events.filter(submitted_by=request.auth)
     chosen = [e for e in events.distinct().order_by("date_start", "pk")[:100] if race.can_tie(request.auth, e)]

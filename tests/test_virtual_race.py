@@ -178,9 +178,13 @@ class MakingARaceTests(RaceTestCase):
             self.event.date_start = self.event.date_end = late.date()
             self.event.save(update_fields=["date_start", "date_end"])
             self.assertTrue(race.can_tie(self.organizer, self.event))
+            # and the list of events a race may be made for names it
+            listed = self.client_of(self.organizer).get(f"{API}/events").json()
+            self.assertEqual([e["id"] for e in listed], [self.event.pk])
             self.event.date_start = self.event.date_end = late.date() - timedelta(days=1)
             self.event.save(update_fields=["date_start", "date_end"])
             self.assertFalse(race.can_tie(self.organizer, self.event))
+            self.assertEqual(self.client_of(self.organizer).get(f"{API}/events").json(), [])
 
     def test_a_hidden_or_invite_only_event_takes_no_race_and_one_closed_later_shows_to_who_may_open_it(self):
         for closed in ("is_hidden", "invite_only"):
