@@ -6,6 +6,9 @@ import path from 'node:path';
 
 export const GUEST = 'guest';
 export const partitionOf = id => (id === GUEST ? 'persist:guest' : `persist:account-${id}`);
+// a site's own folder for what the app keeps of its members -- rides, copies --, its host and port: member 5 of a local
+// site is not member 5 of the site the app rides on
+export const siteFolder = site => (site ? new URL(site).host.replace(/[^A-Za-z0-9.-]/g, '_') : '');
 
 export class Accounts {
   // vault: { available(), encrypt(text) -> Buffer, decrypt(Buffer) -> text } -- Electron's safeStorage, or a test's.

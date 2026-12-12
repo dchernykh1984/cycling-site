@@ -109,3 +109,10 @@ test('a refused ride is tried again a day later, seven times at most, and never 
   rides.settle(7, 'bbbbbbbb-2', { status: 422, data: { detail: 'still no' } });
   assert.deepEqual([rides.retryRefused(7, day), rides.refused(7)[0].tries], [0, 7]);
 });
+
+test('a member\'s rides are kept for the site they ride on: the same id on a local site sees none of them', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'rides-'));
+  new Rides(folder, 'https://universalbicycle.team').keep(5, ride('ride-0006-ffff'));
+  assert.deepEqual(new Rides(folder, 'http://127.0.0.1:8000').waiting(5), []);
+  assert.equal(new Rides(folder, 'https://universalbicycle.team').waiting(5).length, 1);
+});
