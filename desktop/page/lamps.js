@@ -26,7 +26,8 @@ export function startLamps(sky) {
   $('#kidsLampsField').classList.remove('hidden'); $('#kidsLamps').checked = kidsOn();
   $('#kidsLamps').addEventListener('change', e => { settings.kidsLamps = e.target.checked; saveSettings(); built = null; });
   const pool = poolTexture(THREE), head = new THREE.MeshBasicMaterial({ color: HEAD_DAY });
-  const lights = Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
+  // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
+  const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
   let built = null, group = null, spots = [], at = 0;
 
   // the lamps' places in the scene: { x, y (the road's), z, rx, rz (towards the road), base (the ground's) }
