@@ -1,4 +1,5 @@
 // The desktop app's own part of the trainer page (issue #618), loaded by js/boot.js once the page's scripts have run
+import { startClouds } from './clouds.js';
 import { startCreatures } from './creatures.js';
 import { startCrystals } from './crystals.js';
 import { startDragons } from './dragons.js';
@@ -8,6 +9,7 @@ import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
 import { startPost } from './post.js';
 import { startRails } from './rails.js';
+import { startRiders } from './riders.js';
 import { startRocks } from './rocks.js';
 import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
@@ -23,6 +25,7 @@ startCreatures(); // first: the kids' creatures are cut as their world is built
 startDragons(); // and its dragons dressed as the creatures pack's models
 startStands(); // and a circuit's stands taken out of the buildings the web draws
 startKits(); // and the riders' kits painted finer, before any rider is made
+window.appRiders = startRiders(); // and near the camera a rider a figure on a road bike, once the models have come
 window.appSky = startSky();
 startSkyTime(window.appSky);
 window.appCrystals = startCrystals(window.appSky); // the kids' crystals, lights of their own colours at night
@@ -33,6 +36,7 @@ window.appPost = startPost(window.appSky);
 window.appWindows = startWindows(window.appSky);
 startTrees();
 startWater(window.appSky);
+window.appClouds = startClouds(window.appSky); // the clouds as soft puffs, see-through at their edges
 startSnowBanks();
 startRails();
 window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
