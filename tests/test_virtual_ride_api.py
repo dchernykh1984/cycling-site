@@ -836,6 +836,21 @@ class RidesSentLaterTests(MemberClientMixin, TestCase):
         self.post(self.client_a, "/rides", _ride())
         self.assertEqual(VirtualRide.objects.filter(user=self.anna).count(), 3)
 
+    def test_two_uploads_of_one_ride_at_once_answer_with_the_one_saved(self):
+        # the twin saved by the other upload between this one's check and its insert (review, 2026-12-12)
+        twin = {}
+
+        def meanwhile(said, user):
+            twin["ride"] = VirtualRide.objects.create(
+                user=user, route="center", duration_s=900, distance_m=6900, client_id="ride-0003-abcd"
+            )
+            return timezone.now()
+
+        with mock.patch("api.endpoints.virtual_ride._ridden_at", side_effect=meanwhile):
+            answer = self.post(self.client_a, "/rides", _ride(client_id="ride-0003-abcd"))
+        self.assertEqual((answer.status_code, answer.json()["ride"]["id"]), (200, twin["ride"].pk))
+        self.assertEqual(VirtualRide.objects.filter(user=self.anna).count(), 1)
+
     def test_a_ride_sent_later_keeps_its_own_date_unless_it_cannot_be_its_own(self):
         ridden = timezone.now() - timedelta(days=3)
         kept = self.post(self.client_a, "/rides", _ride(client_id="ride-0002-abcd", finished_at=ridden.isoformat()))

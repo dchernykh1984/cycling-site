@@ -11,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
 from typing import Annotated, Any
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -941,6 +941,25 @@ def _ridden_at(said: datetime | None, user) -> datetime:
     return said
 
 
+def _saved_twin(user, client_id: str):
+    """The ride the desktop app saved before under the same client id (FR-DSK-013), or None: its retry, or two uploads
+    at once -- a timeout during a slow track's write and the retry --, answered with it, never a second ride."""
+    return VirtualRide.objects.filter(user=user, client_id=client_id).first() if client_id else None
+
+
+def _save_once(request, group, data) -> tuple[VirtualRide, bool]:
+    """The ride saved, and True; or the twin an upload of the same client id saved meanwhile, and False."""
+    try:
+        with transaction.atomic():  # a savepoint: the twin's insert is no error of the request's transaction
+            ride = VirtualRide.objects.create(user=request.auth, group=group, language=_page_language(request), **data)
+        return ride, True
+    except IntegrityError:
+        twin = _saved_twin(request.auth, data["client_id"])
+        if twin is None:
+            raise
+        return twin, False
+
+
 @router.post(
     "/rides",
     response={HTTPStatus.CREATED: SavedRideOut, HTTPStatus.OK: SavedRideOut},
@@ -950,10 +969,9 @@ def _ridden_at(said: datetime | None, user) -> datetime:
 def save_ride(request, payload: RideIn):
     data = payload.dict()
     # a retried upload of the desktop app: the ride it sent before, saved once (FR-DSK-013)
-    if data["client_id"]:
-        kept = VirtualRide.objects.filter(user=request.auth, client_id=data["client_id"]).first()
-        if kept is not None:
-            return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(kept), records=[]))
+    kept = _saved_twin(request.auth, data["client_id"])
+    if kept is not None:
+        return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(kept), records=[]))
     data["finished_at"] = _ridden_at(data.pop("finished_at"), request.auth)
     group_id = data.pop("group_id")
     track = data.pop("track")
@@ -975,7 +993,9 @@ def save_ride(request, payload: RideIn):
         if group is not None:
             # Members finishing together take turns, so each ranking sees the rides saved before it.
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
-        ride = VirtualRide.objects.create(user=request.auth, group=group, language=_page_language(request), **data)
+        ride, new = _save_once(request, group, data)
+        if not new:
+            return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(ride), records=[]))
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)
