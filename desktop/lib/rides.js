@@ -5,6 +5,11 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import path from 'node:path';
 
 const ID = /^[A-Za-z0-9-]{8,64}$/;
+// a refused ride tried again once a day, so many times at most: a site a version behind the app (the app is released
+// at a merge, the site updated at night) refuses what it takes after its update (review, 2026-12-12)
+const REFUSED_AGAIN_MS = 24 * 3600 * 1000, REFUSED_TRIES = 7;
+// what the app keeps beside a ride, never sent to the site
+const sendable = ({ refused, refusedAt, tries, ...ride }) => ride;
 
 export class Rides {
   constructor(folder) { this.root = path.join(folder, 'rides'); }
@@ -51,10 +56,24 @@ export class Rides {
     if (answer.status >= 400 && answer.status < 500 && answer.status !== 401 && answer.status !== 408 && answer.status !== 429) {
       const body = JSON.parse(readFileSync(file, 'utf8')), reason = (answer.data && (answer.data.detail || answer.data.message)) || `HTTP ${answer.status}`;
       mkdirSync(this.folder(owner, true), { recursive: true });
-      writeFileSync(path.join(this.folder(owner, true), `${clientId}.json`), JSON.stringify({ ...body, refused: typeof reason === 'string' ? reason : JSON.stringify(reason) }));
+      const why = typeof reason === 'string' ? reason : JSON.stringify(reason);
+      writeFileSync(path.join(this.folder(owner, true), `${clientId}.json`), JSON.stringify({ ...body, refused: why, refusedAt: Date.now(), tries: (body.tries || 0) + 1 }));
       rmSync(file); return 'refused';
     }
     return 'kept';
+  }
+
+  // the refused rides due to be tried again, put back with the waiting ones, their tries counted
+  retryRefused(owner, now = Date.now()) {
+    let back = 0;
+    for (const body of this.refused(owner)) {
+      if ((body.tries || 1) >= REFUSED_TRIES || now - (body.refusedAt || 0) < REFUSED_AGAIN_MS) continue;
+      const { refused, refusedAt, ...again } = body;
+      this.keep(owner, again);
+      rmSync(path.join(this.folder(owner, true), `${body.client_id}.json`));
+      back++;
+    }
+    return back;
   }
 
   // every ride of an owner, refused and unreadable ones too: what a member signing out chose to delete
@@ -73,7 +92,7 @@ export class Rides {
     const done = { sent: 0, refused: 0, kept: 0 };
     for (const body of this.waiting(owner)) {
       if (busy(body.client_id)) continue;
-      const answer = await send(body);
+      const answer = await send(sendable(body));
       const how = this.settle(owner, body.client_id, answer);
       done[how] = (done[how] || 0) + 1;
       if (!answer.status || answer.status === 401) break; // offline, or the token refused: the rest wait as well

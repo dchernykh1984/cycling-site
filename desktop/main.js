@@ -442,7 +442,7 @@ async function sendWaiting() {
   const owner = accounts.current; // whose rides these are, fixed for the round
   if (sending || owner === GUEST || stale.has(owner)) return; // held while their sign-in is to be renewed
   sending = true;
-  try { await rides.sendAll(owner, sendRide(owner), id => inFlight.has(id)); } finally { sending = false; }
+  try { rides.retryRefused(owner); await rides.sendAll(owner, sendRide(owner), id => inFlight.has(id)); } finally { sending = false; }
 }
 
 // Who rides (US2): with members signed in on this computer, the app starts on a choice of them and Guest, the last
