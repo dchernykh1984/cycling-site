@@ -797,7 +797,9 @@ function fairyClouds(fair, grp, lms) {
   const { T, rnd, mats, route } = fair, C = route.clouds; if (!C) return;
   const o = {}, clearAt = []; // the road of each clear sky's biome, a point every 50 m
   route.biomes.forEach((b, k, B) => { if (b.clear) for (let s = b.m; s < (k + 1 < B.length ? B[k + 1].m : T.L); s += 50) { sampleAt(T, s, o); clearAt.push([o.x, o.z]); } });
+  const puffs = []; // every cloud's balls, [x, y, z, rx, ry, rz, colour]: the desktop app draws them soft (desktop/page/clouds.js)
   const g = fairyFigure(kit => {
+    const ball = (r, c, x, y, z, sx, sy, sz, seg) => { kit.ball(r, c, x, y, z, sx, sy, sz, seg); puffs.push([x, y, z, r * sx, r * sy, r * sz, c]); };
     for (let i = 0; i < C.n; i++) {
       // over the land under it, its hills too: over the road's mean, a cloud stood in the ice cream mountains
       const x = T.minX - 600 + rnd() * (T.maxX - T.minX + 1200), z = T.minZ - 600 + rnd() * (T.maxZ - T.minZ + 1200), big = 10 + rnd() * 12, up = C.h[0] + rnd() * (C.h[1] - C.h[0]);
@@ -811,12 +813,12 @@ function fairyClouds(fair, grp, lms) {
       // lit by nothing, as a cloud shines in the sky, its underside a shade greyer: lit as the land is, seen from below
       // they were grey and black lumps against the sky (review, 2026-12-06)
       kit.glow(() => {
-        for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; kit.ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
-        kit.ball(big * 1.3, new THREE.Color(c).multiplyScalar(.86).getHex(), x, y - big * .35, z, 1.2, .35, 1, 8);
+        for (let j = 0; j < 7; j++) { const a = j * 2.4 + rnd(), d = j ? big * (.6 + rnd() * .5) : 0; ball(big * (j ? .55 + rnd() * .3 : 1), c, x + Math.sin(a) * d, y + (rnd() - .3) * big * .3, z + Math.cos(a) * d * .7, 1, .7, 1, 8); }
+        ball(big * 1.3, new THREE.Color(c).multiplyScalar(.86).getHex(), x, y - big * .35, z, 1.2, .35, 1, 8);
       });
     }
   }, null, mats);
-  g.name = 'clouds'; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * FAIRY_DRIFT_M[0]; g.position.z = Math.cos(t / 310) * FAIRY_DRIFT_M[1]; };
+  g.name = 'clouds'; g.userData.puffs = puffs; g.userData.tick = t => { g.position.x = Math.sin(t / 240) * FAIRY_DRIFT_M[0]; g.position.z = Math.cos(t / 310) * FAIRY_DRIFT_M[1]; };
   grp.add(g);
 }
 // whether a place s metres along the route, lateral metres right of the road's middle, is in its biome's river: one
