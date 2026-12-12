@@ -1,6 +1,8 @@
 """The pages of the ratings (issue #436): the organizers' ratings, a participant's review of an event, and the
 participants' rating -- its lists and a person's card."""
 
+from urllib.parse import urlencode as query_string
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
@@ -213,7 +215,7 @@ class ParticipantsView(TemplateView):
             pairs, _too_many = _user_filter_default_params(request.user)
             places = dict(pairs).get("location")
             if places:
-                return redirect(f"{request.path}?{urlencode({'location': places})}")
+                return redirect(f"{request.path}?{query_string([('location', places)], safe=',')}")
             region = guest_region(request)
             if region is not None:
                 response = redirect(f"{request.path}?{urlencode({'location': region.pk})}")
@@ -240,7 +242,8 @@ class ParticipantsView(TemplateView):
         }
 
         def link(**change):
-            return "?" + urlencode({**state, **change})
+            # commas as they are, as the calendar's addresses and the page's own script write them
+            return "?" + query_string({**state, **change}, safe=",")
 
         return super().get_context_data(
             **chosen,
