@@ -1,0 +1,87 @@
+name: Desktop release
+
+# The virtual ride's desktop app (desktop/, issue #618, FR-DSK-060): every merge touching the app or the trainer's shared
+# files makes a release of its own -- zips for macOS arm64, Windows x64 and arm64, Linux x64 and arm64 -- its version
+# from the conventional commits since the last desktop-v* tag (desktop/scripts/next-version.mjs).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - "trainer/static/trainer/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - id: next
+        run: echo "version=$(node desktop/scripts/next-version.mjs)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: --mac zip --arm64
+          - os: windows-latest
+            target: --win zip --x64 --arm64
+          - os: ubuntu-24.04
+            target: --linux zip --x64 --arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Electron's own binary
+        run: node node_modules/electron/install.js
+      - run: npm version "${{ needs.version.outputs.version }}" --no-git-tag-version --allow-same-version
+      - run: npx electron-builder ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@v7
+        with:
+          name: zips-${{ matrix.os }}
+          path: desktop/dist/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: zips
+          merge-multiple: true
+      - name: Publish the release with its install notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "desktop-v${VERSION}" zips/*.zip \
+            --title "Virtual Ride ${VERSION}" --notes-file desktop/release-notes.txt --target "${GITHUB_SHA}"

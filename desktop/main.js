@@ -11,6 +11,7 @@ import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
 import { COPIED, Copies } from './lib/copies.js';
 import { chosenAtOnce, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
+import { newest } from './lib/updates.js';
 import { signIn } from './lib/signin.js';
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
@@ -98,6 +99,24 @@ function chooseDevice(parent, list, callback) {
   chooser.on('closed', () => { chooser = null; if (pending) { const cb = pending; pending = null; cb(''); } });
   chooser.loadFile(path.join(here, 'chooser.html'));
 }
+// A newer release (FR-DSK-061): the app's own releases looked at a little after the start and then daily; named once in
+// a dialog and kept in the menu, its page opened in the browser -- the app never updates itself
+const RELEASES = process.env.VIRTUAL_RIDE_RELEASES || 'dchernykh1984/cycling-site';
+let newer = null;
+async function lookForNewer() {
+  try {
+    const answer = await net.fetch(`https://api.github.com/repos/${RELEASES}/releases?per_page=30`, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
+    newer = answer.ok ? newest(await answer.json(), app.getVersion()) : newer;
+  } catch { return; }
+  if (!newer) return;
+  setMenu();
+  if (prefs.get('computer', 'toldVersion') === newer.version) return;
+  prefs.set('computer', 'toldVersion', newer.version);
+  const words = TEXT[language()];
+  const { response } = await dialog.showMessageBox({ type: 'info', message: words.updateAsk.replace('{v}', newer.version), buttons: [words.download, words.later], defaultId: 0, cancelId: 1 });
+  if (response === 0) shell.openExternal(newer.url);
+}
+
 ipcMain.on('chooser:words', event => { event.returnValue = TEXT[language()].chooser; });
 ipcMain.on('chooser:choose', (_event, id) => {
   if (pending) {
@@ -196,6 +215,7 @@ function setMenu() {
       { label: words.signIn, click: () => startSignIn() },
       { label: words.signOut, enabled: accounts.current !== GUEST, click: () => signOut(accounts.current) },
     ] },
+    ...(newer ? [{ label: words.update.replace('{v}', newer.version), click: () => shell.openExternal(newer.url) }] : []),
     { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
     { label: words.view, submenu: [
       { label: words.reload, role: 'reload' }, { label: words.fullscreen, role: 'togglefullscreen' },
@@ -313,5 +333,6 @@ else {
     setMenu();
     open(partitionOf(accounts.current));
     sendWaiting(); setInterval(sendWaiting, RETRY_MS);
+    if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
   });
 }
