@@ -39,6 +39,8 @@ jobs:
           PACKS_MANIFEST_BEFORE: before.json
       - name: Publish
         run: |
+          # its notes send a reader on to the app's own release: this one holds nothing for a person to download
+          sed "s|REPOSITORY|${GITHUB_REPOSITORY}|g" desktop/packs/release-notes.txt > packs-notes.txt
           gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --title "Virtual Ride packs" \
-            --notes "What the desktop app's high preset draws with, downloaded by the app itself. Not an app release." --latest=false
+            --notes-file packs-notes.txt --latest=false
           gh release upload "$RELEASE" packs-out/publish/* --clobber

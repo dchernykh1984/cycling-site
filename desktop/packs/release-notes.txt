@@ -1,0 +1,5 @@
+Служебный релиз: пакеты графики, которые приложение Virtual Ride скачивает само. Вам здесь скачивать ничего не нужно. Само приложение и как его установить: https://github.com/REPOSITORY/releases/latest
+
+Қызметтік релиз: Virtual Ride қосымшасы өзі жүктеп алатын графика пакеттері. Сізге бұл жерден ештеңе жүктеудің қажеті жоқ. Қосымшаның өзі және оны орнату жолы: https://github.com/REPOSITORY/releases/latest
+
+A service release: the graphics packs the Virtual Ride app downloads by itself. There is nothing here for you to download. The app itself and how to install it: https://github.com/REPOSITORY/releases/latest
