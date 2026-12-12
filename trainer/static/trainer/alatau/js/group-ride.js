@@ -710,6 +710,8 @@ function renderMP() {
     } else if (g.mode === 'itt') { // a time trial without an event: the member's own start, as they joined
       words += t('mp.raceItt') + (g.me && g.me.start_offset_s ? t('mp.raceStart', { t: fmtTime(g.me.start_offset_s) }) : '');
     }
+    // to its host: the route's shape changed since it was gathered (FR-DSK-016) -- never refused, only said
+    if (g.route_changed) rest += t('mp.routeChanged');
     relabel(said, words); relabel(more, rest); event.classList.toggle('hidden', !g.event);
     // its host changes its wind until the start, the riders on its line too taking it: not while one sets it
     const windRow = card.querySelector('.mp-wind'), setting = g.is_host && left > 0;
