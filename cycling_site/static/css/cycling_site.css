@@ -1129,6 +1129,12 @@ main .article-body h3 {
 .ratings-parts .btn, .rating-filters .form-select, .rating-filters .btn { min-height: 2.75rem; }
 /* on the narrowest phones the parts' switch gives up some of its side room: its Kazakh words are the longest */
 @media (max-width: 359.98px) { .ratings-parts .btn { padding-left: 0.5rem; padding-right: 0.5rem; } }
+/* the calendar's Filters button, a square a finger wide with its count on its corner, as beside the calendar's tabs */
+.rating-filters #filter-toggle {
+    width: 2.75rem; height: 2.75rem; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.rating-filters #filter-toggle .filter-count { position: absolute; top: -.4rem; right: -.4rem; font-size: .65rem; }
 /* the words of a sex's link in the middle of its 44px, as a button's are */
 .rating-sex .btn { display: inline-flex; align-items: center; justify-content: center; }
 .rating-you-link, .rating-pools a, .my-ratings a {

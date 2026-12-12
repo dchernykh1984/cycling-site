@@ -123,6 +123,7 @@ def test_on_a_phone_every_control_takes_a_tap_and_nothing_scrolls_sideways(page:
                 ".participant-ratings .list-group-item",
                 ".rating-pools a",
                 ".rating-you-link",
+                "#filter-toggle",
             ],
         ),
         (f"/ratings/participants/u{riders[0].pk}/", [".rating-races .list-group-item"]),
@@ -131,6 +132,9 @@ def test_on_a_phone_every_control_takes_a_tap_and_nothing_scrolls_sideways(page:
         page.set_viewport_size({"width": 360, "height": 800})
         page.goto(f"{live_server.url}/{lang}{path}")
         assert not _sideways(page), path
+        if page.locator("#filter-toggle").count():
+            page.click("#filter-toggle")  # the places it folds are measured too
+            expect(page.locator("#mf-btn-1")).to_be_visible()
         mine = page.locator("#ratings > summary")
         if mine.count() and not page.locator("#ratings").get_attribute("open"):
             mine.click()
@@ -173,11 +177,17 @@ def test_a_place_ticked_or_a_sport_picked_shows_its_list_at_once(page: Page, liv
     page.goto(f"{live_server.url}/en/ratings/participants/?sex=M")
     expect(page.get_by_role("button", name="Show")).to_have_count(0)
     country = Location.objects.get(name="Northland")
+    # on a phone the places are folded behind the calendar's Filters button, which counts what is in force
+    expect(page.locator("#mf-btn-1")).to_be_hidden()
+    page.click("#filter-toggle")
     page.click("#mf-btn-1")
     page.click(f"#mf-menu-1 input[value='{country.pk}']")
     page.wait_for_url(re.compile(rf"location={country.pk}"))
     expect(page.locator(".participant-ratings .list-group-item a")).to_have_text(["Petrov Ivan", "Sidorov Oleg"])
+    # opened once, the panel stays open as the list is shown again; the place is a chip and is counted
     expect(page.locator("#mf-btn-1")).to_contain_text("Northland")
+    expect(page.locator("#filter-chips .filter-chip")).to_contain_text("Northland")
+    expect(page.locator("#filter-toggle .filter-count")).to_have_text("1")
     page.locator("#rating-age").select_option(label="Adults")
     page.wait_for_url(re.compile(r"age=\d+"))
     # the place stays as the age group is picked
@@ -189,8 +199,8 @@ def test_a_list_shows_the_ratings_links_the_other_pool_and_a_card_explains_the_n
     page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/en/ratings/participants/?sex=M")
     first = page.locator(".participant-ratings .list-group-item").first
-    # two races: the rating is a plain number, no question mark of a provisional one
-    expect(first.locator(".fs-5")).to_have_text(re.compile(r"^\d{3,4}$"))
+    # the rating is said in points, with no mark after it
+    expect(first.locator(".fs-5")).to_have_text(re.compile(r"^\d{3,4} points$"))
     # the man who raced only the woman of his own pool is a link away, on a scale of his own
     page.locator(".rating-pools a").click()
     expect(page.locator(".participant-ratings .list-group-item a")).to_have_text(["Aliev Marat"])
