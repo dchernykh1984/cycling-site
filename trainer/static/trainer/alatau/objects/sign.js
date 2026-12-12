@@ -6,7 +6,7 @@
    riders read on their way up gives its turn. */
 const SIGN_FACE_M = 30, SIGN_BOARD_H = 1.3;
 addObject('sign', (G, lm, T, { lam, box, cyl }) => {
-  const text = typeof lm.text === 'string' ? lm.text : L(lm.text), up = lm.up != null ? lm.up : 2.2, w = lm.w || Math.max(3, text.length * .62), h = lm.board || SIGN_BOARD_H;
+  const text = written(lm.text), up = lm.up != null ? lm.up : 2.2, w = lm.w || Math.max(3, text.length * .62), h = lm.board || SIGN_BOARD_H;
   const tex = canvasTex(1024, Math.round(1024 * h / w), (c, cw, ch) => {
     c.fillStyle = lm.c || '#1f4e8c'; c.fillRect(0, 0, cw, ch);
     c.strokeStyle = lm.ink || '#ffffff'; c.lineWidth = ch * .06; c.strokeRect(c.lineWidth, c.lineWidth, cw - 2 * c.lineWidth, ch - 2 * c.lineWidth);

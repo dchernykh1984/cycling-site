@@ -57,6 +57,31 @@ class MapsTests(SimpleTestCase):
         self.assertTrue(folders)
         self.assertEqual(sorted(_listed()), folders)
 
+    def test_a_word_written_in_the_world_is_in_every_language_or_the_same_in_all(self):
+        """A sign, a canopy, a pylon (a landmark's ``sign`` or ``text``): a rider in English read the eco-post's roof in
+        Russian. A word in Cyrillic is given in ru, kk and en; one string serves every language only as a brand does,
+        in Latin letters -- or as a colour, a kids' map's signpost's."""
+
+        def words(node):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    if key in ("sign", "text"):
+                        yield value
+                    else:
+                        yield from words(value)
+            elif isinstance(node, list):
+                for item in node:
+                    yield from words(item)
+
+        for folder, data in trainer_page.maps().items():
+            for word in words(data):
+                with self.subTest(folder, word=word):
+                    if isinstance(word, str):
+                        self.assertIsNone(re.search("[\u0400-\u04ff]", word), "one language's word for all three")
+                    else:
+                        self.assertEqual(set(word), {"ru", "kk", "en"})
+                        self.assertTrue(all(isinstance(text, str) and text.strip() for text in word.values()))
+
     def test_the_maps_load_after_their_registry_and_before_the_route_is_picked(self):
         files, code = trainer_page.local_files(), trainer_page.PAGE.parent / "alatau" / "js"
         listed = [files.index(path) for path in files if path.parent.parent == trainer_page.MAPS]

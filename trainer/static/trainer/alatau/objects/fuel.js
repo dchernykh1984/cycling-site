@@ -28,8 +28,9 @@ addObject('fuel', (G, lm, T, { lam, box, cyl, sink }) => {
     c.fillStyle = '#' + new THREE.Color(lm.c || 0x1f5fa8).getHexString(); c.fillRect(0, 0, w, h);
     c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
     let size = 120; c.font = '700 ' + size + 'px Golos Text, sans-serif';
-    while (c.measureText(lm.sign || '').width > w * .9 && size > 20) { size *= .92; c.font = '700 ' + size + 'px Golos Text, sans-serif'; }
-    c.fillText(lm.sign || '', w / 2, h * .2);
+    const sign = written(lm.sign);
+    while (c.measureText(sign).width > w * .9 && size > 20) { size *= .92; c.font = '700 ' + size + 'px Golos Text, sans-serif'; }
+    c.fillText(sign, w / 2, h * .2);
     c.fillStyle = '#f4f4f0'; for (let k = 0; k < 4; k++) c.fillRect(w * .12, h * (.38 + k * .14), w * .76, h * .1);
   });
   const face = new THREE.MeshBasicMaterial({ map: tex });

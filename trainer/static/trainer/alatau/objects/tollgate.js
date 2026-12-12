@@ -20,8 +20,9 @@ addObject('tollgate', (G, lm, T, { lam, box, cyl }) => {
   const tex = canvasTex(1024, 128, (c, w, h) => {
     c.fillStyle = '#1d4f3a'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
     let size = 76; c.font = '700 ' + size + 'px Golos Text, sans-serif';
-    while (c.measureText(lm.sign || '').width > w * .92 && size > 12) { size *= .92; c.font = '700 ' + size + 'px Golos Text, sans-serif'; }
-    c.fillText(lm.sign || '', w / 2, h / 2 + 3);
+    const sign = written(lm.sign);
+    while (c.measureText(sign).width > w * .92 && size > 12) { size *= .92; c.font = '700 ' + size + 'px Golos Text, sans-serif'; }
+    c.fillText(sign, w / 2, h / 2 + 3);
   });
   const face = new THREE.MeshBasicMaterial({ map: tex }), green = lam(0x1d4f3a);
   [-1, 1].forEach(k => {
