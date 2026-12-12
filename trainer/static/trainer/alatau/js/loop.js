@@ -57,12 +57,16 @@ function rideStep(now) {
   if (stood) standStill(gap);
   if (phase === 'race' && frozen) pausedT += gap; // a pause: out of the ride's own time, in its track's
   const T = world.T, grade = gradeAt(T, me.s);
-  const inp = frozen ? { P: 0, cad: 0, mode: 'demo' } : readInput();
+  // The devices as they read now, a pause's time too: the ride stands on it -- nothing ridden, nothing written --, and
+  // its plates still show what the pedals, the meter and the strap give (the maintainer, 2026-12-12: a pause showed
+  // zeros beside the step's last average). Only the demo, which rides by itself, stands with the ride
+  const read = readInput(), still = { P: 0, cad: 0, mode: 'demo' };
+  const inp = frozen ? still : read, shown = frozen && read.mode !== 'demo' ? read : inp;
   if (!frozen) { advanceRide(dt, inp, clockT); showCount(); }
   // the strap's RR intervals since the last step, kept once: kept in each of its 50 ms steps, a hidden page's every tick
   // wrote them two or three times; and a pause's too -- its track keeps the pause, and the beats laid end to end in the
   // FIT file came short of it after one (review, 2026-12-05)
-  if (phase === 'race') keepRR(me, frozen ? (settings.hrv && Sensors.takeRR ? Sensors.takeRR() : []) : inp.rr);
+  if (phase === 'race') keepRR(me, read.rr);
   // a ride or race together's time is the real time from its start, whatever its page went through: everyone's
   if (groupRide && phase === 'race') raceT = (Date.now() - groupRide.startAt) / 1000;
   // the grade, or the power of a workout's step while ERG is on (Trainer holds it on a trainer that can); a rider who
@@ -72,7 +76,7 @@ function rideStep(now) {
   if (riding) ErgMatch.update(clockT); // how the trainer's power stands to the ride's, for ERG by the ride's power
   Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest || w == null ? null : ErgMatch.told(w));
   MP.lastInp = inp;
-  return { dt, inp, grade, frozen, T };
+  return { dt, inp, shown, grade, frozen, T };
 }
 // The browser frozen whole for gap s in a ride -- the lid closed, the system asleep: its time runs on and its rider
 // stood where they were, no reading having come (the maintainer, 2026-12-05: "1a", every ride) -- a stop in its track
@@ -133,7 +137,7 @@ function frame(now) {
   if (appHooks.render) appHooks.render(u);
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
   // интерфейс
-  hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(inp, grade); }
+  hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(step.shown, grade); }
   placeTags();
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').classList.remove('show'); }
   if (photo && $('#pStamp').checked) updateStamp();
