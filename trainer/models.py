@@ -119,6 +119,9 @@ class GroupRide(models.Model):
     # checkpoints its riders are timed at, metres past it each, a small arch over each
     finish_m = models.PositiveIntegerField(null=True, blank=True)
     controls = models.JSONField(default=list, blank=True)
+    # the route's shape version it was gathered on (issue #618, FR-DSK-016): only to tell its host the route changed
+    # since -- never to refuse anyone; null for a ride gathered before shapes were kept
+    shape_v = models.PositiveIntegerField(null=True, blank=True)
     members: models.ManyToManyField = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="GroupRideMember", related_name="group_rides"
     )
