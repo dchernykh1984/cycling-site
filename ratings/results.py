@@ -107,6 +107,8 @@ _TO_LATIN.update(
         )
     }
 )
+#: The laps of an entry whose category tells none, when a table's other categories ride different numbers
+UNKNOWN_LAPS = 0
 #: First names that begin with this many same letters, once in one spelling, are taken for one name: Andrei, Andrew
 NAME_PREFIX = 3
 
@@ -267,14 +269,15 @@ def _rows(table: dict) -> list[tuple[str, int | None]]:
 def _distances(key: str, rows: list[tuple[str, int | None]], registrations: dict) -> list[tuple[str, list]]:
     """One table's race -- or one per distance, when its entries' categories ride different numbers of laps -- as
     (key, [(bib, place)]). The protocol's places stand while the table is one race; split, a race's places are its
-    own order, and a row no entry tells the distance of has no race to hold a place in."""
+    own order: the entries whose category tells no laps are one more race together (``UNKNOWN_LAPS``), and a row
+    without an entry, which nothing tells the distance of, has no race to hold a place in."""
     laps = {}
     for index, (bib, _place) in enumerate(rows):
         registration = registrations.get(normalize_bib(bib)) if bib else None
-        if registration is not None and registration.category_id and registration.category.laps:
-            laps[index] = registration.category.laps
+        if registration is not None:
+            laps[index] = (registration.category.laps if registration.category_id else None) or UNKNOWN_LAPS
     distances = sorted(set(laps.values()))
-    if len(distances) < 2:
+    if len([d for d in distances if d != UNKNOWN_LAPS]) < 2:
         return [
             (key, [(bib, place if place is not None else position) for position, (bib, place) in enumerate(rows, 1)])
         ]

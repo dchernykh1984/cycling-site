@@ -214,12 +214,23 @@ class WhatCountsTest(_World):
         event = self._event()
         short = RegistrationCategory.objects.create(competition=event, name="Short", male=True, female=True, laps=2)
         long = RegistrationCategory.objects.create(competition=event, name="Long", male=True, female=True, laps=4)
-        for bib, (name, category) in enumerate([("Ann Bell", long), ("Bob Card", short), ("Cid Dale", long)], 1):
+        # a category that tells no laps: its entries are one more race together, not dropped
+        unsaid = RegistrationCategory.objects.create(competition=event, name="Open", male=True, female=True)
+        starts = [("Ann Bell", long), ("Bob Card", short), ("Cid Dale", long), ("Dan Eve", unsaid), ("Fay Gil", unsaid)]
+        for bib, (name, category) in enumerate(starts, 1):
             self._enter(event, self._rider(name), str(bib), category=category)
-        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None)])
-        races = {item.race.key: [f.place for f in item.race.finishers] for item in results.collect(TODAY)[0]}
-        self.assertEqual(sorted(races.values()), [[1], [1, 2]])
-        self.assertTrue(all(key.endswith(("l2", "l4")) for key in races))
+        # bib 9 has no entry: nothing tells its distance, so it holds no place in any of the races
+        self._protocol(event, [(bib, place, None) for place, bib in enumerate(["1", "2", "9", "3", "4", "5"], 1)])
+        races = [[f.person for f in item.race.finishers] for item in results.collect(TODAY)[0]]
+        keys = {name: f"u{user.pk}" for name, user in self.riders.items()}
+        self.assertCountEqual(
+            races,
+            [
+                [keys["Ann Bell"], keys["Cid Dale"]],
+                [keys["Bob Card"]],
+                [keys["Dan Eve"], keys["Fay Gil"]],
+            ],
+        )
 
 
 class ListsTest(_World):

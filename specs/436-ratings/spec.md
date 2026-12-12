@@ -90,7 +90,8 @@ sport -- followed (decisions 12-31); `plan.md` says how it is built.
 21. **A result's group**: its kind of event's when one rates on its own; else that of the discipline the organizer
     chose for the protocol's section (none when that discipline rates nowhere: a family ride beside the race);
     else its event's disciplines' when those that rate are all in one group; else none.
-22. **One course** is the same number of laps of the entries' categories.
+22. **One course** is the same number of laps of the entries' categories; where a table's categories ride
+    different numbers, the entries of a category that tells none are one more course together.
 23. **Age groups are data**: to 8, 9-10, 11-12, 13-14, 15-16, juniors 17-18 (children by two years of birth, as the
     BMX championship of 2026-11-08 split them), 19-29, 30-39, 40-49, 50-59, 60+; the age is the year less the year
     of birth; children's results weigh half after 6 months, adults' after 12. U23 and the like are added as rows.
