@@ -36,8 +36,7 @@
       "lib/**",
       "page/**",
       "fonts/**",
-      "package.json",
-      "CREDITS.txt"
+      "package.json"
     ],
     "extraResources": [
       {
@@ -46,6 +45,10 @@
         "filter": [
           "**/*"
         ]
+      },
+      {
+        "from": "CREDITS.txt",
+        "to": "CREDITS.txt"
       }
     ],
     "artifactName": "virtual-ride-${version}-${os}-${arch}.${ext}",
