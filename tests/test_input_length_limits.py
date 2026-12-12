@@ -37,7 +37,7 @@ from locations.models import Location
 from news.models import NewsArticle, NewsArticleComment
 from protocols.models import ProtocolSection
 from registrations.models import CompetitionRegistration, RegistrationCategory, Team
-from trainer.models import GroupRide, LiveRider, VirtualRide
+from trainer.models import AppCode, GroupRide, LiveRider, VirtualRide
 
 FORM_MODULES = (
     "accounts.views",
@@ -122,6 +122,10 @@ SCHEMA_TARGETS = {
     "api.endpoints.virtual_ride.GroupIn": GroupRide,
     "api.endpoints.virtual_ride.PresenceIn": LiveRider,
     "api.endpoints.virtual_ride.RideIn": VirtualRide,
+    # The desktop app's sign-in hands over a one-time code; only its installation lands in a column (issue #618).
+    "api.endpoints.virtual_ride.AppTokenIn": AppCode,
+    # Entering a group's line names the shapes and the protocol the app rides with (issue #618).
+    "api.endpoints.virtual_ride.EnterIn": LiveRider,
     # A race's wind is a speed and a bearing, bounded numbers: no text column.
     "api.endpoints.virtual_ride.GroupWindIn": None,
     # The trainer page's settings go into one JSON column, bounded at 64 KB of JSON by keep_settings.

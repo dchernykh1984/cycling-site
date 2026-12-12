@@ -206,7 +206,7 @@ class RideIn(Schema):
     finish_m: int | None = Field(None, ge=0, le=_MAX_START_M)
     # the desktop app's own id for the ride (a retried upload answers with the ride already saved) and when it was
     # ridden, sent later from a computer that was offline (issue #618, FR-DSK-013): both optional
-    client_id: str = Field("", pattern=r"^$|^[A-Za-z0-9-]{8,64}$")
+    client_id: str = Field("", pattern=r"^$|^[A-Za-z0-9-]{8,64}$", max_length=64)
     finished_at: datetime | None = None
 
     @field_validator("track")
@@ -544,9 +544,9 @@ class PresenceIn(Schema):
     status: LiveRider.Status = LiveRider.Status.LOBBY
     route: str = Field("", pattern=r"^$|" + _ROUTE, max_length=40)
     # the desktop app's headlight, lit or not (issue #618); a web page says nothing
-    headlight: str = Field("", pattern=r"^(|on|off)$")
+    headlight: str = Field("", pattern=r"^(|on|off)$", max_length=3)
     # the page's copy of the route (trainer.shapes): riders on another copy are left out of the others
-    shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$")
+    shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$", max_length=64)
     mode: VirtualRide.Kind = VirtualRide.Kind.RACE
     group_id: int | None = None
     distance_m: float = Field(0, ge=-1000, le=1_000_000)
@@ -1627,7 +1627,7 @@ def group_results(request, group_id: int):
 class EnterIn(Schema):
     # the page's copy of the route and the protocol it speaks (FR-DSK-016): all optional, a call without them admitted
     shape_v: int | None = Field(None, ge=1)
-    shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$")
+    shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$", max_length=64)
     protocol_oldest: int | None = Field(None, ge=1)
     protocol_current: int | None = Field(None, ge=1)
 
