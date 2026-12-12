@@ -7,12 +7,14 @@ import { startRails } from './rails.js';
 import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSnowBanks } from './snowbanks.js';
+import { startStands } from './stands.js';
 import { startSurfaces } from './surfaces.js';
 import { startTrees } from './trees.js';
 import { startWater } from './water.js';
 import { startWindows } from './windows.js';
 
 startCreatures(); // first: the kids' creatures are cut as their world is built
+startStands(); // and a circuit's stands taken out of the buildings the web draws
 window.appSky = startSky();
 startSkyTime(window.appSky);
 window.appHeadlight = startHeadlight(window.appSky);
