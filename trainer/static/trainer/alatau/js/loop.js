@@ -128,6 +128,7 @@ function frame(now) {
     const v = b.vis, o = riderPos(v, _p0); m.g.position.set(o.px, o.py, o.pz); m.g.rotation.y = riderHeading(v); m.g.rotation.x = -Math.atan(slopeAt(T, v.s)); poseRider(m, b.phase);
   });
   updateCamera(frozen ? 0 : dt, frozen ? 0 : drawnCad(inp.cad, inp.P), me.v);
+  appHooks.placed.forEach(hook => hook()); // the desktop app's lamps, on the bikes where they now stand
   if (world.fair) fairyTick(world, fairyClock(world)); // a kids' map's animals, eggs, smoke and stars, by its day's time (js/fairy.js)
   // пост-обработка
   const u = postMat.uniforms;

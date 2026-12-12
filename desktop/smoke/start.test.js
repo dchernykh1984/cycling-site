@@ -152,3 +152,47 @@ describe('a ride under way and the menu', () => {
     assert.deepEqual(await page.evaluate(() => [window.stillRiding, phase]), [true, 'race']);
   });
 });
+
+describe('a ride with the headlight', () => {
+  let app, page;
+
+  before(async () => {
+    app = await electron.launch({
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
+    });
+    page = await app.firstWindow();
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+    await page.evaluate(() => { settings.mode = 'free'; settings.bots = 0; settings.headlight = 'auto'; startRace(); });
+    await page.waitForFunction(() => phase === 'countdown' && !!world, null, { timeout: 240000 });
+  });
+
+  after(async () => { await app.close(); });
+
+  test('its button beside the view\'s goes round by itself, on and off, and says which', async () => {
+    const button = page.locator('#btnLight');
+    const seen = [];
+    for (let press = 0; press < 3; press++) {
+      await button.click();
+      seen.push(await page.evaluate(() => [settings.headlight, document.querySelector('#btnLight').dataset.mode, document.querySelector('#btnLight').getAttribute('aria-label')]));
+    }
+    assert.deepEqual(seen.map(s => s.slice(0, 2)), [['on', 'on'], ['off', 'off'], ['auto', 'auto']]);
+    assert.ok(seen.every(s => s[2] && s[2].length > 5), JSON.stringify(seen));
+  });
+
+  test('at speed the lamp rides on the handlebar, not a frame behind it in the rider\'s neck', async () => {
+    await page.evaluate(() => { settings.headlight = 'on'; phase = 'race'; });
+    // 108 km/h: a lamp set from where the bike stood the frame before trailed it by half a metre
+    const off = await page.evaluate(() => new Promise(done => {
+      let frames = 0, worst = 0;
+      const bar = new THREE.Vector3();
+      appHooks.placed.push(() => {
+        me.v = 30;
+        playerAvatar.g.updateMatrixWorld();
+        worst = Math.max(worst, bar.set(0, 0.97, 0.6).applyMatrix4(playerAvatar.g.matrixWorld).distanceTo(appHeadlight.lamp()));
+        if (++frames === 40) done(worst);
+      });
+    }));
+    assert.ok(off < 0.02, `the lamp is ${off.toFixed(2)} m off the bar`);
+  });
+});
