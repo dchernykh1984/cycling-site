@@ -103,7 +103,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    apart, is not the account's -- a child entered under a parent's account; such an entry is a person of its own
    (`u<id>-<digest>`), which the admins see on its card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
    field and gets no rating; a DNF, a DNS or a DSQ counts for nothing. Categories of the entries riding different
-   numbers of laps (`RegistrationCategory.laps`) are different races.
+   numbers of laps (`RegistrationCategory.laps`) are different races; the entries of a category that tells none
+   are then one more race together, and a row without an entry holds a place in none of them.
 3. **Given** a race, **Then** it rates in the group of its kind of event when one rates on its own (a virtual
    race), else in the group of the discipline its section was given ([protocols](protocols.md), story 4.5) -- in
    none when that discipline rates nowhere; one the event has dropped since decides nothing -- else in the group of
