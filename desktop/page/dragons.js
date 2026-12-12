@@ -12,15 +12,13 @@ export const PARTS = {
   sleeper: [{ file: 'european-dragon.glb', clip: 'Idle Sit', speed: 0.6, size: 0.6 }],
   baby: [{ file: 'baby-dragon.glb', clip: 'Take 001' }],
 };
-// The kids' maps' other animals that have a model in the pack (Poly Pizza's, CC0 and CC BY, as their makers gave them):
-// each kind its own part, its walk or flight played as the web moves its figure; where a kind has several, they take
+// The kids' maps' other animals that have a model in the pack (Quaternius's, CC0, as Poly Pizza gives them): each kind
+// its own part, its walk or its hop played as the web moves its figure; where a kind has several, they take
 // turns. The rest keep the web's figures.
 export const ANIMALS = {
   frog: [{ file: 'frog.glb', clip: 'FrogArmature|Frog_Jump' }],
   horse: [{ file: 'horse.glb', clip: 'Walk' }, { file: 'white-horse.glb', clip: 'Walk' }],
   zebra: [{ file: 'zebra.glb', clip: 'Armature|Walk' }],
-  eagle: [{ file: 'eagle.glb', clip: 'eagle_flyA' }],
-  parrot: [{ file: 'parrot.glb', clip: 'parrot_A' }],
 };
 Object.assign(PARTS, ANIMALS);
 // which part a web animal plays: by its kind and what it does; null for one that keeps the web's figure
