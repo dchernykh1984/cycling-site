@@ -268,17 +268,22 @@ def _distances(key: str, rows: list[tuple[str, int | None]], registrations: dict
     ]
 
 
+def counted(today: datetime.date):
+    """The final protocol documents of the events the rating reads: approved, neither deleted nor hidden, begun."""
+    return Protocol.objects.filter(
+        document__isnull=False,
+        is_live=False,
+        competition__status=Competition.Status.APPROVED,
+        competition__is_deleted=False,
+        competition__is_hidden=False,
+        competition__date_start__lte=today,
+    )
+
+
 def _protocols(today: datetime.date) -> dict[tuple[int, int], Protocol]:
     """The protocol each section of a counted event is read from: its absolute one, else its group one."""
     protocols = (
-        Protocol.objects.filter(
-            document__isnull=False,
-            is_live=False,
-            competition__status=Competition.Status.APPROVED,
-            competition__is_deleted=False,
-            competition__is_hidden=False,
-            competition__date_start__lte=today,
-        )
+        counted(today)
         .select_related("competition", "competition__location")
         .prefetch_related("competition__disciplines", "competition__event_types")
         .order_by("competition_id", "section", "pk")

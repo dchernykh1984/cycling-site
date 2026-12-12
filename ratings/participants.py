@@ -97,9 +97,11 @@ def compute(today: datetime.date) -> Snapshot:
     return Snapshot(today, boards, people)
 
 
-def _stamp() -> str:
-    """What the rating is made of, in a word: it changes when any of it does."""
+def _stamp(today: datetime.date) -> str:
+    """What the rating is made of, in a word: it changes when any of it does -- the protocols it reads too, which an
+    event hidden, deleted or rejected takes away without telling its own time of change."""
     parts = [
+        list(results.counted(today).order_by("pk").values_list("pk", flat=True)),
         Protocol.objects.aggregate(n=Count("pk"), last=Max("last_updated")),
         IssuedBib.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
         Competition.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
@@ -113,7 +115,8 @@ def _stamp() -> str:
 def snapshot() -> Snapshot:
     today = timezone.localdate()
     return cast(
-        Snapshot, cache.get_or_set(f"ratings:participants:{today}:{_stamp()}", lambda: compute(today), KEPT_SECONDS)
+        Snapshot,
+        cache.get_or_set(f"ratings:participants:{today}:{_stamp(today)}", lambda: compute(today), KEPT_SECONDS),
     )
 
 
