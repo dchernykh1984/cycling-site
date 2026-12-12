@@ -14,6 +14,7 @@ import { startSnowBanks } from './snowbanks.js';
 import { startStands } from './stands.js';
 import { startSurfaces } from './surfaces.js';
 import { startTrees } from './trees.js';
+import { startVolcano } from './volcano.js';
 import { startWater } from './water.js';
 import { startWindows } from './windows.js';
 
@@ -34,3 +35,4 @@ startWater(window.appSky);
 startSnowBanks();
 startRails();
 window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
+window.appVolcano = startVolcano(window.appSky); // a kids' map's volcano as a mountain of rock, its lava alight

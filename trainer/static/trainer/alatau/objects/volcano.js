@@ -8,6 +8,7 @@ const VOLCANO_PUFFS = 10, VOLCANO_RISE_S = 14;
 const VOLCANO_KNEE = [.45, .38], VOLCANO_CONE = [[.26, .7], [.14, 1], [.1, .93], [0, .9]];
 addObject('volcano', (G, lm, T, { sink }) => {
   const h = lm.h || 300, r = lm.r || 700, mats = fairyMaterials(), at = ([a, b]) => [a * r, b * h];
+  G.userData.volcano = { r, h, sink }; // its size, for the desktop app's own cone (desktop/page/volcano.js)
   G.add(fairyFigure(k => {
     k.lathe([[r * 1.02, -sink - 4], [r, 0], [r * .72, h * .12], at(VOLCANO_KNEE)], 0x5a4a3c, 0, 0, 0, 40);
     k.lathe([at(VOLCANO_KNEE), ...VOLCANO_CONE.map(at)], 0x2c2522, 0, 0, 0, 40);
