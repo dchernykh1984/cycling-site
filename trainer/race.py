@@ -26,6 +26,7 @@ from trainer.models import GroupRide, GroupRideMember
 MAX_POINTS = 20
 #: A crossing may come this much after it happened (a page catching up) and no later than now plus this
 CLOCK_SLACK = timedelta(seconds=5)
+DAYS_APART = timedelta(days=2)  # how far one place's day can be from another's: zones from UTC-12 to UTC+14
 _EPOCH = datetime(1970, 1, 1).date()
 
 
@@ -44,12 +45,14 @@ def can_tie(user, competition: Competition) -> bool:
         return False
     # over by the day at the event's own place, as its registration closes (Competition.is_registration_open): an event
     # that takes its day from a race made after midnight in Almaty -- still yesterday in the event's zone -- read as
-    # over by the server's day, and its organizer could make no second race for it until the morning. The place's day
-    # is the server's or one next to it, so the zone -- a query or two -- is asked only where it decides
+    # over by the day here, and its organizer could make no second race for it until the morning. "Here" is the
+    # reader's zone on the site's pages and its API (ReaderTimezoneMiddleware), the server's elsewhere; the world's
+    # zones lie 26 hours apart at most, so the place's day is within DAYS_APART of it, and the place's zone -- a query
+    # or two -- is asked only where it decides
     last, today = competition.date_end or competition.date_start, timezone.localdate()
-    if last < today - timedelta(days=1):
+    if last < today - DAYS_APART:
         return False
-    if last <= today and last < timezone.localdate(timezone=competition.timezone):
+    if last <= today + DAYS_APART and last < timezone.localdate(timezone=competition.timezone):
         return False
     if roles.at_least(user, roles.MANAGE_ALL_EVENTS):
         return True
