@@ -68,3 +68,12 @@ test('an owner\'s rides forgotten whole, refused ones too, others\' kept', () =>
   rides.forget(7);
   assert.deepEqual([rides.waiting(7), rides.refused(7), rides.waiting(8).length], [[], [], 1]);
 });
+
+test('a token the site refuses holds the rest of the rides, all kept', async () => {
+  const rides = new Rides(mkdtempSync(path.join(tmpdir(), 'rides-')));
+  rides.keep(7, { client_id: 'aaaaaaaa-1', route: 'center' });
+  rides.keep(7, { client_id: 'bbbbbbbb-2', route: 'center' });
+  let calls = 0;
+  const done = await rides.sendAll(7, async () => { calls++; return { status: 401, data: { detail: 'Unauthorized' } }; });
+  assert.deepEqual([calls, done.kept, rides.waiting(7).length], [1, 1, 2]);
+});

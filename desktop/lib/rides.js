@@ -74,7 +74,7 @@ export class Rides {
       const answer = await send(body);
       const how = this.settle(owner, body.client_id, answer);
       done[how] = (done[how] || 0) + 1;
-      if (!answer.status) break; // offline: the rest wait as well
+      if (!answer.status || answer.status === 401) break; // offline, or the token refused: the rest wait as well
     }
     return done;
   }
