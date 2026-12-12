@@ -1,0 +1,60 @@
+"""The page where a member lets the desktop app ride for them (issue #618, FR-DSK-010): the app opens it in the system
+browser with its loopback address, a PKCE challenge and its installation; "Allow" sends the app a one-time code."""
+
+from urllib.parse import urlencode
+
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponseRedirect
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.translation import gettext as _
+
+from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
+from trainer import app_tokens
+
+FIELDS = ("redirect_uri", "state", "code_challenge", "code_challenge_method", "installation", "name")
+STATE_MAX_LENGTH = 200
+
+
+def _asked(params) -> dict | None:
+    """What the app asks, checked strictly: its loopback address, an S256 challenge, its installation; else None."""
+    asked = {key: params.get(key, "") for key in FIELDS}
+    good = (
+        app_tokens.loopback(asked["redirect_uri"])
+        and asked["code_challenge_method"] == "S256"
+        and app_tokens.CHALLENGE.fullmatch(asked["code_challenge"])
+        and app_tokens.INSTALLATION.fullmatch(asked["installation"])
+        and len(asked["state"]) <= STATE_MAX_LENGTH
+    )
+    return asked if good else None
+
+
+@login_required
+def app_allow(request):
+    if needs_email_confirmation(request.user):
+        return redirect_to_profile_for_email_confirmation(request)
+    asked = _asked(request.POST if request.method == "POST" else request.GET)
+    if asked is None:
+        return render(request, "trainer/app_allow.html", {"meta_title": _("Desktop app"), "refused": True}, status=400)
+    back = asked["redirect_uri"]
+    if request.method == "POST":  # the site's CSRF middleware has checked the form
+        if "allow" not in request.POST:
+            return HttpResponseRedirect(f"{back}?{urlencode({'error': 'access_denied', 'state': asked['state']})}")
+        code = app_tokens.issue_code(
+            request.user,
+            redirect_uri=back,
+            challenge=asked["code_challenge"],
+            installation=asked["installation"],
+            name=asked["name"][:80],
+        )
+        return HttpResponseRedirect(f"{back}?{urlencode({'code': code, 'state': asked['state']})}")
+    return render(
+        request,
+        "trainer/app_allow.html",
+        {
+            "meta_title": _("Desktop app"),
+            "asked": asked,
+            # signing out, then in as another member, back to this very page
+            "switch_url": f"{reverse('account_login')}?{urlencode({'next': request.get_full_path()})}",
+        },
+    )

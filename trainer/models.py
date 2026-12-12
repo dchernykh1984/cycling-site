@@ -375,3 +375,41 @@ class TrainerSettings(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id} trainer settings"
+
+
+class AppToken(models.Model):
+    """The desktop app's token for one member on one computer (issue #618, FR-DSK-010, FR-DSK-011): good on the virtual
+    ride's API alone, with a member's powers, never expiring until its member revokes it. Only its SHA-256 is kept. A
+    new one for the same member and installation of the app takes its place when the app exchanges its code."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="app_tokens")
+    # the app's own random id, the same on every sign-in from that computer
+    installation = models.CharField(max_length=64)
+    # what the app calls itself and its computer, for the member's list
+    name = models.CharField(max_length=80, blank=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # written at most every APP_TOKEN_USE_EVERY (api.auth.AppTokenAuth): a ride together reports every second
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return f"{self.user_id}: {self.name or self.installation}"
+
+
+class AppCode(models.Model):
+    """A one-time code the allow page hands the desktop app on its loopback address: exchanged once, within
+    APP_CODE_LIFETIME, with the PKCE verifier that matches its challenge, for an AppToken (issue #618)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    code_hash = models.CharField(max_length=64, unique=True)
+    challenge = models.CharField(max_length=128)  # S256: base64url(SHA-256(verifier)), unpadded
+    redirect_uri = models.CharField(max_length=100)
+    installation = models.CharField(max_length=64)
+    name = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user_id}: a code for {self.installation}"

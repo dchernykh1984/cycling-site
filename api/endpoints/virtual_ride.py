@@ -25,13 +25,14 @@ from pydantic import SecretStr, field_validator
 from accounts import roles
 from accounts.access import needs_email_confirmation
 from accounts.models import User
-from api.auth import OptionalApiTokenAuth, member_auth
+from api.auth import AppTokenAuth, OptionalApiTokenAuth, virtual_ride_auth
 from api.schemas import LocalizedStr, localize_field
 from calendar_app import schedule
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, public_events
-from trainer import discord, intervals, limits, live, protocol, race, records, services, strava, tracks
+from trainer import app_tokens, discord, intervals, limits, live, protocol, race, records, services, strava, tracks
 from trainer.models import (
+    AppToken,
     GroupRide,
     GroupRideMember,
     IntervalsConnection,
@@ -765,10 +766,85 @@ def _drawn_female(row: LiveRider) -> bool:
     return row.figure_female
 
 
+# -- The desktop app's sign-in (issue #618) -----------------------------------
+
+
+class AppTokenIn(Schema):
+    code: str = Field(max_length=200)
+    code_verifier: str = Field(max_length=128)
+    redirect_uri: str = Field(max_length=100)
+    installation: str = Field(max_length=64)
+
+
+class AppTokenOut(Schema):
+    token: str
+    id: int
+    user_id: int
+    name: str
+
+
+class AppTokenListOut(Schema):
+    id: int
+    name: str
+    created_at: datetime
+    last_used_at: datetime | None
+    # the token this request came with (through an app token, the only one listed)
+    this: bool
+
+
+@router.post("/app/token", response=AppTokenOut, auth=None, summary="Exchange the desktop app's code for its token")
+def app_token(request, payload: AppTokenIn):
+    """The code the allow page sent the app, with the verifier of its PKCE challenge, the loopback address and the
+    installation it was given to: once, within five minutes. The member's earlier token of that installation goes."""
+    made = app_tokens.exchange(payload.code, payload.code_verifier, payload.redirect_uri, payload.installation)
+    if made is None:
+        raise HttpError(HTTPStatus.BAD_REQUEST, _("The code is not valid any more: sign in from the app again"))
+    token, row = made
+    return AppTokenOut(token=token, id=row.pk, user_id=row.user_id, name=row.user.public_display_name)
+
+
+@router.get("/app/tokens", response=list[AppTokenListOut], auth=virtual_ride_auth, summary="My desktop apps' tokens")
+def app_token_list(request):
+    """The member's app tokens; through an app token, that token alone (the others are managed in the cabinet)."""
+    through = getattr(request, "app_token", None)
+    mine = AppToken.objects.filter(user=request.user)
+    if through is not None:
+        mine = mine.filter(pk=through.pk)
+    return [
+        AppTokenListOut(
+            id=t.pk,
+            name=t.name,
+            created_at=t.created_at,
+            last_used_at=t.last_used_at,
+            this=through is not None and t.pk == through.pk,
+        )
+        for t in mine
+    ]
+
+
+@router.delete(
+    "/app/tokens/{token_id}",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=virtual_ride_auth,
+    summary="Revoke one of my desktop apps' tokens",
+)
+def app_token_revoke(request, token_id: int):
+    """Through an app token only that token itself goes -- the app signing out; the member's session or personal
+    token revokes any of theirs."""
+    through = getattr(request, "app_token", None)
+    if through is not None and through.pk != token_id:
+        raise HttpError(HTTPStatus.NOT_FOUND, _("No such app token"))
+    if not AppToken.objects.filter(user=request.user, pk=token_id).delete()[0]:
+        raise HttpError(HTTPStatus.NOT_FOUND, _("No such app token"))
+    return HTTPStatus.NO_CONTENT, None
+
+
 # -- Who is asking ---------------------------------------------------------
 
 
-@router.get("/me", response=MeOut, auth=OptionalApiTokenAuth(), summary="Who the trainer page is riding for")
+@router.get(
+    "/me", response=MeOut, auth=[AppTokenAuth(), OptionalApiTokenAuth()], summary="Who the trainer page is riding for"
+)
 def me(request):
     user = request.auth if request.auth.is_authenticated else request.user
     if not user.is_authenticated or needs_email_confirmation(user):
@@ -789,7 +865,8 @@ def me(request):
         team=user.team,
         page_url=reverse("virtual_ride"),
         event_draft_url=reverse("calendar_submit_draft"),
-        organizes=roles.at_least(user, roles.PUBLISH_EVENTS),
+        # the member's own role: through the desktop app's token "Add it to the calendar" opens the site, which asks
+        organizes=roles.at_least(request.user, roles.PUBLISH_EVENTS),
         female=user.gender == User.Gender.FEMALE,
         male=user.gender == User.Gender.MALE,
         discord_rooms=discord.configured() and roles.at_least(user, roles.OPEN_DISCORD_ROOMS),
@@ -809,7 +886,9 @@ def me(request):
 # -- Rides and records -----------------------------------------------------
 
 
-@router.post("/rides", response={HTTPStatus.CREATED: SavedRideOut}, auth=member_auth, summary="Save a finished ride")
+@router.post(
+    "/rides", response={HTTPStatus.CREATED: SavedRideOut}, auth=virtual_ride_auth, summary="Save a finished ride"
+)
 def save_ride(request, payload: RideIn):
     data = payload.dict()
     group_id = data.pop("group_id")
@@ -876,7 +955,9 @@ def _strava_out(upload: StravaUpload | services.Queued) -> StravaOut:
     )
 
 
-@router.post("/rides/{ride_id}/strava", response=StravaOut, auth=member_auth, summary="Send one of my rides to Strava")
+@router.post(
+    "/rides/{ride_id}/strava", response=StravaOut, auth=virtual_ride_auth, summary="Send one of my rides to Strava"
+)
 def send_to_strava(request, ride_id: int):
     """Again after a failure, or a ride saved before Strava was connected: it goes as a Virtual Ride."""
     ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
@@ -897,7 +978,9 @@ def send_to_strava(request, ride_id: int):
     return _strava_out(sent if sent is not None else services.Queued(limits.paused_until(services.STRAVA)))
 
 
-@router.get("/rides/{ride_id}/strava", response=StravaOut, auth=member_auth, summary="How my ride's Strava upload went")
+@router.get(
+    "/rides/{ride_id}/strava", response=StravaOut, auth=virtual_ride_auth, summary="How my ride's Strava upload went"
+)
 def strava_status(request, ride_id: int):
     """A ride not sent yet that Strava is to have answers "queued"; one that is not to, 404."""
     ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
@@ -921,7 +1004,7 @@ def _intervals_out(upload: IntervalsUpload | services.Queued) -> IntervalsOut:
 @router.post(
     "/rides/{ride_id}/intervals",
     response=IntervalsOut,
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="Send one of my rides to intervals.icu",
 )
 def send_to_intervals(request, ride_id: int):
@@ -946,7 +1029,7 @@ def send_to_intervals(request, ride_id: int):
 @router.get(
     "/rides/{ride_id}/intervals",
     response=IntervalsOut,
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="How my ride's intervals.icu upload went",
 )
 def intervals_status(request, ride_id: int):
@@ -973,7 +1056,7 @@ def _services_out(user) -> ServicesOut:
     )
 
 
-@router.get("/services", response=ServicesOut, auth=member_auth, summary="Where my rides go")
+@router.get("/services", response=ServicesOut, auth=virtual_ride_auth, summary="Where my rides go")
 def my_services(request):
     return _services_out(request.auth)
 
@@ -981,7 +1064,7 @@ def my_services(request):
 @router.post(
     "/services/{service}/resend",
     response=ServicesOut,
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="Send again my rides that wait for one of my services",
 )
 def resend_to_service(request, service: Service):
@@ -1000,7 +1083,7 @@ def resend_to_service(request, service: Service):
 @router.post(
     "/services/intervals",
     response={HTTPStatus.CREATED: ServicesOut},
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="Connect my intervals.icu with my API key",
 )
 def connect_intervals(request, payload: IntervalsConnectIn):
@@ -1019,7 +1102,7 @@ def connect_intervals(request, payload: IntervalsConnectIn):
 @router.delete(
     "/services/intervals",
     response={HTTPStatus.NO_CONTENT: None},
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="Disconnect my intervals.icu",
 )
 def disconnect_intervals(request):
@@ -1050,7 +1133,7 @@ def _from_intervals(read):
 @router.get(
     "/intervals/workouts",
     response=list[PlannedWorkoutOut],
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="My cycling workouts planned in intervals.icu, for eight days",
 )
 def planned_workouts(request, oldest: date | None = None):
@@ -1062,7 +1145,7 @@ def planned_workouts(request, oldest: date | None = None):
 @router.get(
     "/intervals/workouts/{event_id}",
     response=WorkoutOut,
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="One of my planned workouts: its steps, the power in watts",
 )
 def planned_workout(request, event_id: int = Path(..., ge=1, le=2**31 - 1)):  # intervals.icu's ids are int32
@@ -1073,7 +1156,7 @@ def planned_workout(request, event_id: int = Path(..., ge=1, le=2**31 - 1)):  # 
 @router.delete(
     "/strava",
     response={HTTPStatus.NO_CONTENT: None},
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="Disconnect my Strava: signing in with it, my rides sent there, the live segments",
 )
 def disconnect_strava(request):
@@ -1107,7 +1190,7 @@ def _from_strava(read):
 @router.get(
     "/strava/segments",
     response=list[StarredSegmentOut],
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="My starred Strava segments, for the live segments",
 )
 def starred_segments(request):
@@ -1119,7 +1202,7 @@ def starred_segments(request):
 @router.get(
     "/strava/segments/{segment_id}",
     response=SegmentOut,
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="One of my Strava segments with my efforts on it",
 )
 def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
@@ -1127,7 +1210,7 @@ def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
     return _from_strava(lambda: strava.segment(connection, segment_id))
 
 
-@router.get("/rides", response=list[RideOut], auth=member_auth, summary="My rides, newest first")
+@router.get("/rides", response=list[RideOut], auth=virtual_ride_auth, summary="My rides, newest first")
 def list_rides(
     request,
     limit: int = Query(30, ge=1, le=_MAX_HISTORY),
@@ -1150,7 +1233,7 @@ def list_rides(
 
 
 @router.delete(
-    "/rides/{ride_id}", response={HTTPStatus.NO_CONTENT: None}, auth=member_auth, summary="Delete one of my rides"
+    "/rides/{ride_id}", response={HTTPStatus.NO_CONTENT: None}, auth=virtual_ride_auth, summary="Delete one of my rides"
 )
 def delete_ride(request, ride_id: int):
     ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
@@ -1163,7 +1246,7 @@ def delete_ride(request, ride_id: int):
     return Status(HTTPStatus.NO_CONTENT, None)
 
 
-@router.get("/records", response=RecordsOut, auth=member_auth, summary="My personal records")
+@router.get("/records", response=RecordsOut, auth=virtual_ride_auth, summary="My personal records")
 def my_records(request):
     return records.summary(request.auth)
 
@@ -1171,14 +1254,14 @@ def my_records(request):
 # -- Settings --------------------------------------------------------------
 
 
-@router.get("/settings", response=TrainerSettingsOut, auth=member_auth, summary="My settings on the trainer page")
+@router.get("/settings", response=TrainerSettingsOut, auth=virtual_ride_auth, summary="My settings on the trainer page")
 def my_settings(request):
     kept = TrainerSettings.objects.filter(user=request.auth).first()
     return TrainerSettingsOut(settings=kept.data if kept else {}, saved_at=kept.saved_at if kept else 0)
 
 
 @router.put(
-    "/settings", response=TrainerSettingsKeptOut, auth=member_auth, summary="Keep my settings on the trainer page"
+    "/settings", response=TrainerSettingsKeptOut, auth=virtual_ride_auth, summary="Keep my settings on the trainer page"
 )
 def keep_settings(request, payload: TrainerSettingsIn):
     """The page's settings with the member's account, stamped by the site's clock, never a device's own.
@@ -1201,7 +1284,7 @@ def keep_settings(request, payload: TrainerSettingsIn):
 # -- Group races -----------------------------------------------------------
 
 
-@router.get("/groups", response=list[GroupOut], auth=member_auth, summary="Group races open to join")
+@router.get("/groups", response=list[GroupOut], auth=virtual_ride_auth, summary="Group races open to join")
 def list_groups(request):
     groups = [g for g in live.open_groups() if _shown(g, request.auth)]
     registered = race.registered_for(request.auth, {g.competition_id for g in groups if g.competition_id})
@@ -1209,7 +1292,10 @@ def list_groups(request):
 
 
 @router.post(
-    "/groups", response={HTTPStatus.CREATED: GroupOut}, auth=member_auth, summary="Gather a ride or a race together"
+    "/groups",
+    response={HTTPStatus.CREATED: GroupOut},
+    auth=virtual_ride_auth,
+    summary="Gather a ride or a race together",
 )
 def create_group(request, payload: GroupIn):
     """A ride or a race on a route: starting in so many seconds, or at a date and time up to a year ahead. A host's
@@ -1302,7 +1388,7 @@ def close_discord_rooms(request):
 @router.get(
     "/events",
     response=list[RaceEventChoiceOut],
-    auth=member_auth,
+    auth=virtual_ride_auth,
     summary="Events I may make a race with protocols for",
 )
 def race_events(request):
@@ -1352,7 +1438,9 @@ def _enter(group: GroupRide, user, quiet: bool = False) -> None:
     race.write_start(group)
 
 
-@router.get("/groups/{group_id}", response=GroupOut, auth=member_auth, summary="One group race, as a link names it")
+@router.get(
+    "/groups/{group_id}", response=GroupOut, auth=virtual_ride_auth, summary="One group race, as a link names it"
+)
 def get_group(request, group_id: int):
     """What a shared link opens: the race even when it has started or was cancelled, so the page can say so."""
     group = get_object_or_404(GroupRide.objects.select_related("host", "competition"), pk=group_id)
@@ -1361,7 +1449,7 @@ def get_group(request, group_id: int):
     return _answer(group, request.auth)
 
 
-@router.post("/groups/{group_id}/join", response=GroupOut, auth=member_auth, summary="Join a group race")
+@router.post("/groups/{group_id}/join", response=GroupOut, auth=virtual_ride_auth, summary="Join a group race")
 def join_group(request, group_id: int):
     group = _open_group(group_id, request.auth)
     if GroupRideMember.objects.filter(group=group, user=request.auth, left_at__isnull=False).exists():
@@ -1376,7 +1464,7 @@ def join_group(request, group_id: int):
     return _answer(group, request.auth)
 
 
-@router.post("/groups/{group_id}/leave", response=GroupOut, auth=member_auth, summary="Leave a group race")
+@router.post("/groups/{group_id}/leave", response=GroupOut, auth=virtual_ride_auth, summary="Leave a group race")
 def leave_group(request, group_id: int):
     """A host who leaves hands the race to the rider who joined next; alone in it, they cancel it. A race with
     protocols, and a ride or race an event's page opens (Competition.virtual_ride), stay their maker's: the event
@@ -1427,7 +1515,7 @@ def leave_group(request, group_id: int):
     return _answer(left, request.auth)
 
 
-@router.post("/groups/{group_id}/cancel", response=GroupOut, auth=member_auth, summary="Cancel a group race")
+@router.post("/groups/{group_id}/cancel", response=GroupOut, auth=virtual_ride_auth, summary="Cancel a group race")
 def cancel_group(request, group_id: int):
     group = _open_group(group_id, request.auth)
     if not _runs(group, request.auth):
@@ -1438,7 +1526,7 @@ def cancel_group(request, group_id: int):
     return _answer(group, request.auth)
 
 
-@router.patch("/groups/{group_id}", response=GroupOut, auth=member_auth, summary="Change a group race's wind")
+@router.patch("/groups/{group_id}", response=GroupOut, auth=virtual_ride_auth, summary="Change a group race's wind")
 def change_group(request, group_id: int, payload: GroupWindIn):
     """Its host changes the wind its riders ride in until it starts; a page already on its line takes the new one with
     its next call (presence)."""
@@ -1452,7 +1540,9 @@ def change_group(request, group_id: int, payload: GroupWindIn):
     return _answer(group, request.auth)
 
 
-@router.get("/groups/{group_id}/results", response=GroupResultsOut, auth=member_auth, summary="Group race results")
+@router.get(
+    "/groups/{group_id}/results", response=GroupResultsOut, auth=virtual_ride_auth, summary="Group race results"
+)
 def group_results(request, group_id: int):
     group = get_object_or_404(GroupRide.objects.select_related("host", "competition"), pk=group_id)
     if not _shown(group, request.auth):  # its riders and times are its event's, as the race itself is
@@ -1475,7 +1565,7 @@ def group_results(request, group_id: int):
 # -- Riding together -------------------------------------------------------
 
 
-@router.post("/presence", response=PresenceOut, auth=member_auth, summary="Report my state, get the others back")
+@router.post("/presence", response=PresenceOut, auth=virtual_ride_auth, summary="Report my state, get the others back")
 def presence(request, payload: PresenceIn):
     """Called by the trainer page about once a second while riding, every few seconds while setting up."""
     now = timezone.now()

@@ -6839,3 +6839,65 @@ msgstr "Партнёру нужно название хотя бы на одно
 #, python-format
 msgid "The logo's file is too large: %(size)d MB at most."
 msgstr "Файл логотипа слишком большой: не больше %(size)d МБ."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "Desktop app"
+msgstr "Приложение для компьютера"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "Let the desktop app ride for you"
+msgstr "Разрешить приложению для компьютера ездить от вашего имени"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "This link is not the app's: open the sign-in from the app again."
+msgstr "Эта ссылка не из приложения: начните вход в приложении заново."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+#, python-format
+msgid "You are signed in as <strong>%(name)s</strong> (%(email)s)."
+msgstr "Вы вошли как <strong>%(name)s</strong> (%(email)s)."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "Not you? Sign in as another member"
+msgstr "Не вы? Войдите как другой участник"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+#, python-format
+msgid "The app: %(app)s."
+msgstr "Приложение: %(app)s."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "The app will be able to:"
+msgstr "Приложение сможет:"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "save, show and delete your virtual rides, and send them to Strava and intervals.icu;"
+msgstr "сохранять, показывать и удалять ваши виртуальные заезды и отправлять их в Strava и intervals.icu;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "keep your records and your trainer settings;"
+msgstr "хранить ваши рекорды и настройки тренажёра;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "gather and ride group rides and races with others;"
+msgstr "собирать совместные заезды и гонки и ездить в них с другими;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "read your starred Strava segments and your efforts on them, and intervals.icu's planned workouts;"
+msgstr "читать отмеченные вами сегменты Strava и ваши результаты на них, а также запланированные тренировки intervals.icu;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "disconnect Strava, and connect or disconnect intervals.icu."
+msgstr "отключать Strava, подключать и отключать intervals.icu."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "An organizer's and an admin's powers stay on the site: tying a race to an event and opening a Discord room are done here. You can revoke the app's access in your profile, in the virtual rides section."
+msgstr "Права организатора и администратора остаются на сайте: привязать гонку к мероприятию и открыть комнату в Discord можно только здесь. Отозвать доступ приложения можно в личном кабинете, в разделе виртуальных заездов."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "The code is not valid any more: sign in from the app again"
+msgstr "Код больше не действует: войдите из приложения заново"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "No such app token"
+msgstr "Такого токена приложения нет"

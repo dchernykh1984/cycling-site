@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+{% comment %}The desktop app's sign-in (issue #618, FR-DSK-010): the member signed in here lets the app ride for them.
+The form posts back what the app asked, and "Allow" sends the app a one-time code on its own computer.{% endcomment %}
+<section class="container" style="max-width: 40rem">
+  <h1 class="h4 mb-3">{% trans "Let the desktop app ride for you" %}</h1>
+  {% if refused %}
+    <p class="alert alert-warning" role="alert">{% trans "This link is not the app's: open the sign-in from the app again." %}</p>
+  {% else %}
+    <p>{% blocktrans with name=request.user.public_display_name email=request.user.email %}You are signed in as <strong>{{ name }}</strong> ({{ email }}).{% endblocktrans %}
+      <a href="{% url 'account_logout' %}?next={{ switch_url|urlencode }}">{% trans "Not you? Sign in as another member" %}</a></p>
+    {% if asked.name %}<p>{% blocktrans with app=asked.name %}The app: {{ app }}.{% endblocktrans %}</p>{% endif %}
+    <p>{% trans "The app will be able to:" %}</p>
+    <ul>
+      <li>{% trans "save, show and delete your virtual rides, and send them to Strava and intervals.icu;" %}</li>
+      <li>{% trans "keep your records and your trainer settings;" %}</li>
+      <li>{% trans "gather and ride group rides and races with others;" %}</li>
+      <li>{% trans "read your starred Strava segments and your efforts on them, and intervals.icu's planned workouts;" %}</li>
+      <li>{% trans "disconnect Strava, and connect or disconnect intervals.icu." %}</li>
+    </ul>
+    <p class="text-body-secondary">{% trans "An organizer's and an admin's powers stay on the site: tying a race to an event and opening a Discord room are done here. You can revoke the app's access in your profile, in the virtual rides section." %}</p>
+    <form method="post" class="d-flex flex-wrap gap-2">
+      {% csrf_token %}
+      {% for key, value in asked.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button type="submit" name="allow" value="1" class="btn btn-primary">{% trans "Allow" %}</button>
+      <button type="submit" name="deny" value="1" class="btn btn-outline-secondary">{% trans "Cancel" %}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
