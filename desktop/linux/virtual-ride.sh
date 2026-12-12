@@ -5,7 +5,7 @@
 # again --, offers to install the profile through pkexec or prints the steps, then starts the app. Its words are in
 # messages.txt beside it (UTF-8), in the system's language: ru, kk or en.
 #   VIRTUAL_RIDE_DRY=1 prints what it would do; VIRTUAL_RIDE_USERNS_FILE reads the restriction from another file (tests).
-here=$(cd "$(dirname "$0")" && pwd)
+here=$(cd "$(dirname "$0")" && pwd -P) # the real path: AppArmor attaches a profile by it, not by a link to it
 app="$here/virtual-ride"
 lang=${LC_ALL:-${LC_MESSAGES:-${LANG:-en}}}
 lang=${lang%%_*}
