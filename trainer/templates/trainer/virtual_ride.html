@@ -15,7 +15,11 @@ language named in its address.{% endcomment %}
 <section class="virtual-ride">
   <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
     <h1 class="h4 mb-0">{% trans "Virtual ride" %}</h1>
-    <a id="virtual-ride-fullscreen" href="{% static 'trainer/alatau.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
+    <span class="d-flex flex-wrap gap-3">
+      {# the desktop app, its downloads and install notes (issue #618) #}
+      <a id="virtual-ride-app" href="{{ releases_url }}" rel="noopener">{% trans "Desktop app" %}</a>
+      <a id="virtual-ride-fullscreen" href="{% static 'trainer/alatau.html' %}?{{ trainer_query }}" target="_blank" rel="noopener">{% trans "Open full screen" %}</a>
+    </span>
   </div>
   <iframe class="virtual-ride-frame" src="{% static 'trainer/alatau.html' %}?{{ trainer_query }}" title="{% trans 'Virtual ride' %}"
           allow="bluetooth; usb; screen-wake-lock; fullscreen; clipboard-write; web-share" allowfullscreen></iframe>

@@ -66,10 +66,10 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [x] T050 `AppToken` model (keyed by the installation id it was issued to) and migration; `AppTokenAuth` on the virtual ride router only (`/me` too); active and confirmed members only; last-used throttled; member powers only through an app token (roles.py rule; `_runs`, `can_tie` own events too, Discord rooms, `_sees_event`; `/me` discord_rooms false)
 - [x] T051 Allow page (loopback redirects only, strictly parsed; POST with CSRF; names the account and everything the token allows; switch link) with S256 PKCE; `POST /api/v1/virtual-ride/app/token`; tests for foreign and tricky redirects
 - [ ] T056 `/<lang>/virtual-ride/app/open/`: the member check for links the app opens; `next` only a path of the site (tests: full address, `//`, `/\`)
-- [ ] T052 `GET/DELETE /api/v1/virtual-ride/app/tokens`; cabinet list with Revoke and the releases link -- done: the API (`GET/DELETE /app/tokens`, through an app token itself alone); left: the cabinet's list
+- [x] T052 `GET/DELETE /api/v1/virtual-ride/app/tokens`; cabinet list with Revoke and the releases link -- the API (`GET/DELETE /app/tokens`, through an app token itself alone) and the cabinet's list with Revoke and the releases link (`DESKTOP_RELEASES_URL`)
 - [ ] T053 `/me` versions; `POST /rides` optional `client_id` (idempotent) and `finished_at` (a future or pre-2020 date taken as now and logged; never refused); presence's headlight state (LiveRider column, migration, PresenceIn field) -- done: `client_id` and `finished_at` on `POST /rides`, the headlight in presence, the token keyed by installation (T050); left: `/me` versions (with T066)
 - [x] T057 Others' headlights drawn in the app from presence (after T053, T036); a rider with no state (web) on auto
-- [ ] T054 The virtual ride page's line about the app
+- [x] T054 The virtual ride page's line about the app
 - [ ] T055 Tests (unit, e2e), translations ru/kk, specs/site (api.md, the trainer's area)
 
 ## Phase 6: Accounts and offline

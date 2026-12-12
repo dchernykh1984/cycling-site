@@ -304,6 +304,20 @@
                 {% else %}
                 <p class="text-muted small mb-0">{% trans "Rides you finish on the virtual ride page are saved here, with your best times and peak power. Rides in demo mode are kept but never count as records." %}</p>
                 {% endif %}
+                {% comment %}The desktop app (issue #618): the computers the member let it ride for them, each revoked here,
+                and where it is downloaded.{% endcomment %}
+                {% if virtual_ride.apps %}
+                <h3 class="h6 mt-3">{% trans "Desktop apps" %}</h3>
+                <ul class="list-unstyled small mb-2">
+                    {% for app in virtual_ride.apps %}
+                    <li class="d-flex flex-wrap align-items-center gap-2 mb-2 virtual-ride-app">
+                        <span>{{ app.name|default:_("Desktop app") }} &mdash; {% blocktrans with when=app.created_at|date:"d.m.Y" %}allowed {{ when }}{% endblocktrans %}{% if app.last_used_at %}, {% blocktrans with when=app.last_used_at|date:"d.m.Y" %}last used {{ when }}{% endblocktrans %}{% endif %}</span>
+                        <form method="post" action="{% url 'virtual_ride_app_revoke' app.pk %}" class="m-0">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Revoke" %}</button></form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                <p class="mt-3 mb-0 small"><a href="{{ virtual_ride.releases_url }}" rel="noopener">{% trans "The desktop app: downloads and how to install it" %}</a></p>
             </div>
         </details>
         {% endif %}

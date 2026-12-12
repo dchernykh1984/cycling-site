@@ -52,6 +52,7 @@ def virtual_ride(request):
             "meta_title": _("Virtual ride"),
             "meta_description": _("Ride Almaty's routes on an indoor trainer."),
             "trainer_query": urlencode(query),
+            "releases_url": settings.DESKTOP_RELEASES_URL,
         },
     )
 

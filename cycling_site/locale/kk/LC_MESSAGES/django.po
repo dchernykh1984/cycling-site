@@ -6885,3 +6885,29 @@ msgstr "Код енді жарамсыз: қосымшадан қайта кір
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "No such app token"
 msgstr "Мұндай қосымша токені жоқ"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "Desktop apps"
+msgstr "Компьютерге арналған қосымшалар"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+#, python-format
+msgid "allowed %(when)s"
+msgstr "%(when)s рұқсат етілген"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+#, python-format
+msgid "last used %(when)s"
+msgstr "соңғы рет %(when)s"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "Revoke"
+msgstr "Қайтарып алу"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "The desktop app: downloads and how to install it"
+msgstr "Компьютерге арналған қосымша: жүктеп алу және орнату жолы"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "The app on that computer no longer rides for you."
+msgstr "Ол компьютердегі қосымша енді сіздің атыңыздан жүрмейді."
