@@ -13,7 +13,7 @@ const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = process.env.VIRTUAL_RIDE_SITE || 'http://127.0.0.1:8018', data = mkdtempSync(path.join(tmpdir(), 'vr-data-')), opened = path.join(data, 'open.txt');
 const launch = site => electron.launch({ args: [APP], env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_OPEN_FILE: opened } });
 const ready = async app => { const page = await app.firstWindow(); await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 }); return page; };
-const ride = page => page.evaluate(() => { Records.push({ route: 'center', time: 905, dist: 6.9, gain: 40, avgSpeed: 27.4, maxSpeed: 41, avgPower: 210, date: Date.now(), kind: 'free' }, []); });
+const ride = page => page.evaluate(() => { Records.add({ route: 'center', time: 905, dist: 6.9, gain: 40, avgSpeed: 27.4, maxSpeed: 41, avgPower: 210, date: Date.now(), kind: 'free' }, []); }); // as a finish does: into the history, then sent
 const files = () => { const dir = path.join(data, 'rides'); return existsSync(dir) ? readdirSync(dir, { recursive: true }).filter(f => String(f).endsWith('.json')) : []; };
 
 // 1: sign in, ride online
@@ -36,8 +36,11 @@ app = await launch('http://127.0.0.1:9'); page = await ready(app);
 await ride(page); await page.waitForTimeout(2000);
 console.log('2 offline: as', JSON.stringify(await page.evaluate(() => [Records.synced, Records.me && Records.me.name, Records.data.history.length])));
 console.log('2 offline: files kept', files().length, '| page says', (await page.textContent('#resRec').catch(() => '')).trim().slice(0, 80));
+console.log('2 offline: the history marks it waiting', await page.evaluate(() => Records.data.history[0].waiting === true));
 await app.close();
 // 3: the site back: the kept ride goes by itself
 app = await launch(SITE); page = await ready(app); await page.waitForTimeout(4000);
 console.log('3 back online: files left', files().length, '| rides on the site', await page.evaluate(() => Site.get('/rides?limit=30').then(r => r.length)));
+await page.evaluate(() => Records.pull());
+console.log('3 back online: nothing marked waiting', await page.evaluate(() => Records.data.history.every(h => !h.waiting)));
 await app.close();

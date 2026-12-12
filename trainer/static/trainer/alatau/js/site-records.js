@@ -18,6 +18,9 @@ function showServerRecords(keys, ride, peaks) {
   box.innerHTML = items.length ? '<b>' + t('rec.newInProfile') + '</b><ul>' + items.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '';
   box.classList.toggle('hidden', !items.length);
 }
+// one ride of the history from the site's fields: the site's own rides, and the desktop app's still on its computer
+// (their client id for an id)
+const historyEntry = h => ({ id: h.id != null ? 's' + h.id : 'c' + h.client_id, date: Date.parse(h.finished_at), kind: h.kind === 'race' ? undefined : h.kind, held: heldOf(h.group_kind, h.group_mode), route: h.route, time: h.duration_s, avgSpeed: h.avg_speed_kmh, avgPower: h.avg_power_w || 0, place: h.place || 1, of: h.field_size || 1, demo: h.power_source === 'demo', wind: h.wind_ms ? { ms: h.wind_ms, from: h.wind_from_deg } : null, startM: h.start_m || 0, finishM: h.finish_m ?? null });
 // Сводка с сервера в том же виде, в каком «Мои рекорды» хранят её в браузере
 function recordsFromServer(sum, rides, plan) {
   const routes = {};
@@ -28,6 +31,6 @@ function recordsFromServer(sum, rides, plan) {
     v: 1, routes, peaks, plan,
     maxSpeed: sum.max_speed_kmh ? { v: sum.max_speed_kmh } : null,
     totals: { rides: sum.rides, dist: sum.distance_km, gain: sum.elevation_m, time: sum.time_s },
-    history: (rides || []).map(h => ({ id: 's' + h.id, date: Date.parse(h.finished_at), kind: h.kind === 'race' ? undefined : h.kind, held: heldOf(h.group_kind, h.group_mode), route: h.route, time: h.duration_s, avgSpeed: h.avg_speed_kmh, avgPower: h.avg_power_w || 0, place: h.place || 1, of: h.field_size || 1, demo: h.power_source === 'demo', wind: h.wind_ms ? { ms: h.wind_ms, from: h.wind_from_deg } : null, startM: h.start_m || 0, finishM: h.finish_m ?? null }))
+    history: (rides || []).map(historyEntry)
   };
 }

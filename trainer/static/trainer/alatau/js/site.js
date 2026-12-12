@@ -49,7 +49,10 @@ const SettingsSync = {
   async pull() {
     let kept; try { kept = await Site.get('/settings'); } catch (e) { return; }
     if (settings.owner !== this.me()) {
+      let guest = null;
       if ((kept.saved_at || 0) > 0) takeSettings(kept.settings, kept.saved_at);
+      // the desktop app's Guest's settings, which the member chose to carry into this account still empty (FR-DSK-021)
+      else if (window.desktop && (guest = await window.desktop.guestSettings())) { replaceSettings(guest, { owner: null, synced: 0, unsent: true }); this.push(); }
       // kept here before the account kept anything: they go to an account still empty
       else if (settings.owner == null && store.get('settings', null) !== null) this.push();
       // another member's: this one has never ridden, and nothing goes to their account until they change something
