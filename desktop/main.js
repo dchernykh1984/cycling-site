@@ -105,14 +105,20 @@ function prepare(partition) {
 
 // The app's device chooser (T070): Electron shows none of its own. A remembered device asked for alone is taken at
 // once; otherwise a small window lists the devices found, growing as more are found, until one is chosen or Cancel.
-let chooser = null, pending = null, listed = [], choosingFor = GUEST;
+let chooser = null, pending = null, listed = [], choosingFor = GUEST, expecting = null;
+// a reconnect the page announces, by the device's name, before it asks (window.desktop.expectDevice)
+// -- good for the one request that follows it: a request that never comes leaves it stale for no later search
+const EXPECT_MS = 30 * 1000;
+ipcMain.on('desktop:expect-device', (event, name) => {
+  if (isOwn(event.senderFrame && event.senderFrame.url)) expecting = typeof name === 'string' && name ? { name: name.slice(0, 100), at: Date.now() } : null;
+});
 // the devices remembered for an account (or Guest): the window's that asks, whatever is current later
 const remembered = owner => prefs.get(String(owner), 'devices') || [];
 function chooseDevice(parent, list, callback) {
   choosingFor = owners.get(parent.webContents) ?? GUEST;
   listed = list.map(d => ({ id: d.deviceId, name: d.deviceName }));
-  const at = chosenAtOnce(listed, remembered(choosingFor));
-  if (at) { pending = null; callback(at); if (chooser) chooser.close(); return; }
+  const at = chosenAtOnce(listed, remembered(choosingFor), expecting && Date.now() - expecting.at < EXPECT_MS ? expecting.name : null);
+  if (at) { pending = null; expecting = null; callback(at); if (chooser) chooser.close(); return; }
   pending = callback;
   if (chooser) { chooser.webContents.send('chooser:list', listed); return; }
   chooser = new BrowserWindow({
@@ -121,7 +127,7 @@ function chooseDevice(parent, list, callback) {
   });
   chooser.once('ready-to-show', () => chooser && chooser.show());
   chooser.webContents.on('did-finish-load', () => chooser && chooser.webContents.send('chooser:list', listed));
-  chooser.on('closed', () => { chooser = null; if (pending) { const cb = pending; pending = null; cb(''); } });
+  chooser.on('closed', () => { chooser = null; expecting = null; if (pending) { const cb = pending; pending = null; cb(''); } });
   chooser.loadFile(path.join(here, 'chooser.html'));
 }
 // A newer release (FR-DSK-061): the app's own releases looked at a little after the start and then daily; named once in
@@ -144,6 +150,7 @@ async function lookForNewer() {
 
 ipcMain.on('chooser:words', event => { event.returnValue = TEXT[language()].chooser; });
 ipcMain.on('chooser:choose', (_event, id) => {
+  expecting = null;
   if (pending) {
     const cb = pending; pending = null;
     if (id) prefs.set(String(choosingFor), 'devices', [id, ...remembered(choosingFor).filter(x => x !== id)].slice(0, 16));

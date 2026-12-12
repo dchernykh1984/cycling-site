@@ -360,7 +360,11 @@ const Sensors = {
     this.left.delete(entry.id);
     const dev = await this.permitted(entry);
     if (dev) await this.open(dev);
-    else await this.pick(entry.name ? { filters: [{ name: entry.name }], optionalServices: SERVICES } : ANY_SENSOR);
+    else {
+      // the desktop app takes it at once when it is the one found by that name (its chooser, desktop/lib/devices.js)
+      if (window.desktop && entry.name) window.desktop.expectDevice(entry.name);
+      await this.pick(entry.name ? { filters: [{ name: entry.name }], optionalServices: SERVICES } : ANY_SENSOR);
+    }
   },
   forget(entry) {
     this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved); this.changed();
