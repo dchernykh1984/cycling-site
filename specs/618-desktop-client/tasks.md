@@ -90,10 +90,10 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 8: Map packs
 
-- [ ] T080 Pack builder and manifest (sizes, SHA-256); sources listed with licences
-- [ ] T081 A workflow publishing packs to their own release
-- [ ] T082 Download on a map's first ride (the ride starts on medium meanwhile), check, keep, replace when the manifest changes; medium when absent; format version; no path traversal, no code in packs; size budgets
-- [ ] T083 Tests
+- [x] T080 Pack builder and manifest (sizes, SHA-256); sources listed with licences -- desktop/packs/build.mjs: pack.json per pack, and with PACKS_URL_BASE the files to publish and a merged manifest
+- [x] T081 A workflow publishing packs to their own release -- .github/workflows/desktop-packs.yml, the release desktop-packs (runs once merged)
+- [x] T082 Download on a map's first ride (the ride starts on medium meanwhile), check, keep, replace when the manifest changes; medium when absent; format version; no path traversal, no code in packs; size budgets -- lib/packs.js: no archive to unpack, plain names and no code, SHA-256 per file, put in place whole; the manifest a setting (VIRTUAL_RIDE_PACKS)
+- [x] T083 Tests -- test/packs.test.js
 
 ## Phase 9: Release
 
