@@ -9,6 +9,7 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, 
 import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
 
 import { COPIED, Copies } from './lib/copies.js';
+import { chosenAtOnce, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
 import { signIn } from './lib/signin.js';
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
@@ -69,7 +70,43 @@ function prepare(partition) {
   ses.setPermissionRequestHandler((_contents, permission, callback, details) => callback(allowPermission(permission, details.requestingUrl)));
   ses.setPermissionCheckHandler((_contents, permission, origin) => allowPermission(permission, origin));
   ses.setDevicePermissionHandler(details => isOwn(details.origin) && DEVICES.has(details.deviceType));
+  // an ANT+ stick asked for (WebUSB): a single one taken at once, else the member chooses (T071)
+  ses.on('select-usb-device', (event, details, callback) => {
+    event.preventDefault();
+    const at = stickAtOnce(details.deviceList);
+    if (at) callback(at);
+    else chooseDevice(BrowserWindow.getAllWindows()[0], details.deviceList.map(d => ({ deviceId: d.deviceId, deviceName: d.productName })), id => callback(id || undefined));
+  });
 }
+
+// The app's device chooser (T070): Electron shows none of its own. A remembered device asked for alone is taken at
+// once; otherwise a small window lists the devices found, growing as more are found, until one is chosen or Cancel.
+let chooser = null, pending = null, listed = [];
+const remembered = () => prefs.get(who(), 'devices') || [];
+function chooseDevice(parent, list, callback) {
+  listed = list.map(d => ({ id: d.deviceId, name: d.deviceName }));
+  const at = chosenAtOnce(listed, remembered());
+  if (at) { pending = null; callback(at); if (chooser) chooser.close(); return; }
+  pending = callback;
+  if (chooser) { chooser.webContents.send('chooser:list', listed); return; }
+  chooser = new BrowserWindow({
+    parent, modal: true, width: 420, height: 480, resizable: false, minimizable: false, backgroundColor: '#10161f', show: false,
+    webPreferences: { preload: path.join(here, 'chooser.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  chooser.once('ready-to-show', () => chooser && chooser.show());
+  chooser.webContents.on('did-finish-load', () => chooser && chooser.webContents.send('chooser:list', listed));
+  chooser.on('closed', () => { chooser = null; if (pending) { const cb = pending; pending = null; cb(''); } });
+  chooser.loadFile(path.join(here, 'chooser.html'));
+}
+ipcMain.on('chooser:words', event => { event.returnValue = TEXT[language()].chooser; });
+ipcMain.on('chooser:choose', (_event, id) => {
+  if (pending) {
+    const cb = pending; pending = null;
+    if (id) prefs.set(who(), 'devices', [id, ...remembered().filter(x => x !== id)].slice(0, 16));
+    cb(id);
+  }
+  if (chooser) chooser.close();
+});
 
 // The page's calls to the site, made here: only the virtual ride's API, at the site's address, following no redirect
 // (the account's token, added here later, never reaches the page or another host). The page gets the status and the
@@ -250,6 +287,8 @@ function open(partition) {
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   win.once('ready-to-show', () => win.show());
+  // a Bluetooth device the page asks for: the app's chooser (T070); asked again as more are found, the list grows
+  win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); chooseDevice(win, list, callback); });
   win.on('focus', () => win.webContents.send('desktop:focus'));
   win.loadURL(pageAddress());
   return win;

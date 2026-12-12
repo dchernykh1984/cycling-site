@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title></title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; background: #10161f; color: #e8edf3; }
+  h1 { font-size: 16px; margin: 0 0 12px; }
+  ul { list-style: none; margin: 0 0 12px; padding: 0; max-height: 300px; overflow: auto; }
+  li button { display: block; width: 100%; min-height: 44px; margin: 0 0 6px; padding: 8px 12px; text-align: left; font: inherit; color: inherit; background: #1d2633; border: 1px solid #344257; border-radius: 6px; cursor: pointer; }
+  li button:hover, li button:focus { border-color: #8fb3ff; outline: none; }
+  p { color: #9fb0c4; margin: 0 0 12px; }
+  #cancel { min-height: 44px; padding: 8px 16px; font: inherit; color: inherit; background: transparent; border: 1px solid #344257; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p id="searching"></p>
+<ul id="list"></ul>
+<button id="cancel" type="button"></button>
+<script src="chooser-page.js"></script>
+</body>
+</html>
