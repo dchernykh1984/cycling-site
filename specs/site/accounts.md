@@ -207,6 +207,10 @@ once; confirming the address unlocks everything that writes.
    and the pager's links keep both. An empty page says why: no rides yet, beside "Ride"; only demo rides behind the
    box; or nothing found for the route typed. The API finds and leaves out the same way (`q`, `demo=false`). An
    unconfirmed account, which has no card, is sent from that page to confirm its address.
+5a. **Given** a member let the virtual ride's desktop app ride for them (issue #618), **Then** the "Virtual rides" card
+   lists each computer's app -- its name, when it was allowed and last used -- with "Revoke", a POST that stops it at
+   once, and links to the app's downloads (`DESKTOP_RELEASES_URL`); the API lists and revokes them as well
+   ([api](api.md) Story 1, 7a, `tests/test_virtual_ride_app_tokens.py`).
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
    connects a service when and as they need it; Strava's boxes, which members of before had all left on,

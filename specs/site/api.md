@@ -7,7 +7,7 @@ token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 **Tests**: `api/tests.py`, `registrations/tests.py` (participants), `protocols/tests.py`,
 `tests/test_gallery_api.py`, `tests/test_input_length_limits.py`, `tests/test_virtual_ride_api.py`,
 `tests/test_event_schedule_api.py`, `tests/test_virtual_event.py`,
-`tests/test_virtual_ride_sample_time.py`,
+`tests/test_virtual_ride_sample_time.py`, `tests/test_virtual_ride_app_tokens.py`, `tests/test_virtual_ride_protocol.py`,
 `tests/test_managing_api.py`, `assistant/tests/test_api.py`, `tests/test_home_cards.py`,
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
 `tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
@@ -210,6 +210,23 @@ and protocols with the event's upload token. The API has no language prefix.
    trainer names them. Strava takes no weather with an activity: its API has no field for it, and the
    weather it shows it looks up itself for the ride's place and time; intervals.icu gets the same
    description (`tests/test_ride_invitation.py`).
+7a. **Given** the virtual ride's desktop app (issue #618, `specs/618-desktop-client/`), **Then** a member signs it in
+   through the site: the allow page `/<lang>/virtual-ride/app/allow/` takes only the app's loopback address
+   (`http://127.0.0.1:<port>/callback` or `[::1]`), an S256 PKCE challenge and the app's installation id, and its
+   "Allow", a POST with CSRF, sends the app a one-time code; `POST /virtual-ride/app/token` exchanges it once, within
+   five minutes, with the verifier, the address and the installation (400 otherwise), for a token kept only as its
+   hash, the member's earlier one of that installation going. The token works on `/virtual-ride/` alone, `/me`
+   included, for an active member with a confirmed address, with a member's powers only (no organizer's or admin's:
+   `/me` says `discord_rooms: false`); its last use is written at most every 15 minutes. `GET /app/tokens` lists the
+   member's app tokens -- through an app token that one alone -- and `DELETE /app/tokens/{id}` revokes one (through
+   an app token only itself, 404 otherwise); the cabinet's virtual rides card lists and revokes them too. `POST /rides`
+   takes an optional `client_id` (letters, digits and dashes, 8-64): a ride already saved with it answers 200 with that
+   ride, once per member; and an optional `finished_at`, the ride's own date unless it is ahead of the site's clock or
+   before 2020, when it is dated now and logged. Presence takes an optional `headlight` (`on`, `off`) the others get
+   back, empty for a web page. `/me` names `features`, what the site offers the app (`gather`: a gather form handed
+   to the site's page as `?gather=`), and `protocol`, `{oldest, current}` of the schemas a ride together runs on,
+   pinned at their version (`trainer/protocol.py`) (`tests/test_virtual_ride_app_tokens.py`,
+   `tests/test_virtual_ride_protocol.py`, `tests/test_virtual_ride_api.py`).
 8. **Given** managing another member's registrations and photos ([accounts](accounts.md), issue
    #315), **Then** a confirmed member (session or token) reads their link, managers, requests
    waiting and members (`GET /managing/`), makes a link or a new one -- 409 while their profile has

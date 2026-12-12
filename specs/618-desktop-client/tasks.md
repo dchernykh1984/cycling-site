@@ -70,7 +70,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T053 `/me` versions; `POST /rides` optional `client_id` (idempotent) and `finished_at` (a future or pre-2020 date taken as now and logged; never refused); presence's headlight state (LiveRider column, migration, PresenceIn field) -- done: `client_id` and `finished_at` on `POST /rides`, the headlight in presence, the token keyed by installation (T050); left: `/me` versions (with T066)
 - [x] T057 Others' headlights drawn in the app from presence (after T053, T036); a rider with no state (web) on auto
 - [x] T054 The virtual ride page's line about the app
-- [ ] T055 Tests (unit, e2e), translations ru/kk, specs/site (api.md, the trainer's area)
+- [ ] T055 Tests (unit, e2e), translations ru/kk, specs/site (api.md, the trainer's area) -- done so far: unit tests and translations of each step; specs/site/api.md (Story 1, 7a) and accounts.md (5a)
 
 ## Phase 6: Accounts and offline
 
