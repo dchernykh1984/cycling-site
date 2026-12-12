@@ -27,7 +27,7 @@ const ROOTS = { bundle: BUNDLE, fonts: path.join(here, 'fonts'), page: path.join
 const downloadedPacks = () => path.join(app.getPath('userData'), 'packs');
 function packsRoot() {
   const downloaded = downloadedPacks();
-  return existsSync(downloaded) && readdirSync(downloaded).some(name => !name.endsWith('.new')) ? downloaded : path.join(here, 'packs', 'build');
+  return existsSync(downloaded) && readdirSync(downloaded).some(name => !/\.(new|old)$/.test(name)) ? downloaded : path.join(here, 'packs', 'build');
 }
 // The packs' manifest (FR-DSK-062): a setting; a pack the computer lacks, or an older one, is downloaded while the ride
 // goes on medium, and the next ride draws with it

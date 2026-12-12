@@ -44,8 +44,13 @@ export async function download(root, id, pack, fetchBytes) {
     writeFileSync(path.join(fresh, f.name), bytes);
   }
   writeFileSync(path.join(fresh, 'pack.json'), JSON.stringify({ id, version: pack.version, format: pack.format, files: pack.files.map(({ name, size, sha256 }) => ({ name, size, sha256 })) }));
-  if (existsSync(done)) rmSync(done, { recursive: true, force: true });
-  renameSync(fresh, done);
+  // the kept one set aside, not deleted, until the new one is in place: a rename Windows refuses (a scanner holding a
+  // fresh file) leaves the kept pack where it was
+  const aside = path.join(root, `${id}.old`);
+  rmSync(aside, { recursive: true, force: true });
+  if (existsSync(done)) renameSync(done, aside);
+  try { renameSync(fresh, done); } catch (error) { if (existsSync(aside)) renameSync(aside, done); throw error; }
+  rmSync(aside, { recursive: true, force: true });
   return pack.version;
 }
 
