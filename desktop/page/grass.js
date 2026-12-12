@@ -1,10 +1,14 @@
-// Grass by the road on medium and high (issue #618, T042): tufts of blades round the rider on a real map's green land,
-// swaying in the wind -- where the web's land is one flat green. They grow where the land is painted green (not on rock,
-// snow, sand or a town's ground), off the road and its shoulders, each in its place by the place itself: the same tufts
-// stand there for every rider and on every pass. Only those near the camera are drawn, laid again as it moves on.
+// Grass by the road on medium and high (issue #618, T042): tufts of blades round the rider on a mountain's or a
+// steppe's green land, swaying in the wind -- where the web's land is one flat green. They grow where the land is
+// painted green, thinner as its green fades (none on rock, snow or sand), off the road and its shoulders, off the roads
+// that meet it, out of the water and off a sight's ground, each in its place by the place itself: the same tufts stand
+// there for every rider and on every pass. A town's ground keeps the web's: its green lies under yards and cross
+// streets the land's colour does not tell apart. Only those near the camera are drawn, laid again as it moves on.
 import { drawnLand, landGrid, topOf } from './rocks.js';
 
-const CELL_M = 0.5, REACH_M = { medium: 22, high: 36 }, MOVE_M = 4, CLEAR_M = 1.5, BLADES = 6;
+const CELL_M = 0.5, REACH_M = { medium: 22, high: 36 }, MOVE_M = 4, SHOULDER_M = 2.5, CLEAR_M = 0.4, BLADES = 6;
+// where grass grows: a route's scenery (js/world.js: a town's shoulders are pavements five metres wide)
+const GRASSY = new Set(['gorge', 'steppe']);
 
 // a number 0 to 1 that belongs to a cell of the land: the same on every computer
 export function cellRandom(i, j, salt = 0) {
@@ -12,8 +16,22 @@ export function cellRandom(i, j, salt = 0) {
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-// whether a colour of the land is grass: green leading red and blue, and not pale (snow, sand)
-export const isGrass = (r, g, b) => g > r * 1.04 && g > b * 1.1 && r + g + b < 1.9;
+// how green a colour of the land is, 0 to 1: green leading red and blue, and not pale (snow, sand); grass grows as
+// thick as this
+export function greenOf(r, g, b) {
+  if (r + g + b >= 1.9) return 0;
+  return Math.min(1, Math.max(0, Math.min((g - r * 1.04) / (g * 0.12 + 1e-9), (g - b * 1.1) / (g * 0.12 + 1e-9))));
+}
+export const isGrass = (r, g, b) => greenOf(r, g, b) > 0;
+// how near the route's points lie to a place, by the route's own grid (js/track.js routeGap's): Infinity when none is
+// within a cell of it -- the grass asks only whether the road is by, and routeGap's answer for far places costs a
+// walk of the whole route
+export function gapNear(grid, cell, X, Z, x, z) {
+  const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+  let best = Infinity;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of grid.get((cx + a) + ',' + (cz + b)) || []) best = Math.min(best, Math.hypot(X[i] - x, Z[i] - z));
+  return best;
+}
 
 export function startGrass() {
   const THREE = window.THREE, reach = REACH_M[quality()];
@@ -44,25 +62,30 @@ export function startGrass() {
       '#include <begin_vertex>\n\t#ifdef USE_INSTANCING\n\tfloat sway = sin(grassWind + instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2] * 0.9) * 0.16 * position.y;\n\ttransformed.x += sway; transformed.z += sway * 0.6;\n\t#endif');
   };
   blades.customProgramCacheKey = () => 'grass-wind';
-  let built = null, mesh = null, ground = null, grid = null, colours = null, laidAt = null, count = 0;
+  let built = null, mesh = null, ground = null, grid = null, colours = null, laidAt = null, count = 0, roads = null, wet = null, sights = [];
   const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color();
 
-  // the land's own colour at a point: its grid's nearest corner
+  // the land's own colour at a point, between its grid's corners as the land itself is painted: taken from the nearest
+  // corner, the grass ended along the grid's straight lines where the land's green fades
   const landColour = (x, z) => {
-    const i = Math.round((x - grid.x0) / (grid.x1 - grid.x0) * grid.nx), j = Math.round((z - grid.z0) / (grid.z1 - grid.z0) * grid.nz);
-    if (i < 0 || j < 0 || i > grid.nx || j > grid.nz) return null;
-    const n = i + (grid.nx + 1) * j;
-    return [colours.getX(n), colours.getY(n), colours.getZ(n)];
+    const fx = (x - grid.x0) / (grid.x1 - grid.x0) * grid.nx, fz = (z - grid.z0) / (grid.z1 - grid.z0) * grid.nz;
+    if (!(fx >= 0 && fz >= 0 && fx <= grid.nx && fz <= grid.nz)) return null;
+    const i = Math.min(grid.nx - 1, Math.floor(fx)), j = Math.min(grid.nz - 1, Math.floor(fz)), u = fx - i, v = fz - j, w = grid.nx + 1;
+    const at = (n, k) => (k === 0 ? colours.getX(n) : k === 1 ? colours.getY(n) : colours.getZ(n));
+    return [0, 1, 2].map(k => (at(i + w * j, k) * (1 - u) + at(i + 1 + w * j, k) * u) * (1 - v) + (at(i + w * (j + 1), k) * (1 - u) + at(i + 1 + w * (j + 1), k) * u) * v);
   };
   function lay(T) {
     const cx = Math.round(camera.position.x / CELL_M), cz = Math.round(camera.position.z / CELL_M), half = (T.route.width || 8) / 2;
     let n = 0;
     for (let i = cx - side / 2; i < cx + side / 2; i++) for (let j = cz - side / 2; j < cz + side / 2; j++) {
-      if (cellRandom(i, j) > 0.85) continue;
+      const grows = cellRandom(i, j);
+      if (grows > 0.85) continue;
       const x = (i + cellRandom(i, j, 1)) * CELL_M, z = (j + cellRandom(i, j, 2)) * CELL_M, far = Math.hypot(x - camera.position.x, z - camera.position.z);
       if (far > reach) continue;
       const c = landColour(x, z);
-      if (!c || !isGrass(c[0], c[1], c[2]) || routeGap(T, x, z) < half + CLEAR_M) continue;
+      // as thick as the land is green; off the road and its shoulder, the roads that meet it, the water, a sight's ground
+      if (!c || grows > 0.85 * greenOf(c[0], c[1], c[2])) continue;
+      if (gapNear(T.grid, ROUTE_CELL, T.X, T.Z, x, z) < half + SHOULDER_M + CLEAR_M || roads(x, z, 1.5) || wet(x, z) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
       // smaller towards the edge of what is drawn: none pops into being as the rider comes
       const tall = (0.2 + 0.3 * cellRandom(i, j, 3)) * Math.min(1, (reach - far) / (reach * 0.3));
       mesh.setMatrixAt(n, M.compose(P.set(x, ground(x, z) - 0.02, z), Q.setFromAxisAngle(up, cellRandom(i, j, 4) * 6.283), S.set(tall * 1.8, tall, tall * 1.8)));
@@ -75,8 +98,14 @@ export function startGrass() {
   }
   appHooks.placed.push(() => {
     if (built !== world) {
-      built = world; mesh = null; laidAt = null; count = 0;
-      if (!world || !world.T || world.fair || !scenery) return;
+      built = world; laidAt = null; count = 0;
+      // the last world's instances: the web frees its scenery's shapes, not their instances' buffers
+      if (mesh) { mesh.dispose(); mesh = null; }
+      if (!world || !world.T || world.fair || !scenery || !GRASSY.has(world.T.route.scenery)) return;
+      const T = world.T;
+      routeGap(T, 0, 0); // lays the route's grid
+      roads = roadsNear(T, T.route.roads); wet = wetAt(T);
+      sights = (mapOf(T.route).landmarks || []).filter(l => l.lat != null && l.lon != null).map(l => Object.assign(proj(l.lat, l.lon, T.origin), { r: (l.r || 8) + 2 }));
       let land = null, fills = null; scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; if (o.isMesh && o.name === 'fills') fills = o; });
       grid = land && landGrid(land);
       if (!grid || !land.geometry.attributes.color) return;
