@@ -7088,3 +7088,6 @@ msgstr "Нашли ошибку или знаете, как сделать ре�
 
 msgid "<strong>The participants' rating.</strong> The rating of participants is public. It is worked out from the published results of the races whose protocols tie each result to an entry on the site by its bib: the place, the race and its event, and -- from your profile, the entry or the person's data a member keeps -- your sex and year of birth, which put you in an age group. Everyone who finished such a race is in it, and nobody can hide from it; deleting your account takes you out of it, while the protocols keep your results as ordinary sport protocols do."
 msgstr "<strong>Рейтинг участников.</strong> Рейтинг участников открытый. Он строится по опубликованным результатам стартов, протоколы которых связывают каждый результат с заявкой на сайте через стартовый номер: место, старт и мероприятие, а также — из профиля, заявки или данных человека, которые ведёт участник, — ваши пол и год рождения, по которым определяется возрастная группа. В рейтинге все, кто финишировал на таком старте, и скрыться из него нельзя; удаление аккаунта убирает вас из рейтинга, а протоколы сохраняют ваши результаты, как обычные спортивные протоколы."
+
+msgid "Not in the lists now: the last race was too long ago."
+msgstr "Сейчас не в списках: последний старт был слишком давно."
