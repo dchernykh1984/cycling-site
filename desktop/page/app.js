@@ -2,6 +2,7 @@
 import { startCreatures } from './creatures.js';
 import { startCrystals } from './crystals.js';
 import { startDragons } from './dragons.js';
+import { startGrass } from './grass.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
@@ -36,3 +37,4 @@ startSnowBanks();
 startRails();
 window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
 window.appVolcano = startVolcano(window.appSky); // a kids' map's volcano as a mountain of rock, its lava alight
+window.appGrass = startGrass(); // tufts of grass round the rider on a real map's green land
