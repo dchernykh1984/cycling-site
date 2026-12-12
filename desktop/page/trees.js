@@ -52,16 +52,48 @@ export function crowns(THREE) {
   return { IcosahedronGeometry: broadleaf, SphereGeometry: poplar, ConeGeometry: merged(THREE, tiers) };
 }
 
+// Only the trees near the camera get the detailed crowns: a city's thousands of them in detail drew 15 million
+// triangles (Granfondo, 29 frames a second, 2026-12-12). The rest keep the web's own crowns and cast no shadow; who is
+// near is worked out anew every REPART_M the camera moves
+const NEAR_M = 200, REPART_M = 40;
+
 export function startTrees() {
   const THREE = window.THREE;
-  let built = null, shapes = null;
+  let built = null, shapes = null, sets = [], at = null;
   appHooks.frame.push(() => {
-    if (built === world) return;
-    built = world;
-    if (!world || quality() !== 'high' || !scenery) return;
-    shapes ||= crowns(THREE);
-    scenery.traverse(o => {
-      if (o.isInstancedMesh && o.material === treeMat && shapes[o.geometry.type]) { o.geometry = shapes[o.geometry.type]; }
+    if (built !== world) {
+      built = world; sets = []; at = null;
+      if (!world || quality() !== 'high' || !scenery) return;
+      shapes ||= crowns(THREE);
+      const found = [];
+      scenery.traverse(o => { if (o.isInstancedMesh && o.material === treeMat && shapes[o.geometry.type]) found.push(o); });
+      sets = found.map(far => {
+        const n = far.count, plain = far.instanceMatrix.array.slice(), near = new THREE.InstancedMesh(shapes[far.geometry.type], far.material, n);
+        if (far.instanceColor) near.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+        near.count = 0; near.name = 'crownsNear'; near.castShadow = near.receiveShadow = true;
+        far.castShadow = false; far.parent.add(near);
+        return { far, near, plain };
+      });
+    }
+    if (!sets.length) return;
+    const c = camera.position;
+    if (at && Math.hypot(c.x - at.x, c.z - at.z) < REPART_M) return;
+    at = { x: c.x, z: c.z };
+    sets.forEach(({ far, near, plain }) => {
+      const fm = far.instanceMatrix.array, nm = near.instanceMatrix.array;
+      let k = 0;
+      for (let i = 0; i < far.count; i++) {
+        const dx = plain[16 * i + 12] - at.x, dz = plain[16 * i + 14] - at.z, row = plain.subarray(16 * i, 16 * i + 16);
+        if (dx * dx + dz * dz < NEAR_M * NEAR_M) {
+          nm.set(row, 16 * k);
+          if (near.instanceColor) near.instanceColor.array.set(far.instanceColor.array.subarray(3 * i, 3 * i + 3), 3 * k);
+          k++;
+          fm.fill(0, 16 * i, 16 * i + 16); // drawn near instead: a zero scale here
+        } else fm.set(row, 16 * i);
+      }
+      near.count = k; near.instanceMatrix.needsUpdate = true; far.instanceMatrix.needsUpdate = true;
+      if (near.instanceColor) near.instanceColor.needsUpdate = true;
+      near.computeBoundingSphere();
     });
   });
 }
