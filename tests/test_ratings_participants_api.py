@@ -26,6 +26,17 @@ class ApiTest(_World):
         self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
         self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
 
+    def test_the_admins_see_whose_account_an_entry_in_another_name_was_made_under(self):
+        parent = self._rider("Ann Bell", sex="F")
+        event = self._event()
+        self._enter(event, parent, "1", first_name="Kid", last_name="Bell", gender="M")
+        self._protocol(event, [("1", 1, None)])
+        key = self.client.get("/api/v1/ratings/participants", {"group": self.road_group.pk, "sex": "M"}).json()
+        key = key["rows"][0]["key"]
+        self.assertIsNone(self.client.get(f"/api/v1/ratings/participants/{key}").json()["entered_by_user_id"])
+        card = self.client.get(f"/api/v1/ratings/participants/{key}", **_bearer(self._admin())).json()
+        self.assertEqual(card["entered_by_user_id"], parent.pk)
+
     def test_mine_is_a_members_own(self):
         self._race(["Ann Bell", "Bob Card"])
         self.assertEqual(self.client.get("/api/v1/ratings/participants/mine").status_code, HTTPStatus.UNAUTHORIZED)
