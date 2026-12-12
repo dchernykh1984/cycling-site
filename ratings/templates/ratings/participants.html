@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}The participants' rating (issue #436): one rating group's list by sex, age group and place, the strongest
+first; a row opens the person's card. People the filter reaches who never raced with these -- another pool -- are
+not on this list's scale: a link of their own opens them.{% endcomment %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+<div class="ratings-page participants-rating">
+  <h1 class="mb-3">{% trans "Ratings" %}</h1>
+  {% include "ratings/_parts.html" with part="participants" %}
+  <div class="rating-purpose small mb-3">
+    <p class="mb-2">{% trans "The rating shows who is stronger, not who races more: of two riders in the same race, the one with the higher rating is more likely to finish ahead. Beating strong riders counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far." %}</p>
+    <p class="mb-0">{% trans "Found a mistake, or know how to make the rating more accurate? Tell the site owners in your profile." %} <a href="{% url 'account_profile' %}#contact">{% trans "Write to the site owners" %}</a></p>
+  </div>
+  {% if not groups %}
+  <p>{% trans "No race has been rated yet." %}</p>
+  {% else %}
+  <form method="get" class="rating-filters row g-2 align-items-end mb-3">
+    <div class="col-12 col-md-6 col-lg-3">
+      <label class="form-label" for="rating-group">{% trans "Sport" %}</label>
+      <select class="form-select" id="rating-group" name="group">
+        {% for option in groups %}<option value="{{ option.pk }}"{% if option == group %} selected{% endif %}>{{ option.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <span class="form-label d-block" id="rating-sex">{% trans "Sex" %}</span>
+      <div class="btn-group w-100" role="group" aria-labelledby="rating-sex">
+        {% for value, label in sexes %}
+        <input type="radio" class="btn-check" name="sex" id="rating-sex-{{ value }}" value="{{ value }}"{% if value == sex %} checked{% endif %}>
+        <label class="btn btn-outline-secondary" for="rating-sex-{{ value }}">{{ label }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg-2">
+      <label class="form-label" for="rating-age">{% trans "Age group" %}</label>
+      <select class="form-select" id="rating-age" name="age">
+        <option value="">{% trans "Overall" %}</option>
+        {% for option in age_groups %}<option value="{{ option.pk }}"{% if option == age_group %} selected{% endif %}>{{ option.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-6 col-lg-3">
+      <label class="form-label" for="rating-place">{% trans "Where they raced" %}</label>
+      <select class="form-select" id="rating-place" name="place">
+        <option value="">{% trans "Everywhere" %}</option>
+        {% for option, label in place_options %}<option value="{{ option.pk }}"{% if option == place %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-lg-1">
+      <button type="submit" class="btn btn-primary w-100">{% trans "Show" %}</button>
+    </div>
+  </form>
+  {% if pool_links %}
+  <p class="small rating-pools" role="note">{% trans "Some people here never raced with this list's people, directly or through others, so they are on a scale of their own:" %}
+    {% for url, count in pool_links %}<a href="{{ url }}">{% blocktrans count counter=count %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% if you %}
+  <p class="mb-2"><a href="#you">{% blocktrans with place=you.position total=listing.rows|length %}You: {{ place }} of {{ total }}{% endblocktrans %}</a></p>
+  {% endif %}
+  {% if listing.rows %}
+  <ol class="list-group list-group-numbered participant-ratings">
+    {% for row in listing.rows %}
+    <li class="list-group-item position-relative d-flex justify-content-between align-items-start gap-3"{% if row == you %} id="you"{% endif %}>
+      <div class="ms-2 me-auto">
+        <div class="fw-semibold"><a class="stretched-link" href="{% url 'ratings:person' row.person.key %}">{{ row.person.name }}</a>{% if row == you %} <span class="badge text-bg-secondary">{% trans "You" %}</span>{% endif %}</div>
+        <div class="small text-muted">{% blocktrans with day=row.entry.last_day|date:"d.m.Y" count counter=row.entry.starts %}{{ counter }} race, the last on {{ day }}{% plural %}{{ counter }} races, the last on {{ day }}{% endblocktrans %}</div>
+      </div>
+      <span class="fs-5 fw-semibold text-nowrap">{{ row.entry.rating|floatformat:0 }}{% if row.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p>{% trans "Nobody in this list yet." %}</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

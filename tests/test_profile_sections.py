@@ -12,7 +12,9 @@ from django.utils import timezone
 from accounts import managing, virtual_members
 from accounts.cabinet import Section
 from accounts.models import User, VirtualMember
-from calendar_app.models import Competition
+from calendar_app.models import Competition, Discipline, DisciplineCategory
+from protocols.models import Protocol
+from ratings.models import RatingGroup
 from registrations.models import CompetitionRegistration
 from tests.language_urls import in_language
 from tests.test_event_photos import EventPhotosTestCase, _index, _photo
@@ -26,6 +28,7 @@ ORDER = [
     'id="active-registrations"',
     'id="race-photos"',
     'id="registrations"',
+    'id="ratings"',  # the member's places in the participants' rating, after their registrations
     'id="virtual-rides"',
     'id="managing"',  # the people whose registrations and photos the member handles, of both kinds in one card
     'id="virtual-members"',  # inside it: the form to add a person without an account
@@ -46,6 +49,18 @@ class CabinetOrderTests(EventPhotosTestCase):
         ridden.save(update_fields=["user"])
         self._bib(ridden, "12")
         self._publish(_index([_photo(1, [("12", "accepted", "ocr")])]))
+        # a result the participants' rating reads (issue #436): the race rated, its final protocol naming the bib
+        xco = Discipline.objects.create(name="XCO", category=DisciplineCategory.objects.create(name="Cycling"))
+        self.race.disciplines.set([xco])
+        RatingGroup.objects.create(name_en="MTB").disciplines.set([xco])
+        columns = [{"id": "place", "role": "place"}, {"id": "bib", "role": "bib"}, {"id": "name", "role": "name"}]
+        rows = [{"cells": {"place": "1", "bib": "12", "name": "Ivanov Ivan"}}]
+        Protocol.objects.create(
+            competition=self.race,
+            protocol_type="absolute",
+            is_live=False,
+            document={"schema": 1, "sections": [{"type": "table", "columns": columns, "rows": rows}]},
+        )
         coming = Competition.objects.create(  # a race still taking entries: the active registrations
             title_ru="Coming race",
             date_start=timezone.localdate() + datetime.timedelta(days=30),

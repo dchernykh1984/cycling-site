@@ -120,7 +120,7 @@
         </details>
 
         {% comment %}The cabinet's sections in the maintainer's order (2026-12-06): the profile above with the theme as
-        its last line, then the owners' contact, active registrations, race photos, all registrations, the virtual ride,
+        its last line, then the owners' contact, active registrations, race photos, all registrations, the ratings, the virtual ride,
         the people whose registrations and photos the reader handles -- with an account or without, in one card -- and
         who may manage the reader's, connected services, the role, the submissions -- events, articles and news in one
         list --, the API and the owners' service accounts. A guest -- an address not yet confirmed -- sees the profile, the connected
@@ -245,6 +245,27 @@
                 {% endif %}
             </div>
         </details>
+
+        {% comment %}Issue #436: the member's places in the participants' rating, and the people's they answer for --
+        those without an account they added and the entries they made in another name --, after their registrations
+        (the maintainer, 2026-12-12).{% endcomment %}
+        {% if my_ratings %}
+        {% section_open SECTIONS.RATINGS as open %}
+        <details class="card mb-4 cabinet-section" id="{{ SECTIONS.RATINGS }}" data-section="{{ SECTIONS.RATINGS }}"{% if open %} open{% endif %}>
+            <summary class="card-header"><h2 class="cabinet-section-title">{% trans "My ratings" %}</h2></summary>
+            <div class="card-body">
+                {% for person, standings in my_ratings %}
+                <h3 class="h6{% if not forloop.first %} mt-3{% endif %}">{{ person.name }}</h3>
+                <ul class="list-unstyled mb-0 my-ratings">
+                    {% for standing in standings %}
+                    <li class="mb-1"><a href="{% url 'ratings:person' person.key %}">{{ standing.group.name }}</a>: <span class="fw-semibold">{{ standing.entry.rating|floatformat:0 }}{% if standing.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</span>{% if standing.overall %}, {% blocktrans with place=standing.overall.0 total=standing.overall.1 %}{{ place }} of {{ total }} overall{% endblocktrans %}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% endfor %}
+                <a href="{% url 'ratings:participants' %}" class="btn btn-sm btn-outline-primary mt-3">{% trans "Participants' rating" %}</a>
+            </div>
+        </details>
+        {% endif %}
         {% endif %}
 
         {% comment %}Virtual ride (trainer/): the member's records, derived from the rides the trainer page

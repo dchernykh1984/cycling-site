@@ -1,0 +1,55 @@
+"""The participants' rating's pages (issue #436): the Ratings tab's two parts, the list, a person's card, and the
+cabinet's "My ratings"."""
+
+from http import HTTPStatus
+
+from django.utils import translation
+from django.utils.translation import gettext
+
+from registrations.tests import make_user
+from tests.test_ratings_participants import _url, _World
+
+
+class PagesTest(_World):
+    def test_the_tab_opens_on_the_organizers_and_links_the_participants(self):
+        page = self.client.get(_url("ratings:index")).content.decode()
+        self.assertIn(f'href="{_url("ratings:participants")}"', page)
+        self.assertIn('aria-current="page">Organizers', page.replace("\n", "").replace("  ", ""))
+
+    def test_the_participants_page_lists_them_and_says_what_the_rating_is(self):
+        self._race(["Ann Bell", "Bob Card"])
+        with translation.override("en"):
+            page = self.client.get(_url("ratings:participants")).content.decode()
+            self.assertIn("Bell Ann", page)
+            self.assertIn(gettext("Everywhere"), page)
+            self.assertIn("who is stronger, not who races more", page)
+
+    def test_a_bare_visit_opens_the_group_of_a_preferred_discipline_and_a_link_what_it_names(self):
+        self._race(["Ann Bell", "Bob Card", "Cid Dale"])
+        mtb = self._event(self.mtb)
+        self._enter(mtb, self.riders["Ann Bell"], "1")
+        self._protocol(mtb, [("1", 1, None)])
+        member = self.riders["Bob Card"]
+        member.preferred_disciplines.set([self.mtb])
+        self.client.force_login(member)
+        bare = self.client.get(_url("ratings:participants"))
+        self.assertEqual(bare.context["group"], self.mtb_group)
+        named = self.client.get(_url("ratings:participants", group=self.road_group.pk))
+        self.assertEqual(named.context["group"], self.road_group)
+        self.assertEqual(named.context["you"].person.key, f"u{member.pk}")
+
+    def test_a_persons_card_lists_the_races_and_an_unknown_person_is_not_found(self):
+        self._race(["Ann Bell", "Bob Card"])
+        card = self.client.get(_url("ratings:person", f"u{self.riders['Ann Bell'].pk}"))
+        self.assertEqual(card.status_code, HTTPStatus.OK)
+        self.assertContains(card, "Race")
+        self.assertEqual(self.client.get(_url("ratings:person", "u999999")).status_code, HTTPStatus.NOT_FOUND)
+
+    def test_the_cabinet_shows_the_members_ratings_and_their_peoples(self):
+        self._race(["Ann Bell", "Bob Card"])
+        self.client.force_login(self.riders["Ann Bell"])
+        with translation.override("en"):
+            self.assertContains(self.client.get(_url("account_profile")), gettext("My ratings"))
+        self.client.force_login(make_user("nobody"))
+        with translation.override("en"):
+            self.assertNotContains(self.client.get(_url("account_profile")), gettext("My ratings"))

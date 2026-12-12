@@ -9,6 +9,7 @@ list.{% endcomment %}
 {% block content %}
 <div class="ratings-page">
   <h1 class="mb-3">{% trans "Ratings" %}</h1>
+  {% include "ratings/_parts.html" with part="organizers" %}
   <h2 class="h5">{% trans "Organizers" %}</h2>
   <p class="text-muted small">{% blocktrans count counter=public_from %}An organizer's rating is the average overall score the participants of their events gave, from 1 to 5. It is shown from {{ counter }} score.{% plural %}An organizer's rating is the average overall score the participants of their events gave, from 1 to 5. It is shown from {{ counter }} scores.{% endblocktrans %}</p>
   {% if organizers %}

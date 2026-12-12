@@ -1123,3 +1123,6 @@ main .article-body h3 {
 }
 .partner-logo img { width: auto; height: 100%; max-width: 100%; object-fit: contain; }
 .home-cards .partner-logo { height: 3rem; flex: 0 0 auto; }
+
+/* The participants' rating's filters (issue #436): every control a finger's 44px */
+.rating-filters .form-select, .rating-filters .btn { min-height: 2.75rem; }
