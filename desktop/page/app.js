@@ -44,3 +44,4 @@ startRails();
 window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
 window.appVolcano = startVolcano(window.appSky); // a kids' map's volcano as a mountain of rock, its lava alight
 window.appGrass = startGrass(); // tufts of grass round the rider on a real map's green land
+window.appReady = true; // every part of the app's page has started: what waits for them waits for this
