@@ -7,8 +7,20 @@ const LINKED = (g => /^[0-9]{1,12}$/.test(g || '') ? +g : null)(new URLSearchPar
 // member who may repeat it, the event, its title, its ride -- the one its page opens, or the race it holds -- and the
 // copy's start (trainer/views.py, calendar_app.repeat.ride_of)
 const REPEAT = (q => /^[0-9]{1,12}$/.test(q.get('repeat') || '') ? { event: +q.get('repeat'), title: q.get('repeat_title') || '', ride: /^[0-9]{1,12}$/.test(q.get('ride') || '') ? +q.get('ride') : null, start: q.get('start') || '' } : null)(new URLSearchParams(location.search));
-// a gather form the desktop app handed over: { route, kind, start_at, ... } as it sends a ride (mpRace), else null
-const GATHER = (q => { try { const g = JSON.parse(q.get('gather') || 'null'); return g && typeof g === 'object' && typeof g.route === 'string' && typeof g.start_at === 'string' ? g : null; } catch (e) { return null; } })(new URLSearchParams(location.search));
+// a gather form the desktop app handed over: { route, kind, start_at, ... } as it sends a ride (mpRace), else null. Any
+// link may carry one: only its known fields come in, each of its own type -- what is not one is the field's default
+const GATHER = (q => {
+  let g; try { g = JSON.parse(q.get('gather') || 'null'); } catch (e) { return null; }
+  if (!g || typeof g !== 'object' || typeof g.route !== 'string' || typeof g.start_at !== 'string') return null;
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  return {
+    route: g.route, start_at: g.start_at, kind: g.kind === 'ride' ? 'ride' : 'race', mode: g.mode === 'itt' ? 'itt' : 'group',
+    start_m: Math.max(0, num(g.start_m, 0)), finish_m: g.finish_m == null ? null : Math.max(0, num(g.finish_m, 0)),
+    controls: Array.isArray(g.controls) ? g.controls.filter(m => typeof m === 'number' && isFinite(m)) : [],
+    wind_ms: num(g.wind_ms, 0), wind_from_deg: num(g.wind_from_deg, 0), group_gap_s: num(g.group_gap_s, 0),
+    itt_interval_s: num(g.itt_interval_s, 30), draft_between_groups: g.draft_between_groups !== false, show_ghosts: g.show_ghosts === true,
+  };
+})(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
 // the cookie the page needs to join -- never the trainer page (alatau.html) on its own
 function groupLink(id) {
