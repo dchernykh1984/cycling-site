@@ -6927,3 +6927,21 @@ msgstr "Приложение для компьютера: скачать и ка
 #: accounts/templates/accounts/profile.html trainer/app_views.py
 msgid "The app on that computer no longer rides for you."
 msgstr "Приложение на том компьютере больше не ездит от вашего имени."
+
+#: trainer/templates/trainer/app_open.html
+msgid "Another member is signed in here"
+msgstr "Здесь вошёл другой участник"
+
+#: trainer/templates/trainer/app_open.html
+#, python-format
+msgid "This browser is signed in as <strong>%(name)s</strong>, while the app rides for another member."
+msgstr "В этом браузере выполнен вход как <strong>%(name)s</strong>, а приложение ездит от имени другого участника."
+
+#: trainer/templates/trainer/app_open.html
+msgid "Sign in as the app's member"
+msgstr "Войти как участник приложения"
+
+#: trainer/templates/trainer/app_open.html
+#, python-format
+msgid "Go on as %(name)s"
+msgstr "Продолжить как %(name)s"

@@ -45,6 +45,16 @@ export function externalFor(address, site) {
   return null;
 }
 
+// A link that acts as the member -- their cabinet, connecting a service, entering a race -- goes through the site's
+// check that the browser's session is the app's member (FR-DSK-008); any other page of the site opens as it is
+const MEMBER_BOUND = /^\/(?:ru|kk|en)\/(?:accounts\/|virtual-ride\/(?:strava|intervals|services)\/|.*\/(?:register|participants)\/)/;
+export function asMember(address, site, member) {
+  const url = new URL(address);
+  if (url.origin !== site || !MEMBER_BOUND.test(url.pathname)) return address;
+  const lang = url.pathname.slice(1, 3);
+  return `${site}/${lang}/virtual-ride/app/open/?${new URLSearchParams({ next: url.pathname + url.search + url.hash, member: String(member) })}`;
+}
+
 // What the trainer asks of the browser: devices (Bluetooth, USB, serial, HID), full screen, the screen kept awake and a
 // link copied. Everything else -- camera, microphone, place, notifications -- is refused, and to the app's page only.
 const PERMISSIONS = new Set(['fullscreen', 'screen-wake-lock', 'wake-lock', 'clipboard-sanitized-write', 'bluetooth', 'hid', 'serial', 'usb']);

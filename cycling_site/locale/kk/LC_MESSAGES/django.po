@@ -6911,3 +6911,21 @@ msgstr "Компьютерге арналған қосымша: жүктеп а�
 #: accounts/templates/accounts/profile.html trainer/app_views.py
 msgid "The app on that computer no longer rides for you."
 msgstr "Ол компьютердегі қосымша енді сіздің атыңыздан жүрмейді."
+
+#: trainer/templates/trainer/app_open.html
+msgid "Another member is signed in here"
+msgstr "Мұнда басқа қатысушы кірген"
+
+#: trainer/templates/trainer/app_open.html
+#, python-format
+msgid "This browser is signed in as <strong>%(name)s</strong>, while the app rides for another member."
+msgstr "Бұл браузерде <strong>%(name)s</strong> ретінде кіру орындалған, ал қосымша басқа қатысушының атынан жүреді."
+
+#: trainer/templates/trainer/app_open.html
+msgid "Sign in as the app's member"
+msgstr "Қосымшаның қатысушысы ретінде кіру"
+
+#: trainer/templates/trainer/app_open.html
+#, python-format
+msgid "Go on as %(name)s"
+msgstr "%(name)s ретінде жалғастыру"

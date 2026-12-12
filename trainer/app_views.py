@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
@@ -71,3 +72,31 @@ def app_revoke(request, token_id: int):
     if AppToken.objects.filter(user=request.user, pk=token_id).delete()[0]:
         messages.success(request, _("The app on that computer no longer rides for you."))
     return redirect(f"{reverse('account_profile')}#{Section.VIRTUAL_RIDES}")
+
+
+def _site_path(path: str) -> bool:
+    """A path of this site and nothing else: no scheme or host, no protocol-relative or backslashed start."""
+    return path.startswith("/") and not path.startswith(("//", "/\\")) and "\\" not in path and "\n" not in path
+
+
+@login_required
+def app_open(request):
+    """A link the desktop app opens as its member (FR-DSK-008): on when the browser's session is that member's;
+    otherwise the page says whose session it is, with a way to sign in as the app's member. ``next`` is a path of this
+    site alone -- a full address, ``//host`` or ``/\\host`` goes to the cabinet instead."""
+    target, member = request.GET.get("next", ""), request.GET.get("member", "")
+    if not _site_path(target) or not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+        target = reverse("account_profile")
+    if not member.isdigit() or int(member) == request.user.pk:
+        return redirect(target)
+    return render(
+        request,
+        "trainer/app_open.html",
+        {
+            "meta_title": _("Desktop app"),
+            "member": member,
+            # signing out, then in as the app's member, back to this very link
+            "switch_url": f"{reverse('account_login')}?{urlencode({'next': request.get_full_path()})}",
+            "target": target,
+        },
+    )
