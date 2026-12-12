@@ -250,6 +250,8 @@ function setMenu() {
     { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
     { label: words.view, submenu: [
       { label: words.reload, role: 'reload' }, { label: words.fullscreen, role: 'togglefullscreen' },
+      // what the app is made with, and whose (FR-DSK-041)
+      { label: words.credits, click: () => shell.openPath(path.join(here, 'CREDITS.txt')) },
       ...(process.platform === 'darwin' ? [] : [{ type: 'separator' }, { label: words.quit, role: 'quit' }]),
     ] },
   ]));
