@@ -30,7 +30,7 @@ export function startProps() {
   const loader = () => (addons ||= Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/BufferGeometryUtils.js')])
     .then(([gltf, utils]) => ({ gltf: new gltf.GLTFLoader(), merge: utils.mergeGeometries })));
   // a model as shapes by material, in its own frame: [{ geometry, material, tinted }] and its box
-  const models = new Map();
+  const models = new Map(), fitted = new Map();
   const model = spec => {
     if (!models.has(spec.file)) {
       const url = window.desktop.asset('creatures', spec.file);
@@ -69,8 +69,11 @@ export function startProps() {
       got.forEach((one, which) => {
         const fit = fitOf({ min: figure.min.toArray(), max: figure.max.toArray() }, one.box), count = Math.ceil((places.count - which) / got.length);
         if (count <= 0) return;
-        one.parts.forEach(part => {
-          const geometry = part.geometry.clone().scale(fit.scale, fit.scale, fit.scale).translate(...fit.shift), mesh = new THREE.InstancedMesh(geometry, part.material, count);
+        one.parts.forEach((part, k) => {
+          // a kind's figure is one shape wherever it stands: its model fitted to it once, for every stretch of the road
+          const key = `${kind}:${specs[which].file}:${k}`;
+          if (!fitted.has(key)) fitted.set(key, part.geometry.clone().scale(fit.scale, fit.scale, fit.scale).translate(...fit.shift));
+          const mesh = new THREE.InstancedMesh(fitted.get(key), part.material, count);
           for (let i = which, n = 0; i < places.count; i += got.length, n++) {
             mesh.instanceMatrix.array.set(places.instanceMatrix.array.subarray(16 * i, 16 * i + 16), 16 * n);
             if (part.tinted && painted) mesh.setColorAt(n, new THREE.Color().fromArray(painted.instanceColor.array, 3 * i));
@@ -84,7 +87,7 @@ export function startProps() {
     });
   }
   appHooks.frame.push(() => {
-    if (built !== world) { built = world; made.splice(0).forEach(m => { m.geometry.dispose(); m.dispose(); }); done = new WeakSet(); }
+    if (built !== world) { built = world; made.splice(0).forEach(m => m.dispose()); done = new WeakSet(); }
     if (!world || !world.fair || frame++ % 30) return;
     // the pack asked for as the dragons ask (desktop/page/dragons.js); without it the web's figures stay
     if (!window.desktop.asset('creatures', PROPS.cupcake[0].file)) return;
