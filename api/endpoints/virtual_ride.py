@@ -1641,20 +1641,23 @@ class EnterIn(Schema):
 def enter_line(request, group_id: int, payload: EnterIn):
     """Called and awaited by the page before its ride starts, and before a registered rider is joined to an event's
     race: under a lock on the ride's row, the rider's copy of the route and protocol are compared with the riders
-    already on its line -- or the site's own when nobody is there yet -- and a mismatch is refused with the side that
-    is behind. The rider is then marked on the line."""
+    on its line -- online, and not gone from it -- or the site's own when nobody is there, and a race refuses a
+    mismatch with the side that is behind. A ride together refuses nobody: its riders on another copy do not see each
+    other (live.riders_beside; spec FR-DSK-016). The rider is then marked on the line."""
     mine = shapes.Card(payload.shape_v, payload.shape_fp, payload.protocol_oldest, payload.protocol_current)
     with transaction.atomic():
         group = GroupRide.objects.select_for_update().filter(pk=group_id, cancelled=False).first()
         if group is None or not _shown(group, request.auth):
             raise HttpError(HTTPStatus.NOT_FOUND, _("No such ride or race"))
-        on_line = [
-            shapes.Card(r.line_shape_v, r.line_shape_fp, r.line_protocol_oldest, r.line_protocol_current)
-            for r in LiveRider.objects.filter(line_group=group).exclude(user=request.auth)
-        ]
-        why = shapes.refusal(group.route, mine, on_line)
-        if why:
-            raise HttpError(HTTPStatus.CONFLICT, why)
+        if group.kind == GroupRide.Kind.RACE:
+            gone = GroupRideMember.objects.filter(group=group, left_at__isnull=False).values("user")
+            on_line = [
+                shapes.Card(r.line_shape_v, r.line_shape_fp, r.line_protocol_oldest, r.line_protocol_current)
+                for r in live.online().filter(line_group=group).exclude(user=request.auth).exclude(user__in=gone)
+            ]
+            why = shapes.refusal(group.route, mine, on_line)
+            if why:
+                raise HttpError(HTTPStatus.CONFLICT, why)
         LiveRider.objects.update_or_create(
             user=request.auth,
             defaults={

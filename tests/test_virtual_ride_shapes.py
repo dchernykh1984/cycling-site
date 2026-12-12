@@ -4,11 +4,13 @@ only rise, and riders on different copies of a route kept apart -- refused onto 
 import shutil
 import subprocess
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from unittest import SkipTest
 
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
+from django.utils import timezone
 
 from accounts.models import User
 from trainer import protocol, shapes
@@ -81,7 +83,7 @@ class LineTests(TestCase):
     def setUp(self):
         self.anna, self.boris = _member("anna"), _member("boris")
         self.group = GroupRide.objects.create(
-            host=self.anna, route="center", kind=GroupRide.Kind.RIDE, start_at="2031-01-01T10:00:00Z"
+            host=self.anna, route="center", kind=GroupRide.Kind.RACE, start_at="2031-01-01T10:00:00Z"
         )
         self.site = shapes.site_shapes()["center"]
 
@@ -101,6 +103,20 @@ class LineTests(TestCase):
         refused = self.enter(self.boris, **other)
         self.assertEqual(refused.status_code, 409)
         self.assertIsNone(LiveRider.objects.filter(user=self.boris, line_group=self.group).first())
+        self.assertEqual(self.enter(self.boris, **mine).status_code, 204)
+
+    def test_a_ride_together_refuses_nobody(self):
+        self.group.kind = GroupRide.Kind.RIDE
+        self.group.save(update_fields=["kind"])
+        mine = {"shape_v": self.site["v"], "shape_fp": self.site["fp"], "protocol_oldest": 1, "protocol_current": 1}
+        self.assertEqual(self.enter(self.anna, **mine).status_code, 204)
+        self.assertEqual(self.enter(self.boris, **{**mine, "shape_fp": OLD}).status_code, 204)
+
+    def test_a_rider_gone_from_the_line_no_longer_holds_it(self):
+        # anna entered on a copy the site has since replaced, then closed her page an hour ago
+        LiveRider.objects.create(user=self.anna, line_group=self.group, line_shape_v=1, line_shape_fp=OLD)
+        LiveRider.objects.filter(user=self.anna).update(updated_at=timezone.now() - timedelta(hours=1))
+        mine = {"shape_v": self.site["v"], "shape_fp": self.site["fp"], "protocol_oldest": 1, "protocol_current": 1}
         self.assertEqual(self.enter(self.boris, **mine).status_code, 204)
 
     def test_a_call_without_a_card_is_admitted_as_before(self):
