@@ -28,7 +28,7 @@ SCHEMAS = (
     "PresenceOut",
     "RiderOut",
 )
-PINNED_SCHEMAS = "2d88addc6125d16b0ef61ced5d22ebd8581f2d163c038ec7659c2a27bd234cf4"
+PINNED_SCHEMAS = "f6d3f4bb7cbf73b8c81257f1851a71455abc194e046c7296c4bd62b0695b05d3"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"
