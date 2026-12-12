@@ -122,3 +122,10 @@ def test_publishing_puts_a_changed_model_up_under_its_hash_with_its_credit_and_p
         ("edit", "notes.md", f"Files.\n- `egg.glb`: the first egg\n- `{asset}`: {CREDIT}\n".encode()),
     ]
     assert json.loads(sources.read_text())["packs"]["creatures"] == {"version": 2, "files": [changed]}
+
+
+def test_a_model_s_credit_joins_the_credits_the_release_s_notes_fold_away():
+    head = "A service release.\n\n<details>\n<summary>Credits</summary>\n"
+    egg, hen = "- `egg.glb`: an egg", "- `hen.glb`: a hen"
+    assert creatures_pack.credited(f"{head}\n{egg}\n\n</details>", hen) == f"{head}\n{egg}\n{hen}\n\n</details>"
+    assert creatures_pack.credited(f"Files.\n{egg}", hen) == f"Files.\n{egg}\n{hen}"

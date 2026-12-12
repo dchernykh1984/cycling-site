@@ -141,6 +141,13 @@ def plan(pack: dict | None, built: list[dict]) -> tuple[dict, list[dict]]:
     return {"version": version + 1 if files != (pack or {}).get("files") else version, "files": files}, uploads
 
 
+def credited(notes: str, line: str) -> str:
+    """The release's notes with a model's credit added: among the credits folded away there, where the notes fold them
+    -- the page's readers come for the app, not for whose model a file is -- else at their end."""
+    head, fold, tail = notes.rpartition("</details>")
+    return f"{head.rstrip()}\n{line}\n\n{fold}{tail}" if fold else f"{notes}\n{line}"
+
+
 def _gh(*args: str) -> str:
     # GitHub's own CLI, signed in on the maintainer's computer; a fixed argv, no shell
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout.strip()  # noqa: S603, S607
@@ -164,7 +171,7 @@ def publish(folder: Path, models: list[tuple[str, bytes, str]]) -> int:
                 asset.write_bytes((folder / f["name"]).read_bytes())
                 _gh("release", "upload", RELEASE, str(asset))
             if f"`{asset.name}`" not in notes:
-                notes += f"\n- `{asset.name}`: {lines[f['name']]}"
+                notes = credited(notes, f"- `{asset.name}`: {lines[f['name']]}")
             print(f"{asset.name}: in {RELEASE}")
         (Path(tmp) / "notes.md").write_text(notes + "\n", encoding="utf-8")
         _gh("release", "edit", RELEASE, "--notes-file", str(Path(tmp) / "notes.md"))
