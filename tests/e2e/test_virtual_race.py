@@ -796,3 +796,18 @@ def test_an_organizer_s_discord_box_is_kept_sent_with_the_race_shown_on_its_card
     for lang, text in zip(("ru", "kk", "en"), texts, strict=True):
         said = page.evaluate(f"t('ev.discord', null, '{lang}')")
         assert text.endswith(f'<p><a href="{_INVITE}">{said}</a></p>'), (lang, text[-160:])
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_host_is_told_when_the_route_changed_since_the_race_was_gathered(page: Page, live_server):
+    """(issue #618, FR-DSK-016) The site keeps the route's shape a race was gathered on, only to tell its host when the
+    route changed since: they may cancel it and gather it again. Nobody is refused for it; the site tells the host
+    alone (tests/test_virtual_ride_shapes.py)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_AN_EVENT_S_RACE, False)
+    card = page.locator('#mpGroups .mp-group[data-gid="9"] small')
+    said = page.evaluate("t('mp.routeChanged')").strip()
+    page.evaluate("() => { Object.assign(MP.groups[0], { route_changed: true }); renderMP(); }")
+    expect(card).to_contain_text(said)
+    page.evaluate("() => { Object.assign(MP.groups[0], { route_changed: false }); renderMP(); }")
+    expect(card).not_to_contain_text(said)

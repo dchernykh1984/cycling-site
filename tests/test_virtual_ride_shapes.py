@@ -173,6 +173,10 @@ class GatheringTests(TestCase):
         group = GroupRide.objects.get()
         self.assertEqual(group.shape_v, shapes.site_shapes()["center"]["v"])
         moved = {**shapes.site_shapes(), "center": {"v": group.shape_v + 1, "fp": NEW}}
+        boris = _member("boris")
         with patch("trainer.shapes.site_shapes", return_value=moved):
             listed = self.client.get(f"{API}/groups", HTTP_AUTHORIZATION=f"Bearer {self.anna.api_token}").json()
+            theirs = self.client.get(f"{API}/groups", HTTP_AUTHORIZATION=f"Bearer {boris.api_token}").json()
         self.assertEqual([g["route_changed"] for g in listed if g["id"] == group.pk], [True])
+        # its host alone is told
+        self.assertEqual([g["route_changed"] for g in theirs if g["id"] == group.pk], [False])
