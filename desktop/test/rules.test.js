@@ -48,6 +48,9 @@ test('a link acting as the member goes through the site\'s check of the browser\
   assert.match(new URL(asMember(`${SITE}/ru/accounts/profile/#services`, SITE, 7)).pathname, /app\/open/);
   assert.match(new URL(asMember(`${SITE}/en/calendar/12/register/`, SITE, 7)).pathname, /app\/open/);
   assert.equal(asMember(`${SITE}/ru/calendar/12/`, SITE, 7), `${SITE}/ru/calendar/12/`);
+  // a ride gathered from what the app typed is the member's too: a family's browser may be signed in as another
+  const gathered = new URL(asMember(`${SITE}/ru/virtual-ride/?gather=%7B%22kind%22%3A%22race%22%7D`, SITE, 7));
+  assert.deepEqual([gathered.pathname, gathered.searchParams.get('next')], ['/ru/virtual-ride/app/open/', '/ru/virtual-ride/?gather=%7B%22kind%22%3A%22race%22%7D']);
   assert.equal(asMember('https://www.strava.com/activities/1', SITE, 7), 'https://www.strava.com/activities/1');
 });
 
