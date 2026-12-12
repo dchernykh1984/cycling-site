@@ -400,8 +400,8 @@ async function signOut(id) {
   switchTo(GUEST);
   await session.fromPartition(partitionOf(id)).clearStorageData();
   await revokeWaiting();
-  const waits = runOnly ? !(await revoke(kept.tokenId, runOnly)) : accounts.revocations().some(r => r.tokenId === kept.tokenId);
-  if (waits) dialog.showMessageBox({ type: 'info', message: words.revokeLater });
+  // a token kept for this run alone waits in memory alone, tried again while the app is open: the member is told so
+  if (accounts.revocations().some(r => r.tokenId === kept.tokenId)) dialog.showMessageBox({ type: 'info', message: runOnly ? words.revokeWhileOpen : words.revokeLater });
 }
 ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.senderFrame.url) ? startSignIn() : null));
 

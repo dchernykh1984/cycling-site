@@ -38,6 +38,19 @@ test('a token signed out offline waits encrypted to be revoked, and leaves once 
   assert.deepEqual(new Accounts(folder, vault).revocations(), []);
 });
 
+test('a token kept for this run alone, signed out offline, waits in memory to be revoked and never on disk', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+  const accounts = new Accounts(folder, vault);
+  accounts.add({ id: 7, name: 'Anna', token: 'run-only-token', tokenId: 3 }, { remember: false });
+  accounts.queueRevoke(7);
+  accounts.remove(7);
+  assert.deepEqual(accounts.revocations(), [{ tokenId: 3, token: 'run-only-token' }]);
+  assert.doesNotMatch(readFileSync(path.join(folder, 'accounts.json'), 'utf8'), /run-only-token/);
+  assert.deepEqual(new Accounts(folder, vault).revocations(), []); // gone with the run, as its member is told
+  accounts.revoked(3);
+  assert.deepEqual(accounts.revocations(), []);
+});
+
 test('a waiting revocation the system can no longer open says so instead of throwing', () => {
   const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
   const accounts = new Accounts(folder, vault);

@@ -17,6 +17,7 @@ export class Accounts {
     this.vault = vault;
     this.site = site;
     this.inMemory = new Map(); // tokens kept for this run alone: the system cannot keep them, or the member said not to
+    this.revokeThisRun = new Map(); // tokenId -> such a token signed out offline: waits here alone, never on disk
     try { this.data = JSON.parse(readFileSync(this.file, 'utf8')); } catch { this.data = {}; }
     if (!this.data || typeof this.data !== 'object') this.data = {};
     this.data.installation ||= randomUUID();
@@ -63,19 +64,20 @@ export class Accounts {
   // revokes it -- tried again with the rides waiting (FR-DSK-012)
   queueRevoke(id) {
     const kept = this.data.accounts.find(a => a.id === id && this.mine(a));
-    if (!kept || !kept.token) return; // a token kept for this run alone is revoked by the sign-out itself
+    if (!kept) return;
+    if (!kept.token) { if (this.inMemory.has(id)) this.revokeThisRun.set(kept.tokenId, this.inMemory.get(id)); return; }
     this.data.revoke = [...this.data.revoke.filter(r => !(r.tokenId === kept.tokenId && this.mine(r))), { tokenId: kept.tokenId, site: this.site, token: kept.token }];
     this.save();
   }
 
   // what waits to be revoked: { tokenId, token } -- the token null when the system no longer opens it
   revocations() {
-    return this.data.revoke.filter(r => this.mine(r)).map(r => {
+    return [...this.data.revoke.filter(r => this.mine(r)).map(r => {
       try { return { tokenId: r.tokenId, token: this.vault.decrypt(Buffer.from(r.token, 'base64')) }; } catch { return { tokenId: r.tokenId, token: null }; }
-    });
+    }), ...[...this.revokeThisRun].map(([tokenId, token]) => ({ tokenId, token }))];
   }
 
-  revoked(tokenId) { this.data.revoke = this.data.revoke.filter(r => !(r.tokenId === tokenId && this.mine(r))); this.save(); }
+  revoked(tokenId) { this.revokeThisRun.delete(tokenId); this.data.revoke = this.data.revoke.filter(r => !(r.tokenId === tokenId && this.mine(r))); this.save(); }
 
   save() {
     mkdirSync(path.dirname(this.file), { recursive: true });
