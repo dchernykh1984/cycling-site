@@ -222,11 +222,21 @@ and protocols with the event's upload token. The API has no language prefix.
    an app token only itself, 404 otherwise); the cabinet's virtual rides card lists and revokes them too. `POST /rides`
    takes an optional `client_id` (letters, digits and dashes, 8-64): a ride already saved with it answers 200 with that
    ride, once per member; and an optional `finished_at`, the ride's own date unless it is ahead of the site's clock or
-   before 2020, when it is dated now and logged. Presence takes an optional `headlight` (`on`, `off`) the others get
-   back, empty for a web page. `/me` names `features`, what the site offers the app (`gather`: a gather form handed
-   to the site's page as `?gather=`), and `protocol`, `{oldest, current}` of the schemas a ride together runs on,
-   pinned at their version (`trainer/protocol.py`) (`tests/test_virtual_ride_app_tokens.py`,
-   `tests/test_virtual_ride_protocol.py`, `tests/test_virtual_ride_api.py`).
+   before 2020, when it is dated now and logged; two uploads of one client id at once answer with the one saved.
+   Presence takes an optional `headlight` (`on`, `off`) the others get back, empty for a web page, and `shape_fp`, the
+   page's copy of the route: riders on another copy do not see each other. `/me` names `features`, what the site
+   offers the app (`gather`: a gather form handed to the site's page as `?gather=`; `open`: a link that acts as the
+   member goes through `/<lang>/virtual-ride/app/open/`, which checks the browser's session is that member's),
+   `protocol`, `{oldest, current}` of the schemas a ride together runs on, pinned at their version
+   (`trainer/protocol.py`), and `shapes`, each route's shape version and fingerprint
+   (`alatau/data/route-shapes.js`). `POST /groups` refuses a route the site has not (409) and keeps the shape it was
+   gathered on: its host alone reads `route_changed` when the route changed since. `POST /groups/{id}/enter`, which a
+   page awaits before its ride starts, takes the page's `shape_v`, `shape_fp`, `protocol_oldest` and
+   `protocol_current` (all optional, a call without them admitted as before); under a lock on the ride, a race compares
+   them with the riders on its line -- online, not gone from it -- or with the site's own on an empty line, and refuses
+   a mismatch with a 409 naming the side behind; a ride together refuses nobody; 404 for a ride the member may not
+   see (`tests/test_virtual_ride_app_tokens.py`, `tests/test_virtual_ride_protocol.py`,
+   `tests/test_virtual_ride_shapes.py`, `tests/test_virtual_ride_api.py`).
 8. **Given** managing another member's registrations and photos ([accounts](accounts.md), issue
    #315), **Then** a confirmed member (session or token) reads their link, managers, requests
    waiting and members (`GET /managing/`), makes a link or a new one -- 409 while their profile has
