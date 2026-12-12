@@ -101,7 +101,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [x] T091 The release on every merge touching the app or the shared code, whatever its commit types (version from conventional commits since the last `desktop-v*` tag; a patch otherwise; paths pinned by a test), or release-please's PR if the maintainer chooses it -- .github/workflows/desktop-release.yml and desktop/scripts/next-version.mjs (the default; release-please on the maintainer's word); its builds tried on a probe branch
 - [x] T092 Update check (the app's own release tags only) and its line in the app -- lib/updates.js: a dialog once per version and a menu line, the page opened in the browser
 - [x] T093 Install notes (xattr, "Run anyway", Smart App Control, drivers, Linux sandbox steps, the macOS keychain asking again after an update) in the release notes and beside the download link -- desktop/release-notes.txt in the three languages, the release's notes; the site's link opens the releases
-- [ ] T094 Skills: `.claude/skills/desktop-client/` and `.agents/` copy; CLAUDE.md table
+- [x] T094 Skills: `.claude/skills/desktop-client/` and `.agents/` copy; CLAUDE.md table
 
 ## Phase 10: Visual pass
 

@@ -1,0 +1,60 @@
+---
+name: desktop-client
+description: The virtual ride as a desktop app (Electron, desktop/) - the web trainer's own files over app://, its sky, lights, accounts, offline rides, device chooser, packs and releases, the rules that keep a member's token safe, and how to run, test, build and release it. Read before changing desktop/ or the trainer code the app hooks into.
+---
+
+# The desktop client
+
+Issue #618; the spec, plan and tasks are `specs/618-desktop-client/`. The app is Electron in `desktop/`. It loads the
+web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/`, and adds what the web does not do.
+
+## Where things are
+
+| What | Where |
+| --- | --- |
+| The main process: window, sessions, the bridge to the site, accounts, rides, menu, updates | `desktop/main.js` |
+| The page's way to the app (`window.desktop`) | `desktop/preload.cjs` (CommonJS: a sandboxed preload) |
+| Rules as pure functions, each with a node test | `desktop/lib/*.js`, `desktop/test/*.test.js` |
+| The app's own part of the page (sky, headlight, lamps, surfaces, post-processing, windows) | `desktop/page/*.js`, loaded by `js/boot.js` |
+| Vendored libraries, each with its README and licence | `desktop/page/vendor/`, `trainer/static/trainer/vendor/` |
+| Fonts the app carries | `desktop/fonts/` |
+| Asset packs: sources with licences and pinned SHA-256, the builder | `desktop/packs/sources.json`, `desktop/packs/build.mjs` |
+| The Linux launcher and its words | `desktop/linux/` |
+| Release builds and the release workflow | `desktop/package.json` (`build`), `.github/workflows/desktop-release.yml` |
+| The site's side: app tokens, the allow page, the protocol | `trainer/app_tokens.py`, `trainer/app_views.py`, `trainer/protocol.py`, `api/auth.py` (`AppTokenAuth`) |
+
+## The rules that keep the token safe
+
+- The page never holds the member's token: the main process adds it to the bridge's calls (`callSite`).
+- The bridge takes only `/api/v1/virtual-ride/` paths, with no dot segment in any encoding, and follows no redirect.
+- The window loads the app's own page alone; other links open in the system browser, and only the site's and a short
+  allow-list (`lib/rules.js`). No new windows, no webviews; permissions limited to the trainer's devices and a few more.
+- `app://` serves only the bundle, the app's fonts, page scripts and packs, every path checked to stay inside them.
+- Through an app token a member has a participant's powers only (`accounts.roles.member_powers`).
+
+## Shared code
+
+The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `render`) and
+`window.desktop`; shared code checks `window.desktop` only where the app does something else (the bridge, sign-in links,
+kept rides, the protocol check). `quality()` is `low` on the web. A change that would alter the web's look is checked
+with the route screenshots (`baseline2.py` in the issue's notes: the page's and three.js's `Math.random` as two streams).
+
+## Run, test, build
+
+- Run from the working tree: `cd desktop && npm ci && node node_modules/electron/install.js && npm start`
+  (npm 11 does not run Electron's install script by itself). `VIRTUAL_RIDE_SITE` points it at another site (a local one,
+  `http://127.0.0.1:8000`), `VIRTUAL_RIDE_USER_DATA` at a folder of its own.
+- `npm run lint` (every file parses), `npm test` (node tests), `npm run smoke` (the app started under Playwright with
+  no site). By hand against a running site of the branch: `smoke/signin-round.mjs`, `smoke/rides-round.mjs`.
+- A zip for this computer: `npx electron-builder --mac zip --arm64 --publish never` (output in `desktop/dist/`).
+- CI's `desktop` job runs lint, tests and the smoke test on Linux under xvfb; the release workflow builds every zip.
+
+## Traps
+
+- three.js is a module (`js/boot.js`); the page's scripts are `defer`red after it. An addon's `from 'three'` is rewritten
+  to the vendored path (no import map), so it shares the page's three.js.
+- `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`.
+- A text the page asks for with `t('...')` must be written literally: `t(cond ? 'a' : 'b')` fails the test that every
+  text is used; write `cond ? t('a') : t('b')`.
+- A Bluetooth device needs the app's own chooser (`select-bluetooth-device`); Linux needs Chromium's experimental switch.
+- Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
