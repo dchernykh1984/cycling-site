@@ -1,18 +1,23 @@
-"""The pages of the ratings (issue #436): the organizers' ratings, and a participant's review of an event."""
+"""The pages of the ratings (issue #436): the organizers' ratings, a participant's review of an event, and the
+participants' rating -- its lists and a person's card."""
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext
 from django.views import View
 from django.views.generic import TemplateView
 
+from accounts import roles
+from accounts.models import User
 from assistant import llm
+from calendar_app.guest_region import nearest_region, visitor_point
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
-from ratings import digest, form, rules, scores
+from ratings import digest, form, participants, rules, scores
+from ratings.models import AgeGroup
 
 
 def _back(request, competition) -> str:
@@ -133,3 +138,137 @@ class SummaryView(LoginRequiredMixin, View):
                 gettext("The digest could not be written now: the language model did not answer. Try again later."),
             )
         return redirect("ratings:summary", pk=competition.pk)
+
+
+def _pick(items, value):
+    """The item a query names by its id, or None."""
+    value = str(value or "")
+    return next((item for item in items if str(item.pk) == value), None) if value.isdecimal() else None
+
+
+def _preferred_group(user, groups):
+    """The first group of a discipline or a direction the member keeps in their calendar's preferences."""
+    if not user.is_authenticated:
+        return None
+    disciplines = set(user.preferred_disciplines.values_list("pk", flat=True))
+    directions = set(user.preferred_directions.values_list("pk", flat=True))
+    for group in groups:
+        if any(d.pk in disciplines or d.category_id in directions for d in group.disciplines.all()):
+            return group
+    return None
+
+
+def _preferred_place(request, places):
+    """The deepest place of the list holding the member's preferred places, or a guest's region."""
+    user = request.user
+    if user.is_authenticated:
+        wanted = [location.path for location in user.preferred_locations.all()]
+    else:
+        point = visitor_point(request)
+        region = nearest_region(point) if point else None
+        wanted = [region.path] if region is not None else []
+    held = [place for place in places if any(path.startswith(place.path) for path in wanted)]
+    return max(held, key=lambda place: len(place.path)) if held else None
+
+
+def _sex(request, snap, group, asked):
+    if asked in participants.SEXES:
+        return asked
+    user = request.user
+    if user.is_authenticated and user.gender in participants.SEXES:
+        return user.gender
+    board = snap.boards.get(group.pk, {}) if group is not None else {}
+    counts = {sex: sum(1 for key in board if snap.people[key].sex == sex) for sex in participants.SEXES}
+    return max(participants.SEXES, key=lambda sex: counts[sex])
+
+
+def choose(request, snap, query) -> dict:
+    """What a list shows: what the query names; on a bare visit, the reader's preferences -- the groups of their
+    calendar's disciplines and directions, their places, a guest's region -- else the biggest group, anywhere."""
+    groups = participants.groups_with_people(snap)
+    fresh = not query
+    group = _pick(groups, query.get("group")) or (_preferred_group(request.user, groups) if fresh else None)
+    if group is None and groups:
+        group = max(groups, key=lambda g: (len(snap.boards[g.pk]), -g.order, -g.pk))
+    places = participants.places_of(snap, group)
+    place = _pick(places, query.get("place")) or (_preferred_place(request, places) if fresh else None)
+    age_groups = list(AgeGroup.objects.all())
+    # The places' tree shown in a plain list: a region under its country, a city under its region
+    place_options = [(option, "\u00a0\u00a0" * (option.depth - 1) + option.name) for option in places]
+    return {
+        "groups": groups,
+        "group": group,
+        "place_options": place_options,
+        "sex": _sex(request, snap, group, query.get("sex")),
+        "age_groups": age_groups,
+        "age_group": _pick(age_groups, query.get("age")),
+        "places": places,
+        "place": place,
+        "pool": query.get("pool") or None,
+    }
+
+
+class ParticipantsView(TemplateView):
+    """The participants' rating: one group's list, by sex, age group and place, the strongest first."""
+
+    template_name = "ratings/participants.html"
+
+    def get_context_data(self, **kwargs):
+        snap = participants.snapshot()
+        chosen = choose(self.request, snap, self.request.GET)
+        found = participants.listing(
+            snap, chosen["group"], chosen["sex"], chosen["age_group"], chosen["place"], chosen["pool"]
+        )
+        user = self.request.user
+        you = next((row for row in found.rows if user.is_authenticated and row.person.key == f"u{user.pk}"), None)
+        # A link to another pool keeps the rest of the choice, whatever of it came from the reader's preferences
+        state = {
+            "group": chosen["group"].pk if chosen["group"] else "",
+            "sex": chosen["sex"],
+            "age": chosen["age_group"].pk if chosen["age_group"] else "",
+            "place": chosen["place"].pk if chosen["place"] else "",
+        }
+        return super().get_context_data(
+            **chosen,
+            listing=found,
+            you=you,
+            pool_links=[("?" + urlencode({**state, "pool": pool}), count) for pool, count in found.other_pools],
+            sexes=[(value, label) for value, label in User.Gender.choices if value in participants.SEXES],
+            meta_title=gettext("Participants' rating"),
+            **kwargs,
+        )
+
+
+class PersonView(TemplateView):
+    """A person's card: every rating group they are in, their places, and the races the rating was made of."""
+
+    template_name = "ratings/person.html"
+
+    def get_context_data(self, **kwargs):
+        snap = participants.snapshot()
+        key = self.kwargs["key"]
+        person = snap.people.get(key)
+        found = participants.standings(snap, key)
+        if person is None or not found:
+            raise Http404
+        competitions = Competition.objects.in_bulk(
+            {meta.competition_id for standing in found for _score, meta in standing.entry.races}
+        )
+        cards = [
+            {
+                "standing": standing,
+                # the latest race first
+                "races": [
+                    (score, meta, competitions.get(meta.competition_id))
+                    for score, meta in reversed(standing.entry.races)
+                ],
+            }
+            for standing in found
+        ]
+        # An entry made under somebody's account in another name: the admins see whose account it was
+        entered_by = None
+        if person.flagged and roles.at_least(self.request.user, roles.MANAGE_RATINGS):
+            entered_by = User.objects.filter(pk=person.owner_id).first()
+        return super().get_context_data(
+            person=person, cards=cards, entered_by=entered_by, meta_title=person.name, **kwargs
+        )

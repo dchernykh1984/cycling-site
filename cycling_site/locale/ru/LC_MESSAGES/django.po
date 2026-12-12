@@ -7003,3 +7003,85 @@ msgstr "Без выбора результаты секции засчитыва
 #, python-format
 msgid "Save the discipline of section %(number)s"
 msgstr "Сохранить дисциплину секции %(number)s"
+
+msgid "The rating shows who is stronger, not who races more: of two riders in the same race, the one with the higher rating is more likely to finish ahead. Beating strong riders counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far."
+msgstr "Рейтинг показывает, кто сильнее, а не кто чаще стартует: из двух спортсменов на одном старте впереди вероятнее финиширует тот, у кого рейтинг выше. Обогнать сильных значит больше, чем обогнать слабых, а количество стартов само по себе рейтинг не поднимает. В рейтинге все, кто финишировал на засчитанных стартах. Знак вопроса — рейтинг предварительный: стартов пока мало."
+
+msgid "No race has been rated yet."
+msgstr "Пока ни один старт не попал в рейтинг."
+
+msgid "Sport"
+msgstr "Вид спорта"
+
+msgid "Sex"
+msgstr "Пол"
+
+msgid "Age group"
+msgstr "Возрастная группа"
+
+msgid "Overall"
+msgstr "Абсолют"
+
+msgid "Where they raced"
+msgstr "Где стартовали"
+
+msgid "Everywhere"
+msgstr "Везде"
+
+msgid "Some people here never raced with this list's people, directly or through others, so they are on a scale of their own:"
+msgstr "Некоторые люди здесь ни разу не стартовали с людьми этого списка — ни вместе, ни через других, — поэтому у них своя шкала:"
+
+#, python-format
+msgid "%(counter)s person"
+msgid_plural "%(counter)s people"
+msgstr[0] "%(counter)s человек"
+msgstr[1] "%(counter)s человека"
+msgstr[2] "%(counter)s человек"
+
+#, python-format
+msgid "You: %(place)s of %(total)s"
+msgstr "Вы: %(place)s из %(total)s"
+
+msgid "You"
+msgstr "Вы"
+
+#, python-format
+msgid "%(counter)s race, the last on %(day)s"
+msgid_plural "%(counter)s races, the last on %(day)s"
+msgstr[0] "%(counter)s старт, последний %(day)s"
+msgstr[1] "%(counter)s старта, последний %(day)s"
+msgstr[2] "%(counter)s стартов, последний %(day)s"
+
+msgid "provisional"
+msgstr "предварительный"
+
+msgid "Nobody in this list yet."
+msgstr "В этом списке пока никого нет."
+
+msgid "Participants' rating"
+msgstr "Рейтинг участников"
+
+#, python-format
+msgid "%(place)s of %(total)s overall"
+msgstr "%(place)s из %(total)s в абсолюте"
+
+#, python-format
+msgid "%(place)s of %(total)s in %(group)s"
+msgstr "%(place)s из %(total)s в группе «%(group)s»"
+
+msgid "Races"
+msgstr "Старты"
+
+#, python-format
+msgid "Place %(place)s of %(total)s, race score %(score)s"
+msgstr "Место %(place)s из %(total)s, оценка старта %(score)s"
+
+msgid "My ratings"
+msgstr "Мои рейтинги"
+
+#, python-format
+msgid "Entered under the account of %(name)s, in another name."
+msgstr "Заявка подана под аккаунтом %(name)s на другое имя."
+
+msgid "Found a mistake, or know how to make the rating more accurate? Tell the site owners in your profile."
+msgstr "Нашли ошибку или знаете, как сделать рейтинг точнее? Сообщите владельцам сайта в личном кабинете."

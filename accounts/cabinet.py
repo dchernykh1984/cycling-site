@@ -14,6 +14,7 @@ class Section(models.TextChoices):
     ACTIVE_REGISTRATIONS = "active-registrations"
     RACE_PHOTOS = "race-photos"
     REGISTRATIONS = "registrations"
+    RATINGS = "ratings"
     VIRTUAL_RIDES = "virtual-rides"
     MANAGING = "managing"
     PEOPLE_FILTERS = "people-filters"

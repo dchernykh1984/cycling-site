@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}A person's card in the participants' rating (issue #436): each rating group they are in, their place in
+their sex's list overall and in their age group, and every race the rating was made of with the score it gave --
+so that the number explains itself.{% endcomment %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+<div class="ratings-page rating-person">
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{% url 'ratings:participants' %}">{% trans "Participants' rating" %}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{{ person.name }}</li>
+    </ol>
+  </nav>
+  <h1 class="h3 mb-3">{{ person.name }}</h1>
+  {% if entered_by %}<p class="small text-muted">{% blocktrans with name=entered_by.public_display_name %}Entered under the account of {{ name }}, in another name.{% endblocktrans %}</p>{% endif %}
+  {% for card in cards %}
+  <section class="card mb-3 rating-standing" aria-labelledby="standing-{{ card.standing.group.pk }}">
+    <div class="card-body">
+      <h2 class="h5 mb-1" id="standing-{{ card.standing.group.pk }}">{{ card.standing.group.name }}</h2>
+      <p class="fs-4 fw-semibold mb-1">{{ card.standing.entry.rating|floatformat:0 }}{% if card.standing.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</p>
+      <p class="small mb-2">
+        {% if card.standing.overall %}{% blocktrans with place=card.standing.overall.0 total=card.standing.overall.1 %}{{ place }} of {{ total }} overall{% endblocktrans %}{% endif %}{% if card.standing.in_age_group %}; {% blocktrans with place=card.standing.in_age_group.0 total=card.standing.in_age_group.1 group=card.standing.age_group.name %}{{ place }} of {{ total }} in {{ group }}{% endblocktrans %}{% endif %}
+      </p>
+      <h3 class="h6">{% trans "Races" %}</h3>
+      <ul class="list-group list-group-flush rating-races">
+        {% for score, meta, competition in card.races %}
+        <li class="list-group-item px-0">
+          <div>{% if competition %}<a href="{{ competition.get_absolute_url }}">{{ competition.title }}</a>{% endif %} <span class="small text-nowrap">{{ meta.day|date:"d.m.Y" }}</span></div>
+          <div class="small text-muted">{% blocktrans with place=score.place total=score.field score=score.score|floatformat:0 %}Place {{ place }} of {{ total }}, race score {{ score }}{% endblocktrans %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

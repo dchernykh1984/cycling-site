@@ -409,6 +409,15 @@ def _preferences_shown(user) -> dict:
     return {"preferred_places": _named([place.name for place in places]), "preferred_sports": _named(sports)}
 
 
+def _my_ratings(user) -> list[tuple]:
+    """The member's places in the participants' rating, and those of the people they answer for (issue #436)."""
+    from ratings import participants
+
+    snap = participants.snapshot()
+    found = [(person, participants.standings(snap, person.key)) for person in participants.of_member(snap, user)]
+    return [(person, standings) for person, standings in found if standings]
+
+
 class ProfileView(TemplateView):
     template_name = "accounts/profile.html"
 
@@ -450,6 +459,7 @@ class ProfileView(TemplateView):
             context["add_open"] = ADD_OPEN in self.request.GET
             if roles.at_least(user, roles.MARK_SERVICE_ACCOUNTS):
                 context["service_accounts"] = list(service_accounts.candidates())
+            context["my_ratings"] = _my_ratings(user)
         if self.request.user.is_authenticated:
             # Hide registrations whose competition was soft-deleted (issue #161).
             rows = self._registrations_with_actions(self.request.user)

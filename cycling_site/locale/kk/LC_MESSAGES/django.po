@@ -6987,3 +6987,83 @@ msgstr "Таңдалмаса, бөлімнің нәтижелері іс-шар�
 #, python-format
 msgid "Save the discipline of section %(number)s"
 msgstr "%(number)s-бөлімнің пәнін сақтау"
+
+msgid "The rating shows who is stronger, not who races more: of two riders in the same race, the one with the higher rating is more likely to finish ahead. Beating strong riders counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far."
+msgstr "Рейтинг кім жиі қатысатынын емес, кім күштірек екенін көрсетеді: бір жарыстағы екі спортшының ішінде рейтингі жоғарысы алда мәреге жетуі ықтималырақ. Күштілерді озу әлсіздерді озудан көбірек есептеледі, ал жарыстар санының өзі рейтингті көтермейді. Есептелген жарыстарда мәреге жеткендердің бәрі рейтингте бар. Сұрақ белгісі — рейтинг әзірге алдын ала: жарыстар әлі аз."
+
+msgid "No race has been rated yet."
+msgstr "Әзірге бірде-бір жарыс рейтингке кірмеді."
+
+msgid "Sport"
+msgstr "Спорт түрі"
+
+msgid "Sex"
+msgstr "Жынысы"
+
+msgid "Age group"
+msgstr "Жас тобы"
+
+msgid "Overall"
+msgstr "Абсолют"
+
+msgid "Where they raced"
+msgstr "Қай жерде жарысқан"
+
+msgid "Everywhere"
+msgstr "Барлық жерде"
+
+msgid "Some people here never raced with this list's people, directly or through others, so they are on a scale of their own:"
+msgstr "Мұндағы кейбір адамдар бұл тізімдегілермен бірде-бір рет — тікелей де, басқалар арқылы да — бірге жарыспаған, сондықтан олардың өз шкаласы бар:"
+
+#, python-format
+msgid "%(counter)s person"
+msgid_plural "%(counter)s people"
+msgstr[0] "%(counter)s адам"
+msgstr[1] "%(counter)s адам"
+
+#, python-format
+msgid "You: %(place)s of %(total)s"
+msgstr "Сіз: %(total)s ішінде %(place)s"
+
+msgid "You"
+msgstr "Сіз"
+
+#, python-format
+msgid "%(counter)s race, the last on %(day)s"
+msgid_plural "%(counter)s races, the last on %(day)s"
+msgstr[0] "%(counter)s жарыс, соңғысы %(day)s"
+msgstr[1] "%(counter)s жарыс, соңғысы %(day)s"
+
+msgid "provisional"
+msgstr "алдын ала"
+
+msgid "Nobody in this list yet."
+msgstr "Бұл тізімде әзірге ешкім жоқ."
+
+msgid "Participants' rating"
+msgstr "Қатысушылар рейтингі"
+
+#, python-format
+msgid "%(place)s of %(total)s overall"
+msgstr "Абсолютте %(total)s ішінде %(place)s"
+
+#, python-format
+msgid "%(place)s of %(total)s in %(group)s"
+msgstr "«%(group)s» тобында %(total)s ішінде %(place)s"
+
+msgid "Races"
+msgstr "Жарыстар"
+
+#, python-format
+msgid "Place %(place)s of %(total)s, race score %(score)s"
+msgstr "%(total)s ішінде %(place)s-орын, жарыс бағасы %(score)s"
+
+msgid "My ratings"
+msgstr "Менің рейтингтерім"
+
+#, python-format
+msgid "Entered under the account of %(name)s, in another name."
+msgstr "Өтінім %(name)s тіркелгісінен басқа есімге берілген."
+
+msgid "Found a mistake, or know how to make the rating more accurate? Tell the site owners in your profile."
+msgstr "Қате таптыңыз ба, әлде рейтингті дәлірек ету жолын білесіз бе? Жеке кабинетте сайт иелеріне хабарлаңыз."

@@ -34,6 +34,7 @@ SENT_THERE = [
     "Connect intervals.icu in your profile first",
     "Connect the service in your profile first",
     "Fill them in your profile",
+    "Found a mistake, or know how to make the rating more accurate? Tell the site owners in your profile.",
     "Open your profile",
     "Add yours and those of the people you added without an account in your profile; ask the members you manage "
     "to complete their own profiles.",
