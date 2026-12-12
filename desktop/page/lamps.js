@@ -20,6 +20,30 @@ function poolTexture(THREE) {
   return new THREE.CanvasTexture(c);
 }
 
+// the lamps' places in the scene: { x, y (the road's), z, tx, tz (towards the road), base (the ground's), kid } -- a
+// kids' route's lanterns while they are on, else the map's own lamps beside the ridden route (the page's sampleAt,
+// nearest, terrainH, mapOf and proj)
+export function lampPlaces(w, kids) {
+  const T = w.T, o = {}, out = [];
+  if (w.fair) {
+    if (!kids) return out;
+    for (const { s, side } of lanternsAlong(T.L)) {
+      sampleAt(T, s, o);
+      const off = T.route.width / 2 + LANTERN.side, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
+      out.push({ x, z, y: o.y, base: terrainH(T, x, z), tx: -o.rx * side, tz: -o.rz * side, kid: true });
+    }
+    return out;
+  }
+  for (const [lat, lon] of mapOf(T.route).lamps || []) {
+    const p = proj(lat, lon, T.origin), n = nearest(T, p.x, p.z);
+    if (n.d > 70) continue; // a lamp by another route of the map
+    sampleAt(T, n.s, o);
+    const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1;
+    out.push({ x: p.x, z: p.z, y: o.y, base: terrainH(T, p.x, p.z), tx: dx / d, tz: dz / d, kid: false });
+  }
+  return out;
+}
+
 export function startLamps(sky) {
   const THREE = window.THREE;
   const kidsOn = () => settings.kidsLamps !== false;
@@ -29,28 +53,6 @@ export function startLamps(sky) {
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
   let built = null, group = null, spots = [], at = 0;
-
-  // the lamps' places in the scene: { x, y (the road's), z, rx, rz (towards the road), base (the ground's) }
-  function places(w) {
-    const T = w.T, o = {}, out = [];
-    if (w.fair) {
-      if (!kidsOn()) return out;
-      for (const { s, side } of lanternsAlong(T.L)) {
-        sampleAt(T, s, o);
-        const off = T.route.width / 2 + LANTERN.side, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
-        out.push({ x, z, y: o.y, base: terrainH(T, x, z), tx: -o.rx * side, tz: -o.rz * side, kid: true });
-      }
-      return out;
-    }
-    for (const [lat, lon] of mapOf(T.route).lamps || []) {
-      const p = proj(lat, lon, T.origin), n = nearest(T, p.x, p.z);
-      if (n.d > 70) continue; // a lamp by another route of the map
-      sampleAt(T, n.s, o);
-      const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1;
-      out.push({ x: p.x, z: p.z, y: o.y, base: terrainH(T, p.x, p.z), tx: dx / d, tz: dz / d, kid: false });
-    }
-    return out;
-  }
 
   function build(w) {
     if (group) {
@@ -63,7 +65,7 @@ export function startLamps(sky) {
     }
     spots = [];
     if (!w || !w.T || quality() === 'low') return;
-    const list = places(w);
+    const list = lampPlaces(w, kidsOn());
     if (!list.length) return;
     group = new THREE.Group(); group.name = 'lamps';
     const pole = new THREE.CylinderGeometry(0.07, 0.1, 1, 6), arm = new THREE.BoxGeometry(1, 0.1, 0.1), lampHead = new THREE.BoxGeometry(0.7, 0.16, 0.32);
