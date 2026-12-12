@@ -260,7 +260,8 @@ function pageAddress() { return `app://${HOST}/alatau.html?lang=${language()}`; 
 // The menu: the language, the view; on a Mac the application's and the editing menus a Mac app has
 function setMenu() {
   const words = TEXT[language()];
-  const choose = code => () => {
+  const choose = code => async () => {
+    if (!(await rideMayStop())) return setMenu();
     prefs.set(who(), 'lang', code);
     setMenu();
     for (const win of BrowserWindow.getAllWindows()) win.loadURL(pageAddress());
@@ -268,11 +269,11 @@ function setMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }] : []),
     { label: words.account, submenu: [
-      { label: words.guest, type: 'radio', checked: accounts.current === GUEST, click: () => switchTo(GUEST) },
-      ...accounts.list().map(a => ({ label: a.name, type: 'radio', checked: accounts.current === a.id, click: () => switchTo(a.id) })),
+      { label: words.guest, type: 'radio', checked: accounts.current === GUEST, click: () => switchWhenAsked(GUEST) },
+      ...accounts.list().map(a => ({ label: a.name, type: 'radio', checked: accounts.current === a.id, click: () => switchWhenAsked(a.id) })),
       { type: 'separator' },
       { label: words.signIn, click: () => startSignIn() },
-      { label: words.signOut, enabled: accounts.current !== GUEST, click: () => signOut(accounts.current) },
+      { label: words.signOut, enabled: accounts.current !== GUEST, click: async () => { if (await rideMayStop()) signOut(accounts.current); } },
     ] },
     ...(newer ? [{ label: words.update.replace('{v}', newer.version), click: () => shell.openExternal(newer.url) }] : []),
     { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
@@ -285,14 +286,30 @@ function setMenu() {
   ]));
 }
 
-// Another account, or Guest: its own window on its own storage (a window's storage is set when it is made)
+// Another account, or Guest: its own window on its own storage (a window's storage is set when it is made); the old
+// one closed, not destroyed, so its page keeps where a ride ended and sends its settings as it goes
 function switchTo(id) {
   accounts.use(id);
   const old = BrowserWindow.getAllWindows();
   open(accounts.current);
-  old.forEach(win => win.destroy());
+  old.forEach(win => win.close());
   setMenu();
 }
+// A ride under way ends unkept when its window goes or loads again: the member is asked first -- another account, the
+// language, signing out, a sign-in finished in the browser meanwhile. A page that does not answer within a second
+// rides nothing.
+async function rideMayStop() {
+  for (const win of BrowserWindow.getAllWindows()) {
+    const asked = win.webContents.executeJavaScript("typeof phase === 'undefined' ? '' : phase").catch(() => '');
+    const now = await Promise.race([asked, new Promise(done => setTimeout(() => done(''), 1000))]);
+    if (now === 'countdown' || now === 'race') {
+      const words = TEXT[language()];
+      return ask({ type: 'question', message: words.rideStops, buttons: [words.stopRide, words.keepRiding], defaultId: 1, cancelId: 1 }) === 0;
+    }
+  }
+  return true;
+}
+const switchWhenAsked = async id => { if (await rideMayStop()) switchTo(id); else setMenu(); };
 
 // A question the sign-in asks, answered by its button's index; a test names the answers in turn instead
 // (VIRTUAL_RIDE_ANSWERS, "0,1"), as VIRTUAL_RIDE_OPEN_FILE stands for the browser
@@ -333,7 +350,7 @@ async function startSignIn() {
       rides.handOver(GUEST, got.user_id);
     }
     await offerGuestSetup(got, words);
-    switchTo(got.user_id);
+    await switchWhenAsked(got.user_id);
     sendWaiting();
   } catch (error) {
     if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', error.message) });
