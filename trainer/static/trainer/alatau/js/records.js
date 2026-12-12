@@ -51,7 +51,11 @@ const Records = {
     const [sum, rides] = await Promise.all([Site.get('/records'), Site.get('/rides?limit=30')]);
     // offline, the desktop app's last copies: the records kept here, rides set since included, stay as they are
     if (Site.copy(sum) || Site.copy(rides)) return;
-    this.data = Object.assign(recordsFromServer(sum, rides, this.data && this.data.plan), { owner: this.me.user_id }); store.set('records', this.data);
+    this.data = Object.assign(recordsFromServer(sum, rides, this.data && this.data.plan), { owner: this.me.user_id });
+    // the desktop app's rides still on this computer, listed as such: not sent yet, or refused with the site's reason
+    const kept = window.desktop && await window.desktop.waitingRides();
+    if (kept) this.data.history = [...kept.waiting.map(h => ({ ...historyEntry(h), waiting: true })), ...kept.refused.map(h => ({ ...historyEntry(h), refused: String(h.refused) })), ...this.data.history].sort((a, b) => b.date - a.date).slice(0, 30);
+    store.set('records', this.data);
   },
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
   push(ride, powerLog) {
@@ -75,7 +79,9 @@ const Records = {
     // the desktop app keeps the ride as a file first, with its own id and date, and sends it when it can
     if (window.desktop) { body.client_id = crypto.randomUUID(); body.finished_at = new Date(fairySiteNow()).toISOString(); }
     const sent = !window.desktop ? Site.post('/rides', body) : window.desktop.keepRide(body).then(answer => {
-      if (answer.kept) { const e = new Error(answer.kept === 'guest' ? t('rec.keptGuest') : t('rec.kept')); e.kept = true; throw e; }
+      // the history says so: kept on this computer, or refused with the site's reason (the same ride, added above)
+      if (answer.kept) { ride.waiting = true; this.save(); const e = new Error(answer.kept === 'guest' ? t('rec.keptGuest') : t('rec.kept')); e.kept = true; throw e; }
+      if (answer.refused) { const why = (answer.data && answer.data.detail) || answer.status; ride.refused = typeof why === 'string' ? why : JSON.stringify(why); this.save(); }
       return Site.answer(answer);
     });
     sent
@@ -143,6 +149,6 @@ function renderRecords() {
     const x = D.routes[r.id];
     return '<div class="rrow"><div><b>' + r.name + '</b><small>' + (x && x.time ? fmtDate(x.date) + (x.demo ? t('rec.demo') : '') + t('rec.attempts', { n: x.attempts }) : t('rec.notYet')) + '</small></div><div class="rv">' + (x && x.time ? fmtTime(x.time) : '—') + (x && x.avgPower ? '<small>' + t('rec.avgW', { w: x.avgPower }) + '</small>' : '') + '</div></div>';
   }).join('');
-  $('#recHist').innerHTML = D.history.length ? D.history.slice(0, 12).map(h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + (h.startM ? ', ' + t('sum.startKm', { km: kmWords(h.startM) }) : '') + (h.finishM != null ? ', ' + t('sum.finishKm', { km: kmWords(h.finishM) }) : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>').join('') : '<li class="empty">' + t('hist.empty') + '</li>';
+  $('#recHist').innerHTML = D.history.length ? D.history.slice(0, 12).map(h => '<li><span>' + fmtDate(h.date) + '</span><span>' + histKind(h) + routeName(h.route) + (h.of > 1 ? t('hist.place', { p: h.place, n: h.of }) : '') + (h.demo ? t('rec.demo') : '') + (h.wind ? t('wind.mark') : '') + (h.startM ? ', ' + t('sum.startKm', { km: kmWords(h.startM) }) : '') + (h.finishM != null ? ', ' + t('sum.finishKm', { km: kmWords(h.finishM) }) : '') + (h.waiting ? t('hist.waiting') : '') + (h.refused ? t('hist.refused', { why: escapeHTML(h.refused) }) : '') + '</span><span>' + fmtTime(h.time) + '<small>' + fmt1(h.avgSpeed) + ' ' + t('u.kmh') + ', ' + h.avgPower + ' ' + t('u.w') + '</small></span></li>').join('') : '<li class="empty">' + t('hist.empty') + '</li>';
   const rb = $('#btnRecReset'); rb.textContent = t('records.reset'); rb.dataset.armed = ''; rb.classList.toggle('hidden', !!Records.synced);
 }

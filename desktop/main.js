@@ -266,6 +266,11 @@ function switchTo(id) {
   setMenu();
 }
 
+// A question the sign-in asks, answered by its button's index; a test names the answers in turn instead
+// (VIRTUAL_RIDE_ANSWERS, "0,1"), as VIRTUAL_RIDE_OPEN_FILE stands for the browser
+const answers = (process.env.VIRTUAL_RIDE_ANSWERS || '').split(',').filter(Boolean).map(Number);
+const ask = options => (answers.length ? answers.shift() : dialog.showMessageBoxSync(options));
+
 // The sign-in through the site, in the system browser; the member's token kept encrypted -- or, on a computer
 // without a keychain, only if the member agrees (FR-DSK-012)
 let signingIn = false;
@@ -282,13 +287,14 @@ async function startSignIn() {
       answered: error => page(error ? words.refused : words.back),
     });
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
-    if (weak && dialog.showMessageBoxSync({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
+    if (weak && ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
     accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id });
     // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)
     const guests = rides.waiting(GUEST).length;
-    if (guests && dialog.showMessageBoxSync({ type: 'question', message: words.guestRides.replace('{n}', guests).replace('{name}', got.name), buttons: [words.send, words.notSend], defaultId: 0, cancelId: 1 }) === 0) {
+    if (guests && ask({ type: 'question', message: words.guestRides.replace('{n}', guests).replace('{name}', got.name), buttons: [words.send, words.notSend], defaultId: 0, cancelId: 1 }) === 0) {
       rides.handOver(GUEST, got.user_id);
     }
+    await offerGuestSetup(got, words);
     switchTo(got.user_id);
     sendWaiting();
   } catch (error) {
@@ -313,6 +319,30 @@ async function revokeWaiting() {
   for (const r of accounts.revocations()) if (!r.token || await revoke(r.tokenId, r.token)) accounts.revoked(r.tokenId);
 }
 
+// A new account still empty on the site, signed in from Guest's window: Guest's settings and remembered devices offered
+// to it (FR-DSK-021). The settings wait here for the account's page to ask for them, once; the devices go at once.
+let carried = null;
+async function offerGuestSetup(got, words) {
+  const win = BrowserWindow.getAllWindows().find(w => w.webContents.session === session.fromPartition(partitionOf(GUEST)));
+  if (!win) return;
+  let settings = null;
+  try { settings = JSON.parse(await win.webContents.executeJavaScript("localStorage.getItem('alatau:settings')")); } catch { settings = null; }
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = null;
+  const devices = prefs.get(GUEST, 'devices') || [], own = prefs.get(String(got.user_id), 'devices') || [];
+  if (!settings && (!devices.length || own.length)) return;
+  const kept = await callSite({ path: '/api/v1/virtual-ride/settings' }); // as the new account, the current one now
+  if (kept.status !== 200 || !kept.data || kept.data.saved_at) return; // the site unreachable, or the account has its own
+  if (ask({ type: 'question', message: words.guestSetup.replace('{name}', got.name), buttons: [words.carry, words.notCarry], defaultId: 0, cancelId: 1 }) !== 0) return;
+  if (settings) { const { owner, synced, unsent, ...theirs } = settings; carried = { owner: got.user_id, settings: theirs }; }
+  if (devices.length && !own.length) prefs.set(String(got.user_id), 'devices', devices);
+}
+ipcMain.handle('desktop:guest-settings', event => {
+  if (!isOwn(event.senderFrame && event.senderFrame.url) || !carried || carried.owner !== accounts.current) return null;
+  const { settings } = carried;
+  carried = null;
+  return settings;
+});
+
 // Sign out on this computer: the token revoked on the site -- offline, at the next connection --, forgotten here, the
 // account's storage cleared; Guest after it
 async function signOut(id) {
@@ -336,6 +366,14 @@ ipcMain.handle('desktop:keep-ride', async (event, body) => {
   if (owner === GUEST) return { kept: 'guest' };
   const answer = await sendRide(body), how = rides.settle(owner, body.client_id, answer);
   return how === 'sent' ? answer : how === 'refused' ? { ...answer, refused: true } : { kept: 'offline' };
+});
+// the rides still on this computer for the page's history (FR-DSK-021): waiting to be sent, or refused with the site's
+// reason -- their fields the history shows, as the site's rides carry them
+const HISTORY_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w', 'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m', 'refused'];
+const slim = body => Object.fromEntries(HISTORY_FIELDS.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
+ipcMain.handle('desktop:waiting-rides', event => {
+  if (!isOwn(event.senderFrame && event.senderFrame.url)) return null;
+  return { waiting: rides.waiting(accounts.current).map(slim), refused: rides.refused(accounts.current).map(slim) };
 });
 // what waits is tried again every minute while the app runs, and as an account is opened
 const RETRY_MS = 60 * 1000;

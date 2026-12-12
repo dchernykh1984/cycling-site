@@ -362,6 +362,8 @@ const TEXT_EN = {
     "hist.itt": "Individual time trial: ",
     "hist.place": ", {p} of {n}",
     "hist.empty": "Your rides appear here after your first finish.",
+    "hist.waiting": " — not sent to the site yet",
+    "hist.refused": " — the site did not take it: {why}",
     "sum.group": "a race: “Start” takes you onto its start line",
     "sum.groupRide": "a ride together: “Start” takes you onto its start line",
     "sum.plan": "workout, {t}",

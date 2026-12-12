@@ -7,6 +7,7 @@ export const TEXT = {
     failed: 'Войти не удалось: {why}. Попробуйте ещё раз.', weak: 'На этом компьютере нет хранилища ключей: вход будет храниться со слабой защитой. Сохранить?',
     keep: 'Сохранить', notKeep: 'Не сохранять',
     guestRides: 'На этом компьютере есть заезды гостя ({n}). Отправить их в кабинет {name}?', send: 'Отправить', notSend: 'Оставить гостю',
+    guestSetup: 'Аккаунт {name} на сайте ещё пуст. Перенести в него настройки гостя и запомненные устройства?', carry: 'Перенести', notCarry: 'Начать с чистого листа',
     credits: 'Авторы и лицензии', update: 'Есть новая версия {v}…', updateAsk: 'Вышла новая версия приложения, {v}. Открыть страницу загрузки?', download: 'Открыть', later: 'Позже',
     chooser: { title: 'Выберите устройство', searching: 'Ищем устройства рядом…', cancel: 'Отмена', unnamed: 'Устройство без имени' } },
   kk: { language: 'Тіл', view: 'Көрініс', reload: 'Жаңарту', fullscreen: 'Толық экран', quit: 'Шығу',
@@ -15,6 +16,7 @@ export const TEXT = {
     failed: 'Кіру сәтсіз аяқталды: {why}. Қайта көріңіз.', weak: 'Бұл компьютерде кілттер қоймасы жоқ: кіру әлсіз қорғаумен сақталады. Сақтау керек пе?',
     keep: 'Сақтау', notKeep: 'Сақтамау',
     guestRides: 'Бұл компьютерде қонақтың заездері бар ({n}). Оларды {name} кабинетіне жіберу керек пе?', send: 'Жіберу', notSend: 'Қонаққа қалдыру',
+    guestSetup: '{name} тіркелгісі сайтта әлі бос. Оған қонақтың баптаулары мен есте сақталған құрылғыларын көшіру керек пе?', carry: 'Көшіру', notCarry: 'Таза бастау',
     credits: 'Авторлар мен лицензиялар', update: 'Жаңа нұсқа бар: {v}…', updateAsk: 'Қосымшаның жаңа нұсқасы шықты: {v}. Жүктеу бетін ашу керек пе?', download: 'Ашу', later: 'Кейінірек',
     chooser: { title: 'Құрылғыны таңдаңыз', searching: 'Жақын маңдағы құрылғыларды іздеп жатырмыз…', cancel: 'Болдырмау', unnamed: 'Атауы жоқ құрылғы' } },
   en: { language: 'Language', view: 'View', reload: 'Reload', fullscreen: 'Full screen', quit: 'Quit',
@@ -23,6 +25,7 @@ export const TEXT = {
     failed: 'Could not sign in: {why}. Try again.', weak: 'This computer has no keychain: the sign-in would be kept with weak protection. Keep it?',
     keep: 'Keep it', notKeep: 'Do not keep',
     guestRides: 'This computer has rides ridden as Guest ({n}). Send them to {name}\'s profile?', send: 'Send them', notSend: 'Leave them to Guest',
+    guestSetup: '{name}\'s account on the site is still empty. Carry Guest\'s settings and remembered devices into it?', carry: 'Carry them', notCarry: 'Start afresh',
     credits: 'Credits and licences', update: 'A newer version: {v}…', updateAsk: 'A newer version of the app is out: {v}. Open its download page?', download: 'Open it', later: 'Later',
     chooser: { title: 'Choose a device', searching: 'Looking for devices nearby…', cancel: 'Cancel', unnamed: 'A device with no name' } },
 };
