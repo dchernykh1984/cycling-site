@@ -359,11 +359,14 @@ function renderWhen() {
 const mpStartOf = g => mpStartLocal(g) + ((g.me && g.me.start_offset_s) || 0) * 1000;
 // onto the ride's or race's start line, the scene drawn, counting down to its start: by itself seven seconds before
 // it, or as soon as the member asks ("Go to the start"), however long before
+const LINE_WAIT_MS = 5000;
 async function mpEnter(g) {
   MP.started.add(g.id);
   // onto its line: the site compares this page's copy of the route and its protocol with the riders already there --
-  // before a registered rider gets a bib (FR-DSK-016). A site without the call (404) admits as before
-  try { await Site.post('/groups/' + g.id + '/enter', mpLineCard(g.route)); } catch (e) {
+  // before a registered rider gets a bib (FR-DSK-016). A site without the call (404), or one that does not answer
+  // within LINE_WAIT_MS -- offline, a slow network --, admits as before: the line never holds a rider for good
+  const waited = new Promise(done => setTimeout(done, LINE_WAIT_MS));
+  try { await Promise.race([Site.post('/groups/' + g.id + '/enter', mpLineCard(g.route)), waited]); } catch (e) {
     if (e.status === 409) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   if (mpRegistered(g)) { // into the race as they come to its line, their bib given then; a refusal is said, once

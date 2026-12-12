@@ -465,7 +465,8 @@ def test_a_registered_member_s_race_card_counts_down_lists_the_registered_and_it
     )
     card.locator(".go").click()
     page.wait_for_function("phase === 'countdown'", polling=100)
-    assert page.evaluate("[window.asked, me.bib]") == [["/groups/9/join"], "12"]
+    # its line checked first (the route's copy, FR-DSK-016), then the bib
+    assert page.evaluate("[window.asked, me.bib]") == [["/groups/9/enter", "/groups/9/join"], "12"]
 
 
 @pytest.mark.django_db(transaction=True)
