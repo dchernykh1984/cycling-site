@@ -8,9 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 import { _electron as electron, chromium } from 'playwright-core';
 
-const SITE = process.env.VIRTUAL_RIDE_SITE || 'http://127.0.0.1:8018', opened = path.join(mkdtempSync(path.join(tmpdir(), 'vr-open-')), 'url.txt');
+const SITE = process.env.VIRTUAL_RIDE_SITE || 'http://127.0.0.1:8018', opened = path.join(mkdtempSync(path.join(tmpdir(), 'vr-open-')), 'url.txt'), data = mkdtempSync(path.join(tmpdir(), 'vr-data-'));
 const app = await electron.launch({ args: [path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')],
-  env: { ...process.env, VIRTUAL_RIDE_SITE: SITE, VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'vr-data-')), VIRTUAL_RIDE_OPEN_FILE: opened } });
+  env: { ...process.env, VIRTUAL_RIDE_SITE: SITE, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_OPEN_FILE: opened } });
 let page = await app.firstWindow();
 await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
 console.log('before:', JSON.stringify(await page.evaluate(() => Site.get('/me').then(me => [me.authenticated, me.user_id]))));
@@ -30,4 +30,14 @@ await browser.close();
 for (let i = 0; i < 50; i++) { const w = app.windows().find(x => !x.isClosed()); if (w && w !== page) { page = w; break; } await new Promise(r => setTimeout(r, 200)); }
 await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
 console.log('after:', JSON.stringify(await page.evaluate(() => Site.get('/me').then(me => [me.authenticated, me.user_id, me.name]))));
+// signed out from the app's menu: the account forgotten here and its token revoked on the site, Guest's window after it
+await app.evaluate(({ Menu }) => {
+  const find = items => items.flatMap(i => [i, ...(i.submenu ? find(i.submenu.items) : [])]);
+  find(Menu.getApplicationMenu().items).find(i => i.type === 'normal' && i.enabled && /Sign out|Выйти|шығу/.test(i.label)).click();
+});
+for (let i = 0; i < 50; i++) { const w = app.windows().find(x => !x.isClosed() && x !== page); if (w) { page = w; break; } await new Promise(r => setTimeout(r, 200)); }
+await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+await page.waitForTimeout(2000);
+const kept = JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8'));
+console.log('signed out:', JSON.stringify([kept.accounts.length, kept.revoke.length, await page.evaluate(() => Site.get('/me').then(me => me.authenticated))]));
 await app.close();

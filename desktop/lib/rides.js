@@ -57,6 +57,9 @@ export class Rides {
     return 'kept';
   }
 
+  // every ride of an owner, refused and unreadable ones too: what a member signing out chose to delete
+  forget(owner) { rmSync(this.folder(owner), { recursive: true, force: true }); }
+
   // a guest's rides handed to a member who chose to send them
   handOver(from, to) {
     let moved = 0;
