@@ -149,6 +149,12 @@ their heats (issue #454).
    add, rename (a language left empty keeps its name) and delete sections by the same rules:
    someone else's event is a 404, a missing name a 422, deleting section 1 or a section holding
    protocols a 409.
+5. **Given** an event of more than one discipline, **Then** the sections page offers each section the
+   discipline its results rate under in the participants' rating ([ratings](ratings.md), issue #436): one
+   of the event's own, or none; the first section gets a row for it without a name and is still shown as
+   "Protocols". The API sets it with `PUT /api/v1/protocols/competitions/{id}/sections/{number}/discipline`
+   (`{"discipline_id": id or null}`; a discipline the event does not have is a 422) and lists it as each
+   section's `discipline_id`.
 
 ### Edge Cases
 
@@ -230,8 +236,9 @@ their heats (issue #454).
 - **Protocol**: event, section number, type, HTML file and/or structured document, last updated, live
   flag, stage label, hash of the upload.
 - **ProtocolVersion**: an earlier upload of a protocol, its file and/or document (ten kept).
-- **ProtocolSection**: event, number, name in every language, deleted flag. Section 1 needs no row
-  until it is named; a deleted section keeps its row so its number is never given again.
+- **ProtocolSection**: event, number, name in every language, deleted flag, the discipline its results rate
+  under (issue #436) and when it changed. Section 1 needs no row until it is named or given a discipline; a
+  deleted section keeps its row so its number is never given again.
 
 ## Local assumptions
 

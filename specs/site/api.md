@@ -273,7 +273,10 @@ and protocols with the event's upload token. The API has no language prefix.
    (`.../decline`); anybody reads the organizers' ratings (`GET /ratings/organizers`); who edits an
    event reads and writes its digest (`GET`/`POST /ratings/events/{id}/summary`) and lists their own
    events with reviews enough for one (`GET /ratings/mine`); an owner marks the
-   agents' account (`/service-accounts/`).
+   agents' account (`/service-accounts/`). Anybody reads the participants' rating -- a group's list by sex, age
+   group, place and pool (`GET /ratings/participants`) and a person's card (`GET /ratings/participants/{key}`);
+   a member reads their own and their people's (`GET /ratings/participants/mine`); the admins read and replace
+   its groups of disciplines and age groups (`GET`/`PUT /ratings/config`).
 13. **Given** entries for races ([registrations](registrations.md)), **Then** a confirmed member
    enters themselves, the members they manage and the people they added (`POST /registrations/`,
    one answer per entry), lists those entries (`GET /registrations/`), and changes or cancels one
@@ -288,7 +291,8 @@ and protocols with the event's upload token. The API has no language prefix.
    protocols -- an HTML file, a structured document (`protocols/schema/protocol-document-v1.json`),
    or both from one run -- into the section of the event's protocols it names, the first by default
    ([protocols](protocols.md)). The event's author and managers arrange those sections with their
-   own token (`/protocols/competitions/{id}/sections`). Whoever may read an event's protocol pages
+   own token (`/protocols/competitions/{id}/sections`, each section's discipline for the participants' rating
+   included). Whoever may read an event's protocol pages
    reads the same through `/protocols/` -- the event's protocols, a protocol's document, update
    history and HTML file; the event's upload token reads its protocol list and documents too,
    invite-only or hidden ([protocols](protocols.md)).
