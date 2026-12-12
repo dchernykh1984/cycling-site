@@ -8,6 +8,7 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, 
 
 import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
 
+import { COPIED, Copies } from './lib/copies.js';
 import { Rides } from './lib/rides.js';
 import { signIn } from './lib/signin.js';
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
@@ -88,8 +89,13 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}
     const text = await answer.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    // an account's reads kept for offline (FR-DSK-012)
+    if (verb === 'GET' && answer.status === 200 && accounts.current !== GUEST) copies.set(accounts.current, path, data);
     return { status: answer.status, data };
   } catch (error) {
+    // offline: the account's last copy, marked as one -- the page then keeps its own records and history
+    const kept = verb === 'GET' && COPIED.test(path) && accounts.current !== GUEST ? copies.get(accounts.current, path) : null;
+    if (kept !== null) return { status: 200, data: kept, copy: true };
     return { status: 0, error: error.name === 'AbortError' ? 'timeout' : 'network' };
   } finally {
     clearTimeout(timer);
@@ -127,7 +133,7 @@ app.on('web-contents-created', (_event, contents) => {
   });
 });
 
-let prefs, accounts, rides;
+let prefs, accounts, rides, copies;
 // whose the window is: an account's, or Guest's -- each with its own language, its own storage (FR-DSK-012)
 const who = () => (accounts ? String(accounts.current) : GUEST);
 function language() {
@@ -210,6 +216,7 @@ async function signOut(id) {
     try { await net.fetch(`${SITE}/api/v1/virtual-ride/app/tokens/${kept.tokenId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, redirect: 'error', credentials: 'omit' }); } catch { /* offline */ }
   }
   accounts.remove(id);
+  copies.forget(id);
   switchTo(GUEST);
   await session.fromPartition(partitionOf(id)).clearStorageData();
 }
@@ -263,6 +270,7 @@ else {
       decrypt: buffer => safeStorage.decryptString(buffer),
     });
     rides = new Rides(app.getPath('userData'));
+    copies = new Copies(app.getPath('userData'));
     setMenu();
     open(partitionOf(accounts.current));
     sendWaiting(); setInterval(sendWaiting, RETRY_MS);
