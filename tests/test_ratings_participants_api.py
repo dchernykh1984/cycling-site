@@ -3,9 +3,13 @@ only the admins replace."""
 
 import json
 from http import HTTPStatus
+from unittest import mock
+
+from django.test import TransactionTestCase
 
 from accounts.models import User
-from calendar_app.models import Discipline, EventType
+from calendar_app.models import Discipline, DisciplineCategory, EventType
+from ratings import config
 from ratings.models import RatingGroup
 from registrations.tests import make_user
 from tests.test_ratings_participants import DEFAULTS, _World
@@ -114,3 +118,26 @@ class ApiTest(_World):
             )
             self.assertEqual(response.status_code, HTTPStatus.UNPROCESSABLE_ENTITY, data)
         self.assertEqual(RatingGroup.objects.count(), 3)
+
+
+class WrittenWholeTest(TransactionTestCase):
+    """With a real commit: the database refuses the group's tie to a discipline that is gone only as it commits."""
+
+    def test_a_discipline_deleted_while_the_data_is_written_refuses_it_and_changes_nothing(self):
+        admin = make_user("admin", role=User.Role.ADMIN)
+        gone = Discipline.objects.create(name="Gone", category=DisciplineCategory.objects.create(name="Cycling"))
+        name = {"ru": "a", "kk": "a", "en": "a"}
+        data = {"groups": [{"name": name, "discipline_ids": [gone.pk]}], "age_groups": []}
+        kept = config._kept
+
+        def vanish(model, given, where):
+            # the checks passed; the discipline goes before the group is tied to it
+            Discipline.objects.filter(pk=gone.pk).delete()
+            return kept(model, given, where)
+
+        with mock.patch("ratings.config._kept", side_effect=vanish):
+            response = self.client.put(
+                "/api/v1/ratings/config", json.dumps(data), content_type="application/json", **_bearer(admin)
+            )
+        self.assertEqual(response.status_code, HTTPStatus.UNPROCESSABLE_ENTITY, response.content)
+        self.assertFalse(RatingGroup.objects.exists())
