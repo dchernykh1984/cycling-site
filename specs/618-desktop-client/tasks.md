@@ -67,7 +67,10 @@ resumes at the first unticked task that is not marked BLOCKED.
   it, colours from the maintainer's photo of 2026-09-06; left: the pit wall's fence and kerbs as photographed
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
 - [x] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed -- desktop/CREDITS.txt, opened from the app's View menu; each vendored folder keeps its README and licence
-- [ ] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution
+- [ ] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution -- PARTIAL: on high their
+  round shapes cut twice as finely (`js/riders.js` by `appHooks.detail`, the web's own 1) and every kit texture and
+  race number painted at twice the pixels (`desktop/page/kits.js`), the pedalling the web's; left: figures of their own
+  beyond the web's shapes, with the source of models the dragons wait on
 
 ## Phase 5: The site
 
