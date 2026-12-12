@@ -39,6 +39,7 @@ export function startDragons() {
   };
   // the scene's own lighting on them, as the page's creatures have it, and the page's colours read as they are
   const lit = gltf => {
+    gltf.scene.updateMatrixWorld(true); // its bones where its file stands them: its bounds measured on them
     gltf.scene.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material, keep = t => { if (t) t.colorSpace = THREE.NoColorSpace; return t || null; };
@@ -48,7 +49,10 @@ export function startDragons() {
         // a see-through part stays one: the baby's eyes' glass, made opaque, hid its eyes
         transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, alphaTest: m.alphaTest,
       });
-      o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // a posed skin leaves its bind pose's bounds
+      o.castShadow = o.receiveShadow = true;
+      // left out of a view, and of the shadows', it is not in: by a sphere twice its pose's in the file, since a moving
+      // skin leaves those bounds -- drawn everywhere, the volcano's fell to 43 frames a second
+      if (o.isSkinnedMesh) { o.computeBoundingSphere(); o.boundingSphere.radius *= 2; }
     });
     return gltf;
   };
