@@ -1125,6 +1125,11 @@ main .article-body h3 {
 .home-cards .partner-logo { height: 3rem; flex: 0 0 auto; }
 
 /* The participants' rating (issue #436): every control a finger's 44px -- the parts' switch, the filters, the link
-   to one's own row, a group in "My ratings" */
+   to one's own row, to another pool, a group in "My ratings" */
 .ratings-parts .btn, .rating-filters .form-select, .rating-filters .btn { min-height: 2.75rem; }
-.rating-you-link, .my-ratings a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.rating-you-link, .rating-pools a, .my-ratings a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem; /* a short name -- "BMX", "1 person" -- is still a finger wide */
+}
