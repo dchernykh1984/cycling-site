@@ -2,8 +2,9 @@ Virtual Ride for your computer: the site's virtual ride, with its real sky, nigh
 Download the zip for your system below, unpack it, and start the app. It is not signed by Apple or Microsoft, so the
 system asks once whether to trust it.
 
-macOS (Apple silicon): move "Virtual Ride.app" to Applications. The first time, right-click it and choose Open, or run
+macOS (Apple silicon): move "Virtual Ride.app" to Applications and, once, run
   xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+or open it, and when macOS refuses, press Open Anyway in System Settings, Privacy & Security.
 After an update macOS may ask again for the app's own keychain item ("Virtual Ride Safe Storage"): choose Always Allow.
 
 Windows (x64 or arm64): unpack and run "Virtual Ride.exe". If "Windows protected your PC" appears, choose More info, then
@@ -21,9 +22,10 @@ Virtual Ride для компьютера: виртуальный заезд са
 Скачайте zip для своей системы ниже, распакуйте и запустите приложение. Оно не подписано Apple или Microsoft, поэтому
 система один раз спросит, доверять ли ему.
 
-macOS (Apple silicon): перенесите «Virtual Ride.app» в «Программы». В первый раз нажмите на него правой кнопкой и
-выберите «Открыть» или выполните
+macOS (Apple silicon): перенесите «Virtual Ride.app» в «Программы» и один раз выполните
   xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+или откройте его, а когда macOS откажет, нажмите «Всё равно открыть» в «Системных настройках», раздел
+«Конфиденциальность и безопасность».
 После обновления macOS может снова спросить доступ к записи «Virtual Ride Safe Storage» в связке ключей: выберите
 «Разрешать всегда».
 
@@ -43,9 +45,10 @@ AppArmor для приложения (спросит пароль) или нап
 Төменнен жүйеңізге арналған zip жүктеп алыңыз, ашыңыз да қосымшаны іске қосыңыз. Оған Apple не Microsoft қол қоймаған,
 сондықтан жүйе бір рет оған сенуді сұрайды.
 
-macOS (Apple silicon): «Virtual Ride.app» бағдарламасын «Бағдарламалар» қалтасына жылжытыңыз. Алғашқы рет оны тінтуірдің
-оң жағымен басып, «Ашу» таңдаңыз немесе орындаңыз
+macOS (Apple silicon): «Virtual Ride.app» бағдарламасын «Бағдарламалар» қалтасына жылжытып, бір рет орындаңыз
   xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+немесе оны ашыңыз да, macOS бас тартқанда «Жүйе параметрлері» ішіндегі «Құпиялылық және қауіпсіздік» бөлімінде
+«Бәрібір ашу» (Open Anyway) түймесін басыңыз.
 Жаңартудан кейін macOS кілттер бауындағы «Virtual Ride Safe Storage» жазбасына рұқсатты қайта сұрауы мүмкін: «Әрқашан
 рұқсат ету» таңдаңыз.
 
