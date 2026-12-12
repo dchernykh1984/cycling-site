@@ -8,12 +8,14 @@ export function startSurfaces() {
   const THREE = window.THREE, url = window.desktop.asset('surfaces', 'asphalt_nor.jpg');
   // without the pack: the road as the web draws it, and the pack fetched for the next ride (FR-DSK-062)
   if (!url) { if (quality() !== 'low') window.desktop.fetchPacks(['surfaces']); return { on: () => false }; }
-  const normals = new THREE.TextureLoader().load(url);
+  // its copies made once it has loaded: a copy made before has no picture yet, and three said so on every frame
+  let loaded = false;
+  const normals = new THREE.TextureLoader().load(url, () => { loaded = true; });
   normals.wrapS = normals.wrapT = THREE.RepeatWrapping; normals.colorSpace = THREE.NoColorSpace; normals.anisotropy = 8;
   const done = new WeakSet();
   let built = null, on = false;
   appHooks.frame.push(() => {
-    if (built === world) return;
+    if (built === world || !loaded) return;
     built = world; on = false;
     if (!world || !world.T || quality() === 'low' || !scenery) return; // medium and high (FR-DSK-005)
     // the ribbon's texture spans the road's width across and 9 m along (js/world.js ribbon)

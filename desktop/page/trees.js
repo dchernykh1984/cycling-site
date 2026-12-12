@@ -16,7 +16,7 @@ function noise3(x, y, z) {
 
 // one geometry of many, its normals worked out anew
 function merged(THREE, parts) {
-  const positions = parts.flatMap(g => Array.from(g.toNonIndexed().attributes.position.array));
+  const positions = parts.flatMap(g => Array.from((g.index ? g.toNonIndexed() : g).attributes.position.array));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   g.computeVertexNormals();
