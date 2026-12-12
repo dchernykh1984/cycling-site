@@ -44,8 +44,12 @@ def can_tie(user, competition: Competition) -> bool:
         return False
     # over by the day at the event's own place, as its registration closes (Competition.is_registration_open): an event
     # that takes its day from a race made after midnight in Almaty -- still yesterday in the event's zone -- read as
-    # over by the server's day, and its organizer could make no second race for it until the morning
-    if (competition.date_end or competition.date_start) < timezone.localdate(timezone=competition.timezone):
+    # over by the server's day, and its organizer could make no second race for it until the morning. The place's day
+    # is the server's or one next to it, so the zone -- a query or two -- is asked only where it decides
+    last, today = competition.date_end or competition.date_start, timezone.localdate()
+    if last < today - timedelta(days=1):
+        return False
+    if last <= today and last < timezone.localdate(timezone=competition.timezone):
         return False
     if roles.at_least(user, roles.MANAGE_ALL_EVENTS):
         return True
