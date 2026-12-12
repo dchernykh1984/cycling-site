@@ -56,6 +56,11 @@ resumes at the first unticked task that is not marked BLOCKED.
   the sky's reflection, not a mirror of the scene. It writes the page's logarithmic depth (`js/render.js`), without
   which the land hid it everywhere. The clouds are still the web's: raymarched ones not built
 - [ ] T045 Cosmostation from the photos (barriers, pipe, snow banks, spruces and junipers, station buildings, lake colour)
+  -- PARTIAL: snow banks over the web's snow line (`desktop/page/snowbanks.js`, FR-DSK-035); the rails as photographed
+  (`desktop/page/rails.js`: the web's black and white on a W-beam's ridges, red reflectors, the posts' colour from
+  `rails.posts`); the pipe is the web's (OpenStreetMap's HPP-1 line, `objects/pipe.js`) and the spruces its firs.
+  Left: junipers (OpenStreetMap's scrub there), the station's buildings' colours, the old road's cracks and patches
+  with no markings above the dam, the lake's turquoise
 - [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
 - [x] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed -- desktop/CREDITS.txt, opened from the app's View menu; each vendored folder keeps its README and licence
