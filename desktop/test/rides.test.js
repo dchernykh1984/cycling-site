@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { Rides } from '../lib/rides.js';
+
+const ride = id => ({ client_id: id, route: 'center', duration_s: 900, distance_m: 7000 });
+const fresh = () => new Rides(mkdtempSync(path.join(tmpdir(), 'rides-')));
+
+test('a ride is kept before it is sent, and gone once the site has it -- a new one or the same id', () => {
+  const rides = fresh();
+  rides.keep(7, ride('ride-0001-aaaa')); rides.keep(7, ride('ride-0002-bbbb'));
+  assert.equal(rides.waiting(7).length, 2);
+  assert.equal(rides.settle(7, 'ride-0001-aaaa', { status: 201, data: {} }), 'sent');
+  assert.equal(rides.settle(7, 'ride-0002-bbbb', { status: 200, data: { ride: { client_id: 'ride-0002-bbbb' } } }), 'sent');
+  assert.deepEqual(rides.waiting(7), []);
+});
+
+test('offline, or the site busy, it waits; refused, it is kept aside with the site\'s reason', () => {
+  const rides = fresh();
+  rides.keep(7, ride('ride-0003-cccc')); rides.keep(7, ride('ride-0004-dddd'));
+  assert.equal(rides.settle(7, 'ride-0003-cccc', { status: 0 }), 'kept');
+  assert.equal(rides.settle(7, 'ride-0003-cccc', { status: 503 }), 'kept');
+  assert.equal(rides.settle(7, 'ride-0003-cccc', { status: 401 }), 'kept'); // a token revoked: a new sign-in sends it
+  assert.equal(rides.settle(7, 'ride-0004-dddd', { status: 422, data: { detail: 'Too fast' } }), 'refused');
+  assert.deepEqual(rides.waiting(7).map(r => r.client_id), ['ride-0003-cccc']);
+  assert.deepEqual(rides.refused(7).map(r => [r.client_id, r.refused]), [['ride-0004-dddd', 'Too fast']]);
+});
+
+test('a guest\'s rides go to the member who chose to send them, and an id must be the app\'s own', () => {
+  const rides = fresh();
+  rides.keep('guest', ride('ride-0005-eeee'));
+  assert.equal(rides.handOver('guest', 9), 1);
+  assert.deepEqual([rides.waiting('guest'), rides.waiting(9).map(r => r.client_id)], [[], ['ride-0005-eeee']]);
+  assert.throws(() => rides.keep(9, ride('../../escape')));
+});
+
+test('sending stops at the first ride that finds no network, the rest waiting with it', async () => {
+  const rides = fresh(), tried = [];
+  ['ride-0006-ffff', 'ride-0007-gggg', 'ride-0008-hhhh'].forEach(id => rides.keep(7, ride(id)));
+  const done = await rides.sendAll(7, async body => { tried.push(body.client_id); return tried.length === 1 ? { status: 201 } : { status: 0 }; });
+  assert.deepEqual(done, { sent: 1, refused: 0, kept: 1 });
+  assert.deepEqual(tried, ['ride-0006-ffff', 'ride-0007-gggg']);
+  assert.deepEqual(rides.waiting(7).map(r => r.client_id), ['ride-0007-gggg', 'ride-0008-hhhh']);
+});
