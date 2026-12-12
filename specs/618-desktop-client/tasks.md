@@ -71,13 +71,13 @@ resumes at the first unticked task that is not marked BLOCKED.
   it, colours from the maintainer's photo of 2026-09-06; left: the pit wall's fence and kerbs as photographed
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
 - [x] T048 Licences: a list of every third-party asset with its source and licence, each confirmed before its file is committed -- desktop/CREDITS.txt, opened from the app's View menu; each vendored folder keeps its README and licence
-- [x] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution -- PARTIAL: on high their
-  round shapes cut twice as finely (`js/riders.js` by `appHooks.detail`, the web's own 1) and every kit texture and
-  race number painted at twice the pixels (`desktop/page/kits.js`), the pedalling the web's; left: figures of their own
-  beyond the web's shapes, with the source of models the dragons wait on
+- [x] T049 Other riders: detailed figures, pedalling animation, teams' kits in high resolution -- done: on high the page's own
+  figures' round shapes are cut twice as finely (`js/riders.js` by `appHooks.detail`, the web's own 1) and every kit
+  texture and race number is painted at twice the pixels (`desktop/page/kits.js`).
   On high a rider within 90 m is a figure on a road bike -- "PLANAR HUMAN BASE RIGS" (dacancino) on "B'Twin Triban 100
   Road Bike" (Tomaso), both CC BY 4.0, the maker's name left off the bike -- a man or a woman by the rider's figure, in
-  the kit the page paints (its jersey's, sleeves', shorts' and shins' pictures laid on the figure as on the page's own),
+  the kit the page paints (its jersey's, sleeves', shorts' and shins' pictures laid on the figure, a limb's turned half
+  way round so its seam lies at the back as on the page's own),
   turning the cranks, a race's number on the back; built by `scripts/virtual_ride/build_bike.py` and `build_rider.py`
   in Blender, carried in `desktop/page/models/` (`desktop/page/riders.js`). Further off, the page's own figure.
 
