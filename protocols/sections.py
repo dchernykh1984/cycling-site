@@ -36,7 +36,9 @@ def _named(competition: Competition) -> dict[int, ProtocolSection]:
 
 
 def _name(named: dict[int, ProtocolSection], number: int) -> str:
-    return named[number].name if number in named else gettext("Protocols")
+    # The first section may hold a row without a name: one given a discipline only
+    section = named.get(number)
+    return section.name if section is not None and section.name else gettext("Protocols")
 
 
 def shown(competition: Competition) -> list[dict]:
@@ -55,15 +57,16 @@ def name_of(protocol: Protocol) -> str | None:
     section = ProtocolSection.objects.filter(
         competition_id=protocol.competition_id, number=protocol.section, is_deleted=False
     ).first()
-    return section.name if section else None
+    return (section.name or None) if section else None
 
 
 def names(section: ProtocolSection | None) -> dict[str, str]:
     """A section's name in every language; for the first section without a name, the one it is shown under."""
     result = {}
     for code, _language in settings.LANGUAGES:
-        if section is not None:
-            result[code] = getattr(section, f"name_{code}") or ""
+        given = getattr(section, f"name_{code}") or "" if section is not None else ""
+        if given or (section is not None and section.number != FIRST):
+            result[code] = given
         else:
             with override(code):
                 result[code] = gettext("Protocols")
@@ -81,6 +84,7 @@ def listing(competition: Competition) -> list[dict]:
             "name": _name(named, number),
             "names": names(named.get(number)),
             "protocols": counts.get(number, 0),
+            "discipline_id": named[number].discipline_id if number in named else None,
         }
         for number in sorted({FIRST, *named})
     ]
@@ -136,3 +140,20 @@ def delete(competition: Competition, number: int) -> None:
             )
         section.is_deleted = True
         section.save(update_fields=["is_deleted"])
+
+
+def set_discipline(competition: Competition, number: int, discipline_id: int | None) -> ProtocolSection:
+    """The discipline a section's results rate under in the participants' rating (issue #436), one of the event's
+    own; None leaves it to the event's disciplines. The first section gets its row the first time, unnamed."""
+    with transaction.atomic():
+        _lock(competition)
+        if discipline_id is not None and not competition.disciplines.filter(pk=discipline_id).exists():
+            raise SectionRefusedError(gettext_lazy("The event has no such discipline."))
+        section = ProtocolSection.objects.filter(competition=competition, number=number, is_deleted=False).first()
+        if section is None:
+            if number != FIRST:
+                raise ProtocolSection.DoesNotExist
+            section = ProtocolSection(competition=competition, number=FIRST, name="")
+        section.discipline_id = discipline_id
+        section.save()
+        return section

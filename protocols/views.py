@@ -256,9 +256,16 @@ def _change_section(request, competition, forms: dict) -> bool:
         messages.success(request, gettext("Section %(number)s added.") % {"number": number})
         return True
     number = _section_number(request.POST.get("number"))
-    if action not in ("rename", "delete"):
+    if action not in ("rename", "delete", "discipline"):
         raise Http404
     try:
+        if action == "discipline":
+            chosen = request.POST.get("discipline") or ""
+            if chosen and not chosen.isdecimal():
+                raise Http404
+            sections.set_discipline(competition, number, int(chosen) if chosen else None)
+            messages.success(request, gettext("Section %(number)s: the discipline is saved.") % {"number": number})
+            return True
         if action == "delete":
             sections.delete(competition, number)
             messages.success(request, gettext("Section %(number)s deleted.") % {"number": number})
@@ -291,12 +298,15 @@ def protocol_sections(request, pk):
         row["form"] = forms.get(row["number"]) or SectionNamesForm(
             initial=row["names"], prefix=f"section-{row['number']}"
         )
+    # The participants' rating needs a section's discipline only when the event has more than one (issue #436)
+    disciplines = list(competition.disciplines.order_by("category__order", "order", "pk"))
     return render(
         request,
         "protocols/sections.html",
         {
             "competition": competition,
             "sections": rows,
+            "disciplines": disciplines if len(disciplines) > 1 else [],
             "add_form": forms.get("new") or SectionNamesForm(prefix="new"),
             "meta_title": gettext("Protocol sections"),
         },

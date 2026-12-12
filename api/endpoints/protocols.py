@@ -56,6 +56,12 @@ class SectionOut(Schema):
     number: int
     name: LocalizedStr
     protocols: int
+    # The discipline the section's results rate under in the participants' rating, when the organizer chose one
+    discipline_id: int | None = None
+
+
+class SectionDisciplineIn(Schema):
+    discipline_id: int | None = None
 
 
 class ProtocolOut(Schema):
@@ -450,8 +456,17 @@ def _section(competition: Competition, number: int) -> dict:
     """The section as the API shows it, or a 404 for a number the event does not have."""
     for row in sections.listing(competition):
         if row["number"] == number:
-            return {"number": number, "name": row["names"], "protocols": row["protocols"]}
+            return _section_out(row)
     raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+
+
+def _section_out(row: dict) -> dict:
+    return {
+        "number": row["number"],
+        "name": row["names"],
+        "protocols": row["protocols"],
+        "discipline_id": row["discipline_id"],
+    }
 
 
 def _names(given: dict[str, str]) -> dict[str, str]:
@@ -472,10 +487,7 @@ def _names(given: dict[str, str]) -> dict[str, str]:
 )
 def list_sections(request, competition_id: int):
     competition = _managed_event(request.auth, competition_id)
-    return [
-        {"number": row["number"], "name": row["names"], "protocols": row["protocols"]}
-        for row in sections.listing(competition)
-    ]
+    return [_section_out(row) for row in sections.listing(competition)]
 
 
 @router.post(
@@ -526,3 +538,24 @@ def delete_section(request, competition_id: int, number: int):
         with override("en"):
             raise HttpError(HTTPStatus.CONFLICT, str(exc)) from None
     return Status(HTTPStatus.NO_CONTENT, None)
+
+
+@router.put(
+    "/competitions/{competition_id}/sections/{number}/discipline",
+    response=SectionOut,
+    auth=auth,
+    summary="Choose the discipline a protocol section's results rate under (null leaves it to the event's)",
+)
+def set_section_discipline(request, competition_id: int, number: int, payload: SectionDisciplineIn):
+    """One of the event's own disciplines (422 otherwise); it matters to the participants' rating only for an
+    event whose disciplines rate in more than one of its groups (issue #436)."""
+    competition = _managed_event(request.auth, competition_id)
+    _section(competition, number)
+    try:
+        sections.set_discipline(competition, number, payload.discipline_id)
+    except ProtocolSection.DoesNotExist:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found") from None
+    except sections.SectionRefusedError as exc:
+        with override("en"):
+            raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, str(exc)) from None
+    return _section(competition, number)

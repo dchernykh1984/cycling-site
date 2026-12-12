@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from django.db import models
+from django.db.models.functions import Now
 
 from calendar_app.models import Competition
 
@@ -62,6 +63,12 @@ class ProtocolSection(models.Model):
     number = models.PositiveIntegerField()
     name = models.CharField(max_length=200)
     is_deleted = models.BooleanField(default=False)
+    # The discipline the section's results rate under (issue #436), for an event whose disciplines rate in more
+    # than one of the participants' rating groups; an event of one group needs none.
+    discipline = models.ForeignKey(
+        "calendar_app.Discipline", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    updated_at = models.DateTimeField(auto_now=True, db_default=Now())
 
     class Meta:
         unique_together: ClassVar[list] = [("competition", "number")]

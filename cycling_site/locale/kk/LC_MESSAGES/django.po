@@ -6967,3 +6967,23 @@ msgstr "Басқа топта тұр: %(groups)s."
 
 msgid "The age from cannot be over the age to."
 msgstr "Төменгі жас жоғарғы жастан үлкен бола алмайды."
+
+#, python-format
+msgid "Section %(number)s: the discipline is saved."
+msgstr "%(number)s-бөлім: пән сақталды."
+
+msgid "The event has no such discipline."
+msgstr "Іс-шарада мұндай пән жоқ."
+
+msgid "Discipline for the participants' rating"
+msgstr "Қатысушылар рейтингіне арналған пән"
+
+msgid "Not chosen"
+msgstr "Таңдалмаған"
+
+msgid "Without a choice the section's results count only when all the event's disciplines rate together."
+msgstr "Таңдалмаса, бөлімнің нәтижелері іс-шараның барлық пәні бір рейтингке кірсе ғана есептеледі."
+
+#, python-format
+msgid "Save the discipline of section %(number)s"
+msgstr "%(number)s-бөлімнің пәнін сақтау"
