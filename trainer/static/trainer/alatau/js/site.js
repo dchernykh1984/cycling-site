@@ -20,9 +20,13 @@ const Site = {
       return this.answer({ status: r.status, data });
     } finally { clearTimeout(timer); }
   },
+  // the answers the desktop app gave from its copies, offline (Site.copy): the page keeps its own records then
+  copies: new WeakSet(),
+  copy(data) { return !!data && typeof data === 'object' && this.copies.has(data); },
   // the site's answer, from the page's fetch or the app's call: its JSON, or an error with the site's words and status
-  answer({ status, data, error }) {
+  answer({ status, data, error, copy }) {
     if (error) { const e = new Error(error); if (error === 'timeout') e.name = 'AbortError'; throw e; }
+    if (copy && data && typeof data === 'object') this.copies.add(data);
     if (status === 204) return null;
     if (status < 200 || status > 299) { const e = new Error((data && (data.detail || data.message)) || ('HTTP ' + status)); e.status = status; throw e; }
     return data;

@@ -34,6 +34,7 @@ await app.close();
 // 2: the same account, the site unreachable
 app = await launch('http://127.0.0.1:9'); page = await ready(app);
 await ride(page); await page.waitForTimeout(2000);
+console.log('2 offline: as', JSON.stringify(await page.evaluate(() => [Records.synced, Records.me && Records.me.name, Records.data.history.length])));
 console.log('2 offline: files kept', files().length, '| page says', (await page.textContent('#resRec').catch(() => '')).trim().slice(0, 80));
 await app.close();
 // 3: the site back: the kept ride goes by itself

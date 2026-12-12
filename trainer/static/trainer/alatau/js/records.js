@@ -49,6 +49,8 @@ const Records = {
   // сводка и история из личного кабинета; план тренировки остаётся свой
   async pull() {
     const [sum, rides] = await Promise.all([Site.get('/records'), Site.get('/rides?limit=30')]);
+    // offline, the desktop app's last copies: the records kept here, rides set since included, stay as they are
+    if (Site.copy(sum) || Site.copy(rides)) return;
     this.data = Object.assign(recordsFromServer(sum, rides, this.data && this.data.plan), { owner: this.me.user_id }); store.set('records', this.data);
   },
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
