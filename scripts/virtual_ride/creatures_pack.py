@@ -139,7 +139,7 @@ def ready_credit(about: Path) -> str:
     licence = READY_LICENCES.get(said["licence"])
     if not licence:
         raise ValueError(f"{about}: {said['licence']} is no licence the app may ship")
-    author = said["author"]
+    author = said["author"]  # Poly Pizza keeps a maker's page at /u/<their name>, as its models' pages link it
     return (
         f'This work is based on "{said["title"]}" ({said["source"]}) by {author} '
         f"(https://poly.pizza/u/{author.replace(' ', '%20')}) licensed under {licence} (Poly Pizza)"
