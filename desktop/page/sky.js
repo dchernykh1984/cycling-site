@@ -43,6 +43,41 @@ export function lightOf({ sun, moon }) {
   };
 }
 
+// ---- the stars (T032, without a catalogue or a picture: no real constellations) ----
+
+// How far the sky of stars has turned over a place: the local sidereal time as an angle, radians, by the Earth's turn
+// since noon of 1 January 2000 (J2000) -- one turn in 23 h 56 min
+export function siderealAngle(date, lon) {
+  const days = (date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000;
+  const hours = 18.697374558 + 24.06570982441908 * days + lon / 15;
+  return ((hours % 24 + 24) % 24) / 24 * 2 * Math.PI;
+}
+// The turn that brings a star's place among the stars -- a unit vector, x to the spring point, z to the sky's north
+// pole -- into the scene (x east, y up, z south) at a sidereal angle and a latitude (radians): its rows, x then y then z
+export function skyTurn(sidereal, lat) {
+  const cl = Math.cos(sidereal), sl = Math.sin(sidereal), cp = Math.cos(lat), sp = Math.sin(lat);
+  return [[-sl, cl, 0], [cp * cl, cp * sl, sp], [sp * cl, sp * sl, -cp]];
+}
+// The stars: for each its place among the stars (a unit vector), its size in pixels and how warm it is (0 blue white to
+// 1 orange) -- the same on every computer; four in ten of them in a band round the sky, the Milky Way's
+export function starField(count = 2600, seed = 618) {
+  let h = seed >>> 0; const next = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9 >>> 0; return h / 4294967296; };
+  const out = new Float32Array(count * 5), pole = [0.4838, -0.7470, 0.4560]; // the band's own pole, as the Milky Way's lies
+  for (let i = 0; i < count; i++) {
+    let x, y, z;
+    do { x = next() * 2 - 1; y = next() * 2 - 1; z = next() * 2 - 1; } while (x * x + y * y + z * z > 1 || x * x + y * y + z * z < 1e-4);
+    if (i % 5 < 2) { // into the band: its height over the band's plane drawn in
+      const up = x * pole[0] + y * pole[1] + z * pole[2], keep = 0.16 * (next() + next() - 1);
+      x += pole[0] * (keep - up); y += pole[1] * (keep - up); z += pole[2] * (keep - up);
+    }
+    const r = Math.hypot(x, y, z), bright = Math.pow(next(), 6); // few bright, most faint
+    out.set([x / r, y / r, z / r, 1 + bright * 2.4 + (i % 5 < 2 ? 0 : 0.25), next()], i * 5);
+  }
+  return out;
+}
+// how much of the stars shows by the sun's height and the moon: none by day, all on a moonless night
+export const starsShown = ({ sun, moon }) => (1 - smooth(-12, -4, sun.alt)) * (1 - 0.55 * moon.lit * smooth(-1, 20, moon.alt));
+
 // ---- drawing it, in the page ----
 
 const PALETTES = {
@@ -90,6 +125,18 @@ export function startSky(clock = { now: () => new Date() }) {
     fragmentShader: 'uniform vec3 sunDir; uniform float show; varying vec3 vN; void main(){ float l=max(dot(normalize(vN),normalize(sunDir)),0.); gl_FragColor=vec4(vec3(.93,.92,.86)*(l+.025)*show,1.); }',
   }));
   moon.renderOrder = -9; moon.frustumCulled = false; scene.add(moon);
+  // the stars: points added to the sky as the moon is, right after it and before the land, which covers them; turned
+  // with the Earth, dimmed to nothing towards the horizon's haze
+  const field = starField(), points = new THREE.BufferGeometry(), starAt = new Float32Array(field.length / 5 * 3), starLook = new Float32Array(field.length / 5 * 2);
+  for (let i = 0; i < field.length / 5; i++) { starAt.set(field.subarray(i * 5, i * 5 + 3), i * 3); starLook.set(field.subarray(i * 5 + 3, i * 5 + 5), i * 2); }
+  points.setAttribute('position', new THREE.BufferAttribute(starAt, 3)); points.setAttribute('look', new THREE.BufferAttribute(starLook, 2));
+  const stars = new THREE.Points(points, new THREE.ShaderMaterial({
+    depthWrite: false, depthTest: false, fog: false, transparent: false, blending: THREE.AdditiveBlending,
+    uniforms: { show: { value: 0 }, turn: { value: new THREE.Matrix3() }, pixels: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+    vertexShader: 'attribute vec2 look; uniform mat3 turn; uniform float pixels; varying vec2 vLook; varying float vUp; void main(){ vec3 d = turn * position; vLook = look; vUp = d.y; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + d * 800.0, 1.0); gl_PointSize = look.x * pixels; }',
+    fragmentShader: 'uniform float show; varying vec2 vLook; varying float vUp; void main(){ float r = length(gl_PointCoord - .5) * 2.0; float a = smoothstep(1.0, .2, r) * show * smoothstep(.02, .22, vUp) * min(1.0, .35 + vLook.x * .3); gl_FragColor = vec4(mix(vec3(.82, .88, 1.0), vec3(1.0, .82, .62), vLook.y * vLook.y) * a, 1.0); }',
+  }));
+  stars.renderOrder = -8; stars.frustumCulled = false; stars.name = 'stars'; scene.add(stars);
   const top = new THREE.Color(), hor = new THREE.Color(), bot = new THREE.Color(), c = new THREE.Color();
   let at = 0, light = null, last = null;
 
@@ -98,6 +145,9 @@ export function startSky(clock = { now: () => new Date() }) {
     light = lightOf(seen); last = seen;
     const s = directionOf(seen.sun.alt, seen.sun.az), m = directionOf(seen.moon.alt, seen.moon.az);
     trueSun.set(s.x, s.y, s.z); moonDir.set(m.x, m.y, m.z);
+    const rows = skyTurn(siderealAngle(clock.now(), lon), lat * D2R);
+    stars.material.uniforms.turn.value.set(...rows[0], ...rows[1], ...rows[2]);
+    stars.material.uniforms.show.value = starsShown(seen);
     // the sky: night, lighter under a high bright moon, then dusk's glow, then the day's own
     const moonlit = Math.min(1, seen.moon.lit * smooth(-1, 20, seen.moon.alt));
     top.copy(pal.night.top).lerp(pal.moonlit.top, moonlit); hor.copy(pal.night.hor).lerp(pal.moonlit.hor, moonlit); bot.copy(pal.night.bot).lerp(pal.moonlit.bot, moonlit);

@@ -55,3 +55,36 @@ test('the clouds are white by day, dim at night, and rose and gold while the sun
   const set = cloudColour(lightOf({ sun: { alt: -3 }, moon: { alt: -10, lit: 0 } }));
   assert.ok(set[0] > set[1] && set[1] > set[2] && set[0] - set[2] > 0.15, String(set));
 });
+
+test('the stars turn with the Earth: the pole star stands in the north as high as the latitude, a star on the meridian due south', async () => {
+  const { siderealAngle, skyTurn } = await import('../page/sky.js');
+  const at = (rows, e) => rows.map(r => r[0] * e[0] + r[1] * e[1] + r[2] * e[2]);
+  const lat = 43.2 * Math.PI / 180, sidereal = 1.234, rows = skyTurn(sidereal, lat);
+  const pole = at(rows, [0, 0, 1]); // x east, y up, z south
+  assert.ok(Math.abs(pole[0]) < 1e-12 && Math.abs(pole[1] - Math.sin(lat)) < 1e-12 && Math.abs(pole[2] + Math.cos(lat)) < 1e-12);
+  // a star on the sky's equator whose right ascension is the sidereal angle: on the meridian, south, at 90 degrees less the latitude
+  const south = at(rows, [Math.cos(sidereal), Math.sin(sidereal), 0]);
+  assert.ok(Math.abs(south[0]) < 1e-12 && Math.abs(south[1] - Math.cos(lat)) < 1e-12 && Math.abs(south[2] - Math.sin(lat)) < 1e-12);
+  // six sidereal hours on, it has gone to the west (x east: negative) and set to the horizon
+  const west = at(skyTurn(sidereal + Math.PI / 2, lat), [Math.cos(sidereal), Math.sin(sidereal), 0]);
+  assert.ok(west[0] < -0.999 && Math.abs(west[1]) < 1e-9);
+  // the sky of stars turns once in 23 h 56 min 4 s: a day on, it is nearly four minutes of the turn further
+  const a = siderealAngle(new Date('2026-06-21T18:00:00Z'), 76.9), b = siderealAngle(new Date('2026-06-22T18:00:00Z'), 76.9);
+  assert.ok(Math.abs((b - a) / (2 * Math.PI) * 86400 - 236.56) < 0.5, `${(b - a) / (2 * Math.PI) * 86400} s`);
+  // at Greenwich at noon of 1 January 2000 it stood at 18.697 hours
+  assert.ok(Math.abs(siderealAngle(new Date(Date.UTC(2000, 0, 1, 12)), 0) / (2 * Math.PI) * 24 - 18.697374558) < 1e-6);
+});
+
+test('the stars are the same on every computer, a band of them round the sky, and show at night alone', async () => {
+  const { starField, starsShown } = await import('../page/sky.js');
+  const a = starField(500), b = starField(500);
+  assert.deepEqual(Array.from(a), Array.from(b));
+  for (let i = 0; i < 500; i++) {
+    assert.ok(Math.abs(Math.hypot(a[i * 5], a[i * 5 + 1], a[i * 5 + 2]) - 1) < 1e-5); // a place on the sky
+    assert.ok(a[i * 5 + 3] >= 1 && a[i * 5 + 3] <= 3.7 && a[i * 5 + 4] >= 0 && a[i * 5 + 4] < 1);
+  }
+  const night = { sun: { alt: -30 }, moon: { alt: -20, lit: 0.5 } };
+  assert.equal(starsShown(night), 1);
+  assert.equal(starsShown({ ...night, sun: { alt: 10 } }), 0); // by day none
+  assert.ok(starsShown({ sun: { alt: -30 }, moon: { alt: 40, lit: 1 } }) < 0.5); // a full moon high up washes them out
+});
