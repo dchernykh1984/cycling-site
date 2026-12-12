@@ -257,7 +257,8 @@ class CabinetTests(TestCase):
         page = self.client.get(reverse("account_profile"))
         self.assertContains(page, "Virtual Ride, darwin")
         self.assertContains(page, reverse("virtual_ride_app_revoke", args=[self.row.pk]))
-        self.assertContains(page, 'href="https://github.com/dchernykh1984/cycling-site/releases"')
+        # in a tab of its own: the cabinet stays where it was
+        self.assertContains(page, 'href="https://github.com/dchernykh1984/cycling-site/releases" target="_blank"')
 
     def test_revoke_stops_the_app_and_takes_only_the_member_s_own(self):
         other = _member("boris")
@@ -271,7 +272,11 @@ class CabinetTests(TestCase):
         self.assertEqual(Client().get(f"{API}/rides", HTTP_AUTHORIZATION=f"Bearer {self.token}").status_code, 401)
 
     def test_the_virtual_ride_page_names_the_desktop_app(self):
-        self.assertContains(self.client.get(reverse("virtual_ride")), 'id="virtual-ride-app"')
+        page = self.client.get(reverse("virtual_ride"))
+        # the downloads open in a tab of their own: the ride's page, a ride under way on it, stays
+        self.assertContains(
+            page, 'id="virtual-ride-app" href="https://github.com/dchernykh1984/cycling-site/releases" target="_blank"'
+        )
 
 
 class OpenAsMemberTests(TestCase):
