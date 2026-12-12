@@ -4,6 +4,7 @@ exchange, the token on the virtual ride's API alone with a member's powers, its 
 import base64
 import hashlib
 import secrets
+import uuid
 from datetime import timedelta
 from urllib.parse import parse_qs, urlsplit
 
@@ -14,7 +15,7 @@ from django.utils import timezone
 from accounts import roles
 from accounts.models import User
 from trainer import app_tokens
-from trainer.models import AppCode, AppToken
+from trainer.models import AppCode, AppToken, GroupRide
 
 API = "/api/v1/virtual-ride"
 BACK = "http://127.0.0.1:52811/callback"
@@ -209,6 +210,24 @@ class TokenUseTests(TestCase):
             stand_in.save()
         organizer.refresh_from_db()
         self.assertEqual(organizer.role, User.Role.ORGANIZER)
+
+    def test_an_admin_or_an_organizer_acts_through_it_as_a_member_beyond_their_own_rides(self):
+        # an admin cancels another host's ride with their own token, never through the app's
+        admin = _member("adam", role=User.Role.ADMIN, api_token=uuid.uuid4())
+        app_token, _ = _token(admin, installation="admin-install")
+        host = _member("hana")
+        group = GroupRide.objects.create(host=host, route="center", start_at=timezone.now() + timedelta(days=1))
+        cancel = f"{API}/groups/{group.pk}/cancel"
+        self.assertEqual(self.client.post(cancel, HTTP_AUTHORIZATION=f"Bearer {app_token}").status_code, 403)
+        self.assertEqual(self.client.post(cancel, HTTP_AUTHORIZATION=f"Bearer {admin.api_token}").status_code, 200)
+        # an organizer opens no Discord room through it
+        organizer = _member("olga", role=User.Role.ORGANIZER)
+        token, _ = _token(organizer, installation="organizer-install")
+        body = {"route": "center", "route_name": "Loop", "kind": "race", "start_in_s": 120, "discord_room": True}
+        gathered = self.client.post(
+            f"{API}/groups", body, content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}"
+        )
+        self.assertEqual(gathered.status_code, 403)
 
     def test_through_it_the_app_lists_and_revokes_only_itself(self):
         other, _ = _token(self.member, installation="another-computer")
