@@ -16,6 +16,7 @@ import { refresh as refreshPacks } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
 import { siteCaller } from './lib/site.js';
 import { CSP, DEVICES, allowPermission, asMember, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
+import { reconcile } from './lib/language.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
 import { HOST, locate, typeOf, withOwnFonts } from './lib/serve.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
@@ -176,8 +177,31 @@ ipcMain.handle('desktop:site', (event, request) => {
   const owner = ownerOf(event);
   if (owner === undefined || !request || typeof request !== 'object') return { status: 403, data: null };
   const { method, path, body, language, timeoutMs } = request;
-  return callSite({ method, path, body, language, timeoutMs, owner });
+  const answer = callSite({ method, path, body, language, timeoutMs, owner });
+  if (owner !== GUEST && path === ME_PATH && String(method || 'GET').toUpperCase() === 'GET') answer.then(got => { if (got.status === 200 && !got.copy && got.data) followAccount(owner, got.data.language, event.sender); });
+  return answer;
 });
+// The member's language (lib/language.js): the app speaks the account's, and a choice made in the app's menu is the
+// account's too. Told by /me as the page starts and comes back into view; the page is loaded again in the account's
+// language only while it stands in its menu -- a ride is never interrupted for it
+const ME_PATH = '/api/v1/virtual-ride/me', LANGUAGE_PATH = '/api/v1/virtual-ride/me/language';
+async function sendLanguage(owner) {
+  const code = prefs.get(String(owner), 'langToSite');
+  if (!LANGUAGES.includes(code)) return;
+  const got = await callSite({ method: 'PUT', path: LANGUAGE_PATH, body: { language: code }, owner });
+  // still the one to send: another chosen meanwhile goes with its own call
+  if (got.status === 204 && prefs.get(String(owner), 'langToSite') === code) prefs.set(String(owner), 'langToSite', null);
+}
+function followAccount(owner, account, contents) {
+  const step = reconcile({ kept: prefs.get(String(owner), 'lang'), toSend: prefs.get(String(owner), 'langToSite'), account, languages: LANGUAGES });
+  if (step.sent) prefs.set(String(owner), 'langToSite', null);
+  if (step.send) sendLanguage(owner);
+  if (!step.adopt) return;
+  prefs.set(String(owner), 'lang', step.adopt);
+  if (String(owner) !== who() || contents.isDestroyed()) return;
+  setMenu();
+  contents.executeJavaScript("typeof phase === 'undefined' ? '' : phase").then(now => { if (now === 'menu' && !contents.isDestroyed()) contents.loadURL(pageAddress()); }).catch(() => {});
+}
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
 ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
 // the graphics, per computer (Guest's and every account's alike): high unless chosen otherwise (FR-DSK-003)
@@ -232,6 +256,8 @@ function setMenu() {
   const choose = code => async () => {
     if (!(await rideMayStop())) return setMenu();
     prefs.set(who(), 'lang', code);
+    // a member's choice is their account's too: told now, or as soon as the site answers
+    if (who() !== GUEST) { prefs.set(who(), 'langToSite', code); sendLanguage(accounts.current); }
     setMenu();
     for (const win of BrowserWindow.getAllWindows()) win.loadURL(pageAddress());
   };
@@ -312,6 +338,8 @@ async function startSignIn() {
     // not kept with weak protection: kept for this run alone, the member signing in again at the next start (US2.4)
     const remember = !weak || ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) === 0;
     const riding = accounts.current; // whose window rides on if the member says so, below
+    // the app speaks its member's account's language; an account that follows its pages' keeps the sign-in's own
+    prefs.set(String(got.user_id), 'lang', LANGUAGES.includes(got.language) ? got.language : language());
     accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id }, { remember });
     stale.delete(got.user_id);
     // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)

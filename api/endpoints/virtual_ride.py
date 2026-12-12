@@ -11,6 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
 from typing import Annotated, Any
 
+from django.conf import settings as site_settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import Http404
@@ -114,6 +115,8 @@ class MeOut(Schema):
     authenticated: bool
     user_id: int | None = None
     name: str = ""
+    # the language the account speaks, "" while it follows the page's: the desktop app speaks it too (issue #618)
+    language: str = ""
     profile_url: str = ""
     # where the profile is edited, and the team it names: the page writes the team on the back of a bot's kit and,
     # where there is none, sends the member to fill it in there (the maintainer, 2026-11-30)
@@ -817,6 +820,8 @@ class AppTokenOut(Schema):
     id: int
     user_id: int
     name: str
+    # the language the account speaks, "" while it follows the page's: the app takes it as it signs in
+    language: str = ""
 
 
 class AppTokenListOut(Schema):
@@ -836,7 +841,30 @@ def app_token(request, payload: AppTokenIn):
     if made is None:
         raise HttpError(HTTPStatus.BAD_REQUEST, _("The code is not valid any more: sign in from the app again"))
     token, row = made
-    return AppTokenOut(token=token, id=row.pk, user_id=row.user_id, name=row.user.public_display_name)
+    return AppTokenOut(
+        token=token,
+        id=row.pk,
+        user_id=row.user_id,
+        name=row.user.public_display_name,
+        language=row.user.preferred_language,
+    )
+
+
+class LanguageIn(Schema):
+    language: str = Field(max_length=10)
+
+
+@router.put(
+    "/me/language", response={204: None}, auth=virtual_ride_auth, summary="The language the member's account speaks"
+)
+def set_language(request, payload: LanguageIn):
+    """The account's language, as the site's own switch sets it: the desktop app's menu changes it here, so the app,
+    the site and the account's mails speak one language (issue #618). One of the site's languages."""
+    if payload.language not in dict(site_settings.LANGUAGES):
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, _("Not one of the site's languages"))
+    # the member's own row: through the app's token the request's user is a copy with a member's powers, never saved
+    User.objects.filter(pk=request.user.pk).update(preferred_language=payload.language)
+    return Status(HTTPStatus.NO_CONTENT, None)
 
 
 @router.get("/app/tokens", response=list[AppTokenListOut], auth=virtual_ride_auth, summary="My desktop apps' tokens")
@@ -898,6 +926,7 @@ def me(request):
         authenticated=True,
         user_id=user.pk,
         name=user.public_display_name,
+        language=request.user.preferred_language,
         profile_url=reverse("account_profile"),
         profile_edit_url=reverse("account_profile_edit"),
         team=user.team,

@@ -7080,3 +7080,7 @@ msgid "%(counter)s point"
 msgid_plural "%(counter)s points"
 msgstr[0] "%(counter)s ұпай"
 msgstr[1] "%(counter)s ұпай"
+
+#: api/endpoints/virtual_ride.py
+msgid "Not one of the site's languages"
+msgstr "Бұл сайт тілдерінің бірі емес"
