@@ -1,6 +1,7 @@
 """The page where a member lets the desktop app ride for them (issue #618, FR-DSK-010): the app opens it in the system
 browser with its loopback address, a PKCE challenge and its installation; "Allow" sends the app a one-time code."""
 
+import re
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -87,7 +88,8 @@ def app_open(request):
     target, member = request.GET.get("next", ""), request.GET.get("member", "")
     if not _site_path(target) or not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
         target = reverse("account_profile")
-    if not member.isdigit() or int(member) == request.user.pk:
+    # a member's id in plain digits: str.isdigit takes a superscript two, and int() refuses it -- a 500 (review)
+    if not re.fullmatch(r"[0-9]{1,12}", member) or int(member) == request.user.pk:
         return redirect(target)
     return render(
         request,

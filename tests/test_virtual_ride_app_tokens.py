@@ -268,6 +268,12 @@ class OpenAsMemberTests(TestCase):
         self.assertContains(page, self.boris.public_display_name)
         self.assertContains(page, reverse("account_logout"))
 
+    def test_a_member_that_is_no_id_goes_on_to_the_page(self):
+        self.client.force_login(self.boris)
+        for member in ("\u00b2", "9" * 5000, "-1", ""):
+            answer = self.client.get(self.url, {"next": "/ru/accounts/profile/", "member": member})
+            self.assertEqual(answer.status_code, 302, member[:5])
+
     def test_next_is_a_path_of_this_site_alone(self):
         self.client.force_login(self.anna)
         for target in ("https://evil.example/", "//evil.example/", "/\\evil.example/", "javascript:alert(1)"):
