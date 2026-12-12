@@ -95,6 +95,7 @@ class AntDev extends BLEDev {
   // before it: from the time of the one before it that page 4 carries, else from the last page when it was the beat
   // just before -- a beat the stick missed leaves no interval rather than a wrong one
   beatFrom(b, now) {
+    if (!aPulse(b[7])) return; // no heart's pulse: a page that is not the pulse's, its beats not read either
     const count = b[6], time = antWord(b, 4);
     this.hrV = b[7]; this.at.h = now;
     if (this.hrV > 0 && this.hrFrom == null) this.hrFrom = now;

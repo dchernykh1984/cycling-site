@@ -243,6 +243,23 @@ def test_a_strap_connected_in_the_chooser_gives_the_ride_its_pulse_and_rr_and_is
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_pulse_no_heart_beats_at_is_not_taken_and_the_one_before_it_stands(page: Page, live_server):
+    """(the maintainer's ride of 2026-12-12) 1-2 bpm for a second every two minutes, written into the track."""
+    _chooser_with_a_strap(page, live_server)
+    page.locator("#antList li button").click()
+    assert page.evaluate("Sensors.hr()") == 62
+    _hear(page, 120, STRAP, _beat(2, 2048, 1024, 2))
+    page.wait_for_timeout(300)
+    # neither the pulse nor an RR interval from such a page
+    assert page.evaluate("[Sensors.hr(), Sensors.takeRR()]") == [62, []]
+    _hear(page, 120, STRAP, _beat(3, 3072, 2048, 63))
+    page.wait_for_function("Sensors.hr() === 63", polling=_POLL)
+    # a strap off the chest still says so with its 0
+    _hear(page, 120, STRAP, _beat(3, 3072, 2048, 0))
+    page.wait_for_function("Sensors.hr() === null", polling=_POLL)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_power_meter_and_a_speed_and_cadence_sensor_give_their_readings(page: Page, live_server):
     _chooser_with_a_strap(page, live_server)
     _hear(page, 11, 12345, _power(180, 85))
