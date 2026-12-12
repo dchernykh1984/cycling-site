@@ -13,9 +13,8 @@ test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatch
   assert.equal(partOf('bird', 'fly', false), null);
 });
 
-test('every part plays a model the creatures pack is built with', () => {
-  const builder = readFileSync(new URL('../../scripts/virtual_ride/creatures_pack.py', import.meta.url), 'utf8');
-  const models = new Set([...builder.matchAll(/^ {4}"([a-z-]+)": \("/gm)].map(m => `${m[1]}.glb`));
-  assert.ok(models.size >= 4, [...models].join());
+test('every part plays a model the creatures pack ships', () => {
+  const sources = JSON.parse(readFileSync(new URL('../packs/sources.json', import.meta.url), 'utf8'));
+  const models = new Set(sources.packs.creatures.files.map(f => f.name));
   for (const [part, choices] of Object.entries(PARTS)) for (const spec of choices) assert.ok(models.has(spec.file), `${part}: ${spec.file}`);
 });
