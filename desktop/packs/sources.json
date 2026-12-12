@@ -35,7 +35,7 @@
       ]
     },
     "creatures": {
-      "version": 2,
+      "version": 3,
       "files": [
         {
           "name": "flint-maw.glb",
@@ -116,6 +116,62 @@
           "licence": "CC-BY-3.0",
           "source": "https://poly.pizza/m/3wCiMpao0L",
           "credit": "Flying Parrot, Google Data Arts Team, Poly Pizza; as it is"
+        },
+        {
+          "name": "cupcake.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/cupcake-469a3d9948bd.glb",
+          "sha256": "469a3d9948bd592dc0d53ebc15bc5cc53a2f097593f23a5f403a2ef693dbad07",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/XL70IUDIrZ",
+          "credit": "Cupcake, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "donut.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/donut-cb8d0edad3f2.glb",
+          "sha256": "cb8d0edad3f280cf4157d5b7253b6ac6355a5cf86ca8c018bd5ac9c722719728",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/UQRRrsP3wj",
+          "credit": "Donut, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "icecream.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/icecream-cb5ccf1ab919.glb",
+          "sha256": "cb5ccf1ab919f24133770af561bebfc7112cfd053be1da8e83a555e1ff468b7d",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/iZiAPq7Sne",
+          "credit": "Ice Cream, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "cactus.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/cactus-a4e4a3be9eb5.glb",
+          "sha256": "a4e4a3be9eb522874ce888c87216f48988da7c3cb8febcfef49c82b2adab351f",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/HsEJgRLQWX",
+          "credit": "Cactus, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "cactus-flowers.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/cactus-flowers-97469b29e54c.glb",
+          "sha256": "97469b29e54c4115332358e5e9733e3bbfe8dd55270f25354b9d197b89fff57e",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/Da39rzd54k",
+          "credit": "Cactus Flowers, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "palm.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/palm-ae8c66e5e220.glb",
+          "sha256": "ae8c66e5e2206c5efd12c2cf96b9064f643076c2d8bac5f3c5f457b2ee6491ca",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/A6cKJYFsIb",
+          "credit": "Palm Tree, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "mushroom.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/mushroom-bd77010f2d38.glb",
+          "sha256": "bd77010f2d3844ec82b9f026e576f53b5b0e4abadf3ec7c5cbadef5864ac7e71",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/db1tjMhmiA",
+          "credit": "Mushroom, Quaternius, Poly Pizza; as it is"
         }
       ]
     }

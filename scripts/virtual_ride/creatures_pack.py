@@ -1,4 +1,4 @@
-"""The desktop app's creatures pack (issue #618, FR-DSK-040, T040): the kids' maps' dragons, textured and animated.
+"""The desktop app's creatures pack (issue #618, FR-DSK-040, T040): the kids' maps' dragons, animals and things.
 
 Sketchfab gives its downloads to a signed-in member alone, so the models are made from the maintainer's downloads --
 each a folder with scene.gltf, scene.bin, textures/ and the license.txt Sketchfab writes. Each model becomes one .glb:
@@ -48,6 +48,14 @@ READY = {
     "zebra": "animals/zebra",
     "eagle": "animals/eagle",
     "parrot": "animals/parrot",
+    # the kids' maps' things (desktop/page/props.js)
+    "cupcake": "props/cupcake",
+    "donut": "props/donut",
+    "icecream": "props/icecream",
+    "cactus": "props/cactus",
+    "cactus-flowers": "props/cactus2",
+    "palm": "props/palm",
+    "mushroom": "props/mushroom",
 }
 READY_LICENCES = {
     "CC0 1.0": "CC0-1.0",
