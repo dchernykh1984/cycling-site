@@ -216,12 +216,13 @@ def _group_of(competition: Competition, section_discipline: int | None, by_type:
     if types:
         return min(types, key=lambda group: (group.order, group.pk)).pk
     disciplines = {d.pk for d in competition.disciplines.all()}
+    # The organizer's choice for the section before what the event's disciplines tell together: one that rates
+    # nowhere keeps the section out; one the event has since dropped decides nothing
+    if section_discipline in disciplines:
+        chosen = by_discipline.get(section_discipline)
+        return chosen.pk if chosen is not None else None
     groups = {by_discipline[d].pk for d in disciplines if d in by_discipline}
-    if len(groups) == 1:
-        return groups.pop()
-    # a section's discipline the event has since dropped decides nothing
-    chosen = by_discipline.get(section_discipline) if section_discipline in disciplines else None
-    return chosen.pk if chosen is not None else None
+    return groups.pop() if len(groups) == 1 else None
 
 
 def _first_of(groups: list[RatingGroup], field: str) -> dict[int, RatingGroup]:
