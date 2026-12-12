@@ -2,6 +2,7 @@
 
 import datetime
 from pathlib import Path
+from unittest import mock
 
 from django.core.cache import cache
 from django.db import connection
@@ -329,3 +330,23 @@ class KeptTest(_World):
         self.client.post(_url("competition_hide", event.pk))
         self.assertTrue(Competition.objects.get(pk=event.pk).is_hidden)
         self.assertEqual(participants.snapshot().boards, {})
+
+    def test_a_live_protocol_and_a_race_to_come_leave_the_rating_as_it_is_kept(self):
+        self._race(["Ann Bell", "Bob Card"])
+        running = self._event(days_ago=0)
+        coming = self._event(days_ago=-5)
+        with mock.patch.object(participants, "compute", wraps=participants.compute) as worked_out:
+            participants.snapshot()
+            # a race sends its live protocol every few seconds, and a start list gives bibs before the day
+            live = self._protocol(running, [("1", 1, None)], is_live=True)
+            live.save()
+            self._enter(coming, self.riders["Ann Bell"], "7")
+            participants.snapshot()
+            self.assertEqual(worked_out.call_count, 1)
+            # the race over, its protocol is final: the rating is worked out again
+            self._enter(running, self.riders["Ann Bell"], "1")
+            live.is_live = False
+            live.save()
+            board = participants.snapshot().boards[self.road_group.pk]
+            self.assertEqual(len(board[f"u{self.riders['Ann Bell'].pk}"].races), 2)
+            self.assertEqual(worked_out.call_count, 2)
