@@ -7,6 +7,7 @@ from django.utils import translation
 from django.utils.translation import gettext
 
 from locations.models import Location
+from ratings import participants
 from registrations.tests import make_user
 from tests.test_guest_region import BROWSER
 from tests.test_ratings_participants import _url, _World
@@ -57,6 +58,12 @@ class PagesTest(_World):
         self.assertEqual(card.status_code, HTTPStatus.OK)
         self.assertContains(card, "Race")
         self.assertEqual(self.client.get(_url("ratings:person", "u999999")).status_code, HTTPStatus.NOT_FOUND)
+
+    def test_a_card_says_why_somebody_who_has_not_raced_for_long_holds_no_place(self):
+        self._race(["Ann Bell", "Bob Card"], days_ago=participants.SHOWN_FOR_DAYS + 10)
+        with translation.override("en"):
+            card = self.client.get(_url("ratings:person", f"u{self.riders['Ann Bell'].pk}"))
+            self.assertContains(card, gettext("Not in the lists now: the last race was too long ago."))
 
     def test_the_cabinet_shows_the_members_ratings_and_their_peoples(self):
         self._race(["Ann Bell", "Bob Card"])
