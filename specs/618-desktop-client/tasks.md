@@ -119,8 +119,12 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 10: Visual pass
 
-- [ ] T100 Screenshots of every route, low and high, day and night; fixes until good; a selection sent to the maintainer
-- [ ] T101 Frames measured on the M1 Pro; presets tuned
+- [x] T100 Screenshots of every route, low and high, day and night; fixes until good; a selection sent to the maintainer
+  -- 52 frames (13 routes, a quarter of the way in, noon and a night at 23:30), the kids' lanterns' glare fixed (their
+  light by their height), nine frames sent 2026-12-12
+- [x] T101 Frames measured on the M1 Pro; presets tuned -- high, a 2560x1440 drawing buffer, ten bots, 15 s each at
+  the start: every route 60 frames a second, 95 % of frames within 17.6 ms, no second under 59 (SC-001), after the
+  detailed tree crowns went to the trees within 200 m of the camera (Granfondo had 29 with all of them detailed)
 
 ## Phase 11: Pull request and reviews
 
