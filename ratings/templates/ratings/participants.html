@@ -11,7 +11,7 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
   <h1 class="mb-3">{% trans "Ratings" %}</h1>
   {% include "ratings/_parts.html" with part="participants" %}
   <div class="rating-purpose small mb-3">
-    <p class="mb-2">{% trans "The rating shows who is stronger, not who races more: of two riders in the same race, the one with the higher rating is more likely to finish ahead. Beating strong riders counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far." %}</p>
+    <p class="mb-2">{% trans "The rating shows who is stronger, not who races more: of two athletes in the same race, the one with the higher rating is more likely to finish ahead. Beating strong athletes counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far." %}</p>
     <p class="mb-0">{% trans "Found a mistake, or know how to make the rating more accurate? Tell the site owners in your profile." %} <a href="{% url 'account_profile' %}#contact">{% trans "Write to the site owners" %}</a></p>
   </div>
   {% if not groups %}
