@@ -55,10 +55,9 @@ READY = {
     "palm": "props/palm",
     "mushroom": "props/mushroom",
 }
-READY_LICENCES = {
-    "CC0 1.0": "CC0-1.0",
-    "CC-BY 3.0": "CC-BY-3.0",
-}  # Poly Pizza's words for the licences the app may ship
+# Poly Pizza's words for the licences the packs list (desktop/packs/sources.json "licences"): a model under any other
+# is refused where it is taken in, before a local build holds it
+READY_LICENCES = {"CC0 1.0": "CC0-1.0"}
 JPEG_QUALITY = 88
 # Sketchfab's credit line: the model, its address, its author, its licence -- one the app may ship
 CREDIT_LINE = re.compile(

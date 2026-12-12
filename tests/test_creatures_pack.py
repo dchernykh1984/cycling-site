@@ -90,12 +90,16 @@ def test_a_model_taken_as_it_is_is_credited_by_what_its_page_says(tmp_path):
     entry = creatures_pack.pin("frog", b"model", line, BASE)
     assert (entry["licence"], entry["source"]) == ("CC0-1.0", "https://poly.pizza/m/frog")
     assert entry["credit"] == "Frog, Some One, Poly Pizza; as it is"
-    about.write_text(json.dumps({**said, "licence": "CC-BY 3.0"}), encoding="utf-8")
-    assert creatures_pack.pin("frog", b"model", creatures_pack.ready_credit(about), BASE)["licence"] == "CC-BY-3.0"
-    # a licence the app may not ship is refused where the model is taken in
-    about.write_text(json.dumps({**said, "licence": "CC-BY-NC 4.0"}), encoding="utf-8")
-    with pytest.raises(ValueError):
-        creatures_pack.ready_credit(about)
+    # a licence the packs do not list is refused where the model is taken in: a non-commercial one, and CC BY 3.0 too
+    for other in ("CC-BY-NC 4.0", "CC-BY 3.0"):
+        about.write_text(json.dumps({**said, "licence": other}), encoding="utf-8")
+        with pytest.raises(ValueError):
+            creatures_pack.ready_credit(about)
+
+
+def test_the_licences_a_ready_model_may_carry_are_ones_the_packs_list():
+    listed = json.loads(creatures_pack.SOURCES.read_text(encoding="utf-8"))["licences"]
+    assert set(creatures_pack.READY_LICENCES.values()) <= set(listed)
 
 
 def test_only_new_and_changed_models_go_up_and_any_change_raises_the_packs_version():
