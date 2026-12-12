@@ -173,11 +173,14 @@ def _sex(request, snap, group, asked):
 
 
 def choose(request, snap, query) -> dict:
-    """What a list shows: what the query names; on a bare visit, the group of the reader's calendar's disciplines and
-    directions, else the biggest group. The places are the calendar's own filter's: every level it ticked travels as
-    ``location``, and the deepest of them count."""
+    """What a list shows: what the query names; without a group in it, the group of the reader's calendar's
+    disciplines and directions, else the biggest group. The places are the calendar's own filter's: every level it
+    ticked travels as ``location``, and the deepest of them count."""
     groups = participants.groups_with_people(snap)
-    group = _pick(groups, query.get("group")) or (_preferred_group(request.user, groups) if not query else None)
+    # the reader's own group whenever the address names none: a bare visit is sent on with its places alone
+    group = _pick(groups, query.get("group")) or (
+        _preferred_group(request.user, groups) if "group" not in query else None
+    )
     if group is None and groups:
         group = max(groups, key=lambda g: (len(snap.boards[g.pk]), -g.order, -g.pk))
     age_groups = list(AgeGroup.objects.all())

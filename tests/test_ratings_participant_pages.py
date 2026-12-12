@@ -68,6 +68,19 @@ class PagesTest(_World):
         names = [row.person.name for row in self.client.get(asked["Location"]).context["listing"].rows]
         self.assertEqual(names, ["Dale Cid", "Eve Dan"])
 
+    def test_a_member_sent_on_to_their_places_still_opens_their_own_sport(self):
+        self._race(["Ann Bell", "Bob Card", "Cid Dale"])
+        mtb = self._event(self.mtb)
+        member = self.riders["Ann Bell"]
+        self._enter(mtb, member, "1")
+        self._protocol(mtb, [("1", 1, None)])
+        member.preferred_disciplines.set([self.mtb])
+        member.preferred_locations.set([self.north])
+        self.client.force_login(member)
+        opened = self.client.get(_url("ratings:participants"), follow=True)
+        self.assertEqual(opened.context["group"], self.mtb_group)
+        self.assertEqual(opened.context["places"], [self.north])
+
     def test_the_deepest_of_the_places_ticked_narrow_the_list(self):
         self._race(["Ann Bell", "Bob Card"])
         self._race(["Cid Dale", "Ann Bell"], venue=self.south_venue)
