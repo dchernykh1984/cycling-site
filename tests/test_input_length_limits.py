@@ -130,6 +130,8 @@ SCHEMA_TARGETS = {
     "api.endpoints.virtual_ride.AppTokenIn": AppCode,
     # Entering a group's line names the shapes and the protocol the app rides with (issue #618).
     "api.endpoints.virtual_ride.EnterIn": LiveRider,
+    # The account's language is one of the site's own codes, refused otherwise before it reaches its column (#618).
+    "api.endpoints.virtual_ride.LanguageIn": None,
     # A race's wind is a speed and a bearing, bounded numbers: no text column.
     "api.endpoints.virtual_ride.GroupWindIn": None,
     # The trainer page's settings go into one JSON column, bounded at 64 KB of JSON by keep_settings.
