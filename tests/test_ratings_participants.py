@@ -4,7 +4,9 @@ import datetime
 from pathlib import Path
 
 from django.core.cache import cache
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone, translation
 
@@ -211,6 +213,18 @@ class WhatCountsTest(_World):
 
 
 class ListsTest(_World):
+    def test_many_people_are_placed_with_as_few_queries_as_one(self):
+        # A coach's cabinet shows the places of everyone they answer for, and they may be hundreds
+        self._race(["Ann Bell", "Bob Card", "Cid Dale"])
+        snap = self._snap()
+        keys = [f"u{self.riders[name].pk}" for name in ("Ann Bell", "Bob Card", "Cid Dale")]
+        with CaptureQueriesContext(connection) as one:
+            participants.standings_of(snap, keys[:1])
+        with CaptureQueriesContext(connection) as three:
+            found = participants.standings_of(snap, keys)
+        self.assertEqual(len(three), len(one))
+        self.assertEqual([found[key][0].overall for key in keys], [(1, 3), (2, 3), (3, 3)])
+
     def test_a_list_is_one_sex_the_strongest_first(self):
         self._rider("Eve Fox", sex="F")
         self._race(["Ann Bell", "Eve Fox", "Bob Card", "Cid Dale"])

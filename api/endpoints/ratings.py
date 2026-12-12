@@ -326,9 +326,9 @@ def participants_list(
     )
 
 
-def _person_out(snap, person) -> PersonOut:
+def _person_out(person, found: list) -> PersonOut:
     standings = []
-    for standing in participants.standings(snap, person.key):
+    for standing in found:
         entry = standing.entry
         standings.append(
             StandingOut(
@@ -365,8 +365,9 @@ def _person_out(snap, person) -> PersonOut:
 )
 def participants_mine(request):
     snap = participants.snapshot()
-    found = [_person_out(snap, person) for person in participants.of_member(snap, request.auth)]
-    return [person for person in found if person.standings]
+    people = participants.of_member(snap, request.auth)
+    found = participants.standings_of(snap, [person.key for person in people])
+    return [_person_out(person, found[person.key]) for person in people if found[person.key]]
 
 
 @router.get(
@@ -377,11 +378,10 @@ def participants_mine(request):
 )
 def participant(request, key: str):
     snap = participants.snapshot()
-    person = snap.people.get(key)
-    found = _person_out(snap, person) if person is not None else None
-    if found is None or not found.standings:
+    found = participants.standings(snap, key)
+    if not found:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    return found
+    return _person_out(snap.people[key], found)
 
 
 def _config() -> RatingConfigIO:
