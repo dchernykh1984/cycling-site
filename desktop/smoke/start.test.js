@@ -126,3 +126,29 @@ describe('the app with no site', () => {
     assert.equal(app.windows().length, 1);
   });
 });
+
+describe('a ride under way and the menu', () => {
+  let app, page;
+
+  before(async () => {
+    app = await electron.launch({
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      // the question a menu choice asks while a ride is under way, answered "keep riding"
+      env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '1' },
+    });
+    page = await app.firstWindow();
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+  });
+
+  after(async () => { await app.close(); });
+
+  test('another language chosen while riding asks first, and riding on keeps the ride where it was', async () => {
+    await page.evaluate(() => { phase = 'race'; window.stillRiding = true; });
+    await app.evaluate(({ Menu }) => {
+      const languages = Menu.getApplicationMenu().items.find(item => item.submenu && item.submenu.items.some(i => i.label === 'English'));
+      languages.submenu.items.find(i => !i.checked).click();
+    });
+    await page.waitForTimeout(2000);
+    assert.deepEqual(await page.evaluate(() => [window.stillRiding, phase]), [true, 'race']);
+  });
+});
