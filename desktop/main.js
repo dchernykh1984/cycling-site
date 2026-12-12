@@ -170,12 +170,15 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs, owner
   const headers = { Accept: 'application/json', 'X-Page-Language': ['ru', 'kk', 'en'].includes(language) ? language : 'en' };
   if (body != null) headers['Content-Type'] = 'application/json';
   const token = owner !== GUEST && accounts ? accounts.token(owner) : null;
+  // a member's call without their token -- the system no longer opens it -- is never sent as a guest's (US2.3)
+  if (owner !== GUEST && !token) { signInAgain(owner); return { status: 401, data: { detail: 'Sign in again' } }; }
   if (token) headers.Authorization = `Bearer ${token}`; // the account's own, added here: the page never holds it
   const stop = new AbortController(), timer = timeoutMs ? setTimeout(() => stop.abort(), timeoutMs) : null;
   try {
     const answer = await net.fetch(SITE + path, {
       method: verb, headers, body: body == null ? undefined : JSON.stringify(body), redirect: 'error', credentials: 'omit', signal: stop.signal,
     });
+    if (answer.status === 401 && owner !== GUEST) signInAgain(owner); // revoked on the site (US2.3)
     const text = await answer.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
@@ -190,6 +193,17 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs, owner
   } finally {
     clearTimeout(timer);
   }
+}
+// A member whose token the site refuses or the system no longer opens (US2.3): asked once to sign in again, their rides
+// held meanwhile; the others are not affected. A new sign-in of theirs clears it.
+const stale = new Set();
+function signInAgain(owner) {
+  const kept = accounts.list().find(a => a.id === owner);
+  if (!kept || stale.has(owner)) return;
+  stale.add(owner);
+  const words = TEXT[language()];
+  dialog.showMessageBox({ type: 'warning', message: words.signInAgain.replace('{name}', kept.name), buttons: [words.signIn, words.later], defaultId: 0, cancelId: 1 })
+    .then(({ response }) => { if (response === 0) startSignIn(); });
 }
 // whose each window is, as it was opened: its calls, rides and copies are that account's, whatever is current later
 const owners = new WeakMap();
@@ -316,6 +330,7 @@ async function startSignIn() {
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
     if (weak && ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
     accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id });
+    stale.delete(got.user_id);
     // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)
     const guests = rides.waiting(GUEST).length;
     if (guests && ask({ type: 'question', message: words.guestRides.replace('{n}', guests).replace('{name}', got.name), buttons: [words.send, words.notSend], defaultId: 0, cancelId: 1 }) === 0) {
@@ -419,7 +434,7 @@ const RETRY_MS = 60 * 1000;
 let sending = false;
 async function sendWaiting() {
   const owner = accounts.current; // whose rides these are, fixed for the round
-  if (sending || owner === GUEST) return;
+  if (sending || owner === GUEST || stale.has(owner)) return; // held while their sign-in is to be renewed
   sending = true;
   try { await rides.sendAll(owner, sendRide(owner)); } finally { sending = false; }
 }
