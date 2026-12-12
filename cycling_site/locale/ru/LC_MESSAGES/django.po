@@ -6983,3 +6983,23 @@ msgstr "Уже в другой группе: %(groups)s."
 
 msgid "The age from cannot be over the age to."
 msgstr "Возраст «от» не может быть больше возраста «до»."
+
+#, python-format
+msgid "Section %(number)s: the discipline is saved."
+msgstr "Секция %(number)s: дисциплина сохранена."
+
+msgid "The event has no such discipline."
+msgstr "У мероприятия нет такой дисциплины."
+
+msgid "Discipline for the participants' rating"
+msgstr "Дисциплина для рейтинга участников"
+
+msgid "Not chosen"
+msgstr "Не выбрана"
+
+msgid "Without a choice the section's results count only when all the event's disciplines rate together."
+msgstr "Без выбора результаты секции засчитываются, только если все дисциплины мероприятия входят в один рейтинг."
+
+#, python-format
+msgid "Save the discipline of section %(number)s"
+msgstr "Сохранить дисциплину секции %(number)s"

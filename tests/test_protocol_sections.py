@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils.translation import gettext, override
 
 from accounts.models import User
+from calendar_app.models import Discipline, DisciplineCategory
 from protocols import sections
 from protocols.models import Protocol, ProtocolSection
 from registrations.tests import make_competition, make_user
@@ -245,7 +246,7 @@ class SectionsApiTest(_Event, TestCase):
     def test_the_organizer_lists_adds_renames_and_deletes_sections(self):
         added = self._send("post", _api(self.competition), self.author, {"name": FINALS})
         self.assertEqual(added.status_code, HTTPStatus.CREATED)
-        self.assertEqual(added.json(), {"number": 2, "name": FINALS, "protocols": 0})
+        self.assertEqual(added.json(), {"number": 2, "name": FINALS, "protocols": 0, "discipline_id": None})
         renamed = self._send("patch", _api(self.competition, 2), self.author, {"name": {"en": "Final heats"}})
         self.assertEqual(renamed.json()["name"], {**FINALS, "en": "Final heats"})
         listed = self._send("get", _api(self.competition), self.author).json()
@@ -284,3 +285,70 @@ class SectionsApiTest(_Event, TestCase):
         self.assertEqual(
             self._send("post", _api(self.competition), stranger, {"name": FINALS}).status_code, HTTPStatus.NOT_FOUND
         )
+
+
+class SectionDisciplineTest(_Event, TestCase):
+    """Issue #436: an event of several disciplines says which one a section's results rate under in the
+    participants' rating."""
+
+    def setUp(self):
+        super().setUp()
+        category = DisciplineCategory.objects.create(name="Cycling")
+        self.road = Discipline.objects.create(name="Road", category=category)
+        self.mtb = Discipline.objects.create(name="MTB", category=category)
+        self.run = Discipline.objects.create(name="Run", category=category)
+        self.competition.disciplines.set([self.road, self.mtb])
+        self.page = reverse("protocol_sections", args=[self.competition.pk])
+
+    def _choose(self, number, discipline):
+        self.client.force_login(self.author)
+        return self.client.post(
+            self.page, {"action": "discipline", "number": number, "discipline": discipline or ""}, follow=True
+        )
+
+    def test_the_organizer_chooses_a_discipline_and_the_first_section_keeps_its_name(self):
+        self._upload()
+        self._choose(sections.FIRST, self.mtb.pk)
+        section = ProtocolSection.objects.get(competition=self.competition, number=sections.FIRST)
+        self.assertEqual(section.discipline, self.mtb)
+        with override("en"):
+            self.assertEqual(sections.shown(self.competition)[0]["name"], gettext("Protocols"))
+            self.assertEqual(sections.names(section)["en"], gettext("Protocols"))
+        self._choose(sections.FIRST, None)
+        section.refresh_from_db()
+        self.assertIsNone(section.discipline)
+
+    def test_a_discipline_the_event_does_not_have_is_refused(self):
+        self._choose(sections.FIRST, self.run.pk)
+        self.assertFalse(ProtocolSection.objects.filter(competition=self.competition).exists())
+
+    def test_the_choice_is_offered_only_for_an_event_of_several_disciplines(self):
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(self.page), 'name="discipline"')
+        self.competition.disciplines.set([self.road])
+        self.assertNotContains(self.client.get(self.page), 'name="discipline"')
+
+    def test_the_api_sets_and_lists_a_sections_discipline(self):
+        url = _api(self.competition, sections.FIRST) + "/discipline"
+        put = self.client.put(
+            url, json.dumps({"discipline_id": self.road.pk}), content_type="application/json", **_bearer(self.author)
+        )
+        self.assertEqual(put.status_code, HTTPStatus.OK)
+        self.assertEqual(put.json()["discipline_id"], self.road.pk)
+        listed = self.client.get(_api(self.competition), **_bearer(self.author)).json()
+        self.assertEqual(listed[0]["discipline_id"], self.road.pk)
+        refused = self.client.put(
+            url, json.dumps({"discipline_id": self.run.pk}), content_type="application/json", **_bearer(self.author)
+        )
+        self.assertEqual(refused.status_code, HTTPStatus.UNPROCESSABLE_ENTITY)
+        stranger = make_user("stranger", role=User.Role.ORGANIZER)
+        self.assertEqual(
+            self.client.put(
+                url, json.dumps({"discipline_id": None}), content_type="application/json", **_bearer(stranger)
+            ).status_code,
+            HTTPStatus.NOT_FOUND,
+        )
+        cleared = self.client.put(
+            url, json.dumps({"discipline_id": None}), content_type="application/json", **_bearer(self.author)
+        )
+        self.assertIsNone(cleared.json()["discipline_id"])

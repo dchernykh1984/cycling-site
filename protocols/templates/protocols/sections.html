@@ -25,6 +25,22 @@
         {% include "protocols/_section_names.html" with form=section.form %}
         <button type="submit" name="action" value="rename" class="btn btn-outline-primary">{% blocktrans with number=section.number %}Save section {{ number }}{% endblocktrans %}</button>
       </form>
+      {% if disciplines %}
+      {% comment %}Issue #436: an event of several disciplines says which one a section's results rate under.{% endcomment %}
+      <form method="post" class="mb-2 section-discipline">
+        {% csrf_token %}
+        <input type="hidden" name="number" value="{{ section.number }}">
+        <label class="form-label" for="discipline-{{ section.number }}">{% trans "Discipline for the participants' rating" %}</label>
+        <select class="form-select mb-1" id="discipline-{{ section.number }}" name="discipline" aria-describedby="discipline-hint-{{ section.number }}">
+          <option value="">{% trans "Not chosen" %}</option>
+          {% for discipline in disciplines %}
+          <option value="{{ discipline.pk }}"{% if discipline.pk == section.discipline_id %} selected{% endif %}>{{ discipline.name }}</option>
+          {% endfor %}
+        </select>
+        <p class="small text-muted mb-2" id="discipline-hint-{{ section.number }}">{% trans "Without a choice the section's results count only when all the event's disciplines rate together." %}</p>
+        <button type="submit" name="action" value="discipline" class="btn btn-outline-primary">{% blocktrans with number=section.number %}Save the discipline of section {{ number }}{% endblocktrans %}</button>
+      </form>
+      {% endif %}
       {% if not section.is_first %}
       {% if section.protocols %}
       <p class="small mb-0">{% trans "To delete the section, delete its protocols in the protocol generator first." %}</p>
