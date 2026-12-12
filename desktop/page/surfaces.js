@@ -6,8 +6,10 @@ const ROADS = new Set(['road', 'onward']);
 
 export function startSurfaces() {
   const THREE = window.THREE, url = window.desktop.asset('surfaces', 'asphalt_nor.jpg');
-  // without the pack: the road as the web draws it, and the pack fetched for the next ride (FR-DSK-062)
-  if (!url) { if (quality() !== 'low') window.desktop.fetchPacks(['surfaces']); return { on: () => false }; }
+  // asked for at every start on medium and high: a computer without the pack, or with an older one, gets the
+  // manifest's for the next ride (FR-DSK-062); without one, the road as the web draws it
+  if (quality() !== 'low') window.desktop.fetchPacks(['surfaces']);
+  if (!url) return { on: () => false };
   // its copies made once it has loaded: a copy made before has no picture yet, and three said so on every frame
   let loaded = false;
   const normals = new THREE.TextureLoader().load(url, () => { loaded = true; });
