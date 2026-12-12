@@ -45,12 +45,13 @@ export function externalFor(address, site) {
   return null;
 }
 
-// A link that acts as the member -- their cabinet, connecting a service, entering a race -- goes through the site's
-// check that the browser's session is the app's member (FR-DSK-008); any other page of the site opens as it is
+// A link that acts as the member -- their cabinet, connecting a service, entering a race, a ride or a race gathered
+// from what the app typed (?gather) -- goes through the site's check that the browser's session is the app's member
+// (FR-DSK-008); any other page of the site opens as it is
 const MEMBER_BOUND = /^\/(?:ru|kk|en)\/(?:accounts\/|virtual-ride\/(?:strava|intervals|services)\/|.*\/(?:register|participants)\/)/;
 export function asMember(address, site, member) {
   const url = new URL(address);
-  if (url.origin !== site || !MEMBER_BOUND.test(url.pathname)) return address;
+  if (url.origin !== site || !(MEMBER_BOUND.test(url.pathname) || url.searchParams.has('gather'))) return address;
   const lang = url.pathname.slice(1, 3);
   return `${site}/${lang}/virtual-ride/app/open/?${new URLSearchParams({ next: url.pathname + url.search + url.hash, member: String(member) })}`;
 }
