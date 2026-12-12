@@ -11,12 +11,13 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from django.conf import settings
 from django.db.models import Count, Exists, Max, Min, OuterRef, Q, Sum
 
 from cycling_site.text_search import search_words
 
 from . import race
-from .models import GroupRide, GroupRideMember, VirtualRide
+from .models import AppToken, GroupRide, GroupRideMember, VirtualRide
 
 PEAK_FIELDS = ("peak_5s_w", "peak_1m_w", "peak_5m_w", "peak_20m_w")
 # the longest search for a route's name the page of all rides and the API take
@@ -252,4 +253,7 @@ def profile_context(user, recent: int = 5) -> dict:
     data["recent"] = labelled(list(history(user)[:recent]))
     # every ride kept, demo ones too: the card lists them and offers the rest, though its totals leave them out
     data["saved"] = VirtualRide.objects.filter(user=user).count()
+    # the desktop apps the member allowed, each revoked from the card (issue #618), and where the app is downloaded
+    data["apps"] = list(AppToken.objects.filter(user=user))
+    data["releases_url"] = settings.DESKTOP_RELEASES_URL
     return data

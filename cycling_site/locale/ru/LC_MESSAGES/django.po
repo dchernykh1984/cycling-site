@@ -6901,3 +6901,29 @@ msgstr "Код больше не действует: войдите из при�
 #: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
 msgid "No such app token"
 msgstr "Такого токена приложения нет"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "Desktop apps"
+msgstr "Приложения для компьютера"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+#, python-format
+msgid "allowed %(when)s"
+msgstr "разрешено %(when)s"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+#, python-format
+msgid "last used %(when)s"
+msgstr "в последний раз %(when)s"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "Revoke"
+msgstr "Отозвать"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "The desktop app: downloads and how to install it"
+msgstr "Приложение для компьютера: скачать и как установить"
+
+#: accounts/templates/accounts/profile.html trainer/app_views.py
+msgid "The app on that computer no longer rides for you."
+msgstr "Приложение на том компьютере больше не ездит от вашего имени."

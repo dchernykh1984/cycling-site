@@ -519,6 +519,8 @@ STRAVA_LIMIT_SHARE = env.float("STRAVA_LIMIT_SHARE", default=0.5)
 # Discord rooms for virtual races: the site's bot opens a voice channel for a race whose host asks for one
 # (trainer/discord.py). The bot's token (Discord Developer Portal -> the application -> Bot -> Reset Token), the server
 # the rooms go to and, optionally, the category they go under. Without the token or the server no room is offered.
+# Where the virtual ride's desktop app is downloaded from, with its install notes (issue #618): its releases
+DESKTOP_RELEASES_URL = env("DESKTOP_RELEASES_URL", default="https://github.com/dchernykh1984/cycling-site/releases")
 DISCORD_BOT_TOKEN = env("DISCORD_BOT_TOKEN", default="")
 DISCORD_GUILD_ID = env("DISCORD_GUILD_ID", default="")
 DISCORD_CATEGORY_ID = env("DISCORD_CATEGORY_ID", default="")

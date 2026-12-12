@@ -217,3 +217,33 @@ class TokenUseTests(TestCase):
         self.assertEqual([t["id"] for t in self.client.get(f"{API}/app/tokens").json()], [another.pk])
         self.assertEqual(self.client.delete(f"{API}/app/tokens/{another.pk}").status_code, 204)
         self.assertEqual(Client().get(f"{API}/rides", HTTP_AUTHORIZATION=f"Bearer {other}").status_code, 401)
+
+
+class CabinetTests(TestCase):
+    """The desktop apps in the cabinet's virtual rides card (issue #618, T052) and the page's line about the app."""
+
+    def setUp(self):
+        self.member = _member("anna")
+        self.token, self.row = _token(self.member)
+        self.client.force_login(self.member)
+
+    def test_the_card_lists_the_member_s_apps_and_where_the_app_is_downloaded(self):
+        AppToken.objects.filter(pk=self.row.pk).update(name="Virtual Ride, darwin")
+        page = self.client.get(reverse("account_profile"))
+        self.assertContains(page, "Virtual Ride, darwin")
+        self.assertContains(page, reverse("virtual_ride_app_revoke", args=[self.row.pk]))
+        self.assertContains(page, 'href="https://github.com/dchernykh1984/cycling-site/releases"')
+
+    def test_revoke_stops_the_app_and_takes_only_the_member_s_own(self):
+        other = _member("boris")
+        _token(other, installation="boris-computer")
+        theirs_row = AppToken.objects.get(user=other)
+        self.assertEqual(self.client.get(reverse("virtual_ride_app_revoke", args=[self.row.pk])).status_code, 405)
+        self.client.post(reverse("virtual_ride_app_revoke", args=[theirs_row.pk]))
+        self.assertTrue(AppToken.objects.filter(pk=theirs_row.pk).exists())
+        answer = self.client.post(reverse("virtual_ride_app_revoke", args=[self.row.pk]))
+        self.assertRedirects(answer, reverse("account_profile") + "#virtual-rides", fetch_redirect_response=False)
+        self.assertEqual(Client().get(f"{API}/rides", HTTP_AUTHORIZATION=f"Bearer {self.token}").status_code, 401)
+
+    def test_the_virtual_ride_page_names_the_desktop_app(self):
+        self.assertContains(self.client.get(reverse("virtual_ride")), 'id="virtual-ride-app"')

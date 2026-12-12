@@ -3,14 +3,18 @@ browser with its loopback address, a PKCE challenge and its installation; "Allow
 
 from urllib.parse import urlencode
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponseRedirect
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
 
 from accounts.access import needs_email_confirmation, redirect_to_profile_for_email_confirmation
+from accounts.cabinet import Section
 from trainer import app_tokens
+from trainer.models import AppToken
 
 FIELDS = ("redirect_uri", "state", "code_challenge", "code_challenge_method", "installation", "name")
 STATE_MAX_LENGTH = 200
@@ -58,3 +62,12 @@ def app_allow(request):
             "switch_url": f"{reverse('account_login')}?{urlencode({'next': request.get_full_path()})}",
         },
     )
+
+
+@login_required
+@require_POST
+def app_revoke(request, token_id: int):
+    """The cabinet's "Revoke" by a desktop app: that computer's app stops riding for the member at once."""
+    if AppToken.objects.filter(user=request.user, pk=token_id).delete()[0]:
+        messages.success(request, _("The app on that computer no longer rides for you."))
+    return redirect(f"{reverse('account_profile')}#{Section.VIRTUAL_RIDES}")
