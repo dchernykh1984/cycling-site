@@ -96,6 +96,13 @@ def ridden(ride: VirtualRide, points: list) -> tuple[float, float]:
     return max(ride.duration_s, points[-1][0]), max(ride.distance_m, points[-1][4])
 
 
+def has_cadence(points: list) -> bool:
+    """A track whose rider's cranks were read at all: its stops are then written as a cadence of 0, not left out --
+    left out, a file's reader holds the last turn through the stop (the maintainer, 2026-12-12: 83 rpm for the 88 s of
+    a stop, where a bike computer wrote 0). A ride with no cadence sensor has none anywhere, and writes none."""
+    return any(point[7] > 0 for point in points)
+
+
 def has_gear(points: list) -> bool:
     """A track whose points carry a gear the rider's shifter told (tracks.GEAR_VALUES after the nine)."""
     return any(len(point) > 9 and (point[9] or point[11]) for point in points)
@@ -128,6 +135,7 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
     )  # fmt: skip
     out.message(EVENT, [(253, UINT32, _stamp(start)), (0, ENUM, _TIMER), (1, ENUM, _START)])
     known = None  # the gear after the last change: [front, its teeth, rear, its teeth]
+    turning = has_cadence(points)
     for t, lat, lon, ele, distance, speed, power, cadence, pulse, *gear in points:
         moment = _stamp(start + timedelta(seconds=t))
         # The first gear known, then each change: the front's and the rear's apart, as two shifts are two events. A side
@@ -149,7 +157,7 @@ def activity(ride: VirtualRide, points: list, rr_ms: list[int]) -> bytes:
                 (1, SINT32, round(lon * _SEMICIRCLES)),
                 (2, UINT16, _bounded((ele + 500) * 5, UINT16)),  # scale 5, offset 500 m
                 (3, UINT8, _bounded(pulse, UINT8) if pulse else None),
-                (4, UINT8, _bounded(cadence, UINT8) if cadence else None),
+                (4, UINT8, _bounded(cadence, UINT8) if cadence or turning else None),
                 (5, UINT32, _bounded(distance * 100, UINT32)),
                 (6, UINT16, _bounded(speed * 1000, UINT16)),
                 (7, UINT16, _bounded(power, UINT16)),

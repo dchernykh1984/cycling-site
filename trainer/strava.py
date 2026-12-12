@@ -254,6 +254,7 @@ def tcx(ride: VirtualRide, points: list) -> bytes:
     sub(lap, "Intensity", "Active")
     sub(lap, "TriggerMethod", "Manual")
     track = sub(lap, "Track")
+    turning = fit.has_cadence(points)  # a stop is a cadence of 0 in a ride whose cranks were read
     for t, lat, lon, ele, distance, speed, power, cadence, pulse, *_gear in points:
         point = sub(track, "Trackpoint")
         sub(point, "Time", stamp(start + timedelta(seconds=t)))
@@ -264,7 +265,7 @@ def tcx(ride: VirtualRide, points: list) -> bytes:
         sub(point, "DistanceMeters", round(distance, 1))
         if pulse:
             sub(sub(point, "HeartRateBpm"), "Value", int(pulse))
-        if cadence:
+        if cadence or turning:
             sub(point, "Cadence", min(254, int(cadence)))
         extension = ET.SubElement(sub(point, "Extensions"), f"{{{_TPX}}}TPX")
         ET.SubElement(extension, f"{{{_TPX}}}Speed").text = str(round(speed, 2))
