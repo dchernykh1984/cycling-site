@@ -247,3 +247,32 @@ class CabinetTests(TestCase):
 
     def test_the_virtual_ride_page_names_the_desktop_app(self):
         self.assertContains(self.client.get(reverse("virtual_ride")), 'id="virtual-ride-app"')
+
+
+class OpenAsMemberTests(TestCase):
+    """A link the desktop app opens as its member (FR-DSK-008): on only when the browser's session is that member's."""
+
+    def setUp(self):
+        self.anna, self.boris = _member("anna"), _member("boris")
+        self.url = reverse("virtual_ride_app_open")
+
+    def test_the_app_s_member_goes_on_to_the_page(self):
+        self.client.force_login(self.anna)
+        answer = self.client.get(self.url, {"next": "/ru/accounts/profile/#services", "member": self.anna.pk})
+        self.assertRedirects(answer, "/ru/accounts/profile/#services", fetch_redirect_response=False)
+
+    def test_another_member_s_session_is_named_with_a_way_to_switch(self):
+        self.client.force_login(self.boris)
+        page = self.client.get(self.url, {"next": "/ru/accounts/profile/", "member": self.anna.pk})
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, self.boris.public_display_name)
+        self.assertContains(page, reverse("account_logout"))
+
+    def test_next_is_a_path_of_this_site_alone(self):
+        self.client.force_login(self.anna)
+        for target in ("https://evil.example/", "//evil.example/", "/\\evil.example/", "javascript:alert(1)"):
+            answer = self.client.get(self.url, {"next": target, "member": self.anna.pk})
+            self.assertRedirects(answer, reverse("account_profile"), fetch_redirect_response=False, msg_prefix=target)
+
+    def test_a_guest_signs_in_first(self):
+        self.assertIn(reverse("account_login"), Client().get(self.url, {"next": "/ru/", "member": 1})["Location"])

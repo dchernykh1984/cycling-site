@@ -31,5 +31,7 @@ PINNED_SCHEMAS = "04b4dbc12ddaad2953a2a8eee4bca78fe75e5afdd48343b35d64856918b96d
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"
+# a link the app opens as its member, checked against the browser's session first (trainer/app_views.py app_open)
+OPEN = "open"
 
-APP_FEATURES = (GATHER,)
+APP_FEATURES = (GATHER, OPEN)

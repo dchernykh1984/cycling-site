@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+{% comment %}A link the desktop app opened as its member, in a browser signed in as somebody else (issue #618, FR-DSK-008):
+going on would act for the wrong member, so the page says so and offers to sign in as the app's member.{% endcomment %}
+<section class="container" style="max-width: 40rem">
+  <h1 class="h4 mb-3">{% trans "Another member is signed in here" %}</h1>
+  <p>{% blocktrans with name=request.user.public_display_name %}This browser is signed in as <strong>{{ name }}</strong>, while the app rides for another member.{% endblocktrans %}</p>
+  <p class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'account_logout' %}?next={{ switch_url|urlencode }}">{% trans "Sign in as the app's member" %}</a>
+    <a class="btn btn-outline-secondary" href="{{ target }}">{% blocktrans with name=request.user.public_display_name %}Go on as {{ name }}{% endblocktrans %}</a>
+  </p>
+</section>
+{% endblock %}

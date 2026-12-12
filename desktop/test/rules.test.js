@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { allowPermission, bridgePath, externalFor, isOwnPage, siteOrigin } from '../lib/rules.js';
+import { allowPermission, asMember, bridgePath, externalFor, isOwnPage, siteOrigin } from '../lib/rules.js';
 
 const SITE = 'https://universalbicycle.team';
 
@@ -37,6 +37,18 @@ test('a link goes to the system browser: the site\'s pages and a few hosts', () 
   for (const address of ['app://trainer/alatau.html', 'http://universalbicycle.team/', 'https://evil.example/',
     'https://universalbicycle.team.evil.example/', 'file:///etc/passwd', 'javascript:alert(1)', 'not an address'])
     assert.equal(externalFor(address, SITE), null, address);
+});
+
+test('a link acting as the member goes through the site\'s check of the browser\'s session; any other as it is', () => {
+  const open = asMember(`${SITE}/kk/virtual-ride/strava/connect/?next=%2F`, SITE, 7);
+  const url = new URL(open);
+  assert.equal(url.pathname, '/kk/virtual-ride/app/open/');
+  assert.equal(url.searchParams.get('next'), '/kk/virtual-ride/strava/connect/?next=%2F');
+  assert.equal(url.searchParams.get('member'), '7');
+  assert.match(new URL(asMember(`${SITE}/ru/accounts/profile/#services`, SITE, 7)).pathname, /app\/open/);
+  assert.match(new URL(asMember(`${SITE}/en/calendar/12/register/`, SITE, 7)).pathname, /app\/open/);
+  assert.equal(asMember(`${SITE}/ru/calendar/12/`, SITE, 7), `${SITE}/ru/calendar/12/`);
+  assert.equal(asMember('https://www.strava.com/activities/1', SITE, 7), 'https://www.strava.com/activities/1');
 });
 
 test('devices, full screen and the screen kept awake are allowed to the app\'s page; nothing else', () => {

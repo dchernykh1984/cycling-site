@@ -14,7 +14,7 @@ import { Rides } from './lib/rides.js';
 import { newest } from './lib/updates.js';
 import { download as downloadPack, kept as keptPack, pick as pickPack } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
-import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
+import { CSP, DEVICES, METHODS, allowPermission, asMember, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
 import { HOST, locate, typeOf, withOwnFonts } from './lib/serve.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
@@ -193,6 +193,14 @@ ipcMain.handle('desktop:set-quality', (event, value) => {
   event.sender.reload();
 });
 
+// a link opened as the account's member goes through the site's check of the browser's session, where the site offers
+// it (its /me's features, as last read); Guest's, and any site page not acting as a member, as they are
+function forMember(address) {
+  if (!accounts || accounts.current === GUEST) return address;
+  const me = copies.get(accounts.current, '/api/v1/virtual-ride/me');
+  return me && Array.isArray(me.features) && me.features.includes('open') ? asMember(address, SITE, accounts.current) : address;
+}
+
 // No page but the app's own in its windows: a link elsewhere opens in the system browser if it is the site's or an
 // allowed host's, else nowhere; no new windows, no embedded views
 app.on('web-contents-created', (_event, contents) => {
@@ -200,14 +208,14 @@ app.on('web-contents-created', (_event, contents) => {
     if (isOwnPage(address)) return;
     event.preventDefault();
     const out = externalFor(address, SITE);
-    if (out) shell.openExternal(out);
+    if (out) shell.openExternal(forMember(out));
   };
   contents.on('will-navigate', away);
   contents.on('will-redirect', away);
   contents.on('will-attach-webview', event => event.preventDefault());
   contents.setWindowOpenHandler(({ url }) => {
     const out = externalFor(url, SITE);
-    if (out) shell.openExternal(out);
+    if (out) shell.openExternal(forMember(out));
     return { action: 'deny' };
   });
 });
