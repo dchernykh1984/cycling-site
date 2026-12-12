@@ -48,7 +48,8 @@ export function startHeadlight(sky) {
   });
   // the others' lamps (T057): as their app says, else -- a web page's rider -- on auto by the same sun; a glow on each,
   // a real light on the nearest few
-  const theirs = new Map(), beams = Array.from({ length: OTHERS_LIT }, () => {
+  // on low, only the glows: three.js works every light into every lit pixel, at noon too (the rider's own beam stays)
+  const theirs = new Map(), beams = Array.from({ length: quality() === 'low' ? 0 : OTHERS_LIT }, () => {
     const b = new THREE.SpotLight(BEAM.color, 0, BEAM.reach, BEAM.angle, BEAM.penumbra, BEAM.decay), aim = new THREE.Object3D();
     b.target = aim; scene.add(b, aim); return b;
   });
