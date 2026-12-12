@@ -74,6 +74,13 @@ class PagesTest(_World):
         self.assertLess(mine.index("Bell Ann"), mine.index("Bell Dan"))
         self.assertLess(mine.index("Bell Dan"), mine.index("Bell Kid"))
 
+    def test_the_cabinet_says_why_somebody_who_has_not_raced_for_long_holds_no_place(self):
+        self._race(["Ann Bell", "Bob Card"], days_ago=participants.SHOWN_FOR_DAYS + 10)
+        self.client.force_login(self.riders["Ann Bell"])
+        with translation.override("en"):
+            page = self.client.get(_url("account_profile"))
+            self.assertContains(page, gettext("Not in the lists now: the last race was too long ago."))
+
     def test_only_the_admins_see_whose_account_an_entry_in_another_name_was_made_under(self):
         parent, _child, _event = self._family()
         dan = next(person for person in self._snap().people.values() if person.flagged)
