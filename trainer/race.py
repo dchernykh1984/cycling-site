@@ -42,7 +42,10 @@ def can_tie(user, competition: Competition) -> bool:
     on the race's card --, not over, and registering on the site: its riders join by their registration."""
     if not is_public(competition) or not competition.registration_enabled:
         return False
-    if (competition.date_end or competition.date_start) < timezone.localdate():
+    # over by the day at the event's own place, as its registration closes (Competition.is_registration_open): an event
+    # that takes its day from a race made after midnight in Almaty -- still yesterday in the event's zone -- read as
+    # over by the server's day, and its organizer could make no second race for it until the morning
+    if (competition.date_end or competition.date_start) < timezone.localdate(timezone=competition.timezone):
         return False
     if roles.at_least(user, roles.MANAGE_ALL_EVENTS):
         return True

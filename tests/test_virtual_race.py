@@ -5,7 +5,7 @@ FinishProtocolGenerator -- only while the event keeps its upload token."""
 import re
 import threading
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from django.db import connections
@@ -164,9 +164,23 @@ class MakingARaceTests(RaceTestCase):
         self.assertEqual(self.client_of(self.organizer).get(f"{API}/events").json(), [])
 
     def test_a_finished_or_unapproved_event_takes_no_race(self):
-        self.event.date_start = self.event.date_end = timezone.localdate() - timedelta(days=1)
+        yesterday = timezone.localdate(timezone=self.event.timezone) - timedelta(days=1)  # at the event's own place
+        self.event.date_start = self.event.date_end = yesterday
         self.event.save(update_fields=["date_start", "date_end"])
         self.assertEqual(self.make().status_code, 403)
+
+    def test_an_event_is_over_by_the_day_at_its_own_place_not_by_the_server_s(self):
+        # an hour before midnight in the event's zone (it has no place: UTC), already tomorrow in Almaty, the server's
+        # zone: the event of today there is not over, and a race made now leaves its organizer free to make the next
+        late = datetime(2026, 12, 12, 22, 0, tzinfo=UTC)
+        with mock.patch("django.utils.timezone.now", return_value=late):
+            self.assertGreater(timezone.localdate(), late.date())  # the server's day is the next one
+            self.event.date_start = self.event.date_end = late.date()
+            self.event.save(update_fields=["date_start", "date_end"])
+            self.assertTrue(race.can_tie(self.organizer, self.event))
+            self.event.date_start = self.event.date_end = late.date() - timedelta(days=1)
+            self.event.save(update_fields=["date_start", "date_end"])
+            self.assertFalse(race.can_tie(self.organizer, self.event))
 
     def test_a_hidden_or_invite_only_event_takes_no_race_and_one_closed_later_shows_to_who_may_open_it(self):
         for closed in ("is_hidden", "invite_only"):
