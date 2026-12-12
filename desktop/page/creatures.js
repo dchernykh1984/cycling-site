@@ -7,7 +7,7 @@ export function startCreatures() {
   const THREE = window.THREE;
   appHooks.detail = DETAIL[quality()] || 1;
   if (quality() !== 'high') return;
-  const sheen = new Map(); // a lit material of the kids' world, and its glossier twin
+  const sheen = new WeakMap(); // a lit material of the kids' world, and its glossier twin -- gone with its world
   let built = null;
   appHooks.frame.push(() => {
     if (built === world) return;
