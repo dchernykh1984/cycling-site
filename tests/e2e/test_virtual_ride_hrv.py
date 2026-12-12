@@ -139,3 +139,20 @@ def test_a_strap_back_from_silence_is_given_its_20_s_again(page: Page, live_serv
     expect(warn).to_be_hidden()
     page.evaluate(_BEATS, 17)
     expect(warn).to_be_visible()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_bluetooth_strap_s_pulse_no_heart_beats_at_is_not_taken_nor_its_rr_intervals(page: Page, live_server):
+    """(the maintainer's ride of 2026-12-12: 1-2 bpm for a second every two minutes) The pulse before stands, and what
+    such a measurement says of the beats is as little to trust; a trainer's own pulse field the same."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_STRAP, True)
+    read = page.evaluate(
+        """() => { const strap = Sensors.devs[0];
+            const said = bytes => strap.onHR(new DataView(new Uint8Array(bytes).buffer));
+            beat(); const first = [strap.hrV, strap.rrQ.length];
+            said([0x10, 2, 0x6E, 0x01]); const glitch = [strap.hrV, strap.rrQ.length];
+            said([0x10, 0, 0x6E, 0x01]); const off = strap.hrV; // off the chest: its 0 is taken
+            return [first, glitch, off, aPulse(24), aPulse(25)]; }"""
+    )
+    assert read == [[140, 1], [140, 1], 0, False, True], read
