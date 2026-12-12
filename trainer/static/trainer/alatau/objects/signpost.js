@@ -17,7 +17,7 @@ addObject('signpost', (G, lm, T, { cyl, box }) => {
     c.lineWidth = size * .14; c.strokeStyle = 'rgba(0,0,0,.45)'; c.strokeText(text, cw / 2, ch / 2 + size * .05);
     c.fillStyle = lm.ink || '#ffffff'; c.fillText(text, cw / 2, ch / 2 + size * .05);
   });
-  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5230 }), face = new THREE.MeshBasicMaterial({ map: tex });
+  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5230 }), face = printed(new THREE.MeshBasicMaterial({ map: tex }));
   const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .14), [wood, wood, wood, wood, face, face]);
   board.position.y = up + h / 2; G.add(board);
   [-1, 1].forEach(k => cyl(.09, .09, up + h + .15, 0x6a4526, k * (w / 2 - .3), 0, 0, 8));

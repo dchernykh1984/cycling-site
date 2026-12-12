@@ -16,7 +16,7 @@ addObject('mosaic', (G, lm, T, { lam, box }) => {
     c.fillStyle = '#8f8c86';
     for (let col = 0; col < 3; col++) for (let row = 0; row < 9; row++) if (row !== 4) c.fillRect(24 + col * 164, 26 + row * 16, 120 - (row * 37 % 40), 6);
   });
-  const edge = lam(0xe9e8e2), board = new THREE.Mesh(new THREE.BoxGeometry(w + .3, MOSAIC_PLAQUE_H, .1), [edge, edge, edge, edge, new THREE.MeshBasicMaterial({ map: plaque }), edge]);
+  const edge = lam(0xe9e8e2), board = new THREE.Mesh(new THREE.BoxGeometry(w + .3, MOSAIC_PLAQUE_H, .1), [edge, edge, edge, edge, printed(new THREE.MeshBasicMaterial({ map: plaque })), edge]);
   board.position.y = MOSAIC_PLAQUE_LOW + MOSAIC_PLAQUE_H / 2; G.add(board);
   // the panel: tesserae of the warm grey ground, the figures over them, the joints over all
   const face = canvasTex(512, Math.round(512 * MOSAIC_PANEL_H / w), (c, cw, ch) => {
@@ -65,7 +65,7 @@ addObject('mosaic', (G, lm, T, { lam, box }) => {
     for (let v = 0; v < ch; v += cell) { c.beginPath(); c.moveTo(0, v); c.lineTo(cw, v); c.stroke(); }
     c.strokeStyle = '#e6e3da'; c.lineWidth = cw * .03; c.strokeRect(0, 0, cw, ch); // the frame
   });
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(w, MOSAIC_PANEL_H, .2), [frame, frame, frame, frame, new THREE.MeshBasicMaterial({ map: face }), frame]);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(w, MOSAIC_PANEL_H, .2), [frame, frame, frame, frame, printed(new THREE.MeshBasicMaterial({ map: face })), frame]);
   panel.position.y = low + .2 + MOSAIC_PANEL_H / 2; G.add(panel);
   // its face to the road where the road comes closest
   if (lm.rot != null) return;
