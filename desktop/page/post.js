@@ -31,6 +31,8 @@ export function startPost(sky) {
     bots.forEach(b => { const m = riderModels.get(b); if (m) casting(m.g); });
     const light = sky.light();
     night = light ? 1 - Math.max(light.day, light.dusk * 0.5) : 0;
+    // the sun down, its shadows are not drawn at all: a whole shadow pass every frame of the night lit nothing
+    sun.shadow.autoUpdate = !light || light.sun > 0;
     // the shadow box over the rider, the sun's light from where it truly is
     const at = playerAvatar.g.position;
     sun.target.position.copy(at); sun.position.copy(at).addScaledVector(sky.sunDirection(), SHADOW.from);
