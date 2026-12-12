@@ -371,7 +371,9 @@ function renderWhen() {
 const mpStartOf = g => mpStartLocal(g) + ((g.me && g.me.start_offset_s) || 0) * 1000;
 // onto the ride's or race's start line, the scene drawn, counting down to its start: by itself seven seconds before
 // it, or as soon as the member asks ("Go to the start"), however long before
-const LINE_WAIT_MS = 5000;
+// (two seconds: the ride enters by itself only seven before the start, and a site slow at a race's start -- everyone
+// entering at once -- left a rider waiting most of them, onto the line after the gun)
+const LINE_WAIT_MS = 2000;
 async function mpEnter(g) {
   MP.started.add(g.id);
   // onto its line: the site compares this page's copy of the route and its protocol with the riders already there --
