@@ -6945,3 +6945,35 @@ msgstr "Войти как участник приложения"
 #, python-format
 msgid "Go on as %(name)s"
 msgstr "Продолжить как %(name)s"
+
+#: api/endpoints/virtual_ride.py
+msgid "No such ride or race"
+msgstr "Такого заезда или гонки нет"
+
+#: trainer/shapes.py
+msgid "Your copy of this route is older than the riders' on its line: reload the page or update the app to ride with them."
+msgstr "Ваша версия маршрута старше, чем у гонщиков на линии: перезагрузите страницу или обновите приложение, чтобы ехать с ними."
+
+#: trainer/shapes.py
+msgid "The riders on this line ride an older copy of the route: you cannot ride with them until they update."
+msgstr "Гонщики на этой линии едут по более старой версии маршрута: ехать с ними можно будет, когда они обновятся."
+
+#: trainer/shapes.py
+msgid "The site does not have this route yet: it comes with the site's next update."
+msgstr "На сайте этого маршрута пока нет: он появится со следующим обновлением сайта."
+
+#: trainer/shapes.py
+msgid "Your copy of this route is older than the site's: reload the page or update the app to ride it with others."
+msgstr "Ваша версия маршрута старше, чем на сайте: перезагрузите страницу или обновите приложение, чтобы ехать по нему с другими."
+
+#: trainer/shapes.py
+msgid "Your copy of this route is newer than the site's: riding it with others works after the site's next update."
+msgstr "Ваша версия маршрута новее, чем на сайте: ехать по нему с другими можно будет после следующего обновления сайта."
+
+#: trainer/shapes.py
+msgid "The riders on this line speak another version of riding together: the one behind has to update."
+msgstr "Гонщики на этой линии говорят на другой версии совместной езды: отстающему нужно обновиться."
+
+#: trainer/shapes.py
+msgid "The site speaks another version of riding together: the one behind has to update."
+msgstr "Сайт говорит на другой версии совместной езды: отстающему нужно обновиться."

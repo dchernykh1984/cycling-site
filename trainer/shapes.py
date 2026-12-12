@@ -50,9 +50,12 @@ def _shape_refusal(route: str, mine: Card, others: list[Card]) -> str | None:
         if theirs is None:
             return None
         if (mine.shape_v or 0) < (theirs.shape_v or 0):
-            return _("Your copy of this route is older than the riders' on its line: update the app to ride with them.")
+            return _(
+                "Your copy of this route is older than the riders' on its line: reload the page or update the app "
+                "to ride with them."
+            )
         return _(
-            "The riders on this line ride an older copy of the route: you can not ride with them until they update."
+            "The riders on this line ride an older copy of the route: you cannot ride with them until they update."
         )
     site = site_shapes().get(route)
     if site is None:
@@ -60,7 +63,10 @@ def _shape_refusal(route: str, mine: Card, others: list[Card]) -> str | None:
     if site["fp"] == mine.shape_fp:
         return None
     if (mine.shape_v or 0) < site["v"]:
-        return _("Your copy of this route is older than the site's: update the app to ride it with others.")
+        return _(
+            "Your copy of this route is older than the site's: reload the page or update the app to ride it with "
+            "others."
+        )
     return _(
         "Your copy of this route is newer than the site's: riding it with others works after the site's next update."
     )
