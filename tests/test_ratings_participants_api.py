@@ -26,9 +26,11 @@ class ApiTest(_World):
         self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
         self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
 
-    def test_the_list_names_what_it_may_be_asked_by(self):
+    def test_the_list_names_what_it_may_be_asked_by_and_opens_the_biggest_group_for_one_nobody_is_in(self):
         self._race(["Ann Bell", "Bob Card"])
-        listed = self.client.get("/api/v1/ratings/participants", {"sex": "M"}).json()
+        listed = self.client.get("/api/v1/ratings/participants", {"group": self.mtb_group.pk, "sex": "M"}).json()
+        # nobody raced MTB: the list opens on the group with people, as the page does
+        self.assertEqual(listed["group_id"], self.road_group.pk)
         self.assertEqual([(g["id"], g["name"]["en"]) for g in listed["groups"]], [(self.road_group.pk, "Road")])
         self.assertEqual([a["id"] for a in listed["age_groups"]], [self.kids.pk, self.adults.pk])
         self.assertEqual(listed["age_groups"][0]["age_to"], 18)
