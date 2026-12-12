@@ -7092,3 +7092,10 @@ msgstr "<strong>Рейтинг участников.</strong> Рейтинг у�
 
 msgid "Not in the lists now: the last race was too long ago."
 msgstr "Сейчас не в списках: последний старт был слишком давно."
+
+#, python-format
+msgid "%(counter)s point"
+msgid_plural "%(counter)s points"
+msgstr[0] "%(counter)s балл"
+msgstr[1] "%(counter)s балла"
+msgstr[2] "%(counter)s баллов"
