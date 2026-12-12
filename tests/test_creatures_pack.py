@@ -82,6 +82,22 @@ def test_a_model_is_pinned_under_its_hash_with_its_licence_and_credit():
         creatures_pack.pin("egg", b"model", CREDIT.replace("CC-BY-4.0", "CC-BY-NC-4.0"), BASE)
 
 
+def test_a_model_taken_as_it_is_is_credited_by_what_its_page_says(tmp_path):
+    about = tmp_path / "frog.json"
+    said = {"title": "Frog", "author": "Some One", "licence": "CC0 1.0", "source": "https://poly.pizza/m/frog"}
+    about.write_text(json.dumps(said), encoding="utf-8")
+    line = creatures_pack.ready_credit(about)
+    entry = creatures_pack.pin("frog", b"model", line, BASE)
+    assert (entry["licence"], entry["source"]) == ("CC0-1.0", "https://poly.pizza/m/frog")
+    assert entry["credit"] == "Frog, Some One, Poly Pizza; as it is"
+    about.write_text(json.dumps({**said, "licence": "CC-BY 3.0"}), encoding="utf-8")
+    assert creatures_pack.pin("frog", b"model", creatures_pack.ready_credit(about), BASE)["licence"] == "CC-BY-3.0"
+    # a licence the app may not ship is refused where the model is taken in
+    about.write_text(json.dumps({**said, "licence": "CC-BY-NC 4.0"}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        creatures_pack.ready_credit(about)
+
+
 def test_only_new_and_changed_models_go_up_and_any_change_raises_the_packs_version():
     egg = creatures_pack.pin("egg", b"egg", CREDIT, BASE)
     old = {**egg, "url": "https://example.test/egg.glb"}  # pinned before names carried a hash

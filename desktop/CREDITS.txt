@@ -46,3 +46,9 @@ changed: textures made smaller and packed with the model into one file)
   dragons in flight and the sleeping one
 - "Cute Dragon", shakiller -- https://sketchfab.com/3d-models/cute-dragon-df14ec74767c4598920132758dab8a49: the baby
   dragons
+
+The creatures pack's other animals of the kids' maps (as their makers gave them, from Poly Pizza)
+- Frog, Horse, White Horse and Zebra, Quaternius (CC0 1.0) -- https://poly.pizza/m/9Z2V8fpazF, https://poly.pizza/m/qvTrSG9pZF,
+  https://poly.pizza/m/bEdE4rmZy9, https://poly.pizza/m/iclPBR6SBZ
+- "Flying Eagle" and "Flying Parrot", Google Data Arts Team (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/)
+  -- https://poly.pizza/m/Ug45M2A4Vv, https://poly.pizza/m/3wCiMpao0L

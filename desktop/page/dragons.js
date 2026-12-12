@@ -1,4 +1,4 @@
-// The kids' maps' dragons on high (issue #618, FR-DSK-040, T040): textured, animated models from the creatures pack
+// The kids' maps' dragons and other animals on high (issue #618, FR-DSK-040, T040): animated models from the creatures pack
 // (scripts/virtual_ride/creatures_pack.py) in place of the web's figures. The web moves each figure as it always has --
 // its loops, its sleep, its walks, its eggs; the model rides inside it, sized to it, its animation chosen by what it
 // does. The volcano's leader breathes the web's own fire, moved to its model's mouth. Without the pack, the web's own.
@@ -12,13 +12,25 @@ export const PARTS = {
   sleeper: [{ file: 'european-dragon.glb', clip: 'Idle Sit', speed: 0.6, size: 0.6 }],
   baby: [{ file: 'baby-dragon.glb', clip: 'Take 001' }],
 };
+// The kids' maps' other animals that have a model in the pack (Poly Pizza's, CC0 and CC BY, as their makers gave them):
+// each kind its own part, its walk or flight played as the web moves its figure; where a kind has several, they take
+// turns. The rest keep the web's figures.
+export const ANIMALS = {
+  frog: [{ file: 'frog.glb', clip: 'FrogArmature|Frog_Jump' }],
+  horse: [{ file: 'horse.glb', clip: 'Walk' }, { file: 'white-horse.glb', clip: 'Walk' }],
+  zebra: [{ file: 'zebra.glb', clip: 'Armature|Walk' }],
+  eagle: [{ file: 'eagle.glb', clip: 'eagle_flyA' }],
+  parrot: [{ file: 'parrot.glb', clip: 'parrot_A' }],
+};
+Object.assign(PARTS, ANIMALS);
 // which part a web animal plays: by its kind and what it does; null for one that keeps the web's figure
 export function partOf(kind, move, leader) {
   if (kind === 'babydragon') return 'baby';
+  if (ANIMALS[kind]) return kind;
   if (kind !== 'dragon') return null;
   return leader ? 'leader' : move === 'sleep' ? 'sleeper' : 'flyer';
 }
-const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4; // a walking baby's bob, of its size; far ones posed every few frames
+const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4, LOOK_EVERY = 30; // a walking baby's bob, of its size; far ones posed every few frames
 
 export function startDragons() {
   const THREE = window.THREE;
@@ -45,7 +57,7 @@ export function startDragons() {
       const m = o.material, keep = t => { if (t) t.colorSpace = THREE.NoColorSpace; return t || null; };
       o.material = new THREE.MeshPhongMaterial({
         map: keep(m.map), normalMap: keep(m.normalMap), emissiveMap: keep(m.emissiveMap), emissive: m.emissiveMap ? 0xffffff : 0x000000,
-        color: m.color, side: m.side, shininess: 18, specular: new THREE.Color(0x222222),
+        color: m.color, side: m.side, shininess: 18, specular: new THREE.Color(0x222222), vertexColors: m.vertexColors, // a model painted point by point
         // a see-through part stays one: the baby's eyes' glass, made opaque, hid its eyes
         transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, alphaTest: m.alphaTest,
       });
@@ -56,9 +68,11 @@ export function startDragons() {
     });
     return gltf;
   };
-  let built = null, riding = [], frame = 0;
+  let built = null, riding = [], frame = 0, dressed = new WeakSet(), turns = {}, asked = false;
   appHooks.frame.push(dt => {
-    if (built !== world) { built = world; riding = []; if (world && world.fair) dress(world); }
+    if (built !== world) { built = world; riding = []; dressed = new WeakSet(); turns = {}; asked = false; }
+    // the world's animals as they come: the web makes them through its first moments, a hatchling when its egg opens
+    if (world && world.fair && frame % LOOK_EVERY === 0) dress(world);
     frame++;
     for (const r of riding) {
       if (!r.g.visible || !r.g.parent || (frame % FAR_EVERY && r.g.position.distanceTo(camera.position) > NEAR_M)) continue;
@@ -71,19 +85,20 @@ export function startDragons() {
     }
   });
 
-  // every dragon of the world and every baby its eggs hatch, each with its part's model once it has loaded
+  // every dragon and animal of the world that has a model, and every baby its eggs hatch, each with its part's model
+  // once it has loaded: those not yet dressed
   function dress(w) {
     const animals = w.fair.animals.map(a => ({ g: a.g, part: partOf(a.kind, a.move, a.leader), a }));
     const eggs = w.fair.eggs && w.fair.eggs.kind === 'babydragon' ? w.fair.eggs.babies.map(g => ({ g, part: 'baby', a: null })) : [];
-    const cast = [...animals, ...eggs].filter(one => one.part);
+    const cast = [...animals, ...eggs].filter(one => one.part && one.g && !dressed.has(one.g));
     if (!cast.length) return;
     // asked for on every ride here, as the surfaces' is: a computer without the pack, or with an older one, gets the
     // manifest's for the next ride; without one, this ride keeps the web's figures
-    window.desktop.fetchPacks(['creatures']);
+    if (!asked) { asked = true; window.desktop.fetchPacks(['creatures']); }
     if (!window.desktop.asset('creatures', PARTS.baby[0].file)) return;
-    let flyer = 0;
     for (const one of cast) {
-      const choices = PARTS[one.part], spec = choices[one.part === 'flyer' ? flyer++ % choices.length : 0];
+      dressed.add(one.g);
+      const choices = PARTS[one.part], spec = choices[(turns[one.part] = (turns[one.part] ?? -1) + 1) % choices.length]; // a part of several models: each of its animals the next one
       load(spec.file).then(gltf => { if (gltf && built === w) wear(one, spec, gltf); });
     }
   }
@@ -93,6 +108,7 @@ export function startDragons() {
     wrap.add(model); model.updateMatrixWorld(true);
     const own = new THREE.Box3().setFromObject(model), size = own.getSize(new THREE.Vector3());
     const scale = (spec.size || 1) * (figure.max.z - figure.min.z) / Math.max(size.z, 1e-6); // as long as the web's figure, head to tail
+    if (!(scale > 0 && Number.isFinite(scale))) return; // a model or a figure without a length: the web's figure stays
     wrap.scale.setScalar(scale);
     const mid = own.getCenter(new THREE.Vector3());
     model.position.set(-mid.x, -own.min.y, -mid.z); // its middle over the figure's, its feet on the figure's
