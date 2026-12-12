@@ -470,6 +470,27 @@ def test_a_registered_member_s_race_card_counts_down_lists_the_registered_and_it
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_line_the_site_is_slow_to_check_still_leaves_the_start_its_lead(page: Page, live_server):
+    """The ride enters a race by itself seven seconds before its start. A site slow to check the line -- everyone
+    entering at once -- held a rider up to five of them, onto the line after the gun; it waits two at most now, then
+    admits as before."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_AN_EVENT_S_RACE, True)
+    page.evaluate(
+        """() => {
+            const me = { bib: '12', group: 'Elite', laps: 2, start_offset_s: 0 };
+            const members = [{ user_id: 1, name: 'Me', bib: '12' }];
+            Site.post = path => path.endsWith('/enter') ? new Promise(() => {})
+                : Promise.resolve(Object.assign({}, MP.groups[0], { is_member: true, members, me }));
+        }"""
+    )
+    went = page.evaluate("Date.now()")
+    page.locator('#mpGroups .mp-group[data-gid="9"] .go').click()
+    page.wait_for_function("phase === 'countdown'", polling=100, timeout=10000)
+    assert page.evaluate("Date.now()") - went < 3000
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_press_the_race_s_card_is_drawn_again_under_still_lands(page: Page, live_server):
     """The card is drawn again each second. A button whose words were written again between a press and its release
     lost it in WebKit -- "Go to the start" did nothing (CI, 2026-12-10) --, and the event's link, built again, lost it
