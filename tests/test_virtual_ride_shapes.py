@@ -7,6 +7,7 @@ import uuid
 from datetime import timedelta
 from pathlib import Path
 from unittest import SkipTest
+from unittest.mock import patch
 
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
@@ -140,3 +141,34 @@ class LineTests(TestCase):
         self.assertEqual(ride(self.anna, NEW)["riders"], [])
         ride(self.boris, NEW)
         self.assertEqual([r["user_id"] for r in ride(self.anna, NEW)["riders"]], [self.boris.pk])
+
+
+class GatheringTests(TestCase):
+    """A ride is gathered only on a route the site has, and keeps the shape it was gathered on to tell its host when
+    the route changed since (spec FR-DSK-016) -- never to refuse anyone."""
+
+    def setUp(self):
+        self.anna = _member("anna")
+
+    def gather(self, route):
+        return self.client.post(
+            f"{API}/groups",
+            {"route": route, "route_name": "Loop", "kind": "ride", "start_in_s": 120},
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.anna.api_token}",
+        )
+
+    def test_a_route_the_site_does_not_have_cannot_be_gathered_on(self):
+        self.assertEqual(self.gather("a-route-only-a-newer-app-has").status_code, 409)
+        self.assertFalse(GroupRide.objects.exists())
+
+    def test_its_host_is_told_when_the_route_changed_since(self):
+        answer = self.gather("center")
+        self.assertEqual(answer.status_code, 201)
+        self.assertFalse(answer.json()["route_changed"])
+        group = GroupRide.objects.get()
+        self.assertEqual(group.shape_v, shapes.site_shapes()["center"]["v"])
+        moved = {**shapes.site_shapes(), "center": {"v": group.shape_v + 1, "fp": NEW}}
+        with patch("trainer.shapes.site_shapes", return_value=moved):
+            listed = self.client.get(f"{API}/groups", HTTP_AUTHORIZATION=f"Bearer {self.anna.api_token}").json()
+        self.assertEqual([g["route_changed"] for g in listed if g["id"] == group.pk], [True])

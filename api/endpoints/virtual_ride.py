@@ -475,6 +475,8 @@ class GroupOut(Schema):
     left: bool = False
     # and whether leaving it now would be that: ridden past their own start, not finished -- the page asks first
     abandons: bool = False
+    # to its host: the route's shape changed since it was gathered (FR-DSK-016) -- cancel and gather it again
+    route_changed: bool = False
 
 
 class GroupWindIn(Schema):
@@ -687,6 +689,9 @@ def _group_out(group: GroupRide, user, registered: set[int] | None = None) -> Gr
         is_host=group.host_id == user.pk,
         left=mine is not None and mine.left_at is not None,
         abandons=live.abandons(group, mine),
+        route_changed=group.host_id == user.pk
+        and group.shape_v is not None
+        and group.shape_v != shapes.site_shapes().get(group.route, {}).get("v"),
         cancelled=group.cancelled,
         wind_ms=group.wind_ms,
         wind_from_deg=group.wind_from_deg,
@@ -1350,6 +1355,17 @@ def list_groups(request):
     return [_group_out(g, request.auth, registered) for g in groups]
 
 
+def _site_shape(route: str) -> dict:
+    """The site's shape of a route a ride is gathered on; a route only a newer app has is refused: nobody could ride it
+    here until the site's next update (FR-DSK-016)."""
+    shape = shapes.site_shapes().get(route)
+    if shape is None:
+        raise HttpError(
+            HTTPStatus.CONFLICT, _("The site does not have this route yet: it comes with the site's next update.")
+        )
+    return shape
+
+
 @router.post(
     "/groups",
     response={HTTPStatus.CREATED: GroupOut},
@@ -1366,6 +1382,7 @@ def create_group(request, payload: GroupIn):
             HTTPStatus.UNPROCESSABLE_ENTITY,
             _("A ride together starts everyone at once and has no event: gather a race"),
         )
+    shape = _site_shape(payload.route)
     now = timezone.now()
     start = payload.start_at or now + timedelta(seconds=payload.start_in_s)
     if timezone.is_naive(start):
@@ -1411,6 +1428,7 @@ def create_group(request, payload: GroupIn):
             itt_interval_s=payload.itt_interval_s,
             draft_between_groups=payload.draft_between_groups,
             show_ghosts=payload.show_ghosts and payload.mode == GroupRide.Mode.ITT,  # a time trial's alone
+            shape_v=shape["v"],
         )
         # a race with protocols takes its host as a rider only when they are registered for the event
         _enter(group, request.auth, quiet=True)
