@@ -152,9 +152,12 @@ def test_a_ride_shows_the_shifter_s_gear_on_a_plate_beside_the_readings_on_a_com
     page.evaluate("drawFrame(200)")
     expect(page.locator("#vGear")).to_have_text(_said("1x11"))
     expect(page.locator("#uGear")).to_have_text("")
-    # a phone's row has no room for it
-    page.set_viewport_size({"width": 390, "height": 844})
-    expect(plate).to_be_hidden()
+    # a phone's row has no room for it, nor a window up to 900 px wide, where a fourth plate squeezed the others
+    for width, height in ((390, 844), (900, 800), (1280, 500)):
+        page.set_viewport_size({"width": width, "height": height})
+        expect(plate).to_be_hidden()
+    page.set_viewport_size({"width": 901, "height": 800})
+    expect(plate).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)

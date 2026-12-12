@@ -191,9 +191,10 @@ a plan by gears, whose step then only says its gear -- on the chainrings and cas
 cassette, not the bike's (the maintainer, 2026-12-11); the gear box's buttons wait while it tells a gear, a shifter that
 knows none yet leaving a plan's step to shift; a gear past them is ridden on the last, and one the shifter
 counts other numbers of than the bike set here says so under them. On a ride its gear stands on a plate of its own
-beside the readings -- the gear, its teeth under it, a dash while it tells none --, on a computer's screen and in the
-desktop app; not on a phone, whose row has no room for it, nor beside the gear box of a ride by a cadence sensor
-alone, which says the gear itself (the maintainer, 2026-12-12). Asleep between shifts it falls silent and stays
+beside the readings -- the gear, its teeth under it, a dash once it has told a gear and then tells none; before its
+first word there is no plate --, on a screen over 900 px wide and 520 px high, the desktop app's window as any
+other; not on a phone or a narrower window, whose row has no room for a fourth plate, nor beside the gear box of a
+ride by a cadence sensor alone, which says the gear itself (the maintainer, 2026-12-12). Asleep between shifts it falls silent and stays
 connected with its gear, reconnecting only once the stick is gone. The ride's track keeps its gear a second at a time,
 each point's gear and their teeth, 0 for what is unknown, every point with it once one has it; a ride with a gear
 known goes to Strava and intervals.icu as a FIT file, each shift a gear change of its derailleur as a Garmin writes it,

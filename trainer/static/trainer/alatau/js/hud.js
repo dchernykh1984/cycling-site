@@ -183,7 +183,7 @@ function updateHUD(inp, grade) {
   segHUD();
   // the figures fitted to their plates once a tick, after its writes: read in the middle, it took a layout pass of
   // its own (review, 2026-12-05)
-  ['#vPower', '#vCad', '#vHR'].forEach(s => fitFigure($(s)));
+  ['#vPower', '#vCad', '#vHR', '#vGear'].forEach(s => fitFigure($(s)));
   drawMini(); drawProfile();
   updateTagText();
 }
