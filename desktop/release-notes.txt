@@ -1,0 +1,60 @@
+Virtual Ride for your computer: the site's virtual ride, with its real sky, night lights and offline riding.
+Download the zip for your system below, unpack it, and start the app. It is not signed by Apple or Microsoft, so the
+system asks once whether to trust it.
+
+macOS (Apple silicon): move "Virtual Ride.app" to Applications. The first time, right-click it and choose Open, or run
+  xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+After an update macOS may ask again for the app's own keychain item ("Virtual Ride Safe Storage"): choose Always Allow.
+
+Windows (x64 or arm64): unpack and run "Virtual Ride.exe". If "Windows protected your PC" appears, choose More info, then
+Run anyway. Smart App Control, when it is on, refuses an unsigned app with no "Run anyway": it is turned off in Windows
+Security > App & browser control > Smart App Control settings (once off, Windows turns it on again only after a reset).
+An ANT+ stick needs the WinUSB driver: install it with Zadig (zadig.akeo.ie) for the stick.
+
+Linux (x64 or arm64): unpack and run ./virtual-ride.sh. On Ubuntu 24.04 and later it offers to install the app's
+AppArmor profile (your password is asked), or prints the steps. Bluetooth needs BlueZ; an ANT+ stick needs read and
+write access to it (a udev rule, e.g. SUBSYSTEM=="usb", ATTRS{idVendor}=="0fcf", MODE="0666").
+
+-----
+
+Virtual Ride для компьютера: виртуальный заезд сайта с настоящим небом, ночным светом и ездой без сети.
+Скачайте zip для своей системы ниже, распакуйте и запустите приложение. Оно не подписано Apple или Microsoft, поэтому
+система один раз спросит, доверять ли ему.
+
+macOS (Apple silicon): перенесите «Virtual Ride.app» в «Программы». В первый раз нажмите на него правой кнопкой и
+выберите «Открыть» или выполните
+  xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+После обновления macOS может снова спросить доступ к записи «Virtual Ride Safe Storage» в связке ключей: выберите
+«Разрешать всегда».
+
+Windows (x64 или arm64): распакуйте и запустите «Virtual Ride.exe». Если появится «Windows защитила ваш компьютер»,
+нажмите «Подробнее», затем «Выполнить в любом случае». Smart App Control, если он включён, не пускает неподписанное
+приложение и кнопки «Выполнить» не даёт: его выключают в «Безопасность Windows» > «Управление приложениями и браузером» >
+«Параметры Smart App Control» (выключенный, он включается снова только после переустановки Windows).
+Стику ANT+ нужен драйвер WinUSB: поставьте его для стика программой Zadig (zadig.akeo.ie).
+
+Linux (x64 или arm64): распакуйте и запустите ./virtual-ride.sh. На Ubuntu 24.04 и новее он предложит поставить профиль
+AppArmor для приложения (спросит пароль) или напечатает шаги. Bluetooth работает через BlueZ; стику ANT+ нужен доступ на
+чтение и запись (правило udev, например SUBSYSTEM=="usb", ATTRS{idVendor}=="0fcf", MODE="0666").
+
+-----
+
+Компьютерге арналған Virtual Ride: сайттың виртуалды заезі -- нақты аспанмен, түнгі жарықпен және желісіз жүрумен.
+Төменнен жүйеңізге арналған zip жүктеп алыңыз, ашыңыз да қосымшаны іске қосыңыз. Оған Apple не Microsoft қол қоймаған,
+сондықтан жүйе бір рет оған сенуді сұрайды.
+
+macOS (Apple silicon): «Virtual Ride.app» бағдарламасын «Бағдарламалар» қалтасына жылжытыңыз. Алғашқы рет оны тінтуірдің
+оң жағымен басып, «Ашу» таңдаңыз немесе орындаңыз
+  xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+Жаңартудан кейін macOS кілттер бауындағы «Virtual Ride Safe Storage» жазбасына рұқсатты қайта сұрауы мүмкін: «Әрқашан
+рұқсат ету» таңдаңыз.
+
+Windows (x64 не arm64): ашып, «Virtual Ride.exe» іске қосыңыз. «Windows компьютеріңізді қорғады» шықса, «Толығырақ»,
+содан кейін «Бәрібір іске қосу» басыңыз. Smart App Control қосулы болса, қол қойылмаған қосымшаны жібермейді және «іске
+қосу» батырмасын бермейді: оны «Windows қауіпсіздігі» > «Қолданба мен шолғышты басқару» > «Smart App Control параметрлері»
+ішінде өшіреді (өшірілген соң, ол Windows қайта орнатылғанда ғана қосылады).
+ANT+ стигіне WinUSB драйвері керек: оны стикке Zadig бағдарламасымен (zadig.akeo.ie) орнатыңыз.
+
+Linux (x64 не arm64): ашып, ./virtual-ride.sh іске қосыңыз. Ubuntu 24.04 және жаңасында ол қосымшаның AppArmor профилін
+орнатуды ұсынады (құпиясөзді сұрайды) не қадамдарды басып шығарады. Bluetooth BlueZ арқылы жұмыс істейді; ANT+ стигіне
+оқу мен жазу рұқсаты керек (udev ережесі, мысалы SUBSYSTEM=="usb", ATTRS{idVendor}=="0fcf", MODE="0666").
