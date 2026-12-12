@@ -73,6 +73,7 @@ export function startLamps(sky) {
     const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
       map: pool, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2,
     }), list.length);
+    pools.name = 'lamps'; // light on the road, not a thing: post.js's shadows pass it by -- three's own ignore its opacity
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
     list.forEach((l, i) => {
       const tall = l.kid ? LANTERN.pole : LAMP.pole, sunk = l.kid ? LANTERN.sunk : LAMP.sunk, reach = l.kid ? 0.5 : LAMP.arm;
