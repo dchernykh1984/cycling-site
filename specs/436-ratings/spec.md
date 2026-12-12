@@ -97,7 +97,8 @@ sport -- followed (decisions 12-31); `plan.md` says how it is built.
     of birth; children's results weigh half after 6 months, adults' after 12. U23 and the like are added as rows.
 24. **Lists**: one rating group, one sex -- "Male", "Female" -- every age ("Overall") or one age group, anywhere or
     where the person raced -- the calendar's own place filter, country to location (the maintainer, 2026-12-12) --,
-    the strongest first, shown as each choice is made, with no button. There is no list of men and women
+    the strongest first, shown as each choice is made, with no button; on a phone the places fold behind the
+    calendar's Filters button. A rating is said in points, with no question mark. There is no list of men and women
     together. Organizers' categories play no part.
 25. **Defaults**: a bare visit opens the group of the reader's calendar preferences (disciplines, directions), their
     own sex, and their places as the calendar does -- a member's saved ones, a guest's region by the same rule;

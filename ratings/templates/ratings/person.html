@@ -20,7 +20,7 @@ so that the number explains itself.{% endcomment %}
   <section class="card mb-3 rating-standing" aria-labelledby="standing-{{ card.standing.group.pk }}">
     <div class="card-body">
       <h2 class="h5 mb-1" id="standing-{{ card.standing.group.pk }}">{{ card.standing.group.name }}</h2>
-      <p class="fs-4 fw-semibold mb-1">{{ card.standing.entry.rating|floatformat:0 }}{% if card.standing.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</p>
+      <p class="fs-4 fw-semibold mb-1">{% blocktrans count counter=card.standing.entry.points %}{{ counter }} point{% plural %}{{ counter }} points{% endblocktrans %}{% if card.standing.entry.provisional %} <span class="fs-6 fw-normal">({% trans "provisional" %})</span>{% endif %}</p>
       <p class="small mb-2">
         {% if card.standing.overall %}{% blocktrans with place=card.standing.overall.0 total=card.standing.overall.1 %}{{ place }} of {{ total }} overall{% endblocktrans %}{% if card.standing.in_age_group %}; {% blocktrans with place=card.standing.in_age_group.0 total=card.standing.in_age_group.1 group=card.standing.age_group.name %}{{ place }} of {{ total }} in {{ group }}{% endblocktrans %}{% endif %}{% else %}{% trans "Not in the lists now: the last race was too long ago." %}{% endif %}
       </p>

@@ -11,7 +11,7 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
   <h1 class="mb-3">{% trans "Ratings" %}</h1>
   {% include "ratings/_parts.html" with part="participants" %}
   <div class="rating-purpose small mb-3">
-    <p class="mb-2">{% trans "The rating shows who is stronger, not who races more: of two athletes in the same race, the one with the higher rating is more likely to finish ahead. Beating strong athletes counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far." %}</p>
+    <p class="mb-2">{% trans "The rating shows who is stronger, not who races more: of two athletes in the same race, the one with the higher rating is more likely to finish ahead. Beating strong athletes counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it." %}</p>
     <p class="mb-0">{% trans "Found a mistake, or know how to make the rating more accurate? Tell the site owners in your profile." %} <a href="{% url 'account_profile' %}#contact">{% trans "Write to the site owners" %}</a></p>
   </div>
   {% if not groups %}
@@ -42,9 +42,17 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
         {% for option in age_groups %}<option value="{{ option.pk }}"{% if option == age_group %} selected{% endif %}>{{ option.name }}</option>{% endfor %}
       </select>
     </div>
-    <p class="col-12 form-label mb-0 mt-3" id="rating-places">{% trans "Where they raced" %}</p>
-    {% include "calendar_app/_filter_multiselect_js.html" %}
-    {% include "calendar_app/_location_filter.html" %}
+    {% comment %}On a phone the places fold behind the calendar's own Filters button, with its count and its chips
+    of what is in force; on a wide screen they stay open.{% endcomment %}
+    <div class="col-12 d-lg-none">{% include "calendar_app/_filter_toggle.html" %}</div>
+    <div class="col-12 d-lg-none">{% include "calendar_app/_filter_chips.html" %}</div>
+    <div id="filter-panel" class="col-12 collapse d-lg-block">
+      <div class="row g-2 align-items-end">
+        <p class="col-12 form-label mb-0 mt-2" id="rating-places">{% trans "Where they raced" %}</p>
+        {% include "calendar_app/_filter_multiselect_js.html" %}
+        {% include "calendar_app/_location_filter.html" %}
+      </div>
+    </div>
     <input type="hidden" name="location" value="{{ location }}">
     <noscript><div class="col-12"><button type="submit" class="btn btn-primary">{% trans "Show" %}</button></div></noscript>
   </form>
@@ -81,7 +89,7 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
         <div class="fw-semibold"><a class="stretched-link" href="{% url 'ratings:person' row.person.key %}">{{ row.person.name }}</a>{% if row == you %} <span class="badge text-bg-secondary">{% trans "You" %}</span>{% endif %}</div>
         <div class="small text-muted">{% blocktrans with day=row.entry.last_day|date:"d.m.Y" count counter=row.entry.starts %}{{ counter }} race, the last on {{ day }}{% plural %}{{ counter }} races, the last on {{ day }}{% endblocktrans %}</div>
       </div>
-      <span class="fs-5 fw-semibold text-nowrap">{{ row.entry.rating|floatformat:0 }}{% if row.entry.provisional %}<span aria-hidden="true">?</span><span class="visually-hidden"> {% trans "provisional" %}</span>{% endif %}</span>
+      <span class="fs-5 fw-semibold text-nowrap">{% blocktrans count counter=row.entry.points %}{{ counter }} point{% plural %}{{ counter }} points{% endblocktrans %}</span>
     </li>
     {% endfor %}
   </ol>

@@ -125,7 +125,9 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    the biggest the filter reaches, the others linked apart. The places are the calendar's own filter -- country,
    region, city, location, several ticked at each, the deepest ticked counting (`?location=`). A choice shows its
    list at once, with no button: a sport or an age group as it is picked, a place as it is ticked, the other sex
-   by its link (the sex on screen filled, in every skin). A bare visit opens the group of a discipline or a
+   by its link (the sex on screen filled, in every skin). On a phone the places fold behind the calendar's own
+   Filters button, with its count and its chips of what is in force. A rating is said in points ("1508 points"),
+   with no mark after it; a card and the cabinet say a provisional one in a word. A bare visit opens the group of a discipline or a
    direction the reader keeps in their calendar's preferences and their own sex, and is sent on to the reader's
    places as the calendar's is: a member's saved ones, a guest's region once a visit (never a crawler's, kept by
    no shared cache); a link opens what it names. A member's own row is marked "You", with a link to it above the

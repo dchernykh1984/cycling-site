@@ -7005,8 +7005,8 @@ msgstr "Без выбора результаты секции засчитыва
 msgid "Save the discipline of section %(number)s"
 msgstr "Сохранить дисциплину секции %(number)s"
 
-msgid "The rating shows who is stronger, not who races more: of two athletes in the same race, the one with the higher rating is more likely to finish ahead. Beating strong athletes counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far."
-msgstr "Рейтинг показывает, кто сильнее, а не кто чаще стартует: из двух спортсменов на одном старте впереди вероятнее финиширует тот, у кого рейтинг выше. Обогнать сильных значит больше, чем обогнать слабых, а количество стартов само по себе рейтинг не поднимает. В рейтинге все, кто финишировал на засчитанных стартах. Знак вопроса — рейтинг предварительный: стартов пока мало."
+msgid "The rating shows who is stronger, not who races more: of two athletes in the same race, the one with the higher rating is more likely to finish ahead. Beating strong athletes counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it."
+msgstr "Рейтинг показывает, кто сильнее, а не кто чаще стартует: из двух спортсменов на одном старте впереди вероятнее финиширует тот, у кого рейтинг выше. Обогнать сильных значит больше, чем обогнать слабых, а количество стартов само по себе рейтинг не поднимает. В рейтинге все, кто финишировал на засчитанных стартах."
 
 msgid "No race has been rated yet."
 msgstr "Пока ни один старт не попал в рейтинг."
