@@ -99,7 +99,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    gave an entry, not rejected, not a relay team's -- the entry's account, or its person without an account. An
    account often has no name, half of one, its fields swapped or another script: an entry is its holder's unless
    its first name, in one Latin spelling, shares no beginning of three letters with either of the account's names
-   (or the account has no name and its entries name two people); such an entry is a person of its own
+   (or the account has no name and its entries name two people), or its sex, or its year of birth more than a year
+   apart, is not the account's -- a child entered under a parent's account; such an entry is a person of its own
    (`u<id>-<digest>`), which the admins see on its card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
    field and gets no rating; a DNF, a DNS or a DSQ counts for nothing. Categories of the entries riding different
    numbers of laps (`RegistrationCategory.laps`) are different races.
