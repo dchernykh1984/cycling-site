@@ -133,7 +133,8 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    ratings", after "My registrations", lists each with their groups, ratings and places overall.
 8. **Given** the API, **Then** `GET /ratings/participants?group=&sex=&age=&place=&pool=` gives a list (without
    a group, the group with the most people; without a sex, the caller's, else the one with more people), `GET
-   /ratings/participants/{key}` a card, `GET /ratings/participants/mine` a member's own; the admins read and
+   /ratings/participants/{key}` a card (to the admins, with `entered_by_user_id` for an entry made in another name
+   under an account), `GET /ratings/participants/mine` a member's own; the admins read and
    replace the groups and the age groups with `GET`/`PUT /ratings/config`: a group or an age group sent with its
    id keeps it, one left out is deleted, every discipline and kind of event rates in one group at most and the age
    groups cover every age once, the youngest first (422 otherwise). The admin's snippets "Rating groups" and

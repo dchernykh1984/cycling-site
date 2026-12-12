@@ -247,6 +247,8 @@ class PersonOut(Schema):
     key: str
     name: str
     standings: list[StandingOut]
+    #: The account an entry in another name was made under: the admins see it, as on the person's card
+    entered_by_user_id: int | None = None
 
 
 class RatingGroupIO(Schema):
@@ -381,7 +383,11 @@ def participant(request, key: str):
     found = participants.standings(snap, key)
     if not found:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    return _person_out(snap.people[key], found)
+    person = snap.people[key]
+    out = _person_out(person, found)
+    if person.flagged and roles.at_least(request.auth, roles.MANAGE_RATINGS):
+        out.entered_by_user_id = person.owner_id
+    return out
 
 
 def _config() -> RatingConfigIO:
