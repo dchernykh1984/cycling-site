@@ -120,3 +120,12 @@ test('an account and its token are the site\'s that issued them: an app talking 
   const back = new Accounts(folder, vault, 'https://universalbicycle.team');
   assert.deepEqual([back.list().map(a => a.name), back.token(7), back.revocations().length], [['Anna'], 'site-token', 1]);
 });
+
+test('the start offers the last one who rode first: a member, or Guest after a guest\'s ride, never the first member', () => {
+  const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), vault);
+  accounts.add({ id: 7, name: 'Parent', token: 'a', tokenId: 1 });
+  accounts.add({ id: 8, name: 'Child', token: 'b', tokenId: 2 });
+  assert.equal(accounts.lastAt(), 1);
+  accounts.use(GUEST);
+  assert.equal(accounts.lastAt(), 2); // the Guest button, after the members'
+});

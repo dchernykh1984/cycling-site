@@ -445,7 +445,7 @@ async function sendWaiting() {
 function pickAtStart() {
   const list = accounts.list();
   if (!list.length) return;
-  const words = TEXT[language()], last = Math.max(0, list.findIndex(a => a.id === accounts.current));
+  const words = TEXT[language()], last = accounts.lastAt();
   const pick = ask({ type: 'question', message: words.whoRides, buttons: [...list.map(a => a.name), words.guest], defaultId: last, cancelId: last });
   accounts.use(pick >= 0 && pick < list.length ? list[pick].id : GUEST);
 }

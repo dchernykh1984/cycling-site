@@ -51,6 +51,9 @@ export class Accounts {
     this.save();
   }
 
+  // the start's choice of who rides, the last one first: a member's place in list(), Guest's after them
+  lastAt() { const at = this.list().findIndex(a => a.id === this.current); return at < 0 ? this.list().length : at; }
+
   use(id) { this.data.current = id === GUEST || this.list().some(a => a.id === id) ? id : GUEST; this.save(); }
 
   remove(id) {
