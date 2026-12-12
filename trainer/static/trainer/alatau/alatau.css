@@ -340,8 +340,6 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #shot p{color:#C9D3DD;font-size:13px;text-align:center;margin:10px 0}
 #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0B1118;color:#E7ECF1;font-family:var(--display);font-size:18px}
 @media (max-width:760px), (max-height:520px){
-  /* a shifter's gear is a computer's plate: a phone's row has no room for a fourth (the maintainer, 2026-12-12) */
-  #gearBox{display:none}
   #board{font-size:12px;min-width:160px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:none}
   #profile{height:52px}
   .ib{width:44px;height:44px}
@@ -384,6 +382,10 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .rbox .rv b{font-weight:600;font-size:34px}
 .reads .rv span{font-size:11.5px;line-height:1.15;color:var(--hud-dim);text-align:center}
 /* the zone's colour on the heart alone: as text on the panel over a light sky it falls to 1.5:1, the figure stays white */
+/* A shifter's gear is a computer's plate: a phone's row has no room for a fourth (the maintainer, 2026-12-12), nor has
+   a window up to 900 px wide, where four plates squeezed the power's and the pulse's figures and folded the zone's line
+   (review, 2026-12-12) */
+@media (max-width:900px), (max-height:520px){ #gearBox{display:none} }
 /* the teeth keep their line while a gear has none known, so the plate's figure never jumps */
 #uGear{min-height:1.15em}
 .reads .hr .rv b::before{content:'\2665';font-size:.7em;margin-right:4px;color:var(--zone,currentColor)}
