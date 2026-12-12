@@ -33,7 +33,7 @@ class VirtualRide(models.Model):
     group = models.ForeignKey("GroupRide", null=True, blank=True, on_delete=models.SET_NULL, related_name="rides")
     finished_at = models.DateTimeField(default=timezone.now, db_index=True)
     # the desktop app's own id for the ride, so a retried upload never makes a second one (issue #618); one per member
-    client_id = models.CharField(max_length=64, blank=True, default="")
+    client_id = models.CharField(max_length=64, blank=True, default="", db_default="")
     duration_s = models.FloatField()
     distance_m = models.FloatField()
     elevation_gain_m = models.FloatField(default=0)
@@ -216,16 +216,16 @@ class LiveRider(models.Model):
     figure_female = models.BooleanField(default=False)
     # the desktop app's headlight, "on" or "off" (issue #618); unknown -- a web page's rider -- the others' apps draw
     # on auto
-    headlight = models.CharField(max_length=3, blank=True, default="")
+    headlight = models.CharField(max_length=3, blank=True, default="", db_default="")
     # the rider's page's copy of the route (trainer.shapes): riders on different copies do not see one another riding
     # free or together (issue #618, FR-DSK-016); empty from a page that does not say
-    shape_fp = models.CharField(max_length=64, blank=True, default="")
+    shape_fp = models.CharField(max_length=64, blank=True, default="", db_default="")
     # the line the rider entered (POST /groups/{id}/enter), when, and the copy of the route and protocol they brought:
     # what the next rider onto that line is compared with; a lobby presence leaves it as it is
     line_group = models.ForeignKey(GroupRide, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     line_at = models.DateTimeField(null=True, blank=True)
     line_shape_v = models.PositiveIntegerField(null=True, blank=True)
-    line_shape_fp = models.CharField(max_length=64, blank=True, default="")
+    line_shape_fp = models.CharField(max_length=64, blank=True, default="", db_default="")
     line_protocol_oldest = models.PositiveSmallIntegerField(null=True, blank=True)
     line_protocol_current = models.PositiveSmallIntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(default=timezone.now, db_index=True)
