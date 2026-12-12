@@ -13,6 +13,8 @@ In a template: ``{% load roles %}`` and ``user|at_least:ROLES.MODERATE_EVENTS`` 
 
 from __future__ import annotations
 
+import copy
+
 from django.db.models import Q
 from django.utils.functional import Promise
 from django.utils.translation import gettext_lazy as _
@@ -139,3 +141,19 @@ def can_manage_user(editor, target) -> bool:
     if getattr(editor, "is_superuser", False):
         return True
     return role_at_least(editor, Role.ORGANIZER) and rank(editor) >= rank(target)
+
+
+def member_powers(user):
+    """The member as the desktop app's token lets them act (issue #618, FR-DSK-010): with a participant's powers at
+    most -- no organizer's, no admin's, no superuser's -- whatever their role, which stays theirs on the site. A copy
+    for the request alone: it refuses to be saved, so the role it holds never reaches the database."""
+    if not role_at_least(user, Role.ORGANIZER) and not getattr(user, "is_superuser", False):
+        return user
+    stand_in = copy.copy(user)
+    stand_in.role, stand_in.is_superuser, stand_in.is_staff = Role.PARTICIPANT, False, False
+
+    def refuse(*args, **kwargs):
+        raise RuntimeError("an app token's stand-in for a member is never saved")
+
+    stand_in.save = refuse
+    return stand_in

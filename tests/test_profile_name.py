@@ -28,6 +28,8 @@ SENT_THERE = [
     "The start list gives you no bib at this event. Name yours, and its photos will be here and in your "
     "profile; only a bib from the start list lets you mark them.",
     "A bib for a person without an account you added: their photos will be here and in your profile.",
+    "An organizer's and an admin's powers stay on the site: tying a race to an event and opening a Discord room are "
+    "done here. You can revoke the app's access in your profile, in the virtual rides section.",
     "Connect Strava in your profile first",
     "Connect intervals.icu in your profile first",
     "Connect the service in your profile first",

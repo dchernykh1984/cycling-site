@@ -1,0 +1,219 @@
+"""The desktop app's sign-in through the site (issue #618, FR-DSK-010, FR-DSK-011): the allow page, the code's
+exchange, the token on the virtual ride's API alone with a member's powers, its list and its revocation."""
+
+import base64
+import hashlib
+import secrets
+from datetime import timedelta
+from urllib.parse import parse_qs, urlsplit
+
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts import roles
+from accounts.models import User
+from trainer import app_tokens
+from trainer.models import AppCode, AppToken
+
+API = "/api/v1/virtual-ride"
+BACK = "http://127.0.0.1:52811/callback"
+INSTALLATION = "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+
+
+def _member(name, role=User.Role.PARTICIPANT, **extra):
+    return User.objects.create_user(
+        username=name, email=f"{name}@example.com", password="Pass1234!", role=role, **extra
+    )
+
+
+def _pkce():
+    verifier = secrets.token_urlsafe(48)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+def _asked(challenge, back=BACK, **changed):
+    asked = {
+        "redirect_uri": back,
+        "state": "s-1",
+        "code_challenge": challenge,
+        "code_challenge_method": "S256",
+        "installation": INSTALLATION,
+        "name": "Virtual Ride, macOS",
+    }
+    asked.update(changed)
+    return asked
+
+
+class AllowPageTests(TestCase):
+    def setUp(self):
+        self.member = _member("anna")
+        self.client.force_login(self.member)
+        self.verifier, self.challenge = _pkce()
+        self.url = reverse("virtual_ride_app_allow")
+
+    def test_it_names_the_member_and_what_the_token_allows(self):
+        page = self.client.get(self.url, _asked(self.challenge))
+        self.assertContains(page, self.member.public_display_name)
+        self.assertContains(page, "intervals.icu")
+        self.assertContains(page, 'name="allow"')
+
+    def test_only_the_app_s_own_loopback_address_and_an_s256_challenge_are_taken(self):
+        for back in (
+            "http://127.0.0.1:1@evil.example/callback",
+            "http://evil.example:52811/callback",
+            "https://127.0.0.1:52811/callback",
+            "http://127.0.0.1:52811/other",
+            "http://127.0.0.1:52811/callback?next=x",
+            "http://localhost:52811/callback",
+            "http://127.0.0.1/callback",
+            "http://127.0.0.1:0/callback",
+            "http://127.0.0.1:70000/callback",
+            "//127.0.0.1:52811/callback",
+            "http://127.0.0.1:52811/callback#x",
+            " http://127.0.0.1:52811/callback",
+        ):
+            self.assertEqual(self.client.get(self.url, _asked(self.challenge, back)).status_code, 400, back)
+        self.assertEqual(
+            self.client.get(self.url, _asked(self.challenge, code_challenge_method="plain")).status_code, 400
+        )
+        self.assertEqual(self.client.get(self.url, _asked("short")).status_code, 400)
+        self.assertEqual(
+            self.client.get(self.url, _asked(self.challenge, "http://[::1]:52811/callback")).status_code, 200
+        )
+
+    def test_allowing_is_a_post_with_csrf(self):
+        strict = Client(enforce_csrf_checks=True)
+        strict.force_login(self.member)
+        self.assertEqual(strict.post(self.url, {**_asked(self.challenge), "allow": "1"}).status_code, 403)
+        self.assertFalse(AppCode.objects.exists())
+
+    def test_allow_sends_a_one_time_code_home_and_cancel_says_no(self):
+        answer = self.client.post(self.url, {**_asked(self.challenge), "allow": "1"})
+        self.assertEqual(answer.status_code, 302)
+        home = urlsplit(answer["Location"])
+        self.assertEqual(f"{home.scheme}://{home.netloc}{home.path}", BACK)
+        got = parse_qs(home.query)
+        self.assertEqual(got["state"], ["s-1"])
+        # only the code's hash is kept
+        self.assertEqual(AppCode.objects.get().code_hash, hashlib.sha256(got["code"][0].encode()).hexdigest())
+        refused = parse_qs(
+            urlsplit(self.client.post(self.url, {**_asked(self.challenge), "deny": "1"})["Location"]).query
+        )
+        self.assertEqual(refused["error"], ["access_denied"])
+
+    def test_a_guest_signs_in_first_and_an_unconfirmed_member_confirms_first(self):
+        guest = Client()
+        self.assertIn(reverse("account_login"), guest.get(self.url, _asked(self.challenge))["Location"])
+        unconfirmed = _member("new", role=User.Role.GUEST)
+        self.client.force_login(unconfirmed)
+        self.assertEqual(self.client.get(self.url, _asked(self.challenge)).status_code, 302)
+
+
+class ExchangeTests(TestCase):
+    def setUp(self):
+        self.member = _member("anna")
+        self.verifier, challenge = _pkce()
+        self.code = app_tokens.issue_code(
+            self.member, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION
+        )
+
+    def _exchange(self, **changed):
+        body = {"code": self.code, "code_verifier": self.verifier, "redirect_uri": BACK, "installation": INSTALLATION}
+        body.update(changed)
+        return self.client.post(f"{API}/app/token", body, content_type="application/json")
+
+    def test_the_code_and_its_verifier_give_a_token_kept_only_as_its_hash(self):
+        answer = self._exchange()
+        self.assertEqual(answer.status_code, 200)
+        token = answer.json()["token"]
+        kept = AppToken.objects.get()
+        self.assertEqual(kept.token_hash, hashlib.sha256(token.encode()).hexdigest())
+        self.assertNotIn(token, str(AppToken.objects.values_list()))
+
+    def test_a_code_goes_once_a_wrong_verifier_spends_it_and_an_old_one_is_refused(self):
+        self.assertEqual(self._exchange(code_verifier="x" * 50).status_code, 400)
+        self.assertEqual(self._exchange().status_code, 400)  # spent by the wrong try
+        _, challenge = _pkce()
+        code = app_tokens.issue_code(self.member, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION)
+        AppCode.objects.update(created_at=timezone.now() - app_tokens.APP_CODE_LIFETIME - timedelta(seconds=1))
+        self.assertEqual(self._exchange(code=code).status_code, 400)
+
+    def test_the_code_is_for_its_own_address_and_installation(self):
+        self.assertEqual(self._exchange(redirect_uri="http://127.0.0.1:1/callback").status_code, 400)
+        verifier, challenge = _pkce()
+        code = app_tokens.issue_code(self.member, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION)
+        self.assertEqual(
+            self._exchange(code=code, code_verifier=verifier, installation="other-installation").status_code, 400
+        )
+
+    def test_a_new_token_of_the_same_installation_takes_the_earlier_one_s_place(self):
+        first = self._exchange().json()["token"]
+        verifier, challenge = _pkce()
+        code = app_tokens.issue_code(self.member, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION)
+        second = self._exchange(code=code, code_verifier=verifier).json()["token"]
+        self.assertEqual(AppToken.objects.count(), 1)
+        self.assertEqual(self.client.get(f"{API}/me", HTTP_AUTHORIZATION=f"Bearer {first}").status_code, 401)
+        self.assertEqual(self.client.get(f"{API}/me", HTTP_AUTHORIZATION=f"Bearer {second}").status_code, 200)
+
+
+def _token(member, installation=INSTALLATION):
+    verifier, challenge = _pkce()
+    code = app_tokens.issue_code(member, redirect_uri=BACK, challenge=challenge, installation=installation)
+    return app_tokens.exchange(code, verifier, BACK, installation)
+
+
+class TokenUseTests(TestCase):
+    def setUp(self):
+        self.member = _member("anna")
+        self.token, self.row = _token(self.member)
+        self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
+
+    def test_it_rides_for_its_member_on_the_virtual_ride_s_api_alone(self):
+        me = self.client.get(f"{API}/me", **self.auth).json()
+        self.assertEqual((me["authenticated"], me["user_id"]), (True, self.member.pk))
+        self.assertEqual(self.client.get(f"{API}/rides", **self.auth).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/registrations/", **self.auth).status_code, 401)
+
+    def test_it_stops_for_an_inactive_or_unconfirmed_account(self):
+        User.objects.filter(pk=self.member.pk).update(is_active=False)
+        self.assertEqual(self.client.get(f"{API}/rides", **self.auth).status_code, 401)
+        User.objects.filter(pk=self.member.pk).update(is_active=True, role=User.Role.GUEST)
+        self.assertEqual(self.client.get(f"{API}/rides", **self.auth).status_code, 401)
+
+    def test_its_last_use_is_written_at_most_every_fifteen_minutes(self):
+        self.client.get(f"{API}/rides", **self.auth)
+        first = AppToken.objects.get().last_used_at
+        self.client.get(f"{API}/rides", **self.auth)
+        self.assertEqual(AppToken.objects.get().last_used_at, first)
+        AppToken.objects.update(last_used_at=first - app_tokens.APP_TOKEN_USE_EVERY)
+        self.client.get(f"{API}/rides", **self.auth)
+        self.assertGreater(AppToken.objects.get().last_used_at, first)
+
+    def test_an_organizer_acts_through_it_with_a_member_s_powers(self):
+        organizer = _member("olga", role=User.Role.ORGANIZER)
+        token, _ = _token(organizer, installation="organizer-install")
+        me = self.client.get(f"{API}/me", HTTP_AUTHORIZATION=f"Bearer {token}").json()
+        # no Discord room through the app; "Add it to the calendar" is still offered, and opens the site
+        self.assertEqual((me["discord_rooms"], me["organizes"]), (False, True))
+        stand_in = roles.member_powers(organizer)
+        self.assertFalse(roles.at_least(stand_in, roles.OPEN_DISCORD_ROOMS))
+        with self.assertRaises(RuntimeError):
+            stand_in.save()
+        organizer.refresh_from_db()
+        self.assertEqual(organizer.role, User.Role.ORGANIZER)
+
+    def test_through_it_the_app_lists_and_revokes_only_itself(self):
+        other, _ = _token(self.member, installation="another-computer")
+        mine = self.client.get(f"{API}/app/tokens", **self.auth).json()
+        self.assertEqual([(t["id"], t["this"]) for t in mine], [(self.row.pk, True)])
+        another = AppToken.objects.exclude(pk=self.row.pk).get()
+        self.assertEqual(self.client.delete(f"{API}/app/tokens/{another.pk}", **self.auth).status_code, 404)
+        self.assertEqual(self.client.delete(f"{API}/app/tokens/{self.row.pk}", **self.auth).status_code, 204)
+        self.assertEqual(self.client.get(f"{API}/rides", **self.auth).status_code, 401)
+        # the member's session sees and revokes any of theirs
+        self.client.force_login(self.member)
+        self.assertEqual([t["id"] for t in self.client.get(f"{API}/app/tokens").json()], [another.pk])
+        self.assertEqual(self.client.delete(f"{API}/app/tokens/{another.pk}").status_code, 204)
+        self.assertEqual(Client().get(f"{API}/rides", HTTP_AUTHORIZATION=f"Bearer {other}").status_code, 401)

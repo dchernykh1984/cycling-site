@@ -37,6 +37,31 @@ class ConfirmedSessionAuth(SessionAuth):
 member_auth = [ApiTokenAuth(), ConfirmedSessionAuth()]
 
 
+class AppTokenAuth(HttpBearer):
+    """The desktop app's token (trainer.models.AppToken, issue #618): the virtual ride's API alone -- only its
+    endpoints name it --, for an active member with a confirmed address. The request then carries ``app_token``:
+    through it the member acts with a member's powers only (FR-DSK-010)."""
+
+    def authenticate(self, request, token):
+        from accounts import roles
+        from accounts.access import needs_email_confirmation
+        from audit.middleware import set_current_user
+        from trainer import app_tokens
+
+        found = app_tokens.find(token)
+        if found is None or not found.user.is_active or needs_email_confirmation(found.user):
+            return None
+        app_tokens.touch(found)
+        request.user, request.app_token = found.user, found
+        set_current_user(found.user)
+        # what the request may do: a member's powers alone; request.user stays the member as they are
+        return roles.member_powers(found.user)
+
+
+# The virtual ride's endpoints: the member's session, personal token, or the desktop app's token
+virtual_ride_auth = [AppTokenAuth(), *member_auth]
+
+
 class OptionalApiTokenAuth(ApiTokenAuth):
     """Like ApiTokenAuth but allows requests with no Authorization header.
 

@@ -6823,3 +6823,65 @@ msgstr "Серіктеске кемінде бір тілде атау кере�
 #, python-format
 msgid "The logo's file is too large: %(size)d MB at most."
 msgstr "Логотип файлы тым үлкен: ең көбі %(size)d МБ."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "Desktop app"
+msgstr "Компьютерге арналған қосымша"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "Let the desktop app ride for you"
+msgstr "Компьютерге арналған қосымшаға сіздің атыңыздан жүруге рұқсат беру"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "This link is not the app's: open the sign-in from the app again."
+msgstr "Бұл сілтеме қосымшадан емес: қосымшада кіруді қайта бастаңыз."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+#, python-format
+msgid "You are signed in as <strong>%(name)s</strong> (%(email)s)."
+msgstr "Сіз <strong>%(name)s</strong> (%(email)s) ретінде кірдіңіз."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "Not you? Sign in as another member"
+msgstr "Сіз емессіз бе? Басқа қатысушы ретінде кіріңіз"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+#, python-format
+msgid "The app: %(app)s."
+msgstr "Қосымша: %(app)s."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "The app will be able to:"
+msgstr "Қосымша мыналарды істей алады:"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "save, show and delete your virtual rides, and send them to Strava and intervals.icu;"
+msgstr "виртуалды заездтеріңізді сақтау, көрсету және жою, оларды Strava мен intervals.icu-ға жіберу;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "keep your records and your trainer settings;"
+msgstr "рекордтарыңыз бен тренажер баптауларын сақтау;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "gather and ride group rides and races with others;"
+msgstr "бірлескен заездер мен жарыстарды жинап, оларға басқалармен бірге қатысу;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "read your starred Strava segments and your efforts on them, and intervals.icu's planned workouts;"
+msgstr "Strava-да белгіленген сегменттеріңізді және олардағы нәтижелеріңізді, сондай-ақ intervals.icu-дағы жоспарланған жаттығуларды оқу;"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "disconnect Strava, and connect or disconnect intervals.icu."
+msgstr "Strava-ны ажырату, intervals.icu-ды қосу және ажырату."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "An organizer's and an admin's powers stay on the site: tying a race to an event and opening a Discord room are done here. You can revoke the app's access in your profile, in the virtual rides section."
+msgstr "Ұйымдастырушы мен әкімшінің құқықтары сайтта қалады: жарысты іс-шараға байлау және Discord бөлмесін ашу тек осында жасалады. Қосымшаның рұқсатын жеке кабинетте, виртуалды заездер бөлімінде қайтарып алуға болады."
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "The code is not valid any more: sign in from the app again"
+msgstr "Код енді жарамсыз: қосымшадан қайта кіріңіз"
+
+#: trainer/templates/trainer/app_allow.html trainer/app_views.py api/endpoints/virtual_ride.py
+msgid "No such app token"
+msgstr "Мұндай қосымша токені жоқ"
