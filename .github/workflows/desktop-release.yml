@@ -2,7 +2,8 @@ name: Desktop release
 
 # The virtual ride's desktop app (desktop/, issue #618, FR-DSK-060): every merge touching the app or the trainer's shared
 # files makes a release of its own -- zips for macOS arm64, Windows x64 and arm64, Linux x64 and arm64 -- its version
-# from the conventional commits since the last desktop-v* tag (desktop/scripts/next-version.mjs). A change to the packs
+# from the conventional commits since the last desktop-v* tag (desktop/scripts/next-version.mjs). Of two merges one after
+# the other only the later is released. A change to the packs
 # alone makes none: they are released on their own (desktop-packs.yml), and the app fetches their newer versions itself.
 on:
   push:
@@ -15,9 +16,10 @@ on:
 permissions:
   contents: read
 
+# Two merges one after the other release the later one alone: the earlier build is nobody's any more, and is stopped
 concurrency:
   group: desktop-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   version:
@@ -85,5 +87,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          gh release create "desktop-v${VERSION}" zips/*.zip \
-            --title "Virtual Ride ${VERSION}" --notes-file desktop/release-notes.txt --target "${GITHUB_SHA}"
+          TAG="desktop-v${VERSION}"
+          git fetch --no-tags --depth=1 origin main
+          HEAD_NOW="$(git rev-parse FETCH_HEAD)"
+          # main moved on while this was built. With the app changed there, a later run releases it: this one stops
+          # (it is cancelled as that one starts; this is for the moment between). With the app the same, the release
+          # is tagged at main's head: this token may not tag an earlier commit once a workflow changed after it
+          # (HTTP 403, 2026-12-12), and the app at the head is this very build's
+          if ! git diff --quiet "${GITHUB_SHA}" "${HEAD_NOW}" -- desktop trainer/static/trainer ':(exclude)desktop/packs'; then
+            echo "::notice::main has a later change to the app: its own run releases it"
+            exit 0
+          fi
+          # a run stopped while it uploaded leaves a draft under this tag: cleared, this run's is the release
+          if [ "$(gh release view "${TAG}" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then gh release delete "${TAG}" --yes; fi
+          gh release create "${TAG}" zips/*.zip \
+            --title "Virtual Ride ${VERSION}" --notes-file desktop/release-notes.txt --target "${HEAD_NOW}"
