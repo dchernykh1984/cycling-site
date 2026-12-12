@@ -18,8 +18,9 @@ Map data
   street lamps the maps are drawn from
 - SRTM 30 m through OpenTopoData: the heights
 
-Textures of the packs (downloaded for the high preset)
-- Asphalt 02, Rob Tuytel, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/asphalt_02
+Textures
+- Asphalt 02, Rob Tuytel, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/asphalt_02: the road's grain on medium and
+  high, carried by the app; its other maps in the surfaces pack
 
 Models of the creatures pack (downloaded for the high preset; CC BY 4.0, https://creativecommons.org/licenses/by/4.0/;
 changed: textures made smaller and packed with the model into one file)
