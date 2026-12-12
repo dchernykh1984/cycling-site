@@ -88,6 +88,37 @@ def test_racing_more_lifts_nobody_of_the_same_strength():
     assert abs(ratings["often"].rating - ratings["seldom"].rating) < SPREAD / 4
 
 
+def test_a_place_among_the_strong_gives_more_than_the_same_place_among_many_weaker():
+    """The maintainer's wish of 2026-12-12: a mass start of joggers with a few strong among them against a
+    championship where everybody is strong -- a win there gives more, and so does every place."""
+    rng = random.Random(7)  # noqa: S311 -- made-up fields, the same each run, no secret
+    skill = {f"j{i}": rng.gauss(0, 1) for i in range(400)}
+    skill.update({f"s{i}": rng.gauss(2.5, 0.3) for i in range(5)})
+    skill.update({f"t{i}": rng.gauss(3, 0.4) for i in range(30)})
+    joggers, strong, tops = ([p for p in skill if p[0] == kind] for kind in "jst")
+
+    def run(key, days_ago, people):
+        people.sort(key=lambda p: -(skill[p] + rng.gauss(0, 0.3)))
+        return _race(key, TODAY - datetime.timedelta(days=days_ago), people)
+
+    # the season before, some of everybody met: that is how the site knows who is strong
+    season = [
+        run(f"city{i}", 300 - 40 * i, rng.sample(joggers, 80) + rng.sample(strong, 2) + rng.sample(tops, 5))
+        for i in range(5)
+    ]
+    mass, championship = run("mass", 20, joggers + strong), run("championship", 10, list(tops))
+    ratings = rate([*season, mass, championship], TODAY)
+
+    def score(race, place):
+        person = race.finishers[place - 1].person
+        return next(s.score for s in ratings[person].scores if s.race == race.key)
+
+    assert score(championship, 1) > score(mass, 1)
+    assert score(championship, 10) > score(mass, 10)
+    # the last of the championship is far above the middle of the mass start
+    assert score(championship, len(tops)) > score(mass, len(mass.finishers) // 2) + SPREAD / 2
+
+
 def test_people_who_never_raced_together_are_kept_in_pools_of_their_own():
     races = [
         _race("a", TODAY, ["a1", "a2", "a3"]),
