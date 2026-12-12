@@ -1,6 +1,6 @@
-// Trees on high (issue #618, FR-DSK-040, T041): the web's trees where they stand, their crowns drawn in detail -- a
-// broadleaf's as clumps of leaves, a poplar's tall and knobbly, a spruce's in drooping tiers -- each kind one shape
-// made from a fixed seed, so every rider sees the same trees. Their places, sizes and colours stay the web's.
+// Trees on medium and high (issue #618, FR-DSK-005, T041): the web's trees where they stand, their crowns drawn in
+// detail -- a broadleaf's as clumps of leaves, a poplar's tall and knobbly, a spruce's in drooping tiers -- each kind
+// one shape made from a fixed seed, so every rider sees the same trees. Their places, sizes and colours stay the web's.
 const SEED = 618;
 
 // a small seeded value noise in three dimensions, for lumps that look the same on every computer
@@ -63,7 +63,7 @@ export function startTrees() {
   appHooks.frame.push(() => {
     if (built !== world) {
       built = world; sets = []; at = null;
-      if (!world || quality() !== 'high' || !scenery) return;
+      if (!world || quality() === 'low' || !scenery) return; // medium and high (FR-DSK-005)
       shapes ||= crowns(THREE);
       const found = [];
       scenery.traverse(o => { if (o.isInstancedMesh && o.material === treeMat && shapes[o.geometry.type]) found.push(o); });
