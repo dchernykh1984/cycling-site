@@ -96,7 +96,7 @@ const ROOF = `
 export function startWindows(sky) {
   const THREE = window.THREE;
   if (quality() === 'low') return { on: () => false };
-  const night = { value: 0 };
+  const night = { value: 0 }, ORIGIN = new THREE.Matrix4();
   for (const material of [buildingMat, osmMat]) {
     const page = material.onBeforeCompile;
     material.onBeforeCompile = (shader, renderer) => {
@@ -122,9 +122,13 @@ export function startWindows(sky) {
     night.value = light ? 1 - Math.max(light.day, light.dusk * 0.6) : 0;
     if (built === world) return;
     built = world;
-    // a map's buildings learn what each of their points is part of
+    // a map's buildings learn what each of their points is part of -- the mesh the page packs them in, which stands at
+    // the world's own origin: a sight that is a building (objects/building.js) stands on its land under a group of its
+    // own, its points' heights not the world's, and is left unknown, drawn as before (its windows were all lost)
     if (scenery) scenery.traverse(o => {
       if (!o.isMesh || o.isInstancedMesh || o.material !== osmMat || o.geometry.attributes.aBuild || o.geometry.index) return;
+      o.updateWorldMatrix(true, false);
+      if (!o.matrixWorld.equals(ORIGIN)) return;
       o.geometry.setAttribute('aBuild', new THREE.BufferAttribute(buildingsOf(o.geometry.attributes.position.array, o.geometry.attributes.normal.array), 3));
     });
   });
