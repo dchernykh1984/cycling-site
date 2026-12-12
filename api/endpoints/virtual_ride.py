@@ -134,6 +134,9 @@ class MeOut(Schema):
     # what the site offers the desktop app beyond the page's own (trainer/protocol.py): an app newer than its site
     # hides the rest, with a line saying so
     features: list[str] = Field(default_factory=list)
+    # the protocol the site speaks, [oldest, current] (trainer/protocol.py): an app whose range does not overlap it
+    # keeps out of rides together and races, saying which side has to be updated
+    protocol: dict[str, int] = Field(default_factory=dict)
     intervals_available: bool = False
     intervals_connected: bool = False
     intervals_athlete: str = ""
@@ -864,6 +867,7 @@ def me(request):
             login_url=reverse("account_login"),
             page_url=reverse("virtual_ride"),
             features=list(protocol.APP_FEATURES),
+            protocol={"oldest": protocol.OLDEST, "current": protocol.CURRENT},
         )
     connection = StravaConnection.objects.filter(user=user).first()
     sent = services.state(user)
@@ -891,6 +895,7 @@ def me(request):
         intervals_connected=sent[services.INTERVALS]["connected"],
         intervals_athlete=sent[services.INTERVALS]["athlete"],
         features=list(protocol.APP_FEATURES),
+        protocol={"oldest": protocol.OLDEST, "current": protocol.CURRENT},
     )
 
 
