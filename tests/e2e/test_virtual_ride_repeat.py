@@ -274,6 +274,28 @@ def test_a_gather_form_handed_over_by_the_desktop_app_is_filled_to_gather_here(p
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_gather_link_s_fields_of_the_wrong_kind_are_left_out_and_the_trainer_keeps_working(page: Page, live_server):
+    """Any link may carry a gather form (a review, 2026-12-12): its controls as a string were kept in the settings, and
+    every later menu -- on every device the account's settings reach -- failed on them."""
+    member = _member("e2e_vr_gather_junk", User.Role.PARTICIPANT)
+    typed = {
+        "route": "center",
+        "kind": "race",
+        "start_at": "2031-05-20T19:30:00+05:00",
+        "controls": "1",
+        "start_m": "x",
+    }
+    trainer = _open_gather(page, live_server, member, typed)
+    expect(trainer.locator("#mpRepeat")).to_have_text(trainer.evaluate("t('mp.gathered')"))
+    assert trainer.evaluate("[Array.isArray(settings.controls.center), settings.start.from === START_FROM.BEGIN]") == [
+        True,
+        True,
+    ]
+    trainer.evaluate("startMenu()")  # the menu drawn anew, as the next visit draws it
+    expect(trainer.locator("#routes button[aria-pressed='true'] b")).to_have_text("Central loop")
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_gather_form_on_a_route_the_site_does_not_have_fills_nothing_and_says_so(page: Page, live_server):
     member = _member("e2e_vr_gather_gone", User.Role.PARTICIPANT)
     page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))")

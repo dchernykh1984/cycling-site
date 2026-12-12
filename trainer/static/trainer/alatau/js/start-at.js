@@ -169,7 +169,7 @@ function controlChoices(r, startM, finishM) {
 // the ticked ones a ride of the member's own on route r is timed at, in their order along the route, ten at most
 function ownControls(r, startM, finishM) {
   const offered = new Set(controlChoices(r, startM, finishM).map(p => p.m));
-  const kept = ((settings.controls || {})[r.id] || []).map(m => (pointNear(r, m) || {}).m).filter(m => offered.has(m));
+  const mine = (settings.controls || {})[r.id], kept = (Array.isArray(mine) ? mine : []).map(m => (pointNear(r, m) || {}).m).filter(m => offered.has(m));
   return [...new Set(kept)].sort((a, b) => a - b).slice(0, MAX_CONTROLS);
 }
 // the route's point a checkpoint kept by its metre names: the nearest within CONTROL_NEAR_M -- a map built again moves a
