@@ -155,11 +155,14 @@ def listing(
     age_group: AgeGroup | None = None,
     place: Location | None = None,
     pool: str | None = None,
+    *,
+    ages: list[AgeGroup] | None = None,
 ) -> Listing:
     """A group's list for one sex, an age group (or every age), a place (or anywhere) and one pool: the biggest the
-    filter reaches unless ``pool`` names another; the strongest first."""
+    filter reaches unless ``pool`` names another; the strongest first. ``ages``: the age groups, when read already."""
     board = snap.boards.get(group.pk, {}) if group is not None else {}
-    ages = list(AgeGroup.objects.all()) if age_group is not None else []
+    if ages is None:
+        ages = list(AgeGroup.objects.all()) if age_group is not None else []
     chosen = []
     for entry in _shown(snap, board):
         person = snap.people[entry.person]
@@ -209,36 +212,42 @@ class Standing:
     in_age_group: tuple[int, int] | None
 
 
-def _place_in(snap: Snapshot, group: RatingGroup, person: results.Person, entry: Entry, age_group=None):
-    found = listing(snap, group, person.sex, age_group, None, entry.pool)
-    for row in found.rows:
-        if row.entry.person == entry.person:
-            return row.position, len(found.rows)
-    return None
+def standings_of(snap: Snapshot, keys: list[str]) -> dict[str, list[Standing]]:
+    """Every rating group each person is in, with their places in their sex's list overall and in their age group --
+    each list made once for them all: a coach answers for hundreds."""
+    ages = list(AgeGroup.objects.all())
+    groups = list(RatingGroup.objects.all())
+    made: dict[tuple, tuple[dict[str, int], int]] = {}
+
+    def place_in(group, person, entry, age_group=None):
+        wanted = (group.pk, person.sex, age_group.pk if age_group else None, entry.pool)
+        if wanted not in made:
+            found = listing(snap, group, person.sex, age_group, None, entry.pool, ages=ages)
+            made[wanted] = ({row.entry.person: row.position for row in found.rows}, len(found.rows))
+        positions, total = made[wanted]
+        return (positions[entry.person], total) if entry.person in positions else None
+
+    standing: dict[str, list[Standing]] = {}
+    for key in keys:
+        person = snap.people.get(key)
+        age_group = age_group_of(person, snap.today, ages) if person is not None else None
+        standing[key] = [
+            Standing(
+                group=group,
+                entry=entry,
+                overall=place_in(group, person, entry),
+                age_group=age_group,
+                in_age_group=place_in(group, person, entry, age_group) if age_group else None,
+            )
+            for group in groups
+            if person is not None and (entry := snap.boards.get(group.pk, {}).get(key)) is not None
+        ]
+    return standing
 
 
 def standings(snap: Snapshot, key: str) -> list[Standing]:
     """Every rating group a person is in, with their places in their sex's list overall and in their age group."""
-    person = snap.people.get(key)
-    if person is None:
-        return []
-    ages = list(AgeGroup.objects.all())
-    age_group = age_group_of(person, snap.today, ages)
-    found = []
-    for group in RatingGroup.objects.all():
-        entry = snap.boards.get(group.pk, {}).get(key)
-        if entry is None:
-            continue
-        found.append(
-            Standing(
-                group=group,
-                entry=entry,
-                overall=_place_in(snap, group, person, entry),
-                age_group=age_group,
-                in_age_group=_place_in(snap, group, person, entry, age_group) if age_group else None,
-            )
-        )
-    return found
+    return standings_of(snap, [key])[key]
 
 
 def of_member(snap: Snapshot, user) -> list[results.Person]:

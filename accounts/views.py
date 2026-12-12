@@ -414,8 +414,9 @@ def _my_ratings(user) -> list[tuple]:
     from ratings import participants
 
     snap = participants.snapshot()
-    found = [(person, participants.standings(snap, person.key)) for person in participants.of_member(snap, user)]
-    return [(person, standings) for person, standings in found if standings]
+    people = participants.of_member(snap, user)
+    found = participants.standings_of(snap, [person.key for person in people])
+    return [(person, found[person.key]) for person in people if found[person.key]]
 
 
 class ProfileView(TemplateView):
