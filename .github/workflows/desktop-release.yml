@@ -102,7 +102,9 @@ jobs:
             echo "::notice::main has a later change to the app: its own run releases it"
             exit 0
           fi
-          # a run stopped while it uploaded leaves a draft under this tag: cleared, this run's is the release
-          if [ "$(gh release view "${TAG}" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then gh release delete "${TAG}" --yes; fi
+          # a run stopped while it uploaded leaves a draft, under this tag or an earlier version's: every app draft is
+          # cleared, this run's is the release
+          gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft and (.tagName | startswith("desktop-v"))) | .tagName' \
+            | while read -r draft; do gh release delete "${draft}" --yes; done
           gh release create "${TAG}" zips/*.zip \
             --title "Virtual Ride ${VERSION}" --notes-file desktop/release-notes.txt --target "${HEAD_NOW}"
