@@ -154,6 +154,10 @@ in its row, "reconnecting" followed by the last try's answer; once in a ride, af
 the console. The browser gives no reason for a link that dropped, only for a try that failed. A device that connects
 with none of the services the page uses answers with the first service's refusal, the trainer's own
 (`tests/e2e/test_virtual_ride.py`, 2026-11-29: a trainer the chooser found never connected on Windows).
+A pulse under 25 bpm from any sensor is no heart's -- a strap's dropout, something else read as a pulse -- and is not
+taken, the pulse before it standing; 0 is a strap off the chest (the maintainer's ride of 2026-12-12: 1-2 bpm for a
+second every two minutes in its track).
+
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, read only; a smart
 trainer is driven over Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that
 names itself as one, as the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome
