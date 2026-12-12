@@ -46,6 +46,19 @@ class ApiTest(_World):
         self.assertIsNone(elsewhere["place_id"])
         self.assertEqual(len(elsewhere["rows"]), 2)
 
+    def test_the_list_takes_the_places_the_pages_filter_sends(self):
+        self._race(["Ann Bell", "Bob Card"])
+        self._race(["Cid Dale", "Ann Bell"], venue=self.south_venue)
+        country = self.north.get_parent().get_parent()
+        # a country and two venues: the venues count, as the deepest ticked
+        asked = {"sex": "M", "location": f"{country.pk},{self.south_venue.pk},x"}
+        listed = self.client.get("/api/v1/ratings/participants", asked).json()
+        self.assertEqual(listed["location_ids"], [self.south_venue.pk])
+        self.assertCountEqual([row["name"] for row in listed["rows"]], ["Bell Ann", "Dale Cid"])
+        both = f"{self.north_venue.pk},{self.south_venue.pk}"
+        listed = self.client.get("/api/v1/ratings/participants", {"sex": "M", "location": both}).json()
+        self.assertEqual(len(listed["rows"]), 3)
+
     def test_the_admins_see_whose_account_an_entry_in_another_name_was_made_under(self):
         parent = self._rider("Ann Bell", sex="F")
         event = self._event()

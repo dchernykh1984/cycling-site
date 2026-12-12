@@ -139,7 +139,9 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    without an account they added and the entries they made in another name --, **Then** the cabinet's "My
    ratings", after "My registrations", lists each with their groups, ratings in points ("1222 points", a
    provisional one said in a word) and places overall.
-8. **Given** the API, **Then** `GET /ratings/participants?group=&sex=&age=&place=&pool=` gives a list (without
+8. **Given** the API, **Then** `GET /ratings/participants?group=&sex=&age=&location=&pool=` gives a list (the
+   places as the page's filter sends them, ids of any level joined by commas, the deepest counting; `place=` still
+   takes one of the places the answer offers; without
    a group, or with one nobody is in, the group with the most people, as the page opens; without a sex, the
    caller's, else the one with more people) and what
    it may be asked by, as the page's filters offer it -- the groups somebody is in, the age groups and the places
