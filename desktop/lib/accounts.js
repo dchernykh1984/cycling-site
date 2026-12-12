@@ -66,6 +66,10 @@ export class Accounts {
     this.save();
   }
 
+  // signed out on this computer (FR-DSK-012): the revocation queued while the token is still here to queue, then the
+  // account forgotten -- the other way round nothing would be left to tell the site
+  leave(id) { this.queueRevoke(id); this.remove(id); }
+
   // a member signed out while the site could not be reached: the token kept as it was, encrypted, only until the site
   // revokes it -- tried again with the rides waiting (FR-DSK-012)
   queueRevoke(id) {

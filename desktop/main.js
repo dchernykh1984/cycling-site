@@ -8,13 +8,14 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, 
 
 import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
 
-import { COPIED, Copies } from './lib/copies.js';
+import { Copies } from './lib/copies.js';
 import { chosenAtOnce, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
 import { newest } from './lib/updates.js';
 import { refresh as refreshPacks } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
-import { CSP, DEVICES, METHODS, allowPermission, asMember, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
+import { siteCaller } from './lib/site.js';
+import { CSP, DEVICES, allowPermission, asMember, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
 import { HOST, locate, typeOf, withOwnFonts } from './lib/serve.js';
 import { LANGUAGE_NAMES, TEXT } from './text.js';
@@ -154,41 +155,9 @@ ipcMain.on('chooser:choose', (_event, id) => {
   if (chooser) chooser.close();
 });
 
-// The page's calls to the site, made here: only the virtual ride's API, at the site's address, following no redirect
-// (the account's token, added here later, never reaches the page or another host). The page gets the status and the
-// answer's JSON, or why there was none.
-// owner: whose call it is -- the account of the window that made it, or of the rides being sent -- never whoever is
-// current when it starts or answers: a switch of account meanwhile must not send one member's ride as another's
-async function callSite({ method = 'GET', path, body, language, timeoutMs, owner = GUEST } = {}) {
-  const verb = String(method).toUpperCase();
-  if (!METHODS.has(verb) || !bridgePath(path)) return { status: 400, data: { detail: 'Refused by the app' } };
-  const headers = { Accept: 'application/json', 'X-Page-Language': ['ru', 'kk', 'en'].includes(language) ? language : 'en' };
-  if (body != null) headers['Content-Type'] = 'application/json';
-  const token = owner !== GUEST && accounts ? accounts.token(owner) : null;
-  // a member's call without their token -- the system no longer opens it -- is never sent as a guest's (US2.3)
-  if (owner !== GUEST && !token) { signInAgain(owner); return { status: 401, data: { detail: 'Sign in again' } }; }
-  if (token) headers.Authorization = `Bearer ${token}`; // the account's own, added here: the page never holds it
-  const stop = new AbortController(), timer = timeoutMs ? setTimeout(() => stop.abort(), timeoutMs) : null;
-  try {
-    const answer = await net.fetch(SITE + path, {
-      method: verb, headers, body: body == null ? undefined : JSON.stringify(body), redirect: 'error', credentials: 'omit', signal: stop.signal,
-    });
-    if (answer.status === 401 && owner !== GUEST) signInAgain(owner); // revoked on the site (US2.3)
-    const text = await answer.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
-    // an account's reads kept for offline (FR-DSK-012)
-    if (verb === 'GET' && answer.status === 200 && owner !== GUEST) copies.set(owner, path, data);
-    return { status: answer.status, data };
-  } catch (error) {
-    // offline: the account's last copy, marked as one -- the page then keeps its own records and history
-    const kept = verb === 'GET' && COPIED.test(path) && owner !== GUEST ? copies.get(owner, path) : null;
-    if (kept !== null) return { status: 200, data: kept, copy: true };
-    return { status: 0, error: error.name === 'AbortError' ? 'timeout' : 'network' };
-  } finally {
-    clearTimeout(timer);
-  }
-}
+// The page's calls to the site, made here (lib/site.js): only the virtual ride's API, as the account of the window that
+// made them, its token never reaching the page
+const callSite = siteCaller({ site: SITE, fetch: (url, options) => net.fetch(url, options), accounts: () => accounts, copies: () => copies, refused: owner => signInAgain(owner) });
 // A member whose token the site refuses or the system no longer opens (US2.3): asked once to sign in again, their rides
 // held meanwhile; the others are not affected. A new sign-in of theirs clears it.
 const stale = new Set();
@@ -413,8 +382,7 @@ async function signOut(id) {
     if (pick === 0) await rides.sendAll(id, sendRide(id, SIGN_OUT_SEND_MS), rid => inFlight.has(rid));
     else if (pick === 2) rides.forget(id);
   }
-  accounts.queueRevoke(id);
-  accounts.remove(id);
+  accounts.leave(id);
   copies.forget(id);
   switchTo(GUEST);
   await session.fromPartition(partitionOf(id)).clearStorageData();

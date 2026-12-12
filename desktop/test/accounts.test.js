@@ -28,8 +28,7 @@ test('a token signed out offline waits encrypted to be revoked, and leaves once 
   const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
   const accounts = new Accounts(folder, vault);
   accounts.add({ id: 7, name: 'Anna', token: 'secret-token-value', tokenId: 3 });
-  accounts.queueRevoke(7);
-  accounts.remove(7);
+  accounts.leave(7);
   assert.deepEqual(accounts.list(), []);
   assert.doesNotMatch(readFileSync(path.join(folder, 'accounts.json'), 'utf8'), /secret-token-value/);
   const again = new Accounts(folder, vault);
@@ -42,8 +41,7 @@ test('a token kept for this run alone, signed out offline, waits in memory to be
   const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
   const accounts = new Accounts(folder, vault);
   accounts.add({ id: 7, name: 'Anna', token: 'run-only-token', tokenId: 3 }, { remember: false });
-  accounts.queueRevoke(7);
-  accounts.remove(7);
+  accounts.leave(7);
   assert.deepEqual(accounts.revocations(), [{ tokenId: 3, token: 'run-only-token' }]);
   assert.doesNotMatch(readFileSync(path.join(folder, 'accounts.json'), 'utf8'), /run-only-token/);
   assert.deepEqual(new Accounts(folder, vault).revocations(), []); // gone with the run, as its member is told
@@ -107,6 +105,22 @@ test('the round: the allow page opened with a loopback address, the code exchang
   assert.equal(sent.url, 'https://site.example/api/v1/virtual-ride/app/token');
   assert.equal(sent.body.code, 'the-code');
   assert.equal(sent.body.installation, 'install-1');
+});
+
+test('a sign-in cancelled, answered for another request, never answered or refused by the site each says which', async () => {
+  // the browser's way back to the app, as the site's allow page sends it
+  const back = change => async address => {
+    const asked = new URL(address), home = new URL(asked.searchParams.get('redirect_uri'));
+    change(home.searchParams, asked.searchParams.get('state'));
+    await fetch(home);
+  };
+  const round = (open, more = {}) => signIn({ site: 'https://site.example', lang: 'en', installation: 'install-1', name: 'Virtual Ride', answered: () => 'ok', post: async () => ({ token: 'tok', id: 5, user_id: 9, name: 'Anna' }), open, ...more });
+  await assert.rejects(round(back((q, state) => { q.set('error', 'access_denied'); q.set('state', state); })), /^Error: access_denied$/);
+  await assert.rejects(round(back(q => { q.set('code', 'the-code'); q.set('state', 'another'); })), /^Error: state$/);
+  await assert.rejects(round(async () => {}, { waitMs: 30 }), /^Error: timeout$/);
+  const code = back((q, state) => { q.set('code', 'the-code'); q.set('state', state); });
+  await assert.rejects(round(code, { post: async () => ({ detail: 'Invalid code' }) }), /^Error: exchange$/);
+  await assert.rejects(round(code, { post: async () => { throw new Error('offline'); } }), /^Error: exchange$/);
 });
 
 test('an account and its token are the site\'s that issued them: an app talking to another sends it nowhere', () => {
