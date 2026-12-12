@@ -1127,6 +1127,10 @@ main .article-body h3 {
 /* The participants' rating (issue #436): every control a finger's 44px -- the parts' switch, the filters, the link
    to one's own row, to another pool, a group in "My ratings" */
 .ratings-parts .btn, .rating-filters .form-select, .rating-filters .btn { min-height: 2.75rem; }
+/* on the narrowest phones the parts' switch gives up some of its side room: its Kazakh words are the longest */
+@media (max-width: 359.98px) { .ratings-parts .btn { padding-left: 0.5rem; padding-right: 0.5rem; } }
+/* the words of a sex's link in the middle of its 44px, as a button's are */
+.rating-sex .btn { display: inline-flex; align-items: center; justify-content: center; }
 .rating-you-link, .rating-pools a, .my-ratings a {
     display: inline-flex;
     align-items: center;

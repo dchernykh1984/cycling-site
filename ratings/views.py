@@ -14,9 +14,11 @@ from django.views.generic import TemplateView
 from accounts import roles
 from accounts.models import User
 from assistant import llm
-from calendar_app.guest_region import is_bot, nearest_region, visitor_point
+from calendar_app.guest_region import OFFERED_COOKIE, guest_region
 from calendar_app.models import Competition
+from calendar_app.views import _user_filter_default_params
 from calendar_app.visibility import can_manage_or_own
+from locations.models import deepest_chosen
 from ratings import digest, form, participants, rules, scores
 from ratings.models import AgeGroup
 
@@ -159,20 +161,6 @@ def _preferred_group(user, groups):
     return None
 
 
-def _preferred_place(request, places):
-    """The deepest place of the list holding the member's preferred places, or a guest's region."""
-    user = request.user
-    if user.is_authenticated:
-        wanted = [location.path for location in user.preferred_locations.all()]
-    else:
-        # a crawler or a link preview reads the list as it is, as the calendar does
-        point = None if is_bot(request) else visitor_point(request)
-        region = nearest_region(point) if point else None
-        wanted = [region.path] if region is not None else []
-    held = [place for place in places if any(path.startswith(place.path) for path in wanted)]
-    return max(held, key=lambda place: len(place.path)) if held else None
-
-
 def _sex(request, snap, group, asked):
     if asked in participants.SEXES:
         return asked
@@ -185,29 +173,29 @@ def _sex(request, snap, group, asked):
 
 
 def choose(request, snap, query) -> dict:
-    """What a list shows: what the query names; on a bare visit, the reader's preferences -- the groups of their
-    calendar's disciplines and directions, their places, a guest's region -- else the biggest group, anywhere."""
+    """What a list shows: what the query names; on a bare visit, the group of the reader's calendar's disciplines and
+    directions, else the biggest group. The places are the calendar's own filter's: every level it ticked travels as
+    ``location``, and the deepest of them count."""
     groups = participants.groups_with_people(snap)
-    fresh = not query
-    group = _pick(groups, query.get("group")) or (_preferred_group(request.user, groups) if fresh else None)
+    group = _pick(groups, query.get("group")) or (_preferred_group(request.user, groups) if not query else None)
     if group is None and groups:
         group = max(groups, key=lambda g: (len(snap.boards[g.pk]), -g.order, -g.pk))
-    places = participants.places_of(snap, group)
-    place = _pick(places, query.get("place")) or (_preferred_place(request, places) if fresh else None)
     age_groups = list(AgeGroup.objects.all())
-    # The places' tree shown in a plain list: a region under its country, a city under its region
-    place_options = [(option, "\u00a0\u00a0" * (option.depth - 1) + option.name) for option in places]
+    location = ",".join(query.getlist("location"))
     return {
         "groups": groups,
         "group": group,
-        "place_options": place_options,
         "sex": _sex(request, snap, group, query.get("sex")),
         "age_groups": age_groups,
         "age_group": _pick(age_groups, query.get("age")),
-        "places": places,
-        "place": place,
+        "location": location,
+        "places": deepest_chosen(_ids(location)),
         "pool": query.get("pool") or None,
     }
+
+
+def _ids(text: str) -> set[int]:
+    return {int(part) for part in text.split(",") if part.isdecimal()}
 
 
 class ParticipantsView(TemplateView):
@@ -216,34 +204,49 @@ class ParticipantsView(TemplateView):
     template_name = "ratings/participants.html"
 
     def get(self, request, *args, **kwargs):
-        response = super().get(request, *args, **kwargs)
-        if not request.user.is_authenticated and not request.GET:
-            # A bare page opens on a guest's region, which no address or cache key carries: no shared cache may hand
-            # one guest's region to the next
-            patch_cache_control(response, private=True, no_store=True)
-        return response
+        if not request.GET:
+            # A bare visit opens on the reader's places, as the calendar does: a member's saved ones, a guest's
+            # region once a visit -- in the address, so that the place filter shows them and a link keeps them
+            pairs, _too_many = _user_filter_default_params(request.user)
+            places = dict(pairs).get("location")
+            if places:
+                return redirect(f"{request.path}?{urlencode({'location': places})}")
+            region = guest_region(request)
+            if region is not None:
+                response = redirect(f"{request.path}?{urlencode({'location': region.pk})}")
+                response.set_cookie(OFFERED_COOKIE, "1", samesite="Lax", secure=request.is_secure(), httponly=True)
+                # It depends on where the guest is, which no address or cache key carries
+                patch_cache_control(response, private=True, no_store=True)
+                return response
+        return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         snap = participants.snapshot()
         chosen = choose(self.request, snap, self.request.GET)
         found = participants.listing(
-            snap, chosen["group"], chosen["sex"], chosen["age_group"], chosen["place"], chosen["pool"]
+            snap, chosen["group"], chosen["sex"], chosen["age_group"], chosen["places"], chosen["pool"]
         )
         user = self.request.user
         you = next((row for row in found.rows if user.is_authenticated and row.person.key == f"u{user.pk}"), None)
-        # A link to another pool keeps the rest of the choice, whatever of it came from the reader's preferences
+        # A link to the other sex or to another pool keeps the rest of the choice
         state = {
             "group": chosen["group"].pk if chosen["group"] else "",
             "sex": chosen["sex"],
             "age": chosen["age_group"].pk if chosen["age_group"] else "",
-            "place": chosen["place"].pk if chosen["place"] else "",
+            "location": chosen["location"],
         }
+
+        def link(**change):
+            return "?" + urlencode({**state, **change})
+
         return super().get_context_data(
             **chosen,
             listing=found,
             you=you,
-            pool_links=[("?" + urlencode({**state, "pool": pool}), count) for pool, count in found.other_pools],
-            sexes=[(value, label) for value, label in User.Gender.choices if value in participants.SEXES],
+            pool_links=[(link(pool=pool), count) for pool, count in found.other_pools],
+            sexes=[
+                (value, label, link(sex=value)) for value, label in User.Gender.choices if value in participants.SEXES
+            ],
             meta_title=gettext("Participants' rating"),
             **kwargs,
         )
