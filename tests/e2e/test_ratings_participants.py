@@ -155,9 +155,33 @@ def test_the_filters_open_the_other_sexs_list(page: Page, live_server, riders):
     page.goto(f"{live_server.url}/en/ratings/participants/?sex=M")
     names = page.locator(".participant-ratings .list-group-item a")
     expect(names).to_have_text(["Petrov Ivan", "Sidorov Oleg"])
-    page.locator("label[for='rating-sex-F']").click()
-    page.get_by_role("button", name="Show").click()
+    # the other sex is a tap away, no button to press after it
+    page.locator(".rating-sex").get_by_role("link", name="Female").click()
     expect(names).to_have_text(["Kim Dana", "Nurlanova Aru"])
+    # which sex is on screen can be seen in every skin: its segment is filled unlike the other's
+    filled = "getComputedStyle(el).backgroundColor"
+    chosen = page.locator(".rating-sex .btn.active")
+    expect(chosen).to_have_text("Female")
+    assert chosen.evaluate(f"el => {filled}") != page.locator(".rating-sex .btn:not(.active)").evaluate(
+        f"el => {filled}"
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_place_ticked_or_a_sport_picked_shows_its_list_at_once(page: Page, live_server, riders):
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/en/ratings/participants/?sex=M")
+    expect(page.get_by_role("button", name="Show")).to_have_count(0)
+    country = Location.objects.get(name="Northland")
+    page.click("#mf-btn-1")
+    page.click(f"#mf-menu-1 input[value='{country.pk}']")
+    page.wait_for_url(re.compile(rf"location={country.pk}"))
+    expect(page.locator(".participant-ratings .list-group-item a")).to_have_text(["Petrov Ivan", "Sidorov Oleg"])
+    expect(page.locator("#mf-btn-1")).to_contain_text("Northland")
+    page.locator("#rating-age").select_option(label="Adults")
+    page.wait_for_url(re.compile(r"age=\d+"))
+    # the place stays as the age group is picked
+    assert f"location={country.pk}" in page.url
 
 
 @pytest.mark.django_db(transaction=True)
@@ -167,7 +191,6 @@ def test_a_list_shows_the_ratings_links_the_other_pool_and_a_card_explains_the_n
     first = page.locator(".participant-ratings .list-group-item").first
     # two races: the rating is a plain number, no question mark of a provisional one
     expect(first.locator(".fs-5")).to_have_text(re.compile(r"^\d{3,4}$"))
-    expect(page.locator("#rating-place option")).to_have_count(4)
     # the man who raced only the woman of his own pool is a link away, on a scale of his own
     page.locator(".rating-pools a").click()
     expect(page.locator(".participant-ratings .list-group-item a")).to_have_text(["Aliev Marat"])

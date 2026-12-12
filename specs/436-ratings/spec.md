@@ -96,17 +96,20 @@ sport -- followed (decisions 12-31); `plan.md` says how it is built.
     BMX championship of 2026-11-08 split them), 19-29, 30-39, 40-49, 50-59, 60+; the age is the year less the year
     of birth; children's results weigh half after 6 months, adults' after 12. U23 and the like are added as rows.
 24. **Lists**: one rating group, one sex -- "Male", "Female" -- every age ("Overall") or one age group, anywhere or
-    where the person raced (a country, a region, a city), the strongest first. There is no list of men and women
+    where the person raced -- the calendar's own place filter, country to location (the maintainer, 2026-12-12) --,
+    the strongest first, shown as each choice is made, with no button. There is no list of men and women
     together. Organizers' categories play no part.
 25. **Defaults**: a bare visit opens the group of the reader's calendar preferences (disciplines, directions), their
-    preferred place (a guest's region for a guest) and their own sex; a link opens what it names.
+    own sex, and their places as the calendar does -- a member's saved ones, a guest's region by the same rule;
+    a link opens what it names.
 26. **Nothing is hidden**: not by the person, not by a coach for a child. Deleting the account takes a person out;
     the protocols keep the results, as the privacy policy already said.
 27. **The tab**: the Ratings tab opens on the organizers' part; the participants' part is the second, under the
     text of what the rating is for and where to tell the owners of a mistake.
 28. **The card**: each group with the rating and the places overall and in the age group, and every race with the
     score it gave, so that the number explains itself.
-29. **The cabinet**: "My ratings", after "My registrations": the member's and the people's they answer for.
+29. **The cabinet**: "My ratings", after "My registrations": the member's and the people's they answer for, the
+    rating in points with no question mark (the maintainer, 2026-12-12).
 30. **The data is edited** in the admin (snippets) and replaced through the API by the admins; the defaults are
     sent through the API after the deploy, as content is.
 31. **Closing the issue**: the pull request closes #436.

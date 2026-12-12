@@ -46,6 +46,10 @@ class Entry:
     places: frozenset[str]
     races: list[tuple[strength.Score, results.RaceMeta]] = field(default_factory=list)
 
+    @property
+    def points(self) -> int:
+        return round(self.rating)
+
 
 @dataclass
 class Snapshot:
@@ -139,7 +143,7 @@ class Listing:
     group: RatingGroup | None
     sex: str
     age_group: AgeGroup | None
-    place: Location | None
+    place: Location | list[Location] | None
     pool: str | None
     rows: list[Row]
     #: The other pools the same filter reaches -- people who never raced with these -- as (pool, people)
@@ -160,13 +164,15 @@ def listing(
     group: RatingGroup | None,
     sex: str,
     age_group: AgeGroup | None = None,
-    place: Location | None = None,
+    place: Location | list[Location] | None = None,
     pool: str | None = None,
     *,
     ages: list[AgeGroup] | None = None,
 ) -> Listing:
-    """A group's list for one sex, an age group (or every age), a place (or anywhere) and one pool: the biggest the
-    filter reaches unless ``pool`` names another; the strongest first. ``ages``: the age groups, when read already."""
+    """A group's list for one sex, an age group (or every age), a place or any of several (or anywhere) and one pool:
+    the biggest the filter reaches unless ``pool`` names another; the strongest first. ``ages``: the age groups,
+    when read already."""
+    within = [place.path] if isinstance(place, Location) else [chosen.path for chosen in place or ()]
     board = snap.boards.get(group.pk, {}) if group is not None else {}
     if ages is None:
         ages = list(AgeGroup.objects.all()) if age_group is not None else []
@@ -179,7 +185,7 @@ def listing(
             held = age_group_of(person, snap.today, ages)
             if held is None or held.pk != age_group.pk:
                 continue
-        if place is not None and not any(path.startswith(place.path) for path in entry.places):
+        if within and not any(path.startswith(start) for path in entry.places for start in within):
             continue
         chosen.append(entry)
     pools = Counter(entry.pool for entry in chosen)

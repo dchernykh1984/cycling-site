@@ -121,18 +121,22 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    sections or the rating's data change, or an hour passes.
 5. **Given** the participants' part, **Then** it says what the rating is and where to tell the owners of a
    mistake, and lists one group for one sex -- the strongest first, each row with the person's races and the
-   last one's day --, every age ("Overall") or one age group, anywhere or where the person raced (a country, a
-   region or a city of the group's races), and one pool: the biggest the filter reaches, the others linked
-   apart. A bare visit opens the group of a discipline or a direction the reader keeps in their calendar's
-   preferences, their preferred place (a guest's region for a guest) and their own sex; a link opens what it
-   names. A member's own row is marked "You", with a link to it above the list. People whose last race is more
-   than two years old leave the lists and keep their card.
+   last one's day --, every age ("Overall") or one age group, anywhere or where the person raced, and one pool:
+   the biggest the filter reaches, the others linked apart. The places are the calendar's own filter -- country,
+   region, city, location, several ticked at each, the deepest ticked counting (`?location=`). A choice shows its
+   list at once, with no button: a sport or an age group as it is picked, a place as it is ticked, the other sex
+   by its link (the sex on screen filled, in every skin). A bare visit opens the group of a discipline or a
+   direction the reader keeps in their calendar's preferences and their own sex, and is sent on to the reader's
+   places as the calendar's is: a member's saved ones, a guest's region once a visit (never a crawler's, kept by
+   no shared cache); a link opens what it names. A member's own row is marked "You", with a link to it above the
+   list. People whose last race is more than two years old leave the lists and keep their card.
 6. **Given** a person's card (`/ratings/participants/<key>/`), **Then** it shows each group they rate in: the
    rating, their place in their sex's list overall and in their age group, and every race with its place of the
    field and the race score it gave, the latest first; an unknown person is a 404.
 7. **Given** a member with places in the rating, theirs or those of the people they answer for -- the people
    without an account they added and the entries they made in another name --, **Then** the cabinet's "My
-   ratings", after "My registrations", lists each with their groups, ratings and places overall.
+   ratings", after "My registrations", lists each with their groups, ratings in points ("1222 points", a
+   provisional one said in a word) and places overall.
 8. **Given** the API, **Then** `GET /ratings/participants?group=&sex=&age=&place=&pool=` gives a list (without
    a group, or with one nobody is in, the group with the most people, as the page opens; without a sex, the
    caller's, else the one with more people) and what

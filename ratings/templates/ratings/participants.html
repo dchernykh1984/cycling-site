@@ -17,40 +17,55 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
   {% if not groups %}
   <p>{% trans "No race has been rated yet." %}</p>
   {% else %}
-  <form method="get" class="rating-filters row g-2 align-items-end mb-3">
-    <div class="col-12 col-md-6 col-lg-3">
+  {% comment %}A choice shows its list at once, no button to press: a sport or an age group as it is picked, the
+  other sex by its link, a place as it is ticked -- the calendar's own place filter, country to location.{% endcomment %}
+  <form method="get" class="rating-filters row g-2 align-items-end mb-3" id="rating-filters">
+    <div class="col-12 col-md-4">
       <label class="form-label" for="rating-group">{% trans "Sport" %}</label>
       <select class="form-select" id="rating-group" name="group">
         {% for option in groups %}<option value="{{ option.pk }}"{% if option == group %} selected{% endif %}>{{ option.name }}</option>{% endfor %}
       </select>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
+    <div class="col-12 col-md-4">
       <span class="form-label d-block" id="rating-sex">{% trans "Sex" %}</span>
-      <div class="btn-group w-100" role="group" aria-labelledby="rating-sex">
-        {% for value, label in sexes %}
-        <input type="radio" class="btn-check" name="sex" id="rating-sex-{{ value }}" value="{{ value }}"{% if value == sex %} checked{% endif %}>
-        <label class="btn btn-outline-secondary" for="rating-sex-{{ value }}">{{ label }}</label>
+      <div class="btn-group w-100 view-switcher rating-sex" role="group" aria-labelledby="rating-sex">
+        {% for value, label, url in sexes %}
+        <a href="{{ url }}" class="btn btn-outline-secondary{% if value == sex %} active{% endif %}"{% if value == sex %} aria-current="true"{% endif %}>{{ label }}</a>
         {% endfor %}
       </div>
+      <input type="hidden" name="sex" value="{{ sex }}">
     </div>
-    <div class="col-12 col-md-6 col-lg-2">
+    <div class="col-12 col-md-4">
       <label class="form-label" for="rating-age">{% trans "Age group" %}</label>
       <select class="form-select" id="rating-age" name="age">
         <option value="">{% trans "Overall" %}</option>
         {% for option in age_groups %}<option value="{{ option.pk }}"{% if option == age_group %} selected{% endif %}>{{ option.name }}</option>{% endfor %}
       </select>
     </div>
-    <div class="col-12 col-md-6 col-lg-3">
-      <label class="form-label" for="rating-place">{% trans "Where they raced" %}</label>
-      <select class="form-select" id="rating-place" name="place">
-        <option value="">{% trans "Everywhere" %}</option>
-        {% for option, label in place_options %}<option value="{{ option.pk }}"{% if option == place %} selected{% endif %}>{{ label }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="col-12 col-lg-1">
-      <button type="submit" class="btn btn-primary w-100">{% trans "Show" %}</button>
-    </div>
+    <p class="col-12 form-label mb-0 mt-3" id="rating-places">{% trans "Where they raced" %}</p>
+    {% include "calendar_app/_filter_multiselect_js.html" %}
+    {% include "calendar_app/_location_filter.html" %}
+    <input type="hidden" name="location" value="{{ location }}">
+    <noscript><div class="col-12"><button type="submit" class="btn btn-primary">{% trans "Show" %}</button></div></noscript>
   </form>
+  <script>
+  (function () {
+    var form = document.getElementById('rating-filters');
+    function show() {
+      var query = new URLSearchParams();
+      query.set('group', form.elements.group.value);
+      query.set('sex', form.elements.sex.value);
+      if (form.elements.age.value) query.set('age', form.elements.age.value);
+      var places = window.getLocationFilterIds ? window.getLocationFilterIds() : [];
+      if (places.length) query.set('location', places.join(','));
+      window.location.assign(window.location.pathname + '?' + query.toString().replace(/%2C/g, ','));
+    }
+    form.elements.group.addEventListener('change', show);
+    form.elements.age.addEventListener('change', show);
+    // the place filter calls this as a place is ticked or cleared
+    window.onCalendarFilterChange = show;
+  })();
+  </script>
   {% if pool_links %}
   <p class="small rating-pools" role="note">{% trans "Some people here never raced with this list's people, directly or through others, so they are on a scale of their own:" %}
     {% for url, count in pool_links %}<a href="{{ url }}">{% blocktrans count counter=count %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>

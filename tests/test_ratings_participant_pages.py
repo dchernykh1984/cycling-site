@@ -25,7 +25,10 @@ class PagesTest(_World):
         with translation.override("en"):
             page = self.client.get(_url("ratings:participants")).content.decode()
             self.assertIn("Bell Ann", page)
-            self.assertIn(gettext("Everywhere"), page)
+            self.assertIn(gettext("Where they raced"), page)
+            # a choice shows its list at once: the button is there only for a browser without scripts
+            self.assertIn('<noscript><div class="col-12"><button type="submit"', page)
+            self.assertEqual(page.count(gettext("Show") + "</button>"), 1)
             self.assertIn("who is stronger, not who races more", page)
 
     def test_a_bare_visit_opens_the_group_of_a_preferred_discipline_and_a_link_what_it_names(self):
@@ -42,16 +45,50 @@ class PagesTest(_World):
         self.assertEqual(named.context["group"], self.road_group)
         self.assertEqual(named.context["you"].person.key, f"u{member.pk}")
 
-    def test_a_guest_opens_on_their_region_a_crawler_on_every_place_and_no_shared_cache_keeps_it(self):
+    def test_a_bare_visit_opens_on_the_readers_places_as_the_calendar_does(self):
         Location.objects.filter(pk=self.north.pk).update(lat="43.2", lng="76.9")
         self._race(["Ann Bell", "Bob Card"])
-        self._race(["Bob Card", "Ann Bell"], venue=self.south_venue)
+        self._race(["Cid Dale", "Dan Eve"], venue=self.south_venue)
+        self._event(days_ago=-5)  # something still to come in the north: the calendar offers a guest that region
         near = {"HTTP_CF_IPLATITUDE": "43.21", "HTTP_CF_IPLONGITUDE": "76.91"}
-        guest = self.client.get(_url("ratings:participants"), HTTP_USER_AGENT=BROWSER, **near)
-        self.assertEqual(guest.context["place"], self.north.get_parent())
+        region = self.north.get_parent()
+        bare = _url("ratings:participants")
+        # a crawler reads the list whole; a guest is sent to their region once a visit, which no shared cache keeps
+        self.assertEqual(self.client.get(bare, HTTP_USER_AGENT="Googlebot/2.1", **near).status_code, HTTPStatus.OK)
+        guest = self.client.get(bare, HTTP_USER_AGENT=BROWSER, **near)
+        self.assertRedirects(guest, f"{bare}?location={region.pk}", fetch_redirect_response=False)
         self.assertIn("no-store", guest["Cache-Control"])
-        crawler = self.client.get(_url("ratings:participants"), HTTP_USER_AGENT="Googlebot/2.1", **near)
-        self.assertIsNone(crawler.context["place"])
+        self.assertEqual(self.client.get(bare, HTTP_USER_AGENT=BROWSER, **near).status_code, HTTPStatus.OK)
+        # a member opens on the places their cabinet keeps
+        member = self.riders["Ann Bell"]
+        member.preferred_locations.set([self.south])
+        self.client.force_login(member)
+        asked = self.client.get(bare)
+        self.assertEqual(asked.status_code, HTTPStatus.FOUND)
+        names = [row.person.name for row in self.client.get(asked["Location"]).context["listing"].rows]
+        self.assertEqual(names, ["Dale Cid", "Eve Dan"])
+
+    def test_the_deepest_of_the_places_ticked_narrow_the_list(self):
+        self._race(["Ann Bell", "Bob Card"])
+        self._race(["Cid Dale", "Ann Bell"], venue=self.south_venue)
+        country = self.north.get_parent().get_parent()
+        for ticked, names in (
+            (f"{country.pk}", ["Bell Ann", "Card Bob", "Dale Cid"]),
+            # a country and one of its cities mean the city
+            (f"{country.pk},{self.south.pk}", ["Bell Ann", "Dale Cid"]),
+            (f"{self.north_venue.pk}", ["Bell Ann", "Card Bob"]),
+            (f"{self.north_venue.pk},{self.south_venue.pk}", ["Bell Ann", "Card Bob", "Dale Cid"]),
+        ):
+            page = self.client.get(_url("ratings:participants"), {"sex": "M", "location": ticked})
+            self.assertCountEqual([row.person.name for row in page.context["listing"].rows], names, ticked)
+
+    def test_the_cabinet_names_the_rating_in_points_and_a_provisional_one_in_a_word(self):
+        self._race(["Ann Bell", "Bob Card"])
+        self.client.force_login(self.riders["Ann Bell"])
+        with translation.override("en"):
+            page = self.client.get(_url("account_profile")).content.decode()
+        mine = page[page.index('id="ratings"') :]
+        self.assertRegex(mine, r"\d+ points</span> \(provisional\), 1 of 2 overall")
 
     def test_a_persons_card_lists_the_races_and_an_unknown_person_is_not_found(self):
         self._race(["Ann Bell", "Bob Card"])
