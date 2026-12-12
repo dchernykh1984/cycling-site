@@ -17,7 +17,7 @@ from protocols.models import Protocol
 from trainer.models import VirtualRide
 
 ROOT = Path(__file__).resolve().parent.parent
-SKIPPED = {".git", ".venv", "node_modules", "tmp", "staticfiles", "__pycache__", "media"}
+SKIPPED = {".git", ".venv", "node_modules", "tmp", "staticfiles", "__pycache__", "media", "dist"}
 MODELS = {
     "comp": Competition,
     "competition": Competition,
