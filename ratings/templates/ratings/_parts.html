@@ -8,7 +8,7 @@ screen filled, the other outlined, the same border and width.{% endcomment %}
     color: var(--bs-body-bg) !important;
   }
 </style>
-<div class="btn-group view-switcher ratings-parts mb-3" role="group" aria-label="{% trans 'Ratings' %}">
+<div class="btn-group btn-group-sm view-switcher ratings-parts mb-3" role="group" aria-label="{% trans 'Ratings' %}">
   <a href="{% url 'ratings:index' %}" class="btn btn-outline-secondary{% if part == 'organizers' %} active{% endif %}"
      {% if part == 'organizers' %}aria-current="page"{% endif %}>{% trans "Organizers" %}</a>
   <a href="{% url 'ratings:participants' %}" class="btn btn-outline-secondary{% if part == 'participants' %} active{% endif %}"

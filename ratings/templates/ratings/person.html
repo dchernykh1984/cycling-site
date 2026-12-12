@@ -27,8 +27,8 @@ so that the number explains itself.{% endcomment %}
       <h3 class="h6">{% trans "Races" %}</h3>
       <ul class="list-group list-group-flush rating-races">
         {% for score, meta, competition in card.races %}
-        <li class="list-group-item px-0">
-          <div>{% if competition %}<a href="{{ competition.get_absolute_url }}">{{ competition.title }}</a>{% endif %} <span class="small text-nowrap">{{ meta.day|date:"d.m.Y" }}</span></div>
+        <li class="list-group-item px-0 position-relative">
+          <div>{% if competition %}<a class="stretched-link" href="{{ competition.get_absolute_url }}">{{ competition.title }}</a>{% endif %} <span class="small text-nowrap">{{ meta.day|date:"d.m.Y" }}</span></div>
           <div class="small text-muted">{% blocktrans with place=score.place total=score.field score=score.score|floatformat:0 %}Place {{ place }} of {{ total }}, race score {{ score }}{% endblocktrans %}</div>
         </li>
         {% endfor %}

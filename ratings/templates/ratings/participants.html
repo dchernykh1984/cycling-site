@@ -56,7 +56,7 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
     {% for url, count in pool_links %}<a href="{{ url }}">{% blocktrans count counter=count %}{{ counter }} person{% plural %}{{ counter }} people{% endblocktrans %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}
   {% if you %}
-  <p class="mb-2"><a href="#you">{% blocktrans with place=you.position total=listing.rows|length %}You: {{ place }} of {{ total }}{% endblocktrans %}</a></p>
+  <p class="mb-2"><a class="rating-you-link" href="#you">{% blocktrans with place=you.position total=listing.rows|length %}You: {{ place }} of {{ total }}{% endblocktrans %}</a></p>
   {% endif %}
   {% if listing.rows %}
   <ol class="list-group list-group-numbered participant-ratings">
