@@ -82,6 +82,8 @@ export function startTrees() {
   let built = null, shapes = null, sets = [], at = null;
   appHooks.frame.push(() => {
     if (built !== world) {
+      // the last world's near crowns: the web frees its scenery's shapes, not their instances' buffers
+      sets.forEach(({ nears }) => nears.forEach(near => near.dispose()));
       built = world; sets = []; at = null;
       if (!world || quality() === 'low' || !scenery) return; // medium and high (FR-DSK-005)
       shapes ||= crowns(THREE);
