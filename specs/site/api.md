@@ -219,7 +219,10 @@ and protocols with the event's upload token. The API has no language prefix.
    included, for an active member with a confirmed address, with a member's powers only (no organizer's or admin's:
    `/me` says `discord_rooms: false`); its last use is written at most every 15 minutes. `GET /app/tokens` lists the
    member's app tokens -- through an app token that one alone -- and `DELETE /app/tokens/{id}` revokes one (through
-   an app token only itself, 404 otherwise); the cabinet's virtual rides card lists and revokes them too. `POST /rides`
+   an app token only itself, 404 otherwise); the cabinet's virtual rides card lists and revokes them too. The app
+   speaks its member's language: the exchange's answer and `/me` name the account's (`language`, empty while it
+   follows its pages'), and `PUT /me/language` sets it to one of the site's (422 otherwise), as the site's own
+   switch does -- the app's menu calls it, so the app, the site and the account's mails speak one. `POST /rides`
    takes an optional `client_id` (letters, digits and dashes, 8-64): a ride already saved with it answers 200 with that
    ride, once per member; and an optional `finished_at`, the ride's own date unless it is ahead of the site's clock or
    before 2020, when it is dated now and logged; two uploads of one client id at once answer with the one saved.

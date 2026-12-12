@@ -30,6 +30,21 @@ await browser.close();
 for (let i = 0; i < 50; i++) { const w = app.windows().find(x => !x.isClosed()); if (w && w !== page) { page = w; break; } await new Promise(r => setTimeout(r, 200)); }
 await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
 console.log('after:', JSON.stringify(await page.evaluate(() => Site.get('/me').then(me => [me.authenticated, me.user_id, me.name]))));
+// the member's language: the app's page is in the account's; one chosen in the app's menu becomes the account's; one
+// set on the site is taken as the page next asks who rides
+const spoken = () => page.evaluate(() => Promise.all([LANG, Site.get('/me').then(me => me.language)]));
+const loaded = async () => { await page.waitForTimeout(1500); await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 }); };
+console.log('language, as signed in [page, account]:', JSON.stringify(await spoken()));
+const choose = code => app.evaluate(({ Menu }, name) => {
+  const find = items => items.flatMap(i => [i, ...(i.submenu ? find(i.submenu.items) : [])]);
+  find(Menu.getApplicationMenu().items).find(i => i.label === name).click();
+}, { ru: 'Русский', kk: 'Қазақша', en: 'English' }[code]);
+const other = (await spoken())[0] === 'en' ? 'ru' : 'en';
+await choose(other); await loaded();
+console.log(`language, ${other} chosen in the app:`, JSON.stringify(await spoken()));
+await page.evaluate(() => window.desktop.site({ method: 'PUT', path: '/api/v1/virtual-ride/me/language', body: { language: 'kk' } }));
+await page.evaluate(() => Site.get('/me')); await loaded();
+console.log('language, kk set on the site:', JSON.stringify(await spoken()));
 // signed out from the app's menu: the account forgotten here and its token revoked on the site, Guest's window after it
 await app.evaluate(({ Menu }) => {
   const find = items => items.flatMap(i => [i, ...(i.submenu ? find(i.submenu.items) : [])]);

@@ -244,6 +244,43 @@ class TokenUseTests(TestCase):
         self.assertEqual(Client().get(f"{API}/rides", HTTP_AUTHORIZATION=f"Bearer {other}").status_code, 401)
 
 
+class LanguageTests(TestCase):
+    """The app speaks its member's account's language, and its menu changes the account's (issue #618)."""
+
+    def setUp(self):
+        self.member = _member("anna", preferred_language="kk")
+        self.token, self.row = _token(self.member)
+        self.auth = {"HTTP_AUTHORIZATION": f"Bearer {self.token}"}
+
+    def test_signing_in_and_me_name_the_account_s_language(self):
+        self.assertEqual(self.client.get(f"{API}/me", **self.auth).json()["language"], "kk")
+        # signing in again on the same installation (its earlier token goes) names it too
+        verifier, challenge = _pkce()
+        code = app_tokens.issue_code(self.member, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION)
+        body = {"code": code, "code_verifier": verifier, "redirect_uri": BACK, "installation": INSTALLATION}
+        got = self.client.post(f"{API}/app/token", body, content_type="application/json").json()
+        self.assertEqual(got["language"], "kk")
+        # an account that follows the page's language names none, and a guest none
+        User.objects.filter(pk=self.member.pk).update(preferred_language="")
+        again = {"HTTP_AUTHORIZATION": f"Bearer {got['token']}"}
+        self.assertFalse(self.client.get(f"{API}/me", **again).json().get("language"))
+        self.assertFalse(Client().get(f"{API}/me").json().get("language"))
+
+    def test_the_app_s_menu_sets_the_account_s_language_to_one_of_the_site_s(self):
+        put = lambda language, **auth: self.client.put(  # noqa: E731
+            f"{API}/me/language", {"language": language}, content_type="application/json", **auth
+        )
+        self.assertEqual(put("en", **self.auth).status_code, 204)
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.preferred_language, "en")
+        self.assertEqual(put("de", **self.auth).status_code, 422)
+        self.assertEqual(
+            Client().put(f"{API}/me/language", {"language": "ru"}, content_type="application/json").status_code, 401
+        )
+        self.member.refresh_from_db()
+        self.assertEqual(self.member.preferred_language, "en")
+
+
 class CabinetTests(TestCase):
     """The desktop apps in the cabinet's virtual rides card (issue #618, T052) and the page's line about the app."""
 
