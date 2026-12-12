@@ -11,6 +11,7 @@ function start(preset) {
   const loaded = [], asked = [];
   globalThis.quality = () => preset;
   globalThis.appHooks = { frame: [] };
+  globalThis.renderer = { capabilities: { getMaxAnisotropy: () => 16 } };
   globalThis.rng = seed => { let a = seed; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
   globalThis.window = {
     THREE: { TextureLoader: class { load(url) { loaded.push(url); return {}; } }, DataTexture: class { constructor() { this.repeat = { set() {} }; } }, RepeatWrapping: 1000, NoColorSpace: '' },
