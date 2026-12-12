@@ -285,17 +285,20 @@ const ask = options => (answers.length ? answers.shift() : dialog.showMessageBox
 
 // The sign-in through the site, in the system browser; the member's token kept encrypted -- or, on a computer
 // without a keychain, only if the member agrees (FR-DSK-012)
-let signingIn = false;
+// A second press while a round is open shows its allow page again -- a tab closed, the wrong account in the browser --
+// instead of nothing until the round's ten minutes are out (review, 2026-12-12)
+let signingIn = false, allowPage = null;
+const openAllow = url => shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', 'browser') }));
 async function startSignIn() {
-  if (signingIn) return;
-  signingIn = true;
+  if (signingIn) { if (allowPage) openAllow(allowPage); return; }
+  signingIn = true; allowPage = null;
   const words = TEXT[language()];
   const page = text => `<!doctype html><meta charset="utf-8"><title>Virtual Ride</title><p style="font:16px sans-serif;margin:2em">${text}</p>`;
   try {
     const got = await signIn({
       site: SITE, lang: language(), installation: accounts.installation, name: `Virtual Ride, ${process.platform}`,
       // a test names a file to write the address to instead of opening a browser
-      open: url => (process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : shell.openExternal(url)),
+      open: url => { allowPage = url; return process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : openAllow(url); },
       answered: error => page(error ? words.refused : words.back),
       // the exchange through Chromium's network, as every other call: the system's proxy and certificates (review)
       post: async (url, body) => {
@@ -317,7 +320,7 @@ async function startSignIn() {
   } catch (error) {
     if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', error.message) });
   } finally {
-    signingIn = false;
+    signingIn = false; allowPage = null;
   }
 }
 
