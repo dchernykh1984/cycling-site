@@ -65,7 +65,7 @@ export function startDragons() {
       if (r.baby) { // a baby walking bobs as it goes; standing, it looks round as its clip has it
         const moved = r.last ? Math.hypot(r.g.position.x - r.last.x, r.g.position.z - r.last.z) : 0;
         r.walk += moved; r.model.position.y = r.y0 + (moved > 1e-4 ? Math.abs(Math.sin(r.walk * 6)) * BABY_HOP * r.size : 0);
-        r.last = { x: r.g.position.x, z: r.g.position.z };
+        r.last ||= {}; r.last.x = r.g.position.x; r.last.z = r.g.position.z;
       }
       r.mixer.update(dt * (frame % FAR_EVERY || r.g.position.distanceTo(camera.position) <= NEAR_M ? 1 : FAR_EVERY));
     }

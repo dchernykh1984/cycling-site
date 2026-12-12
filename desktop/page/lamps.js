@@ -49,7 +49,7 @@ export function startLamps(sky) {
   const kidsOn = () => settings.kidsLamps !== false;
   $('#kidsLampsField').classList.remove('hidden'); $('#kidsLamps').checked = kidsOn();
   $('#kidsLamps').addEventListener('change', e => { settings.kidsLamps = e.target.checked; saveSettings(); built = null; });
-  const pool = poolTexture(THREE), head = new THREE.MeshBasicMaterial({ color: HEAD_DAY });
+  const pool = poolTexture(THREE), head = new THREE.MeshBasicMaterial({ color: HEAD_DAY }), headNight = new THREE.Color(HEAD_NIGHT);
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
   let built = null, group = null, spots = [], at = 0;
@@ -96,7 +96,7 @@ export function startLamps(sky) {
   appHooks.frame.push(() => {
     if (built !== world) { built = world; build(world); }
     const light = sky.light(), night = light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0;
-    head.color.set(HEAD_DAY).lerp(new THREE.Color(HEAD_NIGHT), night);
+    head.color.set(HEAD_DAY).lerp(headNight, night);
     if (group) group.userData.pools.material.opacity = 0.55 * night;
     // a few real lights, on the lamps nearest the camera, for what passes under them
     if (Date.now() - at < LAMP.every) return;
