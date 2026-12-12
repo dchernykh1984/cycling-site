@@ -12,5 +12,7 @@ addObject('lake', (G, lm, T) => {
   G.userData.spread = true; const y = lakeLevel(lm, T); G.position.set(lm.x, y, lm.z);
   const shape = new THREE.Shape(lm.ring.map(([x, z]) => new THREE.Vector2(x - lm.x, -(z - lm.z))));
   const g = new THREE.ShapeGeometry(shape); g.rotateX(-Math.PI / 2);
-  G.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: lm.c || 0x35a3ab })));
+  const water = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: lm.c || 0x35a3ab }));
+  water.name = 'water'; water.userData.deep = lm.c || 0x35a3ab; // the desktop app draws it as water of this colour (desktop/page/water.js)
+  G.add(water);
 }, (lm, T) => ({ ring: (lakeLevel(lm, T), lm.ring), y: lm.level - .6, margin: 1 }));
