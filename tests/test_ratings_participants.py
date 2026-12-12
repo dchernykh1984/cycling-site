@@ -19,6 +19,7 @@ from registrations.models import RegistrationCategory
 from registrations.tests import make_competition, make_registration, make_user
 
 TODAY = timezone.localdate()
+BORN = datetime.date(1990, 1, 1)
 DEFAULTS = Path(__file__).resolve().parent.parent / "specs" / "436-ratings" / "rating-defaults.json"
 
 
@@ -243,3 +244,34 @@ class ListsTest(_World):
         snap = self._snap()
         self.assertEqual(participants.listing(snap, self.road_group, User.Gender.MALE).rows, [])
         self.assertEqual(len(participants.standings(snap, f"u{self.riders['Ann Bell'].pk}")), 1)
+
+
+class TheAccountsHolderTest(_World):
+    """An account often has no name, half of one, its name and surname swapped or another spelling of it: an entry
+    is still its holder's unless its first name cannot be theirs (the site's data, 2026-12-12)."""
+
+    def _keys(self, *entries):
+        event = self._event()
+        for bib, (user, first, last) in enumerate(entries, start=1):
+            self._enter(event, user, str(bib), first_name=first, last_name=last, gender="M", birth_date=BORN)
+        self._protocol(event, [(str(bib), bib, None) for bib in range(1, len(entries) + 1)])
+        return [f.person for f in results.collect(TODAY)[0][0].race.finishers]
+
+    def test_an_account_without_a_name_or_with_another_spelling_or_swapped_fields_is_its_entries_holder(self):
+        nameless = make_user("nameless")
+        swapped = make_user("swapped", first_name="Bell", last_name="Ann")
+        # Dmitrii in Cyrillic, as the entry spells it
+        cyrillic = "".join(map(chr, (0x414, 0x43C, 0x438, 0x442, 0x440, 0x438, 0x439)))
+        latin = make_user("latin", first_name="Dmitrii", last_name="")
+        keys = self._keys((nameless, "Kid", "Lee"), (swapped, "Ann", "Bell"), (latin, cyrillic, "Komissarov"))
+        self.assertEqual(keys, [f"u{nameless.pk}", f"u{swapped.pk}", f"u{latin.pk}"])
+
+    def test_an_account_without_a_name_whose_entries_name_two_people_is_neither(self):
+        nameless = make_user("nameless")
+        event = self._event()
+        self._enter(event, nameless, "1", first_name="Kid", last_name="Lee", gender="M", birth_date=BORN)
+        self._enter(event, nameless, "2", first_name="Ann", last_name="Lee", gender="F", birth_date=BORN)
+        self._protocol(event, [("1", 1, None), ("2", 2, None)])
+        keys = [f.person for f in results.collect(TODAY)[0][0].race.finishers]
+        self.assertTrue(all(key.startswith(f"u{nameless.pk}-") for key in keys))
+        self.assertNotEqual(keys[0], keys[1])

@@ -77,7 +77,8 @@ sport -- followed (decisions 12-31); `plan.md` says how it is built.
 17. **What counts.** Only protocols the site draws itself (structured documents, never HTML), final, not a cup's
     standings, of approved events neither deleted nor hidden; invite-only events count and are shown -- "raced,
     got into the rating". Only rows tied to an entry through the bib a start list gave it; no linking by names or
-    by Strava links on the site. Events judged through Strava without the start list's bibs stay out
+    by Strava links on the site. The entry is its account holder's unless its first name cannot be theirs in any
+    script or field order (on the site's data: 2 entries of 128 people, both somebody else). Events judged through Strava without the start list's bibs stay out
     (StravaProtocolGenerator is out of the rating's scope); third-party protocols are imported for showing only.
 18. **Rows without an entry** hold their place in the field (beating them counts) and get no rating.
 19. **DNF, DNS, DSQ** count for nothing. Team results (relays) are not rated.
