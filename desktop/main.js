@@ -342,6 +342,7 @@ async function startSignIn() {
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
     // not kept with weak protection: kept for this run alone, the member signing in again at the next start (US2.4)
     const remember = !weak || ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) === 0;
+    const riding = accounts.current; // whose window rides on if the member says so, below
     accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id }, { remember });
     stale.delete(got.user_id);
     // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)
@@ -350,7 +351,8 @@ async function startSignIn() {
       rides.handOver(GUEST, got.user_id);
     }
     await offerGuestSetup(got, words);
-    await switchWhenAsked(got.user_id);
+    // a ride under way ridden on: its rider stays the one the menu names, the new member a choice in it
+    if (await rideMayStop()) switchTo(got.user_id); else { accounts.use(riding); setMenu(); }
     sendWaiting();
   } catch (error) {
     if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', words.whyNot[error.message] || error.message) });
