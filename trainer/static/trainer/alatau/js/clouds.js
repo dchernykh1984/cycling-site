@@ -111,7 +111,7 @@ function skyClouds(T, sky, land, grp, seed, sights = []) {
   if (puffs.length) {
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true }), chunks = new Map(); farHaze(mat);
     puffs.forEach(p => { const k = Math.floor(p[0] / SKY_CHUNK_M) + ',' + Math.floor(p[2] / SKY_CHUNK_M); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(p); });
-    chunks.forEach(list => { const m = new THREE.Mesh(skyGeometry(list), mat); m.name = 'sky'; grp.add(m); });
+    chunks.forEach(list => { const m = new THREE.Mesh(skyGeometry(list), mat); m.name = 'sky'; m.userData.puffs = list; grp.add(m); }); // its puffs kept: the desktop app draws them soft (desktop/page/clouds.js)
   }
   // cirrus: thin streaks high up, along the upper wind, the light through them
   if (Ci && Ci.n) {

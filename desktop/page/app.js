@@ -1,4 +1,5 @@
 // The desktop app's own part of the trainer page (issue #618), loaded by js/boot.js once the page's scripts have run
+import { startClouds } from './clouds.js';
 import { startCreatures } from './creatures.js';
 import { startCrystals } from './crystals.js';
 import { startDragons } from './dragons.js';
@@ -33,6 +34,7 @@ window.appPost = startPost(window.appSky);
 window.appWindows = startWindows(window.appSky);
 startTrees();
 startWater(window.appSky);
+window.appClouds = startClouds(window.appSky); // the clouds as soft puffs, see-through at their edges
 startSnowBanks();
 startRails();
 window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
