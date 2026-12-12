@@ -95,3 +95,15 @@ test('the round: the allow page opened with a loopback address, the code exchang
   assert.equal(sent.body.code, 'the-code');
   assert.equal(sent.body.installation, 'install-1');
 });
+
+test('an account and its token are the site\'s that issued them: an app talking to another sends it nowhere', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+  const here = new Accounts(folder, vault, 'https://universalbicycle.team');
+  here.add({ id: 7, name: 'Anna', token: 'site-token', tokenId: 3 });
+  here.queueRevoke(7);
+  const elsewhere = new Accounts(folder, vault, 'https://somewhere.example');
+  assert.deepEqual([elsewhere.list(), elsewhere.token(7), elsewhere.current, elsewhere.revocations()], [[], null, GUEST, []]);
+  elsewhere.add({ id: 7, name: 'Local Anna', token: 'local-token', tokenId: 1 });
+  const back = new Accounts(folder, vault, 'https://universalbicycle.team');
+  assert.deepEqual([back.list().map(a => a.name), back.token(7), back.revocations().length], [['Anna'], 'site-token', 1]);
+});

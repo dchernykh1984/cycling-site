@@ -8,10 +8,14 @@ export const GUEST = 'guest';
 export const partitionOf = id => (id === GUEST ? 'persist:guest' : `persist:account-${id}`);
 
 export class Accounts {
-  // vault: { available(), encrypt(text) -> Buffer, decrypt(Buffer) -> text } -- Electron's safeStorage, or a test's
-  constructor(folder, vault) {
+  // vault: { available(), encrypt(text) -> Buffer, decrypt(Buffer) -> text } -- Electron's safeStorage, or a test's.
+  // site: the address the app talks to. Each account is the site's that issued its token and is seen, and its token
+  // sent, only while the app talks to that site: an app started with another address (VIRTUAL_RIDE_SITE) -- a test's,
+  // or a process of the same user's -- never sends a member's token anywhere else
+  constructor(folder, vault, site = '') {
     this.file = path.join(folder, 'accounts.json');
     this.vault = vault;
+    this.site = site;
     this.inMemory = new Map(); // tokens kept for this run alone: the system cannot keep them, or the member said not to
     try { this.data = JSON.parse(readFileSync(this.file, 'utf8')); } catch { this.data = {}; }
     if (!this.data || typeof this.data !== 'object') this.data = {};
@@ -24,12 +28,13 @@ export class Accounts {
 
   get installation() { return this.data.installation; }
   get current() { return this.list().some(a => a.id === this.data.current) ? this.data.current : GUEST; }
-  list() { return this.data.accounts.map(({ id, name, tokenId }) => ({ id, name, tokenId })); }
+  mine(entry) { return entry.site === this.site; }
+  list() { return this.data.accounts.filter(a => this.mine(a)).map(({ id, name, tokenId }) => ({ id, name, tokenId })); }
 
   // the member's token, decrypted for a request to the site, or null (Guest, or a token the system no longer opens)
   token(id = this.current) {
     if (this.inMemory.has(id)) return this.inMemory.get(id);
-    const kept = this.data.accounts.find(a => a.id === id);
+    const kept = this.data.accounts.find(a => a.id === id && this.mine(a));
     if (!kept || !kept.token) return null;
     try { return this.vault.decrypt(Buffer.from(kept.token, 'base64')); } catch { return null; }
   }
@@ -39,17 +44,17 @@ export class Accounts {
   add({ id, name, token, tokenId }, { remember = true } = {}) {
     const stored = remember && this.vault.available();
     if (stored) this.inMemory.delete(id); else this.inMemory.set(id, token);
-    const entry = { id, name, tokenId, token: stored ? this.vault.encrypt(token).toString('base64') : null };
-    this.data.accounts = [...this.data.accounts.filter(a => a.id !== id), entry];
+    const entry = { id, name, tokenId, site: this.site, token: stored ? this.vault.encrypt(token).toString('base64') : null };
+    this.data.accounts = [...this.data.accounts.filter(a => !(a.id === id && this.mine(a))), entry];
     this.data.current = id;
     this.save();
   }
 
-  use(id) { this.data.current = id === GUEST || this.data.accounts.some(a => a.id === id) ? id : GUEST; this.save(); }
+  use(id) { this.data.current = id === GUEST || this.list().some(a => a.id === id) ? id : GUEST; this.save(); }
 
   remove(id) {
     this.inMemory.delete(id);
-    this.data.accounts = this.data.accounts.filter(a => a.id !== id);
+    this.data.accounts = this.data.accounts.filter(a => !(a.id === id && this.mine(a)));
     if (this.data.current === id) this.data.current = GUEST;
     this.save();
   }
@@ -57,20 +62,20 @@ export class Accounts {
   // a member signed out while the site could not be reached: the token kept as it was, encrypted, only until the site
   // revokes it -- tried again with the rides waiting (FR-DSK-012)
   queueRevoke(id) {
-    const kept = this.data.accounts.find(a => a.id === id);
+    const kept = this.data.accounts.find(a => a.id === id && this.mine(a));
     if (!kept || !kept.token) return; // a token kept for this run alone is revoked by the sign-out itself
-    this.data.revoke = [...this.data.revoke.filter(r => r.tokenId !== kept.tokenId), { tokenId: kept.tokenId, token: kept.token }];
+    this.data.revoke = [...this.data.revoke.filter(r => !(r.tokenId === kept.tokenId && this.mine(r))), { tokenId: kept.tokenId, site: this.site, token: kept.token }];
     this.save();
   }
 
   // what waits to be revoked: { tokenId, token } -- the token null when the system no longer opens it
   revocations() {
-    return this.data.revoke.map(r => {
+    return this.data.revoke.filter(r => this.mine(r)).map(r => {
       try { return { tokenId: r.tokenId, token: this.vault.decrypt(Buffer.from(r.token, 'base64')) }; } catch { return { tokenId: r.tokenId, token: null }; }
     });
   }
 
-  revoked(tokenId) { this.data.revoke = this.data.revoke.filter(r => r.tokenId !== tokenId); this.save(); }
+  revoked(tokenId) { this.data.revoke = this.data.revoke.filter(r => !(r.tokenId === tokenId && this.mine(r))); this.save(); }
 
   save() {
     mkdirSync(path.dirname(this.file), { recursive: true });
