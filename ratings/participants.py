@@ -21,11 +21,12 @@ from accounts.models import User
 from calendar_app.models import Competition
 from event_photos.models import IssuedBib
 from locations.models import Level, Location
-from protocols.models import Protocol, ProtocolSection
+from protocols.models import ProtocolSection
 from ratings import results, strength
 from ratings.models import AgeGroup, RatingGroup
 
 KEPT_SECONDS = 60 * 60
+KEPT_AS = "ratings:participants"
 #: The lists show whoever raced within this many days; an older person keeps their card
 SHOWN_FOR_DAYS = 730
 SEXES = (User.Gender.MALE, User.Gender.FEMALE)
@@ -98,14 +99,16 @@ def compute(today: datetime.date) -> Snapshot:
 
 
 def _stamp(today: datetime.date) -> str:
-    """What the rating is made of, in a word: it changes when any of it does -- the protocols it reads too, which an
-    event hidden, deleted or rejected takes away without telling its own time of change."""
+    """What the rating is made of, in a word: it changes when any of it does. Only the events it reads are looked at,
+    by their protocols -- which an event hidden, deleted or rejected takes away without telling its own time of
+    change; a live protocol sent every few seconds of a race, or a bib given for a race to come, is none of it."""
+    protocols = results.counted(today)
+    events = protocols.values("competition_id")
     parts = [
-        list(results.counted(today).order_by("pk").values_list("pk", flat=True)),
-        Protocol.objects.aggregate(n=Count("pk"), last=Max("last_updated")),
-        IssuedBib.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
-        Competition.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
-        ProtocolSection.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
+        list(protocols.order_by("pk").values_list("pk", "last_updated")),
+        IssuedBib.objects.filter(competition_id__in=events).aggregate(n=Count("pk"), last=Max("updated_at")),
+        Competition.objects.filter(pk__in=events).aggregate(n=Count("pk"), last=Max("updated_at")),
+        ProtocolSection.objects.filter(competition_id__in=events).aggregate(n=Count("pk"), last=Max("updated_at")),
         RatingGroup.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
         AgeGroup.objects.aggregate(n=Count("pk"), last=Max("updated_at")),
     ]
@@ -113,11 +116,15 @@ def _stamp(today: datetime.date) -> str:
 
 
 def snapshot() -> Snapshot:
+    """The rating as it stands: kept under one key beside the stamp of what it was made of, so that one copy sits in
+    memory however often it is worked out again."""
     today = timezone.localdate()
-    return cast(
-        Snapshot,
-        cache.get_or_set(f"ratings:participants:{today}:{_stamp(today)}", lambda: compute(today), KEPT_SECONDS),
-    )
+    stamp = f"{today}:{_stamp(today)}"
+    kept = cache.get(KEPT_AS)
+    if kept is None or kept[0] != stamp:
+        kept = (stamp, compute(today))
+        cache.set(KEPT_AS, kept, KEPT_SECONDS)
+    return cast(Snapshot, kept[1])
 
 
 @dataclass(frozen=True)
