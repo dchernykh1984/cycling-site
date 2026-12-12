@@ -10,6 +10,7 @@ to desktop/page/textures/trees/.
 import math
 import random
 import sys
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -249,6 +250,7 @@ def bake(name, scene, objs, cell_w):
             px = np.empty(cell_w * cell_h * 4, dtype=np.float32)
             img.pixels.foreach_get(px)
             bpy.data.images.remove(img)
+            Path(scene.render.filepath).unlink()  # a slab's own picture is of no use once it is in the sheet
             sheet[slab * cell_h : (slab + 1) * cell_h, side * cell_w : (side + 1) * cell_w] = spread(
                 px.reshape(cell_h, cell_w, 4)
             )
