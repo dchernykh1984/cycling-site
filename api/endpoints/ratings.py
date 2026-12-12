@@ -308,13 +308,13 @@ def participants_list(
     place: int | None = None,
     pool: str | None = None,
 ):
-    """Without a group, the group with the most people; without a sex, the caller's own, else the one with more
-    people; an age group or a place the answer does not offer is left out; ``pool`` opens another of the pools the
-    filter reaches (``other_pools``)."""
+    """Without a group -- or with one nobody is in -- the group with the most people, as the page opens; without a
+    sex, the caller's own, else the one with more people; an age group or a place the answer does not offer is left
+    out; ``pool`` opens another of the pools the filter reaches (``other_pools``)."""
     snap = participants.snapshot()
     groups = participants.groups_with_people(snap)
-    chosen = next((g for g in groups if g.pk == group), None) if group is not None else None
-    if chosen is None and group is None and groups:
+    chosen = next((g for g in groups if g.pk == group), None)
+    if chosen is None and groups:
         chosen = max(groups, key=lambda g: (len(snap.boards[g.pk]), -g.order, -g.pk))
     if sex not in participants.SEXES:
         user = request.auth
