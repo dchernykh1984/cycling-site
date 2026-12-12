@@ -7074,3 +7074,9 @@ msgstr "<strong>Қатысушылар рейтингі.</strong> Қатысуш
 
 msgid "Not in the lists now: the last race was too long ago."
 msgstr "Қазір тізімдерде жоқ: соңғы жарыс тым көп уақыт бұрын болды."
+
+#, python-format
+msgid "%(counter)s point"
+msgid_plural "%(counter)s points"
+msgstr[0] "%(counter)s ұпай"
+msgstr[1] "%(counter)s ұпай"
