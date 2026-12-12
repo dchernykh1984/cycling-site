@@ -67,10 +67,12 @@ export class Rides {
     return moved;
   }
 
-  // every waiting ride of an owner sent, one after another; send(body) -> { status, data } or { status: 0 }
-  async sendAll(owner, send) {
+  // every waiting ride of an owner sent, one after another; send(body) -> { status, data } or { status: 0 }; busy(id):
+  // a ride being sent elsewhere at this moment (the app's own first try), left to it
+  async sendAll(owner, send, busy = () => false) {
     const done = { sent: 0, refused: 0, kept: 0 };
     for (const body of this.waiting(owner)) {
+      if (busy(body.client_id)) continue;
       const answer = await send(body);
       const how = this.settle(owner, body.client_id, answer);
       done[how] = (done[how] || 0) + 1;
