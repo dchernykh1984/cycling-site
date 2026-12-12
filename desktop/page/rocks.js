@@ -48,6 +48,10 @@ export function topOf(mesh) {
   const g = mesh.geometry, at = g.attributes.position;
   return surfaceOf(at.array, g.index ? g.index.array : Array.from({ length: at.count }, (_, i) => i));
 }
+// how far a thing's middle keeps from the road's middle: the road's half, the clear strip and the thing's own reach --
+// a stone's radius by the most its shape stands out (stoneShape), a drift's by its longer half
+export const STONE_OUT = 1.22;
+export const keepOff = (half, reach) => half + CLEAR_M + reach;
 // stones lie in fields, not evenly: how thick here, 0.1 to 1, the same for every rider
 export const fieldAt = (x, z) => 0.1 + 0.9 * (0.5 + 0.5 * Math.sin(x / 41 + 1.3) * Math.cos(z / 57 - 0.4)) * (0.6 + 0.4 * Math.sin((x + z) / 19));
 
@@ -70,6 +74,7 @@ export function startRocks() {
     // by the road its banks and cuttings lie over the land (js/world.js addFills): a stone stands on whichever is on top
     const ground = (x, z) => { const y = drawn(x, z), over = slopes ? slopes(x, z) : null; return over != null && over > y ? over : y; };
     const next = rng(Math.round(T.L) * 31 + 7), o = {}, seen = new Set();
+    const roads = roadsNear(T, T.route.roads), wet = wetAt(T);
     const small = [], big = [], domes = [];
     const half = (T.route.width || 8) / 2, [beside, beyond] = PER_SPOT[quality()] || PER_SPOT.medium, per = beside + beyond;
     for (let s = 0; s < T.L; s += STEP_M) {
@@ -85,16 +90,20 @@ export function startRocks() {
           const off = far ? REACH_M + next() * (FAR_M - REACH_M) : k < beside ? half + CLEAR_M + next() * NEAR_M : half + CLEAR_M + NEAR_M + next() ** 1.5 * (REACH_M - NEAR_M);
           const along = (next() - 0.5) * STEP_M, pick = next(), size = next(), turn = next() * Math.PI * 2, kind = next(), tint = Math.floor(next() * ROCK_TINTS.length);
           const x = o.x + o.rx * off * side + o.rz * along, z = o.z + o.rz * off * side - o.rx * along;
-          if (routeGap(T, x, z) < half + CLEAR_M) continue; // another stretch of the road
+          const stone = kind < (far ? 0.5 : 0.8);
+          // most are scree, some as big as a wheel, a few boulders taller than a rider; far up the slope, outcrops; snow
+          // in patches under the snow line, low swells where it lies whole
+          const r = !stone ? (far ? 12 + 22 * size : 1.8 + 5 * size) : far ? 4 + 7 * size : size < 0.86 ? 0.14 + 0.5 * size : size < 0.985 ? 0.6 + 8 * (size - 0.86) : 1.8 + 60 * (size - 0.985);
+          const reach = stone ? r * STONE_OUT : r;
+          // off the road by its own size -- this stretch's and any other's, a serpentine's next bend --, off the roads
+          // that meet it, out of the water
+          if (routeGap(T, x, z) < keepOff(half, reach) || roads(x, z, reach + 1) || wet(x, z)) continue;
           const y = ground(x, z), share = sharesAt(y, limits);
-          if (kind < (far ? 0.5 : 0.8)) {
+          if (stone) {
             if (pick >= share.rock * (far ? 0.7 : fieldAt(x, z))) continue;
-            // most are scree, some as big as a wheel, a few boulders taller than a rider; far up the slope, outcrops
-            const r = far ? 4 + 7 * size : size < 0.86 ? 0.14 + 0.5 * size : size < 0.985 ? 0.6 + 8 * (size - 0.86) : 1.8 + 60 * (size - 0.985);
             (r < 0.6 ? small : big).push({ x, y, z, r, turn, tint });
           } else if (pick < share.drift * (share.drift > 0.97 ? 0.25 : 1)) {
-            // snow in patches under the snow line, low swells where it lies whole
-            domes.push({ x, y, z, r: far ? 12 + 22 * size : 1.8 + 5 * size, turn, n: slopeOf(ground, x, z) });
+            domes.push({ x, y, z, r, turn, n: slopeOf(ground, x, z) });
           }
         }
       }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { fieldAt, sharesAt, stoneShape } from '../page/rocks.js';
+import { STONE_OUT, fieldAt, keepOff, sharesAt, stoneShape } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -36,4 +36,17 @@ test('stones lie in fields: thick here, thin there, never none, the same for eve
   assert.ok(Math.min(...seen) >= 0.1 - 1e-9 && Math.max(...seen) <= 1 + 1e-9);
   assert.ok(Math.max(...seen) - Math.min(...seen) > 0.6);
   assert.equal(fieldAt(120, 45), fieldAt(120, 45));
+});
+
+test('a thing keeps off the road by its own size: a wide drift further than a pebble, none lapping onto the asphalt', () => {
+  // a road 8 m wide: a pebble's middle 8.5 m and more from its middle, a drift of 6.8 m 15.3 m and more
+  assert.equal(keepOff(4, 0), 8.5);
+  assert.ok(Math.abs(keepOff(4, 6.8) - 15.3) < 1e-9);
+  assert.ok(keepOff(4, 6.8) - 6.8 >= 4 + 4.5 - 1e-9); // its edge no nearer than a pebble's middle
+  // a stone's reach is its radius by the most its shape stands out
+  const seeded = () => { let a = 3; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
+  const p = stoneShape(THREE, seeded(), 1).attributes.position;
+  let out = 0;
+  for (let i = 0; i < p.count; i++) out = Math.max(out, Math.hypot(p.getX(i), p.getZ(i)));
+  assert.ok(out <= STONE_OUT + 1e-9, String(out));
 });
