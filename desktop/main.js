@@ -105,11 +105,13 @@ function prepare(partition) {
 
 // The app's device chooser (T070): Electron shows none of its own. A remembered device asked for alone is taken at
 // once; otherwise a small window lists the devices found, growing as more are found, until one is chosen or Cancel.
-let chooser = null, pending = null, listed = [];
-const remembered = () => prefs.get(who(), 'devices') || [];
+let chooser = null, pending = null, listed = [], choosingFor = GUEST;
+// the devices remembered for an account (or Guest): the window's that asks, whatever is current later
+const remembered = owner => prefs.get(String(owner), 'devices') || [];
 function chooseDevice(parent, list, callback) {
+  choosingFor = owners.get(parent.webContents) ?? GUEST;
   listed = list.map(d => ({ id: d.deviceId, name: d.deviceName }));
-  const at = chosenAtOnce(listed, remembered());
+  const at = chosenAtOnce(listed, remembered(choosingFor));
   if (at) { pending = null; callback(at); if (chooser) chooser.close(); return; }
   pending = callback;
   if (chooser) { chooser.webContents.send('chooser:list', listed); return; }
@@ -144,7 +146,7 @@ ipcMain.on('chooser:words', event => { event.returnValue = TEXT[language()].choo
 ipcMain.on('chooser:choose', (_event, id) => {
   if (pending) {
     const cb = pending; pending = null;
-    if (id) prefs.set(who(), 'devices', [id, ...remembered().filter(x => x !== id)].slice(0, 16));
+    if (id) prefs.set(String(choosingFor), 'devices', [id, ...remembered(choosingFor).filter(x => x !== id)].slice(0, 16));
     cb(id);
   }
   if (chooser) chooser.close();
@@ -153,12 +155,14 @@ ipcMain.on('chooser:choose', (_event, id) => {
 // The page's calls to the site, made here: only the virtual ride's API, at the site's address, following no redirect
 // (the account's token, added here later, never reaches the page or another host). The page gets the status and the
 // answer's JSON, or why there was none.
-async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}) {
+// owner: whose call it is -- the account of the window that made it, or of the rides being sent -- never whoever is
+// current when it starts or answers: a switch of account meanwhile must not send one member's ride as another's
+async function callSite({ method = 'GET', path, body, language, timeoutMs, owner = GUEST } = {}) {
   const verb = String(method).toUpperCase();
   if (!METHODS.has(verb) || !bridgePath(path)) return { status: 400, data: { detail: 'Refused by the app' } };
   const headers = { Accept: 'application/json', 'X-Page-Language': ['ru', 'kk', 'en'].includes(language) ? language : 'en' };
   if (body != null) headers['Content-Type'] = 'application/json';
-  const token = accounts && accounts.token();
+  const token = owner !== GUEST && accounts ? accounts.token(owner) : null;
   if (token) headers.Authorization = `Bearer ${token}`; // the account's own, added here: the page never holds it
   const stop = new AbortController(), timer = timeoutMs ? setTimeout(() => stop.abort(), timeoutMs) : null;
   try {
@@ -169,18 +173,26 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
     // an account's reads kept for offline (FR-DSK-012)
-    if (verb === 'GET' && answer.status === 200 && accounts.current !== GUEST) copies.set(accounts.current, path, data);
+    if (verb === 'GET' && answer.status === 200 && owner !== GUEST) copies.set(owner, path, data);
     return { status: answer.status, data };
   } catch (error) {
     // offline: the account's last copy, marked as one -- the page then keeps its own records and history
-    const kept = verb === 'GET' && COPIED.test(path) && accounts.current !== GUEST ? copies.get(accounts.current, path) : null;
+    const kept = verb === 'GET' && COPIED.test(path) && owner !== GUEST ? copies.get(owner, path) : null;
     if (kept !== null) return { status: 200, data: kept, copy: true };
     return { status: 0, error: error.name === 'AbortError' ? 'timeout' : 'network' };
   } finally {
     clearTimeout(timer);
   }
 }
-ipcMain.handle('desktop:site', (event, request) => (isOwn(event.senderFrame && event.senderFrame.url) ? callSite(request) : { status: 403, data: null }));
+// whose each window is, as it was opened: its calls, rides and copies are that account's, whatever is current later
+const owners = new WeakMap();
+const ownerOf = event => (isOwn(event.senderFrame && event.senderFrame.url) ? owners.get(event.sender) : undefined);
+ipcMain.handle('desktop:site', (event, request) => {
+  const owner = ownerOf(event);
+  if (owner === undefined || !request || typeof request !== 'object') return { status: 403, data: null };
+  const { method, path, body, language, timeoutMs } = request;
+  return callSite({ method, path, body, language, timeoutMs, owner });
+});
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
 ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
 // the graphics, per computer (Guest's and every account's alike): high unless chosen otherwise (FR-DSK-003)
@@ -195,10 +207,10 @@ ipcMain.handle('desktop:set-quality', (event, value) => {
 
 // a link opened as the account's member goes through the site's check of the browser's session, where the site offers
 // it (its /me's features, as last read); Guest's, and any site page not acting as a member, as they are
-function forMember(address) {
-  if (!accounts || accounts.current === GUEST) return address;
-  const me = copies.get(accounts.current, '/api/v1/virtual-ride/me');
-  return me && Array.isArray(me.features) && me.features.includes('open') ? asMember(address, SITE, accounts.current) : address;
+function forMember(address, owner) {
+  if (!accounts || owner === undefined || owner === GUEST) return address;
+  const me = copies.get(owner, '/api/v1/virtual-ride/me');
+  return me && Array.isArray(me.features) && me.features.includes('open') ? asMember(address, SITE, owner) : address;
 }
 
 // No page but the app's own in its windows: a link elsewhere opens in the system browser if it is the site's or an
@@ -208,14 +220,14 @@ app.on('web-contents-created', (_event, contents) => {
     if (isOwnPage(address)) return;
     event.preventDefault();
     const out = externalFor(address, SITE);
-    if (out) shell.openExternal(forMember(out));
+    if (out) shell.openExternal(forMember(out, owners.get(contents)));
   };
   contents.on('will-navigate', away);
   contents.on('will-redirect', away);
   contents.on('will-attach-webview', event => event.preventDefault());
   contents.setWindowOpenHandler(({ url }) => {
     const out = externalFor(url, SITE);
-    if (out) shell.openExternal(forMember(out));
+    if (out) shell.openExternal(forMember(out, owners.get(contents)));
     return { action: 'deny' };
   });
 });
@@ -261,7 +273,7 @@ function setMenu() {
 function switchTo(id) {
   accounts.use(id);
   const old = BrowserWindow.getAllWindows();
-  open(partitionOf(accounts.current));
+  open(accounts.current);
   old.forEach(win => win.destroy());
   setMenu();
 }
@@ -330,14 +342,14 @@ async function offerGuestSetup(got, words) {
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = null;
   const devices = prefs.get(GUEST, 'devices') || [], own = prefs.get(String(got.user_id), 'devices') || [];
   if (!settings && (!devices.length || own.length)) return;
-  const kept = await callSite({ path: '/api/v1/virtual-ride/settings' }); // as the new account, the current one now
+  const kept = await callSite({ path: '/api/v1/virtual-ride/settings', owner: got.user_id });
   if (kept.status !== 200 || !kept.data || kept.data.saved_at) return; // the site unreachable, or the account has its own
   if (ask({ type: 'question', message: words.guestSetup.replace('{name}', got.name), buttons: [words.carry, words.notCarry], defaultId: 0, cancelId: 1 }) !== 0) return;
   if (settings) { const { owner, synced, unsent, ...theirs } = settings; carried = { owner: got.user_id, settings: theirs }; }
   if (devices.length && !own.length) prefs.set(String(got.user_id), 'devices', devices);
 }
 ipcMain.handle('desktop:guest-settings', event => {
-  if (!isOwn(event.senderFrame && event.senderFrame.url) || !carried || carried.owner !== accounts.current) return null;
+  if (!carried || ownerOf(event) !== carried.owner) return null;
   const { settings } = carried;
   carried = null;
   return settings;
@@ -358,13 +370,13 @@ ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.sen
 // A finished ride: written to a file first, then -- a member's -- sent; a guest's waits for a member's choice
 // (FR-DSK-021). The page gets the site's answer, or { kept } when it waits, or { refused } with the site's reason.
 const RIDES_PATH = '/api/v1/virtual-ride/rides';
-const sendRide = body => callSite({ method: 'POST', path: RIDES_PATH, body });
+const sendRide = owner => body => callSite({ method: 'POST', path: RIDES_PATH, body, owner });
 ipcMain.handle('desktop:keep-ride', async (event, body) => {
-  if (!isOwn(event.senderFrame && event.senderFrame.url)) return { status: 403 };
-  const owner = accounts.current;
+  const owner = ownerOf(event);
+  if (owner === undefined) return { status: 403 };
   rides.keep(owner, body);
   if (owner === GUEST) return { kept: 'guest' };
-  const answer = await sendRide(body), how = rides.settle(owner, body.client_id, answer);
+  const answer = await sendRide(owner)(body), how = rides.settle(owner, body.client_id, answer);
   return how === 'sent' ? answer : how === 'refused' ? { ...answer, refused: true } : { kept: 'offline' };
 });
 // the rides still on this computer for the page's history (FR-DSK-021): waiting to be sent, or refused with the site's
@@ -372,24 +384,28 @@ ipcMain.handle('desktop:keep-ride', async (event, body) => {
 const HISTORY_FIELDS = ['client_id', 'finished_at', 'route', 'kind', 'duration_s', 'avg_speed_kmh', 'avg_power_w', 'place', 'field_size', 'power_source', 'wind_ms', 'wind_from_deg', 'start_m', 'finish_m', 'refused'];
 const slim = body => Object.fromEntries(HISTORY_FIELDS.filter(k => body[k] !== undefined).map(k => [k, body[k]]));
 ipcMain.handle('desktop:waiting-rides', event => {
-  if (!isOwn(event.senderFrame && event.senderFrame.url)) return null;
-  return { waiting: rides.waiting(accounts.current).map(slim), refused: rides.refused(accounts.current).map(slim) };
+  const owner = ownerOf(event);
+  if (owner === undefined) return null;
+  return { waiting: rides.waiting(owner).map(slim), refused: rides.refused(owner).map(slim) };
 });
 // what waits is tried again every minute while the app runs, and as an account is opened
 const RETRY_MS = 60 * 1000;
 let sending = false;
 async function sendWaiting() {
-  if (sending || accounts.current === GUEST) return;
+  const owner = accounts.current; // whose rides these are, fixed for the round
+  if (sending || owner === GUEST) return;
   sending = true;
-  try { await rides.sendAll(accounts.current, sendRide); } finally { sending = false; }
+  try { await rides.sendAll(owner, sendRide(owner)); } finally { sending = false; }
 }
 
-function open(partition) {
+function open(owner) {
+  const partition = partitionOf(owner);
   prepare(partition);
   const win = new BrowserWindow({
     width: 1280, height: 800, backgroundColor: '#0b1220', show: false, autoHideMenuBar: true,
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
+  owners.set(win.webContents, owner);
   win.once('ready-to-show', () => win.show());
   // a Bluetooth device the page asks for: the app's chooser (T070); asked again as more are found, the list grows
   win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); chooseDevice(win, list, callback); });
@@ -415,7 +431,7 @@ else {
     rides = new Rides(app.getPath('userData'));
     copies = new Copies(app.getPath('userData'));
     setMenu();
-    open(partitionOf(accounts.current));
+    open(accounts.current);
     const retry = () => { sendWaiting(); revokeWaiting(); };
     retry(); setInterval(retry, RETRY_MS);
     if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
