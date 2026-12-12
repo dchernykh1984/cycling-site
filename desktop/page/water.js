@@ -50,7 +50,7 @@ export function startWater(appSky) {
       // glitter, warmer and longer as the sun nears the horizon -- never a white sheet
       '  float low = 1.0 - smoothstep(0.03, 0.42, S.y);',
       '  vec2 rh = normalize(R.xz + vec2(1e-5)), sh = normalize(S.xz + vec2(1e-5));',
-      '  float column = pow(max(dot(rh, sh), 0.0), 90.0) * smoothstep(0.75, 0.0, abs(R.y - S.y));',
+      '  float column = pow(max(dot(rh, sh), 0.0), 90.0) * (1.0 - smoothstep(0.0, 0.75, abs(R.y - S.y)));',
       '  float glitter = .55 + .45 * sin(p.x * 2.3 + time * 1.7) * sin(p.y * 1.9 - time * 1.3);',
       '  float road = column * glitter * low * smoothstep(-0.1, 0.03, S.y);',
       '  vec3 warm = mix(sunCol, vec3(1.0, .56, .26), low * .6);',
