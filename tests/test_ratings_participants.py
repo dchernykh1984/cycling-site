@@ -1,0 +1,245 @@
+"""The participants' rating (issue #436): which results it reads, whom a row names, and how a list is made."""
+
+import datetime
+from pathlib import Path
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone, translation
+
+from accounts.models import User, VirtualMember
+from calendar_app.models import Competition, Discipline, DisciplineCategory, EventType
+from event_photos.models import IssuedBib
+from locations.models import Location
+from protocols import sections
+from protocols.models import Protocol
+from ratings import participants, results
+from ratings.models import AgeGroup, RatingGroup
+from registrations.models import RegistrationCategory
+from registrations.tests import make_competition, make_registration, make_user
+
+TODAY = timezone.localdate()
+DEFAULTS = Path(__file__).resolve().parent.parent / "specs" / "436-ratings" / "rating-defaults.json"
+
+
+def _url(name, *args, **query):
+    with translation.override("en"):
+        url = reverse(name, args=args)
+    return url + ("?" + "&".join(f"{k}={v}" for k, v in query.items()) if query else "")
+
+
+class _World(TestCase):
+    """Two sports in their rating groups, a virtual one by its kind of event, two age groups, two cities."""
+
+    def setUp(self):
+        cycling = DisciplineCategory.objects.create(name="Cycling")
+        self.road = Discipline.objects.create(name="Road", category=cycling)
+        self.mtb = Discipline.objects.create(name="MTB", category=cycling)
+        self.hike = Discipline.objects.create(name="Hike", category=cycling)
+        self.race = EventType.objects.create(name="Race")
+        self.virtual = EventType.objects.create(name="Virtual")
+        self.road_group = RatingGroup.objects.create(name_ru="Road", name_kk="Road", name_en="Road", order=0)
+        self.road_group.disciplines.set([self.road])
+        self.mtb_group = RatingGroup.objects.create(name_ru="MTB", name_kk="MTB", name_en="MTB", order=1)
+        self.mtb_group.disciplines.set([self.mtb])
+        self.virtual_group = RatingGroup.objects.create(name_ru="V", name_kk="V", name_en="Virtual", order=2)
+        self.virtual_group.event_types.set([self.virtual])
+        self.kids = AgeGroup.objects.create(name_en="Kids", age_from=None, age_to=18, half_life_months=6, order=0)
+        self.adults = AgeGroup.objects.create(name_en="Adults", age_from=19, age_to=None, order=1)
+        country = Location.add_root(name_ru="KZ", name_en="KZ")
+        self.north = country.add_child(name_ru="North", name_en="North").add_child(name_ru="N", name_en="N")
+        self.south = country.add_child(name_ru="South", name_en="South").add_child(name_ru="S", name_en="S")
+        self.north_venue = self.north.add_child(name_ru="NV", name_en="NV")
+        self.south_venue = self.south.add_child(name_ru="SV", name_en="SV")
+        self.riders = {}
+
+    def _rider(self, name, sex="M", year=1990):
+        first, last = name.split()
+        user = make_user(
+            name.replace(" ", "").lower(),
+            first_name=first,
+            last_name=last,
+            gender=sex,
+            birth_date=datetime.date(year, 1, 1),
+        )
+        self.riders[name] = user
+        return user
+
+    def _event(self, *disciplines, days_ago=10, venue=None, types=(), **kwargs):
+        event = make_competition(
+            title="Race",
+            date_start=TODAY - datetime.timedelta(days=days_ago),
+            location=venue or self.north_venue,
+            **kwargs,
+        )
+        event.disciplines.set(disciplines or [self.road])
+        event.event_types.set(types or [self.race])
+        return event
+
+    def _enter(self, event, user, bib, **kwargs):
+        fields = {
+            "first_name": user.first_name,
+            "last_name": user.last_name,
+            "gender": user.gender,
+            "birth_date": user.birth_date,
+        }
+        fields.update(kwargs)
+        entry = make_registration(event, user=user, **fields)
+        IssuedBib.objects.create(competition=event, registration=entry, bib=bib)
+        return entry
+
+    def _protocol(self, event, rows, section=1, **kwargs):
+        """The final document of the event's absolute protocol; ``rows``: (bib, place, status)."""
+        columns = [{"id": "place", "role": "place"}, {"id": "bib", "role": "bib"}, {"id": "name", "role": "name"}]
+        table = {
+            "type": "table",
+            "columns": columns,
+            "rows": [
+                {
+                    "cells": {"place": str(place or ""), "bib": bib, "name": "x"},
+                    **({"status": status} if status else {}),
+                }
+                for bib, place, status in rows
+            ],
+        }
+        document = {"schema": 1, "sections": [table], **kwargs.pop("document_extra", {})}
+        defaults = {"protocol_type": "absolute", "is_live": False, "document": document, "section": section}
+        defaults.update(kwargs)
+        return Protocol.objects.create(competition=event, **defaults)
+
+    def _race(self, names, **event_kwargs):
+        """An event whose riders finished in the order of ``names``."""
+        event = self._event(**event_kwargs)
+        rows = []
+        for place, name in enumerate(names, start=1):
+            user = self.riders.get(name) or self._rider(name)
+            self._enter(event, user, str(place))
+            rows.append((str(place), place, None))
+        self._protocol(event, rows)
+        return event
+
+    def _snap(self):
+        return participants.compute(TODAY)
+
+
+class WhatCountsTest(_World):
+    def _counted(self):
+        rated, _people = results.collect(TODAY)
+        return {item.meta.competition_id for item in rated}
+
+    def test_only_the_final_document_of_an_approved_event_neither_hidden_nor_deleted_counts(self):
+        rider = self._rider("Ann Bell")
+        counted = self._event()
+        live, hidden, deleted = self._event(), self._event(is_hidden=True), self._event(is_deleted=True)
+        pending = self._event(status=Competition.Status.PENDING_APPROVAL)
+        invited, html_only = self._event(invite_only=True), self._event()
+        for event in (counted, live, hidden, deleted, pending, invited, html_only):
+            self._enter(event, rider, "1")
+        for event in (counted, hidden, deleted, pending, invited):
+            self._protocol(event, [("1", 1, None)])
+        self._protocol(live, [("1", 1, None)], is_live=True)
+        Protocol.objects.create(competition=html_only, protocol_type="absolute", is_live=False, document=None)
+        self.assertEqual(self._counted(), {counted.pk, invited.pk})
+
+    def test_a_cups_standings_add_up_races_already_counted_and_do_not_count(self):
+        event = self._event()
+        self._enter(event, self._rider("Ann Bell"), "1")
+        self._protocol(event, [("1", 1, None)], document_extra={"generator": {"name": results.CUP_GENERATOR}})
+        self.assertEqual(self._counted(), set())
+
+    def test_a_row_is_a_persons_only_through_the_bib_its_entry_was_given(self):
+        event = self._event()
+        ann, bob, cid = self._rider("Ann Bell"), self._rider("Bob Card"), self._rider("Cid Dale")
+        self._enter(event, ann, "1")
+        self._enter(event, bob, "2", is_rejected=True)
+        gone = self._enter(event, cid, "3")
+        gone.user = None
+        gone.save()
+        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None), ("9", 4, None), ("1", None, "dnf")])
+        rated, _people = results.collect(TODAY)
+        finishers = rated[0].race.finishers
+        self.assertEqual([f.person for f in finishers], [f"u{ann.pk}", None, None, None])
+        self.assertEqual([f.place for f in finishers], [1, 2, 3, 4])
+
+    def test_a_person_without_an_account_and_an_entry_made_in_another_name(self):
+        event = self._event()
+        parent = self._rider("Ann Bell")
+        child = VirtualMember.objects.create(
+            owner=parent, last_name="Bell", first_name="Kid", gender="F", birth_date=datetime.date(2015, 1, 1)
+        )
+        entry = make_registration(
+            event, virtual_member=child, first_name="Kid", last_name="Bell", gender="F", birth_date=child.birth_date
+        )
+        IssuedBib.objects.create(competition=event, registration=entry, bib="1")
+        self._enter(event, parent, "2", first_name="Dan", last_name="Bell")
+        self._enter(event, self._rider("Bob Card"), "3", first_name="BOB", last_name="card")
+        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None)])
+        rated, people = results.collect(TODAY)
+        keys = [f.person for f in rated[0].race.finishers]
+        self.assertEqual(keys[0], f"v{child.pk}")
+        self.assertTrue(keys[1].startswith(f"u{parent.pk}-"))
+        self.assertTrue(people[keys[1]].flagged)
+        self.assertEqual(people[keys[1]].name, "Bell Dan")
+        self.assertEqual(keys[2], f"u{self.riders['Bob Card'].pk}")
+
+    def test_the_kind_of_event_rates_first_then_the_disciplines_then_the_sections_choice(self):
+        rider = self._rider("Ann Bell")
+        virtual = self._event(self.road, types=[self.virtual])
+        mixed = self._event(self.road, self.mtb)
+        alike = self._event(self.road, self.hike)
+        for event in (virtual, mixed, alike):
+            self._enter(event, rider, "1")
+            self._protocol(event, [("1", 1, None)])
+        groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
+        self.assertEqual(groups, {virtual.pk: self.virtual_group.pk, alike.pk: self.road_group.pk})
+        sections.set_discipline(mixed, sections.FIRST, self.mtb.pk)
+        groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
+        self.assertEqual(groups[mixed.pk], self.mtb_group.pk)
+
+    def test_categories_riding_different_laps_are_different_races(self):
+        event = self._event()
+        short = RegistrationCategory.objects.create(competition=event, name="Short", male=True, female=True, laps=2)
+        long = RegistrationCategory.objects.create(competition=event, name="Long", male=True, female=True, laps=4)
+        for bib, (name, category) in enumerate([("Ann Bell", long), ("Bob Card", short), ("Cid Dale", long)], 1):
+            self._enter(event, self._rider(name), str(bib), category=category)
+        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None)])
+        races = {item.race.key: [f.place for f in item.race.finishers] for item in results.collect(TODAY)[0]}
+        self.assertEqual(sorted(races.values()), [[1], [1, 2]])
+        self.assertTrue(all(key.endswith(("l2", "l4")) for key in races))
+
+
+class ListsTest(_World):
+    def test_a_list_is_one_sex_the_strongest_first(self):
+        self._rider("Eve Fox", sex="F")
+        self._race(["Ann Bell", "Eve Fox", "Bob Card", "Cid Dale"])
+        self._race(["Ann Bell", "Bob Card", "Eve Fox", "Cid Dale"])
+        men = participants.listing(self._snap(), self.road_group, User.Gender.MALE)
+        self.assertEqual([row.person.name for row in men.rows], ["Bell Ann", "Card Bob", "Dale Cid"])
+        women = participants.listing(self._snap(), self.road_group, User.Gender.FEMALE)
+        self.assertEqual([row.person.name for row in women.rows], ["Fox Eve"])
+
+    def test_an_age_group_and_a_place_narrow_the_list(self):
+        self._rider("Kid Lee", year=TODAY.year - 12)
+        self._race(["Kid Lee", "Ann Bell"])
+        self._race(["Bob Card", "Ann Bell"], venue=self.south_venue)
+        snap = self._snap()
+        kids = participants.listing(snap, self.road_group, User.Gender.MALE, self.kids)
+        self.assertEqual([row.person.name for row in kids.rows], ["Lee Kid"])
+        south = participants.listing(snap, self.road_group, User.Gender.MALE, None, self.south)
+        self.assertEqual({row.person.name for row in south.rows}, {"Card Bob", "Bell Ann"})
+
+    def test_people_who_never_raced_together_are_listed_apart(self):
+        self._race(["Ann Bell", "Bob Card", "Cid Dale"])
+        self._race(["Dan Earl", "Eli Ford"], venue=self.south_venue)
+        snap = self._snap()
+        found = participants.listing(snap, self.road_group, User.Gender.MALE)
+        self.assertEqual(len(found.rows), 3)
+        self.assertEqual([people for _pool, people in found.other_pools], [2])
+        other = participants.listing(snap, self.road_group, User.Gender.MALE, pool=found.other_pools[0][0])
+        self.assertEqual([row.person.name for row in other.rows], ["Earl Dan", "Ford Eli"])
+
+    def test_somebody_whose_last_race_is_long_ago_leaves_the_lists_and_keeps_a_card(self):
+        self._race(["Ann Bell", "Bob Card"], days_ago=participants.SHOWN_FOR_DAYS + 5)
+        snap = self._snap()
+        self.assertEqual(participants.listing(snap, self.road_group, User.Gender.MALE).rows, [])
+        self.assertEqual(len(participants.standings(snap, f"u{self.riders['Ann Bell'].pk}")), 1)

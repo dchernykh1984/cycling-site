@@ -1,0 +1,274 @@
+"""The results the participants' rating reads (issue #436, `specs/436-ratings/spec.md`).
+
+Only what the site draws itself and can tie to its own entries counts (the maintainer, 2026-12-12): a protocol's
+structured document, never an HTML file; final, not live; not a cup's standings, which add up races already
+counted; of an approved event that is neither deleted nor hidden -- an invite-only one counts. A row is a person's
+only through its bib, the one a start list gave their entry (``IssuedBib``): somebody it cannot tie holds a place in
+the field and gets no rating, and a DNF, a DNS or a DSQ counts for nothing.
+
+Which rating a result goes to is data (``RatingGroup``): a kind of event that rates on its own -- a virtual race --
+first; then the event's disciplines, when they all rate in one group; then the discipline the organizer chose for
+the protocol's section. A section that none of these settles is not rated.
+"""
+
+from __future__ import annotations
+
+import datetime
+import hashlib
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+
+from calendar_app.models import Competition
+from event_photos.index import normalize_bib
+from event_photos.models import IssuedBib
+from protocols.models import Protocol, ProtocolSection
+from ratings import strength
+from ratings.models import RatingGroup
+
+#: The generator of a cup's standings: its protocols add up races the rating reads already
+CUP_GENERATOR = "CupProtocolGenerator"
+#: A row's status for somebody who did not finish, did not start or was disqualified: no place in the order
+NOT_FINISHED = frozenset({"dnf", "dns", "dsq"})
+#: The kind of section whose rows are a race's order; a ladder's heats are not one
+TABLE = "table"
+#: Roles of a protocol's columns the rating reads (protocols/schema)
+NAME, BIB, PLACE = "name", "bib", "place"
+
+_LEADING_NUMBER = re.compile(r"^\s*(\d+)")
+
+
+@dataclass(frozen=True)
+class Person:
+    """Somebody the rating names: an account (``u12``), a person without an account (``v5``), or an entry an account
+    made in another name (``u12-<digest of the name>``, ``flagged``) -- a parent entering a child, say."""
+
+    key: str
+    last_name: str
+    first_name: str
+    sex: str
+    birth_year: int | None
+    #: The account the person is, whose person without an account they are, or that entered them
+    owner_id: int | None
+    flagged: bool = False
+
+    @property
+    def name(self) -> str:
+        return f"{self.last_name} {self.first_name}".strip()
+
+
+@dataclass(frozen=True)
+class RaceMeta:
+    """Where a race was run: its event, its day, and the path of its venue in the place tree."""
+
+    competition_id: int
+    day: datetime.date
+    place_path: str
+
+
+@dataclass(frozen=True)
+class Rated:
+    """The races of one rating group."""
+
+    group_id: int
+    race: strength.Race
+    meta: RaceMeta
+
+
+def _name_key(last_name: str, first_name: str) -> str:
+    return " ".join(sorted(f"{last_name} {first_name}".casefold().replace("\u0451", "\u0435").split()))
+
+
+def _person(registration, people: dict[str, Person]) -> str | None:
+    """The key of the person an entry is, filling ``people``; None for an entry nobody can be named by -- its account
+    or person deleted, or a relay team's."""
+    if registration.is_rejected or registration.participant_names.strip():
+        return None
+    birth = registration.birth_date.year if registration.birth_date else None
+    if registration.virtual_member_id:
+        member = registration.virtual_member
+        key = f"v{member.pk}"
+        people.setdefault(
+            key,
+            Person(
+                key,
+                member.last_name,
+                member.first_name,
+                member.gender or registration.gender,
+                member.birth_date.year if member.birth_date else birth,
+                member.owner_id,
+            ),
+        )
+        return key
+    user = registration.user
+    if user is None:
+        return None
+    entered = _name_key(registration.last_name, registration.first_name)
+    if not entered.strip() or entered == _name_key(user.last_name, user.first_name):
+        key = f"u{user.pk}"
+        people.setdefault(
+            key,
+            Person(
+                key,
+                user.last_name or registration.last_name,
+                user.first_name or registration.first_name,
+                user.gender or registration.gender,
+                user.birth_date.year if user.birth_date else birth,
+                user.pk,
+            ),
+        )
+        return key
+    key = f"u{user.pk}-{hashlib.sha256(entered.encode()).hexdigest()[:8]}"
+    people.setdefault(
+        key,
+        Person(key, registration.last_name, registration.first_name, registration.gender, birth, user.pk, flagged=True),
+    )
+    return key
+
+
+def _group_of(competition: Competition, section_discipline: int | None, by_type: dict, by_discipline: dict):
+    types = [by_type[t.pk] for t in competition.event_types.all() if t.pk in by_type]
+    if types:
+        return min(types, key=lambda group: (group.order, group.pk)).pk
+    groups = {by_discipline[d.pk].pk for d in competition.disciplines.all() if d.pk in by_discipline}
+    if len(groups) == 1:
+        return groups.pop()
+    chosen = by_discipline.get(section_discipline)
+    return chosen.pk if chosen is not None else None
+
+
+def _first_of(groups: list[RatingGroup], field: str) -> dict[int, RatingGroup]:
+    """Each discipline's (or kind of event's) group: the first in the groups' order when an admin put it in two."""
+    owner: dict[int, RatingGroup] = {}
+    for group in groups:
+        for item in getattr(group, field).all():
+            owner.setdefault(item.pk, group)
+    return owner
+
+
+def _tables(document: dict) -> list[dict]:
+    """The document's top tables that list people: each is a race (a ladder's heats are not)."""
+    return [
+        section
+        for section in document.get("sections") or []
+        if (section.get("type") or TABLE) == TABLE
+        and section.get("rows")
+        and any(column.get("role") == NAME for column in section.get("columns") or [])
+    ]
+
+
+def _text(cell) -> str:
+    if isinstance(cell, dict):
+        return str(cell.get("text") or "")
+    return str(cell or "")
+
+
+def _rows(table: dict) -> list[tuple[str, int | None]]:
+    """Each finisher's bib and place as the protocol gives it (None when it gives none), in its order."""
+    role = {column.get("role"): column.get("id") for column in table.get("columns") or [] if column.get("role")}
+    rows = []
+    for row in table["rows"]:
+        if str(row.get("status") or "").strip().casefold() in NOT_FINISHED:
+            continue
+        cells = row.get("cells") or {}
+        place = _LEADING_NUMBER.match(_text(cells.get(role.get(PLACE))))
+        rows.append((_text(cells.get(role.get(BIB))), int(place.group(1)) if place else None))
+    return rows
+
+
+def _distances(key: str, rows: list[tuple[str, int | None]], registrations: dict) -> list[tuple[str, list]]:
+    """One table's race -- or one per distance, when its entries' categories ride different numbers of laps -- as
+    (key, [(bib, place)]). The protocol's places stand while the table is one race; split, a race's places are its
+    own order, and a row no entry tells the distance of has no race to hold a place in."""
+    laps = {}
+    for index, (bib, _place) in enumerate(rows):
+        registration = registrations.get(normalize_bib(bib)) if bib else None
+        if registration is not None and registration.category_id and registration.category.laps:
+            laps[index] = registration.category.laps
+    distances = sorted(set(laps.values()))
+    if len(distances) < 2:
+        return [
+            (key, [(bib, place if place is not None else position) for position, (bib, place) in enumerate(rows, 1)])
+        ]
+    return [
+        (
+            f"{key}l{distance}",
+            [(rows[i][0], position) for position, i in enumerate(sorted(i for i in laps if laps[i] == distance), 1)],
+        )
+        for distance in distances
+    ]
+
+
+def _protocols(today: datetime.date) -> dict[tuple[int, int], Protocol]:
+    """The protocol each section of a counted event is read from: its absolute one, else its group one."""
+    protocols = (
+        Protocol.objects.filter(
+            document__isnull=False,
+            is_live=False,
+            competition__status=Competition.Status.APPROVED,
+            competition__is_deleted=False,
+            competition__is_hidden=False,
+            competition__date_start__lte=today,
+        )
+        .select_related("competition", "competition__location")
+        .prefetch_related("competition__disciplines", "competition__event_types")
+        .order_by("competition_id", "section", "pk")
+    )
+    chosen: dict[tuple[int, int], Protocol] = {}
+    for protocol in protocols:
+        if ((protocol.document or {}).get("generator") or {}).get("name") == CUP_GENERATOR:
+            continue
+        key = (protocol.competition_id, protocol.section)
+        if key not in chosen or protocol.protocol_type == Protocol.ProtocolType.ABSOLUTE:
+            chosen[key] = protocol
+    return chosen
+
+
+def _entries(competitions: set[int]) -> dict[int, dict[str, object]]:
+    """Each event's entries by the bib its start list gave them."""
+    entries: dict[int, dict[str, object]] = defaultdict(dict)
+    for issued in IssuedBib.objects.filter(
+        competition_id__in=competitions, state=IssuedBib.State.ACTIVE
+    ).select_related("registration__user", "registration__virtual_member", "registration__category"):
+        entries[issued.competition_id][normalize_bib(issued.bib)] = issued.registration
+    return entries
+
+
+def _read(protocol: Protocol, group_id: int, registrations: dict, people: dict[str, Person]) -> list[Rated]:
+    competition = protocol.competition
+    meta = RaceMeta(competition.pk, competition.date_start, competition.location.path if competition.location else "")
+    rated = []
+    for index, table in enumerate(_tables(protocol.document or {})):
+        for race_key, rows in _distances(f"p{protocol.pk}t{index}", _rows(table), registrations):
+            finishers = []
+            for bib, place in rows:
+                registration = registrations.get(normalize_bib(bib)) if bib else None
+                finishers.append(strength.Finisher(_person(registration, people) if registration else None, place))
+            if finishers:
+                rated.append(Rated(group_id, strength.Race(race_key, competition.date_start, tuple(finishers)), meta))
+    return rated
+
+
+def collect(today: datetime.date) -> tuple[list[Rated], dict[str, Person]]:
+    """Every rated race, by rating group, and everybody the races name."""
+    groups = list(RatingGroup.objects.prefetch_related("disciplines", "event_types"))
+    by_type, by_discipline = _first_of(groups, "event_types"), _first_of(groups, "disciplines")
+    chosen = _protocols(today)
+    competitions = {competition_id for competition_id, _section in chosen}
+    section_discipline = {
+        (section.competition_id, section.number): section.discipline_id
+        for section in ProtocolSection.objects.filter(
+            competition_id__in=competitions, is_deleted=False, discipline__isnull=False
+        )
+    }
+    entries = _entries(competitions)
+    people: dict[str, Person] = {}
+    rated: list[Rated] = []
+    for (competition_id, section), protocol in chosen.items():
+        group_id = _group_of(
+            protocol.competition, section_discipline.get((competition_id, section)), by_type, by_discipline
+        )
+        registrations = entries.get(competition_id, {})
+        if group_id is not None and registrations:
+            rated += _read(protocol, group_id, registrations, people)
+    return rated, people
