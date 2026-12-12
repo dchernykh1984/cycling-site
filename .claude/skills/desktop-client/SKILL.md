@@ -15,7 +15,8 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 | The main process: window, sessions, the bridge to the site, accounts, rides, menu, updates | `desktop/main.js` |
 | The page's way to the app (`window.desktop`) | `desktop/preload.cjs` (CommonJS: a sandboxed preload) |
 | Rules as pure functions, each with a node test | `desktop/lib/*.js`, `desktop/test/*.test.js` |
-| The app's own part of the page (sky, headlight, lamps, surfaces, post-processing, windows) | `desktop/page/*.js`, loaded by `js/boot.js` |
+| The app's own part of the page (sky and stars, clouds, water, headlight, lamps, surfaces, grass, trees, buildings' fronts, riders, the kids' maps' creatures and things, post-processing) | `desktop/page/*.js`, loaded by `js/boot.js` |
+| Models and pictures the app carries, and how each is made | `desktop/page/models/` (the riders' bike and figures: `scripts/virtual_ride/build_bike.py`, `build_rider.py`), `desktop/page/textures/trees/` (`scripts/virtual_ride/bake_trees.py`) -- Blender run without its window, `blender -b -P <script> -- ...`; every maker in `desktop/CREDITS.txt` |
 | Vendored libraries, each with its README and licence | `desktop/page/vendor/`, `trainer/static/trainer/vendor/` |
 | Fonts the app carries | `desktop/fonts/` |
 | Asset packs: sources with licences and pinned SHA-256, the builder | `desktop/packs/sources.json`, `desktop/packs/build.mjs` |
@@ -49,11 +50,24 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - A zip for this computer: `npx electron-builder --mac zip --arm64 --publish never` (output in `desktop/dist/`).
 - CI's `desktop` job runs lint, tests and the smoke test on Linux under xvfb; the release workflow builds every zip.
 
+## Models
+
+- Only CC0 and CC BY (credited in `desktop/CREDITS.txt`) and permissive licences; never NC, ND or SA (FR-DSK-041).
+- A model small enough rides in the app (`desktop/page/models/`, `textures/`); the kids' maps' creatures and things come
+  in the creatures pack: `scripts/virtual_ride/creatures_pack.py <downloads> desktop/packs/build --publish` puts a new
+  or changed model up to the release `desktop-pack-sources` under a name with its hash (a file there is never
+  replaced) and pins it in `desktop/packs/sources.json`; in a working tree the app reads `desktop/packs/build/`.
+- A model stands in for what the web draws, where the web draws it and as the web moves it: the page's own figure
+  stays for the web, for the lower presets and until the model has loaded.
+
 ## Traps
 
 - three.js is a module (`js/boot.js`); the page's scripts are `defer`red after it. An addon's `from 'three'` is rewritten
   to the vendored path (no import map), so it shares the page's three.js.
-- `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`.
+- `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`. A
+  glTF's colours are linear light: shown as the page's are only after `pow(1 / 2.2)` (`props.js` shown), and its
+  pictures need `NoColorSpace`.
+- A part of the page's own that starts after the page's scripts: a test waits for `window.appReady`, not for the menu.
 - A text the page asks for with `t('...')` must be written literally: `t(cond ? 'a' : 'b')` fails the test that every
   text is used; write `cond ? t('a') : t('b')`.
 - What rides on a bike or follows the camera (a lamp, a beam) is placed in `appHooks.placed`, after the riders are
