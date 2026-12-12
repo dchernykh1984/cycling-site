@@ -18,6 +18,7 @@ from typing import Any
 from django.contrib import admin
 from django.contrib.auth.models import AnonymousUser
 from django.test import Client, RequestFactory, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone, translation
 
 from accounts import roles
@@ -162,6 +163,7 @@ PARTICIPANTS_RATING = {
     "rating page":                  "200     200   200       200       200     200     200",
     "API: the list":                "200     200   200       200       200     200     200",
     "API: its data":                "401     403   403       403       200     200     200",
+    "admin: its data":              "302     302   302       302       200     200     200",
 }
 # fmt: on
 
@@ -598,6 +600,10 @@ def api_rating_data(site, v):
     return str(v.program.get("/api/v1/ratings/config", **v.headers).status_code)
 
 
+def admin_rating_data(site, v):
+    return str(v.browser.get(reverse("wagtailsnippets_ratings_agegroup:list")).status_code)
+
+
 @override_settings(ASSISTANT_LLM_API_KEY="sk-test")
 class RoleMatrixTests(TestCase):
     people: dict[str, User]
@@ -784,6 +790,7 @@ class RoleMatrixTests(TestCase):
                 "rating page": participants_rating_page,
                 "API: the list": api_participants_rating,
                 "API: its data": api_rating_data,
+                "admin: its data": admin_rating_data,
             },
             PARTICIPANTS_RATING,
         )
