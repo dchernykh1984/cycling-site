@@ -132,6 +132,12 @@ class ExchangeTests(TestCase):
         self.assertEqual(kept.token_hash, hashlib.sha256(token.encode()).hexdigest())
         self.assertNotIn(token, str(AppToken.objects.values_list()))
 
+    def test_codes_never_exchanged_leave_once_their_lifetime_is_past(self):
+        AppCode.objects.update(created_at=timezone.now() - app_tokens.APP_CODE_LIFETIME - timedelta(seconds=1))
+        _, challenge = _pkce()
+        app_tokens.issue_code(self.member, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION)
+        self.assertEqual(AppCode.objects.count(), 1)  # the new one alone
+
     def test_a_code_goes_once_a_wrong_verifier_spends_it_and_an_old_one_is_refused(self):
         self.assertEqual(self._exchange(code_verifier="x" * 50).status_code, 400)
         self.assertEqual(self._exchange().status_code, 400)  # spent by the wrong try

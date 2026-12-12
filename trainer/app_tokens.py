@@ -43,7 +43,9 @@ def s256(verifier: str) -> str:
 
 
 def issue_code(user, *, redirect_uri: str, challenge: str, installation: str, name: str = "") -> str:
-    """A one-time code for the member who allowed the app; the caller has checked the address and the challenge."""
+    """A one-time code for the member who allowed the app; the caller has checked the address and the challenge. The
+    codes never exchanged -- an "Allow" whose app had gone -- leave as each new one comes, their lifetime past."""
+    AppCode.objects.filter(created_at__lt=timezone.now() - APP_CODE_LIFETIME).delete()
     code = secrets.token_urlsafe(32)
     AppCode.objects.create(
         user=user,
