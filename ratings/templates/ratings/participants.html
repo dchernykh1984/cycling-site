@@ -47,7 +47,7 @@ not on this list's scale: a link of their own opens them.{% endcomment %}
     <div class="col-12 d-lg-none">{% include "calendar_app/_filter_toggle.html" %}</div>
     <div class="col-12 d-lg-none">{% include "calendar_app/_filter_chips.html" %}</div>
     <div id="filter-panel" class="col-12 collapse d-lg-block">
-      <div class="row g-2 align-items-end">
+      <div class="row g-2 align-items-end" role="group" aria-labelledby="rating-places">
         <p class="col-12 form-label mb-0 mt-2" id="rating-places">{% trans "Where they raced" %}</p>
         {% include "calendar_app/_filter_multiselect_js.html" %}
         {% include "calendar_app/_location_filter.html" %}
