@@ -484,7 +484,7 @@ else {
       available: () => safeStorage.isEncryptionAvailable(),
       encrypt: text => safeStorage.encryptString(text),
       decrypt: buffer => safeStorage.decryptString(buffer),
-    });
+    }, SITE);
     rides = new Rides(app.getPath('userData'));
     copies = new Copies(app.getPath('userData'));
     pickAtStart();
