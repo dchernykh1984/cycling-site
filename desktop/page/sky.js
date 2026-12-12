@@ -52,6 +52,14 @@ const PALETTES = {
 };
 const SUN_LOW = 0xff9a55, MOON_LIGHT = 0xa8c0ff, MOON_DISTANCE = 900, MOON_RADIUS = 14, EVERY_MS = 2000;
 
+// the clouds' colour by the light, [r, g, b] 0 to 1: white by day, dim grey at night, and at sunrise and sunset lit from
+// below by the low sun -- rose and gold, as the sky's own glow is then (the web's are white all day)
+const CLOUD_GLOW = [1, 0.62, 0.42];
+export function cloudColour(light) {
+  const grey = 0.12 + 0.88 * Math.max(light.day, light.dusk * 0.7), warm = Math.min(1, light.dusk * 1.1) * (1 - 0.5 * light.day);
+  return CLOUD_GLOW.map(g => grey * (1 - warm) + Math.min(1, grey * 1.15) * g * warm);
+}
+
 // the route's place: the ridden course's origin, else the chosen route's
 export function place() {
   return world && world.T && world.T.origin ? world.T.origin : chosenPlace();
@@ -106,11 +114,11 @@ export function startSky(clock = { now: () => new Date() }) {
     moon.material.uniforms.show.value = seen.moon.alt > -2 ? 1 - light.day * 0.85 : 0;
     // what the scene's lights do not light -- the clouds, a face printed with words (printed(), js/helpers.js) -- dimmed
     // with the sky; a glow stays alight
-    const clouds = 0.12 + 0.88 * Math.max(light.day, light.dusk * 0.7), faces = Math.max(light.day, 0.18 + light.moon);
+    const clouds = cloudColour(light), faces = Math.max(light.day, 0.18 + light.moon);
     const dim = m => { if (m.userData.printed) m.color.setScalar(faces); };
     if (scenery) scenery.traverse(o => {
       if (!o.isMesh) return;
-      if (o.name === 'sky' || o.name === 'cirrus') o.material.color.setScalar(clouds);
+      if (o.name === 'sky' || o.name === 'cirrus') o.material.color.setRGB(clouds[0], clouds[1], clouds[2]);
       else if (Array.isArray(o.material)) o.material.forEach(dim); else dim(o.material);
     });
     // a kids' map's clouds share their glowing material with its lava and stars: each cloud gets a copy of its own to dim
@@ -118,7 +126,7 @@ export function startSky(clock = { now: () => new Date() }) {
     if (kids) kids.traverse(o => {
       if (!o.isMesh) return;
       if (!o.userData.ownMaterial) { o.material = o.material.clone(); o.userData.ownMaterial = true; }
-      o.material.color.setScalar(clouds);
+      o.material.color.setRGB(clouds[0], clouds[1], clouds[2]);
     });
   }
 
