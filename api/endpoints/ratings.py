@@ -21,6 +21,7 @@ from api.schemas import LocalizedStr, localize_field
 from assistant import llm
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
+from locations.models import deepest_chosen
 from ratings import digest, form, participants, rules, scores
 from ratings.config import ConfigRefusedError, replace_config
 from ratings.models import OLDEST_AGE, AgeGroup, RatingGroup
@@ -234,6 +235,8 @@ class ParticipantsOut(Schema):
     sex: str
     age_group_id: int | None
     place_id: int | None
+    #: The places ``location`` named that count: the deepest of them
+    location_ids: list[int]
     pool: str | None
     #: The pools the same filter reaches besides this one: people who never raced with these
     other_pools: list[PoolOut]
@@ -307,11 +310,13 @@ def participants_list(
     sex: str | None = None,
     age: int | None = None,
     place: int | None = None,
+    location: str = "",
     pool: str | None = None,
 ):
     """Without a group -- or with one nobody is in -- the group with the most people, as the page opens; without a
     sex, the caller's own, else the one with more people; an age group or a place the answer does not offer is left
-    out; ``pool`` opens another of the pools the filter reaches (``other_pools``)."""
+    out; ``pool`` opens another of the pools the filter reaches (``other_pools``). ``location`` takes places as the
+    page's own filter does: ids of any level joined by commas, the deepest of them counting; it wins over ``place``."""
     snap = participants.snapshot()
     groups = participants.groups_with_people(snap)
     chosen = next((g for g in groups if g.pk == group), None)
@@ -326,8 +331,9 @@ def participants_list(
     ages = list(AgeGroup.objects.all())
     age_group = next((a for a in ages if a.pk == age), None)
     places = participants.places_of(snap, chosen)
-    location = next((p for p in places if p.pk == place), None)
-    found = participants.listing(snap, chosen, sex, age_group, location, pool, ages=ages)
+    location_of_place = next((p for p in places if p.pk == place), None)
+    ticked = deepest_chosen({int(part) for part in location.split(",") if part.isdecimal()})
+    found = participants.listing(snap, chosen, sex, age_group, ticked or location_of_place, pool, ages=ages)
     return ParticipantsOut(
         groups=[RatingGroupOut(id=g.pk, name=localize_field(g, "name")) for g in groups],
         age_groups=[
@@ -337,7 +343,8 @@ def participants_list(
         group_id=chosen.pk if chosen else None,
         sex=sex,
         age_group_id=age_group.pk if age_group else None,
-        place_id=location.pk if location else None,
+        place_id=location_of_place.pk if location_of_place and not ticked else None,
+        location_ids=sorted(p.pk for p in ticked),
         pool=found.pool,
         other_pools=[PoolOut(pool=p, people=n) for p, n in found.other_pools],
         rows=[
