@@ -424,6 +424,16 @@ async function sendWaiting() {
   try { await rides.sendAll(owner, sendRide(owner)); } finally { sending = false; }
 }
 
+// Who rides (US2): with members signed in on this computer, the app starts on a choice of them and Guest, the last
+// one used first -- a child does not ride as the parent who rode last
+function pickAtStart() {
+  const list = accounts.list();
+  if (!list.length) return;
+  const words = TEXT[language()], last = Math.max(0, list.findIndex(a => a.id === accounts.current));
+  const pick = ask({ type: 'question', message: words.whoRides, buttons: [...list.map(a => a.name), words.guest], defaultId: last, cancelId: last });
+  accounts.use(pick >= 0 && pick < list.length ? list[pick].id : GUEST);
+}
+
 function open(owner) {
   const partition = partitionOf(owner);
   prepare(partition);
@@ -456,6 +466,7 @@ else {
     });
     rides = new Rides(app.getPath('userData'));
     copies = new Copies(app.getPath('userData'));
+    pickAtStart();
     setMenu();
     open(accounts.current);
     const retry = () => { sendWaiting(); revokeWaiting(); };
