@@ -232,6 +232,12 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .ib svg{width:22px;height:22px}
 .ib.erg{font:700 13px/1 var(--display);letter-spacing:.02em}
 .ib.erg[aria-pressed="true"]{background:#2E7D4F;color:#fff} /* on: the trainer holds the power */
+/* the headlight (the desktop app): lit amber when on, an A while it lights by itself at dusk, dimmed when off */
+.ib.light{position:relative}
+.ib.light[data-mode="on"]{background:#C98A12;color:#fff}
+.ib.light[data-mode="off"] svg{opacity:.4}
+.ib.light .light-auto{display:none;position:absolute;right:6px;bottom:4px;font:700 11px/1 var(--display)}
+.ib.light[data-mode="auto"] .light-auto{display:block}
 /* the search for the remembered devices not connected, under the ride's figures: a pill as wide as its words, darker
    than the HUD's panels -- its words read 4.3:1 over the lightest sky (review, 2026-12-04) */
 #hudFind{pointer-events:auto;min-height:44px;max-width:100%;padding:8px 18px;border:0;border-radius:999px;background:rgba(11,17,24,.72);color:var(--hud-ink);

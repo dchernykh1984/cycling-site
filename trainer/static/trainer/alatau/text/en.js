@@ -442,6 +442,7 @@ const TEXT_EN = {
     "headlight.auto": "By itself at dusk",
     "headlight.on": "On",
     "headlight.off": "Off",
+    "headlight.now": "Headlight: {mode}",
     "lamps.kids": "Lanterns on the kids' routes at night",
     "mp.share": "Share",
     "mp.shareTitle": "Race: {route}",

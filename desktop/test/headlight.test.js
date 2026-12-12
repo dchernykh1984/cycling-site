@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { headlightLit } from '../page/headlight.js';
+import { headlightLit, nextMode } from '../page/headlight.js';
 
 test('on and off are what they say, whatever the sun', () => {
   assert.equal(headlightLit('on', 40, false), true);
@@ -14,4 +14,8 @@ test('auto lights the lamp under 2 degrees of sun and puts it out over 4, keepin
   // dusk's gap: a lamp lit stays lit, one out stays out -- no flicker as the sun hangs at 3 degrees
   assert.equal(headlightLit('auto', 3, true), true);
   assert.equal(headlightLit('auto', 3, false), false);
+});
+
+test('a press goes round: by itself, on, off, and by itself again', () => {
+  assert.deepEqual(['auto', 'on', 'off'].map(nextMode), ['on', 'off', 'auto']);
 });
