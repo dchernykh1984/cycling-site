@@ -1,10 +1,13 @@
-"""Reviews of an event by the participants who took part in it (issue #436), kept apart from who wrote them.
+"""The ratings (issue #436): the participants' rating's groups of disciplines and age groups, which the admins
+keep, and the reviews of an event by the participants who took part in it, kept apart from who wrote them.
 
 An account keeps one mark for each event it answered -- with a review or with a refusal, which cannot be
 told apart -- and no time. A review keeps a random id, its event, the version of the form it answered and
 the answers: nothing that names its author or tells when it came. Neither is in the audit log, and no
 page shows a review as it was written.
 """
+
+from __future__ import annotations
 
 import uuid
 from typing import ClassVar
@@ -60,3 +63,50 @@ class ReviewSummary(models.Model):
 
     def __str__(self) -> str:
         return f"digest of c{self.competition_id} ({self.language})"
+
+
+class RatingGroup(models.Model):
+    """One rating of the participants (issue #436): the disciplines whose results make it, and the kinds of event
+    that make it whatever their discipline -- a virtual race is a group of its own though it is run as a road race.
+
+    The groups are data an admin keeps (the maintainer, 2026-12-12): which disciplines rate together, and which
+    rate at all, is never written in the code. A discipline or a kind of event in two groups counts for the first.
+    """
+
+    objects: ClassVar[models.Manager[RatingGroup]]
+
+    name = models.CharField(max_length=100)
+    order = models.PositiveIntegerField(default=0)
+    disciplines = models.ManyToManyField("calendar_app.Discipline", blank=True, related_name="rating_groups")
+    event_types = models.ManyToManyField("calendar_app.EventType", blank=True, related_name="rating_groups")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering: ClassVar[list] = ["order", "pk"]
+
+    def __str__(self) -> str:
+        return self.name or f"RatingGroup #{self.pk}"
+
+
+class AgeGroup(models.Model):
+    """An age group of the participants' lists: from ``age_from`` to ``age_to`` years, either end open, the age
+    being the year of the list less the year of birth (as a race's categories count it). Together the groups cover
+    every age once. A child grows, so a child's old results weigh less sooner: ``half_life_months``."""
+
+    objects: ClassVar[models.Manager[AgeGroup]]
+
+    name = models.CharField(max_length=100)
+    age_from = models.PositiveSmallIntegerField(null=True, blank=True)
+    age_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    half_life_months = models.PositiveSmallIntegerField(default=12)
+    order = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering: ClassVar[list] = ["order", "pk"]
+
+    def __str__(self) -> str:
+        return self.name or f"AgeGroup #{self.pk}"
+
+    def holds(self, age: int) -> bool:
+        return (self.age_from is None or age >= self.age_from) and (self.age_to is None or age <= self.age_to)

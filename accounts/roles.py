@@ -67,6 +67,7 @@ PROPOSE_PLACES = Role.PARTICIPANT
 
 # The gallery is curated: the people who run the site fill it, everybody else looks.
 MANAGE_GALLERY = Role.ADMIN
+MANAGE_RATINGS = Role.ADMIN  # the participants' rating: its groups of disciplines and its age groups
 EDIT_HOME_PAGE = Role.OWNER
 MANAGE_PARTNERS = Role.OWNER  # the partners' logos at the foot of every page
 
