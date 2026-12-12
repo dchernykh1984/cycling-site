@@ -199,6 +199,10 @@ class WhatCountsTest(_World):
         sections.set_discipline(mixed, sections.FIRST, self.mtb.pk)
         groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
         self.assertEqual(groups[mixed.pk], self.mtb_group.pk)
+        # the event has dropped the section's discipline since: the section's choice decides nothing
+        mixed.disciplines.set([self.hike])
+        groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
+        self.assertNotIn(mixed.pk, groups)
 
     def test_categories_riding_different_laps_are_different_races(self):
         event = self._event()
