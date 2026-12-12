@@ -63,8 +63,13 @@ class PagesTest(_World):
         member = self.riders["Ann Bell"]
         member.preferred_locations.set([self.south])
         self.client.force_login(member)
+        member.preferred_locations.add(self.north)
         asked = self.client.get(bare)
         self.assertEqual(asked.status_code, HTTPStatus.FOUND)
+        # several places travel with plain commas, as the calendar's addresses do
+        self.assertRegex(asked["Location"], r"location=\d+,\d+$")
+        member.preferred_locations.set([self.south])
+        asked = self.client.get(bare)
         names = [row.person.name for row in self.client.get(asked["Location"]).context["listing"].rows]
         self.assertEqual(names, ["Dale Cid", "Eve Dan"])
 
