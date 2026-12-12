@@ -264,7 +264,9 @@ opens on a list of the three and Guest, and each picks their own.
   - The page a round trip ends on MUST be a page of the site saying to return to the app (the cabinet's services
     card), never an `app://` address. The app reads `/me` again when its window regains focus.
 - **FR-DSK-009**: The app's language MUST be the system's when it is Russian, Kazakh or English, else English; each
-  account keeps its own choice (principles IV and VI).
+  account keeps its own choice (principles IV and VI). A member's is their account's: the app takes it as they sign in
+  and whenever the site names another, and a language chosen in the app's menu becomes the account's (sent once the
+  site can be reached); an account that follows its pages' language leaves the app's as it is. Guest's is the app's own.
 - **FR-DSK-007**: The app MUST work against a site one deploy behind: features the site does not offer yet are hidden
   with a line saying so.
 

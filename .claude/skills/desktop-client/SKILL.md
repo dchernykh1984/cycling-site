@@ -34,7 +34,7 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 
 ## Shared code
 
-The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `render`) and
+The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `placed`, `render`) and
 `window.desktop`; shared code checks `window.desktop` only where the app does something else (the bridge, sign-in links,
 kept rides, the protocol check). `quality()` is `low` on the web. A change that would alter the web's look is checked
 with the route screenshots (`baseline2.py` in the issue's notes: the page's and three.js's `Math.random` as two streams).
@@ -56,5 +56,12 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`.
 - A text the page asks for with `t('...')` must be written literally: `t(cond ? 'a' : 'b')` fails the test that every
   text is used; write `cond ? t('a') : t('b')`.
+- What rides on a bike or follows the camera (a lamp, a beam) is placed in `appHooks.placed`, after the riders are
+  moved; in `appHooks.frame` it stands where they were a frame before, a step behind at speed.
+- The app's files carry no space (`VirtualRide.app`, `VirtualRide.exe`: `build.productName`); its name stays
+  "Virtual Ride" (`app.setName`), which names its user data folder and its keychain item. `CFBundleName` is left
+  alone: Electron finds its helper apps by it.
+- Of two merges one after the other only the later is released (`desktop-release.yml` cancels the earlier run); a
+  word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
 - A Bluetooth device needs the app's own chooser (`select-bluetooth-device`); Linux needs Chromium's experimental switch.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
