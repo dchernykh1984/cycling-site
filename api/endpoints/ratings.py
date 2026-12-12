@@ -12,12 +12,18 @@ from django.shortcuts import get_object_or_404
 from django.utils import translation
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
+from pydantic import Field
 
-from api.auth import member_auth
+from accounts import roles
+from api.auth import OptionalApiTokenAuth, member_auth
+from api.schemas import LocalizedStr, localize_field
 from assistant import llm
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
-from ratings import digest, form, rules, scores
+from locations.models import Location
+from ratings import digest, form, participants, rules, scores
+from ratings.config import ConfigRefusedError, replace_config
+from ratings.models import AgeGroup, RatingGroup
 
 router = Router(tags=["ratings"])
 
@@ -183,3 +189,253 @@ def write_summary(request, competition_id: int, language: str = ""):
                 HTTPStatus.SERVICE_UNAVAILABLE, "The language model did not answer; try again later"
             ) from None
         return _summary_out(competition)
+
+
+# The participants' rating (issue #436): its lists, a person's card, a member's own, and its data for the admins.
+
+
+class PoolOut(Schema):
+    pool: str
+    people: int
+
+
+class ParticipantRowOut(Schema):
+    position: int
+    key: str
+    name: str
+    rating: int
+    provisional: bool
+    starts: int
+    last_day: datetime.date
+    last_competition_id: int
+
+
+class ParticipantsOut(Schema):
+    group_id: int | None
+    sex: str
+    age_group_id: int | None
+    place_id: int | None
+    pool: str | None
+    #: The pools the same filter reaches besides this one: people who never raced with these
+    other_pools: list[PoolOut]
+    rows: list[ParticipantRowOut]
+
+
+class RaceOut(Schema):
+    competition_id: int
+    day: datetime.date
+    place: int
+    field: int
+    score: int
+
+
+class StandingOut(Schema):
+    group_id: int
+    group: LocalizedStr
+    rating: int
+    provisional: bool
+    starts: int
+    overall_place: int | None
+    overall_of: int | None
+    age_group_id: int | None
+    age_group_place: int | None
+    age_group_of: int | None
+    races: list[RaceOut]
+
+
+class PersonOut(Schema):
+    key: str
+    name: str
+    standings: list[StandingOut]
+
+
+class RatingGroupIO(Schema):
+    id: int | None = None
+    name: LocalizedStr
+    discipline_ids: list[int] = Field(default_factory=list)
+    event_type_ids: list[int] = Field(default_factory=list)
+
+
+class AgeGroupIO(Schema):
+    id: int | None = None
+    name: LocalizedStr
+    age_from: int | None = None
+    age_to: int | None = None
+    half_life_months: int = 12
+
+
+class RatingConfigIO(Schema):
+    groups: list[RatingGroupIO]
+    age_groups: list[AgeGroupIO]
+
+
+def _by_id(model, value):
+    return model.objects.filter(pk=value).first() if value is not None else None
+
+
+@router.get(
+    "/participants",
+    response=ParticipantsOut,
+    auth=OptionalApiTokenAuth(),
+    summary="The participants' rating: one group's list for a sex, an age group and a place, the strongest first",
+)
+def participants_list(
+    request,
+    group: int | None = None,
+    sex: str | None = None,
+    age: int | None = None,
+    place: int | None = None,
+    pool: str | None = None,
+):
+    """Without a group, the group with the most people; without a sex, the caller's own, else the one with more
+    people; ``pool`` opens another of the pools the filter reaches (``other_pools``)."""
+    snap = participants.snapshot()
+    groups = participants.groups_with_people(snap)
+    chosen = next((g for g in groups if g.pk == group), None) if group is not None else None
+    if chosen is None and group is None and groups:
+        chosen = max(groups, key=lambda g: (len(snap.boards[g.pk]), -g.order, -g.pk))
+    if sex not in participants.SEXES:
+        user = request.auth
+        board = snap.boards.get(chosen.pk, {}) if chosen is not None else {}
+        counts = {s: sum(1 for key in board if snap.people[key].sex == s) for s in participants.SEXES}
+        own = getattr(user, "gender", "") if getattr(user, "is_authenticated", False) else ""
+        sex = own if own in participants.SEXES else max(participants.SEXES, key=lambda s: counts[s])
+    age_group = _by_id(AgeGroup, age)
+    location = _by_id(Location, place)
+    found = participants.listing(snap, chosen, sex, age_group, location, pool)
+    return ParticipantsOut(
+        group_id=chosen.pk if chosen else None,
+        sex=sex,
+        age_group_id=age_group.pk if age_group else None,
+        place_id=location.pk if location else None,
+        pool=found.pool,
+        other_pools=[PoolOut(pool=p, people=n) for p, n in found.other_pools],
+        rows=[
+            ParticipantRowOut(
+                position=row.position,
+                key=row.person.key,
+                name=row.person.name,
+                rating=round(row.entry.rating),
+                provisional=row.entry.provisional,
+                starts=row.entry.starts,
+                last_day=row.entry.last_day,
+                last_competition_id=row.entry.last_competition_id,
+            )
+            for row in found.rows
+        ],
+    )
+
+
+def _person_out(snap, person) -> PersonOut:
+    standings = []
+    for standing in participants.standings(snap, person.key):
+        entry = standing.entry
+        standings.append(
+            StandingOut(
+                group_id=standing.group.pk,
+                group=localize_field(standing.group, "name"),
+                rating=round(entry.rating),
+                provisional=entry.provisional,
+                starts=entry.starts,
+                overall_place=standing.overall[0] if standing.overall else None,
+                overall_of=standing.overall[1] if standing.overall else None,
+                age_group_id=standing.age_group.pk if standing.age_group else None,
+                age_group_place=standing.in_age_group[0] if standing.in_age_group else None,
+                age_group_of=standing.in_age_group[1] if standing.in_age_group else None,
+                races=[
+                    RaceOut(
+                        competition_id=meta.competition_id,
+                        day=meta.day,
+                        place=score.place,
+                        field=score.field,
+                        score=round(score.score),
+                    )
+                    for score, meta in entry.races
+                ],
+            )
+        )
+    return PersonOut(key=person.key, name=person.name, standings=standings)
+
+
+@router.get(
+    "/participants/mine",
+    response=list[PersonOut],
+    auth=member_auth,
+    summary="My places in the participants' rating, and those of the people I answer for",
+)
+def participants_mine(request):
+    snap = participants.snapshot()
+    found = [_person_out(snap, person) for person in participants.of_member(snap, request.auth)]
+    return [person for person in found if person.standings]
+
+
+@router.get(
+    "/participants/{key}",
+    response=PersonOut,
+    auth=OptionalApiTokenAuth(),
+    summary="A person's card in the participants' rating: each group, their places, the races it was made of",
+)
+def participant(request, key: str):
+    snap = participants.snapshot()
+    person = snap.people.get(key)
+    found = _person_out(snap, person) if person is not None else None
+    if found is None or not found.standings:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return found
+
+
+def _config() -> RatingConfigIO:
+    return RatingConfigIO(
+        groups=[
+            RatingGroupIO(
+                id=group.pk,
+                name=localize_field(group, "name"),
+                discipline_ids=sorted(group.disciplines.values_list("pk", flat=True)),
+                event_type_ids=sorted(group.event_types.values_list("pk", flat=True)),
+            )
+            for group in RatingGroup.objects.all()
+        ],
+        age_groups=[
+            AgeGroupIO(
+                id=age.pk,
+                name=localize_field(age, "name"),
+                age_from=age.age_from,
+                age_to=age.age_to,
+                half_life_months=age.half_life_months,
+            )
+            for age in AgeGroup.objects.all()
+        ],
+    )
+
+
+def _admin(request):
+    if not roles.at_least(request.auth, roles.MANAGE_RATINGS):
+        raise HttpError(HTTPStatus.FORBIDDEN, "Only admins keep the participants' rating's data")
+
+
+@router.get(
+    "/config",
+    response=RatingConfigIO,
+    auth=member_auth,
+    summary="The participants' rating's groups of disciplines and its age groups (admins)",
+)
+def rating_config(request):
+    _admin(request)
+    return _config()
+
+
+@router.put(
+    "/config",
+    response=RatingConfigIO,
+    auth=member_auth,
+    summary="Replace the participants' rating's groups and age groups, in their order (admins)",
+)
+def put_rating_config(request, payload: RatingConfigIO):
+    """A group or an age group given with its id keeps it; one left out is deleted. Every discipline and kind of
+    event rates in one group at most; the age groups cover every age once, the youngest first (422 otherwise)."""
+    _admin(request)
+    try:
+        replace_config(payload.dict())
+    except ConfigRefusedError as exc:
+        raise HttpError(HTTPStatus.UNPROCESSABLE_ENTITY, str(exc)) from None
+    return _config()

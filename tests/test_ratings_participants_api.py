@@ -1,0 +1,79 @@
+"""The participants' rating through the API (issue #436): the lists, a card, a member's own, and its data, which
+only the admins replace."""
+
+import json
+from http import HTTPStatus
+
+from accounts.models import User
+from calendar_app.models import Discipline, EventType
+from ratings.models import RatingGroup
+from registrations.tests import make_user
+from tests.test_ratings_participants import DEFAULTS, _World
+from tests.test_virtual_members import _bearer
+
+
+class ApiTest(_World):
+    def _admin(self):
+        return make_user("admin", role=User.Role.ADMIN)
+
+    def test_the_list_and_a_card(self):
+        self._race(["Ann Bell", "Bob Card"])
+        listed = self.client.get("/api/v1/ratings/participants", {"group": self.road_group.pk, "sex": "M"}).json()
+        self.assertEqual([row["name"] for row in listed["rows"]], ["Bell Ann", "Card Bob"])
+        self.assertTrue(listed["rows"][0]["provisional"])
+        card = self.client.get(f"/api/v1/ratings/participants/{listed['rows'][0]['key']}").json()
+        self.assertEqual(card["standings"][0]["group_id"], self.road_group.pk)
+        self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
+        self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
+
+    def test_mine_is_a_members_own(self):
+        self._race(["Ann Bell", "Bob Card"])
+        self.assertEqual(self.client.get("/api/v1/ratings/participants/mine").status_code, HTTPStatus.UNAUTHORIZED)
+        mine = self.client.get("/api/v1/ratings/participants/mine", **_bearer(self.riders["Ann Bell"])).json()
+        self.assertEqual([person["name"] for person in mine], ["Bell Ann"])
+
+    def test_the_admins_replace_the_data_with_the_defaults_and_ids_stay(self):
+        admin = self._admin()
+        for discipline_id in range(1, 115):
+            Discipline.objects.get_or_create(
+                pk=discipline_id, defaults={"name": f"D{discipline_id}", "category": self.road.category}
+            )
+        for type_id in range(1, 10):
+            EventType.objects.get_or_create(pk=type_id, defaults={"name": f"T{type_id}"})
+        data = json.loads(DEFAULTS.read_text())
+        put = self.client.put(
+            "/api/v1/ratings/config", json.dumps(data), content_type="application/json", **_bearer(admin)
+        )
+        self.assertEqual(put.status_code, HTTPStatus.OK, put.content)
+        stored = put.json()
+        self.assertEqual(len(stored["groups"]), 20)
+        self.assertEqual(stored["age_groups"][-1]["age_to"], None)
+        stored["groups"][0]["name"]["en"] = "Road racing"
+        again = self.client.put(
+            "/api/v1/ratings/config", json.dumps(stored), content_type="application/json", **_bearer(admin)
+        ).json()
+        self.assertEqual(again["groups"][0]["id"], stored["groups"][0]["id"])
+        self.assertEqual(again["groups"][0]["name"]["en"], "Road racing")
+
+    def test_the_data_is_refused_with_a_gap_an_overlap_or_a_discipline_in_two_groups(self):
+        admin = self._admin()
+        name = {"ru": "a", "kk": "a", "en": "a"}
+        cases = [
+            {"groups": [], "age_groups": [{"name": name, "age_to": 10}, {"name": name, "age_from": 12}]},
+            {"groups": [], "age_groups": [{"name": name, "age_to": 10}, {"name": name, "age_from": 10}]},
+            {"groups": [], "age_groups": [{"name": name, "age_to": 10}]},
+            {
+                "groups": [
+                    {"name": name, "discipline_ids": [self.road.pk]},
+                    {"name": name, "discipline_ids": [self.road.pk]},
+                ],
+                "age_groups": [],
+            },
+            {"groups": [{"name": {"ru": "a"}}], "age_groups": []},
+        ]
+        for data in cases:
+            response = self.client.put(
+                "/api/v1/ratings/config", json.dumps(data), content_type="application/json", **_bearer(admin)
+            )
+            self.assertEqual(response.status_code, HTTPStatus.UNPROCESSABLE_ENTITY, data)
+        self.assertEqual(RatingGroup.objects.count(), 3)
