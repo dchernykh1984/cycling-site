@@ -53,7 +53,8 @@ const Records = {
   },
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
   push(ride, powerLog) {
-    if (!this.synced) return;
+    // the desktop app keeps a guest's ride too, for the member who may send it later (FR-DSK-021)
+    if (!this.synced && !window.desktop) return;
     const peaks = bestPeaks(powerLog || []), num = (v, lo, hi) => (v == null || isNaN(v)) ? null : Math.round(clamp(v, lo, hi));
     const body = {
       route: ride.route, route_name: routeName(ride.route), kind: ride.kind || 'race', group_id: ride.group && groupRide ? groupRide.gid : null,
@@ -69,10 +70,16 @@ const Records = {
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
     };
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
-    Site.post('/rides', body)
+    // the desktop app keeps the ride as a file first, with its own id and date, and sends it when it can
+    if (window.desktop) { body.client_id = crypto.randomUUID(); body.finished_at = new Date(fairySiteNow()).toISOString(); }
+    const sent = !window.desktop ? Site.post('/rides', body) : window.desktop.keepRide(body).then(answer => {
+      if (answer.kept) { const e = new Error(answer.kept === 'guest' ? t('rec.keptGuest') : t('rec.kept')); e.kept = true; throw e; }
+      return Site.answer(answer);
+    });
+    sent
       .then(res => { if (phase === 'done' || (me && me.cooling)) { showServerRecords(res.records, ride, peaks); stravaShow(res.ride.id, res.strava); intervalsShow(res.ride.id, res.intervals); } return this.pull(); })
       .then(() => { if (phase === 'menu') renderMenu(); })
-      .catch(e => { const box = $('#resRec'); box.innerHTML = '<b>' + t('rec.notSaved') + '</b><ul><li>' + escapeHTML(e.message) + '</li></ul>'; box.classList.remove('hidden'); });
+      .catch(e => { const box = $('#resRec'); box.innerHTML = e.kept ? '<b>' + escapeHTML(e.message) + '</b>' : '<b>' + t('rec.notSaved') + '</b><ul><li>' + escapeHTML(e.message) + '</li></ul>'; box.classList.remove('hidden'); });
   },
   save() { store.set('records', this.data); return Promise.resolve(); },
   best(routeId) { const r = this.data && this.data.routes[routeId]; return r && r.time ? r.time : null; },

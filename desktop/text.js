@@ -5,17 +5,20 @@ export const TEXT = {
     account: 'Аккаунт', guest: 'Гость', signIn: 'Войти через сайт…', signOut: 'Выйти на этом компьютере',
     back: 'Готово: вернитесь в приложение.', refused: 'Вход не выполнен. Вернитесь в приложение и попробуйте ещё раз.',
     failed: 'Войти не удалось: {why}. Попробуйте ещё раз.', weak: 'На этом компьютере нет хранилища ключей: вход будет храниться со слабой защитой. Сохранить?',
-    keep: 'Сохранить', notKeep: 'Не сохранять' },
+    keep: 'Сохранить', notKeep: 'Не сохранять',
+    guestRides: 'На этом компьютере есть заезды гостя ({n}). Отправить их в кабинет {name}?', send: 'Отправить', notSend: 'Оставить гостю' },
   kk: { language: 'Тіл', view: 'Көрініс', reload: 'Жаңарту', fullscreen: 'Толық экран', quit: 'Шығу',
     account: 'Тіркелгі', guest: 'Қонақ', signIn: 'Сайт арқылы кіру…', signOut: 'Осы компьютерде шығу',
     back: 'Дайын: қосымшаға оралыңыз.', refused: 'Кіру орындалмады. Қосымшаға оралып, қайта көріңіз.',
     failed: 'Кіру сәтсіз аяқталды: {why}. Қайта көріңіз.', weak: 'Бұл компьютерде кілттер қоймасы жоқ: кіру әлсіз қорғаумен сақталады. Сақтау керек пе?',
-    keep: 'Сақтау', notKeep: 'Сақтамау' },
+    keep: 'Сақтау', notKeep: 'Сақтамау',
+    guestRides: 'Бұл компьютерде қонақтың заездері бар ({n}). Оларды {name} кабинетіне жіберу керек пе?', send: 'Жіберу', notSend: 'Қонаққа қалдыру' },
   en: { language: 'Language', view: 'View', reload: 'Reload', fullscreen: 'Full screen', quit: 'Quit',
     account: 'Account', guest: 'Guest', signIn: 'Sign in through the site…', signOut: 'Sign out on this computer',
     back: 'Done: go back to the app.', refused: 'Not signed in. Go back to the app and try again.',
     failed: 'Could not sign in: {why}. Try again.', weak: 'This computer has no keychain: the sign-in would be kept with weak protection. Keep it?',
-    keep: 'Keep it', notKeep: 'Do not keep' },
+    keep: 'Keep it', notKeep: 'Do not keep',
+    guestRides: 'This computer has rides ridden as Guest ({n}). Send them to {name}\'s profile?', send: 'Send them', notSend: 'Leave them to Guest' },
 };
 // each language named in itself, as a menu of languages names them
 export const LANGUAGE_NAMES = { ru: 'Русский', kk: 'Қазақша', en: 'English' };

@@ -8,6 +8,7 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, 
 
 import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
 
+import { Rides } from './lib/rides.js';
 import { signIn } from './lib/signin.js';
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
@@ -126,7 +127,7 @@ app.on('web-contents-created', (_event, contents) => {
   });
 });
 
-let prefs, accounts;
+let prefs, accounts, rides;
 // whose the window is: an account's, or Guest's -- each with its own language, its own storage (FR-DSK-012)
 const who = () => (accounts ? String(accounts.current) : GUEST);
 function language() {
@@ -187,7 +188,13 @@ async function startSignIn() {
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
     if (weak && dialog.showMessageBoxSync({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
     accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id });
+    // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)
+    const guests = rides.waiting(GUEST).length;
+    if (guests && dialog.showMessageBoxSync({ type: 'question', message: words.guestRides.replace('{n}', guests).replace('{name}', got.name), buttons: [words.send, words.notSend], defaultId: 0, cancelId: 1 }) === 0) {
+      rides.handOver(GUEST, got.user_id);
+    }
     switchTo(got.user_id);
+    sendWaiting();
   } catch (error) {
     if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', error.message) });
   } finally {
@@ -207,6 +214,27 @@ async function signOut(id) {
   await session.fromPartition(partitionOf(id)).clearStorageData();
 }
 ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.senderFrame.url) ? startSignIn() : null));
+
+// A finished ride: written to a file first, then -- a member's -- sent; a guest's waits for a member's choice
+// (FR-DSK-021). The page gets the site's answer, or { kept } when it waits, or { refused } with the site's reason.
+const RIDES_PATH = '/api/v1/virtual-ride/rides';
+const sendRide = body => callSite({ method: 'POST', path: RIDES_PATH, body });
+ipcMain.handle('desktop:keep-ride', async (event, body) => {
+  if (!isOwn(event.senderFrame && event.senderFrame.url)) return { status: 403 };
+  const owner = accounts.current;
+  rides.keep(owner, body);
+  if (owner === GUEST) return { kept: 'guest' };
+  const answer = await sendRide(body), how = rides.settle(owner, body.client_id, answer);
+  return how === 'sent' ? answer : how === 'refused' ? { ...answer, refused: true } : { kept: 'offline' };
+});
+// what waits is tried again every minute while the app runs, and as an account is opened
+const RETRY_MS = 60 * 1000;
+let sending = false;
+async function sendWaiting() {
+  if (sending || accounts.current === GUEST) return;
+  sending = true;
+  try { await rides.sendAll(accounts.current, sendRide); } finally { sending = false; }
+}
 
 function open(partition) {
   prepare(partition);
@@ -234,7 +262,9 @@ else {
       encrypt: text => safeStorage.encryptString(text),
       decrypt: buffer => safeStorage.decryptString(buffer),
     });
+    rides = new Rides(app.getPath('userData'));
     setMenu();
     open(partitionOf(accounts.current));
+    sendWaiting(); setInterval(sendWaiting, RETRY_MS);
   });
 }

@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   onFocus: callback => { ipcRenderer.on('desktop:focus', () => callback()); },
   // "Sign in": the app's own sign-in through the site, in the system browser
   signIn: () => ipcRenderer.invoke('desktop:sign-in'),
+  // a finished ride, kept on this computer first and sent when it can: the site's answer, or { kept } / { refused }
+  keepRide: body => ipcRenderer.invoke('desktop:keep-ride', body),
   // the graphics this computer draws with (low, medium, high); choosing another draws the page anew
   quality: ipcRenderer.sendSync('desktop:quality'),
   setQuality: value => ipcRenderer.invoke('desktop:set-quality', value),

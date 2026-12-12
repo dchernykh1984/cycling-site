@@ -352,6 +352,8 @@ const TEXT_EN = {
     "rec.maxSpeed": "top speed: {v} km/h",
     "rec.maxSpeedLabel": "top speed",
     "rec.notSaved": "The ride was not saved to your profile",
+    "rec.kept": "The ride is kept on this computer and goes to the site once it can.",
+    "rec.keptGuest": "The ride is kept on this computer. Sign in to send it to your profile.",
     "rec.newInProfile": "New records in your profile",
     "hist.plan": "Workout: ",
     "hist.free": "Free ride: ",
