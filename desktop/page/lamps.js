@@ -1,5 +1,9 @@
 // Street lamps at night in the app (issue #618, FR-DSK-032): where the map has them (OpenStreetMap's, the map's
-// "lamps"), and lanterns along a kids' route, on unless switched off. Drawn on medium and high; low is the web's scenery.
+// "lamps"), and lanterns along a kids' route. Lit by themselves at night, or always, or never, as the setup says before
+// a ride (the maintainer, 2026-12-12). Drawn on medium and high; low is the web's scenery.
+export const LAMP_MODES = ['auto', 'on', 'off'];
+// how brightly the lamps glow, 0 to 1: by the night on auto, full when on, none when off
+export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0 : night);
 const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 9, near: 6, light: 26, every: 1000 };
 const LANTERN = { pole: 3.2, sunk: 0.6, step: 45, side: 2.5 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
@@ -21,12 +25,11 @@ function poolTexture(THREE) {
 }
 
 // the lamps' places in the scene: { x, y (the road's), z, tx, tz (towards the road), base (the ground's), kid } -- a
-// kids' route's lanterns while they are on, else the map's own lamps beside the ridden route (the page's sampleAt,
-// nearest, terrainH, mapOf and proj)
-export function lampPlaces(w, kids) {
+// kids' route's lanterns, else the map's own lamps beside the ridden route (the page's sampleAt, nearest, terrainH,
+// mapOf and proj)
+export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
-    if (!kids) return out;
     for (const { s, side } of lanternsAlong(T.L)) {
       sampleAt(T, s, o);
       const off = T.route.width / 2 + LANTERN.side, x = o.x + o.rx * off * side, z = o.z + o.rz * off * side;
@@ -46,9 +49,10 @@ export function lampPlaces(w, kids) {
 
 export function startLamps(sky) {
   const THREE = window.THREE;
-  const kidsOn = () => settings.kidsLamps !== false;
-  $('#kidsLampsField').classList.remove('hidden'); $('#kidsLamps').checked = kidsOn();
-  $('#kidsLamps').addEventListener('change', e => { settings.kidsLamps = e.target.checked; saveSettings(); built = null; });
+  // the setup's choice, before a ride; the kids' lanterns' earlier tick, switched off, stands as "off"
+  const mode = () => (LAMP_MODES.includes(settings.lamps) ? settings.lamps : settings.kidsLamps === false ? 'off' : 'auto');
+  $('#lampsField').classList.remove('hidden'); $('#lamps').value = mode();
+  $('#lamps').addEventListener('change', e => { settings.lamps = e.target.value; saveSettings(); });
   const pool = poolTexture(THREE), head = new THREE.MeshBasicMaterial({ color: HEAD_DAY }), headNight = new THREE.Color(HEAD_NIGHT);
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
@@ -57,7 +61,7 @@ export function startLamps(sky) {
   function build(w) {
     if (group) {
       group.parent && group.parent.remove(group);
-      // the kids' lanterns switched, the world the same: this build's geometries, buffers and materials freed (a new
+      // another world's lamps in their stead: this build's geometries, buffers and materials freed (a new
       // world frees them with the rest of it)
       group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); } });
       group.userData.own.forEach(m => m.dispose());
@@ -65,7 +69,7 @@ export function startLamps(sky) {
     }
     spots = [];
     if (!w || !w.T || quality() === 'low') return;
-    const list = lampPlaces(w, kidsOn());
+    const list = lampPlaces(w);
     if (!list.length) return;
     group = new THREE.Group(); group.name = 'lamps';
     const pole = new THREE.CylinderGeometry(0.07, 0.1, 1, 6), arm = new THREE.BoxGeometry(1, 0.1, 0.1), lampHead = new THREE.BoxGeometry(0.7, 0.16, 0.32);
@@ -95,7 +99,7 @@ export function startLamps(sky) {
 
   appHooks.frame.push(() => {
     if (built !== world) { built = world; build(world); }
-    const light = sky.light(), night = light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0;
+    const light = sky.light(), night = lampGlow(mode(), light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0);
     head.color.set(HEAD_DAY).lerp(headNight, night);
     if (group) group.userData.pools.material.opacity = 0.55 * night;
     // a few real lights, on the lamps nearest the camera, for what passes under them

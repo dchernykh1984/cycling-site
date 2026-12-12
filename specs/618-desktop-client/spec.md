@@ -392,8 +392,9 @@ opens on a list of the three and Guest, and each picks their own.
   moment -- "now" or a chosen date and time -- and move them as the ride goes on.
 - **FR-DSK-031**: The place's local time MUST be worked out from the route's coordinates, not stored (principle VIII).
 - **FR-DSK-032**: Street lights MUST come from map data (OpenStreetMap street lamps and lit roads); a route without
-  them has none. They and lit windows are drawn on medium and high. The children's routes' lights MUST be on by
-  default with an option to switch them off.
+  them has none. They and lit windows are drawn on medium and high. The lamps -- a map's and the children's routes'
+  lanterns alike -- MUST have on, auto and off, set in the settings before a ride and not switched during one; auto,
+  where they start, lights them at night.
 - **FR-DSK-033**: The headlight MUST have on, auto and off; auto lights it at dusk; it MUST be set in the settings and
   switched during a ride; it starts on auto. Auto lights it while the sun is under 2 degrees above the horizon and
   puts it out above 4 (a gap, so it does not flicker). Its state travels in presence (an optional field the site stores and
