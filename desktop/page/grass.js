@@ -140,8 +140,9 @@ export function startGrass() {
       const colour = landColour(x, z), cover = colour && coverOf(kind, colour), grows = cellRandom(i, j, salt);
       if (!cover || grows > cover.grow) continue;
       if (gapNear(T.grid, ROUTE_CELL, T.X, T.Z, x, z) < half + clear) continue;
-      // near the camera alone: off the roads that meet the route, out of the water, off a sight's ground
-      if (!last && (roads(x, z, 1.5) || wet(x, z) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r) || ponds.some(l => Math.hypot(l.x - x, l.z - z) < l.r))) continue;
+      // out of the water and a kids' pond at any distance; near the camera alone off the roads that meet the route and a sight's ground
+      if (wet(x, z) || ponds.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
+      if (!last && (roads(x, z, 1.5) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r))) continue;
       const y = ground(x, z) - 0.02;
       // none pops into being as the rider comes: the furthest ring's tufts grow out of the land towards its edge
       const tall = (cover.tall[0] + (cover.tall[1] - cover.tall[0]) * cellRandom(i, j, salt + 3)) * (last ? Math.min(1, (ring.reach - far) / (ring.reach * 0.25)) : 1);

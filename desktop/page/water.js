@@ -1,22 +1,35 @@
 // Water on high (issue #618, FR-DSK-040, T044): the maps' rivers, lakes and ponds where the web draws them, as water --
-// ripples running over it, the sky's own colours in it by the angle it is seen at, the sun's glint -- the sky's
-// uniforms shared, so a dusk's water is dusky and a night's dark. Below high it is the web's.
+// ripples running over it, the sky's own colours in it by the angle it is seen at, the sun's glint and, when the sun is
+// low, its long warm road across the water -- the sky's uniforms shared, so a dusk's water is dusky and a night's dark.
+// A lake keeps its own colour in its depth (Big Almaty Lake's turquoise), a kids' map's river its own (chocolate stays
+// chocolate, and shines), and a kids' pond gets the sky's mirror laid over what floats in it. Below high it is the web's.
+export const DEEP = 0x1c333d, THICK_GLOSS = 0.45;
+// a river's own colour: the mean of its painted points, 0 to 1 each
+export function meanColour(colours) {
+  const sum = [0, 0, 0], n = colours.length / 3;
+  for (let i = 0; i < colours.length; i += 3) for (let k = 0; k < 3; k++) sum[k] += colours[i + k];
+  return n ? sum.map(v => v / n) : [0, 0, 0];
+}
 export function startWater(appSky) {
   const THREE = window.THREE;
   if (quality() !== 'high') return { on: () => false };
-  const uniforms = {
-    top: sky.material.uniforms.top, hor: sky.material.uniforms.hor, sunDir: { value: new THREE.Vector3() },
+  const shared = {
+    top: sky.material.uniforms.top, hor: sky.material.uniforms.hor, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color(1, 0.95, 0.82) },
     sunUp: { value: 1 }, dayLight: { value: 1 }, time: { value: 0 }, fogCol: { value: scene.fog.color }, fogDensity: { value: scene.fog.density },
   };
-  const material = new THREE.ShaderMaterial({
-    uniforms, side: THREE.DoubleSide,
+  // a water of its own depth's colour; mirror: the sky's reflection alone, see-through, laid over a pond
+  // gloss: how much of the sky it takes -- water all of it, a kids' river of chocolate or lava under half
+  const made = new Map(), surface = (deep, mirror = false, gloss = 1) => {
+    const key = (mirror ? 'm' : 'w') + deep + '/' + gloss;
+    if (!made.has(key)) made.set(key, new THREE.ShaderMaterial({
+    uniforms: { ...shared, deep: { value: new THREE.Color(deep) }, mirror: { value: mirror ? 1 : 0 }, gloss: { value: gloss } }, side: THREE.DoubleSide, transparent: mirror, depthWrite: !mirror,
     // the page draws with a logarithmic depth buffer (js/render.js): without its chunks the land hides the water everywhere
     vertexShader: [
       '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vWP;',
       'void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;', '#include <logdepthbuf_vertex>', '}',
     ].join('\n'),
     fragmentShader: [
-      '#include <logdepthbuf_pars_fragment>', 'uniform vec3 top, hor, sunDir, fogCol; uniform float sunUp, dayLight, time, fogDensity; varying vec3 vWP;',
+      '#include <logdepthbuf_pars_fragment>', 'uniform vec3 top, hor, sunDir, sunCol, fogCol, deep; uniform float sunUp, dayLight, time, fogDensity, mirror, gloss; varying vec3 vWP;',
       'vec2 wave(vec2 p, vec2 d, float k, float s){ float a = dot(p, d) * k + time * s; return d * cos(a) * k; }',
       'void main(){',
       '#include <logdepthbuf_fragment>',
@@ -28,24 +41,51 @@ export function startWater(appSky) {
       '  float fres = pow(1.0 - max(dot(n, V), 0.0), 4.0);',
       '  vec3 R = reflect(-V, n);',
       '  vec3 skyCol = mix(hor, top, clamp(R.y * 1.6, 0.0, 1.0));',
-      '  vec3 deep = vec3(.11, .2, .24) * (.25 + .75 * dayLight);',
-      '  vec3 col = mix(deep, skyCol, .25 + .65 * fres);',
-      '  float glint = pow(max(dot(R, normalize(sunDir)), 0.0), 220.0) * sunUp;',
-      '  col += vec3(1.0, .95, .82) * glint * 2.0;',
+      '  vec3 depth = deep * (.25 + .75 * dayLight);',
+      '  float shine = (.32 + .62 * fres) * gloss;',
+      '  vec3 col = mix(depth, skyCol, shine);',
+      '  vec3 S = normalize(sunDir);',
+      '  float glint = pow(max(dot(R, S), 0.0), 220.0) * sunUp;',
+      // the low sun's road: a narrow column of its colour across the water towards it, broken by the ripples into
+      // glitter, warmer and longer as the sun nears the horizon -- never a white sheet
+      '  float low = 1.0 - smoothstep(0.03, 0.42, S.y);',
+      '  vec2 rh = normalize(R.xz + vec2(1e-5)), sh = normalize(S.xz + vec2(1e-5));',
+      '  float column = pow(max(dot(rh, sh), 0.0), 90.0) * smoothstep(0.75, 0.0, abs(R.y - S.y));',
+      '  float glitter = .55 + .45 * sin(p.x * 2.3 + time * 1.7) * sin(p.y * 1.9 - time * 1.3);',
+      '  float road = column * glitter * low * smoothstep(-0.1, 0.03, S.y);',
+      '  vec3 warm = mix(sunCol, vec3(1.0, .56, .26), low * .6);',
+      '  col += sunCol * glint * 1.6 + warm * road * .62;',
       '  float f = 1.0 - exp(-fogDensity * fogDensity * d * d);',
-      '  gl_FragColor = vec4(mix(col, fogCol, clamp(f, 0.0, 1.0)), 1.0);',
+      '  col = mix(col, fogCol, clamp(f, 0.0, 1.0));',
+      // over a pond the mirror alone: what lies under it shows where the water is looked straight into
+      '  gl_FragColor = vec4(col, mix(1.0, clamp(shine * .85 + glint + road, 0.0, 1.0), mirror));',
       '}',
     ].join('\n'),
-  });
+    }));
+    return made.get(key);
+  };
   let built = null, start = performance.now();
   appHooks.frame.push(() => {
     const light = appSky.light();
-    uniforms.time.value = (performance.now() - start) / 1000;
-    uniforms.sunDir.value.copy(appSky.sunDirection());
-    uniforms.sunUp.value = light ? light.sun : 1; uniforms.dayLight.value = light ? Math.max(light.day, .15) : 1;
+    shared.time.value = (performance.now() - start) / 1000;
+    shared.sunDir.value.copy(appSky.sunDirection());
+    shared.sunUp.value = light ? light.sun : 1; shared.dayLight.value = light ? Math.max(light.day, .15) : 1;
+    shared.sunCol.value.copy(sun.color); // the sun's own colour now: white at noon, gold low
     if (built === world) return;
     built = world;
-    if (scenery) scenery.traverse(o => { if (o.isMesh && o.name === 'water') o.material = material; });
+    if (!scenery) return;
+    scenery.traverse(o => {
+      if (!o.isMesh) return;
+      if (o.name === 'water') o.material = surface(o.userData.deep != null ? o.userData.deep : DEEP);
+      // a kids' map's river: its own colour's water
+      else if (o.name === 'river' && o.geometry.attributes.color) { const [r, g, b] = meanColour(o.geometry.attributes.color.array); o.material = surface(new THREE.Color(r * 0.85, g * 0.85, b * 0.85).getHex(), false, THICK_GLOSS); }
+    });
+    // a kids' map's ponds: the sky's mirror over each, just above what floats in it
+    if (world && world.fair) (world.fair.ponds || []).filter(p => !p.nohome && p.r > 1).forEach(p => {
+      const lid = new THREE.Mesh(new THREE.CircleGeometry(p.r * 0.97, 40), surface(DEEP, true));
+      lid.rotation.x = -Math.PI / 2; lid.position.set(p.x, p.water + 0.13, p.z); lid.name = 'pondMirror'; lid.renderOrder = 2;
+      scenery.add(lid);
+    });
   });
   return { on: () => true };
 }
