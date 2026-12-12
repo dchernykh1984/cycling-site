@@ -30,7 +30,7 @@ addObject('building', (G, lm, T, { sink }) => {
   // the name, white on a dark board on the roof, turned to the nearest of the route
   const cv = document.createElement('canvas'), x2 = cv.getContext('2d'); cv.width = 1024; cv.height = 192;
   x2.fillStyle = '#1d2329'; x2.fillRect(0, 0, cv.width, cv.height);
-  x2.fillStyle = '#fff'; x2.font = '600 120px Golos Text, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(lm.sign, cv.width / 2, cv.height / 2 + 6);
+  x2.fillStyle = '#fff'; x2.font = '600 120px Golos Text, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(written(lm.sign), cv.width / 2, cv.height / 2 + 6);
   const tex = new THREE.CanvasTexture(cv), board = new THREE.Mesh(new THREE.BoxGeometry(32, 6, .6), [0, 1, 2, 3].map(() => new THREE.MeshLambertMaterial({ color: 0x1d2329 })).concat([new THREE.MeshBasicMaterial({ map: tex }), new THREE.MeshBasicMaterial({ map: tex })]));
   // over the outline's corner nearest the route, eight metres in from it
   const o = sampleAt(T, routeNearest(T, lm.x, lm.z).s, {}), rx = o.x - lm.x, rz = o.z - lm.z;

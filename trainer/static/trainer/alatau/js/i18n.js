@@ -11,6 +11,9 @@ const langPath = p => p.replace(/^\/(ru|kk|en)\//, '/' + LANG + '/'); // a site 
 const PLURAL = new Intl.PluralRules(LOCALE);
 function tn(key, n) { const f = t(key); return typeof f === 'string' ? f : (f[PLURAL.select(n)] || f.other); }
 const L = o => o[LANG] || o.ru; // a name in the route catalogue: { ru, kk, en }
+// a word written in the world -- a sign, a canopy, a pylon: as the place writes it in every language (a brand), or
+// { ru, kk, en } in the page's, the one the ride started in
+const written = v => (v == null ? '' : typeof v === 'string' ? v : L(v));
 const lc = s => LANG === 'en' ? s : s.toLowerCase(); // a type name inside a sentence
 const numF = (v, d) => v.toFixed(d).replace('.', LANG === 'en' ? '.' : ',');
 const durLabel = sec => sec < 60 ? sec + ' ' + t('u.s') : sec < 3600 ? sec / 60 + ' ' + t('u.min') : sec / 3600 + ' ' + t('u.h');
