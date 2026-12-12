@@ -52,6 +52,10 @@ A cycle that finds a High shows the review had a hole: with the maintainer's wor
 is a full one again, over the whole diff, and a short safety cycle on its fixes follows; their rows
 go into the table before they run.
 
+Cycles split into parts (the site, the app, its page) leave the seams between them: one more cycle
+then reviews the whole diff with no part of its own -- the calls one part makes to another, what
+the parts' agents said they did not reach, and the fixes the cycles themselves brought.
+
 Look for: a case the code gets wrong (nulls, ordering, empty input), behaviour that contradicts the
 docstring, a test that asserts the implementation rather than the behaviour, and duplication that
 already has a home elsewhere.
