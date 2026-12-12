@@ -4,7 +4,7 @@ import json
 import re
 import threading
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from unittest import mock
 
 from bs4 import BeautifulSoup
@@ -813,6 +813,44 @@ class FinishingTogetherTests(MemberClientMixin, TransactionTestCase):
         self.assertEqual(places, {guest.pk: 1, host.pk: 2})
 
 
+class RidesSentLaterTests(MemberClientMixin, TestCase):
+    """The desktop app's rides, kept on the computer and sent when it can (issue #618, FR-DSK-013)."""
+
+    def setUp(self):
+        self.anna, self.boris = _user("anna"), _user("boris")
+        self.client_a = self.member(self.anna)
+
+    def test_a_retried_upload_answers_with_the_ride_already_saved(self):
+        first = self.post(self.client_a, "/rides", _ride(client_id="ride-0001-abcd"))
+        again = self.post(self.client_a, "/rides", _ride(client_id="ride-0001-abcd"))
+        self.assertEqual((first.status_code, again.status_code), (201, 200))
+        self.assertEqual(again.json()["ride"]["id"], first.json()["ride"]["id"])
+        self.assertEqual(again.json()["ride"]["client_id"], "ride-0001-abcd")
+        self.assertEqual(VirtualRide.objects.count(), 1)
+        # another member's ride of the same id is theirs
+        self.assertEqual(
+            self.post(self.member(self.boris), "/rides", _ride(client_id="ride-0001-abcd")).status_code, 201
+        )
+        # and a ride without one is saved every time, as from the web
+        self.post(self.client_a, "/rides", _ride())
+        self.post(self.client_a, "/rides", _ride())
+        self.assertEqual(VirtualRide.objects.filter(user=self.anna).count(), 3)
+
+    def test_a_ride_sent_later_keeps_its_own_date_unless_it_cannot_be_its_own(self):
+        ridden = timezone.now() - timedelta(days=3)
+        kept = self.post(self.client_a, "/rides", _ride(client_id="ride-0002-abcd", finished_at=ridden.isoformat()))
+        self.assertEqual(VirtualRide.objects.get(pk=kept.json()["ride"]["id"]).finished_at, ridden)
+        for said in (timezone.now() + timedelta(days=1), datetime(2019, 12, 31, tzinfo=UTC)):
+            with self.assertLogs("api.endpoints.virtual_ride", "WARNING"):
+                answer = self.post(self.client_a, "/rides", _ride(finished_at=said.isoformat()))
+            self.assertEqual(answer.status_code, 201)
+            dated = VirtualRide.objects.get(pk=answer.json()["ride"]["id"]).finished_at
+            self.assertLess(abs((dated - timezone.now()).total_seconds()), 60)
+
+    def test_a_client_id_is_letters_digits_and_dashes(self):
+        self.assertEqual(self.post(self.client_a, "/rides", _ride(client_id="../etc")).status_code, 422)
+
+
 class RidingTogetherTests(MemberClientMixin, TestCase):
     def setUp(self):
         self.anna, self.boris = _user("anna"), _user("boris")
@@ -832,6 +870,14 @@ class RidingTogetherTests(MemberClientMixin, TestCase):
         # under way, the lobby's races stay away from a rider
         GroupRide.objects.filter(pk=group_id).update(start_at=timezone.now() - timedelta(seconds=1))
         self.assertEqual(self.ride(self.client_a, group_id=group_id, mode="race")["groups"], [])
+
+    def test_the_app_s_headlight_travels_to_the_others_and_a_web_page_says_nothing(self):
+        self.ride(self.client_b, headlight="on")
+        seen = self.ride(self.client_a)["riders"]
+        self.assertEqual([(r["user_id"], r["headlight"]) for r in seen], [(self.boris.pk, "on")])
+        self.ride(self.client_b)  # a web page's presence
+        self.assertEqual(self.ride(self.client_a)["riders"][0]["headlight"], "")
+        self.assertEqual(self.post(self.client_b, "/presence", {"headlight": "blinking"}).status_code, 422)
 
     def test_the_lobby_lists_who_is_here_and_the_open_races(self):
         self.post(self.client_b, "/presence", {"status": "lobby", "route": "center"})

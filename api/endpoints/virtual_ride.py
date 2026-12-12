@@ -5,6 +5,7 @@ their session; API clients use the personal Bearer token like everywhere else in
 """
 
 import json
+import logging
 import math
 from datetime import UTC, date, datetime, timedelta
 from http import HTTPStatus
@@ -45,6 +46,7 @@ from trainer.models import (
     VirtualRide,
 )
 
+logger = logging.getLogger(__name__)
 router = Router(tags=["virtual-ride"])
 
 
@@ -184,6 +186,10 @@ class RideIn(Schema):
     # at the route's own finish (null): such a ride sets no time on the route
     start_m: int = Field(0, ge=0, le=_MAX_START_M)
     finish_m: int | None = Field(None, ge=0, le=_MAX_START_M)
+    # the desktop app's own id for the ride (a retried upload answers with the ride already saved) and when it was
+    # ridden, sent later from a computer that was offline (issue #618, FR-DSK-013): both optional
+    client_id: str = Field("", pattern=r"^$|^[A-Za-z0-9-]{8,64}$")
+    finished_at: datetime | None = None
 
     @field_validator("track")
     @classmethod
@@ -239,6 +245,8 @@ class RideOut(Schema):
     wind_from_deg: int
     start_m: int
     finish_m: int | None = None
+    # the desktop app's id for it, when the app sent it (RideIn.client_id)
+    client_id: str = ""
     # the group it was ridden in, as its card named it -- a ride together or a race, a group race or a time trial --
     # and a race's event: a page saves every group ride as a race
     group_kind: GroupRide.Kind | None = None
@@ -517,6 +525,8 @@ class GroupResultsOut(Schema):
 class PresenceIn(Schema):
     status: LiveRider.Status = LiveRider.Status.LOBBY
     route: str = Field("", pattern=r"^$|" + _ROUTE, max_length=40)
+    # the desktop app's headlight, lit or not (issue #618); a web page says nothing
+    headlight: str = Field("", pattern=r"^(|on|off)$")
     mode: VirtualRide.Kind = VirtualRide.Kind.RACE
     group_id: int | None = None
     distance_m: float = Field(0, ge=-1000, le=1_000_000)
@@ -563,6 +573,7 @@ class RiderOut(OnlineOut):
     cda: float = 0.32
     height_cm: int = 178
     kit: str = ""
+    headlight: str = ""
     bib: str = ""
     group: str = ""
     female: bool = False  # the rider's profile says a woman: the others' pages draw a woman on the bike
@@ -886,11 +897,35 @@ def me(request):
 # -- Rides and records -----------------------------------------------------
 
 
+# A ride sent later keeps its own date, unless the date cannot be its own: ahead of the site's clock, or before the
+# virtual ride was ridden anywhere (FR-DSK-013) -- then it is dated now, and the site's log says so
+RIDES_FROM = datetime(2020, 1, 1, tzinfo=UTC)
+
+
+def _ridden_at(said: datetime | None, user) -> datetime:
+    now = timezone.now()
+    if said is None:
+        return now
+    if said.tzinfo is None or said > now or said < RIDES_FROM:
+        logger.warning("A ride of member %s said it finished at %s; dated now instead", user.pk, said.isoformat())
+        return now
+    return said
+
+
 @router.post(
-    "/rides", response={HTTPStatus.CREATED: SavedRideOut}, auth=virtual_ride_auth, summary="Save a finished ride"
+    "/rides",
+    response={HTTPStatus.CREATED: SavedRideOut, HTTPStatus.OK: SavedRideOut},
+    auth=virtual_ride_auth,
+    summary="Save a finished ride",
 )
 def save_ride(request, payload: RideIn):
     data = payload.dict()
+    # a retried upload of the desktop app: the ride it sent before, saved once (FR-DSK-013)
+    if data["client_id"]:
+        kept = VirtualRide.objects.filter(user=request.auth, client_id=data["client_id"]).first()
+        if kept is not None:
+            return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(kept), records=[]))
+    data["finished_at"] = _ridden_at(data.pop("finished_at"), request.auth)
     group_id = data.pop("group_id")
     track = data.pop("track")
     rr = data.pop("rr") or []
@@ -1609,6 +1644,7 @@ def presence(request, payload: PresenceIn):
             cda=row.cda,
             height_cm=row.height_cm,
             kit=row.kit,
+            headlight=row.headlight,
             bib=bibs.get(row.user_id, ("", ""))[0],
             group=bibs.get(row.user_id, ("", ""))[1],
             female=_drawn_female(row),

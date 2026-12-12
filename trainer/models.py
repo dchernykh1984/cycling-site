@@ -32,6 +32,8 @@ class VirtualRide(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.RACE)
     group = models.ForeignKey("GroupRide", null=True, blank=True, on_delete=models.SET_NULL, related_name="rides")
     finished_at = models.DateTimeField(default=timezone.now, db_index=True)
+    # the desktop app's own id for the ride, so a retried upload never makes a second one (issue #618); one per member
+    client_id = models.CharField(max_length=64, blank=True, default="")
     duration_s = models.FloatField()
     distance_m = models.FloatField()
     elevation_gain_m = models.FloatField(default=0)
@@ -64,6 +66,11 @@ class VirtualRide(models.Model):
     class Meta:
         ordering = ("-finished_at",)
         indexes = (models.Index(fields=("user", "route", "kind")),)
+        constraints = (
+            models.UniqueConstraint(
+                fields=("user", "client_id"), condition=~models.Q(client_id=""), name="virtual_ride_one_per_client_id"
+            ),
+        )
 
     def __str__(self) -> str:
         return f"{self.user_id} {self.route} {self.kind} {self.duration_s:.0f}s"
@@ -207,6 +214,9 @@ class LiveRider(models.Model):
     # the kit they wear, by the page's id, and the figure chosen by a member whose profile names no gender
     kit = models.CharField(max_length=16, blank=True, default="")
     figure_female = models.BooleanField(default=False)
+    # the desktop app's headlight, "on" or "off" (issue #618); unknown -- a web page's rider -- the others' apps draw
+    # on auto
+    headlight = models.CharField(max_length=3, blank=True, default="")
     updated_at = models.DateTimeField(default=timezone.now, db_index=True)
     # when the rider's page read the state it sent, by the site's clock as the page reckons it (live.sample_time): the
     # others' pages carry the rider on from it; the moment it came from a page that did not say; none in a row no call
