@@ -444,7 +444,7 @@ const TEXT_EN = {
     "headlight.off": "Off",
     "headlight.now": "Headlight: {mode}",
     "lamps.label": "Lamps along the route",
-    "lamps.auto": "By themselves at night",
+    "lamps.auto": "Lit at night",
     "lamps.on": "On",
     "lamps.off": "Off",
     "mp.share": "Share",
