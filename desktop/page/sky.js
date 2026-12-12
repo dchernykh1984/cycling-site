@@ -134,7 +134,7 @@ export function startSky(clock = { now: () => new Date() }) {
     depthWrite: false, depthTest: false, fog: false, transparent: false, blending: THREE.AdditiveBlending,
     uniforms: { show: { value: 0 }, turn: { value: new THREE.Matrix3() }, pixels: { value: Math.min(window.devicePixelRatio || 1, 2) } },
     vertexShader: 'attribute vec2 look; uniform mat3 turn; uniform float pixels; varying vec2 vLook; varying float vUp; void main(){ vec3 d = turn * position; vLook = look; vUp = d.y; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + d * 800.0, 1.0); gl_PointSize = look.x * pixels; }',
-    fragmentShader: 'uniform float show; varying vec2 vLook; varying float vUp; void main(){ float r = length(gl_PointCoord - .5) * 2.0; float a = smoothstep(1.0, .2, r) * show * smoothstep(.02, .22, vUp) * min(1.0, .35 + vLook.x * .3); gl_FragColor = vec4(mix(vec3(.82, .88, 1.0), vec3(1.0, .82, .62), vLook.y * vLook.y) * a, 1.0); }',
+    fragmentShader: 'uniform float show; varying vec2 vLook; varying float vUp; void main(){ float r = length(gl_PointCoord - .5) * 2.0; float a = (1.0 - smoothstep(.2, 1.0, r)) * show * smoothstep(.02, .22, vUp) * min(1.0, .35 + vLook.x * .3); gl_FragColor = vec4(mix(vec3(.82, .88, 1.0), vec3(1.0, .82, .62), vLook.y * vLook.y) * a, 1.0); }',
   }));
   stars.renderOrder = -8; stars.frustumCulled = false; stars.name = 'stars'; scene.add(stars);
   const top = new THREE.Color(), hor = new THREE.Color(), bot = new THREE.Color(), c = new THREE.Color();
