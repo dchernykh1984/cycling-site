@@ -42,8 +42,10 @@ export function startDragons() {
   const load = file => {
     if (!loaded.has(file)) {
       const url = window.desktop.asset('creatures', file);
+      // one the kept pack lacks is not remembered as missing: a newer pack fetched during this ride has it for the next
+      if (!url) return Promise.resolve(null);
       // a file that fails leaves the web's figure, and says why
-      loaded.set(file, url ? loader().then(l => l.loadAsync(url)).then(lit).catch(e => { console.warn(`creatures: ${file}:`, e); return null; }) : Promise.resolve(null));
+      loaded.set(file, loader().then(l => l.loadAsync(url)).then(lit).catch(e => { console.warn(`creatures: ${file}:`, e); return null; }));
     }
     return loaded.get(file);
   };
