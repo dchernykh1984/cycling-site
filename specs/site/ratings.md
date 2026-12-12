@@ -96,9 +96,11 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    its group protocol) when it is a structured document -- never an HTML file --, final (not live), not a
    cup's standings (`generator.name` CupProtocolGenerator), of an approved event neither deleted nor hidden; an
    invite-only event counts. A row is a person's only through its bib: the `IssuedBib` the event's start list
-   gave an entry, not rejected, not a relay team's -- the entry's account, or its person without an account; an
-   entry an account made in another name is a person of its own (`u<id>-<digest>`), which the admins see on its
-   card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
+   gave an entry, not rejected, not a relay team's -- the entry's account, or its person without an account. An
+   account often has no name, half of one, its fields swapped or another script: an entry is its holder's unless
+   its first name, in one Latin spelling, shares no beginning of three letters with either of the account's names
+   (or the account has no name and its entries name two people); such an entry is a person of its own
+   (`u<id>-<digest>`), which the admins see on its card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
    field and gets no rating; a DNF, a DNS or a DSQ counts for nothing. Categories of the entries riding different
    numbers of laps (`RegistrationCategory.laps`) are different races.
 3. **Given** a race, **Then** it rates in the group of its kind of event when one rates on its own (a virtual

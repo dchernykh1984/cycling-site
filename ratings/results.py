@@ -16,8 +16,10 @@ from __future__ import annotations
 import datetime
 import hashlib
 import re
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
+from typing import Any
 
 from calendar_app.models import Competition
 from event_photos.index import normalize_bib
@@ -79,7 +81,68 @@ def _name_key(last_name: str, first_name: str) -> str:
     return " ".join(sorted(f"{last_name} {first_name}".casefold().replace("\u0451", "\u0435").split()))
 
 
-def _person(registration, people: dict[str, Person]) -> str | None:
+# The letters of the site's Cyrillic languages in Latin -- the Russian alphabet, then the letters it lacks --, to
+# tell a name typed in one script from the same name typed in the other; "-" stands for a sign that has no letter.
+_TO_LATIN = dict(
+    zip(
+        map(chr, range(0x430, 0x450)),
+        "a b v g d e zh z i i k l m n o p r s t u f h ts ch sh sch - y - e yu ya".split(),
+        strict=True,
+    )
+)
+_TO_LATIN.update(
+    {
+        chr(code): latin
+        for code, latin in (
+            (0x451, "e"),
+            (0x4D9, "a"),
+            (0x493, "g"),
+            (0x49B, "k"),
+            (0x4A3, "n"),
+            (0x4E9, "o"),
+            (0x4B1, "u"),
+            (0x4AF, "u"),
+            (0x4BB, "h"),
+            (0x456, "i"),
+        )
+    }
+)
+#: First names that begin with this many same letters, once in one spelling, are taken for one name: Andrei, Andrew
+NAME_PREFIX = 3
+
+
+def _name_tokens(text: str) -> set[str]:
+    """The words of a name in one Latin spelling, whatever its script, its case or the marks around it."""
+    words = set()
+    for word in unicodedata.normalize("NFKC", text or "").casefold().split():
+        latin = re.sub(r"[^a-z]", "", "".join(_TO_LATIN.get(letter, letter) for letter in word))
+        latin = re.sub(r"^y[eo]", "e", latin).replace("x", "ks").replace("kh", "h")
+        latin = latin.replace("y", "i").replace("j", "i").replace("ii", "i")
+        if len(latin) > 1:
+            words.add(latin)
+    return words
+
+
+def _same_name(one: set[str], other: set[str]) -> bool:
+    return any(a == b or (len(a) >= NAME_PREFIX and a[:NAME_PREFIX] == b[:NAME_PREFIX]) for a in one for b in other)
+
+
+def _ambiguous(entries: dict[int, dict[str, Any]]) -> set[int]:
+    """The accounts with no name of their own whose entries name two different people: neither can be taken for
+    the account's holder."""
+    names: dict[int, list[set[str]]] = defaultdict(list)
+    for by_bib in entries.values():
+        for registration in by_bib.values():
+            user = getattr(registration, "user", None)
+            if user is None or registration.virtual_member_id or _name_tokens(f"{user.first_name} {user.last_name}"):
+                continue
+            tokens = _name_tokens(registration.first_name)
+            if tokens and not any(_same_name(tokens, seen) for seen in names[user.pk]):
+                names[user.pk].append(tokens)
+    return {user_id for user_id, seen in names.items() if len(seen) > 1}
+
+
+def _person(registration, people: dict[str, Person], ambiguous: set[int]) -> str | None:
     """The key of the person an entry is, filling ``people``; None for an entry nobody can be named by -- its account
     or person deleted, or a relay team's."""
     if registration.is_rejected or registration.participant_names.strip():
@@ -103,21 +166,27 @@ def _person(registration, people: dict[str, Person]) -> str | None:
     user = registration.user
     if user is None:
         return None
-    entered = _name_key(registration.last_name, registration.first_name)
-    if not entered.strip() or entered == _name_key(user.last_name, user.first_name):
+    # The account's holder entered themselves unless the entry names somebody else: an account often has no name,
+    # half of one or another spelling of it, so only a first name that cannot be the same one tells another person
+    # (an account's name and surname are often swapped: the entry's first name is looked for in either)
+    given = _name_tokens(f"{user.first_name} {user.last_name}")
+    first = _name_tokens(registration.first_name)
+    own = (not first or _same_name(given, first)) if given else user.pk not in ambiguous
+    if own:
         key = f"u{user.pk}"
         people.setdefault(
             key,
             Person(
                 key,
-                user.last_name or registration.last_name,
-                user.first_name or registration.first_name,
-                user.gender or registration.gender,
-                user.birth_date.year if user.birth_date else birth,
+                registration.last_name or user.last_name,
+                registration.first_name or user.first_name,
+                registration.gender or user.gender,
+                birth or (user.birth_date.year if user.birth_date else None),
                 user.pk,
             ),
         )
         return key
+    entered = _name_key(registration.last_name, registration.first_name)
     key = f"u{user.pk}-{hashlib.sha256(entered.encode()).hexdigest()[:8]}"
     people.setdefault(
         key,
@@ -224,9 +293,9 @@ def _protocols(today: datetime.date) -> dict[tuple[int, int], Protocol]:
     return chosen
 
 
-def _entries(competitions: set[int]) -> dict[int, dict[str, object]]:
+def _entries(competitions: set[int]) -> dict[int, dict[str, Any]]:
     """Each event's entries by the bib its start list gave them."""
-    entries: dict[int, dict[str, object]] = defaultdict(dict)
+    entries: dict[int, dict[str, Any]] = defaultdict(dict)
     for issued in IssuedBib.objects.filter(
         competition_id__in=competitions, state=IssuedBib.State.ACTIVE
     ).select_related("registration__user", "registration__virtual_member", "registration__category"):
@@ -234,7 +303,9 @@ def _entries(competitions: set[int]) -> dict[int, dict[str, object]]:
     return entries
 
 
-def _read(protocol: Protocol, group_id: int, registrations: dict, people: dict[str, Person]) -> list[Rated]:
+def _read(
+    protocol: Protocol, group_id: int, registrations: dict, people: dict[str, Person], ambiguous: set[int]
+) -> list[Rated]:
     competition = protocol.competition
     meta = RaceMeta(competition.pk, competition.date_start, competition.location.path if competition.location else "")
     rated = []
@@ -243,7 +314,9 @@ def _read(protocol: Protocol, group_id: int, registrations: dict, people: dict[s
             finishers = []
             for bib, place in rows:
                 registration = registrations.get(normalize_bib(bib)) if bib else None
-                finishers.append(strength.Finisher(_person(registration, people) if registration else None, place))
+                finishers.append(
+                    strength.Finisher(_person(registration, people, ambiguous) if registration else None, place)
+                )
             if finishers:
                 rated.append(Rated(group_id, strength.Race(race_key, competition.date_start, tuple(finishers)), meta))
     return rated
@@ -262,6 +335,7 @@ def collect(today: datetime.date) -> tuple[list[Rated], dict[str, Person]]:
         )
     }
     entries = _entries(competitions)
+    ambiguous = _ambiguous(entries)
     people: dict[str, Person] = {}
     rated: list[Rated] = []
     for (competition_id, section), protocol in chosen.items():
@@ -270,5 +344,5 @@ def collect(today: datetime.date) -> tuple[list[Rated], dict[str, Person]]:
         )
         registrations = entries.get(competition_id, {})
         if group_id is not None and registrations:
-            rated += _read(protocol, group_id, registrations, people)
+            rated += _read(protocol, group_id, registrations, people, ambiguous)
     return rated, people
