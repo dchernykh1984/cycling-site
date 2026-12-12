@@ -51,7 +51,10 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [ ] T041 Trees: species presets, seeded variants, instancing, distance levels -- done: detailed crowns on high for the web's three kinds, from a fixed seed; left: more species, distance levels
 - [ ] T042 Grass and surfaces: blades near the camera, PBR asphalt (photos for the Cosmostation), gravel, kerbs; roadside snow banks by `SNOW_FROM_M` -- done: the road's asphalt normals on high (surfaces pack); left: grass blades, gravel, kerbs, the Cosmostation's photos, snow banks
 - [ ] T043 Buildings: facades from floors, colour, roof, material; windows lit at night -- done: windows lit at night on medium and high; left: facades by floors and material on high
-- [ ] T044 Sky and water: physical sky, raymarched clouds on high, water with reflections
+- [ ] T044 Sky and water: physical sky, raymarched clouds on high, water with reflections -- PARTIAL: the water on high
+  (`desktop/page/water.js`): ripples fading with distance, the sky's own colours by the angle seen, the sun's glint;
+  the sky's reflection, not a mirror of the scene. It writes the page's logarithmic depth (`js/render.js`), without
+  which the land hid it everywhere. The clouds are still the web's: raymarched ones not built
 - [ ] T045 Cosmostation from the photos (barriers, pipe, snow banks, spruces and junipers, station buildings, lake colour)
 - [ ] T046 Sokol from its photos and videos (stands, pit wall, run-off paint, kerbs); no people, no sponsors' logos
 - [ ] T047 Post-processing on high: SMAA, bloom at night, ambient occlusion; shadows (CSM) -- done: bloom at night, the sun's shadows round the rider (the frame is multisampled already, so no SMAA); left: ambient occlusion, shadows further out
