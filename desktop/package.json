@@ -52,6 +52,11 @@
       }
     ],
     "artifactName": "virtual-ride-${version}-${os}-${arch}.${ext}",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false
+    },
     "mac": {
       "target": [
         {
