@@ -107,6 +107,16 @@ describe('the app with no site', () => {
     assert.ok(Math.abs(await page.evaluate(() => appSky.clock.now().getTime() - Date.now())) < 1000);
   });
 
+  test('the app rides together only with a site whose protocol overlaps its own, else names the side behind', async () => {
+    const said = await page.evaluate(() => [
+      protocolBehind({ oldest: PROTOCOL.oldest, current: PROTOCOL.current }),
+      protocolBehind({ oldest: PROTOCOL.current + 1, current: PROTOCOL.current + 2 }),
+      protocolBehind({ oldest: 0, current: PROTOCOL.oldest - 1 }),
+      protocolBehind(undefined),
+    ]);
+    assert.deepEqual(said, [null, 'updateApp', 'siteBehind', null]);
+  });
+
   test('the window stays on the app\'s page and opens no other', async () => {
     const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
     await page.evaluate(() => { location.href = 'https://evil.example/'; });

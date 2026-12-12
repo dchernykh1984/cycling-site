@@ -214,7 +214,19 @@ const mpColor = id => MP_COLORS[Math.abs(+id || 0) % MP_COLORS.length];
 const mpStartLocal = g => Date.parse(g.start_at) - MP.offset;   // время старта по своим часам
 function mpInit() {
   if (!Records.synced) { MP.status = Records.me ? 'guest' : 'off'; renderMP(); return; }
+  // the desktop app rides together only with a site whose protocol overlaps its own (FR-DSK-014): else it says which
+  // side has to be updated
+  const behind = protocolBehind(Records.me && Records.me.protocol);
+  if (behind) { MP.status = behind; renderMP(); return; }
   MP.status = 'on'; mpPoll();
+}
+// which side is behind when the page's protocol (js/protocol.js) and its site's do not overlap: 'updateApp',
+// 'siteBehind', or null -- never on the web, whose page and site are one deploy
+function protocolBehind(site) {
+  if (!window.desktop || !site || site.current == null) return null;
+  if (PROTOCOL.current < site.oldest) return 'updateApp';
+  if (site.current < PROTOCOL.oldest) return 'siteBehind';
+  return null;
 }
 // Block 3 by the mode: in a workout only why there is nothing to gather; else the button for the mode's kind, its
 // hints, and a race's settings -- a gap between categories in a group race, an interval in a time trial
@@ -623,7 +635,7 @@ function renderMP() {
   if (MP.status !== 'on') {
     create.disabled = true; box.innerHTML = '';
     if (MP.status === 'guest') { st.innerHTML = escapeHTML(LINKED ? t('mp.guestLinked') : t('mp.guest')) + ' <a href="' + escapeHTML(Site.loginHref()) + '" target="_top">' + escapeHTML(t('signIn')) + '</a>'; }
-    else st.textContent = MP.status === 'connecting' ? t('mp.connecting') : t('mp.offSite');
+    else st.textContent = MP.status === 'connecting' ? t('mp.connecting') : MP.status === 'updateApp' ? t('mp.updateApp') : MP.status === 'siteBehind' ? t('mp.siteBehind') : t('mp.offSite');
     renderStartSum(); return;
   }
   st.textContent = MP.failed && Date.now() < MP.failed.until ? MP.failed.msg : MP.online.length ? t('mp.others', { n: MP.online.length }) : t('mp.alone');

@@ -1,8 +1,33 @@
-"""What the site offers the virtual ride's desktop app beyond the trainer page's own (issue #618).
+"""What riders on different versions must agree on, and what the site offers the desktop app (issue #618).
+
+The protocol (FR-DSK-014): the presence and group schemas a ride together and a race run on. Each side speaks a range
+[OLDEST, CURRENT]; an app and a site ride together when their ranges overlap, so an app released during the day still
+rides before the night's deploy. The web's page and its site are one deploy and always agree. A change to those schemas
+moves CURRENT, and the pinned hash with it (tests/test_virtual_ride_protocol.py); the page's own copy of the range is
+js/protocol.js. The race rules' own files join the pin when they move into files of their own (T058).
 
 The app is released when a change merges and the site deploys at night, so for hours an app may be newer than its site.
-It reads these in ``/me`` and hides what its site does not take yet, with a line saying so (FR-DSK-026).
+It reads APP_FEATURES in ``/me`` and hides what its site does not take yet, with a line saying so (FR-DSK-026).
 """
+
+CURRENT = 1
+OLDEST = 1
+
+# the schemas a ride together and a race run on, and the SHA-256 of their OpenAPI JSON (keys sorted) at CURRENT
+SCHEMAS = (
+    "CrossingIn",
+    "GroupIn",
+    "GroupOut",
+    "GroupResultOut",
+    "GroupResultsOut",
+    "GroupWindIn",
+    "MemberOut",
+    "OnlineOut",
+    "PresenceIn",
+    "PresenceOut",
+    "RiderOut",
+)
+PINNED_SCHEMAS = "04b4dbc12ddaad2953a2a8eee4bca78fe75e5afdd48343b35d64856918b96d91"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"
