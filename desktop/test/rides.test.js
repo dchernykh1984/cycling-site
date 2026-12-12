@@ -77,3 +77,12 @@ test('a token the site refuses holds the rest of the rides, all kept', async () 
   const done = await rides.sendAll(7, async () => { calls++; return { status: 401, data: { detail: 'Unauthorized' } }; });
   assert.deepEqual([calls, done.kept, rides.waiting(7).length], [1, 1, 2]);
 });
+
+test('a ride being sent elsewhere at the moment is left to that upload', async () => {
+  const rides = new Rides(mkdtempSync(path.join(tmpdir(), 'rides-')));
+  rides.keep(7, { client_id: 'aaaaaaaa-1', route: 'center' });
+  rides.keep(7, { client_id: 'bbbbbbbb-2', route: 'center' });
+  const sent = [];
+  await rides.sendAll(7, async body => { sent.push(body.client_id); return { status: 201, data: {} }; }, id => id === 'aaaaaaaa-1');
+  assert.deepEqual([sent, rides.waiting(7).map(b => b.client_id)], [['bbbbbbbb-2'], ['aaaaaaaa-1']]);
+});

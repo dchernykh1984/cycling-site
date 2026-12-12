@@ -413,13 +413,17 @@ ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.sen
 // A finished ride: written to a file first, then -- a member's -- sent; a guest's waits for a member's choice
 // (FR-DSK-021). The page gets the site's answer, or { kept } when it waits, or { refused } with the site's reason.
 const RIDES_PATH = '/api/v1/virtual-ride/rides';
+const inFlight = new Set(); // the client ids being sent at this moment
 const sendRide = (owner, timeoutMs) => body => callSite({ method: 'POST', path: RIDES_PATH, body, owner, timeoutMs });
 ipcMain.handle('desktop:keep-ride', async (event, body) => {
   const owner = ownerOf(event);
   if (owner === undefined) return { status: 403 };
   rides.keep(owner, body);
   if (owner === GUEST) return { kept: 'guest' };
-  const answer = await sendRide(owner)(body), how = rides.settle(owner, body.client_id, answer);
+  inFlight.add(body.client_id); // the minute's round leaves it to this first try: one ride, one upload at a time
+  let answer;
+  try { answer = await sendRide(owner)(body); } finally { inFlight.delete(body.client_id); }
+  const how = rides.settle(owner, body.client_id, answer);
   return how === 'sent' ? answer : how === 'refused' ? { ...answer, refused: true } : { kept: 'offline' };
 });
 // the rides still on this computer for the page's history (FR-DSK-021): waiting to be sent, or refused with the site's
@@ -438,7 +442,7 @@ async function sendWaiting() {
   const owner = accounts.current; // whose rides these are, fixed for the round
   if (sending || owner === GUEST || stale.has(owner)) return; // held while their sign-in is to be renewed
   sending = true;
-  try { await rides.sendAll(owner, sendRide(owner)); } finally { sending = false; }
+  try { await rides.sendAll(owner, sendRide(owner), id => inFlight.has(id)); } finally { sending = false; }
 }
 
 // Who rides (US2): with members signed in on this computer, the app starts on a choice of them and Guest, the last
