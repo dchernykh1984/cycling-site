@@ -128,9 +128,41 @@ def test_the_ride_s_track_keeps_the_gear_a_second_at_a_time_and_is_saved_with_it
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_shows_the_shifter_s_gear_on_a_plate_beside_the_readings_on_a_computer(page: Page, live_server):
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _connected_shifter(page, live_server, _gear(1, 5))
+    page.wait_for_function("gearR === 6", polling=_POLL)
+    _riding(page, "ride", "center")
+    page.evaluate("drawFrame(200)")  # the HUD is drawn every tenth of a second
+    # no cadence sensor rides by the gears here, so their own box with its buttons is away: the plate says the gear
+    plate = page.locator("#gearBox")
+    expect(plate).to_be_visible()
+    expect(page.locator("#gear")).to_be_hidden()
+    expect(page.locator("#vGear")).to_have_text(_said("2x6"))
+    expect(page.locator("#uGear")).to_have_text(_said("50x15"))
+    # in the readings' row, after the cadence
+    left = "el => el.getBoundingClientRect().left"
+    assert plate.evaluate(left) > page.locator("#cadBox").evaluate(left)
+    _hear(page, 34, ER9, _gear(0, 3, count=1))
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#vGear")).to_have_text(_said("1x4"))
+    expect(page.locator("#uGear")).to_have_text(_said("34x19"))
+    # a gear past the bike set here keeps its number, with no teeth to say
+    _hear(page, 34, ER9, _gear(0, 10, count=2))
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#vGear")).to_have_text(_said("1x11"))
+    expect(page.locator("#uGear")).to_have_text("")
+    # a phone's row has no room for it
+    page.set_viewport_size({"width": 390, "height": 844})
+    expect(plate).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_without_a_shifter_keeps_its_points_as_they_were(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _riding(page, "ride", "center")
+    page.evaluate("drawFrame(200)")
+    expect(page.locator("#gearBox")).to_be_hidden()
     assert page.evaluate("readInput().gear") is None
     assert len(page.evaluate("trackPoint(readInput())")) == 9
 

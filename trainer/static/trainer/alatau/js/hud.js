@@ -133,6 +133,17 @@ function updateHUD(inp, grade) {
   $('#vHR').textContent = hr != null ? hr : '—';
   if (hr != null) { const z = hrZone(hr); $('#uHR').textContent = t('hud.hrZone', { z }); hb.style.setProperty('--zone', ZONE_BG[z].replace(/,[\d.]+\)$/, ',1)')); }
   else { $('#uHR').textContent = t('u.bpm'); hb.style.removeProperty('--zone'); }
+  // The gear a shifter tells on a plate of its own beside the readings (the maintainer, 2026-12-12: read and written,
+  // and shown nowhere on a ride by a power meter): the gear, its teeth under it; a dash while the shifter tells none,
+  // the plate staying as the pulse's does. Not where the trainer rides by its gears -- a cadence sensor alone --,
+  // whose own box says the gear ridden beside its buttons
+  const told = shifterGear(), gb = $('#gearBox');
+  gb.classList.toggle('hidden', !told || Sensors.mode() === 'cadence');
+  if (told) {
+    const [gear, teeth = ''] = gearText(told).split(' · ');
+    if ($('#vGear').textContent !== gear) $('#vGear').textContent = gear;
+    if ($('#uGear').textContent !== teeth) $('#uGear').textContent = teeth;
+  }
   // the grade strip over the map
   $('#vGrade').textContent = fmtPct(grade * 100);
   // the wind as the rider feels it here: ahead, behind or from the side
