@@ -20,7 +20,6 @@ from api.schemas import LocalizedStr, localize_field
 from assistant import llm
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
-from locations.models import Location
 from ratings import digest, form, participants, rules, scores
 from ratings.config import ConfigRefusedError, replace_config
 from ratings.models import OLDEST_AGE, AgeGroup, RatingGroup
@@ -210,6 +209,25 @@ class ParticipantRowOut(Schema):
     last_competition_id: int
 
 
+class RatingGroupOut(Schema):
+    id: int
+    name: LocalizedStr
+
+
+class AgeGroupOut(Schema):
+    id: int
+    name: LocalizedStr
+    age_from: int | None
+    age_to: int | None
+
+
+class RatingPlaceOut(Schema):
+    id: int
+    name: LocalizedStr
+    #: 1 a country, 2 a region, 3 a city
+    depth: int
+
+
 class ParticipantsOut(Schema):
     group_id: int | None
     sex: str
@@ -219,6 +237,11 @@ class ParticipantsOut(Schema):
     #: The pools the same filter reaches besides this one: people who never raced with these
     other_pools: list[PoolOut]
     rows: list[ParticipantRowOut]
+    #: What a list may be asked by, as the page's filters offer it: the groups somebody is in, the age groups, and
+    #: the places this group's races were run in
+    groups: list[RatingGroupOut]
+    age_groups: list[AgeGroupOut]
+    places: list[RatingPlaceOut]
 
 
 class RaceOut(Schema):
@@ -271,10 +294,6 @@ class RatingConfigIO(Schema):
     age_groups: list[AgeGroupIO]
 
 
-def _by_id(model, value):
-    return model.objects.filter(pk=value).first() if value is not None else None
-
-
 @router.get(
     "/participants",
     response=ParticipantsOut,
@@ -290,7 +309,8 @@ def participants_list(
     pool: str | None = None,
 ):
     """Without a group, the group with the most people; without a sex, the caller's own, else the one with more
-    people; ``pool`` opens another of the pools the filter reaches (``other_pools``)."""
+    people; an age group or a place the answer does not offer is left out; ``pool`` opens another of the pools the
+    filter reaches (``other_pools``)."""
     snap = participants.snapshot()
     groups = participants.groups_with_people(snap)
     chosen = next((g for g in groups if g.pk == group), None) if group is not None else None
@@ -302,10 +322,17 @@ def participants_list(
         counts = {s: sum(1 for key in board if snap.people[key].sex == s) for s in participants.SEXES}
         own = getattr(user, "gender", "") if getattr(user, "is_authenticated", False) else ""
         sex = own if own in participants.SEXES else max(participants.SEXES, key=lambda s: counts[s])
-    age_group = _by_id(AgeGroup, age)
-    location = _by_id(Location, place)
-    found = participants.listing(snap, chosen, sex, age_group, location, pool)
+    ages = list(AgeGroup.objects.all())
+    age_group = next((a for a in ages if a.pk == age), None)
+    places = participants.places_of(snap, chosen)
+    location = next((p for p in places if p.pk == place), None)
+    found = participants.listing(snap, chosen, sex, age_group, location, pool, ages=ages)
     return ParticipantsOut(
+        groups=[RatingGroupOut(id=g.pk, name=localize_field(g, "name")) for g in groups],
+        age_groups=[
+            AgeGroupOut(id=a.pk, name=localize_field(a, "name"), age_from=a.age_from, age_to=a.age_to) for a in ages
+        ],
+        places=[RatingPlaceOut(id=p.pk, name=localize_field(p, "name"), depth=p.depth) for p in places],
         group_id=chosen.pk if chosen else None,
         sex=sex,
         age_group_id=age_group.pk if age_group else None,
