@@ -21,16 +21,24 @@ export class Rides {
     return file;
   }
 
-  waiting(owner) {
-    const dir = this.folder(owner);
-    if (!existsSync(dir)) return [];
-    return readdirSync(dir).filter(name => name.endsWith('.json')).sort().map(name => JSON.parse(readFileSync(path.join(dir, name), 'utf8')));
-  }
+  waiting(owner) { return this.read(this.folder(owner)); }
 
-  refused(owner) {
-    const dir = this.folder(owner, true);
+  refused(owner) { return this.read(this.folder(owner, true)); }
+
+  // the rides of a folder; a file that does not read as one -- cut short by a power cut, say -- is put aside in broken/
+  // and the others go on: one bad file must not hold every ride after it (review, 2026-12-12)
+  read(dir) {
     if (!existsSync(dir)) return [];
-    return readdirSync(dir).filter(name => name.endsWith('.json')).sort().map(name => JSON.parse(readFileSync(path.join(dir, name), 'utf8')));
+    const out = [];
+    for (const name of readdirSync(dir).filter(n => n.endsWith('.json')).sort()) {
+      try {
+        out.push(JSON.parse(readFileSync(path.join(dir, name), 'utf8')));
+      } catch {
+        mkdirSync(path.join(dir, 'broken'), { recursive: true });
+        renameSync(path.join(dir, name), path.join(dir, 'broken', name));
+      }
+    }
+    return out;
   }
 
   // what the site answered to a ride: kept for good, refused (kept aside with the reason), or nothing yet (kept)
