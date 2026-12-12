@@ -10,7 +10,7 @@ export function startPost(sky) {
   if (quality() !== 'high') return { on: () => false };
   const bloom = new UnrealBloomPass(new THREE.Vector2(rt.width, rt.height), 0, BLOOM.radius, BLOOM.threshold);
   // the sun's shadows, cast within SHADOW.reach of the rider: the shadow's box follows them
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // three 0.187 has no soft one and drew this in its stead
   sun.castShadow = true; sun.shadow.mapSize.set(SHADOW.size, SHADOW.size); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
   Object.assign(sun.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: 1, far: SHADOW.from * 2 });
   sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);
