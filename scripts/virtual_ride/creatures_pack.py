@@ -1,14 +1,17 @@
 """The desktop app's creatures pack (issue #618, FR-DSK-040, T040): the kids' maps' dragons, textured and animated.
 
-Sketchfab gives its downloads to a signed-in member alone, so the pack is built from the maintainer's downloads -- each
-a folder with scene.gltf, scene.bin, textures/ and the license.txt Sketchfab writes -- rather than fetched as
-packs/sources.json fetches the others. Each model becomes one .glb: its textures made smaller (a dragon seen from a
-saddle needs no 4096 px) and stored in it as JPEG, its geometry, skeleton and animations as they are. pack.json lists
-the files with their sizes and SHA-256 and every model's credit, as license.txt words it (CC BY 4.0: the author named).
+Sketchfab gives its downloads to a signed-in member alone, so the models are made from the maintainer's downloads --
+each a folder with scene.gltf, scene.bin, textures/ and the license.txt Sketchfab writes. Each model becomes one .glb:
+its textures made smaller (a dragon seen from a saddle needs no 4096 px) and stored in it as JPEG, its geometry,
+skeleton and animations as they are. pack.json lists the files with their sizes and SHA-256 and every model's credit,
+as license.txt words it (CC BY 4.0: the author named): the pack as the app reads it, to look at before publishing.
 
     python scripts/virtual_ride/creatures_pack.py <downloads> desktop/packs/build
 
 <downloads> holds the folders named in MODELS (tmp/desctop-virtual-ride/models/ in the maintainer's working tree).
+A model is published by uploading its .glb to the GitHub release desktop-pack-sources, its credit added to the
+release's notes, and pinning it in desktop/packs/sources.json with the pack's version raised; the Desktop packs workflow
+does the rest. A file there is never replaced: a changed model goes up under a new name.
 """
 
 import hashlib

@@ -15,6 +15,27 @@
          "sha256": "70ba3edc65525eb4dc366cf010ca7ae0bd34e0251ff0225c2dad627a873d0712", "licence": "CC0-1.0",
          "source": "https://polyhaven.com/a/asphalt_02", "credit": "Asphalt 02, Rob Tuytel, Poly Haven"}
       ]
+    },
+    "creatures": {
+      "version": 1,
+      "files": [
+        {"name": "flint-maw.glb", "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/flint-maw.glb",
+         "sha256": "02d142405168df9311bb2f62b55ec02fd0342f6559af4afeab2e01ee805ef737", "licence": "CC-BY-4.0",
+         "source": "https://sketchfab.com/3d-models/flint-maw-f301bd397cd6492b9df719313ecc51fe",
+         "credit": "Flint Maw, Spinnee, Sketchfab; textures made smaller, packed into one file"},
+        {"name": "flying-dragon.glb", "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/flying-dragon.glb",
+         "sha256": "c82f0d5e72c8ecd866ebcb3857a1dee7bc1e1ec96af6b00b9b8a03513544f62a", "licence": "CC-BY-4.0",
+         "source": "https://sketchfab.com/3d-models/dragon-flying-cycle-ae0831702eac462a9969ff4f8bd57710",
+         "credit": "Dragon Flying Cycle, RedCoreTimber, Sketchfab; textures made smaller, packed into one file"},
+        {"name": "european-dragon.glb", "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/european-dragon.glb",
+         "sha256": "974649894eb56b7817b844a128cd7bbeea212f664c2a80974223a37e252b8004", "licence": "CC-BY-4.0",
+         "source": "https://sketchfab.com/3d-models/european-dragon-82f393a2e6c048ad80c171ce3b3a7b87",
+         "credit": "European Dragon, Nonexistent 101, Sketchfab; textures made smaller, packed into one file"},
+        {"name": "baby-dragon.glb", "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/baby-dragon.glb",
+         "sha256": "4bece489f4e2ade77f083ca02707acdfc47b6a998bee1f4396053dd31441afca", "licence": "CC-BY-4.0",
+         "source": "https://sketchfab.com/3d-models/cute-dragon-df14ec74767c4598920132758dab8a49",
+         "credit": "Cute Dragon, shakiller, Sketchfab; textures made smaller, packed into one file"}
+      ]
     }
   }
 }
