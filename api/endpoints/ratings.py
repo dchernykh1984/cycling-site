@@ -23,7 +23,7 @@ from calendar_app.visibility import can_manage_or_own
 from locations.models import Location
 from ratings import digest, form, participants, rules, scores
 from ratings.config import ConfigRefusedError, replace_config
-from ratings.models import AgeGroup, RatingGroup
+from ratings.models import OLDEST_AGE, AgeGroup, RatingGroup
 
 router = Router(tags=["ratings"])
 
@@ -259,8 +259,8 @@ class RatingGroupIO(Schema):
 class AgeGroupIO(Schema):
     id: int | None = None
     name: LocalizedStr
-    age_from: int | None = None
-    age_to: int | None = None
+    age_from: int | None = Field(default=None, ge=0, le=OLDEST_AGE)
+    age_to: int | None = Field(default=None, ge=0, le=OLDEST_AGE)
     half_life_months: int = 12
 
 

@@ -18,6 +18,8 @@ from django.db import models
 
 #: The longest a result may take to weigh half as much, in months
 LONGEST_HALF_LIFE_MONTHS = 120
+#: The oldest age an age group may name
+OLDEST_AGE = 150
 
 
 class ReviewMark(models.Model):
@@ -100,8 +102,8 @@ class AgeGroup(models.Model):
     objects: ClassVar[models.Manager[AgeGroup]]
 
     name = models.CharField(max_length=100)
-    age_from = models.PositiveSmallIntegerField(null=True, blank=True)
-    age_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    age_from = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(OLDEST_AGE)])
+    age_to = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(OLDEST_AGE)])
     half_life_months = models.PositiveSmallIntegerField(
         default=12, validators=[MinValueValidator(1), MaxValueValidator(LONGEST_HALF_LIFE_MONTHS)]
     )

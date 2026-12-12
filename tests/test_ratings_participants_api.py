@@ -62,6 +62,8 @@ class ApiTest(_World):
             {"groups": [], "age_groups": [{"name": name, "age_to": 10}, {"name": name, "age_from": 12}]},
             {"groups": [], "age_groups": [{"name": name, "age_to": 10}, {"name": name, "age_from": 10}]},
             {"groups": [], "age_groups": [{"name": name, "age_to": 10}]},
+            # an age past any column would fail the database, not the data
+            {"groups": [], "age_groups": [{"name": name, "age_to": 40000}, {"name": name, "age_from": 40001}]},
             {
                 "groups": [
                     {"name": name, "discipline_ids": [self.road.pk]},

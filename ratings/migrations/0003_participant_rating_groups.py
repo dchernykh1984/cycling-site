@@ -19,8 +19,18 @@ class Migration(migrations.Migration):
                 ("name_ru", models.CharField(max_length=100, null=True)),
                 ("name_kk", models.CharField(max_length=100, null=True)),
                 ("name_en", models.CharField(max_length=100, null=True)),
-                ("age_from", models.PositiveSmallIntegerField(blank=True, null=True)),
-                ("age_to", models.PositiveSmallIntegerField(blank=True, null=True)),
+                (
+                    "age_from",
+                    models.PositiveSmallIntegerField(
+                        blank=True, null=True, validators=[django.core.validators.MaxValueValidator(150)]
+                    ),
+                ),
+                (
+                    "age_to",
+                    models.PositiveSmallIntegerField(
+                        blank=True, null=True, validators=[django.core.validators.MaxValueValidator(150)]
+                    ),
+                ),
                 (
                     "half_life_months",
                     models.PositiveSmallIntegerField(
