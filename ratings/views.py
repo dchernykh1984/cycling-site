@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.cache import patch_cache_control
 from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.translation import gettext
 from django.views import View
@@ -13,7 +14,7 @@ from django.views.generic import TemplateView
 from accounts import roles
 from accounts.models import User
 from assistant import llm
-from calendar_app.guest_region import nearest_region, visitor_point
+from calendar_app.guest_region import is_bot, nearest_region, visitor_point
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from ratings import digest, form, participants, rules, scores
@@ -164,7 +165,8 @@ def _preferred_place(request, places):
     if user.is_authenticated:
         wanted = [location.path for location in user.preferred_locations.all()]
     else:
-        point = visitor_point(request)
+        # a crawler or a link preview reads the list as it is, as the calendar does
+        point = None if is_bot(request) else visitor_point(request)
         region = nearest_region(point) if point else None
         wanted = [region.path] if region is not None else []
     held = [place for place in places if any(path.startswith(place.path) for path in wanted)]
@@ -212,6 +214,14 @@ class ParticipantsView(TemplateView):
     """The participants' rating: one group's list, by sex, age group and place, the strongest first."""
 
     template_name = "ratings/participants.html"
+
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        if not request.user.is_authenticated and not request.GET:
+            # A bare page opens on a guest's region, which no address or cache key carries: no shared cache may hand
+            # one guest's region to the next
+            patch_cache_control(response, private=True, no_store=True)
+        return response
 
     def get_context_data(self, **kwargs):
         snap = participants.snapshot()

@@ -6,7 +6,9 @@ from http import HTTPStatus
 from django.utils import translation
 from django.utils.translation import gettext
 
+from locations.models import Location
 from registrations.tests import make_user
+from tests.test_guest_region import BROWSER
 from tests.test_ratings_participants import _url, _World
 
 
@@ -37,6 +39,17 @@ class PagesTest(_World):
         named = self.client.get(_url("ratings:participants", group=self.road_group.pk))
         self.assertEqual(named.context["group"], self.road_group)
         self.assertEqual(named.context["you"].person.key, f"u{member.pk}")
+
+    def test_a_guest_opens_on_their_region_a_crawler_on_every_place_and_no_shared_cache_keeps_it(self):
+        Location.objects.filter(pk=self.north.pk).update(lat="43.2", lng="76.9")
+        self._race(["Ann Bell", "Bob Card"])
+        self._race(["Bob Card", "Ann Bell"], venue=self.south_venue)
+        near = {"HTTP_CF_IPLATITUDE": "43.21", "HTTP_CF_IPLONGITUDE": "76.91"}
+        guest = self.client.get(_url("ratings:participants"), HTTP_USER_AGENT=BROWSER, **near)
+        self.assertEqual(guest.context["place"], self.north.get_parent())
+        self.assertIn("no-store", guest["Cache-Control"])
+        crawler = self.client.get(_url("ratings:participants"), HTTP_USER_AGENT="Googlebot/2.1", **near)
+        self.assertIsNone(crawler.context["place"])
 
     def test_a_persons_card_lists_the_races_and_an_unknown_person_is_not_found(self):
         self._race(["Ann Bell", "Bob Card"])
