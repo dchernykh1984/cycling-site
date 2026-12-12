@@ -458,6 +458,25 @@ class StravaFileTests(TestCase):
         ride.refresh_from_db()
         self.assertEqual((ride.duration_s, ride.distance_m), (2, 16))
 
+    def test_a_stop_is_a_cadence_of_none_turned_in_a_ride_s_files_not_its_last_turn_held(self):
+        """(the maintainer, 2026-12-12) A rider who stops reads 0 on the page, and the files left the 0 out: read back,
+        the last turn -- 83 -- stood for the 88 s of a stop, where a bike computer wrote 0. A ride with no cadence
+        sensor still writes none."""
+        from tests.test_virtual_ride_hrv import _messages  # here: that file reads FIT and imports this one
+
+        ride = VirtualRide.objects.create(
+            user=_user("anna"), route="center", duration_s=4, distance_m=24, max_speed_kmh=30
+        )
+        turns = [83, 0, 0, 72]
+        stopped = [[*point[:7], cadence, point[8]] for point, cadence in zip(_track(4), turns, strict=True)]
+        without = [[*point[:7], 0, point[8]] for point in _track(4)]
+        for track, expected, in_fit in ((stopped, ["83", "0", "0", "72"], turns), (without, [None] * 4, [0xFF] * 4)):
+            points = ET.fromstring(gzip.decompress(strava.tcx(ride, track))).iter(f"{TCX}Trackpoint")  # noqa: S314
+            self.assertEqual([point.findtext(f"{TCX}Cadence") for point in points], expected)
+            records = [values for number, values in _messages(fit.activity(ride, track, [])) if number == fit.RECORD]
+            # a record with no cadence leaves the field out, or holds its "none"
+            self.assertEqual([record.get(4, [0xFF])[0] for record in records], in_fit)
+
     def test_a_pause_in_a_ride_s_track_is_a_stop_at_its_real_time_in_its_files(self):
         """(the maintainer, 2026-12-05) A ride's track keeps the real time, its pauses in (js/ride.js trackPoint), and
         ends as it is saved: its files place every point when it was ridden -- a pause a stop between two points, the

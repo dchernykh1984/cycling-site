@@ -261,7 +261,10 @@ rather than from the translation catalogues: an exception to FR-SHL-006 that kee
 from the site's templates. A route name the page sends with a saved ride or a group race is in the
 language the page spoke then; the page itself shows the routes it knows in its current language,
 the profile shows the stored name. A member's page records the ride's track, a point a second, each at the real time
-it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time leaving them out -- and ending as the
+it was ridden -- its pauses in, so a pause is a stop in it, the ride's own time leaving them out; on a pause nothing is
+ridden or written, and the plates still show what the devices read, the demo alone standing with the ride (the
+maintainer, 2026-12-12); a rider who stops is a cadence of 0 in the ride's files where its cranks were read at all,
+not a turn left out, which a file's reader held through the stop -- and ending as the
 ride is saved, so its files place every point when it was ridden (`tests/test_virtual_ride_strava.py`): where
 the rider is on the route's map (a route follows the streets its description names, along OpenStreetMap's
 ways on the side a rider keeps to, each corner rounded within the street; its heights are SRTM's, smoothed over
