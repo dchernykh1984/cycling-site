@@ -123,6 +123,23 @@ class _World(TestCase):
         self._protocol(event, rows)
         return event
 
+    def _family(self):
+        """A member who raced, with a child without an account they entered and an entry they made in another name:
+        the member, the child and the event."""
+        event = self._event()
+        parent = self._rider("Ann Bell")
+        child = VirtualMember.objects.create(
+            owner=parent, last_name="Bell", first_name="Kid", gender="F", birth_date=datetime.date(2015, 1, 1)
+        )
+        entry = make_registration(
+            event, virtual_member=child, first_name="Kid", last_name="Bell", gender="F", birth_date=child.birth_date
+        )
+        IssuedBib.objects.create(competition=event, registration=entry, bib="1")
+        self._enter(event, parent, "2", first_name="Dan", last_name="Bell")
+        self._enter(event, parent, "3")
+        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None)])
+        return parent, child, event
+
     def _snap(self):
         return participants.compute(TODAY)
 

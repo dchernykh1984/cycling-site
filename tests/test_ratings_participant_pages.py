@@ -6,6 +6,7 @@ from http import HTTPStatus
 from django.utils import translation
 from django.utils.translation import gettext
 
+from accounts.models import User
 from locations.models import Location
 from ratings import participants
 from registrations.tests import make_user
@@ -64,6 +65,25 @@ class PagesTest(_World):
         with translation.override("en"):
             card = self.client.get(_url("ratings:person", f"u{self.riders['Ann Bell'].pk}"))
             self.assertContains(card, gettext("Not in the lists now: the last race was too long ago."))
+
+    def test_the_cabinet_lists_the_member_first_then_the_people_they_answer_for(self):
+        parent, _child, _event = self._family()
+        self.client.force_login(parent)
+        page = self.client.get(_url("account_profile")).content.decode()
+        mine = page[page.index('id="ratings"') :]
+        self.assertLess(mine.index("Bell Ann"), mine.index("Bell Dan"))
+        self.assertLess(mine.index("Bell Dan"), mine.index("Bell Kid"))
+
+    def test_only_the_admins_see_whose_account_an_entry_in_another_name_was_made_under(self):
+        parent, _child, _event = self._family()
+        dan = next(person for person in self._snap().people.values() if person.flagged)
+        with translation.override("en"):
+            told = "Entered under the account of"
+            self.assertNotContains(self.client.get(_url("ratings:person", dan.key)), told)
+            self.client.force_login(parent)
+            self.assertNotContains(self.client.get(_url("ratings:person", dan.key)), told)
+            self.client.force_login(make_user("admin", role=User.Role.ADMIN))
+            self.assertContains(self.client.get(_url("ratings:person", dan.key)), told)
 
     def test_the_cabinet_shows_the_members_ratings_and_their_peoples(self):
         self._race(["Ann Bell", "Bob Card"])

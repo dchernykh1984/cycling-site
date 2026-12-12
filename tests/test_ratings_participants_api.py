@@ -59,6 +59,13 @@ class ApiTest(_World):
         mine = self.client.get("/api/v1/ratings/participants/mine", **_bearer(self.riders["Ann Bell"])).json()
         self.assertEqual([person["name"] for person in mine], ["Bell Ann"])
 
+    def test_mine_lists_the_member_first_then_the_people_they_answer_for(self):
+        parent, child, _event = self._family()
+        mine = self.client.get("/api/v1/ratings/participants/mine", **_bearer(parent)).json()
+        self.assertEqual([person["name"] for person in mine], ["Bell Ann", "Bell Dan", "Bell Kid"])
+        self.assertEqual(mine[0]["key"], f"u{parent.pk}")
+        self.assertEqual(mine[2]["key"], f"v{child.pk}")
+
     def test_the_admins_replace_the_data_with_the_defaults_and_ids_stay(self):
         admin = self._admin()
         for discipline_id in range(1, 115):
