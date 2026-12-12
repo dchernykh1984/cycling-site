@@ -84,13 +84,13 @@ export function startClouds(appSky) {
     ].join('\n'),
   });
   const square = new THREE.PlaneGeometry(2, 2);
-  let built = null, sky0 = null, mesh = null, data = null, sorted = null, at = new THREE.Vector3(), every = SORT_REAL_M, drift = null;
+  let built = null, sky0 = null, mesh = null, data = null, sorted = null, at = new THREE.Vector3(), every = SORT_REAL_M, drift = null, like = null;
   const attributes = () => {
     const g = mesh.geometry, n = data.length / STRIDE, order = farFirst(data, STRIDE, drift ? at.clone().sub(drift.position) : at);
     for (let k = 0; k < n; k++) sorted.set(data.subarray(order[k] * STRIDE, order[k] * STRIDE + STRIDE), k * STRIDE);
     g.attributes.centre.data.needsUpdate = true;
   };
-  const clear = () => { if (mesh) { mesh.parent && mesh.parent.remove(mesh); mesh.geometry.dispose(); } mesh = data = sorted = drift = null; };
+  const clear = () => { if (mesh) { mesh.parent && mesh.parent.remove(mesh); mesh.geometry.dispose(); } mesh = data = sorted = drift = like = null; };
   appHooks.placed.push(() => {
     const light = appSky.light();
     if (light) { uniforms.sunDir.value.copy(appSky.sunDirection()); uniforms.sunUp.value = light.sun; uniforms.sunCol.value.copy(sun.color); }
@@ -122,11 +122,12 @@ export function startClouds(appSky) {
       mesh.renderOrder = -1; // before the other see-through things, which stand nearer: a ghost rider, a fence, a pond's mirror
       scenery.add(mesh);
       at.copy(camera.position); attributes();
+      like = scenery.getObjectByName('sky') || (drift && drift.children[0]); // found once: no such name on a kids' map, and the whole scenery was walked for it every frame
       scenery.traverse(o => { if (o.name === 'cirrus') o.renderOrder = -2; }); // cirrus, far over them all, first
     }
     if (!mesh) return;
     if (drift) mesh.position.copy(drift.position); // a kids' map's clouds drift to and fro in the wind
-    const tint = uniforms.tint.value, like = scenery.getObjectByName('sky') || (drift && drift.children[0]);
+    const tint = uniforms.tint.value;
     if (like && like.material && like.material.color) tint.copy(like.material.color); // the sky's module dims the web's clouds: these as they are
     if (camera.position.distanceTo(at) > every) { at.copy(camera.position); attributes(); }
   });
