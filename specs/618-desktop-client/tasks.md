@@ -85,7 +85,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 - [x] T070 The app's Bluetooth chooser -- a chooser window of the app's own, a remembered device asked for alone taken at once; not tried with real devices here
 - [x] T071 USB permissions for ANT+ sticks; the shifter (#640) works -- a single ANT+ stick taken at once, several chosen in the same window; the shifter (#640) not tried here
 - [ ] T072 Drivers and Linux: Windows WinUSB through libwdi (or steps); Linux udev through pkexec (or steps); Linux Bluetooth switch
-- [ ] T074 The Linux launcher script: AppArmor restriction and profile checked, pkexec offered or steps printed, then Electron; its messages in ru/kk/en from a UTF-8 file beside it; re-offered for a new folder; CI runs it with the restriction on and off
+- [x] T074 The Linux launcher script: AppArmor restriction and profile checked, pkexec offered or steps printed, then Electron; its messages in ru/kk/en from a UTF-8 file beside it; re-offered for a new folder; CI runs it with the restriction on and off -- with VIRTUAL_RIDE_DRY and VIRTUAL_RIDE_USERNS_FILE for its tests; CI runs them on Linux
 - [ ] T073 Tests where testable
 
 ## Phase 8: Map packs
@@ -97,7 +97,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 9: Release
 
-- [ ] T090 electron-builder zips for the five platforms; ad-hoc signature on macOS
+- [x] T090 electron-builder zips for the five platforms; ad-hoc signature on macOS -- the macOS zip built and run here, ad-hoc signed (hardened runtime off: no notarization); Windows and Linux built by the release workflow
 - [ ] T091 The release on every merge touching the app or the shared code, whatever its commit types (version from conventional commits since the last `desktop-v*` tag; a patch otherwise; paths pinned by a test), or release-please's PR if the maintainer chooses it
 - [ ] T092 Update check (the app's own release tags only) and its line in the app
 - [ ] T093 Install notes (xattr, "Run anyway", Smart App Control, drivers, Linux sandbox steps, the macOS keychain asking again after an update) in the release notes and beside the download link

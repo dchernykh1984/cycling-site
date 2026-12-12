@@ -1,0 +1,12 @@
+en.needs=This Linux keeps apps from sandboxing themselves unless AppArmor has a profile for them, and Virtual Ride needs one for this folder.
+en.asking=Installing the app's AppArmor profile: your system asks for your password.
+en.done=The profile is installed: starting Virtual Ride.
+en.steps=To install the profile by hand, run as root: create {profile} with the lines "abi <abi/4.0>, include <tunables/global> profile virtual-ride "{app}" flags=(unconfined) { userns, }" and then "apparmor_parser -r {profile}". The install notes beside the download say the same.
+ru.needs=Этот Linux не даёт приложениям запускать свою песочницу без профиля AppArmor, а Virtual Ride нужен профиль для этой папки.
+ru.asking=Устанавливаю профиль AppArmor для приложения: система спросит ваш пароль.
+ru.done=Профиль установлен, запускаю Virtual Ride.
+ru.steps=Чтобы поставить профиль вручную, от имени root создайте {profile} со строками "abi <abi/4.0>, include <tunables/global> profile virtual-ride "{app}" flags=(unconfined) { userns, }" и выполните "apparmor_parser -r {profile}". То же написано в инструкции рядом со ссылкой на загрузку.
+kk.needs=Бұл Linux AppArmor профилі жоқ қосымшаларға өз құмсалғышын іске қосуға рұқсат бермейді, ал Virtual Ride-қа осы қалта үшін профиль керек.
+kk.asking=Қосымшаның AppArmor профилін орнатып жатырмын: жүйе құпиясөзіңізді сұрайды.
+kk.done=Профиль орнатылды, Virtual Ride іске қосылып жатыр.
+kk.steps=Профильді қолмен орнату үшін root атынан {profile} файлын "abi <abi/4.0>, include <tunables/global> profile virtual-ride "{app}" flags=(unconfined) { userns, }" жолдарымен жасаңыз да, "apparmor_parser -r {profile}" орындаңыз. Дәл осы жүктеу сілтемесінің жанындағы нұсқаулықта жазылған.

@@ -11,10 +11,89 @@
     "start": "electron .",
     "lint": "node scripts/check.js",
     "test": "node --test \"test/*.test.js\"",
-    "smoke": "node --test \"smoke/*.test.js\""
+    "smoke": "node --test \"smoke/*.test.js\"",
+    "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "45.7.0",
+    "electron-builder": "26.18.0",
     "playwright-core": "1.60.0"
+  },
+  "build": {
+    "appId": "team.universalbicycle.virtualride",
+    "productName": "Virtual Ride",
+    "copyright": "The cycling site's authors",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "chooser.cjs",
+      "chooser.html",
+      "chooser-page.js",
+      "text.js",
+      "lib/**",
+      "page/**",
+      "fonts/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../trainer/static/trainer",
+        "to": "trainer",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "artifactName": "virtual-ride-${version}-${os}-${arch}.${ext}",
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": "-",
+      "category": "public.app-category.healthcare-fitness",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "executableName": "virtual-ride",
+      "category": "Sports",
+      "extraFiles": [
+        {
+          "from": "linux",
+          "to": ".",
+          "filter": [
+            "virtual-ride.sh",
+            "messages.txt"
+          ]
+        }
+      ]
+    }
   }
 }
