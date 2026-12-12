@@ -493,7 +493,8 @@ def test_a_line_the_site_is_slow_to_check_still_leaves_the_start_its_lead(page: 
     # The wait for the site alone: the world built after it is no part of it, and took a slow runner past a second
     # (CI, 2026-12-12: 3.1-3.3 s from the press to the countdown, against the 3 s this once allowed for both)
     held = page.evaluate("window.letOnAt - window.askedAt")
-    assert page.evaluate("LINE_WAIT_MS") <= held < 3000, held
+    # the timer is set a moment before the line is asked for: a few milliseconds under its two seconds is still its wait
+    assert page.evaluate("LINE_WAIT_MS") - 50 <= held < 3000, held
 
 
 @pytest.mark.django_db(transaction=True)
