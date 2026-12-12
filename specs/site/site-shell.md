@@ -48,7 +48,11 @@ the trainer's pause button in the frame's corner (`tests/test_virtual_ride.py`).
 loads its own files from `trainer/static/trainer/alatau/`, in the order it lists them: `alatau.css`, its
 words (`text/<lang>.js`), its maps (`maps/`, below), its rider catalogue (`data/`) and its code, a file
 per part of it (`js/`: the physics, the ride, the scene, the riders, the devices, the HUD, the site's API and the
-rest). The ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from
+rest). three.js 0.187.0 comes from the site itself (`trainer/static/trainer/vendor/three/0.187.0/`), as a module
+(`js/boot.js` makes it the global `THREE`) the page's other files run after, deferred; it draws as r128 did -- no
+colour management, linear output, lights times pi (issue #618). It needs WebGL2 and a browser from 2023 on (Safari
+16.4): an older one is told it is too old, one without WebGL2 what it lacks, and only one whose three.js did not come
+to check its network (`js/start.js`, `tests/e2e/test_virtual_ride.py`). The ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from
 power or gear, the riders' drag, the bots, what a smart trainer is set to) and the ride's state and
 step (`js/ride.js` -- the countdown, the rider, the bots, laps, sights, the finish, a plan's steps)
 neither read the page nor draw, and nothing else steps the physics. Each frame the ride takes its
