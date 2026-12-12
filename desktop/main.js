@@ -328,8 +328,9 @@ async function startSignIn() {
       },
     });
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
-    if (weak && ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
-    accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id });
+    // not kept with weak protection: kept for this run alone, the member signing in again at the next start (US2.4)
+    const remember = !weak || ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) === 0;
+    accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id }, { remember });
     stale.delete(got.user_id);
     // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)
     const guests = rides.waiting(GUEST).length;
@@ -392,7 +393,7 @@ const SIGN_OUT_SEND_MS = 20 * 1000;
 async function signOut(id) {
   const kept = accounts.list().find(a => a.id === id);
   if (!kept) return;
-  const words = TEXT[language()], unsent = rides.waiting(id).length;
+  const words = TEXT[language()], unsent = rides.waiting(id).length, runOnly = accounts.inMemory.get(id);
   if (unsent) {
     const pick = ask({ type: 'question', message: words.signOutRides.replace('{n}', unsent).replace('{name}', kept.name), buttons: [words.sendNow, words.keepRides, words.deleteRides], defaultId: 0, cancelId: 1 });
     if (pick === 0) await rides.sendAll(id, sendRide(id, SIGN_OUT_SEND_MS));
@@ -404,7 +405,8 @@ async function signOut(id) {
   switchTo(GUEST);
   await session.fromPartition(partitionOf(id)).clearStorageData();
   await revokeWaiting();
-  if (accounts.revocations().some(r => r.tokenId === kept.tokenId)) dialog.showMessageBox({ type: 'info', message: words.revokeLater });
+  const waits = runOnly ? !(await revoke(kept.tokenId, runOnly)) : accounts.revocations().some(r => r.tokenId === kept.tokenId);
+  if (waits) dialog.showMessageBox({ type: 'info', message: words.revokeLater });
 }
 ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.senderFrame.url) ? startSignIn() : null));
 

@@ -1,7 +1,7 @@
 // The members signed in on this computer, and Guest (issue #618, FR-DSK-012): kept in the app's user data, each
 // token encrypted by the operating system (safeStorage) -- never written as it is -- with the installation's own id.
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const GUEST = 'guest';
@@ -12,6 +12,7 @@ export class Accounts {
   constructor(folder, vault) {
     this.file = path.join(folder, 'accounts.json');
     this.vault = vault;
+    this.inMemory = new Map(); // tokens kept for this run alone: the system cannot keep them, or the member said not to
     try { this.data = JSON.parse(readFileSync(this.file, 'utf8')); } catch { this.data = {}; }
     if (!this.data || typeof this.data !== 'object') this.data = {};
     this.data.installation ||= randomUUID();
@@ -27,14 +28,18 @@ export class Accounts {
 
   // the member's token, decrypted for a request to the site, or null (Guest, or a token the system no longer opens)
   token(id = this.current) {
+    if (this.inMemory.has(id)) return this.inMemory.get(id);
     const kept = this.data.accounts.find(a => a.id === id);
-    if (!kept) return null;
+    if (!kept || !kept.token) return null;
     try { return this.vault.decrypt(Buffer.from(kept.token, 'base64')); } catch { return null; }
   }
 
-  add({ id, name, token, tokenId }) {
-    if (!this.vault.available()) throw new Error('no-vault');
-    const entry = { id, name, tokenId, token: this.vault.encrypt(token).toString('base64') };
+  // remember: false -- or a system that cannot encrypt -- keeps the token for this run alone: the account stays listed,
+  // and at the next start its member signs in again (US2.4)
+  add({ id, name, token, tokenId }, { remember = true } = {}) {
+    const stored = remember && this.vault.available();
+    if (stored) this.inMemory.delete(id); else this.inMemory.set(id, token);
+    const entry = { id, name, tokenId, token: stored ? this.vault.encrypt(token).toString('base64') : null };
     this.data.accounts = [...this.data.accounts.filter(a => a.id !== id), entry];
     this.data.current = id;
     this.save();
@@ -43,6 +48,7 @@ export class Accounts {
   use(id) { this.data.current = id === GUEST || this.data.accounts.some(a => a.id === id) ? id : GUEST; this.save(); }
 
   remove(id) {
+    this.inMemory.delete(id);
     this.data.accounts = this.data.accounts.filter(a => a.id !== id);
     if (this.data.current === id) this.data.current = GUEST;
     this.save();
@@ -52,7 +58,7 @@ export class Accounts {
   // revokes it -- tried again with the rides waiting (FR-DSK-012)
   queueRevoke(id) {
     const kept = this.data.accounts.find(a => a.id === id);
-    if (!kept) return;
+    if (!kept || !kept.token) return; // a token kept for this run alone is revoked by the sign-out itself
     this.data.revoke = [...this.data.revoke.filter(r => r.tokenId !== kept.tokenId), { tokenId: kept.tokenId, token: kept.token }];
     this.save();
   }
@@ -68,7 +74,9 @@ export class Accounts {
 
   save() {
     mkdirSync(path.dirname(this.file), { recursive: true });
-    writeFileSync(this.file + '.tmp', JSON.stringify(this.data, null, 1));
+    // the member's alone to read (an earlier one, written before this, put right too)
+    writeFileSync(this.file + '.tmp', JSON.stringify(this.data, null, 1), { mode: 0o600 });
     renameSync(this.file + '.tmp', this.file);
+    chmodSync(this.file, 0o600);
   }
 }
