@@ -60,8 +60,10 @@ export function startSurfaces() {
         on = true;
       }
     });
+    // gravel beside a mountain's or a steppe's road; a town's pavement and a racetrack's run-off are no gravel
+    const gravelled = ['gorge', 'steppe'].includes(world.T.route.scenery);
     scenery.traverse(o => {
-      if (!o.isMesh || !SHOULDERS.has(o.name) || !o.geometry.attributes.uv) return;
+      if (!gravelled || !o.isMesh || !SHOULDERS.has(o.name) || !o.geometry.attributes.uv) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (done.has(m) || !m.isMeshLambertMaterial || m.map) continue;
         done.add(m);
