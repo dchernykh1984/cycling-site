@@ -8,7 +8,8 @@ as license.txt words it (CC BY 4.0: the author named): the pack as the app reads
 
     python scripts/virtual_ride/creatures_pack.py <downloads> desktop/packs/build [--publish]
 
-<downloads> holds the folders named in MODELS (tmp/desctop-virtual-ride/models/ in the maintainer's working tree).
+<downloads> holds the folders named in MODELS and the files named in READY (tmp/desctop-virtual-ride/models/ in the
+maintainer's working tree).
 With --publish (run from the repository, gh signed in) each new or changed model goes up to the GitHub release
 desktop-pack-sources under a name with its hash -- a file there is never replaced -- its credit into the release's
 notes, and desktop/packs/sources.json pins it, the pack's version raised: commit that file, and on the merge the
@@ -37,11 +38,26 @@ MODELS = {
     "european-dragon": ("dragons/european_dragon", 1024, 512),
     "baby-dragon": ("baby-dragon/cute_dragon", 1024, 512),
 }
+# Models that are one GLB already, as their makers gave them (Poly Pizza gives its files to anyone): each
+# <downloads>/animals/<id>.glb beside <id>.json -- its title, author, licence and address, as its page words them
+# (fetched by hand into tmp/desctop-virtual-ride/models/animals/). They go into the pack as they are.
+READY = {
+    "frog": "animals/frog",
+    "horse": "animals/horse",
+    "white-horse": "animals/white-horse",
+    "zebra": "animals/zebra",
+    "eagle": "animals/eagle",
+    "parrot": "animals/parrot",
+}
+READY_LICENCES = {
+    "CC0 1.0": "CC0-1.0",
+    "CC-BY 3.0": "CC-BY-3.0",
+}  # Poly Pizza's words for the licences the app may ship
 JPEG_QUALITY = 88
 # Sketchfab's credit line: the model, its address, its author, its licence -- one the app may ship
 CREDIT_LINE = re.compile(
     r'"(?P<title>[^"]+)" \((?P<source>https://[^)\s]+)\) by (?P<author>.+?) \(https://[^)\s]+\) '
-    r"licensed under (?P<licence>CC-BY-4\.0|CC0-1\.0) "
+    r"licensed under (?P<licence>CC-BY-4\.0|CC-BY-3\.0|CC0-1\.0) "
 )
 
 
@@ -104,9 +120,22 @@ def credit(folder: Path) -> str:
     """The credit Sketchfab's license.txt asks to be copied wherever the model is shared."""
     text = (folder / "license.txt").read_text(encoding="utf-8")
     line = re.search(r"^This work is based on .+$", text, re.M)
-    if not line or ("CC-BY-4.0" not in text and "CC0" not in text):
+    if not line or ("CC-BY-4.0" not in text and "CC0" not in text):  # Sketchfab's own words for the two
         raise ValueError(f"{folder}: no CC BY 4.0 or CC0 credit in its license.txt")
     return line.group(0).strip()
+
+
+def ready_credit(about: Path) -> str:
+    """The credit of a model taken as it is, worded as Sketchfab words its own: by what its page says of it."""
+    said = json.loads(about.read_text(encoding="utf-8"))
+    licence = READY_LICENCES.get(said["licence"])
+    if not licence:
+        raise ValueError(f"{about}: {said['licence']} is no licence the app may ship")
+    author = said["author"]
+    return (
+        f'This work is based on "{said["title"]}" ({said["source"]}) by {author} '
+        f"(https://poly.pizza/u/{author.replace(' ', '%20')}) licensed under {licence} (Poly Pizza)"
+    )
 
 
 def pin(model_id: str, data: bytes, line: str, base: str) -> dict:
@@ -121,8 +150,15 @@ def pin(model_id: str, data: bytes, line: str, base: str) -> dict:
         "sha256": sha,
         "licence": found["licence"],
         "source": found["source"],
-        "credit": f"{found['title']}, {found['author']}, Sketchfab; textures made smaller, packed into one file",
+        "credit": f"{found['title']}, {found['author']}, {_host(found['source'])}",
     }
+
+
+def _host(source: str) -> str:
+    """Where a model comes from and what was done to it, for its credit."""
+    if "sketchfab.com" in source:
+        return "Sketchfab; textures made smaller, packed into one file"
+    return "Poly Pizza; as it is"
 
 
 def plan(pack: dict | None, built: list[dict]) -> tuple[dict, list[dict]]:
@@ -191,6 +227,14 @@ def main(downloads: Path, out: Path, publishing: bool = False) -> None:
         (folder / name).write_bytes(data)
         files.append({"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
         credits.append(credit(downloads / source))
+        models.append((model_id, data, credits[-1]))
+        print(f"{name}: {len(data) / 1e6:.1f} MB")
+    for model_id, source in READY.items():
+        data = (downloads / f"{source}.glb").read_bytes()
+        name = f"{model_id}.glb"
+        (folder / name).write_bytes(data)
+        files.append({"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+        credits.append(ready_credit(downloads / f"{source}.json"))
         models.append((model_id, data, credits[-1]))
         print(f"{name}: {len(data) / 1e6:.1f} MB")
     pinned = json.loads(SOURCES.read_text(encoding="utf-8"))["packs"].get(PACK, {}).get("version", 0)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { PARTS, partOf, startDragons } from '../page/dragons.js';
+import { ANIMALS, PARTS, partOf, startDragons } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -11,6 +11,16 @@ test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatch
   assert.equal(partOf('babydragon', 'walk', false), 'baby');
   assert.equal(partOf('babydragon', 'stand', false), 'baby');
   assert.equal(partOf('bird', 'fly', false), null);
+});
+
+test('an animal the pack has a model of plays it whatever it does, its kind\'s models taking turns; the others keep the web\'s figures', () => {
+  for (const kind of Object.keys(ANIMALS)) {
+    assert.equal(partOf(kind, 'walk', false), kind);
+    assert.equal(partOf(kind, 'sleep', false), kind);
+    assert.deepEqual(PARTS[kind], ANIMALS[kind]);
+  }
+  assert.equal(ANIMALS.horse.length, 2); // a brown one and a white one
+  for (const kind of ['mouse', 'cat', 'duck', 'snail']) assert.equal(partOf(kind, 'walk', false), null);
 });
 
 test('every part plays a model the creatures pack ships', () => {

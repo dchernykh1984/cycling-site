@@ -35,7 +35,7 @@
       ]
     },
     "creatures": {
-      "version": 1,
+      "version": 2,
       "files": [
         {
           "name": "flint-maw.glb",
@@ -68,6 +68,54 @@
           "licence": "CC-BY-4.0",
           "source": "https://sketchfab.com/3d-models/cute-dragon-df14ec74767c4598920132758dab8a49",
           "credit": "Cute Dragon, shakiller, Sketchfab; textures made smaller, packed into one file"
+        },
+        {
+          "name": "frog.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/frog-92dc96c90e72.glb",
+          "sha256": "92dc96c90e7228676f8c43dc7711ba5ed5505029ebb2f6d4ad198d9e35bdbfe0",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/9Z2V8fpazF",
+          "credit": "Frog, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "horse.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/horse-fae7a7ec91e0.glb",
+          "sha256": "fae7a7ec91e0d6a33554efb896fac9c4e8c632644183bcb8cc962f673d3ce609",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/qvTrSG9pZF",
+          "credit": "Horse, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "white-horse.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/white-horse-18e866e6ea27.glb",
+          "sha256": "18e866e6ea2789701d0c1948bcedabe10dd0065507e15a1721d81b6fe61606b1",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/bEdE4rmZy9",
+          "credit": "White Horse, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "zebra.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/zebra-12c48d4d2e8f.glb",
+          "sha256": "12c48d4d2e8fe43cf686a7debb613a51a805efbb0b1eee9a3d38328a9d516c9b",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/iclPBR6SBZ",
+          "credit": "Zebra, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "eagle.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/eagle-41fcab7d6c6d.glb",
+          "sha256": "41fcab7d6c6de594bb8a4299e480305af44916e84d0dd52296036d1b4d53b859",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/Ug45M2A4Vv",
+          "credit": "Flying Eagle, Google Data Arts Team, Poly Pizza; as it is"
+        },
+        {
+          "name": "parrot.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/parrot-030310cca1fd.glb",
+          "sha256": "030310cca1fd396f05e9e9960d91879faf4bec0135af0caa13f54fc7d5b6c9f7",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/3wCiMpao0L",
+          "credit": "Flying Parrot, Google Data Arts Team, Poly Pizza; as it is"
         }
       ]
     }
