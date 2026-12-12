@@ -11,10 +11,7 @@ from django.conf import settings
 from django.db import transaction
 
 from calendar_app.models import Discipline, EventType
-from ratings.models import AgeGroup, RatingGroup
-
-#: The longest a result may take to weigh half as much, in months
-LONGEST_HALF_LIFE_MONTHS = 120
+from ratings.models import LONGEST_HALF_LIFE_MONTHS, AgeGroup, RatingGroup
 
 
 class ConfigRefusedError(ValueError):
