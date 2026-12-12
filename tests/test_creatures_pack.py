@@ -2,6 +2,7 @@
 
 import json
 import struct
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -63,3 +64,61 @@ def test_a_model_under_a_licence_the_app_may_not_ship_is_refused(tmp_path, licen
 def test_a_texture_with_see_through_pixels_is_refused_rather_than_made_opaque(tmp_path):
     with pytest.raises(ValueError):
         creatures_pack.glb(_download(tmp_path / "egg", mode="RGBA"), 32, 16)
+
+
+BASE = "https://example.test/releases/download/desktop-pack-sources"
+
+
+def test_a_model_is_pinned_under_its_hash_with_its_licence_and_credit():
+    entry = creatures_pack.pin("egg", b"model", CREDIT, BASE)
+    assert entry["url"] == f"{BASE}/egg-{entry['sha256'][:12]}.glb"
+    assert (entry["name"], entry["licence"], entry["source"]) == (
+        "egg.glb",
+        "CC-BY-4.0",
+        "https://sketchfab.com/3d-models/egg",
+    )
+    assert entry["credit"] == "Egg, Someone, Sketchfab; textures made smaller, packed into one file"
+    with pytest.raises(ValueError):
+        creatures_pack.pin("egg", b"model", CREDIT.replace("CC-BY-4.0", "CC-BY-NC-4.0"), BASE)
+
+
+def test_only_new_and_changed_models_go_up_and_any_change_raises_the_packs_version():
+    egg = creatures_pack.pin("egg", b"egg", CREDIT, BASE)
+    old = {**egg, "url": "https://example.test/egg.glb"}  # pinned before names carried a hash
+    pack = {"version": 3, "files": [old]}
+    assert creatures_pack.plan(pack, [egg]) == (pack, [])  # as built: left as it is
+    hen = creatures_pack.pin("hen", b"hen", CREDIT, BASE)
+    assert creatures_pack.plan(pack, [egg, hen]) == ({"version": 4, "files": [old, hen]}, [hen])  # a new one
+    changed = creatures_pack.pin("egg", b"egg 2", CREDIT, BASE)
+    assert creatures_pack.plan(pack, [changed]) == ({"version": 4, "files": [changed]}, [changed])
+    assert creatures_pack.plan(pack, []) == ({"version": 4, "files": []}, [])  # one taken out
+    assert creatures_pack.plan(None, [egg]) == ({"version": 1, "files": [egg]}, [egg])  # the first
+
+
+def test_publishing_puts_a_changed_model_up_under_its_hash_with_its_credit_and_pins_it(tmp_path, monkeypatch):
+    egg = creatures_pack.pin("egg", b"egg", CREDIT, BASE)
+    sources = tmp_path / "sources.json"
+    sources.write_text(json.dumps({"format": 1, "packs": {"creatures": {"version": 1, "files": [egg]}}}))
+    monkeypatch.setattr(creatures_pack, "SOURCES", sources)
+    seen = []
+
+    def gh(*args):  # the release as gh shows it, and what is sent to it
+        if args[:2] == ("repo", "view"):
+            return "https://example.test"
+        if args[-1] == ".assets[].name":
+            return Path(egg["url"]).name
+        if args[-1] == ".body":
+            return "Files.\n- `egg.glb`: the first egg"
+        seen.append((args[1], Path(args[-1]).name, Path(args[-1]).read_bytes()))
+        return ""
+
+    monkeypatch.setattr(creatures_pack, "_gh", gh)
+    (tmp_path / "egg.glb").write_bytes(b"egg 2")
+    assert creatures_pack.publish(tmp_path, [("egg", b"egg 2", CREDIT)]) == 2
+    changed = creatures_pack.pin("egg", b"egg 2", CREDIT, BASE)
+    asset = Path(changed["url"]).name
+    assert seen == [
+        ("upload", asset, b"egg 2"),
+        ("edit", "notes.md", f"Files.\n- `egg.glb`: the first egg\n- `{asset}`: {CREDIT}\n".encode()),
+    ]
+    assert json.loads(sources.read_text())["packs"]["creatures"] == {"version": 2, "files": [changed]}
