@@ -13,7 +13,11 @@ import uuid
 from typing import ClassVar
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+#: The longest a result may take to weigh half as much, in months
+LONGEST_HALF_LIFE_MONTHS = 120
 
 
 class ReviewMark(models.Model):
@@ -98,7 +102,9 @@ class AgeGroup(models.Model):
     name = models.CharField(max_length=100)
     age_from = models.PositiveSmallIntegerField(null=True, blank=True)
     age_to = models.PositiveSmallIntegerField(null=True, blank=True)
-    half_life_months = models.PositiveSmallIntegerField(default=12)
+    half_life_months = models.PositiveSmallIntegerField(
+        default=12, validators=[MinValueValidator(1), MaxValueValidator(LONGEST_HALF_LIFE_MONTHS)]
+    )
     order = models.PositiveIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
 
