@@ -105,8 +105,9 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    field and gets no rating; a DNF, a DNS or a DSQ counts for nothing. Categories of the entries riding different
    numbers of laps (`RegistrationCategory.laps`) are different races.
 3. **Given** a race, **Then** it rates in the group of its kind of event when one rates on its own (a virtual
-   race), else in the group of its event's disciplines when they all rate in one, else in the group of the
-   discipline its section was given ([protocols](protocols.md), story 4.5); else it is not rated.
+   race), else in the group of the discipline its section was given ([protocols](protocols.md), story 4.5) -- in
+   none when that discipline rates nowhere; one the event has dropped since decides nothing -- else in the group of
+   its event's disciplines when those that rate are all in one; else it is not rated.
 4. **Given** the races of a group, **Then** each scores every finisher against its field: the level and spread of
    the ratings of the finishers who raced elsewhere too (three at least; else of the whole field), and the
    place's normal score read against where those finishers stood (the IOF's MP + SP * (MT - RT) / ST, the place

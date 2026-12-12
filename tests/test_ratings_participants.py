@@ -187,7 +187,7 @@ class WhatCountsTest(_World):
         self.assertEqual(people[keys[1]].name, "Bell Dan")
         self.assertEqual(keys[2], f"u{self.riders['Bob Card'].pk}")
 
-    def test_the_kind_of_event_rates_first_then_the_disciplines_then_the_sections_choice(self):
+    def test_the_kind_of_event_rates_first_then_the_sections_choice_then_the_disciplines_together(self):
         rider = self._rider("Ann Bell")
         virtual = self._event(self.road, types=[self.virtual])
         mixed = self._event(self.road, self.mtb)
@@ -204,6 +204,11 @@ class WhatCountsTest(_World):
         mixed.disciplines.set([self.hike])
         groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
         self.assertNotIn(mixed.pk, groups)
+        # a section given a discipline that rates nowhere -- a family ride beside the race -- stays out, though the
+        # event's other discipline rates
+        sections.set_discipline(alike, sections.FIRST, self.hike.pk)
+        groups = {item.meta.competition_id: item.group_id for item in results.collect(TODAY)[0]}
+        self.assertNotIn(alike.pk, groups)
 
     def test_categories_riding_different_laps_are_different_races(self):
         event = self._event()
