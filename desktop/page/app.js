@@ -7,6 +7,7 @@ import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
 import { startPost } from './post.js';
 import { startRails } from './rails.js';
+import { startRocks } from './rocks.js';
 import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSnowBanks } from './snowbanks.js';
@@ -32,3 +33,4 @@ startTrees();
 startWater(window.appSky);
 startSnowBanks();
 startRails();
+window.appRocks = startRocks(); // a mountain road's stones and drifts of snow
