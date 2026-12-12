@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
-from django.utils import timezone
+from django.utils import timezone, translation
 
 from accounts.models import User
 from trainer import protocol, shapes
@@ -47,8 +47,29 @@ class ShapesFileTests(SimpleTestCase):
 
 
 class RefusalTests(SimpleTestCase):
+    # their words read in English here; that each is in the other languages is its own test
+    def setUp(self):
+        translation.activate("en")
+        self.addCleanup(translation.deactivate)
+
     def card(self, v, fp, oldest=protocol.OLDEST, current=protocol.CURRENT):
         return shapes.Card(v, fp, oldest, current)
+
+    def test_each_refusal_is_said_in_the_rider_s_language(self):
+        site = shapes.site_shapes()["center"]
+        cases = [
+            ("center", self.card(1, OLD), [self.card(2, NEW)]),
+            ("center", self.card(3, NEW), [self.card(2, OLD)]),
+            ("center", self.card(site["v"] - 1 or 0, OLD), []),
+            ("center", self.card(site["v"] + 1, OLD), []),
+            ("nowhere", self.card(1, OLD), []),
+            ("center", self.card(None, "", protocol.CURRENT + 5, protocol.CURRENT + 5), []),
+        ]
+        for case in cases:
+            english = shapes.refusal(*case)
+            for language in ("ru", "kk"):
+                with translation.override(language):
+                    self.assertNotEqual(shapes.refusal(*case), english, (language, english))
 
     def test_the_same_copy_rides_and_a_page_that_does_not_say_is_admitted(self):
         self.assertIsNone(shapes.refusal("center", self.card(2, NEW), [self.card(2, NEW)]))

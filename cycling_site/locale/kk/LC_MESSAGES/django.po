@@ -6929,3 +6929,35 @@ msgstr "Қосымшаның қатысушысы ретінде кіру"
 #, python-format
 msgid "Go on as %(name)s"
 msgstr "%(name)s ретінде жалғастыру"
+
+#: api/endpoints/virtual_ride.py
+msgid "No such ride or race"
+msgstr "Мұндай заезд немесе жарыс жоқ"
+
+#: trainer/shapes.py
+msgid "Your copy of this route is older than the riders' on its line: reload the page or update the app to ride with them."
+msgstr "Сіздегі маршрут нұсқасы сызықтағы шабандоздардікінен ескі: олармен бірге жүру үшін бетті қайта жүктеңіз немесе қосымшаны жаңартыңыз."
+
+#: trainer/shapes.py
+msgid "The riders on this line ride an older copy of the route: you cannot ride with them until they update."
+msgstr "Бұл сызықтағы шабандоздар маршруттың ескі нұсқасымен жүреді: олар жаңартқанда ғана олармен бірге жүруге болады."
+
+#: trainer/shapes.py
+msgid "The site does not have this route yet: it comes with the site's next update."
+msgstr "Сайтта бұл маршрут әзірге жоқ: ол сайттың келесі жаңартуымен келеді."
+
+#: trainer/shapes.py
+msgid "Your copy of this route is older than the site's: reload the page or update the app to ride it with others."
+msgstr "Сіздегі маршрут нұсқасы сайттағыдан ескі: онымен басқалармен бірге жүру үшін бетті қайта жүктеңіз немесе қосымшаны жаңартыңыз."
+
+#: trainer/shapes.py
+msgid "Your copy of this route is newer than the site's: riding it with others works after the site's next update."
+msgstr "Сіздегі маршрут нұсқасы сайттағыдан жаңа: онымен басқалармен бірге сайттың келесі жаңартуынан кейін жүруге болады."
+
+#: trainer/shapes.py
+msgid "The riders on this line speak another version of riding together: the one behind has to update."
+msgstr "Бұл сызықтағы шабандоздар бірлескен жүрудің басқа нұсқасында: артта қалғаны жаңартуы керек."
+
+#: trainer/shapes.py
+msgid "The site speaks another version of riding together: the one behind has to update."
+msgstr "Сайт бірлескен жүрудің басқа нұсқасында: артта қалғаны жаңартуы керек."
