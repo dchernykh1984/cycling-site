@@ -67,6 +67,7 @@ export const DEVICES = new Set(['hid', 'serial', 'usb', 'bluetooth']);
 export const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
   "font-src 'self'", "img-src 'self' data: blob:", "media-src 'self' blob:",
-  "connect-src 'self'", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-src 'none'",
+  // blob: the page's own: a model's pictures, read out of its file by three.js's loader (createImageBitmap's fetch)
+  "connect-src 'self' blob:", "worker-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-src 'none'",
   "form-action 'none'",
 ].join('; ');

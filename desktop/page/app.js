@@ -1,5 +1,6 @@
 // The desktop app's own part of the trainer page (issue #618), loaded by js/boot.js once the page's scripts have run
 import { startCreatures } from './creatures.js';
+import { startDragons } from './dragons.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
@@ -15,6 +16,7 @@ import { startWater } from './water.js';
 import { startWindows } from './windows.js';
 
 startCreatures(); // first: the kids' creatures are cut as their world is built
+startDragons(); // and its dragons dressed as the creatures pack's models
 startStands(); // and a circuit's stands taken out of the buildings the web draws
 startKits(); // and the riders' kits painted finer, before any rider is made
 window.appSky = startSky();
