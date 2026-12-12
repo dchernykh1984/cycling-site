@@ -181,8 +181,10 @@ export function startTrees() {
         waiting++;
         // a picture that does not come is said, and the trees stay the medium preset's crowns: waited for without end, no
         // tree was dressed at all
-        const map = new THREE.TextureLoader().load(new URL(`./textures/trees/${file}.webp`, import.meta.url).href, () => { waiting--; built = null; },
-          undefined, () => { waiting--; lost = true; built = null; console.warn(`trees: ${file}.webp did not load, the trees keep their plain crowns`); });
+        // -- once: after the first loss the plain crowns are built, and no later picture, come or lost, builds them anew
+        // over the same world (its trees near the camera, already moved to their crowns, were lost to the second build)
+        const map = new THREE.TextureLoader().load(new URL(`./textures/trees/${file}.webp`, import.meta.url).href, () => { waiting--; if (!lost) built = null; },
+          undefined, () => { waiting--; console.warn(`trees: ${file}.webp did not load, the trees keep their plain crowns`); if (!lost) { lost = true; built = null; } });
         map.anisotropy = 4;
         const material = new THREE.MeshLambertMaterial({ map, alphaTest: CUT });
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: CUT }); // its shadow its leaves', not its squares'
