@@ -274,7 +274,8 @@ and protocols with the event's upload token. The API has no language prefix.
    event reads and writes its digest (`GET`/`POST /ratings/events/{id}/summary`) and lists their own
    events with reviews enough for one (`GET /ratings/mine`); an owner marks the
    agents' account (`/service-accounts/`). Anybody reads the participants' rating -- a group's list by sex, age
-   group, place and pool (`GET /ratings/participants`) and a person's card (`GET /ratings/participants/{key}`);
+   group, place and pool, with the groups, age groups and places it may be asked by (`GET /ratings/participants`)
+   and a person's card (`GET /ratings/participants/{key}`);
    a member reads their own and their people's (`GET /ratings/participants/mine`); the admins read and replace
    its groups of disciplines and age groups (`GET`/`PUT /ratings/config`).
 13. **Given** entries for races ([registrations](registrations.md)), **Then** a confirmed member

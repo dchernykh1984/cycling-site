@@ -134,7 +134,9 @@ more. It is kept for each rating group of disciplines, and listed by sex, age gr
    without an account they added and the entries they made in another name --, **Then** the cabinet's "My
    ratings", after "My registrations", lists each with their groups, ratings and places overall.
 8. **Given** the API, **Then** `GET /ratings/participants?group=&sex=&age=&place=&pool=` gives a list (without
-   a group, the group with the most people; without a sex, the caller's, else the one with more people), `GET
+   a group, the group with the most people; without a sex, the caller's, else the one with more people) and what
+   it may be asked by, as the page's filters offer it -- the groups somebody is in, the age groups and the places
+   the group's races were run in, with their names (`groups`, `age_groups`, `places`), `GET
    /ratings/participants/{key}` a card (to the admins, with `entered_by_user_id` for an entry made in another name
    under an account), `GET /ratings/participants/mine` a member's own; the admins read and
    replace the groups and the age groups with `GET`/`PUT /ratings/config`: a group or an age group sent with its

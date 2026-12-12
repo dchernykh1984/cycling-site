@@ -26,6 +26,20 @@ class ApiTest(_World):
         self.assertEqual(card["standings"][0]["races"][0]["place"], 1)
         self.assertEqual(self.client.get("/api/v1/ratings/participants/u0").status_code, HTTPStatus.NOT_FOUND)
 
+    def test_the_list_names_what_it_may_be_asked_by(self):
+        self._race(["Ann Bell", "Bob Card"])
+        listed = self.client.get("/api/v1/ratings/participants", {"sex": "M"}).json()
+        self.assertEqual([(g["id"], g["name"]["en"]) for g in listed["groups"]], [(self.road_group.pk, "Road")])
+        self.assertEqual([a["id"] for a in listed["age_groups"]], [self.kids.pk, self.adults.pk])
+        self.assertEqual(listed["age_groups"][0]["age_to"], 18)
+        places = [(place["id"], place["depth"]) for place in listed["places"]]
+        north = self.north.get_parent()
+        self.assertEqual(places, [(north.get_parent().pk, 1), (north.pk, 2), (self.north.pk, 3)])
+        # a place the group's races were not run in narrows nothing
+        elsewhere = self.client.get("/api/v1/ratings/participants", {"sex": "M", "place": self.south.pk}).json()
+        self.assertIsNone(elsewhere["place_id"])
+        self.assertEqual(len(elsewhere["rows"]), 2)
+
     def test_the_admins_see_whose_account_an_entry_in_another_name_was_made_under(self):
         parent = self._rider("Ann Bell", sex="F")
         event = self._event()
