@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as Astronomy from '../page/vendor/astronomy-engine/2.1.19/astronomy.js';
-import { chosenPlace, directionOf, lightOf, place, skyAt } from '../page/sky.js';
+import { chosenPlace, cloudColour, directionOf, lightOf, place, skyAt } from '../page/sky.js';
 
 const ALMATY = { lat: 43.24, lon: 76.95 };
 
@@ -45,4 +45,13 @@ test('the sky in the menu after a ride keeps the ridden world\'s place, the setu
   globalThis.world = { T: { origin: ROUTES[0].origin } };
   globalThis.routeSel = 'b';
   assert.deepEqual([place(), chosenPlace()], [ROUTES[0].origin, ROUTES[1].origin]);
+});
+
+test('the clouds are white by day, dim at night, and rose and gold while the sun is at the horizon', () => {
+  const noon = cloudColour(lightOf({ sun: { alt: 40 }, moon: { alt: -10, lit: 0 } }));
+  assert.ok(noon.every(v => v > 0.97), String(noon));
+  const night = cloudColour(lightOf({ sun: { alt: -30 }, moon: { alt: -10, lit: 0 } }));
+  assert.ok(night.every(v => v < 0.2) && Math.abs(night[0] - night[2]) < 0.01, String(night));
+  const set = cloudColour(lightOf({ sun: { alt: -3 }, moon: { alt: -10, lit: 0 } }));
+  assert.ok(set[0] > set[1] && set[1] > set[2] && set[0] - set[2] > 0.15, String(set));
 });
