@@ -297,6 +297,11 @@ async function startSignIn() {
       // a test names a file to write the address to instead of opening a browser
       open: url => (process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : shell.openExternal(url)),
       answered: error => page(error ? words.refused : words.back),
+      // the exchange through Chromium's network, as every other call: the system's proxy and certificates (review)
+      post: async (url, body) => {
+        const answer = await net.fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), redirect: 'error', credentials: 'omit' });
+        return answer.ok ? answer.json() : null;
+      },
     });
     const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
     if (weak && ask({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
