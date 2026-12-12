@@ -311,3 +311,30 @@ def test_what_leaving_does_is_in_view_on_a_phone_held_sideways(page: Page, live_
             const r = c.getBoundingClientRect(); return [s.bottom <= r.bottom + 1, s.top >= r.top - 1]; }"""
     )
     assert box == [True, True], box
+
+
+# the page's devices reading as a meter, a cadence sensor and a strap would, whatever is connected
+_READING = "() => { Sensors.reading = metric => ({ power: 180, cadence: 77, hr: 121 })[metric] ?? null; }"
+# ten seconds of frames on a pause: [points in the track, metres ridden, the place on the road] before and after
+_PAUSED_TEN_SECONDS = """() => { paused = true; drawFrame(200);
+    const state = () => [me.track.length, me.stats.dist, me.s], before = state();
+    for (let i = 0; i < 50; i++) drawFrame(200);
+    return [before, state()]; }"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_pause_shows_what_the_devices_read_while_the_ride_stands_and_writes_nothing(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _riding(page, "ride", "center")
+    page.evaluate(_READING)
+    before, after = page.evaluate(_PAUSED_TEN_SECONDS)
+    assert before == after
+    # the plates say the pedals, the meter and the strap as they read: no zeros, nothing of the demo's
+    expect(page.locator("#vPower")).to_have_text("180")
+    expect(page.locator("#vCad")).to_have_text("77")
+    expect(page.locator("#vHR")).to_have_text("121")
+    # with no device the demo rides by itself, and stands with the ride it pauses: 215 W would turn its pedals at 88
+    page.evaluate("() => { Sensors.reading = () => null; setDemo(demoPos(215)); }")
+    page.evaluate(_PAUSED_TEN_SECONDS)
+    expect(page.locator("#vPower")).to_have_text("0")
+    expect(page.locator("#vCad")).to_have_text("0")
