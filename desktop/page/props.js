@@ -23,10 +23,12 @@ export function fitOf(figure, model) {
 export const shown = c => c.map(v => Math.pow(Math.max(v, 0), 1 / 2.2));
 const GAIN = 1.3; // and a little lighter still: among the web's bright figures the models' colours stood dark
 
+const ASK_EVERY = 20; // of the looks taken every 30 frames: one asking in about ten seconds
+
 export function startProps() {
   const THREE = window.THREE;
   if (quality() !== 'high') return { on: () => false };
-  let addons = null, built = null, made = [], frame = 0, done = new WeakSet(), have = false, askedIn = null;
+  let addons = null, built = null, made = [], frame = 0, done = new WeakSet(), have = false, waited = 0;
   const loader = () => (addons ||= Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/BufferGeometryUtils.js')])
     .then(([gltf, utils]) => ({ gltf: new gltf.GLTFLoader(), merge: utils.mergeGeometries })));
   // a model as shapes by material, in its own frame: [{ geometry, material, tinted }] and its box
@@ -92,9 +94,10 @@ export function startProps() {
     if (!world || !world.fair || frame++ % 30) return;
     const fresh = world.fair.chunks.filter(chunk => !done.has(chunk));
     if (!fresh.length) return;
-    // the pack asked for as the dragons ask (desktop/page/dragons.js); without it the web's figures stay. Asked of the
-    // app once a world, and no more once it is there: each asking reads the pack's list from the disk
-    if (!have) { if (askedIn === world) return; askedIn = world; have = !!window.desktop.asset('creatures', PROPS.cupcake[0].file); if (!have) return; }
+    // the pack asked for as the dragons ask (desktop/page/dragons.js); without it the web's figures stay. Each asking
+    // reads the pack's list from the disk: asked every ten seconds or so while a stretch waits -- a pack the dragons'
+    // asking has fetched during the ride is taken up then, on the same world too -- and no more once it is there
+    if (!have) { if (waited++ % ASK_EVERY) return; have = !!window.desktop.asset('creatures', PROPS.cupcake[0].file); if (!have) return; }
     for (const chunk of fresh) {
       done.add(chunk);
       for (const kind of new Set(chunk.meshes.map(m => m.userData.kind))) if (PROPS[kind]) swap(world, chunk, kind);
