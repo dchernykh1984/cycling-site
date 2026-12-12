@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -47,9 +47,22 @@ test('a waiting revocation the system can no longer open says so instead of thro
   assert.deepEqual(locked.revocations(), [{ tokenId: 3, token: null }]);
 });
 
-test('without the system\'s safe storage a token is not kept at all', () => {
-  const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), { ...vault, available: () => false });
-  assert.throws(() => accounts.add({ id: 1, name: 'A', token: 't', tokenId: 1 }), /no-vault/);
+test('without the system\'s safe storage, or not to be kept, a token lasts this run alone: the next one signs in again', () => {
+  for (const [opened, remember] of [[{ ...vault, available: () => false }, true], [vault, false]]) {
+    const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+    const accounts = new Accounts(folder, opened);
+    accounts.add({ id: 1, name: 'A', token: 'run-only-token', tokenId: 1 }, { remember });
+    assert.equal(accounts.token(1), 'run-only-token');
+    assert.doesNotMatch(readFileSync(path.join(folder, 'accounts.json'), 'utf8'), /run-only-token/);
+    const next = new Accounts(folder, opened);
+    assert.deepEqual([next.list().map(a => a.name), next.token(1)], [['A'], null]);
+  }
+});
+
+test('the accounts file is the member\'s alone to read', { skip: process.platform === 'win32' }, () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+  new Accounts(folder, vault).add({ id: 7, name: 'Anna', token: 't', tokenId: 3 });
+  assert.equal(statSync(path.join(folder, 'accounts.json')).mode & 0o777, 0o600);
 });
 
 test('PKCE\'s challenge is the verifier\'s SHA-256, and the callback is ours only for our state', () => {
