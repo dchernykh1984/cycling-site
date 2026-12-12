@@ -500,8 +500,8 @@ else {
       encrypt: text => safeStorage.encryptString(text),
       decrypt: buffer => safeStorage.decryptString(buffer),
     }, SITE);
-    rides = new Rides(app.getPath('userData'));
-    copies = new Copies(app.getPath('userData'));
+    rides = new Rides(app.getPath('userData'), SITE);
+    copies = new Copies(app.getPath('userData'), SITE);
     pickAtStart();
     setMenu();
     open(accounts.current);

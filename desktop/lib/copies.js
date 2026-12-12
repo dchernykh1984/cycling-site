@@ -4,11 +4,13 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { siteFolder } from './accounts.js';
+
 // what is kept: the virtual ride API's reads the page needs to ride as the member offline
 export const COPIED = /^\/api\/v1\/virtual-ride\/(?:me|records|settings|rides)(?:\?[^#]*)?$/;
 
 export class Copies {
-  constructor(folder) { this.folder = path.join(folder, 'copies'); }
+  constructor(folder, site = '') { this.folder = path.join(folder, 'copies', siteFolder(site)); }
   file(owner) { return path.join(this.folder, `${String(owner).replace(/[^A-Za-z0-9-]/g, '')}.json`); }
   read(owner) { try { return JSON.parse(readFileSync(this.file(owner), 'utf8')); } catch { return {}; } }
   get(owner, address) { const kept = this.read(owner)[address]; return kept === undefined ? null : kept; }

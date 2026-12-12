@@ -4,6 +4,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { siteFolder } from './accounts.js';
+
 const ID = /^[A-Za-z0-9-]{8,64}$/;
 // a refused ride tried again once a day, so many times at most: a site a version behind the app (the app is released
 // at a merge, the site updated at night) refuses what it takes after its update (review, 2026-12-12)
@@ -12,7 +14,7 @@ const REFUSED_AGAIN_MS = 24 * 3600 * 1000, REFUSED_TRIES = 7;
 const sendable = ({ refused, refusedAt, tries, ...ride }) => ride;
 
 export class Rides {
-  constructor(folder) { this.root = path.join(folder, 'rides'); }
+  constructor(folder, site = '') { this.root = path.join(folder, 'rides', siteFolder(site)); }
 
   folder(owner, refused = false) { return path.join(this.root, String(owner), ...(refused ? ['refused'] : [])); }
 
