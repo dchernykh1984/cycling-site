@@ -9,7 +9,7 @@ const store = {
 const LEGACY_LIGHT = Math.PI;
 // Where the desktop app's own scripts (desktop/page/) hook into the page: each frame's, with its seconds. The web adds
 // none, so it draws as it always has (issue #618)
-const appHooks = { frame: [], render: null }; // render(u): draws the frame in its place
+const appHooks = { frame: [], render: null, detail: 1 }; // render(u): the frame drawn in its place; detail: the kids' creatures' cut
 // A face printed with words or a sign, drawn unlit like a poster in daylight: the desktop app dims it at night, a glow
 // (a signal's lens, a screen, fire) it leaves alight
 const printed = material => { material.userData.printed = true; return material; };

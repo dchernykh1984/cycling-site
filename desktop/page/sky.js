@@ -70,7 +70,9 @@ export function startSky(clock = { now: () => new Date() }) {
   const moonLight = new THREE.DirectionalLight(MOON_LIGHT, 0); scene.add(moonLight);
   // the moon: lit by the sun from where it truly is, below the horizon too, so it shows its real phase
   const moon = new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS, 32, 16), new THREE.ShaderMaterial({
-    depthWrite: false, depthTest: false, fog: false, uniforms: { sunDir: { value: trueSun }, show: { value: 0 } },
+    // added to the sky, not drawn over it: its dark side is the sky itself, as a day's pale moon shows (a black disc at noon)
+    depthWrite: false, depthTest: false, fog: false, transparent: true, blending: THREE.AdditiveBlending,
+    uniforms: { sunDir: { value: trueSun }, show: { value: 0 } },
     vertexShader: 'varying vec3 vN; void main(){ vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 sunDir; uniform float show; varying vec3 vN; void main(){ float l=max(dot(normalize(vN),normalize(sunDir)),0.); gl_FragColor=vec4(vec3(.93,.92,.86)*(l+.025)*show,1.); }',
   }));
