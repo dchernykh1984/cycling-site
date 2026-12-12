@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // the page's seeded numbers, which the module's tuft is cut with as it loads nothing of the page
-import { cellRandom, isGrass } from '../page/grass.js';
+import { cellRandom, gapNear, greenOf, isGrass } from '../page/grass.js';
 
 test('a place\'s tuft is the place\'s own: the same number for the same cell, spread evenly over the land', () => {
   assert.equal(cellRandom(12, -7), cellRandom(12, -7));
@@ -14,10 +14,19 @@ test('a place\'s tuft is the place\'s own: the same number for the same cell, sp
   assert.ok(Math.abs(mean - 0.5) < 0.03 && Math.abs(low - 0.25) < 0.03, `${mean} ${low}`);
 });
 
-test('grass grows on the land\'s green, not on its rock, snow, sand or a town\'s grey', () => {
-  assert.equal(isGrass(0.24, 0.33, 0.21), true); // a gorge's slope
-  assert.equal(isGrass(0.51, 0.48, 0.42), false); // rock
-  assert.equal(isGrass(0.93, 0.95, 0.96), false); // snow
-  assert.equal(isGrass(0.76, 0.7, 0.5), false); // sand
-  assert.equal(isGrass(0.5, 0.5, 0.5), false); // paving
+test('grass grows as thick as the land is green: whole on a slope\'s green, thinner as it fades, none on rock, snow or sand', () => {
+  assert.equal(greenOf(0.24, 0.33, 0.21), 1); // a gorge's slope
+  assert.equal(greenOf(0.51, 0.48, 0.42), 0); // rock
+  assert.equal(greenOf(0.93, 0.95, 0.96), 0); // snow
+  assert.equal(greenOf(0.76, 0.7, 0.5), 0); // sand
+  // half-way from the slope's green to rock: some, not all
+  const fading = greenOf(0.375, 0.405, 0.315);
+  assert.ok(fading > 0 && fading < 1, String(fading));
+  assert.deepEqual([isGrass(0.24, 0.33, 0.21), isGrass(0.51, 0.48, 0.42)], [true, false]);
+});
+
+test('the road is by a place when one of its points lies within a cell of it; far from it nothing is walked', () => {
+  const X = [0, 16, 32], Z = [0, 0, 0], grid = new Map([['0,0', [0]], ['1,0', [1]], ['2,0', [2]]]);
+  assert.equal(gapNear(grid, 16, X, Z, 20, 3), 5);
+  assert.equal(gapNear(grid, 16, X, Z, 20, 300), Infinity);
 });
