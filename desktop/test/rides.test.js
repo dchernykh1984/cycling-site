@@ -86,3 +86,18 @@ test('a ride being sent elsewhere at the moment is left to that upload', async (
   await rides.sendAll(7, async body => { sent.push(body.client_id); return { status: 201, data: {} }; }, id => id === 'aaaaaaaa-1');
   assert.deepEqual([sent, rides.waiting(7).map(b => b.client_id)], [['bbbbbbbb-2'], ['aaaaaaaa-1']]);
 });
+
+test('a refused ride is tried again a day later, seven times at most, and never sends what the app keeps beside it', async () => {
+  const rides = new Rides(mkdtempSync(path.join(tmpdir(), 'rides-')));
+  rides.keep(7, { client_id: 'aaaaaaaa-1', route: 'center' });
+  rides.settle(7, 'aaaaaaaa-1', { status: 422, data: { detail: 'Unknown route' } });
+  assert.equal(rides.retryRefused(7), 0); // not a day yet
+  const day = Date.now() + 25 * 3600 * 1000;
+  assert.equal(rides.retryRefused(7, day), 1);
+  const sent = [];
+  await rides.sendAll(7, async body => { sent.push(body); return { status: 201, data: {} }; });
+  assert.deepEqual(sent, [{ client_id: 'aaaaaaaa-1', route: 'center' }]);
+  rides.keep(7, { client_id: 'bbbbbbbb-2', route: 'center', tries: 6 });
+  rides.settle(7, 'bbbbbbbb-2', { status: 422, data: { detail: 'still no' } });
+  assert.deepEqual([rides.retryRefused(7, day), rides.refused(7)[0].tries], [0, 7]);
+});
