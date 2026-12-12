@@ -249,7 +249,8 @@ class ListsTest(_World):
 
 class TheAccountsHolderTest(_World):
     """An account often has no name, half of one, its name and surname swapped or another spelling of it: an entry
-    is still its holder's unless its first name cannot be theirs (the site's data, 2026-12-12)."""
+    is still its holder's unless its first name, its sex or its generation cannot be theirs (the site's data,
+    2026-12-12)."""
 
     def _keys(self, *entries):
         event = self._event()
@@ -276,6 +277,22 @@ class TheAccountsHolderTest(_World):
         keys = [f.person for f in results.collect(TODAY)[0][0].race.finishers]
         self.assertTrue(all(key.startswith(f"u{nameless.pk}-") for key in keys))
         self.assertNotEqual(keys[0], keys[1])
+
+    def test_a_child_entered_under_a_parents_account_is_somebody_else_whatever_their_names_share(self):
+        # Petr begins as his mother's surname does; a son may bear his father's very name
+        mother = make_user("mother", first_name="Anna", last_name="Petrova", gender="F", birth_date=BORN)
+        father = make_user("father", first_name="Ivan", last_name="Ivanov", gender="M", birth_date=BORN)
+        child = datetime.date(BORN.year + 25, 1, 1)
+        event = self._event()
+        self._enter(event, mother, "1", first_name="Petr", last_name="Petrov", gender="M", birth_date=child)
+        self._enter(event, father, "2", first_name="Ivan", last_name="Ivanov", gender="M", birth_date=child)
+        # the father himself, his year of birth mistyped by one
+        self._enter(event, father, "3", birth_date=datetime.date(BORN.year + 1, 1, 1))
+        self._protocol(event, [("1", 1, None), ("2", 2, None), ("3", 3, None)])
+        keys = [f.person for f in results.collect(TODAY)[0][0].race.finishers]
+        self.assertTrue(keys[0].startswith(f"u{mother.pk}-"))
+        self.assertTrue(keys[1].startswith(f"u{father.pk}-"))
+        self.assertEqual(keys[2], f"u{father.pk}")
 
 
 @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})

@@ -127,6 +127,19 @@ def _same_name(one: set[str], other: set[str]) -> bool:
     return any(a == b or (len(a) >= NAME_PREFIX and a[:NAME_PREFIX] == b[:NAME_PREFIX]) for a in one for b in other)
 
 
+#: An entry born this many years from its account's holder may still be them: a year mistyped by one
+YEAR_SLIP = 1
+
+
+def _may_be_holder(registration, user) -> bool:
+    """Whether an entry's sex and year of birth let it be its account's holder: a child entered under a parent's
+    account -- another sex, another generation -- is somebody else whatever their names share."""
+    if user.gender and registration.gender and user.gender != registration.gender:
+        return False
+    born, entered = user.birth_date, registration.birth_date
+    return not (born and entered and abs(born.year - entered.year) > YEAR_SLIP)
+
+
 def _ambiguous(entries: dict[int, dict[str, Any]]) -> set[int]:
     """The accounts with no name of their own whose entries name two different people: neither can be taken for
     the account's holder."""
@@ -135,6 +148,8 @@ def _ambiguous(entries: dict[int, dict[str, Any]]) -> set[int]:
         for registration in by_bib.values():
             user = getattr(registration, "user", None)
             if user is None or registration.virtual_member_id or _name_tokens(f"{user.first_name} {user.last_name}"):
+                continue
+            if not _may_be_holder(registration, user):
                 continue
             tokens = _name_tokens(registration.first_name)
             if tokens and not any(_same_name(tokens, seen) for seen in names[user.pk]):
@@ -166,12 +181,13 @@ def _person(registration, people: dict[str, Person], ambiguous: set[int]) -> str
     user = registration.user
     if user is None:
         return None
-    # The account's holder entered themselves unless the entry names somebody else: an account often has no name,
-    # half of one or another spelling of it, so only a first name that cannot be the same one tells another person
-    # (an account's name and surname are often swapped: the entry's first name is looked for in either)
+    # The account's holder entered themselves unless the entry is somebody else: another sex or generation, or a
+    # first name that cannot be the holder's -- an account often has no name, half of one or another spelling of it,
+    # and its name and surname are often swapped, so the entry's first name is looked for in either
     given = _name_tokens(f"{user.first_name} {user.last_name}")
     first = _name_tokens(registration.first_name)
-    own = (not first or _same_name(given, first)) if given else user.pk not in ambiguous
+    named = (not first or _same_name(given, first)) if given else user.pk not in ambiguous
+    own = named and _may_be_holder(registration, user)
     if own:
         key = f"u{user.pk}"
         people.setdefault(
