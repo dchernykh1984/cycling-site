@@ -72,7 +72,7 @@ export function startHeadlight(sky) {
       lamp.mesh.position.copy(model.g.position).addScaledVector(look, 0.55); lamp.mesh.position.y += BEAM.height;
       lamps.push({ at: lamp.mesh.position, dir: look.clone() });
     }
-    for (const [uid, lamp] of theirs) if (!bots.some(b => b.remote && b.uid === uid)) { scene.remove(lamp.mesh); theirs.delete(uid); }
+    for (const [uid, lamp] of theirs) if (!bots.some(b => b.remote && b.uid === uid)) { scene.remove(lamp.mesh); lamp.mesh.geometry.dispose(); lamp.mesh.material.dispose(); theirs.delete(uid); }
     lamps.sort((a, b) => a.at.distanceToSquared(camera.position) - b.at.distanceToSquared(camera.position));
     beams.forEach((beam, i) => {
       const lamp = lamps[i];

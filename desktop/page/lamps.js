@@ -53,7 +53,14 @@ export function startLamps(sky) {
   }
 
   function build(w) {
-    if (group) { group.parent && group.parent.remove(group); group = null; }
+    if (group) {
+      group.parent && group.parent.remove(group);
+      // the kids' lanterns switched, the world the same: this build's geometries, buffers and materials freed (a new
+      // world frees them with the rest of it)
+      group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); } });
+      group.userData.own.forEach(m => m.dispose());
+      group = null;
+    }
     spots = [];
     if (!w || !w.T || quality() === 'low') return;
     const list = places(w);
@@ -79,7 +86,7 @@ export function startLamps(sky) {
       // its light as strong on the ground under it as a street lamp's: a lantern's, lower, by its height squared
       spots.push(Object.assign(new THREE.Vector3(hx, top - 0.3, hz), { power: (tall / LAMP.pole) ** 2 }));
     });
-    group.add(poles, arms, heads, pools); group.userData.pools = pools;
+    group.add(poles, arms, heads, pools); group.userData.pools = pools; group.userData.own = [metal, pools.material];
     (typeof scenery !== 'undefined' && scenery ? scenery : scene).add(group);
   }
 
