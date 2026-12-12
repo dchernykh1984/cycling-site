@@ -27,10 +27,30 @@ site down for a few minutes, so they batch. Each task still gets its own commit.
 
 ## Review cycles
 
-Three cycles is the default for a task unless the maintainer says otherwise. A cycle is: read your
-own diff as if someone else wrote it, and for each finding you agree with, make a **separate**
-commit that fixes it. Findings you disagree with are worth saying out loud rather than silently
-skipping.
+Cycles run on the maintainer's word, and only then: they say how many and how big ("three cycles,
+one agent of 20 minutes each"). Without that word, finish the findings already known, get the
+pipeline green, report and stop. Scale a review to the change: a few numbers on a screen need no
+cycle after cycle of edge cases -- such findings go to the maintainer as a list.
+
+They come once, at the end, when every task of the pull request is done, and cover its whole diff;
+for a stacked pull request, its top branch against `main`.
+
+A cycle is run by a fresh agent that did not write the code, never by its author:
+
+- Its brief: the diff range, the working tree, the repository's rules (`CLAUDE.md`, the skills the
+  change touches), what the maintainer asked for, its part when the work is split (at most two
+  agents in a cycle, each on its own part), and its time.
+- It edits no code. It writes its progress to one file as it goes -- "Checked" (each item done,
+  with its verdict), "Findings" (each added the moment it is found: severity, `file:line`, what
+  goes wrong and when) and "Next" (the item it is on) -- so an agent cut off and started again goes
+  on from "Next".
+- The author checks every finding against the code and fixes each one that holds in a **separate**
+  commit, with a test that fails without the fix where it has behaviour. One that does not hold is
+  said out loud, with why, never dropped in silence.
+
+A cycle that finds a High shows the review had a hole: with the maintainer's word, the next cycle
+is a full one again, over the whole diff, and a short safety cycle on its fixes follows; their rows
+go into the table before they run.
 
 Look for: a case the code gets wrong (nulls, ordering, empty input), behaviour that contradicts the
 docstring, a test that asserts the implementation rather than the behaviour, and duplication that
