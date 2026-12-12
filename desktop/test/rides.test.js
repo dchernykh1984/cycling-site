@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -44,4 +44,17 @@ test('sending stops at the first ride that finds no network, the rest waiting wi
   assert.deepEqual(done, { sent: 1, refused: 0, kept: 1 });
   assert.deepEqual(tried, ['ride-0006-ffff', 'ride-0007-gggg']);
   assert.deepEqual(rides.waiting(7).map(r => r.client_id), ['ride-0007-gggg', 'ride-0008-hhhh']);
+});
+
+test('a ride file that does not read is put aside, and the others are still sent', async () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'rides-'));
+  const rides = new Rides(folder);
+  rides.keep(7, { client_id: 'aaaaaaaa-1', route: 'center' });
+  rides.keep(7, { client_id: 'cccccccc-3', route: 'center' });
+  writeFileSync(path.join(rides.folder(7), 'bbbbbbbb-2.json'), '{"client_id": "bbbb');
+  const sent = [];
+  const done = await rides.sendAll(7, async body => { sent.push(body.client_id); return { status: 201, data: {} }; });
+  assert.deepEqual([sent, done.sent], [['aaaaaaaa-1', 'cccccccc-3'], 2]);
+  assert.ok(existsSync(path.join(rides.folder(7), 'broken', 'bbbbbbbb-2.json')));
+  assert.deepEqual(rides.waiting(7), []);
 });
