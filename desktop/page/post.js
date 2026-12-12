@@ -15,13 +15,20 @@ export function startPost(sky) {
   Object.assign(sun.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: 1, far: SHADOW.from * 2 });
   sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);
   let size = '', built = null, night = 0;
+  // the world's: everything but the road casts -- the land too, on purpose: a hill's shade at a low sun
   const shadowed = () => {
     if (!scenery) return;
-    scenery.traverse(o => { if (o.isMesh && o.name !== 'sky' && o.name !== 'cirrus' && o.name !== 'lamps') { o.receiveShadow = true; o.castShadow = o.name !== 'road' && o.name !== 'ground'; } });
-    playerAvatar.g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    scenery.traverse(o => { if (o.isMesh && o.name !== 'sky' && o.name !== 'cirrus' && o.name !== 'lamps') { o.receiveShadow = true; o.castShadow = o.name !== 'road'; } });
+  };
+  // and every rider's, as each figure is made -- the rider's own anew after a change of kit, the others as they come
+  const cast = new WeakSet(), casting = g => {
+    if (!g || cast.has(g)) return;
+    cast.add(g); g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   };
   appHooks.frame.push(() => {
     if (built !== world) { built = world; shadowed(); }
+    casting(playerAvatar.g);
+    bots.forEach(b => { const m = riderModels.get(b); if (m) casting(m.g); });
     const light = sky.light();
     night = light ? 1 - Math.max(light.day, light.dusk * 0.5) : 0;
     // the shadow box over the rider, the sun's light from where it truly is
