@@ -391,7 +391,7 @@ async function signOut(id) {
   const words = TEXT[language()], unsent = rides.waiting(id).length, runOnly = accounts.inMemory.get(id);
   if (unsent) {
     const pick = ask({ type: 'question', message: words.signOutRides.replace('{n}', unsent).replace('{name}', kept.name), buttons: [words.sendNow, words.keepRides, words.deleteRides], defaultId: 0, cancelId: 1 });
-    if (pick === 0) await rides.sendAll(id, sendRide(id, SIGN_OUT_SEND_MS));
+    if (pick === 0) await rides.sendAll(id, sendRide(id, SIGN_OUT_SEND_MS), rid => inFlight.has(rid));
     else if (pick === 2) rides.forget(id);
   }
   accounts.queueRevoke(id);
@@ -409,6 +409,7 @@ ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.sen
 // (FR-DSK-021). The page gets the site's answer, or { kept } when it waits, or { refused } with the site's reason.
 const RIDES_PATH = '/api/v1/virtual-ride/rides';
 const inFlight = new Set(); // the client ids being sent at this moment
+const RIDE_SEND_MS = 2 * 60 * 1000; // a connection that stalls gives the ride back to the minute's round
 const sendRide = (owner, timeoutMs) => body => callSite({ method: 'POST', path: RIDES_PATH, body, owner, timeoutMs });
 ipcMain.handle('desktop:keep-ride', async (event, body) => {
   const owner = ownerOf(event);
@@ -417,7 +418,7 @@ ipcMain.handle('desktop:keep-ride', async (event, body) => {
   if (owner === GUEST) return { kept: 'guest' };
   inFlight.add(body.client_id); // the minute's round leaves it to this first try: one ride, one upload at a time
   let answer;
-  try { answer = await sendRide(owner)(body); } finally { inFlight.delete(body.client_id); }
+  try { answer = await sendRide(owner, RIDE_SEND_MS)(body); } finally { inFlight.delete(body.client_id); }
   const how = rides.settle(owner, body.client_id, answer);
   return how === 'sent' ? answer : how === 'refused' ? { ...answer, refused: true } : { kept: 'offline' };
 });
@@ -437,7 +438,7 @@ async function sendWaiting() {
   const owner = accounts.current; // whose rides these are, fixed for the round
   if (sending || owner === GUEST || stale.has(owner)) return; // held while their sign-in is to be renewed
   sending = true;
-  try { rides.retryRefused(owner); await rides.sendAll(owner, sendRide(owner), id => inFlight.has(id)); } finally { sending = false; }
+  try { rides.retryRefused(owner); await rides.sendAll(owner, sendRide(owner, RIDE_SEND_MS), id => inFlight.has(id)); } finally { sending = false; }
 }
 
 // Who rides (US2): with members signed in on this computer, the app starts on a choice of them and Guest, the last

@@ -49,10 +49,10 @@ export class Rides {
   // what the site answered to a ride: kept for good, refused (kept aside with the reason), or nothing yet (kept)
   settle(owner, clientId, answer) {
     const file = path.join(this.folder(owner), `${clientId}.json`);
-    if (!existsSync(file)) return 'gone';
-    if (answer.status === 201 || (answer.status === 200 && answer.data && answer.data.ride && answer.data.ride.client_id === clientId)) {
-      rmSync(file); return 'sent';
-    }
+    const took = answer.status === 201 || (answer.status === 200 && answer.data && answer.data.ride && answer.data.ride.client_id === clientId);
+    // a ride sent twice at once -- its file gone by the second answer -- is sent all the same
+    if (!existsSync(file)) return took ? 'sent' : 'gone';
+    if (took) { rmSync(file); return 'sent'; }
     if (answer.status >= 400 && answer.status < 500 && answer.status !== 401 && answer.status !== 408 && answer.status !== 429) {
       const body = JSON.parse(readFileSync(file, 'utf8')), reason = (answer.data && (answer.data.detail || answer.data.message)) || `HTTP ${answer.status}`;
       mkdirSync(this.folder(owner, true), { recursive: true });

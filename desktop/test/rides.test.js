@@ -18,6 +18,14 @@ test('a ride is kept before it is sent, and gone once the site has it -- a new o
   assert.deepEqual(rides.waiting(7), []);
 });
 
+test('a ride sent twice at once is told sent by the answer that finds its file already gone', () => {
+  const rides = fresh();
+  rides.keep(7, ride('ride-0005-eeee'));
+  assert.equal(rides.settle(7, 'ride-0005-eeee', { status: 201, data: {} }), 'sent');
+  assert.equal(rides.settle(7, 'ride-0005-eeee', { status: 200, data: { ride: { client_id: 'ride-0005-eeee' } } }), 'sent');
+  assert.equal(rides.settle(7, 'ride-0005-eeee', { status: 0 }), 'gone');
+});
+
 test('offline, or the site busy, it waits; refused, it is kept aside with the site\'s reason', () => {
   const rides = fresh();
   rides.keep(7, ride('ride-0003-cccc')); rides.keep(7, ride('ride-0004-dddd'));
