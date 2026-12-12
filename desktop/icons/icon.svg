@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15224a"/><stop offset="0.45" stop-color="#3c62ad"/><stop offset="0.72" stop-color="#f3a35f"/><stop offset="1" stop-color="#f9c784"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a505a"/><stop offset="1" stop-color="#2b2f36"/></linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="640" cy="560" r="78" fill="#ffe3a3"/>
+    <!-- the Alatau: a far range and a near one, snow on the tops -->
+    <path d="M100 640 L230 470 L330 560 L450 400 L560 540 L660 450 L790 590 L924 500 L924 700 L100 700 Z" fill="#30508f"/>
+    <path d="M450 400 L492 452 L470 446 L452 470 L432 444 L414 448 Z M660 450 L694 487 L674 482 L660 500 L642 480 L628 486 Z M230 470 L262 512 L244 506 L230 526 L214 504 L200 510 Z" fill="#f4f7fb"/>
+    <path d="M100 700 L260 560 L380 650 L520 520 L680 660 L800 580 L924 670 L924 760 L100 760 Z" fill="#1d3466"/>
+    <!-- the land and the road running to the range -->
+    <rect x="100" y="690" width="824" height="234" fill="#1f5c3d"/>
+    <path d="M100 690 L924 690 L924 730 L100 730 Z" fill="#2a7049"/>
+    <path d="M486 690 L538 690 L800 924 L224 924 Z" fill="url(#road)"/>
+    <path d="M509 700 L515 700 L518 730 L506 730 Z M504 752 L520 752 L526 800 L498 800 Z M494 832 L530 832 L540 924 L484 924 Z" fill="#f4f7fb"/>
+  </g>
+  <!-- the rider, from the side: two wheels, a frame, a figure low over the bars -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="352" cy="742" r="104" stroke-width="26"/>
+    <circle cx="672" cy="742" r="104" stroke-width="26"/>
+    <path d="M352 742 L452 590 L610 590 L672 742 M452 590 L512 742 L352 742 M512 742 L610 590 M610 590 L628 548 L676 548 M432 566 L476 566" stroke-width="24"/>
+    <path d="M462 560 L540 470 L640 520 L662 556" stroke-width="44"/>
+    <path d="M540 470 L500 600 L512 742" stroke-width="34" stroke="#ffffff"/>
+  </g>
+  <circle cx="676" cy="452" r="50" fill="#ffffff"/>
+  <path d="M632 440 a50 50 0 0 1 96 -4 l-20 6 a34 34 0 0 0 -60 6 z" fill="#f08a24"/>
+</svg>

@@ -61,6 +61,10 @@ const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicyc
 
 // Chromium offers Web Bluetooth on Linux (BlueZ) only behind its experimental switch; Windows and macOS have it as is
 if (process.platform === 'linux') app.commandLine.appendSwitch('enable-experimental-web-platform-features');
+// its name, whatever its files are called (VirtualRide.app, VirtualRide.exe: no space in a file's name): the folder of
+// its user data and its keychain item are named by it, and stay where the first release put them
+app.setName('Virtual Ride');
+const ICON = path.join(here, 'icons', 'icon.png');
 // a folder of its own for a test's run: its choices and its pages' storage start empty and stay apart
 if (process.env.VIRTUAL_RIDE_USER_DATA) app.setPath('userData', process.env.VIRTUAL_RIDE_USER_DATA);
 
@@ -470,7 +474,7 @@ function open(owner) {
   const partition = partitionOf(owner);
   prepare(partition);
   const win = new BrowserWindow({
-    width: 1280, height: 800, backgroundColor: '#0b1220', show: false, autoHideMenuBar: true,
+    width: 1280, height: 800, backgroundColor: '#0b1220', show: false, autoHideMenuBar: true, icon: ICON,
     webPreferences: { partition, preload: path.join(here, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   owners.set(win.webContents, owner);
@@ -490,6 +494,8 @@ else {
   });
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
+    // from the working tree a Mac shows Electron's own icon in the Dock: the app's in its stead (a built app carries its own)
+    if (!app.isPackaged && app.dock) app.dock.setIcon(ICON);
     prefs = new Prefs(app.getPath('userData'));
     accounts = new Accounts(app.getPath('userData'), {
       available: () => safeStorage.isEncryptionAvailable(),
