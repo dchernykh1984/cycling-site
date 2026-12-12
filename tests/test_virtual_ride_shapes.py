@@ -120,6 +120,10 @@ class LineTests(TestCase):
         mine = {"shape_v": self.site["v"], "shape_fp": self.site["fp"], "protocol_oldest": 1, "protocol_current": 1}
         self.assertEqual(self.enter(self.boris, **mine).status_code, 204)
 
+    def test_numbers_past_their_columns_are_refused_as_invalid(self):
+        for card in ({"shape_v": 2**40}, {"protocol_oldest": 1, "protocol_current": 40000}):
+            self.assertEqual(self.enter(self.anna, **card).status_code, 422, card)
+
     def test_a_call_without_a_card_is_admitted_as_before(self):
         self.assertEqual(self.enter(self.anna).status_code, 204)
 

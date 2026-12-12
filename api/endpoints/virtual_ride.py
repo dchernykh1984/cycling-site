@@ -1644,10 +1644,11 @@ def group_results(request, group_id: int):
 
 class EnterIn(Schema):
     # the page's copy of the route and the protocol it speaks (FR-DSK-016): all optional, a call without them admitted
-    shape_v: int | None = Field(None, ge=1)
+    # bounded by their columns (LiveRider.line_shape_v, line_protocol_*): a number past them was a 500
+    shape_v: int | None = Field(None, ge=1, le=2**31 - 1)
     shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$", max_length=64)
-    protocol_oldest: int | None = Field(None, ge=1)
-    protocol_current: int | None = Field(None, ge=1)
+    protocol_oldest: int | None = Field(None, ge=1, le=32767)
+    protocol_current: int | None = Field(None, ge=1, le=32767)
 
 
 @router.post(
