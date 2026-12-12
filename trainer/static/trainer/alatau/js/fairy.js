@@ -63,6 +63,8 @@ function fairyClock(w) {
 // (lava, a star). k.part(name, x, y, z) starts a part of an animal that moves, turning about (x, y, z); k.part('')
 // goes back to its body.
 function fairyKit(tint = null) {
+  // how finely round shapes are cut: the web's 1; the desktop app's higher presets cut them finer (appHooks.detail)
+  const d = appHooks.detail || 1, cut = seg => Math.max(3, Math.round(seg * d));
   // a shape turned rz about its foot, then tipped rx, then turned ry: tipped first, then turned to face its way
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), S = new THREE.Vector3(), P = new THREE.Vector3(), C = new THREE.Color();
   const parts = { '': { at: [0, 0, 0], lit: [], tint: [], glow: [] } };
@@ -83,11 +85,11 @@ function fairyKit(tint = null) {
     part(name, x = 0, y = 0, z = 0) { if (!parts[name]) parts[name] = { at: [x, y, z], lit: [], tint: [], glow: [] }; cur = parts[name]; },
     glow(f) { glowing = true; f(); glowing = false; },
     // a ball, stretched sx, sy, sz times
-    ball: (r, c, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, seg = 7) => put(new THREE.SphereGeometry(r, seg, Math.max(3, Math.round(seg * .7))), c, x, y, z, 0, 0, 0, sx, sy, sz),
+    ball: (r, c, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, seg = 7) => put(new THREE.SphereGeometry(r, cut(seg), Math.max(3, Math.round(cut(seg) * .7))), c, x, y, z, 0, 0, 0, sx, sy, sz),
     // a cone standing on its base, turned rx and rz about its foot
-    cone: (r, h, c, x = 0, y = 0, z = 0, seg = 7, rx = 0, rz = 0) => put(up(new THREE.ConeGeometry(r, h, seg), h), c, x, y, z, rx, 0, rz),
+    cone: (r, h, c, x = 0, y = 0, z = 0, seg = 7, rx = 0, rz = 0) => put(up(new THREE.ConeGeometry(r, h, cut(seg)), h), c, x, y, z, rx, 0, rz),
     // a cylinder r0 wide at its foot, r1 at its top, turned rx and rz about its foot
-    cyl: (r0, r1, h, c, x = 0, y = 0, z = 0, seg = 6, rx = 0, rz = 0) => put(up(new THREE.CylinderGeometry(r1, r0, h, seg), h), c, x, y, z, rx, 0, rz),
+    cyl: (r0, r1, h, c, x = 0, y = 0, z = 0, seg = 6, rx = 0, rz = 0) => put(up(new THREE.CylinderGeometry(r1, r0, h, cut(seg)), h), c, x, y, z, rx, 0, rz),
     box: (w, h, d, c, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => put(up(new THREE.BoxGeometry(w, h, d), h), c, x, y, z, rx, ry, rz),
     // a flat disc lying on y, tipped rx and rz
     disc: (r, c, x = 0, y = 0, z = 0, seg = 10, rx = 0, rz = 0, sx = 1, sz = 1) => put(new THREE.CircleGeometry(r, seg).rotateX(-Math.PI / 2), c, x, y, z, rx, 0, rz, sx, 1, sz),

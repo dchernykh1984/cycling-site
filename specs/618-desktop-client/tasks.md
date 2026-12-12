@@ -47,7 +47,7 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 - [x] T065 The pack builder run locally (models and textures from their sources, licences checked first) and the app's `app://packs/...` lookup with the medium fallback -- what Phase 4 loads its assets through; publishing and downloading stay in Phase 8
 
-- [ ] T040 Creatures of the fairy maps: detailed textured models, today's behaviour (the leader's fire included)
+- [ ] T040 Creatures of the fairy maps: detailed textured models, today's behaviour (the leader's fire included) -- done: the creatures' round shapes cut finer on medium and high, a sheen on high, behaviour and fire the page's own; left: detailed textured models (the dragons) -- needs models or sculpting, asked of the maintainer
 - [ ] T041 Trees: species presets, seeded variants, instancing, distance levels -- done: detailed crowns on high for the web's three kinds, from a fixed seed; left: more species, distance levels
 - [ ] T042 Grass and surfaces: blades near the camera, PBR asphalt (photos for the Cosmostation), gravel, kerbs; roadside snow banks by `SNOW_FROM_M` -- done: the road's asphalt normals on high (surfaces pack); left: grass blades, gravel, kerbs, the Cosmostation's photos, snow banks
 - [ ] T043 Buildings: facades from floors, colour, roof, material; windows lit at night -- done: windows lit at night on medium and high; left: facades by floors and material on high
