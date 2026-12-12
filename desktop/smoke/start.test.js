@@ -25,7 +25,7 @@ describe('the app with no site', () => {
     page = await app.firstWindow();
     page.on('pageerror', error => errors.push(String(error)));
     page.on('request', request => { if (!/^app:/.test(request.url())) away.push(request.url()); });
-    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
   });
 
   after(async () => { await app.close(); });
@@ -78,7 +78,7 @@ describe('the app with no site', () => {
     assert.equal(await page.evaluate(() => quality()), 'high');
     assert.equal(await page.isVisible('#qualityField'), true);
     await Promise.all([page.waitForEvent('load'), page.evaluate(() => window.desktop.setQuality('medium'))]);
-    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu');
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true);
     assert.equal(await page.evaluate(() => [quality(), document.querySelector('#quality').value].join()), 'medium,medium');
   });
 
@@ -137,7 +137,7 @@ describe('a ride under way and the menu', () => {
       env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '1' },
     });
     page = await app.firstWindow();
-    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
   });
 
   after(async () => { await app.close(); });
@@ -162,7 +162,7 @@ describe('a ride with the headlight', () => {
       env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')) },
     });
     page = await app.firstWindow();
-    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+    await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu' && window.appReady === true, null, { timeout: 60000 });
     await page.evaluate(() => { settings.mode = 'free'; settings.bots = 0; settings.headlight = 'auto'; startRace(); });
     await page.waitForFunction(() => phase === 'countdown' && !!world, null, { timeout: 240000 });
   });
