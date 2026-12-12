@@ -107,6 +107,14 @@ export function startRiders() {
     pageRemove.call(this, b);
     if (R && R.real) free(R.real);
   };
+  // the menu's turning figure changes with the kit chosen: the last one's model goes with it
+  const pagePreview = window.setPreview;
+  if (typeof pagePreview === 'function') window.setPreview = function (id) {
+    const was = typeof prev !== 'undefined' && prev ? prev.model : null;
+    const out = pagePreview.call(this, id);
+    if (was && was.real && was !== prev.model) free(was.real);
+    return out;
+  };
   if (typeof pageChar === 'function') window.setPlayerChar = function (id) {
     const was = typeof playerAvatar !== 'undefined' ? playerAvatar : null;
     const out = pageChar.call(this, id);
@@ -119,7 +127,7 @@ export function startRiders() {
   const at = new THREE.Vector3();
   window.poseRider = function (R, phase) {
     // a rider made before the models came gets its model now, once
-    if (R && !R.real && ready && !R.asked) { R.asked = true; if (!changed(R)) upgrade(R); }
+    if (R && !R.real && ready && !R.asked && !thumb) { R.asked = true; if (!changed(R)) upgrade(R); }
     const m = R && R.real;
     if (!m) return pagePose.call(this, R, phase);
     // in another picture than the ride's -- the menu's turning figure, a kit's thumbnail -- always the model
