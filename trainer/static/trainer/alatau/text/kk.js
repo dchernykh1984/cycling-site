@@ -444,7 +444,7 @@ const TEXT_KK = {
     "headlight.off": "Өшірулі",
     "headlight.now": "Шам: {mode}",
     "lamps.label": "Трасса бойындағы шамдар",
-    "lamps.auto": "Түнде өздері жанады",
+    "lamps.auto": "Түнде жанады",
     "lamps.on": "Қосулы",
     "lamps.off": "Өшірулі",
     "mp.share": "Бөлісу",
