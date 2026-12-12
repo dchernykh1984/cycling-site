@@ -2,6 +2,8 @@
 // the gap keeping it from flickering at dusk -- chosen in the setup and switched with L during a ride. The web has none.
 export const AUTO_ON_DEG = 2, AUTO_OFF_DEG = 4;
 export const MODES = ['auto', 'on', 'off'];
+// the others' lamps lit as real lights: the nearest few, the rest a glow
+const OTHERS_LIT = 3;
 
 export function headlightLit(mode, sunAlt, wasLit) {
   if (mode === 'on') return true;
@@ -43,6 +45,40 @@ export function startHeadlight(sky) {
     beam.position.copy(playerAvatar.g.position).addScaledVector(look, 0.55); beam.position.y += BEAM.height;
     target.position.copy(beam.position).addScaledVector(look, BEAM.ahead); target.position.y -= BEAM.height;
     lamp.position.copy(beam.position);
+  });
+  // the others' lamps (T057): as their app says, else -- a web page's rider -- on auto by the same sun; a glow on each,
+  // a real light on the nearest few
+  const theirs = new Map(), beams = Array.from({ length: OTHERS_LIT }, () => {
+    const b = new THREE.SpotLight(BEAM.color, 0, BEAM.reach, BEAM.angle, BEAM.penumbra, BEAM.decay), aim = new THREE.Object3D();
+    b.target = aim; scene.add(b, aim); return b;
+  });
+  const ahead = {}, here = {};
+  appHooks.frame.push(() => {
+    const seen = sky.seen(), sunAlt = seen ? seen.sun.alt : 90, riding = phase === 'race' || phase === 'countdown';
+    const lamps = [];
+    for (const b of bots) {
+      if (!b.remote) continue;
+      let lamp = theirs.get(b.uid);
+      if (!lamp) { lamp = { mesh: new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 6), new THREE.MeshBasicMaterial({ color: 0xfff6dc })), lit: false }; scene.add(lamp.mesh); theirs.set(b.uid, lamp); }
+      lamp.lit = riding && headlightLit(b.headlight === 'on' || b.headlight === 'off' ? b.headlight : 'auto', sunAlt, lamp.lit);
+      const model = riderModels.get(b);
+      lamp.mesh.visible = lamp.lit && !!model && model.g.visible;
+      if (!lamp.mesh.visible) continue;
+      // their front: along the road from where they are drawn
+      const s = b.vis ? b.vis.s : b.s;
+      sampleAt(world.T, s, here); sampleAt(world.T, s + 2, ahead);
+      look.set(ahead.x - here.x, 0, ahead.z - here.z).normalize();
+      lamp.mesh.position.copy(model.g.position).addScaledVector(look, 0.55); lamp.mesh.position.y += BEAM.height;
+      lamps.push({ at: lamp.mesh.position, dir: look.clone() });
+    }
+    for (const [uid, lamp] of theirs) if (!bots.some(b => b.remote && b.uid === uid)) { scene.remove(lamp.mesh); theirs.delete(uid); }
+    lamps.sort((a, b) => a.at.distanceToSquared(camera.position) - b.at.distanceToSquared(camera.position));
+    beams.forEach((beam, i) => {
+      const lamp = lamps[i];
+      beam.intensity = lamp ? BEAM.intensity : 0;
+      if (!lamp) return;
+      beam.position.copy(lamp.at); beam.target.position.copy(lamp.at).addScaledVector(lamp.dir, BEAM.ahead); beam.target.position.y -= BEAM.height;
+    });
   });
   return { lit: () => lit };
 }

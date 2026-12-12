@@ -286,6 +286,8 @@ async function mpPoll() {
   // the moment the state was read, on the site's clock: the others carry the rider on from it, the way there counted --
   // the ride's last step (js/loop.js lastWall), up to a frame before the call, a hidden page's tick (review, 2026-12-06)
   const t0 = Date.now(), p0 = performance.now(); if (riding && MP.clock.length) body.at_ms = Math.round(lastWall + MP.offset);
+  // the desktop app's headlight, lit or not, for the others' apps to draw (desktop/page/headlight.js); a web page sends none
+  if (riding && window.appHeadlight) body.headlight = window.appHeadlight.lit() ? 'on' : 'off';
   let late = false;
   try {
     const res = await Site.post('/presence', body, MP.patience), t1 = Date.now();
@@ -572,7 +574,7 @@ function mpSyncRemotes() {
       if (mpGhosts()) { b.ghost = true; ghostModel(riderModels.get(b)); }
     }
     // their drag area, for the wake they leave; their category and bib in a race with protocols
-    b.CdA = r.cda || PHYS.CdA; b.group = r.group || '';
+    b.CdA = r.cda || PHYS.CdA; b.group = r.group || ''; b.headlight = r.headlight || ''; // the app's lamp: on, off, or unknown
     if ((r.bib || '') !== (b.bib || '')) { b.bib = r.bib || ''; setBib(riderModels.get(b), b.bib); }
     // where they would be drawn now by what was known before: a new state's difference is measured from it -- from where
     // they were drawn at the last step, their ride since was taken for one and drew them behind, and on a screen taking
