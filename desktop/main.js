@@ -196,15 +196,17 @@ async function sendLanguage(owner) {
   // still the one to send: another chosen meanwhile goes with its own call
   if (got.status === 204 && prefs.get(String(owner), 'langToSite') === code) prefs.set(String(owner), 'langToSite', null);
 }
-function followAccount(owner, account, contents) {
-  const step = reconcile({ kept: prefs.get(String(owner), 'lang'), toSend: prefs.get(String(owner), 'langToSite'), account, languages: LANGUAGES });
-  if (step.sent) prefs.set(String(owner), 'langToSite', null);
+async function followAccount(owner, account, contents) {
+  const key = String(owner);
+  const now = contents.isDestroyed() ? '' : await contents.executeJavaScript("typeof phase === 'undefined' ? '' : phase").catch(() => '');
+  const step = reconcile({ kept: prefs.get(key, 'lang'), toSend: prefs.get(key, 'langToSite'), account, languages: LANGUAGES, riding: now !== 'menu' });
+  if (step.sent) prefs.set(key, 'langToSite', null);
   if (step.send) sendLanguage(owner);
   if (!step.adopt) return;
-  prefs.set(String(owner), 'lang', step.adopt);
-  if (String(owner) !== who() || contents.isDestroyed()) return;
+  prefs.set(key, 'lang', step.adopt);
+  if (key !== who() || contents.isDestroyed()) return;
   setMenu();
-  contents.executeJavaScript("typeof phase === 'undefined' ? '' : phase").then(now => { if (now === 'menu' && !contents.isDestroyed()) contents.loadURL(pageAddress()); }).catch(() => {});
+  contents.loadURL(pageAddress());
 }
 ipcMain.on('desktop:site-address', event => { event.returnValue = SITE; });
 ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
