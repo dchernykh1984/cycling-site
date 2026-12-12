@@ -215,10 +215,12 @@ def _group_of(competition: Competition, section_discipline: int | None, by_type:
     types = [by_type[t.pk] for t in competition.event_types.all() if t.pk in by_type]
     if types:
         return min(types, key=lambda group: (group.order, group.pk)).pk
-    groups = {by_discipline[d.pk].pk for d in competition.disciplines.all() if d.pk in by_discipline}
+    disciplines = {d.pk for d in competition.disciplines.all()}
+    groups = {by_discipline[d].pk for d in disciplines if d in by_discipline}
     if len(groups) == 1:
         return groups.pop()
-    chosen = by_discipline.get(section_discipline)
+    # a section's discipline the event has since dropped decides nothing
+    chosen = by_discipline.get(section_discipline) if section_discipline in disciplines else None
     return chosen.pk if chosen is not None else None
 
 
