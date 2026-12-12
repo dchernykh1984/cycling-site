@@ -84,7 +84,7 @@ export function startClouds(appSky) {
     ].join('\n'),
   });
   const square = new THREE.PlaneGeometry(2, 2);
-  let built = null, mesh = null, data = null, sorted = null, at = new THREE.Vector3(), every = SORT_REAL_M, drift = null;
+  let built = null, sky0 = null, mesh = null, data = null, sorted = null, at = new THREE.Vector3(), every = SORT_REAL_M, drift = null;
   const attributes = () => {
     const g = mesh.geometry, n = data.length / STRIDE, order = farFirst(data, STRIDE, drift ? at.clone().sub(drift.position) : at);
     for (let k = 0; k < n; k++) sorted.set(data.subarray(order[k] * STRIDE, order[k] * STRIDE + STRIDE), k * STRIDE);
@@ -94,8 +94,10 @@ export function startClouds(appSky) {
   appHooks.placed.push(() => {
     const light = appSky.light();
     if (light) { uniforms.sunDir.value.copy(appSky.sunDirection()); uniforms.sunUp.value = light.sun; uniforms.sunCol.value.copy(sun.color); }
-    if (built !== world) {
-      built = world; clear();
+    // a world's clouds, and a real map's sky drawn anew for another day under the same world (js/world.js newSky)
+    const drawn = world ? world.sky : null;
+    if (built !== world || sky0 !== drawn) {
+      built = world; sky0 = drawn; clear();
       if (!scenery) return;
       const rows = [], white = [1, 1, 1], c = new THREE.Color();
       let h = 1;
