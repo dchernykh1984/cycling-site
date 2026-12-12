@@ -6988,7 +6988,7 @@ msgstr "Таңдалмаса, бөлімнің нәтижелері іс-шар�
 msgid "Save the discipline of section %(number)s"
 msgstr "%(number)s-бөлімнің пәнін сақтау"
 
-msgid "The rating shows who is stronger, not who races more: of two riders in the same race, the one with the higher rating is more likely to finish ahead. Beating strong riders counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far."
+msgid "The rating shows who is stronger, not who races more: of two athletes in the same race, the one with the higher rating is more likely to finish ahead. Beating strong athletes counts for more than beating weak ones, and the number of races alone does not raise it. Everyone who finished a counted race is in it. A question mark means the rating is provisional: too few races so far."
 msgstr "Рейтинг кім жиі қатысатынын емес, кім күштірек екенін көрсетеді: бір жарыстағы екі спортшының ішінде рейтингі жоғарысы алда мәреге жетуі ықтималырақ. Күштілерді озу әлсіздерді озудан көбірек есептеледі, ал жарыстар санының өзі рейтингті көтермейді. Есептелген жарыстарда мәреге жеткендердің бәрі рейтингте бар. Сұрақ белгісі — рейтинг әзірге алдын ала: жарыстар әлі аз."
 
 msgid "No race has been rated yet."
