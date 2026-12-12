@@ -1,11 +1,29 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { crankAt, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BIKE_PARTS, crankAt, paints, turnOf } from '../page/riders.js';
 
-test('the models the riders are drawn from are carried by the app', () => {
-  for (const file of ['bike', 'rider_m', 'rider_f']) assert.ok(existsSync(new URL(`../page/models/${file}.glb`, import.meta.url)), file);
+// a model's own list of what it holds: the JSON at the head of its file
+const holds = file => {
+  const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12);
+  return JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
+};
+
+test('the models the app carries hold what the code asks of them by name: the parts that turn, the bones, the kit\'s materials, a turn of the cranks', () => {
+  const dressed = Object.keys(paints({ a: 1, bike: 2, skin: 3, helmet: 4, shoe: 5 }));
+  const bike = holds('bike'), names = new Set(bike.nodes.map(n => n.name));
+  for (const part of [BIKE_PARTS.crank, ...BIKE_PARTS.pedals, ...BIKE_PARTS.wheels]) assert.ok(names.has(part), `the bike's ${part}`);
+  for (const m of bike.materials) assert.ok(dressed.includes(m.name), `the bike's material ${m.name} has a colour`);
+  for (const file of ['rider_m', 'rider_f']) {
+    const rider = holds(file), bones = rider.nodes.map(n => (n.name || '').replace(/_\d+$/, ''));
+    for (const bone of BACK_BONES) assert.ok(bones.includes(bone), `${file}'s ${bone}`);
+    assert.equal(rider.animations.length, 1, `${file}: its one turn of the cranks`);
+    assert.equal(rider.skins.length, 1);
+    for (const m of rider.materials) assert.ok(dressed.includes(m.name), `${file}'s material ${m.name} has a colour`);
+    // the kit's pictures have their places on the figure
+    for (const part of ['jersey', 'sleeve', 'thigh', 'shin']) assert.ok(rider.materials.some(m => m.name === part), `${file}'s ${part}`);
+  }
 });
 
 test('the page\'s turn of the cranks is the figure\'s: a share of one turn, the same a whole turn on and for a turn back', () => {
