@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { STONE_OUT, fieldAt, keepOff, sharesAt, stoneShape } from '../page/rocks.js';
+import { STONE_OUT, driftHeight, fieldAt, keepOff, sharesAt, stoneShape } from '../page/rocks.js';
 
 const limits = { rockFrom: 2600, rockWhole: 2800, snowFrom: 3000, snowWhole: 3200 };
 
@@ -49,4 +49,12 @@ test('a thing keeps off the road by its own size: a wide drift further than a pe
   let out = 0;
   for (let i = 0; i < p.count; i++) out = Math.max(out, Math.hypot(p.getX(i), p.getZ(i)));
   assert.ok(out <= STONE_OUT + 1e-9, String(out));
+});
+
+test('a drift stands out of the land whatever its width: a wide patch far up the slope no flatter than it is sunk', () => {
+  for (const r of [1.8, 6.8, 12, 23, 34]) {
+    const high = driftHeight(r);
+    assert.ok(high >= 0.3 && high <= 4, `r ${r}: ${high}`);
+    assert.ok(high - 0.3 * high > 0.2, `r ${r} shows ${high * 0.7} m`); // what is left above the land after its rim is sunk
+  }
 });

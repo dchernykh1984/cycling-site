@@ -3,7 +3,7 @@
 // drifts of snow from some way under the snow line, as the maintainer's photos of the way to the Cosmostation show: grey
 // fields of stones, big boulders by the road, snow lying in patches before it lies whole, stones through it above. Laid
 // by a seed of the route's own: the same for every rider. Their places and sizes are a guess from the photos.
-const STEP_M = 14, REACH_M = 130, FAR_M = 480, CLEAR_M = 4.5, DRIFTS_UNDER_M = 260;
+const STEP_M = 14, REACH_M = 130, FAR_M = 480, CLEAR_M = 4.5, DRIFTS_UNDER_M = 260, STRETCH_M = 500, SEEN_M = 3000;
 const ROCK_TINTS = [0xa39f97, 0x8f897f, 0xb0a99d, 0x857f76, 0x9b9184], SNOW = 0xf2f5f8, SKY_FILL = 0x3c4654;
 // by a spot of the road, on each side: so many beside it (within NEAR_M), so many up the slope
 const PER_SPOT = { medium: [16, 12], high: [40, 30] }, NEAR_M = 26;
@@ -52,19 +52,28 @@ export function topOf(mesh) {
 // a stone's radius by the most its shape stands out (stoneShape), a drift's by its longer half
 export const STONE_OUT = 1.22;
 export const keepOff = (half, reach) => half + CLEAR_M + reach;
+// a drift's height by its half-width: a fifth of it, and a wide patch far up the slope four metres at most
+export const driftHeight = r => Math.min(4, Math.max(0.3, r * 0.2));
 // stones lie in fields, not evenly: how thick here, 0.1 to 1, the same for every rider
 export const fieldAt = (x, z) => 0.1 + 0.9 * (0.5 + 0.5 * Math.sin(x / 41 + 1.3) * Math.cos(z / 57 - 0.4)) * (0.6 + 0.4 * Math.sin((x + z) / 19));
 
 export function startRocks() {
   const THREE = window.THREE;
   if (quality() === 'low') return { count: () => 0 };
-  let built = null, count = 0;
+  let built = null, count = 0, stretches = [], looked = 0;
   appHooks.frame.push(() => {
-    if (built === world) return;
-    built = world; count = 0;
-    if (!world || !world.T || world.fair || !scenery) return;
-    const laid = lay(world.T);
-    if (laid) { scenery.add(laid.group); count = laid.count; }
+    if (built !== world) {
+      // the last world's instances freed: the web frees its scenery's shapes and materials, not their instances' buffers
+      stretches.forEach(g => g.traverse(o => { if (o.isInstancedMesh) o.dispose(); }));
+      built = world; count = 0; stretches = [];
+      if (!world || !world.T || world.fair || !scenery) return;
+      const laid = lay(world.T);
+      if (laid) { scenery.add(laid.group); count = laid.count; stretches = laid.group.children; }
+    }
+    // a stretch far from the camera is not drawn at all: at the climb's foot its top's stones cost nothing
+    if (!stretches.length || Date.now() - looked < 1000) return;
+    looked = Date.now();
+    for (const g of stretches) g.visible = g.userData.at.distanceTo(camera.position) < SEEN_M;
   });
 
   function lay(T) {
@@ -75,15 +84,19 @@ export function startRocks() {
     const ground = (x, z) => { const y = drawn(x, z), over = slopes ? slopes(x, z) : null; return over != null && over > y ? over : y; };
     const next = rng(Math.round(T.L) * 31 + 7), o = {}, seen = new Set();
     const roads = roadsNear(T, T.route.roads), wet = wetAt(T);
-    const small = [], big = [], domes = [];
+    const parts = new Map(); // a stretch of the road's stones and drifts, STRETCH_M of it, by its number
+    const part = s0 => { const k = Math.floor(s0 / STRETCH_M); if (!parts.has(k)) parts.set(k, { small: [], big: [], domes: [] }); return parts.get(k); };
     const half = (T.route.width || 8) / 2, [beside, beyond] = PER_SPOT[quality()] || PER_SPOT.medium, per = beside + beyond;
     for (let s = 0; s < T.L; s += STEP_M) {
       sampleAt(T, s, o);
       if (o.y < limits.rockFrom - 150) continue;
-      // a road ridden out and back is one road: its land strewn once
+      // a road ridden out and back is one road, its land strewn once: the web's own mark of a stretch ridden again
+      // (T.again), and a place met twice at any rate
+      if (T.again && T.again[Math.min(T.N - 1, Math.round(s / T.L * (T.N - 1)))]) continue;
       const cell = Math.round(o.x / STEP_M) + ',' + Math.round(o.z / STEP_M);
       if (seen.has(cell)) continue;
       seen.add(cell);
+      const { small, big, domes } = part(s);
       for (const side of [-1, 1]) {
         for (let k = 0; k < per + 1; k++) {
           const far = k === per; // one a spot far up the slope, large: an outcrop or a patch of snow seen across the valley
@@ -108,38 +121,47 @@ export function startRocks() {
         }
       }
     }
-    if (!small.length && !big.length && !domes.length) return null;
+    if (!parts.size) return null;
     const group = new THREE.Group(); group.name = 'stones';
     const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), spin = new THREE.Quaternion();
     const stone = new THREE.MeshLambertMaterial({ flatShading: true }), lit = quality() === 'high';
     // scree of twenty faces, boulders of eighty: thousands of the first cost what hundreds of the second do
-    [[small, 0, 3], [big, 1, 4]].forEach(([list, detail, kinds]) => {
-      for (let n = 0; n < kinds; n++) {
-        const mine = list.filter((_, i) => i % kinds === n);
-        if (!mine.length) continue;
-        const mesh = new THREE.InstancedMesh(stoneShape(THREE, next, detail), stone, mine.length);
+    const shapes = [[0, 3], [1, 4]].map(([detail, kinds]) => Array.from({ length: kinds }, () => stoneShape(THREE, next, detail)));
+    // a drift: a low dome lying along the slope, the sky's blue in its shade (the material's emissive), as the snow banks'
+    const dome = new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), snow = new THREE.MeshLambertMaterial({ color: SNOW, emissive: SKY_FILL, emissiveIntensity: 0.3 });
+    let total = 0;
+    parts.forEach(({ small, big, domes }) => {
+      const stretch = new THREE.Group(), box = new THREE.Box3();
+      [small, big].forEach((list, size) => shapes[size].forEach((shape, n) => {
+        const mine = list.filter((_, i) => i % shapes[size].length === n);
+        if (!mine.length) return;
+        const mesh = new THREE.InstancedMesh(shape, stone, mine.length);
         mine.forEach((r, i) => {
           // sunk a third into the land
           mesh.setMatrixAt(i, M.compose(P.set(r.x, r.y + r.r * 0.12, r.z), Q.setFromAxisAngle(up, r.turn), S.setScalar(r.r)));
-          mesh.setColorAt(i, tint.set(ROCK_TINTS[r.tint]));
+          mesh.setColorAt(i, tint.set(ROCK_TINTS[r.tint])); box.expandByPoint(P);
         });
-        mesh.name = 'stones'; mesh.castShadow = lit && detail === 1; mesh.receiveShadow = lit; mesh.frustumCulled = false;
-        group.add(mesh);
+        mesh.name = 'stones'; mesh.castShadow = lit && size === 1; mesh.receiveShadow = lit; mesh.computeBoundingSphere();
+        stretch.add(mesh);
+      }));
+      if (domes.length) {
+        const mesh = new THREE.InstancedMesh(dome, snow, domes.length);
+        domes.forEach((d, i) => {
+          Q.setFromUnitVectors(up, d.n).multiply(spin.setFromAxisAngle(up, d.turn));
+          // as high as a fifth of its width, a wide patch no higher than a rider's knee by much; its rim just under the
+          // land all round: sunk by its width, a patch far up the slope lay wholly under it
+          const high = driftHeight(d.r);
+          mesh.setMatrixAt(i, M.compose(P.set(d.x, d.y, d.z).addScaledVector(d.n, -0.3 * high), Q, S.set(d.r, high, d.r * 0.62)));
+          box.expandByPoint(P);
+        });
+        mesh.name = 'drifts'; mesh.receiveShadow = lit; mesh.computeBoundingSphere();
+        stretch.add(mesh);
       }
+      if (!stretch.children.length) return;
+      stretch.userData.at = box.getCenter(new THREE.Vector3());
+      group.add(stretch); total += small.length + big.length + domes.length;
     });
-    if (domes.length) {
-      // a drift: a low dome lying along the slope, the sky's blue in its shade (the material's emissive), as the snow banks'
-      const dome = new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2), snow = new THREE.MeshLambertMaterial({ color: SNOW, emissive: SKY_FILL, emissiveIntensity: 0.3 });
-      const mesh = new THREE.InstancedMesh(dome, snow, domes.length);
-      domes.forEach((d, i) => {
-        Q.setFromUnitVectors(up, d.n).multiply(spin.setFromAxisAngle(up, d.turn));
-        // its rim under the land all round, on a slope too
-        mesh.setMatrixAt(i, M.compose(P.set(d.x, d.y - 0.1 * d.r * 0.2 - 0.05, d.z).addScaledVector(d.n, -0.04 * d.r), Q, S.set(d.r, Math.min(1.4, d.r * 0.2), d.r * 0.62)));
-      });
-      mesh.name = 'drifts'; mesh.receiveShadow = lit; mesh.frustumCulled = false;
-      group.add(mesh);
-    }
-    return { group, count: small.length + big.length + domes.length };
+    return total ? { group, count: total } : null;
   }
   // which way the land faces at a point: up, leant with its slope
   function slopeOf(ground, x, z) {
