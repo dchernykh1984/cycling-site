@@ -428,6 +428,7 @@ const TEXT_EN = {
     "boot.noThree": "Could not load the 3D engine. Check your internet connection and reload the page.",
     "boot.failed": "Could not start 3D: {msg}",
     "boot.noWebGL2": "3D needs WebGL2, which this browser or device does not support. Try another browser, or update this one.",
+    "boot.oldBrowser": "This browser is too old for the 3D. Update it, or open the trainer in another browser.",
     "quality.label": "Graphics",
     "quality.low": "Simple, as on the site",
     "quality.medium": "Medium",
