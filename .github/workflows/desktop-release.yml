@@ -94,7 +94,11 @@ jobs:
           # (it is cancelled as that one starts; this is for the moment between). With the app the same, the release
           # is tagged at main's head: this token may not tag an earlier commit once a workflow changed after it
           # (HTTP 403, 2026-12-12), and the app at the head is this very build's
-          if ! git diff --quiet "${GITHUB_SHA}" "${HEAD_NOW}" -- desktop trainer/static/trainer ':(exclude)desktop/packs'; then
+          # (1: they differ; anything else is git's own failure, and fails the step rather than pass for "a later change")
+          CHANGED=0
+          git diff --quiet "${GITHUB_SHA}" "${HEAD_NOW}" -- desktop trainer/static/trainer ':(exclude)desktop/packs' || CHANGED=$?
+          if [ "${CHANGED}" -gt 1 ]; then exit "${CHANGED}"; fi
+          if [ "${CHANGED}" -eq 1 ]; then
             echo "::notice::main has a later change to the app: its own run releases it"
             exit 0
           fi
