@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   waitingRides: () => ipcRenderer.invoke('desktop:waiting-rides'),
   // Guest's settings the member chose to carry into their empty account, once; else null
   guestSettings: () => ipcRenderer.invoke('desktop:guest-settings'),
+  // a remembered device about to be asked for again by its name: taken at once if it is the only one found
+  expectDevice: name => ipcRenderer.send('desktop:expect-device', String(name || '').slice(0, 100)),
   // the graphics this computer draws with (low, medium, high); choosing another draws the page anew
   quality: ipcRenderer.sendSync('desktop:quality'),
   setQuality: value => ipcRenderer.invoke('desktop:set-quality', value),
