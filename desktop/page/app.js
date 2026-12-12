@@ -1,5 +1,6 @@
 // The desktop app's own part of the trainer page (issue #618), loaded by js/boot.js once the page's scripts have run
 import { startCreatures } from './creatures.js';
+import { startCrystals } from './crystals.js';
 import { startDragons } from './dragons.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
@@ -21,6 +22,7 @@ startStands(); // and a circuit's stands taken out of the buildings the web draw
 startKits(); // and the riders' kits painted finer, before any rider is made
 window.appSky = startSky();
 startSkyTime(window.appSky);
+window.appCrystals = startCrystals(window.appSky); // the kids' crystals, lights of their own colours at night
 window.appHeadlight = startHeadlight(window.appSky);
 window.appLamps = startLamps(window.appSky);
 window.appSurfaces = startSurfaces();
