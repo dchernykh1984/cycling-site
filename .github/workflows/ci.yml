@@ -129,6 +129,9 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost/cycling_site_test
     steps:
       - uses: actions/checkout@v7
+      # main's route shapes, for the test that a route's shape version only rises (tests/test_virtual_ride_shapes.py)
+      - name: Fetch main
+        run: git fetch --no-tags --depth=1 origin main:refs/remotes/origin/main
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true

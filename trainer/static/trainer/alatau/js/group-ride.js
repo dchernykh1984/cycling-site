@@ -288,6 +288,8 @@ async function mpPoll() {
   const t0 = Date.now(), p0 = performance.now(); if (riding && MP.clock.length) body.at_ms = Math.round(lastWall + MP.offset);
   // the desktop app's headlight, lit or not, for the others' apps to draw (desktop/page/headlight.js); a web page sends none
   if (riding && window.appHeadlight) body.headlight = window.appHeadlight.lit() ? 'on' : 'off';
+  // the page's copy of the route: riders on another copy are left out of the others (FR-DSK-016)
+  if (riding && ROUTE_SHAPES[world.route.id]) body.shape_fp = ROUTE_SHAPES[world.route.id].fp;
   let late = false;
   try {
     const res = await Site.post('/presence', body, MP.patience), t1 = Date.now();
@@ -359,12 +361,22 @@ const mpStartOf = g => mpStartLocal(g) + ((g.me && g.me.start_offset_s) || 0) * 
 // it, or as soon as the member asks ("Go to the start"), however long before
 async function mpEnter(g) {
   MP.started.add(g.id);
+  // onto its line: the site compares this page's copy of the route and its protocol with the riders already there --
+  // before a registered rider gets a bib (FR-DSK-016). A site without the call (404) admits as before
+  try { await Site.post('/groups/' + g.id + '/enter', mpLineCard(g.route)); } catch (e) {
+    if (e.status === 409) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
+  }
   if (mpRegistered(g)) { // into the race as they come to its line, their bib given then; a refusal is said, once
     try { g = await Site.post('/groups/' + g.id + '/join'); } catch (e) { MP.started.delete(g.id); MP.refused.add(g.id); mpFailed(e); return; }
   }
   // order: each member's place in the order they came in, for the start's grid (js/pack.js)
   groupRide = { gid: g.id, startAt: mpStartOf(g), raceAt: mpStartLocal(g), startUtc: Date.parse(g.start_at), wind: groupWind(g), race: groupRules(g), kind: g.kind || 'race', startM: g.start_m || 0, finishM: g.finish_m ?? null, controls: g.controls || [], order: Object.fromEntries((g.members || []).map((m, i) => [m.user_id, i])), resumeM: g.resume_m ?? null, resumeFinishedS: g.resume_finished_s ?? null };
   routeSel = g.route; renderMenu(); startRace();
+}
+// what the page brings to a line: its copy of the route (data/route-shapes.js) and the protocol it speaks
+function mpLineCard(route) {
+  const shape = ROUTE_SHAPES[route];
+  return { shape_v: shape ? shape.v : null, shape_fp: shape ? shape.fp : '', protocol_oldest: PROTOCOL.oldest, protocol_current: PROTOCOL.current };
 }
 // onto a ride's or race's line as its member -- joining it first when they are not one, a latecomer too
 async function mpJoinEnter(g) {

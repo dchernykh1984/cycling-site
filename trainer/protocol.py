@@ -16,6 +16,7 @@ OLDEST = 1
 # the schemas a ride together and a race run on, and the SHA-256 of their OpenAPI JSON (keys sorted) at CURRENT
 SCHEMAS = (
     "CrossingIn",
+    "EnterIn",
     "GroupIn",
     "GroupOut",
     "GroupResultOut",
@@ -27,7 +28,7 @@ SCHEMAS = (
     "PresenceOut",
     "RiderOut",
 )
-PINNED_SCHEMAS = "04b4dbc12ddaad2953a2a8eee4bca78fe75e5afdd48343b35d64856918b96d91"
+PINNED_SCHEMAS = "42edd018f40e8178a60eb2c379cd68bf753ca819700982841cfd96017a37269d"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"

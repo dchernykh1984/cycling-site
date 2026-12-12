@@ -31,7 +31,20 @@ from api.schemas import LocalizedStr, localize_field
 from calendar_app import schedule
 from calendar_app.models import Competition
 from calendar_app.visibility import can_see, public_events
-from trainer import app_tokens, discord, intervals, limits, live, protocol, race, records, services, strava, tracks
+from trainer import (
+    app_tokens,
+    discord,
+    intervals,
+    limits,
+    live,
+    protocol,
+    race,
+    records,
+    services,
+    shapes,
+    strava,
+    tracks,
+)
 from trainer.models import (
     AppToken,
     GroupRide,
@@ -137,6 +150,8 @@ class MeOut(Schema):
     # the protocol the site speaks, [oldest, current] (trainer/protocol.py): an app whose range does not overlap it
     # keeps out of rides together and races, saying which side has to be updated
     protocol: dict[str, int] = Field(default_factory=dict)
+    # the site's own shapes of its routes, route to {"v", "fp"} (trainer.shapes): the page says when its copy differs
+    shapes: dict[str, dict] = Field(default_factory=dict)
     intervals_available: bool = False
     intervals_connected: bool = False
     intervals_athlete: str = ""
@@ -530,6 +545,8 @@ class PresenceIn(Schema):
     route: str = Field("", pattern=r"^$|" + _ROUTE, max_length=40)
     # the desktop app's headlight, lit or not (issue #618); a web page says nothing
     headlight: str = Field("", pattern=r"^(|on|off)$")
+    # the page's copy of the route (trainer.shapes): riders on another copy are left out of the others
+    shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$")
     mode: VirtualRide.Kind = VirtualRide.Kind.RACE
     group_id: int | None = None
     distance_m: float = Field(0, ge=-1000, le=1_000_000)
@@ -868,6 +885,7 @@ def me(request):
             page_url=reverse("virtual_ride"),
             features=list(protocol.APP_FEATURES),
             protocol={"oldest": protocol.OLDEST, "current": protocol.CURRENT},
+            shapes=shapes.site_shapes(),
         )
     connection = StravaConnection.objects.filter(user=user).first()
     sent = services.state(user)
@@ -896,6 +914,7 @@ def me(request):
         intervals_athlete=sent[services.INTERVALS]["athlete"],
         features=list(protocol.APP_FEATURES),
         protocol={"oldest": protocol.OLDEST, "current": protocol.CURRENT},
+        shapes=shapes.site_shapes(),
     )
 
 
@@ -1600,6 +1619,54 @@ def group_results(request, group_id: int):
         for r in records.group_results(group)
     ]
     return GroupResultsOut(group=_answer(group, request.auth), finished=finished)
+
+
+# -- Onto a line (issue #618) --------------------------------------------------
+
+
+class EnterIn(Schema):
+    # the page's copy of the route and the protocol it speaks (FR-DSK-016): all optional, a call without them admitted
+    shape_v: int | None = Field(None, ge=1)
+    shape_fp: str = Field("", pattern=r"^$|^[0-9a-f]{64}$")
+    protocol_oldest: int | None = Field(None, ge=1)
+    protocol_current: int | None = Field(None, ge=1)
+
+
+@router.post(
+    "/groups/{group_id}/enter",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=virtual_ride_auth,
+    summary="Onto a ride's or race's start line",
+)
+def enter_line(request, group_id: int, payload: EnterIn):
+    """Called and awaited by the page before its ride starts, and before a registered rider is joined to an event's
+    race: under a lock on the ride's row, the rider's copy of the route and protocol are compared with the riders
+    already on its line -- or the site's own when nobody is there yet -- and a mismatch is refused with the side that
+    is behind. The rider is then marked on the line."""
+    mine = shapes.Card(payload.shape_v, payload.shape_fp, payload.protocol_oldest, payload.protocol_current)
+    with transaction.atomic():
+        group = GroupRide.objects.select_for_update().filter(pk=group_id, cancelled=False).first()
+        if group is None or not _shown(group, request.auth):
+            raise HttpError(HTTPStatus.NOT_FOUND, _("No such ride or race"))
+        on_line = [
+            shapes.Card(r.line_shape_v, r.line_shape_fp, r.line_protocol_oldest, r.line_protocol_current)
+            for r in LiveRider.objects.filter(line_group=group).exclude(user=request.auth)
+        ]
+        why = shapes.refusal(group.route, mine, on_line)
+        if why:
+            raise HttpError(HTTPStatus.CONFLICT, why)
+        LiveRider.objects.update_or_create(
+            user=request.auth,
+            defaults={
+                "line_group": group,
+                "line_at": timezone.now(),
+                "line_shape_v": payload.shape_v,
+                "line_shape_fp": payload.shape_fp,
+                "line_protocol_oldest": payload.protocol_oldest,
+                "line_protocol_current": payload.protocol_current,
+            },
+        )
+    return HTTPStatus.NO_CONTENT, None
 
 
 # -- Riding together -------------------------------------------------------
