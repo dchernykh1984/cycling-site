@@ -61,14 +61,18 @@ export function startSurfaces() {
       }
     });
     // gravel beside a mountain's or a steppe's road; a town's pavement and a racetrack's run-off are no gravel
-    const gravelled = ['gorge', 'steppe'].includes(world.T.route.scenery);
+    const gravelly = ['gorge', 'steppe'].includes(world.T.route.scenery), gravelled = new Map();
     scenery.traverse(o => {
-      if (!gravelled || !o.isMesh || !SHOULDERS.has(o.name) || !o.geometry.attributes.uv) return;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (done.has(m) || !m.isMeshLambertMaterial || m.map) continue;
-        done.add(m);
-        m.normalMap = gravel; m.normalScale.set(1, 1); m.map = shade; m.needsUpdate = true;
+      if (!gravelly || !o.isMesh || !SHOULDERS.has(o.name) || !o.geometry.attributes.uv) return;
+      // on a copy of the shoulder's material: the web shares it with the shoulders of the roads going on, which have no
+      // texture coordinates and would be drawn with one point of the gravel, a flat tone beside it
+      if (Array.isArray(o.material) || !o.material.isMeshLambertMaterial || o.material.map) return;
+      if (!gravelled.has(o.material)) {
+        const copy = o.material.clone();
+        copy.normalMap = gravel; copy.normalScale.set(1, 1); copy.map = shade;
+        gravelled.set(o.material, copy);
       }
+      o.material = gravelled.get(o.material);
     });
   });
   return { on: () => on };
