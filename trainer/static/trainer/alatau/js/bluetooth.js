@@ -204,8 +204,9 @@ class BLEDev {
   }
   // a heart rate measurement: the pulse and the RR intervals it carries, and when the pulse began and the last RR came
   onHR(dv) {
-    const now = performance.now(), rr = parseRR(dv);
-    const pulse = parseHR(dv); if (aPulse(pulse)) { this.hrV = pulse; this.at.h = now; }
+    const now = performance.now(), rr = parseRR(dv), pulse = parseHR(dv);
+    if (!aPulse(pulse)) return; // no heart's pulse: its RR intervals are not read either, as an ANT+ strap's are not
+    this.hrV = pulse; this.at.h = now;
     if (this.hrV > 0 && this.hrFrom == null) this.hrFrom = now;
     if (!rr.length) return;
     this.rrAt = now; this.rrQ.push(...rr); if (this.rrQ.length > RR_QUEUE) this.rrQ.splice(0, this.rrQ.length - RR_QUEUE);
