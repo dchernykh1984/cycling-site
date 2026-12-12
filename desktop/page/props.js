@@ -26,7 +26,7 @@ const GAIN = 1.3; // and a little lighter still: among the web's bright figures 
 export function startProps() {
   const THREE = window.THREE;
   if (quality() !== 'high') return { on: () => false };
-  let addons = null, built = null, made = [], frame = 0, done = new WeakSet();
+  let addons = null, built = null, made = [], frame = 0, done = new WeakSet(), have = false;
   const loader = () => (addons ||= Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/BufferGeometryUtils.js')])
     .then(([gltf, utils]) => ({ gltf: new gltf.GLTFLoader(), merge: utils.mergeGeometries })));
   // a model as shapes by material, in its own frame: [{ geometry, material, tinted }] and its box
@@ -34,7 +34,8 @@ export function startProps() {
   const model = spec => {
     if (!models.has(spec.file)) {
       const url = window.desktop.asset('creatures', spec.file);
-      models.set(spec.file, !url ? Promise.resolve(null) : loader().then(({ gltf, merge }) => gltf.loadAsync(url).then(got => {
+      if (!url) return Promise.resolve(null); // not kept: a pack fetched during this ride has it for the next
+      models.set(spec.file, loader().then(({ gltf, merge }) => gltf.loadAsync(url).then(got => {
         got.scene.updateMatrixWorld(true);
         const by = new Map();
         got.scene.traverse(o => {
@@ -89,10 +90,12 @@ export function startProps() {
   appHooks.frame.push(() => {
     if (built !== world) { built = world; made.splice(0).forEach(m => m.dispose()); done = new WeakSet(); }
     if (!world || !world.fair || frame++ % 30) return;
-    // the pack asked for as the dragons ask (desktop/page/dragons.js); without it the web's figures stay
-    if (!window.desktop.asset('creatures', PROPS.cupcake[0].file)) return;
-    for (const chunk of world.fair.chunks) {
-      if (done.has(chunk)) continue;
+    const fresh = world.fair.chunks.filter(chunk => !done.has(chunk));
+    if (!fresh.length) return;
+    // the pack asked for as the dragons ask (desktop/page/dragons.js); without it the web's figures stay. Asked of the
+    // app only while a stretch waits, and no more once it is there: each asking reads the pack's list from the disk
+    if (!(have ||= !!window.desktop.asset('creatures', PROPS.cupcake[0].file))) return;
+    for (const chunk of fresh) {
       done.add(chunk);
       for (const kind of new Set(chunk.meshes.map(m => m.userData.kind))) if (PROPS[kind]) swap(world, chunk, kind);
     }
