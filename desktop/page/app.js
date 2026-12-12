@@ -7,6 +7,7 @@ import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSurfaces } from './surfaces.js';
 import { startTrees } from './trees.js';
+import { startWater } from './water.js';
 import { startWindows } from './windows.js';
 
 startCreatures(); // first: the kids' creatures are cut as their world is built
@@ -18,3 +19,4 @@ window.appSurfaces = startSurfaces();
 window.appPost = startPost(window.appSky);
 window.appWindows = startWindows(window.appSky);
 startTrees();
+startWater(window.appSky);
