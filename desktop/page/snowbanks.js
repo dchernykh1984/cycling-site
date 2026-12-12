@@ -1,0 +1,71 @@
+// Snow banks on high (issue #618, T045): where a route's road climbs over the web's snow line (js/world.js SNOW_FROM_M),
+// ploughed walls of snow stand on its roadsides and the road itself is dry, as the maintainer's photos of the
+// Cosmostation's top show them. None where the land drops away beside the road (the web's rails stand there,
+// RAIL_DROP_M), across a road meeting it or round a turning circle, and one bank for a road ridden twice. Their heights
+// along the road are a guess: the photos show walls of about half a metre to two.
+const BANK_STEP_M = 2, BANK_TAPER = 4, BANK_LOW_M = .5, BANK_HIGH_M = 1.9, BANK_OUT_M = 3.2, PASS_CHECK_M = 10, PASS_SLACK_M = 30;
+// a grey line of the road's dirt at its foot, then white; the sky's blue in its shade (the material's emissive)
+const DIRTY = 0xc9c6bf, SNOW = 0xf4f6f8, SHADE = 0xe8eef4, SKY_FILL = 0x46505e;
+
+export function startSnowBanks() {
+  if (quality() !== 'high') return;
+  let built = null;
+  appHooks.frame.push(() => {
+    if (built === world) return;
+    built = world;
+    if (!world || !scenery) return;
+    const banks = banksOf(world.T);
+    if (banks) scenery.add(banks);
+  });
+}
+
+// how high a bank stands at s on a side, before the snow line's share: a smooth wave, the same for every rider
+const bankHeight = (s, side) => {
+  const wave = .6 * Math.sin(s / 23 + side * 1.7) + .4 * Math.sin(s / 7.3 + side * .4);
+  return BANK_LOW_M + (BANK_HIGH_M - BANK_LOW_M) * (.5 + .5 * wave);
+};
+
+function banksOf(T) {
+  const THREE = window.THREE, route = T.route, W = route.width;
+  const meets = roadsNear(T, route.roads), circles = turningCircles(T, route), o = {};
+  const P = [], C = [], I = [], colour = new THREE.Color(), cols = [DIRTY, SNOW, SNOW, SNOW, SHADE];
+  // whether s is the road's first pass where it stands: a road ridden out and back gets its banks once
+  let passAt = -Infinity, first = true;
+  const firstPass = s => {
+    if (s - passAt >= PASS_CHECK_M) { passAt = s; first = Math.abs(T.D[firstPassAt(T, o.x, o.z)] - s) < PASS_SLACK_M; }
+    return first;
+  };
+  const free = (x, z) => !meets(x, z, 2) && !circles.some(c => Math.hypot(x - c.x, z - c.z) < c.r + 4);
+  for (const side of [-1, 1]) {
+    // where a bank stands on this side, then each run of them built with its ends tapering to nothing
+    const spots = [];
+    for (let s = 0; s < T.L; s += BANK_STEP_M) {
+      sampleAt(T, s, o);
+      const snowy = clamp((o.y - SNOW_FROM_M) / (SNOW_WHOLE_M - SNOW_FROM_M), 0, 1), h = bankHeight(s, side) * snowy;
+      const at = d => ({ x: o.x + o.rx * d * side, z: o.z + o.rz * d * side });
+      const look = at(W / 2 + RAIL_LOOK_M), edge = at(W / 2 + .35), out = at(W / 2 + BANK_OUT_M);
+      const stands = h > .15 && terrainH(T, look.x, look.z) >= o.y - RAIL_DROP_M && free(edge.x, edge.z) && free(out.x, out.z) && firstPass(s);
+      spots.push(stands ? { s, h, y: o.y, x: o.x, z: o.z, rx: o.rx * side, rz: o.rz * side, land: Math.max(o.y, terrainH(T, out.x, out.z)) } : null);
+    }
+    for (let i = 0; i < spots.length; i++) {
+      if (!spots[i]) continue;
+      let j = i; while (j + 1 < spots.length && spots[j + 1]) j++;
+      if (j > i) for (let k = i; k <= j; k++) {
+        const b = spots[k], taper = Math.min(1, (k - i) / BANK_TAPER, (j - k) / BANK_TAPER), h = b.h * taper;
+        // the ploughed face a little uneven, as a blade leaves it
+        const face = W / 2 + .35 + .12 * Math.sin(b.s / 3.1 + side), at = d => [b.x + b.rx * d, b.z + b.rz * d];
+        const profile = [[W / 2 + .15, b.y - .25], [face, b.y + h * .92], [face + .55, b.y + h], [W / 2 + 2, b.y + h * .8], [W / 2 + BANK_OUT_M, b.land - .4]];
+        const base = P.length / 3;
+        profile.forEach(([d, y], n) => { const [x, z] = at(d); P.push(x, Math.max(y, b.y - .25), z); colour.setHex(cols[n]); C.push(colour.r, colour.g, colour.b); });
+        if (k > i) for (let n = 0; n < 4; n++) { const a = base - 5 + n, c = base + n; I.push(a, c, a + 1, a + 1, c, c + 1); }
+      }
+      i = j;
+    }
+  }
+  if (!I.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: SKY_FILL }));
+  mesh.name = 'snowBanks'; mesh.receiveShadow = true; mesh.castShadow = true;
+  return mesh;
+}
