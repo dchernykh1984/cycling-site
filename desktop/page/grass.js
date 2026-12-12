@@ -8,6 +8,7 @@
 import { drawnLand, landGrid, topOf } from './rocks.js';
 
 const SHOULDER_M = 2.5, CLEAR_M = 0.4, BLADES = 6, BEHIND = 0.4;
+const TURNED = Math.cos(35 * Math.PI / 180); // the camera turned this far from where a ring was laid: laid anew
 // a kids' road's verge is grass itself: its cover comes up to the road's own edge
 const FAIR_CLEAR_M = 0.5;
 // a ring: its cells' size, how far ahead it reaches, how far the camera moves before it is laid again, its tufts' size
@@ -116,7 +117,7 @@ export function startGrass() {
   };
   const blades = swaying(), petals = swaying();
   let built = null, laid = [], kind = null, ground = null, grid = null, colours = null, count = 0, roads = null, wet = null, sights = [], ponds = [];
-  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), look = new THREE.Vector3();
+  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), look = new THREE.Vector3(), ahead = new THREE.Vector3();
 
   // the land's own colour at a point, between its grid's corners as the land itself is painted: taken from the nearest
   // corner, the grass ended along the grid's straight lines where the land's green fades
@@ -198,12 +199,14 @@ export function startGrass() {
     if (!laid.length) return;
     wind.value = performance.now() / 700;
     const cam = camera.position;
+    camera.getWorldDirection(ahead); ahead.y = 0; if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, 1); ahead.normalize();
     // each ring anew once the camera has moved its own measure: the far one seldom, the near one often -- and one ring a
     // frame at most, the nearest due first
     for (let n = 0; n < laid.length; n++) {
       const ring = laid[n];
-      if (ring.at && Math.hypot(cam.x - ring.at.x, cam.z - ring.at.z) <= rings[n].move) continue;
-      ring.at = { x: cam.x, z: cam.z }; lay(world.T, n);
+      // or has turned: a ring reaches further ahead than behind, so after a turn back its far edge stood in view
+      if (ring.at && Math.hypot(cam.x - ring.at.x, cam.z - ring.at.z) <= rings[n].move && ring.at.lx * ahead.x + ring.at.lz * ahead.z >= TURNED) continue;
+      ring.at = { x: cam.x, z: cam.z, lx: ahead.x, lz: ahead.z }; lay(world.T, n);
       count = laid.reduce((sum, { mesh }) => sum + mesh.count, 0);
       break;
     }
