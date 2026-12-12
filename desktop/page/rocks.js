@@ -32,11 +32,16 @@ export function stoneShape(THREE, next, detail = 1) {
 // the land as it is drawn (js/world.js groundOf, the land's own grid): its plane between the grid's points lies metres off
 // the shape terrainH gives, and a stone set by that one hung in the air
 export function drawnLand(land) {
+  const grid = landGrid(land), at = land.geometry.attributes.position;
+  return grid && groundOf(at, grid.x0, grid.z0, grid.x1, grid.z1, grid.nx, grid.nz);
+}
+// the land's grid: its corners and how many cells it has each way, or null when it is no even grid
+export function landGrid(land) {
   const at = land.geometry.attributes.position;
   let row = 1;
   while (row < at.count && at.getZ(row) === at.getZ(0)) row++;
   if (row < 2 || at.count % row) return null;
-  return groundOf(at, at.getX(0), at.getZ(0), at.getX(row - 1), at.getZ(at.count - 1), row - 1, at.count / row - 1);
+  return { x0: at.getX(0), z0: at.getZ(0), x1: at.getX(row - 1), z1: at.getZ(at.count - 1), nx: row - 1, nz: at.count / row - 1 };
 }
 // the top of a mesh over a point (js/world.js surfaceOf): (x, z) => its height there, or null where it does not reach
 export function topOf(mesh) {
