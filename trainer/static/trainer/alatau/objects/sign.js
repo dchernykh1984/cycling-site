@@ -15,7 +15,7 @@ addObject('sign', (G, lm, T, { lam, box, cyl }) => {
     while (c.measureText(text).width > cw * .9 && size > 8) { size *= .92; c.font = '700 ' + size + 'px Golos Text, sans-serif'; }
     c.fillText(text, cw / 2, ch / 2 + size * .04);
   });
-  const edge = lam(lm.c || 0x1f4e8c), face = new THREE.MeshBasicMaterial({ map: tex });
+  const edge = lam(lm.c || 0x1f4e8c), face = printed(new THREE.MeshBasicMaterial({ map: tex }));
   const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, .12), [edge, edge, edge, edge, face, edge]);
   board.position.y = up + h / 2; G.add(board);
   [-1, 1].forEach(k => cyl(.07, .07, up + h, 0x8d9296, k * (w / 2 - .25), 0, -.1, 8));

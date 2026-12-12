@@ -27,11 +27,11 @@ function busstopParts() {
   const lam = c => new THREE.MeshLambertMaterial({ color: c }), metal = lam(0x6b7480), pane = BUSSTOP_H - .3;
   const glass = new THREE.MeshLambertMaterial({ color: 0xbcd6e6, transparent: true, opacity: .45, depthWrite: false });
   // the sign: a blue square, a white bus on it -- the stop's sign as the road's rules draw it
-  const sign = new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w, h) => {
+  const sign = printed(new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w, h) => {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f5fae'; g.fillRect(6, 6, w - 12, h - 12);
     g.fillStyle = '#ffffff'; g.fillRect(28, 38, 72, 44); g.fillStyle = '#1f5fae'; [34, 54, 74].forEach(x => g.fillRect(x, 44, 14, 16));
     g.fillStyle = '#ffffff'; [42, 86].forEach(x => { g.beginPath(); g.arc(x, 86, 8, 0, 7); g.fill(); });
-  }) });
+  }) }));
   busstopKit = {
     post: [new THREE.BoxGeometry(.08, BUSSTOP_H + BUSSTOP_ROOT_M, .08), metal],
     roof: [new THREE.BoxGeometry(BUSSTOP_W + .3, .1, BUSSTOP_D + .3), lam(0x2f5d8a)],
