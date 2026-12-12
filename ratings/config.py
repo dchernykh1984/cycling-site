@@ -21,10 +21,13 @@ class ConfigRefusedError(ValueError):
     """The data cannot be taken; the message says why, in English (the API's language)."""
 
 
-def _names(given: dict, where: str) -> dict[str, str]:
+def _names(given: dict, where: str, model) -> dict[str, str]:
     names = {code: (given.get(code) or "").strip() for code, _language in settings.LANGUAGES}
     if not all(names.values()):
         raise ConfigRefusedError(f"{where}: a name is needed in every language")
+    limit = model._meta.get_field("name").max_length
+    if any(len(name) > limit for name in names.values()):
+        raise ConfigRefusedError(f"{where}: a name is at most {limit} characters")
     return names
 
 
@@ -81,8 +84,8 @@ def replace_config(data: dict) -> None:
     groups, ages = data.get("groups") or [], data.get("age_groups") or []
     _check_groups(groups)
     _check_ages(ages)
-    names = [_names(group.get("name") or {}, f"groups[{i}]") for i, group in enumerate(groups)]
-    age_names = [_names(age.get("name") or {}, f"age_groups[{i}]") for i, age in enumerate(ages)]
+    names = [_names(group.get("name") or {}, f"groups[{i}]", RatingGroup) for i, group in enumerate(groups)]
+    age_names = [_names(age.get("name") or {}, f"age_groups[{i}]", AgeGroup) for i, age in enumerate(ages)]
     with transaction.atomic():
         kept_groups = _kept(RatingGroup, groups, "groups")
         kept_ages = _kept(AgeGroup, ages, "age_groups")

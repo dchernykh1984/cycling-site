@@ -36,6 +36,7 @@ from knowledge.models import DraftSubmission, KnowledgeArticle, KnowledgeArticle
 from locations.models import Location
 from news.models import NewsArticle, NewsArticleComment
 from protocols.models import ProtocolSection
+from ratings.models import AgeGroup, RatingGroup
 from registrations.models import CompetitionRegistration, RegistrationCategory, Team
 from trainer.models import AppCode, GroupRide, LiveRider, VirtualRide
 
@@ -108,6 +109,9 @@ SCHEMA_TARGETS = {
     "api.endpoints.event_photos.AlbumPatchIn": ExternalAlbum,
     "api.endpoints.event_photos.DeclaredBibIn": DeclaredBib,
     "api.endpoints.protocols.SectionIn": ProtocolSection,
+    "api.endpoints.protocols.SectionDisciplineIn": None,  # a discipline's id
+    # the participants' rating's groups and age groups (issue #436): their names, nested, bounded by ratings.config
+    "api.endpoints.ratings.RatingConfigIO": (RatingGroup, AgeGroup),
     # A mark and an undo name a state (a fixed pattern) and an id; nothing lands in a text column.
     "api.endpoints.event_photos.DecisionIn": None,
     "api.endpoints.event_photos.UndoIn": None,

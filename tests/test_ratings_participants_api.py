@@ -70,6 +70,7 @@ class ApiTest(_World):
                 "age_groups": [],
             },
             {"groups": [{"name": {"ru": "a"}}], "age_groups": []},
+            {"groups": [{"name": {**name, "en": "a" * 101}}], "age_groups": []},
         ]
         for data in cases:
             response = self.client.put(
