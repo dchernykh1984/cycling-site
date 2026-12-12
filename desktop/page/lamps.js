@@ -75,7 +75,8 @@ export function startLamps(sky) {
       const hx = l.x + l.tx * reach, hz = l.z + l.tz * reach;
       heads.setMatrixAt(i, M.compose(P.set(hx, top - 0.1, hz), Q, S.set(1, 1, 1)));
       pools.setMatrixAt(i, M.compose(P.set(hx, l.y + 0.06, hz), flat, S.setScalar(LAMP.pool * (l.kid ? 0.6 : 1) * 2)));
-      spots.push(new THREE.Vector3(hx, top - 0.3, hz));
+      // its light as strong on the ground under it as a street lamp's: a lantern's, lower, by its height squared
+      spots.push(Object.assign(new THREE.Vector3(hx, top - 0.3, hz), { power: (tall / LAMP.pole) ** 2 }));
     });
     group.add(poles, arms, heads, pools); group.userData.pools = pools;
     (typeof scenery !== 'undefined' && scenery ? scenery : scene).add(group);
@@ -90,7 +91,7 @@ export function startLamps(sky) {
     if (Date.now() - at < LAMP.every) return;
     at = Date.now();
     const near = spots.map(p => [p.distanceToSquared(camera.position), p]).sort((a, b) => a[0] - b[0]).slice(0, LAMP.near);
-    lights.forEach((l, i) => { const s = near[i]; l.intensity = s && night > 0.05 ? 60 * night : 0; if (s) l.position.copy(s[1]); });
+    lights.forEach((l, i) => { const s = near[i]; l.intensity = s && night > 0.05 ? 60 * night * s[1].power : 0; if (s) l.position.copy(s[1]); });
   });
   return { count: () => spots.length };
 }
