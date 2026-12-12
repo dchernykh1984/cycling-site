@@ -53,10 +53,10 @@ export function startHeadlight(sky) {
     const b = new THREE.SpotLight(BEAM.color, 0, BEAM.reach, BEAM.angle, BEAM.penumbra, BEAM.decay), aim = new THREE.Object3D();
     b.target = aim; scene.add(b, aim); return b;
   });
-  const ahead = {}, here = {};
+  const ahead = {}, here = {}, lamps = []; // the lit lamps of a frame, the same list each frame
   appHooks.frame.push(() => {
     const seen = sky.seen(), sunAlt = seen ? seen.sun.alt : 90, riding = phase === 'race' || phase === 'countdown';
-    const lamps = [];
+    lamps.length = 0;
     for (const b of bots) {
       if (!b.remote) continue;
       let lamp = theirs.get(b.uid);
@@ -70,7 +70,7 @@ export function startHeadlight(sky) {
       sampleAt(world.T, s, here); sampleAt(world.T, s + 2, ahead);
       look.set(ahead.x - here.x, 0, ahead.z - here.z).normalize();
       lamp.mesh.position.copy(model.g.position).addScaledVector(look, 0.55); lamp.mesh.position.y += BEAM.height;
-      lamps.push({ at: lamp.mesh.position, dir: look.clone() });
+      (lamp.dir ||= new THREE.Vector3()).copy(look); lamp.at = lamp.mesh.position; lamps.push(lamp);
     }
     for (const [uid, lamp] of theirs) if (!bots.some(b => b.remote && b.uid === uid)) { scene.remove(lamp.mesh); lamp.mesh.geometry.dispose(); lamp.mesh.material.dispose(); theirs.delete(uid); }
     lamps.sort((a, b) => a.at.distanceToSquared(camera.position) - b.at.distanceToSquared(camera.position));
