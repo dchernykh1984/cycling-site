@@ -86,5 +86,11 @@ function siteBehind(feature) { return !!window.desktop && !(Records.me && (Recor
 // high unless changed -- a laptop's graphics and a desktop's differ, so it is kept with the app, not the account
 const QUALITIES = ['low', 'medium', 'high'];
 function quality() { return window.desktop && QUALITIES.includes(window.desktop.quality) ? window.desktop.quality : 'low'; }
+// In the desktop app "Sign in" is the app's own sign-in through the site (FR-DSK-006): a link to the site's login
+// page starts it instead of opening that page
+if (window.desktop) document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a'), href = a && a.getAttribute('href');
+  if (href && Records.loginUrl && href.startsWith(Records.loginUrl)) { e.preventDefault(); window.desktop.signIn(); }
+});
 // the site's address, for a link built to it: the page's own on the site, the site's in the desktop app
 function siteAddress() { return window.desktop ? window.desktop.siteAddress : location.origin; }

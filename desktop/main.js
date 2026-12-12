@@ -1,11 +1,14 @@
 // The virtual ride as a desktop app (issue #618): the web trainer's own files, served over app://, in a window.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { app, BrowserWindow, Menu, ipcMain, net, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, session, shell } from 'electron';
 
+import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
+
+import { signIn } from './lib/signin.js';
 import { CSP, DEVICES, METHODS, allowPermission, bridgePath, externalFor, isOwn, isOwnPage, siteOrigin } from './lib/rules.js';
 import { LANGUAGES, Prefs, systemLanguage } from './lib/prefs.js';
 import { HOST, locate, typeOf, withOwnFonts } from './lib/serve.js';
@@ -29,7 +32,6 @@ function packList() {
   }
   return list;
 }
-const GUEST = 'persist:guest';
 // The site the app rides with; another (a developer's own, a test's closed port) through VIRTUAL_RIDE_SITE
 const SITE = siteOrigin(process.env.VIRTUAL_RIDE_SITE || 'https://universalbicycle.team');
 
@@ -75,6 +77,8 @@ async function callSite({ method = 'GET', path, body, language, timeoutMs } = {}
   if (!METHODS.has(verb) || !bridgePath(path)) return { status: 400, data: { detail: 'Refused by the app' } };
   const headers = { Accept: 'application/json', 'X-Page-Language': ['ru', 'kk', 'en'].includes(language) ? language : 'en' };
   if (body != null) headers['Content-Type'] = 'application/json';
+  const token = accounts && accounts.token();
+  if (token) headers.Authorization = `Bearer ${token}`; // the account's own, added here: the page never holds it
   const stop = new AbortController(), timer = timeoutMs ? setTimeout(() => stop.abort(), timeoutMs) : null;
   try {
     const answer = await net.fetch(SITE + path, {
@@ -122,11 +126,11 @@ app.on('web-contents-created', (_event, contents) => {
   });
 });
 
-let prefs;
-// Whose the window is: Guest's for now (accounts: phase 6), each with a language of their own
-const WHO = 'guest';
+let prefs, accounts;
+// whose the window is: an account's, or Guest's -- each with its own language, its own storage (FR-DSK-012)
+const who = () => (accounts ? String(accounts.current) : GUEST);
 function language() {
-  const chosen = prefs.get(WHO, 'lang');
+  const chosen = prefs.get(who(), 'lang');
   return LANGUAGES.includes(chosen) ? chosen : systemLanguage(app.getPreferredSystemLanguages());
 }
 function pageAddress() { return `app://${HOST}/alatau.html?lang=${language()}`; }
@@ -135,12 +139,19 @@ function pageAddress() { return `app://${HOST}/alatau.html?lang=${language()}`; 
 function setMenu() {
   const words = TEXT[language()];
   const choose = code => () => {
-    prefs.set(WHO, 'lang', code);
+    prefs.set(who(), 'lang', code);
     setMenu();
     for (const win of BrowserWindow.getAllWindows()) win.loadURL(pageAddress());
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }] : []),
+    { label: words.account, submenu: [
+      { label: words.guest, type: 'radio', checked: accounts.current === GUEST, click: () => switchTo(GUEST) },
+      ...accounts.list().map(a => ({ label: a.name, type: 'radio', checked: accounts.current === a.id, click: () => switchTo(a.id) })),
+      { type: 'separator' },
+      { label: words.signIn, click: () => startSignIn() },
+      { label: words.signOut, enabled: accounts.current !== GUEST, click: () => signOut(accounts.current) },
+    ] },
     { label: words.language, submenu: LANGUAGES.map(code => ({ label: LANGUAGE_NAMES[code], type: 'radio', checked: code === language(), click: choose(code) })) },
     { label: words.view, submenu: [
       { label: words.reload, role: 'reload' }, { label: words.fullscreen, role: 'togglefullscreen' },
@@ -148,6 +159,54 @@ function setMenu() {
     ] },
   ]));
 }
+
+// Another account, or Guest: its own window on its own storage (a window's storage is set when it is made)
+function switchTo(id) {
+  accounts.use(id);
+  const old = BrowserWindow.getAllWindows();
+  open(partitionOf(accounts.current));
+  old.forEach(win => win.destroy());
+  setMenu();
+}
+
+// The sign-in through the site, in the system browser; the member's token kept encrypted -- or, on a computer
+// without a keychain, only if the member agrees (FR-DSK-012)
+let signingIn = false;
+async function startSignIn() {
+  if (signingIn) return;
+  signingIn = true;
+  const words = TEXT[language()];
+  const page = text => `<!doctype html><meta charset="utf-8"><title>Virtual Ride</title><p style="font:16px sans-serif;margin:2em">${text}</p>`;
+  try {
+    const got = await signIn({
+      site: SITE, lang: language(), installation: accounts.installation, name: `Virtual Ride, ${process.platform}`,
+      // a test names a file to write the address to instead of opening a browser
+      open: url => (process.env.VIRTUAL_RIDE_OPEN_FILE ? writeFileSync(process.env.VIRTUAL_RIDE_OPEN_FILE, url) : shell.openExternal(url)),
+      answered: error => page(error ? words.refused : words.back),
+    });
+    const weak = process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text';
+    if (weak && dialog.showMessageBoxSync({ type: 'question', message: words.weak, buttons: [words.keep, words.notKeep], defaultId: 1, cancelId: 1 }) !== 0) return;
+    accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id });
+    switchTo(got.user_id);
+  } catch (error) {
+    if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', error.message) });
+  } finally {
+    signingIn = false;
+  }
+}
+
+// Sign out on this computer: the token revoked on the site (offline: at the next connection -- not yet), forgotten
+// here, the account's storage cleared; Guest after it
+async function signOut(id) {
+  const kept = accounts.list().find(a => a.id === id), token = accounts.token(id);
+  if (kept && token) {
+    try { await net.fetch(`${SITE}/api/v1/virtual-ride/app/tokens/${kept.tokenId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, redirect: 'error', credentials: 'omit' }); } catch { /* offline */ }
+  }
+  accounts.remove(id);
+  switchTo(GUEST);
+  await session.fromPartition(partitionOf(id)).clearStorageData();
+}
+ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.senderFrame.url) ? startSignIn() : null));
 
 function open(partition) {
   prepare(partition);
@@ -170,7 +229,12 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
     prefs = new Prefs(app.getPath('userData'));
+    accounts = new Accounts(app.getPath('userData'), {
+      available: () => safeStorage.isEncryptionAvailable(),
+      encrypt: text => safeStorage.encryptString(text),
+      decrypt: buffer => safeStorage.decryptString(buffer),
+    });
     setMenu();
-    open(GUEST);
+    open(partitionOf(accounts.current));
   });
 }
