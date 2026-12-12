@@ -321,7 +321,7 @@ const ask = options => (answers.length ? answers.shift() : dialog.showMessageBox
 // A second press while a round is open shows its allow page again -- a tab closed, the wrong account in the browser --
 // instead of nothing until the round's ten minutes are out (review, 2026-12-12)
 let signingIn = false, allowPage = null;
-const openAllow = url => shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', 'browser') }));
+const openAllow = url => shell.openExternal(url).catch(() => dialog.showMessageBox({ type: 'warning', message: TEXT[language()].failed.replace('{why}', TEXT[language()].whyNot.browser) }));
 async function startSignIn() {
   if (signingIn) { if (allowPage) openAllow(allowPage); return; }
   signingIn = true; allowPage = null;
@@ -353,7 +353,7 @@ async function startSignIn() {
     await switchWhenAsked(got.user_id);
     sendWaiting();
   } catch (error) {
-    if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', error.message) });
+    if (error.message !== 'access_denied') dialog.showMessageBox({ type: 'warning', message: words.failed.replace('{why}', words.whyNot[error.message] || error.message) });
   } finally {
     signingIn = false; allowPage = null;
   }
