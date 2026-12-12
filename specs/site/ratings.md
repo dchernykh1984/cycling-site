@@ -1,14 +1,19 @@
 # Site Specification: Ratings
 
 **Status**: Baseline -- describes the site as it works today
-**Verified against**: branch `436-organizer-ratings` on 2026-11-06
-**Code**: `ratings/` (models, form, rules, scores, digest, views, templates, template tags),
+**Verified against**: branch `436-organizer-ratings` on 2026-11-06; the participants' rating against branch
+`436-participant-ratings` on 2026-12-12
+**Code**: `ratings/` (models, form, rules, scores, digest, views, templates, template tags; the participants' rating:
+`strength.py`, `results.py`, `participants.py`, `config.py`, `wagtail_hooks.py`),
 `api/endpoints/ratings.py`, `accounts/service_accounts.py`, `api/endpoints/service_accounts.py`,
 `cycling_site/context_processors.py` (`review_requests`, `service_account_missing`),
 `cycling_site/templates/_moderation_banner.html`
 **Tests**: `tests/test_ratings_reviews.py`, `tests/test_ratings_organizers.py`, `tests/test_ratings_digest.py`,
 `tests/test_service_accounts.py`, `tests/test_role_matrix.py` (`SERVICE_ACCOUNTS`), `tests/e2e/test_ratings.py`,
-`tests/test_organizer_filter.py` (an organizer's name opens their events)
+`tests/test_organizer_filter.py` (an organizer's name opens their events); the participants' rating:
+`tests/test_ratings_strength.py`, `tests/test_ratings_participants.py`, `tests/test_ratings_participant_pages.py`,
+`tests/test_ratings_participants_api.py`, `tests/test_role_matrix.py` (`PARTICIPANTS_RATING`),
+`tests/test_profile_sections.py` ("My ratings"), `tests/e2e/test_ratings_participants.py`
 **Related**: [events](events.md), [accounts](accounts.md), [protocols](protocols.md),
 [event photos](event-photos.md) (the bibs a start list gives); `specs/436-ratings/spec.md` (the decisions)
 
@@ -18,6 +23,11 @@ The members who took part in an event rate it, anonymously, from the day after i
 the member who posted it -- gets a public rating from their participants' scores, and the people who
 edit an event read what its participants think: the figures and a digest the language model writes.
 Nothing keeps who wrote a review.
+
+The participants' rating says who is stronger -- who is the likelier to finish ahead of whom in a race of both
+-- from the results the site draws itself and ties to its own entries by their bibs. Each race scores every
+finisher against its field; a person's rating is the average of all their race scores, the recent weighing
+more. It is kept for each rating group of disciplines, and listed by sex, age group and place.
 
 ## User Scenarios
 
@@ -77,6 +87,55 @@ Nothing keeps who wrote a review.
    API token, and those marked, and marks exactly the ticked ones; until one is marked, every page
    asks the owners to. The API has `GET /service-accounts/` and `PUT`/`DELETE /service-accounts/{id}`.
 
+### Story 5 -- The participants' rating (P1)
+
+1. **Given** the Ratings tab, **Then** it opens on the organizers' part, and a switch over both parts --
+   "Organizers", "Participants", the part on screen marked (`aria-current`) and filled -- opens the other
+   (`/ratings/participants/`).
+2. **Given** an event's protocols, **Then** the rating reads a section's absolute protocol (else each table of
+   its group protocol) when it is a structured document -- never an HTML file --, final (not live), not a
+   cup's standings (`generator.name` CupProtocolGenerator), of an approved event neither deleted nor hidden; an
+   invite-only event counts. A row is a person's only through its bib: the `IssuedBib` the event's start list
+   gave an entry, not rejected, not a relay team's -- the entry's account, or its person without an account; an
+   entry an account made in another name is a person of its own (`u<id>-<digest>`), which the admins see on its
+   card. A row nobody can be named by -- no such bib, the account or the person deleted -- holds its place in the
+   field and gets no rating; a DNF, a DNS or a DSQ counts for nothing. Categories of the entries riding different
+   numbers of laps (`RegistrationCategory.laps`) are different races.
+3. **Given** a race, **Then** it rates in the group of its kind of event when one rates on its own (a virtual
+   race), else in the group of its event's disciplines when they all rate in one, else in the group of the
+   discipline its section was given ([protocols](protocols.md), story 4.5); else it is not rated.
+4. **Given** the races of a group, **Then** each scores every finisher against its field: the level and spread of
+   the ratings of the finishers who raced elsewhere too (three at least; else of the whole field), and the
+   place's normal score read against where those finishers stood (the IOF's MP + SP * (MT - RT) / ST, the place
+   for the time; tied places share their score). A person's rating is the weighted average of ALL their race
+   scores: a result weighs half as much after the half-life of the person's age group (children's sooner), a
+   score further than 400 from the person's level weighs proportionally less, and a prior worth a quarter of a
+   race holds the average. People linked by races ridden together, directly or through others, are a pool, each
+   on a scale of its own: 1000 its average, 200 its spread. A rating from fewer than two races is provisional
+   ("?"). Everything is worked out again from the protocols whenever they, the start lists, the events, the
+   sections or the rating's data change, or an hour passes.
+5. **Given** the participants' part, **Then** it says what the rating is and where to tell the owners of a
+   mistake, and lists one group for one sex -- the strongest first, each row with the person's races and the
+   last one's day --, every age ("Overall") or one age group, anywhere or where the person raced (a country, a
+   region or a city of the group's races), and one pool: the biggest the filter reaches, the others linked
+   apart. A bare visit opens the group of a discipline or a direction the reader keeps in their calendar's
+   preferences, their preferred place (a guest's region for a guest) and their own sex; a link opens what it
+   names. A member's own row is marked "You", with a link to it above the list. People whose last race is more
+   than two years old leave the lists and keep their card.
+6. **Given** a person's card (`/ratings/participants/<key>/`), **Then** it shows each group they rate in: the
+   rating, their place in their sex's list overall and in their age group, and every race with its place of the
+   field and the race score it gave, the latest first; an unknown person is a 404.
+7. **Given** a member with places in the rating, theirs or those of the people they answer for -- the people
+   without an account they added and the entries they made in another name --, **Then** the cabinet's "My
+   ratings", after "My registrations", lists each with their groups, ratings and places overall.
+8. **Given** the API, **Then** `GET /ratings/participants?group=&sex=&age=&place=&pool=` gives a list (without
+   a group, the group with the most people; without a sex, the caller's, else the one with more people), `GET
+   /ratings/participants/{key}` a card, `GET /ratings/participants/mine` a member's own; the admins read and
+   replace the groups and the age groups with `GET`/`PUT /ratings/config`: a group or an age group sent with its
+   id keeps it, one left out is deleted, every discipline and kind of event rates in one group at most and the age
+   groups cover every age once, the youngest first (422 otherwise). The admin's snippets "Rating groups" and
+   "Rating age groups" edit them one by one; the defaults are `specs/436-ratings/rating-defaults.json`.
+
 ## Functional Requirements
 
 - **FR-RAT-001**: A review (`Review`) keeps a random UUID, its event, the form version and the answers;
@@ -86,6 +145,11 @@ Nothing keeps who wrote a review.
   of the question that `counts` makes the organizer's rating.
 - **FR-RAT-003**: Thresholds: an organizer's rating from `scores.PUBLIC_FROM` (3) scores; an event's
   figures and digest from `digest.DIGEST_FROM` (2) reviews.
+- **FR-RAT-004**: The participants' rating's constants are in `ratings.strength` (`AVERAGE` 1000, `SPREAD` 200,
+  `PRIOR_WEIGHT` 0.25, `OUTLIER` 400, `KNOWN_FROM` 3, `CONFIRMED_FROM` 2, `ROUNDS` 10) and `ratings.participants`
+  (`SHOWN_FOR_DAYS` 730, `KEPT_SECONDS` 3600); the groups and the age groups -- their half-lives too -- are data.
+- **FR-RAT-005**: The rating reads nothing but protocol documents and the start lists' bibs: no HTML, no names, no
+  Strava links (the maintainer, 2026-12-12).
 
 ## Key Entities
 
@@ -93,15 +157,18 @@ Nothing keeps who wrote a review.
 - **Review**: UUID, event, form version, answers (JSON by question key).
 - **ReviewSummary**: event, language, the number of reviews it was written from, text, when written.
 - **User.is_service_account**: the account the site's agents post through.
+- **RatingGroup**: name in every language, order, disciplines, kinds of event; when it changed.
+- **AgeGroup**: name in every language, age from and to (either open), the half-life of its results in months,
+  order; when it changed.
 
 ## Local assumptions
 
-- None known.
+- The cup standings are told by the program that wrote them: `CupProtocolGenerator`, the timing tools' own.
 
 ## API gaps
 
-- None: rating, refusing, the organizers' list, the digest and the service accounts all have their
-  operations.
+- None: rating, refusing, the organizers' list, the digest, the service accounts and the participants' rating
+  all have their operations.
 
 ## Open Questions
 

@@ -517,7 +517,8 @@ an account of their own, or to another mentor, staying without one (8 and 9 belo
     nothing the account holds chooses its language.
 - **FR-ACC-019**: The profile's sections come in the maintainer's order (2026-12-06), each shown to whom it was
   before: the profile's data -- "My details" --, its last line the theme (the skin chooser, which had a card of its own); contacting
-  the owners; active registrations; race photos; all registrations; the virtual ride; managing registrations and
+  the owners; active registrations; race photos; all registrations; the member's places in the participants' rating
+  -- theirs and their people's, while there are any (issue #436) --; the virtual ride; managing registrations and
   photos -- with an account or without, one card --, then who may manage the member's, while anybody does;
   connected services; the role; the submissions -- events, articles and news in one table, each with its type, an
   article's or a news item's with its language, the event's date its own and the others' the day they were sent;
