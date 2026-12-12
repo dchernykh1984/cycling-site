@@ -363,22 +363,33 @@ ipcMain.handle('desktop:guest-settings', event => {
   return settings;
 });
 
-// Sign out on this computer: the token revoked on the site -- offline, at the next connection --, forgotten here, the
-// account's storage cleared; Guest after it
+// Sign out on this computer (FR-DSK-012): its unsent rides first -- sent now, kept for the next sign-in, or deleted, as
+// the member says --; then the revocation queued, the account, its copies and its storage forgotten at once, Guest
+// after it; the site told in the background -- the network never holds the window -- and, offline, the member told so
+const SIGN_OUT_SEND_MS = 20 * 1000;
 async function signOut(id) {
-  const kept = accounts.list().find(a => a.id === id), token = accounts.token(id);
-  if (kept && token && !(await revoke(kept.tokenId, token))) accounts.queueRevoke(id);
+  const kept = accounts.list().find(a => a.id === id);
+  if (!kept) return;
+  const words = TEXT[language()], unsent = rides.waiting(id).length;
+  if (unsent) {
+    const pick = ask({ type: 'question', message: words.signOutRides.replace('{n}', unsent).replace('{name}', kept.name), buttons: [words.sendNow, words.keepRides, words.deleteRides], defaultId: 0, cancelId: 1 });
+    if (pick === 0) await rides.sendAll(id, sendRide(id, SIGN_OUT_SEND_MS));
+    else if (pick === 2) rides.forget(id);
+  }
+  accounts.queueRevoke(id);
   accounts.remove(id);
   copies.forget(id);
   switchTo(GUEST);
   await session.fromPartition(partitionOf(id)).clearStorageData();
+  await revokeWaiting();
+  if (accounts.revocations().some(r => r.tokenId === kept.tokenId)) dialog.showMessageBox({ type: 'info', message: words.revokeLater });
 }
 ipcMain.handle('desktop:sign-in', event => (isOwn(event.senderFrame && event.senderFrame.url) ? startSignIn() : null));
 
 // A finished ride: written to a file first, then -- a member's -- sent; a guest's waits for a member's choice
 // (FR-DSK-021). The page gets the site's answer, or { kept } when it waits, or { refused } with the site's reason.
 const RIDES_PATH = '/api/v1/virtual-ride/rides';
-const sendRide = owner => body => callSite({ method: 'POST', path: RIDES_PATH, body, owner });
+const sendRide = (owner, timeoutMs) => body => callSite({ method: 'POST', path: RIDES_PATH, body, owner, timeoutMs });
 ipcMain.handle('desktop:keep-ride', async (event, body) => {
   const owner = ownerOf(event);
   if (owner === undefined) return { status: 403 };

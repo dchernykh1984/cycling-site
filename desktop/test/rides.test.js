@@ -58,3 +58,13 @@ test('a ride file that does not read is put aside, and the others are still sent
   assert.ok(existsSync(path.join(rides.folder(7), 'broken', 'bbbbbbbb-2.json')));
   assert.deepEqual(rides.waiting(7), []);
 });
+
+test('an owner\'s rides forgotten whole, refused ones too, others\' kept', () => {
+  const rides = new Rides(mkdtempSync(path.join(tmpdir(), 'rides-')));
+  rides.keep(7, { client_id: 'aaaaaaaa-1', route: 'center' });
+  rides.keep(7, { client_id: 'bbbbbbbb-2', route: 'center' });
+  rides.settle(7, 'bbbbbbbb-2', { status: 422, data: { detail: 'no' } });
+  rides.keep(8, { client_id: 'cccccccc-3', route: 'center' });
+  rides.forget(7);
+  assert.deepEqual([rides.waiting(7), rides.refused(7), rides.waiting(8).length], [[], [], 1]);
+});
