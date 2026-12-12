@@ -15,10 +15,22 @@ from trainer import protocol
 API = "/api/v1/virtual-ride"
 
 
+def _pinned(schemas: dict) -> dict:
+    """The protocol's schemas and every one they refer to: a ride kind added under PresenceIn changes it too."""
+    found: dict = {}
+    todo = list(protocol.SCHEMAS)
+    while todo:
+        name = todo.pop()
+        if name not in found:
+            found[name] = schemas[name]
+            todo.extend(re.findall(r'"#/components/schemas/([^"]+)"', json.dumps(schemas[name])))
+    return found
+
+
 class ProtocolTests(TestCase):
     def test_the_schemas_a_ride_together_runs_on_change_only_with_the_protocol_s_version(self):
         schemas = api.get_openapi_schema()["components"]["schemas"]
-        now = hashlib.sha256(json.dumps({k: schemas[k] for k in protocol.SCHEMAS}, sort_keys=True).encode()).hexdigest()
+        now = hashlib.sha256(json.dumps(_pinned(schemas), sort_keys=True).encode()).hexdigest()
         self.assertEqual(
             now,
             protocol.PINNED_SCHEMAS,
@@ -40,3 +52,10 @@ class ProtocolTests(TestCase):
         )
         self.client.force_login(member)
         self.assertEqual(self.client.get(f"{API}/me").json()["protocol"], expected)
+
+
+class ProtocolPinTests(TestCase):
+    def test_the_pin_holds_the_schemas_the_protocol_s_ones_refer_to(self):
+        pinned = _pinned(api.get_openapi_schema()["components"]["schemas"])
+        self.assertLessEqual(set(protocol.SCHEMAS), set(pinned))
+        self.assertIn("RaceMeOut", pinned)  # a rider's bib, group and own start in a race, under GroupOut

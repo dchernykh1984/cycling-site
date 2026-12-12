@@ -13,7 +13,8 @@ It reads APP_FEATURES in ``/me`` and hides what its site does not take yet, with
 CURRENT = 1
 OLDEST = 1
 
-# the schemas a ride together and a race run on, and the SHA-256 of their OpenAPI JSON (keys sorted) at CURRENT
+# the schemas a ride together and a race run on, and the SHA-256 of their OpenAPI JSON with every schema they refer to
+# (keys sorted) at CURRENT
 SCHEMAS = (
     "CrossingIn",
     "EnterIn",
@@ -28,7 +29,7 @@ SCHEMAS = (
     "PresenceOut",
     "RiderOut",
 )
-PINNED_SCHEMAS = "f6d3f4bb7cbf73b8c81257f1851a71455abc194e046c7296c4bd62b0695b05d3"
+PINNED_SCHEMAS = "3346ac4453f2b6a7e21cf4f983873ed52eeee63a846d60113f4a146bbe90dfde"
 
 # a gather form the app hands over to the site's page, filled there as typed (trainer/views.py, js/group-ride.js)
 GATHER = "gather"
