@@ -1,0 +1,612 @@
+"""The desktop app's riders (issue #618).
+
+blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview]
+
+A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
+(build_bike.py), their hands on its hoods, their feet turning its pedals through one turn of the cranks, and dressed:
+each part of the body a material of its own (jersey, sleeve, forearm, glove, thigh, shin, shoe, skin) laid out as
+the page's kit pictures are (js/riders.js: jerseyTex, sleeveTex, legTex, shinTex), with a helmet, glasses and, hers, a
+ponytail. Run in Blender 5.3 after build_bike.py. Written as rider_m.glb and rider_f.glb (to desktop/page/models/),
+the turn of the cranks their one animation, "ride": at its start the right foot is at the top, as the page's poseRider
+has it at phase 0.
+"""
+
+import math
+import sys
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1 :]
+FIGURES, BIKE, OUT = ARGS[0], ARGS[1], ARGS[2]
+PREVIEW = ARGS[3] if len(ARGS) > 3 else None
+FRAMES = 24
+# who rides: which of the file's two figures, how tall, how far the torso leans at the least, how wide the hands and
+# feet are set, how far back from the hoods' front the hands hold (shorter arms hold the hoods nearer)
+RIDERS = {
+    "m": {"rig": 0, "tall": 1.77, "lean": 43, "hands": 0.19, "back": 0.0, "feet": 0.105, "hair": False},
+    "f": {"rig": 1, "tall": 1.66, "lean": 42, "hands": 0.175, "back": 0.075, "feet": 0.1, "hair": True},
+}
+X = Vector((1, 0, 0))
+
+
+def name_of(bone):
+    return bone.name.rsplit("_", 1)[0]
+
+
+def world_points(obj):
+    n = len(obj.data.vertices)
+    pts = np.empty(n * 3)
+    obj.data.vertices.foreach_get("co", pts)
+    m = np.array(obj.matrix_world)
+    return pts.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+
+
+def flat(name, colour, rough=0.7):
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    mat.use_nodes = True
+    shader = mat.node_tree.nodes["Principled BSDF"]
+    shader.inputs["Base Color"].default_value = (*colour, 1)
+    shader.inputs["Roughness"].default_value = rough
+    return mat
+
+
+class Rig:
+    """a figure's skeleton, its bones by their names without the file's numbers"""
+
+    def __init__(self, arm):
+        self.arm = arm
+        self.bones = {name_of(b): b for b in arm.pose.bones}
+        for b in arm.pose.bones:
+            b.rotation_mode = "QUATERNION"
+
+    def update(self):
+        bpy.context.view_layer.update()
+
+    def world(self, name):
+        return self.arm.matrix_world @ self.bones[name].matrix
+
+    def head(self, name):
+        return self.world(name).translation.copy()
+
+    def tail(self, name):
+        b = self.bones[name]
+        return self.arm.matrix_world @ b.tail
+
+    def set_world(self, name, matrix):
+        self.bones[name].matrix = self.arm.matrix_world.inverted() @ matrix
+        self.update()
+
+    def turn(self, name, axis, degrees):
+        """turns a bone, and what hangs on it, about an axis of the world through its head"""
+        m = self.world(name)
+        at = m.translation.copy()
+        self.set_world(
+            name, Matrix.Translation(at) @ Matrix.Rotation(math.radians(degrees), 4, axis) @ Matrix.Translation(-at) @ m
+        )
+
+    def point(self, name, to):
+        """turns a bone to point from its head at a place"""
+        m = self.world(name)
+        at = m.translation.copy()
+        now = (m.to_3x3() @ Vector((0, 1, 0))).normalized()
+        turn = now.rotation_difference((Vector(to) - at).normalized()).to_matrix().to_4x4()
+        self.set_world(name, Matrix.Translation(at) @ turn @ Matrix.Translation(-at) @ m)
+
+    def move(self, name, to):
+        m = self.world(name)
+        m.translation = Vector(to)
+        self.set_world(name, m)
+
+    def key(self, names, frame):
+        for name in names:
+            b = self.bones[name]
+            b.keyframe_insert("rotation_quaternion", frame=frame)
+            b.keyframe_insert("location", frame=frame)
+
+
+def joint(start, end, first, second, toward):
+    """where the joint of two bones of the given lengths lies between a start and an end, bent toward a side"""
+    line = end - start
+    far = min(line.length, first + second - 1e-4)
+    along = line.normalized()
+    a = (first * first - second * second + far * far) / (2 * far)
+    up = math.sqrt(max(first * first - a * a, 0))
+    side = toward - along * toward.dot(along)
+    return start + along * a + side.normalized() * up
+
+
+def posed_points(body):
+    """the body's points where the skeleton has put them"""
+    graph = bpy.context.evaluated_depsgraph_get()
+    shown = body.evaluated_get(graph)
+    mesh = shown.to_mesh()
+    pts = np.empty(len(mesh.vertices) * 3)
+    mesh.vertices.foreach_get("co", pts)
+    shown.to_mesh_clear()
+    m = np.array(body.matrix_world)
+    return pts.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]
+
+
+PARTS = ["skin", "jersey", "sleeve", "forearm", "glove", "thigh", "shin", "shoe"]
+SHOWN = {
+    "skin": (0.78, 0.6, 0.47),
+    "jersey": (0.85, 0.3, 0.1),
+    "sleeve": (0.85, 0.3, 0.1),
+    "forearm": (0.78, 0.6, 0.47),
+    "glove": (0.05, 0.05, 0.06),
+    "thigh": (0.04, 0.045, 0.05),
+    "shin": (0.78, 0.6, 0.47),
+    "shoe": (0.9, 0.9, 0.9),
+}
+SLEEVE = 0.72  # how far down the upper arm a short sleeve comes
+
+
+def dress(body, rig):  # noqa: C901 -- one pass over the faces, a branch for each part of the body
+    """each face its part's material, its place in the part's picture as the page lays that picture out
+
+    The figure stands at rest, upright: what a part is goes by height -- the shoes to over the ankles, the shorts from
+    the waist to over the knees, the jersey from the waist to the collar -- and, for the arms, by the bone a face hangs
+    on and how far along it. A part's picture runs round its bone from the front (the chest's middle, a leg's and an
+    arm's front) towards the rider's left, and along it as the page's does: a jersey's from the hips up, a sleeve's to
+    its cuff, the shorts' to their hem, a shin's to the foot.
+    """
+    body.data.materials.clear()
+    for n in PARTS:
+        body.data.materials.append(flat(n, SHOWN[n]))
+    groups = {g.index: g.name.rsplit("_", 1)[0] for g in body.vertex_groups}
+    inv = body.matrix_world.inverted()
+    at = {n: inv @ rig.head(n) for n in rig.bones}
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    deform = bm.verts.layers.deform.verify()
+    uv = bm.loops.layers.uv.verify()
+    ground = min(v.co.z for v in bm.verts)
+    hips, neck = (at["thigh.L"].z + at["thigh.R"].z) / 2, at["neck1"].z
+    waist, collar = hips + 0.1 * (neck - hips), neck + 0.25 * (at["neck2"].z - neck)
+    knee, ankle = (at["calf.L"].z + at["calf.R"].z) / 2, (at["footControl.L"].z + at["footControl.R"].z) / 2
+    hem, cuff = knee + 0.16 * (hips - knee), ground + (ankle - ground) * 1.25
+
+    # the spine's line: where the body's middle is at each height, for the angle round it
+    def spine(z):
+        low, high = at["pelvis_independent"].y, at["neck1"].y
+        return low + (high - low) * min(1, max(0, (z - hips) / (neck - hips)))
+
+    def part(v):
+        best = max(v[deform].items(), key=lambda kv: kv[1], default=(None, 0))
+        return groups.get(best[0], "")
+
+    def along(p, a, b):
+        line = b - a
+        return (p - a).dot(line) / line.length_squared
+
+    def around(p, a, b, front):
+        line = (b - a).normalized()
+        out = (p - a) - line * (p - a).dot(line)
+        f = front - line * front.dot(line)
+        return math.atan2(out.dot(line.cross(f)), out.dot(f)) / math.tau
+
+    def hangs_on(f):
+        votes = {}
+        for v in f.verts:
+            votes[part(v)] = votes.get(part(v), 0) + 1
+        return max(votes, key=votes.get)
+
+    def cut(at_point, normal, faces=None):
+        """the mesh cut along a plane, so a hem is a line and not the faces' zigzag"""
+        faces = list(bm.faces) if faces is None else faces
+        among = set(faces)  # in the mesh's own order, so two builds give one file
+        verts = [v for v in bm.verts if any(f in among for f in v.link_faces)]
+        edges = [e for e in bm.edges if any(f in among for f in e.link_faces)]
+        geom = verts + edges + faces
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=at_point, plane_no=normal)
+
+    for z in (collar, waist, hem, cuff):
+        cut(Vector((0, 0, z)), Vector((0, 0, 1)))
+    for side, sign in ((".L", 1), (".R", -1)):
+        a, b, wrist = at["upperArm" + side], at["foreArm" + side], at["hand" + side]
+        cut(
+            a + (b - a) * SLEEVE,
+            (b - a).normalized(),
+            [f for f in bm.faces if f.calc_center_median().x * sign > 0 and hangs_on(f).startswith("upperArm")],
+        )
+        cut(
+            b + (wrist - b) * 0.96,
+            (wrist - b).normalized(),
+            [
+                f
+                for f in bm.faces
+                if f.calc_center_median().x * sign > 0 and hangs_on(f).startswith(("foreArm", "hand"))
+            ],
+        )
+    front = Vector((0, -1, 0))
+    for f in bm.faces:
+        c = f.calc_center_median()
+        votes = {}
+        for v in f.verts:
+            votes[part(v)] = votes.get(part(v), 0) + 1
+        bone = max(votes, key=votes.get)
+        side = ".L" if c.x > 0 else ".R"
+        uvs = None
+        if bone.startswith(("upperArm", "foreArm", "hand")):
+            a, b, wrist = at["upperArm" + side], at["foreArm" + side], at["hand" + side]
+            if bone.startswith("upperArm") and along(c, a, b) < SLEEVE:
+                kind, uvs = (
+                    "sleeve",
+                    [(around(corner.vert.co, a, b, front), along(corner.vert.co, a, b) / SLEEVE) for corner in f.loops],
+                )
+            else:
+                kind = "glove" if along(c, b, wrist) > 0.96 else "forearm"
+        elif c.z > collar:
+            kind = "skin"
+        elif c.z >= waist:
+            kind = "jersey"
+            uvs = [
+                (
+                    math.atan2(corner.vert.co.x, -(corner.vert.co.y - spine(corner.vert.co.z))) / math.tau,
+                    (corner.vert.co.z - hips) / (collar - hips),
+                )
+                for corner in f.loops
+            ]
+        elif c.z >= hem:
+            a, b = at["thigh" + side], at["calf" + side]
+            kind, uvs = (
+                "thigh",
+                [(around(corner.vert.co, a, b, front), (a.z - corner.vert.co.z) / (a.z - hem)) for corner in f.loops],
+            )
+        elif c.z >= cuff:
+            a, b = at["calf" + side], at["footControl" + side]
+            kind, uvs = (
+                "shin",
+                [(around(corner.vert.co, a, b, front), (a.z - corner.vert.co.z) / (a.z - cuff)) for corner in f.loops],
+            )
+        else:
+            kind = "shoe"
+        f.material_index = PARTS.index(kind)
+        f.smooth = True
+        if uvs:
+            # a face across the picture's seam keeps its corners together: the picture repeats
+            first = uvs[0][0]
+            for corner, (u, v) in zip(f.loops, uvs, strict=True):
+                corner[uv].uv = (u - round(u - first), min(1, max(0, v)))
+    bm.to_mesh(body.data)
+    bm.free()
+
+
+def helmet_for(rig, body, hair):
+    """a helmet, glasses and, where asked, a ponytail, parts that ride on the head: sized by the head as it is held"""
+    groups = {g.index: g.name.rsplit("_", 1)[0] for g in body.vertex_groups}
+    on_head = [
+        i
+        for i, v in enumerate(body.data.vertices)
+        if v.groups and groups.get(max(v.groups, key=lambda g: g.weight).group, "") == "head"
+    ]
+    pts = posed_points(body)[on_head]
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    mid, wide, deep, high = Vector((lo + hi) / 2), hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]
+    made = []
+    bpy.ops.mesh.primitive_uv_sphere_add(
+        segments=24, ring_count=14, radius=1, location=mid + Vector((0, deep * 0.06, high * 0.2))
+    )
+    shell = bpy.context.active_object
+    shell.scale = (wide * 0.6, deep * 0.66, high * 0.42)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(shell.data)
+    # its rim: over the brow in front, lower at the back
+    bmesh.ops.bisect_plane(
+        bm,
+        geom=list(bm.verts) + list(bm.edges) + list(bm.faces),
+        dist=1e-6,
+        plane_co=(0, 0, 0.02 * high),
+        plane_no=Vector((0, 0.16 * high / (deep * 0.66), 1)).normalized(),
+        clear_inner=True,
+    )
+    bm.to_mesh(shell.data)
+    bm.free()
+    # a road helmet's shape: longer than the head, drawn out and down a little at the back
+    for v in shell.data.vertices:
+        if v.co.y > 0:
+            v.co.y *= 1.28
+            v.co.z -= 0.1 * high * (v.co.y / (deep * 0.66)) ** 2
+    shell.name = "helmet"
+    shell.data.materials.append(flat("helmet", (0.9, 0.9, 0.9), 0.4))
+    made.append(shell)
+    # its vents: dark slots along it, five across
+    vents = []
+    for k in range(-2, 3):
+        for row, (y, long) in enumerate(((-0.3, 0.3), (0.12, 0.36), (0.58, 0.3))):
+            if abs(k) == 2 and row != 1:
+                continue
+            x = k * wide * 0.2
+            top = (
+                high
+                * 0.42
+                * math.sqrt(
+                    max(
+                        0.05,
+                        1 - (x / (wide * 0.6)) ** 2 - (y * deep * 0.66 / (deep * 0.66 * (1.28 if y > 0 else 1))) ** 2,
+                    )
+                )
+            )
+            bpy.ops.mesh.primitive_cube_add(
+                size=1,
+                location=shell.location + Vector((x, y * deep * 0.66, top - 0.1 * high * (max(y, 0) ** 2) - 0.004)),
+            )
+            slot = bpy.context.active_object
+            slot.scale = (wide * 0.085, deep * long * 0.5, high * 0.05)
+            slot.rotation_euler = (math.radians(-38 * y), math.radians(34 * x / (wide * 0.6)), 0)
+            vents.append(slot)
+    bpy.ops.object.select_all(action="DESELECT")
+    for slot in vents:
+        slot.select_set(True)
+    bpy.context.view_layer.objects.active = vents[0]
+    bpy.ops.object.join()
+    slots = bpy.context.active_object
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    slots.name = "vents"
+    slots.data.materials.append(flat("dark", (0.03, 0.035, 0.04)))
+    made.append(slots)
+    bpy.ops.mesh.primitive_cylinder_add(
+        vertices=24, radius=1, depth=1, end_fill_type="NOTHING", location=mid + Vector((0, deep * 0.02, high * 0.07))
+    )
+    band = bpy.context.active_object
+    band.scale = (wide * 0.53, deep * 0.55, high * 0.14)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(band.data)
+    bmesh.ops.bisect_plane(
+        bm,
+        geom=list(bm.verts) + list(bm.edges) + list(bm.faces),
+        dist=1e-6,
+        plane_co=(0, -deep * 0.2, 0),
+        plane_no=(0, 1, 0),
+        clear_outer=True,
+    )
+    bm.to_mesh(band.data)
+    bm.free()
+    band.name = "glasses"
+    band.data.materials.append(flat("glass", (0.02, 0.02, 0.03), 0.2))
+    made.append(band)
+    if hair:
+        bpy.ops.mesh.primitive_cone_add(
+            vertices=10,
+            radius1=wide * 0.2,
+            radius2=wide * 0.06,
+            depth=high * 1.3,
+            location=mid + Vector((0, deep * 0.62, -high * 0.42)),
+            rotation=(math.radians(-22), 0, 0),
+        )
+        tail = bpy.context.active_object
+        tail.name = "hair"
+        tail.data.materials.append(flat("hair", (0.2, 0.12, 0.07), 0.8))
+        made.append(tail)
+    bone = rig.bones["head"]
+    held = (
+        rig.arm.matrix_world @ bone.matrix @ Matrix.Translation((0, bone.bone.length, 0))
+    )  # a bone holds a part at its tail
+    bpy.context.view_layer.update()
+    for obj in made:
+        for poly in obj.data.polygons:
+            poly.use_smooth = True
+        world = obj.matrix_world.copy()
+        obj.parent = rig.arm
+        obj.parent_type = "BONE"
+        obj.parent_bone = bone.name
+        obj.matrix_parent_inverse = held.inverted()
+        obj.matrix_basis = world
+    return made
+
+
+def seat(rig, who, bike):
+    """sits the figure on the bike: its hips over the saddle, its torso leant to the bars, its hands on the hoods"""
+    arm = rig.arm
+    tall = max(p[2] for p in world_points(bike["body"])) - min(p[2] for p in world_points(bike["body"]))
+    arm.scale = arm.scale * (who["tall"] / tall)
+    rig.update()
+    rig.turn("pelvis_torsoControl", X, who["lean"])
+    for bone, more in (("lumbar1", 7), ("lumbar2", 8), ("ribcage", 6)):
+        rig.turn(bone, X, more)
+    for bone, back in (("neck1", -16), ("neck2", -14), ("head", -20)):
+        rig.turn(bone, X, back)
+
+    def sit():  # the hip joints' middle over the saddle
+        arm.location = arm.location + (bike["hips"] - (rig.head("thigh.L") + rig.head("thigh.R")) / 2)
+        rig.update()
+
+    sit()
+    # leant further, a little, while the arms, all but straight, do not reach the hoods; the head held up by as much
+    hold = Vector((0, bike["hoods"].y + who["back"], bike["hoods"].z + who["back"] * 0.2))
+    for _ in range(5):
+        shoulder, wrist = rig.head("upperArm.L"), Vector((who["hands"], hold.y, hold.z))
+        if (wrist - shoulder).length < 0.96 * (
+            (rig.head("foreArm.L") - shoulder).length + (rig.head("hand.L") - rig.head("foreArm.L")).length
+        ):
+            break
+        rig.turn("pelvis_torsoControl", X, 2)
+        rig.turn("neck1", X, -2)
+        sit()
+    for side, sign in ((".L", 1), (".R", -1)):
+        shoulder, wrist = rig.head("upperArm" + side), Vector((sign * who["hands"], hold.y, hold.z))
+        upper = (rig.head("foreArm" + side) - shoulder).length
+        fore = (rig.head("hand" + side) - rig.head("foreArm" + side)).length
+        elbow = joint(shoulder, wrist, upper, fore, Vector((sign * 0.5, 0.25, -1)))
+        rig.point("upperArm" + side, elbow)
+        rig.point("upperArm_rotate" + side, elbow)
+        rig.point("foreArm" + side, wrist)
+        rig.point("foreArm_rotate" + side, wrist)
+        rig.point("hand" + side, wrist + Vector((0, -0.08, -0.05)))
+
+
+def pedal(rig, who, bike):
+    """a turn of the cranks in FRAMES steps: each foot on its pedal, its knee where its thigh and shin put it"""
+    legs = ["thigh.L", "calf.L", "footControl.L", "thigh.R", "calf.R", "footControl.R"]
+    rest = {side: (rig.world("footControl" + side).copy(), rig.head("footControl" + side)) for side in (".L", ".R")}
+    lengths = {
+        side: (
+            (rig.head("calf" + side) - rig.head("thigh" + side)).length,
+            (rig.head("footControl" + side) - rig.head("calf" + side)).length,
+        )
+        for side in (".L", ".R")
+    }
+    sole = rest[".L"][1].z - min(p[2] for p in world_points(bike["body"]))  # the ankle over the ground
+    ball = 0.115  # the ankle behind the pedal's axle
+    for frame in range(FRAMES + 1):
+        phase = math.tau * frame / FRAMES
+        for side, sign, turn in ((".R", -1, phase), (".L", 1, phase + math.pi)):
+            axle = Vector(
+                (
+                    sign * who["feet"],
+                    bike["bb"].y - math.sin(turn) * bike["crank"],
+                    bike["bb"].z + math.cos(turn) * bike["crank"],
+                )
+            )
+            toe = math.radians(14 + 9 * math.sin(turn - 0.6))  # the toes lower through the push, level at the bottom
+            ankle = axle + Vector((0, ball * math.cos(toe), sole + 0.025 + ball * math.sin(toe)))
+            hip = rig.head("thigh" + side)
+            knee = joint(hip, ankle, *lengths[side], Vector((sign * 0.12, -1, 0.2)))
+            rig.point("thigh" + side, knee)
+            rig.point("calf" + side, ankle)
+            m, at = rest[side]
+            rig.set_world(
+                "footControl" + side,
+                Matrix.Translation(ankle) @ Matrix.Rotation(toe, 4, X) @ Matrix.Translation(-at) @ m,
+            )
+        rig.key(legs, frame)
+
+
+def build(key, who):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.fps = FRAMES
+    scene.frame_start, scene.frame_end = 0, FRAMES
+    bpy.ops.import_scene.gltf(filepath=BIKE)
+    bike_objs = [o for o in scene.objects if o.type == "MESH"]
+    named = {o.name: o for o in bike_objs}
+    seat_pts, bar_pts = world_points(named["seat"]), world_points(named["bars"])
+    bb = Vector(named["crank"].matrix_world.translation)
+    crank = math.hypot(*(Vector(named["pedalL"].matrix_world.translation) - bb).yz)
+    bike = {
+        "bb": bb,
+        "crank": crank,
+        # the hip joints: over the saddle's back half, a hand over its top
+        "hips": Vector(
+            (0, float(seat_pts[:, 1].min() * 0.4 + seat_pts[:, 1].max() * 0.6), float(seat_pts[:, 2].max()) + 0.115)
+        ),
+        # the hoods: the bars' front, a little under their top
+        "hoods": Vector((0, float(bar_pts[:, 1].min()) + 0.045, float(bar_pts[:, 2].max()) - 0.005)),
+    }
+    before = set(scene.objects)
+    bpy.ops.import_scene.gltf(filepath=FIGURES)
+    new = [o for o in scene.objects if o not in before]
+    arms = sorted((o for o in new if o.type == "ARMATURE"), key=lambda o: o.name)
+    arm = arms[who["rig"]]
+    body = next(o for o in new if o.type == "MESH" and o.parent == arm and len(o.vertex_groups))
+    for o in new:
+        if o not in (arm, body):
+            bpy.data.objects.remove(o)
+    # free of the file's frame: the figure standing at the world's middle, facing the bike's way
+    world = arm.matrix_world.copy()
+    arm.parent = None
+    arm.matrix_world = world
+    # the file's figure stands in a pose over its skeleton's rest: that pose made the rest, the mesh as it stands in it,
+    # so the mesh's points and the bones' places are one frame's
+    bpy.context.view_layer.objects.active = body
+    for mod in [m for m in body.modifiers if m.type == "ARMATURE"]:
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    body.modifiers.new("skeleton", "ARMATURE").object = arm
+    pts = world_points(body)
+    arm.location = arm.location - Vector(
+        (float(pts[:, 0].mean()), float((pts[:, 1].min() + pts[:, 1].max()) / 2), float(pts[:, 2].min()))
+    )
+    bpy.context.view_layer.update()
+    bike["body"] = body
+    rig = Rig(arm)
+    # the figure's faces each had corners of their own, for its faceted look: joined, then smoothed, then dressed
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(body.data)
+    bm.free()
+    smooth = body.modifiers.new("smooth", "SUBSURF")
+    smooth.levels = 1
+    body.modifiers.move(len(body.modifiers) - 1, 0)  # before the skeleton bends it
+    bpy.context.view_layer.objects.active = body
+    bpy.ops.object.modifier_apply(modifier=smooth.name)
+    dress(body, rig)
+    seat(rig, who, bike)
+    extras = helmet_for(rig, body, who["hair"])
+    arm.animation_data_create()
+    action = bpy.data.actions.new("ride")
+    arm.animation_data.action = action
+    pedal(rig, who, bike)
+    scene.frame_set(0)
+    print(
+        "RIDER",
+        key,
+        "tris",
+        sum(len(p.vertices) - 2 for p in body.data.polygons),
+        "hips",
+        [round(v, 3) for v in bike["hips"]],
+        "hoods",
+        [round(v, 3) for v in bike["hoods"]],
+        "bb",
+        [round(v, 3) for v in bb],
+        "crank",
+        round(crank, 3),
+    )
+    if PREVIEW:
+        back = bpy.data.worlds.new("w")
+        scene.world = back
+        back.use_nodes = True
+        back.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.6, 0.75, 1)
+        sun = bpy.data.lights.new("s", "SUN")
+        sun.energy = 3
+        lamp = bpy.data.objects.new("s", sun)
+        scene.collection.objects.link(lamp)
+        lamp.rotation_euler = (math.radians(50), 0, math.radians(120))
+        cam = bpy.data.cameras.new("c")
+        cam.type = "ORTHO"
+        cam.ortho_scale = 2.1
+        eye = bpy.data.objects.new("c", cam)
+        scene.collection.objects.link(eye)
+        scene.camera = eye
+        scene.render.engine = "BLENDER_EEVEE"
+        scene.render.resolution_x, scene.render.resolution_y = 760, 760
+        scene.view_settings.view_transform = "Standard"
+        for view, loc, rot in (
+            ("side", (-10, 0, 0.9), (math.pi / 2, 0, -math.pi / 2)),
+            ("front", (0, -10, 0.9), (math.pi / 2, 0, 0)),
+            ("back", (3, 9, 2.4), (math.radians(80), 0, math.radians(162))),
+        ):
+            for frame in (0, 6):
+                scene.frame_set(frame)
+                eye.location, eye.rotation_euler = loc, rot
+                scene.render.filepath = f"{PREVIEW}_{key}_{view}_{frame}.png"
+                bpy.ops.render.render(write_still=True)
+    scene.frame_set(0)  # written from the turn's start, whatever was looked at
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in (arm, body, *extras):
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=f"{OUT}/rider_{key}.glb",
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_animations=True,
+        export_frame_range=True,
+        export_force_sampling=True,
+        export_apply=False,
+        export_skins=True,
+        export_materials="EXPORT",
+    )
+
+
+for rider_key, rider in RIDERS.items():
+    build(rider_key, rider)
