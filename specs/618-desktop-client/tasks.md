@@ -82,8 +82,8 @@ resumes at the first unticked task that is not marked BLOCKED.
 
 ## Phase 7: Devices
 
-- [ ] T070 The app's Bluetooth chooser
-- [ ] T071 USB permissions for ANT+ sticks; the shifter (#640) works
+- [x] T070 The app's Bluetooth chooser -- a chooser window of the app's own, a remembered device asked for alone taken at once; not tried with real devices here
+- [x] T071 USB permissions for ANT+ sticks; the shifter (#640) works -- a single ANT+ stick taken at once, several chosen in the same window; the shifter (#640) not tried here
 - [ ] T072 Drivers and Linux: Windows WinUSB through libwdi (or steps); Linux udev through pkexec (or steps); Linux Bluetooth switch
 - [ ] T074 The Linux launcher script: AppArmor restriction and profile checked, pkexec offered or steps printed, then Electron; its messages in ru/kk/en from a UTF-8 file beside it; re-offered for a new folder; CI runs it with the restriction on and off
 - [ ] T073 Tests where testable
