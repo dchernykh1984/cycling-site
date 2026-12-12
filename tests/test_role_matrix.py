@@ -155,6 +155,14 @@ SERVICE_ACCOUNTS = {
     "mark them":                    "302     403   403       403       403     302     302",
     "API: the list":                "401     403   403       403       403     200     200",
 }
+
+PARTICIPANTS_RATING = {
+    #                                visitor guest particip. organizer admin   owner   superuser
+    # the participants' rating (issue #436): everybody reads it; its groups and age groups are the admins'
+    "rating page":                  "200     200   200       200       200     200     200",
+    "API: the list":                "200     200   200       200       200     200     200",
+    "API: its data":                "401     403   403       403       200     200     200",
+}
 # fmt: on
 
 
@@ -575,6 +583,21 @@ def api_service_accounts(site, v):
     return str(v.program.get("/api/v1/service-accounts/", **v.headers).status_code)
 
 
+# -- the participants' rating ------------------------------------------------------------------------
+
+
+def participants_rating_page(site, v):
+    return str(v.browser.get("/en/ratings/participants/").status_code)
+
+
+def api_participants_rating(site, v):
+    return str(v.program.get("/api/v1/ratings/participants", **v.headers).status_code)
+
+
+def api_rating_data(site, v):
+    return str(v.program.get("/api/v1/ratings/config", **v.headers).status_code)
+
+
 @override_settings(ASSISTANT_LLM_API_KEY="sk-test")
 class RoleMatrixTests(TestCase):
     people: dict[str, User]
@@ -753,4 +776,14 @@ class RoleMatrixTests(TestCase):
                 "API: the list": api_service_accounts,
             },
             SERVICE_ACCOUNTS,
+        )
+
+    def test_participants_rating(self):
+        self._check(
+            {
+                "rating page": participants_rating_page,
+                "API: the list": api_participants_rating,
+                "API: its data": api_rating_data,
+            },
+            PARTICIPANTS_RATING,
         )
