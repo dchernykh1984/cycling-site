@@ -2,8 +2,11 @@
 /* ---------------- Запуск ---------------- */
 // three.js draws with WebGL2 only (it dropped WebGL 1 after r128): a browser without it is told so, not shown an error
 function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } }
+// three.js 0.187 is code a browser reads from 2023 on (Safari 16.4, whose import maps came in the same release): an
+// older one cannot even read it, and is told so -- not to check its internet, which only one that could is told
+const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
 (function boot() {
-  if (!window.THREE) { $('#loading').textContent = t('boot.noThree'); return; }
+  if (!window.THREE) { $('#loading').textContent = t(tooOld() ? 'boot.oldBrowser' : webgl2() ? 'boot.noThree' : 'boot.noWebGL2'); return; }
   try {
     setDemo(demoPos(demoP));
     Records.load(); initGL(); makeMaterials(); fillSettings(); renderMenu(); initPreview(); renderChars(); setPreview(settings.char); renderPlanEditor();

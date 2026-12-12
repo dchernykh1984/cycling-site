@@ -1118,6 +1118,21 @@ def test_a_device_without_3d_is_told_so_and_the_page_raises_nothing_more(page: P
     assert errors == [], errors
 
 
+@pytest.mark.parametrize("old", [True, False])
+def test_a_browser_too_old_for_three_js_is_told_so_and_one_that_lost_it_to_check_its_network(
+    page: Page, live_server, old
+):
+    """three.js 0.187 is code read from Safari 16.4 on: an iPhone or an iPad left on iOS 15 could not read it, and was
+    told to check its internet. A browser without the import maps that came in the same release is told it is too old;
+    one with them whose three.js did not come, to check its network -- or, without WebGL2, what it lacks."""
+    if old:
+        page.add_init_script("delete HTMLScriptElement.supports")
+    page.route("**/vendor/three/**", lambda route: route.abort())
+    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    told = "TEXT.en['boot.oldBrowser']" if old else "TEXT.en[webgl2() ? 'boot.noThree' : 'boot.noWebGL2']"
+    expect(page.locator("#loading")).to_have_text(page.evaluate(told))
+
+
 _A_MEMBER_ASKS = {
     "GET /api/v1/virtual-ride/me",
     "GET /api/v1/virtual-ride/records",
