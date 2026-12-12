@@ -6977,3 +6977,9 @@ msgstr "Гонщики на этой линии говорят на другой
 #: trainer/shapes.py
 msgid "The site speaks another version of riding together: the one behind has to update."
 msgstr "Сайт говорит на другой версии совместной езды: отстающему нужно обновиться."
+#, python-format
+msgid "Already in another group: %(groups)s."
+msgstr "Уже в другой группе: %(groups)s."
+
+msgid "The age from cannot be over the age to."
+msgstr "Возраст «от» не может быть больше возраста «до»."
