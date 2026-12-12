@@ -1,7 +1,7 @@
 // The sky's moment in the app's setup (issue #618, FR-DSK-030, FR-DSK-031): now, or a date and time in the route's own
 // local time, kept with the member's settings (the web ignores them); its zone from the route's coordinates, offline.
 import { skyClock } from './clock.js';
-import { place } from './sky.js';
+import { chosenPlace } from './sky.js';
 
 // tz-lookup is a plain script: loaded beside the page's own, it leaves `tzlookup` for this module
 const zoneReady = new Promise((resolve, reject) => {
@@ -10,7 +10,8 @@ const zoneReady = new Promise((resolve, reject) => {
   tag.onload = resolve; tag.onerror = reject; document.head.append(tag);
 });
 
-const zoneOf = () => { const { lat, lon } = place(); return window.tzlookup(lat, lon); };
+// the route chosen in the menu, whose day the date and time fields set, not the world left from the last ride
+const zoneOf = () => { const { lat, lon } = chosenPlace(); return window.tzlookup(lat, lon); };
 const pad = n => String(n).padStart(2, '0');
 // a moment's local date and time in a zone, as the date and time fields take them
 function localIn(t, zone) {

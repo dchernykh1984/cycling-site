@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as Astronomy from '../page/vendor/astronomy-engine/2.1.19/astronomy.js';
-import { directionOf, lightOf, skyAt } from '../page/sky.js';
+import { chosenPlace, directionOf, lightOf, place, skyAt } from '../page/sky.js';
 
 const ALMATY = { lat: 43.24, lon: 76.95 };
 
@@ -36,4 +36,13 @@ test('the day is the web\'s own light; a night keeps a fifth of the sky\'s, the 
   assert.deepEqual([dark.day, dark.sun, dark.hemi, dark.moon], [0, 0, 0.2, 0]);
   assert.ok(lightOf({ sun: { alt: -30 }, moon: { alt: 40, lit: 1 } }).moon > 0.15);
   assert.ok(lightOf({ sun: { alt: -4 }, moon: { alt: -10, lit: 0 } }).dusk > 0.5);
+});
+
+test('the sky in the menu after a ride keeps the ridden world\'s place, the setup\'s day the route chosen next', () => {
+  // the page's globals the sky reads: a ride's world left from route A, route B chosen in the menu since
+  globalThis.ROUTES = [{ id: 'a', origin: { lat: 43.24, lon: 76.95 } }, { id: 'b', origin: { lat: 51.5, lon: -0.12 } }];
+  globalThis.mapOf = () => ({});
+  globalThis.world = { T: { origin: ROUTES[0].origin } };
+  globalThis.routeSel = 'b';
+  assert.deepEqual([place(), chosenPlace()], [ROUTES[0].origin, ROUTES[1].origin]);
 });
