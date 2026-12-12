@@ -5,8 +5,9 @@ FinishProtocolGenerator -- only while the event keeps its upload token."""
 import re
 import threading
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from unittest import mock
+from zoneinfo import ZoneInfo
 
 from django.db import connections
 from django.db.models import F
@@ -168,6 +169,33 @@ class MakingARaceTests(RaceTestCase):
         self.event.date_start = self.event.date_end = yesterday
         self.event.save(update_fields=["date_start", "date_end"])
         self.assertEqual(self.make().status_code, 403)
+
+    def test_an_event_far_to_the_west_is_judged_by_its_own_day_two_days_behind_the_reader_s(self):
+        # 11:00 UTC on the 12th: the 13th at UTC+14, still the 11th at UTC-12 -- a place's day is up to two from here
+        noon = datetime(2026, 12, 12, 11, 0, tzinfo=UTC)
+        west, east = ZoneInfo("Etc/GMT+12"), ZoneInfo("Pacific/Kiritimati")
+        with (
+            mock.patch("django.utils.timezone.now", return_value=noon),
+            mock.patch.object(type(self.event), "timezone", new_callable=mock.PropertyMock, return_value=west),
+            timezone.override(east),
+        ):
+            self.assertEqual(
+                (timezone.localdate(), timezone.localdate(timezone=west)), (date(2026, 12, 13), date(2026, 12, 11))
+            )
+            for day, held in ((date(2026, 12, 11), True), (date(2026, 12, 10), False)):
+                self.event.date_start = self.event.date_end = day
+                self.event.save(update_fields=["date_start", "date_end"])
+                self.assertEqual(race.can_tie(self.organizer, self.event), held, day)
+        # and one far to the east is over by its own day while the reader's is still on it
+        with (
+            mock.patch("django.utils.timezone.now", return_value=noon),
+            mock.patch.object(type(self.event), "timezone", new_callable=mock.PropertyMock, return_value=east),
+            timezone.override(west),
+        ):
+            for day, held in ((date(2026, 12, 13), True), (date(2026, 12, 12), False)):
+                self.event.date_start = self.event.date_end = day
+                self.event.save(update_fields=["date_start", "date_end"])
+                self.assertEqual(race.can_tie(self.organizer, self.event), held, day)
 
     def test_an_event_is_over_by_the_day_at_its_own_place_not_by_the_server_s(self):
         # an hour before midnight in the event's zone (it has no place: UTC), already tomorrow in Almaty, the server's
