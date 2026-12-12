@@ -351,6 +351,7 @@ async function startSignIn() {
     const riding = accounts.current; // whose window rides on if the member says so, below
     // the app speaks its member's account's language; an account that follows its pages' keeps the sign-in's own
     prefs.set(String(got.user_id), 'lang', LANGUAGES.includes(got.language) ? got.language : language());
+    prefs.set(String(got.user_id), 'langToSite', null); // a choice an earlier sign-in never got to the site is not this one's
     accounts.add({ id: got.user_id, name: got.name, token: got.token, tokenId: got.id }, { remember });
     stale.delete(got.user_id);
     // the rides ridden as Guest: sent to this member's account only if they say so (FR-DSK-021)
