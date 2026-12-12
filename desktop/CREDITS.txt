@@ -20,3 +20,14 @@ Map data
 
 Textures of the packs (downloaded for the high preset)
 - Asphalt 02, Rob Tuytel, Poly Haven (CC0 1.0) -- https://polyhaven.com/a/asphalt_02
+
+Models of the creatures pack (downloaded for the high preset; CC BY 4.0, https://creativecommons.org/licenses/by/4.0/;
+changed: textures made smaller and packed with the model into one file)
+- "Flint Maw", Spinnee -- https://sketchfab.com/3d-models/flint-maw-f301bd397cd6492b9df719313ecc51fe: the volcano's
+  leader
+- "Dragon Flying Cycle", RedCoreTimber -- https://sketchfab.com/3d-models/dragon-flying-cycle-ae0831702eac462a9969ff4f8bd57710:
+  dragons in flight
+- "European Dragon", Nonexistent 101 -- https://sketchfab.com/3d-models/european-dragon-82f393a2e6c048ad80c171ce3b3a7b87:
+  dragons in flight and the sleeping one
+- "Cute Dragon", shakiller -- https://sketchfab.com/3d-models/cute-dragon-df14ec74767c4598920132758dab8a49: the baby
+  dragons
