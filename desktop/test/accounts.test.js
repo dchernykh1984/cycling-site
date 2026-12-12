@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { test } from 'node:test';
+
+import { Accounts, GUEST, partitionOf } from '../lib/accounts.js';
+import { callbackOf, pkce, signIn } from '../lib/signin.js';
+
+const vault = { available: () => true, encrypt: text => Buffer.from([...Buffer.from(text)].reverse()), decrypt: buf => Buffer.from([...buf].reverse()).toString() };
+
+test('a member\'s token is kept encrypted, never as it is, and Guest is there from the start', () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'accounts-'));
+  const accounts = new Accounts(folder, vault);
+  assert.equal(accounts.current, GUEST);
+  accounts.add({ id: 7, name: 'Anna', token: 'secret-token-value', tokenId: 3 });
+  assert.equal(accounts.current, 7);
+  assert.doesNotMatch(readFileSync(path.join(folder, 'accounts.json'), 'utf8'), /secret-token-value/);
+  const again = new Accounts(folder, vault);
+  assert.equal(again.token(7), 'secret-token-value');
+  assert.equal(again.installation, accounts.installation);
+  again.remove(7);
+  assert.deepEqual([again.current, again.list()], [GUEST, []]);
+  assert.deepEqual([partitionOf(GUEST), partitionOf(7)], ['persist:guest', 'persist:account-7']);
+});
+
+test('without the system\'s safe storage a token is not kept at all', () => {
+  const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), { ...vault, available: () => false });
+  assert.throws(() => accounts.add({ id: 1, name: 'A', token: 't', tokenId: 1 }), /no-vault/);
+});
+
+test('PKCE\'s challenge is the verifier\'s SHA-256, and the callback is ours only for our state', () => {
+  const { verifier, challenge } = pkce();
+  assert.ok(verifier.length >= 43 && /^[A-Za-z0-9_-]{43}$/.test(challenge));
+  assert.deepEqual(callbackOf('/callback?code=abc&state=s1', 's1'), { code: 'abc' });
+  assert.deepEqual(callbackOf('/callback?code=abc&state=other', 's1'), { error: 'state' });
+  assert.deepEqual(callbackOf('/callback?error=access_denied&state=s1', 's1'), { error: 'access_denied' });
+  assert.deepEqual(callbackOf('/favicon.ico', 's1'), { error: 'bad' });
+});
+
+test('the round: the allow page opened with a loopback address, the code exchanged with its verifier', async () => {
+  let sent = null;
+  const got = await signIn({
+    site: 'https://site.example', lang: 'kk', installation: 'install-1', name: 'Virtual Ride',
+    answered: () => 'ok',
+    post: async (url, body) => { sent = { url, body }; return { token: 'tok', id: 5, user_id: 9, name: 'Anna' }; },
+    open: async address => {
+      const asked = new URL(address);
+      assert.equal(asked.pathname, '/kk/virtual-ride/app/allow/');
+      assert.match(asked.searchParams.get('redirect_uri'), /^http:\/\/127\.0\.0\.1:\d+\/callback$/);
+      assert.equal(asked.searchParams.get('code_challenge_method'), 'S256');
+      const back = new URL(asked.searchParams.get('redirect_uri'));
+      back.searchParams.set('code', 'the-code'); back.searchParams.set('state', asked.searchParams.get('state'));
+      await fetch(back);
+    },
+  });
+  assert.deepEqual(got, { token: 'tok', id: 5, user_id: 9, name: 'Anna' });
+  assert.equal(sent.url, 'https://site.example/api/v1/virtual-ride/app/token');
+  assert.equal(sent.body.code, 'the-code');
+  assert.equal(sent.body.installation, 'install-1');
+});

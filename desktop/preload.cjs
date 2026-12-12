@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   siteAddress: ipcRenderer.sendSync('desktop:site-address'),
   // the window regained focus: the member may be back from the site's page in the browser
   onFocus: callback => { ipcRenderer.on('desktop:focus', () => callback()); },
+  // "Sign in": the app's own sign-in through the site, in the system browser
+  signIn: () => ipcRenderer.invoke('desktop:sign-in'),
   // the graphics this computer draws with (low, medium, high); choosing another draws the page anew
   quality: ipcRenderer.sendSync('desktop:quality'),
   setQuality: value => ipcRenderer.invoke('desktop:set-quality', value),
