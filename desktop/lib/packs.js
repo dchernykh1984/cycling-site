@@ -48,3 +48,12 @@ export async function download(root, id, pack, fetchBytes) {
   renameSync(fresh, done);
   return pack.version;
 }
+
+// Brings the packs named to the manifest's: one the computer lacks, or keeps in another version, is downloaded; one it
+// keeps as the manifest names it is left as it is
+export async function refresh(root, manifest, ids, fetchBytes) {
+  for (const id of ids) {
+    const pack = pick(manifest, id), have = kept(root, id);
+    if (pack && (!have || have.version !== pack.version)) await download(root, id, pack, fetchBytes);
+  }
+}

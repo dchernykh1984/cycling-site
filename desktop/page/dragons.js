@@ -23,17 +23,17 @@ const BABY_HOP = 0.08, NEAR_M = 250, FAR_EVERY = 4; // a walking baby's bob, of 
 export function startDragons() {
   const THREE = window.THREE;
   if (quality() !== 'high') return;
-  // the loader and the skeletons' copier fetched on high alone, where the models are drawn
-  let clone = null;
-  const addons = Promise.all([
+  // the loader and the skeletons' copier fetched with the first model, on high alone, where the models are drawn
+  let clone = null, addons = null;
+  const loader = () => (addons ||= Promise.all([
     import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/SkeletonUtils.js'),
-  ]).then(([gltf, skeletons]) => { clone = skeletons.clone; return new gltf.GLTFLoader(); });
+  ]).then(([gltf, skeletons]) => { clone = skeletons.clone; return new gltf.GLTFLoader(); }));
   const loaded = new Map(), hidden = new THREE.MeshBasicMaterial({ visible: false });
   const load = file => {
     if (!loaded.has(file)) {
       const url = window.desktop.asset('creatures', file);
       // a file that fails leaves the web's figure, and says why
-      loaded.set(file, url ? addons.then(loader => loader.loadAsync(url)).then(lit).catch(e => { console.warn(`creatures: ${file}:`, e); return null; }) : Promise.resolve(null));
+      loaded.set(file, url ? loader().then(l => l.loadAsync(url)).then(lit).catch(e => { console.warn(`creatures: ${file}:`, e); return null; }) : Promise.resolve(null));
     }
     return loaded.get(file);
   };
@@ -77,8 +77,10 @@ export function startDragons() {
     const eggs = w.fair.eggs && w.fair.eggs.kind === 'babydragon' ? w.fair.eggs.babies.map(g => ({ g, part: 'baby', a: null })) : [];
     const cast = [...animals, ...eggs].filter(one => one.part);
     if (!cast.length) return;
-    // a computer without the pack gets it for the next ride, as the surfaces' is got; this one keeps the web's figures
-    if (!window.desktop.asset('creatures', PARTS.baby[0].file)) { window.desktop.fetchPacks(['creatures']); return; }
+    // asked for on every ride here, as the surfaces' is: a computer without the pack, or with an older one, gets the
+    // manifest's for the next ride; without one, this ride keeps the web's figures
+    window.desktop.fetchPacks(['creatures']);
+    if (!window.desktop.asset('creatures', PARTS.baby[0].file)) return;
     let flyer = 0;
     for (const one of cast) {
       const choices = PARTS[one.part], spec = choices[one.part === 'flyer' ? flyer++ % choices.length : 0];
