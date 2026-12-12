@@ -21,10 +21,11 @@
   },
   "build": {
     "appId": "team.universalbicycle.virtualride",
-    "productName": "Virtual Ride",
+    "productName": "VirtualRide",
     "copyright": "The cycling site's authors",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "icons"
     },
     "files": [
       "main.js",
@@ -36,6 +37,7 @@
       "lib/**",
       "page/**",
       "fonts/**",
+      "icons/icon.png",
       "package.json"
     ],
     "extraResources": [
@@ -67,6 +69,9 @@
         }
       ],
       "identity": "-",
+      "extendInfo": {
+        "CFBundleDisplayName": "Virtual Ride"
+      },
       "category": "public.app-category.healthcare-fitness",
       "hardenedRuntime": false
     },

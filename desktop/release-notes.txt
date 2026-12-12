@@ -2,11 +2,11 @@
 
 Виртуальный заезд сайта с настоящим небом, ночным светом и ездой без сети. Скачайте zip для своей системы (ниже, в разделе Assets), распакуйте и запустите. Приложение не подписано Apple и Microsoft, поэтому система один раз спросит, доверять ли ему.
 
-- **macOS (Apple silicon).** Перенесите «Virtual Ride.app» в «Программы» и один раз выполните в «Терминале»:
+- **macOS (Apple silicon).** Перенесите «VirtualRide.app» в «Программы» и один раз выполните в «Терминале»:
   ```
-  xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+  xattr -dr com.apple.quarantine "/Applications/VirtualRide.app"
   ```
-- **Windows (x64, arm64).** Запустите «Virtual Ride.exe». Если появится «Windows защитила ваш компьютер», нажмите «Подробнее», затем «Выполнить в любом случае».
+- **Windows (x64, arm64).** Запустите «VirtualRide.exe». Если появится «Windows защитила ваш компьютер», нажмите «Подробнее», затем «Выполнить в любом случае».
 - **Linux (x64, arm64).** Запустите `./virtual-ride.sh`.
 
 <details>
@@ -22,11 +22,11 @@
 
 Сайттың виртуалды заезі – нақты аспанмен, түнгі жарықпен және желісіз жүрумен. Төменнен (Assets бөлімінен) жүйеңізге арналған zip жүктеп алыңыз, ашыңыз да қосымшаны іске қосыңыз. Оған Apple не Microsoft қол қоймаған, сондықтан жүйе бір рет оған сенуді сұрайды.
 
-- **macOS (Apple silicon).** «Virtual Ride.app» бағдарламасын «Бағдарламалар» қалтасына жылжытып, «Терминалда» бір рет орындаңыз:
+- **macOS (Apple silicon).** «VirtualRide.app» бағдарламасын «Бағдарламалар» қалтасына жылжытып, «Терминалда» бір рет орындаңыз:
   ```
-  xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+  xattr -dr com.apple.quarantine "/Applications/VirtualRide.app"
   ```
-- **Windows (x64, arm64).** «Virtual Ride.exe» іске қосыңыз. «Windows компьютеріңізді қорғады» шықса, «Толығырақ», содан кейін «Бәрібір іске қосу» басыңыз.
+- **Windows (x64, arm64).** «VirtualRide.exe» іске қосыңыз. «Windows компьютеріңізді қорғады» шықса, «Толығырақ», содан кейін «Бәрібір іске қосу» басыңыз.
 - **Linux (x64, arm64).** `./virtual-ride.sh` іске қосыңыз.
 
 <details>
@@ -42,11 +42,11 @@
 
 The site's virtual ride, with its real sky, night lights and offline riding. Download the zip for your system (below, under Assets), unpack it and start the app. It is not signed by Apple or Microsoft, so the system asks once whether to trust it.
 
-- **macOS (Apple silicon).** Move "Virtual Ride.app" to Applications and run once in Terminal:
+- **macOS (Apple silicon).** Move "VirtualRide.app" to Applications and run once in Terminal:
   ```
-  xattr -dr com.apple.quarantine "/Applications/Virtual Ride.app"
+  xattr -dr com.apple.quarantine "/Applications/VirtualRide.app"
   ```
-- **Windows (x64, arm64).** Run "Virtual Ride.exe". If "Windows protected your PC" appears, choose More info, then Run anyway.
+- **Windows (x64, arm64).** Run "VirtualRide.exe". If "Windows protected your PC" appears, choose More info, then Run anyway.
 - **Linux (x64, arm64).** Run `./virtual-ride.sh`.
 
 <details>
