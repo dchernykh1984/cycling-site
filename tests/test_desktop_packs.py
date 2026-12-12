@@ -39,6 +39,16 @@ class PackVersionsTests(SimpleTestCase):
         now = json.loads((ROOT / SOURCES).read_text(encoding="utf-8"))["packs"]
         self.assertEqual(_breaks(json.loads(main.stdout)["packs"], now), [])
 
+    def test_every_pinned_file_carries_a_licence_the_packs_ship(self):
+        """packs/build.mjs refuses any other, and the packs' workflow on main stops there."""
+        sources = json.loads((ROOT / SOURCES).read_text(encoding="utf-8"))
+        files = [(pack_id, f) for pack_id, pack in sources["packs"].items() for f in pack["files"]]
+        self.assertTrue(files)
+        other = [
+            f"{pack_id}/{f['name']}: {f['licence']}" for pack_id, f in files if f["licence"] not in sources["licences"]
+        ]
+        self.assertEqual(other, [])
+
     def test_a_changed_file_without_a_new_version_and_a_version_gone_down_are_caught(self):
         pack = {"version": 2, "files": [{"name": "egg.glb", "sha256": "a" * 64}]}
         changed = {"version": 2, "files": [{"name": "egg.glb", "sha256": "b" * 64}]}

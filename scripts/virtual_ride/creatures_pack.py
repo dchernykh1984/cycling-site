@@ -46,8 +46,6 @@ READY = {
     "horse": "animals/horse",
     "white-horse": "animals/white-horse",
     "zebra": "animals/zebra",
-    "eagle": "animals/eagle",
-    "parrot": "animals/parrot",
     # the kids' maps' things (desktop/page/props.js)
     "cupcake": "props/cupcake",
     "donut": "props/donut",
@@ -201,7 +199,13 @@ def publish(folder: Path, models: list[tuple[str, bytes, str]]) -> int:
     """Puts the new and changed models up with their credits and pins them; returns the pack's version."""
     base = f"{_gh('repo', 'view', '--json', 'url', '--jq', '.url')}/releases/download/{RELEASE}"
     sources = json.loads(SOURCES.read_text(encoding="utf-8"))
-    pack, uploads = plan(sources["packs"].get(PACK), [pin(m, data, line, base) for m, data, line in models])
+    pinned = [pin(m, data, line, base) for m, data, line in models]
+    # the licences the packs' builder ships (packs/build.mjs refuses any other): one not among them stops here, before
+    # anything goes up -- pinned, it stopped the packs' workflow on main
+    refused = [f"{f['name']} ({f['licence']})" for f in pinned if f["licence"] not in sources["licences"]]
+    if refused:
+        raise ValueError(f"not a licence {SOURCES.name} lists: {', '.join(refused)}")
+    pack, uploads = plan(sources["packs"].get(PACK), pinned)
     if pack == sources["packs"].get(PACK):
         print(f"{PACK}: version {pack['version']} is these models already, nothing to publish")
         return pack["version"]

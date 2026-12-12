@@ -114,7 +114,8 @@ def test_only_new_and_changed_models_go_up_and_any_change_raises_the_packs_versi
 def test_publishing_puts_a_changed_model_up_under_its_hash_with_its_credit_and_pins_it(tmp_path, monkeypatch):
     egg = creatures_pack.pin("egg", b"egg", CREDIT, BASE)
     sources = tmp_path / "sources.json"
-    sources.write_text(json.dumps({"format": 1, "packs": {"creatures": {"version": 1, "files": [egg]}}}))
+    listed = {"format": 1, "licences": ["CC0-1.0", "CC-BY-4.0"], "packs": {"creatures": {"version": 1, "files": [egg]}}}
+    sources.write_text(json.dumps(listed))
     monkeypatch.setattr(creatures_pack, "SOURCES", sources)
     seen = []
 
@@ -137,6 +138,13 @@ def test_publishing_puts_a_changed_model_up_under_its_hash_with_its_credit_and_p
         ("upload", asset, b"egg 2"),
         ("edit", "notes.md", f"Files.\n- `egg.glb`: the first egg\n- `{asset}`: {CREDIT}\n".encode()),
     ]
+    assert json.loads(sources.read_text())["packs"]["creatures"] == {"version": 2, "files": [changed]}
+    # a licence the packs do not list goes nowhere: nothing up, nothing pinned (it stopped the packs' builder on main)
+    seen.clear()
+    other = CREDIT.replace("CC-BY-4.0", "CC-BY-3.0")
+    with pytest.raises(ValueError, match=r"CC-BY-3\.0"):
+        creatures_pack.publish(tmp_path, [("egg", b"egg 3", other)])
+    assert seen == []
     assert json.loads(sources.read_text())["packs"]["creatures"] == {"version": 2, "files": [changed]}
 
 

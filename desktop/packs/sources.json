@@ -35,7 +35,7 @@
       ]
     },
     "creatures": {
-      "version": 3,
+      "version": 4,
       "files": [
         {
           "name": "flint-maw.glb",
@@ -100,22 +100,6 @@
           "licence": "CC0-1.0",
           "source": "https://poly.pizza/m/iclPBR6SBZ",
           "credit": "Zebra, Quaternius, Poly Pizza; as it is"
-        },
-        {
-          "name": "eagle.glb",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/eagle-41fcab7d6c6d.glb",
-          "sha256": "41fcab7d6c6de594bb8a4299e480305af44916e84d0dd52296036d1b4d53b859",
-          "licence": "CC-BY-3.0",
-          "source": "https://poly.pizza/m/Ug45M2A4Vv",
-          "credit": "Flying Eagle, Google Data Arts Team, Poly Pizza; as it is"
-        },
-        {
-          "name": "parrot.glb",
-          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/parrot-030310cca1fd.glb",
-          "sha256": "030310cca1fd396f05e9e9960d91879faf4bec0135af0caa13f54fc7d5b6c9f7",
-          "licence": "CC-BY-3.0",
-          "source": "https://poly.pizza/m/3wCiMpao0L",
-          "credit": "Flying Parrot, Google Data Arts Team, Poly Pizza; as it is"
         },
         {
           "name": "cupcake.glb",
