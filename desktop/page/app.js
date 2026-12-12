@@ -8,6 +8,7 @@ import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
 import { startPost } from './post.js';
+import { startProps } from './props.js';
 import { startRails } from './rails.js';
 import { startRiders } from './riders.js';
 import { startRocks } from './rocks.js';
@@ -23,6 +24,7 @@ import { startWindows } from './windows.js';
 
 startCreatures(); // first: the kids' creatures are cut as their world is built
 startDragons(); // and its dragons dressed as the creatures pack's models
+window.appProps = startProps(); // and its cupcakes, cactuses and palms as the pack's
 startStands(); // and a circuit's stands taken out of the buildings the web draws
 startKits(); // and the riders' kits painted finer, before any rider is made
 window.appRiders = startRiders(); // and near the camera a rider a figure on a road bike, once the models have come

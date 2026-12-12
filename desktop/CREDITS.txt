@@ -50,5 +50,9 @@ changed: textures made smaller and packed with the model into one file)
 The creatures pack's other animals of the kids' maps (as their makers gave them, from Poly Pizza)
 - Frog, Horse, White Horse and Zebra, Quaternius (CC0 1.0) -- https://poly.pizza/m/9Z2V8fpazF, https://poly.pizza/m/qvTrSG9pZF,
   https://poly.pizza/m/bEdE4rmZy9, https://poly.pizza/m/iclPBR6SBZ
+- Cupcake, Donut, Ice Cream, Cactus, Cactus Flowers, Palm Tree and Mushroom, Quaternius (CC0 1.0): the kids' maps'
+  things -- https://poly.pizza/m/XL70IUDIrZ, https://poly.pizza/m/UQRRrsP3wj, https://poly.pizza/m/iZiAPq7Sne,
+  https://poly.pizza/m/HsEJgRLQWX, https://poly.pizza/m/Da39rzd54k, https://poly.pizza/m/A6cKJYFsIb,
+  https://poly.pizza/m/db1tjMhmiA
 - "Flying Eagle" and "Flying Parrot", Google Data Arts Team (CC BY 3.0, https://creativecommons.org/licenses/by/3.0/)
   -- https://poly.pizza/m/Ug45M2A4Vv, https://poly.pizza/m/3wCiMpao0L
