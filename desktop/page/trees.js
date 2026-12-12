@@ -141,7 +141,7 @@ const NEAR_M = 200, SLICED_M = 600, REPART_M = 40, CUT = 0.4;
 
 export function startTrees() {
   const THREE = window.THREE;
-  let built = null, shapes = null, sliced = null, sets = [], at = null, waiting = 0;
+  let built = null, shapes = null, sliced = null, sets = [], at = null, waiting = 0, lost = false;
   const shapeOf = s => {
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.Float32BufferAttribute(s.position, 3)); shape.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
@@ -179,7 +179,10 @@ export function startTrees() {
       out[kind] = [];
       SLICED[kind].forEach(({ file, reach }) => {
         waiting++;
-        const map = new THREE.TextureLoader().load(new URL(`./textures/trees/${file}.webp`, import.meta.url).href, () => { waiting--; built = null; });
+        // a picture that does not come is said, and the trees stay the medium preset's crowns: waited for without end, no
+        // tree was dressed at all
+        const map = new THREE.TextureLoader().load(new URL(`./textures/trees/${file}.webp`, import.meta.url).href, () => { waiting--; built = null; },
+          undefined, () => { waiting--; lost = true; built = null; console.warn(`trees: ${file}.webp did not load, the trees keep their plain crowns`); });
         map.anisotropy = 4;
         const material = new THREE.MeshLambertMaterial({ map, alphaTest: CUT });
         const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: CUT }); // its shadow its leaves', not its squares'
@@ -189,7 +192,7 @@ export function startTrees() {
     return out;
   };
   appHooks.frame.push(() => {
-    const high = quality() === 'high';
+    const high = quality() === 'high' && !lost;
     if (high && !sliced) sliced = bake();
     if (high && waiting) return; // the web's trees stand until the pictures have come
     if (built !== world) {
