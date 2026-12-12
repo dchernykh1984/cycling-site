@@ -52,9 +52,12 @@ const PALETTES = {
 };
 const SUN_LOW = 0xff9a55, MOON_LIGHT = 0xa8c0ff, MOON_DISTANCE = 900, MOON_RADIUS = 14, EVERY_MS = 2000;
 
-// the route's place: the ridden course's origin, else the chosen route's map's
+// the route's place: the ridden course's origin, else the chosen route's
 export function place() {
-  if (world && world.T && world.T.origin) return world.T.origin;
+  return world && world.T && world.T.origin ? world.T.origin : chosenPlace();
+}
+// the chosen route's place, its own origin or its map's: in the menu after a ride the world is still the last route's
+export function chosenPlace() {
   const r = ROUTES.find(x => x.id === routeSel) || ROUTES[0];
   return r.origin || mapOf(r).origin;
 }
