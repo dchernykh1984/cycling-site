@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readdirSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -44,4 +45,15 @@ test('a pack kept in another version is replaced by the manifest\'s, one kept as
   assert.equal(fetched, 1);
   await refresh(root, { packs: { surfaces: [listing(1), listing(2)] } }, ['surfaces'], fetchBytes);
   assert.deepEqual([kept(root, 'surfaces').version, fetched], [2, 2]);
+});
+
+test('a new pack the system will not put in place leaves the kept one where it was', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'packs-')), listing = version => ({ version, format: FORMAT, files: [file('asphalt.jpg')] });
+  await download(root, 'surfaces', listing(1), async () => bytes);
+  // Windows refuses to rename a folder of fresh files a scanner holds open
+  const real = fs.renameSync;
+  fs.renameSync = (from, to) => { if (from.endsWith('surfaces.new')) throw Object.assign(new Error('EPERM'), { code: 'EPERM' }); return real(from, to); };
+  syncBuiltinESMExports();
+  try { await assert.rejects(download(root, 'surfaces', listing(2), async () => bytes)); } finally { fs.renameSync = real; syncBuiltinESMExports(); }
+  assert.equal(kept(root, 'surfaces').version, 1);
 });
