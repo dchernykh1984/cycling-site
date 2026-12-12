@@ -131,11 +131,16 @@ class MapsTests(SimpleTestCase):
         for route in owned:
             for building in route.get("buildings", []):
                 self.assertGreater(building["h"], 0, route["id"])
+                if "c" in building:
+                    self.assertRegex(building["c"], r"^#[0-9a-f]{6}$", route["id"])
+                # a grandstand the desktop app draws as its rows of seats: a rectangle (desktop/page/stands.js)
+                if "kind" in building:
+                    self.assertEqual(building["kind"], "stand", route["id"])
+                    corners = building["pts"][:-1] if building["pts"][0] == building["pts"][-1] else building["pts"]
+                    self.assertEqual(len(corners), 4, route["id"])
             if "barriers" in route:
                 self.assertEqual(set(route["barriers"]), {"gap"}, route["id"])
                 self.assertGreater(route["barriers"]["gap"], 0, route["id"])
-                if "c" in building:
-                    self.assertRegex(building["c"], r"^#[0-9a-f]{6}$", route["id"])
             trees = route.get("trees", {})
             woods = ("woods", "firs", "broad", "mixed")  # woods by their leaves where OpenStreetMap gives them
             self.assertLessEqual(set(trees), {"rows", "pts", *woods}, route["id"])
