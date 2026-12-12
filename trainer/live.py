@@ -133,6 +133,10 @@ def riders_beside(me: LiveRider, now=None):
     if me.status != LiveRider.Status.RIDE or not me.route:
         return LiveRider.objects.none()
     others = online(now).filter(status=LiveRider.Status.RIDE, route=me.route).exclude(user=me.user)
+    # riders on another copy of the route do not see one another (issue #618, FR-DSK-016); a page that does not say
+    # which copy it has sees, and is seen by, everyone as before
+    if me.shape_fp:
+        others = others.filter(Q(shape_fp="") | Q(shape_fp=me.shape_fp))
     free = Q(group__isnull=True, mode=VirtualRide.Kind.FREE)
     group = me.group
     if group is not None:

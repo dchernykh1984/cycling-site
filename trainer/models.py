@@ -217,6 +217,17 @@ class LiveRider(models.Model):
     # the desktop app's headlight, "on" or "off" (issue #618); unknown -- a web page's rider -- the others' apps draw
     # on auto
     headlight = models.CharField(max_length=3, blank=True, default="")
+    # the rider's page's copy of the route (trainer.shapes): riders on different copies do not see one another riding
+    # free or together (issue #618, FR-DSK-016); empty from a page that does not say
+    shape_fp = models.CharField(max_length=64, blank=True, default="")
+    # the line the rider entered (POST /groups/{id}/enter), when, and the copy of the route and protocol they brought:
+    # what the next rider onto that line is compared with; a lobby presence leaves it as it is
+    line_group = models.ForeignKey(GroupRide, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    line_at = models.DateTimeField(null=True, blank=True)
+    line_shape_v = models.PositiveIntegerField(null=True, blank=True)
+    line_shape_fp = models.CharField(max_length=64, blank=True, default="")
+    line_protocol_oldest = models.PositiveSmallIntegerField(null=True, blank=True)
+    line_protocol_current = models.PositiveSmallIntegerField(null=True, blank=True)
     updated_at = models.DateTimeField(default=timezone.now, db_index=True)
     # when the rider's page read the state it sent, by the site's clock as the page reckons it (live.sample_time): the
     # others' pages carry the rider on from it; the moment it came from a page that did not say; none in a row no call
