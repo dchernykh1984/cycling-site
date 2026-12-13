@@ -1,10 +1,9 @@
 // The frame on high (issue #618, FR-DSK-005, T047): the glow of what is lit at night -- lamps, the headlight's pool, a
 // screen -- and the sun's shadows round the rider. Below high the frame is the page's own (js/loop.js).
 import { UnrealBloomPass } from './vendor/three-addons/0.187.0/postprocessing/UnrealBloomPass.js';
+import { SHADOW, shadowMiddle } from './shadows.js';
 
 const BLOOM = { strength: 0.85, radius: 0.55, threshold: 0.82 };
-const SHADOW = { size: 2048, reach: 55, from: 220 };
-
 export function startPost(sky) {
   const THREE = window.THREE;
   if (quality() !== 'high') return { on: () => false };
@@ -15,6 +14,7 @@ export function startPost(sky) {
   Object.assign(sun.shadow.camera, { left: -SHADOW.reach, right: SHADOW.reach, top: SHADOW.reach, bottom: -SHADOW.reach, near: 1, far: SHADOW.from * 2 });
   sun.shadow.camera.updateProjectionMatrix(); scene.add(sun.target);
   let size = '', built = null, night = 0;
+  const look = new THREE.Vector3();
   // the world's: everything but the road casts -- the land too, on purpose: a hill's shade at a low sun
   const shadowed = () => {
     if (!scenery) return;
@@ -33,9 +33,11 @@ export function startPost(sky) {
     night = light ? 1 - Math.max(light.day, light.dusk * 0.5) : 0;
     // the sun down, its shadows are not drawn at all: a whole shadow pass every frame of the night lit nothing
     sun.shadow.autoUpdate = !light || light.sun > 0;
-    // the shadow box over the rider, the sun's light from where it truly is
-    const at = playerAvatar.g.position;
-    sun.target.position.copy(at); sun.position.copy(at).addScaledVector(sky.sunDirection(), SHADOW.from);
+    // the shadows' square ahead of the rider the way the camera looks, the sun's light from where it truly is
+    const at = playerAvatar.g.position, to = sky.sunDirection();
+    camera.getWorldDirection(look); look.y = 0; if (look.lengthSq() < 1e-6) look.set(0, 0, 1); look.normalize();
+    sun.target.position.fromArray(shadowMiddle(at.toArray(), look.toArray(), to.toArray()));
+    sun.position.copy(sun.target.position).addScaledVector(to, SHADOW.from);
   });
   appHooks.render = u => {
     if (`${rt.width}x${rt.height}` !== size) { size = `${rt.width}x${rt.height}`; bloom.setSize(rt.width, rt.height); }
