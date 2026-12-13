@@ -199,7 +199,7 @@ function mpResume(s) {
     me.stats.dist += Math.max(0, s - kept.s);
     // a kids' route's stars carry on with them: they started from none again (review, 2026-12-06)
     if (kept.stars != null && world.fair) world.fair.starsGot = kept.stars;
-  } else me.stats.dist = s - world.S0;
+  } else { me.stats.dist = s - world.S0; me.stats.noRoute = true; } // begun elsewhere: no time on its route from here (js/ride.js)
   // over at its line before the page went off (the maintainer, 2026-12-05: the rider cools down before saving it): its
   // result there, this browser's, else built from the time at the line the site kept -- another device knows no more of
   // the race -- and the cool-down goes on; finished anew, the race took the time the page came back at

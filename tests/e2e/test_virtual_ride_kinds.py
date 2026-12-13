@@ -124,6 +124,38 @@ def test_a_free_ride_s_first_pass_of_its_route_is_its_time_on_it_and_goes_to_the
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_come_back_past_its_route_s_end_has_no_time_on_it_and_a_late_start_counts_from_itself(
+    page: Page, live_server
+):
+    # a ride together come back 5 km past the line, the rider standing, was given 40 min less 2 s a metre: a time
+    # below zero the site refused the whole ride for, or a record never ridden (review, 2026-12-13)
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world", polling=100)
+    seen = page.evaluate(
+        """() => {
+            const once = world.onceM, inp = { P: 300, cad: 90, mode: 'power', hr: 0, direct: false };
+            const ride = n => { for (let i = 0; i < n; i++) stepRide(1 / 60, inp, i / 60); };
+            // back in the ride 500 m past the line, standing
+            phase = 'race'; cdT = -1; raceT = 2400; me.v = 0; me.stats.dist = once + 500; me.s = world.S0 + once + 500;
+            ride(120);
+            const jumped = me.stats.routeT === undefined ? null : me.stats.routeT, none = routeTimeOf(raceT);
+            // begun in another browser, come back before the line and ridden over it: no start here to count from
+            Object.assign(me.stats, { dist: once - 4, noRoute: true }); me.s = world.S0 + once - 4; me.v = 10;
+            ride(90);
+            const elsewhere = me.stats.routeT === undefined ? null : me.stats.routeT;
+            // come 600 s late to its start, the line passed 200 s after its own go
+            Object.assign(me.stats, { dist: once - 4, noRoute: false, routeFrom: 600 }); me.s = world.S0 + once - 4;
+            me.v = 10; raceT = 800;
+            ride(90);
+            return { jumped, none, elsewhere, late: me.stats.routeT };
+        }"""
+    )
+    assert seen["jumped"] is None and seen["none"] is None and seen["elsewhere"] is None, seen
+    assert seen["late"] == pytest.approx(200.4, abs=0.05), seen
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_from_further_on_has_no_route_to_cover_and_a_race_s_time_on_its_route_is_its_own(
     page: Page, live_server
 ):
