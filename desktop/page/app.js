@@ -17,6 +17,7 @@ import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSnowBanks } from './snowbanks.js';
 import { startStands } from './stands.js';
+import { startGround } from './ground.js';
 import { startSideRoads } from './sideroads.js';
 import { startStreams } from './streams.js';
 import { startSurfaces } from './surfaces.js';
@@ -38,6 +39,7 @@ window.appCrystals = startCrystals(window.appSky); // the kids' crystals, lights
 window.appHeadlight = startHeadlight(window.appSky);
 window.appLamps = startLamps(window.appSky);
 window.appSurfaces = startSurfaces();
+window.appGround = startGround(); // a kids' map's land a surface: grain, patches, cracks on burnt land, ripples on sand
 window.appSideRoads = startSideRoads(); // the roads beside the route: asphalt, lines, a verge and a bank down to the land
 window.appPost = startPost(window.appSky);
 window.appWindows = startWindows(window.appSky);

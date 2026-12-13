@@ -3,6 +3,9 @@
 // a soft sheen; their behaviour -- the leader's fire included -- is the page's own.
 const DETAIL = { low: 1, medium: 2, high: 3 };
 
+// The land itself takes no sheen: glossed with the creatures, the fire fields' bare ground shone like a wet floor
+// (the maintainer, 2026-12-13). Its surface is desktop/page/ground.js's.
+export const MATTE = new Set(['land', 'relief', 'fills', 'shoulders', 'onward shoulders', 'roadBanks']);
 export function startCreatures() {
   const THREE = window.THREE;
   appHooks.detail = DETAIL[quality()] || 1;
@@ -14,7 +17,7 @@ export function startCreatures() {
     built = world;
     if (!world || !world.fair || !scenery) return;
     scenery.traverse(o => {
-      if (!o.isMesh || !o.material || !o.material.isMeshLambertMaterial || !o.material.vertexColors) return;
+      if (!o.isMesh || MATTE.has(o.name) || !o.material || !o.material.isMeshLambertMaterial || !o.material.vertexColors) return;
       if (!sheen.has(o.material)) {
         sheen.set(o.material, new THREE.MeshPhongMaterial({ vertexColors: true, side: o.material.side, shininess: 22, specular: new THREE.Color(0x2a2a2a) }));
       }

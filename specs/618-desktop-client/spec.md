@@ -423,6 +423,9 @@ opens on a list of the three and Guest, and each picks their own.
   bike asks: a road or gravel bike on its hoods, an aero road bike in its drops, a time trial bike laid out on its
   bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind of bike the page
   does not say, ride the road bike.
+- **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and
+  patches everywhere, cracks and ash on burnt land, the wind's ripples on sand -- matte: the land takes none of the
+  sheen the creatures have.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
   equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
   three named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today),
