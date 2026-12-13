@@ -973,7 +973,7 @@ function fairyEggs(fair, grp, W) {
       i++;
     }
   });
-  if (!n || places.length <= n) return;
+  if (!n || places.length <= n + EGG_AT_ONCE) return; // a free place for the next egg: fairyEggPlace leaves the last n + EGG_AT_ONCE out
   const tints = FAIRY_PLANTS.egg ? FAIRY_PLANTS.egg.tint : [0x5bd15b, 0xa86bff, 0xffc928, 0xff5a5a, 0x45c3ff];
   const hide = g => { g.visible = false; g.name = 'egg'; grp.add(g); return g; };
   // n eggs lie at a time, those in their turns are still there and one rises as each goes: a figure for each, in the
