@@ -3,6 +3,7 @@
    dark timber under single-pitch roofs of grey metal, joined in a row, the two at its ends standing forward of the
    one between them; tall glass in their fronts and gables; a deck of boards in the yard between them, a fire bowl of
    stacked logs on it. It fronts the route's road. Its sizes are read off the photographs, not measured.
+   Boards laid from the road's side lead to its yard.
    lm.bears, [latitude, longitude]: the carved wooden bears that stand by it (OpenStreetMap's "Three Bears") -- one
    upright, as tall as two people, and two cubs, on a slab of stone. The sight spreads over the land: its houses stand
    on the ground levelled for them (the pad), the bears on the land where they are. */
@@ -12,7 +13,16 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   // its front to the road: the way from it to the route there
   const o = sampleAt(T, lm.s, {}), fx = o.x - lm.x, fz = o.z - lm.z;
   G.rotation.y = Math.atan2(fx, fz);
+  // its floor over the highest of the land as drawn under its houses and yard -- the land's planes lie metres off its
+  // shape, and set by that the yard lay under the grass -- its walls going down to the lowest
+  {
+    const c = Math.cos(G.rotation.y), n = Math.sin(G.rotation.y), under = [];
+    for (let x = -23; x <= 23; x += 11.5) for (let z = -8; z <= 9; z += 8.5) under.push(land(lm.x + x * c + z * n, lm.z - x * n + z * c));
+    G.position.y = Math.max(...under) + 0.12;
+    G.userData.deep = G.position.y - Math.min(...under) + 0.6;
+  }
   const BOARDS_M = 3.2; // sixteen boards of the picture across so many metres of a wall
+  const foot = Math.max(CENTRE.foot, G.userData.deep);
   const boards = () => {
     const tex = canvasTex(256, 256, (c, cw, ch) => {
       // boards upright, each its own brown, a dark gap between two
@@ -45,7 +55,7 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   // a house under a single pitch: w along the row, d deep, its eaves lowAt high at the front and highAt at the back --
   // its roof seen from the road
   const house = (x, z, w, d, lowAt, highAt) => {
-    const side = new THREE.Shape([[-d / 2, -CENTRE.foot], [d / 2, -CENTRE.foot], [d / 2, lowAt], [-d / 2, highAt]].map(p => new THREE.Vector2(p[0], p[1])));
+    const side = new THREE.Shape([[-d / 2, -foot], [d / 2, -foot], [d / 2, lowAt], [-d / 2, highAt]].map(p => new THREE.Vector2(p[0], p[1])));
     const shape = new THREE.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }), at = shape.attributes.position, nm = shape.attributes.normal, uv = shape.attributes.uv;
     // its boards upright on every wall: across a wall by where a point is along it -- along the row on its long
     // walls, across the row on its gables -- and up it by its height; an extruded shape's own places for a picture
@@ -71,7 +81,7 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   });
   // the yard's deck of boards, a step over the ground, and the fire bowl: split logs stacked in a ring, their ends out
   const [dw, dd] = CENTRE.deck;
-  put(new THREE.Mesh(new THREE.BoxGeometry(dw, 0.3 + CENTRE.foot, dd), plank), 0, (0.3 - CENTRE.foot) / 2, dd / 2 + 0.1);
+  put(new THREE.Mesh(new THREE.BoxGeometry(dw, 0.3 + foot, dd), plank), 0, (0.3 - foot) / 2, dd / 2 + 0.1);
   const log = new THREE.CylinderGeometry(0.09, 0.09, 0.5, 6), wood = lam(0xb98d5e), bowl = new THREE.InstancedMesh(log, wood, 3 * 22), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
   for (let row = 0; row < 3; row++) for (let i = 0; i < 22; i++) {
     const a = (i + row * 0.5) / 22 * Math.PI * 2;
@@ -80,12 +90,36 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   }
   G.add(bowl);
   put(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.08, 20), dark), 0, 0.99, dd / 2);
+  // Boardwalks (the maintainer, 2026-12-13: boards laid from the road lead to the centre): one from the road's side
+  // straight to the yard's deck, one from the bears along to it. Each lies a hand over the land it crosses, its boards
+  // across it. A point of the sight's own frame out in the world, and back:
+  const turn = G.rotation.y, cos = Math.cos(turn), sin = Math.sin(turn);
+  const out = (x, z) => [lm.x + x * cos + z * sin, lm.z - x * sin + z * cos], back = (wx, wz) => [(wx - lm.x) * cos - (wz - lm.z) * sin, (wx - lm.x) * sin + (wz - lm.z) * cos];
+  const walk = (from, to, wide) => {
+    const long = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.max(2, Math.ceil(long / 1.5)), ax = (to[1] - from[1]) / long * wide / 2, az = -(to[0] - from[0]) / long * wide / 2;
+    const P = [], U = [], I = [];
+    for (let i = 0; i <= n; i++) {
+      const x = from[0] + (to[0] - from[0]) * i / n, z = from[1] + (to[1] - from[1]) * i / n, [wx, wz] = out(x, z);
+      // onto the deck at its end: no lower than the deck's own boards there
+      const y = Math.max(land(wx, wz) - G.position.y + 0.22, i === n ? to[2] ?? -Infinity : -Infinity);
+      P.push(x - ax, y, z - az, x + ax, y, z + az); U.push(0, long * i / n / 2.6, wide / 2.6, long * i / n / 2.6);
+      if (i) { const k = 2 * i; I.push(k - 2, k, k - 1, k, k + 1, k - 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    const boardwalk = new THREE.Mesh(g, walked); G.add(boardwalk);
+  };
+  const walked = plank.clone(); walked.map = plank.map.clone(); walked.map.wrapS = walked.map.wrapT = THREE.RepeatWrapping; walked.map.rotation = Math.PI / 2; walked.side = THREE.DoubleSide;
+  const toRoad = Math.hypot(fx, fz) - (T.route.width || 7) / 2 - 1.2;
+  if (toRoad > dd + 2) walk([0, toRoad], [0, dd + 0.1, 0.31], 2.4);
   // the bears, where they stand: carved of one wood, weathered grey
   if (lm.bears) {
-    const q = proj(lm.bears[0], lm.bears[1], T.origin), B = new THREE.Group(), turn = G.rotation.y, dx = q.x - lm.x, dz = q.z - lm.z;
+    const q = proj(lm.bears[0], lm.bears[1], T.origin), B = new THREE.Group(), [bx, bz] = back(q.x, q.z);
     // in the sight's own turned frame, on the land there, facing the road as the houses do
-    B.position.set(dx * Math.cos(turn) - dz * Math.sin(turn), land(q.x, q.z) - G.position.y, dx * Math.sin(turn) + dz * Math.cos(turn));
+    B.position.set(bx, land(q.x, q.z) - G.position.y, bz);
     G.add(B);
+    // and the boards from them to the yard: to the deck's nearer corner
+    const corner = [Math.sign(bx || 1) * (dw / 2 - 1.2), dd + 0.1, 0.31];
+    if (Math.hypot(bx - corner[0], bz - corner[1]) > 6) walk([bx - Math.sign(bx || 1) * 2.4, bz + 1.5], corner, 1.8);
     const carved = new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, (c, cw, ch) => {
       c.fillStyle = '#8b7d6c'; c.fillRect(0, 0, cw, ch);
       const next = rng(17); // the chisel's strokes, short, down the grain
