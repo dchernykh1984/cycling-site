@@ -759,6 +759,23 @@ def test_a_meter_that_never_answers_a_calibration_is_not_waited_for_for_ever(pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_calibration_ends_with_its_meter_s_link_and_says_nothing_of_a_meter_gone(page: Page, live_server):
+    """A meter that dropped, or was disconnected, mid-way was waited for half a minute, its button dead, and then
+    warned of as silent (review, 2026-12-13)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, None)
+    hint = page.locator("#btHint")
+    page.locator("#devList li", has_text="Stages 30183").get_by_role(
+        "button", name=page.evaluate("t('dev.zero')")
+    ).click()
+    expect(hint).to_have_text(page.evaluate("t('zero.doing', { name: 'Stages 30183' })"))
+    page.evaluate("meter.manual = true, meter.onDisc()")  # the link gone, as the browser tells it
+    page.wait_for_function("!meter.zeroing", polling=50, timeout=3000)
+    expect(hint).to_have_text(page.evaluate("t('zero.doing', { name: 'Stages 30183' })"))  # no warning of silence
+    assert page.evaluate("meterHeard.length") == 0
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_trainer_and_a_sensor_without_a_control_point_have_no_calibrate_button(page: Page, live_server):
     _trainer_in_its_menu(page, live_server)
     _with(page, TRAINER_AND_METER)
