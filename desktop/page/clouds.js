@@ -85,12 +85,33 @@ export function startClouds(appSky) {
   });
   const square = new THREE.PlaneGeometry(2, 2);
   let built = null, sky0 = null, mesh = null, data = null, sorted = null, at = new THREE.Vector3(), every = SORT_REAL_M, drift = null, like = null;
+  let low = null; // a kids' map's low clouds of cotton candy (its plants that keep their puffs): where they stand, not drifting
   const attributes = () => {
     const g = mesh.geometry, n = data.length / STRIDE, order = farFirst(data, STRIDE, drift ? at.clone().sub(drift.position) : at);
     for (let k = 0; k < n; k++) sorted.set(data.subarray(order[k] * STRIDE, order[k] * STRIDE + STRIDE), k * STRIDE);
     g.attributes.centre.data.needsUpdate = true;
   };
-  const clear = () => { if (mesh) { mesh.parent && mesh.parent.remove(mesh); mesh.geometry.dispose(); } mesh = data = sorted = drift = like = null; };
+  const clear = () => {
+    for (const m of [mesh, low && low.mesh]) if (m) { m.parent && m.parent.remove(m); m.geometry.dispose(); }
+    mesh = data = sorted = drift = like = low = null;
+  };
+  // puffs as one mesh of squares: its rows, and the same rows from the furthest to the nearest
+  const puffsOf = (rows, name) => {
+    const all = Float32Array.from(rows), order = new Float32Array(all.length);
+    const g = new THREE.InstancedBufferGeometry(); g.index = square.index; g.setAttribute('position', square.attributes.position);
+    const each = new THREE.InstancedInterleavedBuffer(order, STRIDE);
+    g.setAttribute('centre', new THREE.InterleavedBufferAttribute(each, 3, 0)); g.setAttribute('size', new THREE.InterleavedBufferAttribute(each, 2, 3));
+    g.setAttribute('colour', new THREE.InterleavedBufferAttribute(each, 3, 5)); g.setAttribute('seed', new THREE.InterleavedBufferAttribute(each, 2, 8));
+    g.instanceCount = rows.length / STRIDE;
+    const made = new THREE.Mesh(g, material); made.name = name; made.frustumCulled = false;
+    scenery.add(made);
+    return { mesh: made, data: all, sorted: order };
+  };
+  const nearLast = (cloud, eye) => {
+    const order = farFirst(cloud.data, STRIDE, eye), n = cloud.data.length / STRIDE;
+    for (let k = 0; k < n; k++) cloud.sorted.set(cloud.data.subarray(order[k] * STRIDE, order[k] * STRIDE + STRIDE), k * STRIDE);
+    cloud.mesh.geometry.attributes.centre.data.needsUpdate = true;
+  };
   appHooks.placed.push(() => {
     const light = appSky.light();
     if (light) { uniforms.sunDir.value.copy(appSky.sunDirection()); uniforms.sunUp.value = light.sun; uniforms.sunCol.value.copy(sun.color); }
@@ -110,6 +131,19 @@ export function startClouds(appSky) {
       scenery.traverse(o => { if (o.isMesh && o.name === 'sky' && o.userData.puffs) { o.userData.puffs.forEach(p => puff(p[0], p[1], p[2], p[3] * wide(p), p[4] * wide(p) * 0.8, p[5] * wide(p), white)); o.visible = false; } });
       const kids = scenery.getObjectByName('clouds');
       if (kids && kids.userData.puffs) { kids.userData.puffs.forEach(p => { c.set(p[6]); puff(p[0], p[1], p[2], p[3], p[4], p[5], [c.r, c.g, c.b]); }); kids.visible = false; drift = kids; }
+      // the low clouds: each of a plant's places its puffs, turned and as large as the plant stands; the web's balls hidden
+      // for good, out of their stretch of the road's showing and hiding
+      const cotton = [], M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3();
+      scenery.traverse(o => {
+        if (!o.isInstancedMesh || o.name !== 'plants' || !o.userData.puffs) return;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, M); M.decompose(P, Q, S);
+          for (const p of o.userData.puffs) { V.set(p[0], p[1], p[2]).applyMatrix4(M); c.set(p[6]); cotton.push(V.x, V.y, V.z, p[3] * S.x * 1.3, p[4] * S.y * 1.3, c.r, c.g, c.b, seed(), seed()); }
+        }
+        if (world.fair) world.fair.chunks.forEach(chunk => { chunk.meshes = chunk.meshes.filter(m => m !== o); });
+        o.visible = false;
+      });
+      if (cotton.length) { low = puffsOf(cotton, 'softCotton'); low.mesh.renderOrder = -1; nearLast(low, camera.position); }
       if (!rows.length) return;
       every = drift ? SORT_KIDS_M : SORT_REAL_M;
       data = Float32Array.from(rows); sorted = new Float32Array(data.length);
@@ -125,6 +159,7 @@ export function startClouds(appSky) {
       like = scenery.getObjectByName('sky') || (drift && drift.children[0]); // found once: no such name on a kids' map, and the whole scenery was walked for it every frame
       scenery.traverse(o => { if (o.name === 'cirrus') o.renderOrder = -2; }); // cirrus, far over them all, first
     }
+    if (low && camera.position.distanceTo(low.at || (low.at = camera.position.clone())) > SORT_KIDS_M) { low.at.copy(camera.position); nearLast(low, camera.position); }
     if (!mesh) return;
     if (drift) mesh.position.copy(drift.position); // a kids' map's clouds drift to and fro in the wind
     const tint = uniforms.tint.value;

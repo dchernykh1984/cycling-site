@@ -290,7 +290,7 @@ function fairyPlants(fair, grp, W, tooClose, stand, trees) {
         M.compose(P.set(p.x, p.y, p.z), Q.setFromEuler(E.set(p.lean, p.rot, 0, 'YXZ')), S.set(p.sc, p.sc, p.sc)); im.setMatrixAt(i, M);
         if (tinted) { const t = def.tint || [0xffffff]; col.set(t[Math.floor(p.pick * t.length) % t.length]); im.setColorAt(i, col); }
       });
-      im.frustumCulled = false; im.name = 'plants'; im.userData.kind = kind; grp.add(im);
+      im.frustumCulled = false; im.name = 'plants'; im.userData.kind = kind; if (def.puffs) im.userData.puffs = def.puffs; grp.add(im);
       return im;
     });
     // its sphere for the camera's view: round its plants as far as their model reaches, times their size, leant too --
