@@ -1,7 +1,7 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -199,12 +199,13 @@ describe('a ride with the headlight', () => {
 
 describe('the app with members kept on this computer', () => {
   test('starts on its own list of who rides -- the members as they were added, Guest, adding an account -- and rides as the one chosen', async () => {
-    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9';
+    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9', signIn = path.join(data, 'sign-in.txt');
     const kept = (id, name) => ({ id, name, tokenId: id, site, token: null });
     writeFileSync(path.join(data, 'accounts.json'), JSON.stringify({ accounts: [kept(7, 'Parent'), kept(8, 'Child')], current: 8 }));
     const app = await electron.launch({
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
-      env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '' },
+      // a sign-in, should one begin, writes its address to a file in place of opening a browser
+      env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '', VIRTUAL_RIDE_OPEN_FILE: signIn },
     });
     try {
       const list = await app.firstWindow();
@@ -221,6 +222,9 @@ describe('the app with members kept on this computer', () => {
       const page = await opened;
       await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
       assert.equal(app.windows().length, 1); // the list is gone, the rider's window stays
+      // the row pressed rides: Guest, not Child who rode last and stands before it, nor the row after it, which adds an account
+      assert.equal(JSON.parse(readFileSync(path.join(data, 'accounts.json'), 'utf8')).current, 'guest');
+      assert.equal(existsSync(signIn), false);
     } finally { await app.close(); }
   });
 });
