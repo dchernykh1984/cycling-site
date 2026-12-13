@@ -1,3 +1,5 @@
+import { drawnLand, topOf } from './rocks.js';
+
 // The rider's headlight (issue #618, FR-DSK-033): on, off, or auto -- lit while the sun is under 2 degrees, out above 4,
 // the gap keeping it from flickering at dusk -- chosen in the setup and switched with L during a ride. The web has none.
 export const AUTO_ON_DEG = 2, AUTO_OFF_DEG = 4;
@@ -11,10 +13,57 @@ export function headlightLit(mode, sunAlt, wasLit) {
   return sunAlt < AUTO_ON_DEG ? true : sunAlt > AUTO_OFF_DEG ? false : wasLit;
 }
 
-// a bike's lamp: its cone about 48 degrees across, soft at the edge, reaching some 60 m; bright enough that a night
-// ride sees the road ahead plainly (the maintainer, 2026-12-11)
-// falling off with distance more slowly than a bare bulb's square: the road ahead lit, not a pool at the wheel
-const BEAM = { color: 0xfff4e0, intensity: 180, reach: 80, angle: 0.34, penumbra: 0.6, decay: 1.3, ahead: 30, height: 1.05 };
+// A bike's lamp as the good ones throw their light (the maintainer, 2026-12-13: a cone lit one pool before the wheel):
+// the road lit evenly from the wheel on and across its whole width with the verges, further off a narrower spot with
+// a low light beside it, and nothing over an edge that comes down to the lamp's own height at the far end -- the
+// trees and the sky stay dark, and a rider coming the other way is not dazzled.
+// The light is a wide cone with its shape laid into it as a picture (beamPicture). It is thrown from over the lamp
+// (BEAM.up, BEAM.ahead), not from it: light sent from a metre up strikes the road at so low an angle that whatever
+// stands up in its way -- a trunk, a wheel ahead -- takes forty times the road's share, and burns white.
+const BEAM = { color: 0xfff4e0, intensity: 30, reach: 130, angle: 58 * Math.PI / 180, penumbra: 0.1, decay: 0.6, pitch: 42 * Math.PI / 180, up: 2, ahead: 1 };
+const LAMP_M = 1, FAR_M = 80, RAD = Math.PI / 180, EDGE_SOFT_DEG = 0.35;
+const step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+// how wide the road is lit at a place, its middle's 1: `d` metres from the lamp, `side` degrees off the bike's line --
+// its whole width and the verges by the bike, a narrower spot far off with a low light beside it
+export function roadLit(d, side) {
+  const wide = 52 - 38 * step(8, 60, d), off = Math.abs(side);
+  return Math.max(1 - step(wide * 0.55, wide, off), 0.3 * (1 - step(24, 46, off)));
+}
+// The far light is at most FAR_SHARE times what goes to the road NEAR_M off: the road is lit evenly to some 13 m and
+// less beyond -- a bank or a trunk that stands square in the far light's way takes it whole, and with more it burnt
+// white (the picture has no way to know what the light will meet)
+const FAR_SHARE = 6, NEAR_M = 3;
+const gainAt = slant => slant ** (1 + BEAM.decay) / (LAMP_M + BEAM.up);
+const MOST_GAIN = FAR_SHARE * gainAt(Math.hypot(NEAR_M - BEAM.ahead, LAMP_M + BEAM.up));
+// how bright the light is in a direction: `down` degrees under the bike's level, `side` degrees off its line, as its
+// source over the lamp sees them. What it takes to light a level road evenly: the light falls off with the distance
+// (BEAM.decay) and strikes the road at an angle, both made up for as far as FAR_SHARE lets
+export function beamAt(down, side) {
+  const high = LAMP_M + BEAM.up, edge = Math.atan(BEAM.up / FAR_M) / RAD; // the edge: from the source down to the lamp's height at the far end
+  const under = step(edge - EDGE_SOFT_DEG, edge + EDGE_SOFT_DEG, down);
+  if (!under) return 0;
+  // where this direction meets a level road: from the source, then from the lamp behind it
+  const out = Math.min(FAR_M, high / Math.tan(Math.max(down, 0.01) * RAD)), fore = out * Math.cos(side * RAD) + BEAM.ahead, across = out * Math.sin(side * RAD);
+  // nothing behind the front wheel
+  return under * step(0.5, 1.4, fore) * roadLit(Math.hypot(fore, across), Math.atan2(across, fore) / RAD) * Math.min(gainAt(Math.hypot(out, high)), MOST_GAIN);
+}
+// The light dimmed for what stands in the far light's way: a bank at a hairpin, a rise in the road, met `m` metres off
+// by the far light's rays, takes the whole of it and would burn white -- so the lamp gives less, as an eye narrows:
+// whole from WATCH.full metres, a third at the nearest
+const WATCH = { down: 2.4 * RAD, sides: [-24, -12, 0, 12, 24].map(a => a * RAD), steps: [6, 9, 13, 18, 24, 32], full: 34, least: 0.3, clear: 0.15 };
+export const dimmedFor = m => Math.min(1, Math.max(WATCH.least, (m / WATCH.full) ** 0.8));
+// the picture for the cone: size by size numbers, row 0 the cone's lowest, the brightest of them 1
+const SIZE = 512;
+export function beamPicture(size = SIZE) {
+  const data = new Float32Array(size * size), reach = Math.tan(BEAM.angle), sp = Math.sin(BEAM.pitch), cp = Math.cos(BEAM.pitch);
+  let most = 0;
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    // this point's direction: across and up in the cone's own frame, turned by the pitch into the bike's
+    const x = ((i + 0.5) / size * 2 - 1) * reach, y = ((j + 0.5) / size * 2 - 1) * reach, up = y * cp - sp, ahead = y * sp + cp;
+    most = Math.max(most, data[j * size + i] = beamAt(-Math.atan2(up, Math.hypot(x, ahead)) / RAD, Math.atan2(x, ahead) / RAD));
+  }
+  return data.map(v => v / most);
+}
 
 // where a bike carries its lamp, in its rider's own frame: on the handlebar's front (js/riders.js: the bar at .94 up, .5
 // ahead) -- and where a frame's work puts it: once the riders stand where the frame draws them (appHooks.placed). Set
@@ -25,14 +74,57 @@ export const nextMode = mode => MODES[(MODES.indexOf(mode) + 1) % MODES.length];
 
 export function startHeadlight(sky) {
   const THREE = window.THREE;
-  const beam = new THREE.SpotLight(BEAM.color, 0, BEAM.reach, BEAM.angle, BEAM.penumbra, BEAM.decay), target = new THREE.Object3D();
-  beam.target = target; scene.add(beam, target);
+  // as half floats: the wheel's share of the light is a few thousandths of the far spot's
+  const shape = beamPicture(), halves = new Uint16Array(SIZE * SIZE * 4);
+  for (let k = 0; k < shape.length; k++) halves.fill(THREE.DataUtils.toHalfFloat(shape[k]), k * 4, k * 4 + 4);
+  const picture = new THREE.DataTexture(halves, SIZE, SIZE, THREE.RGBAFormat, THREE.HalfFloatType);
+  picture.magFilter = picture.minFilter = THREE.LinearFilter; picture.needsUpdate = true;
+  const spot = () => { const b = new THREE.SpotLight(BEAM.color, 0, BEAM.reach, BEAM.angle, BEAM.penumbra, BEAM.decay), aim = new THREE.Object3D(); b.map = picture; b.target = aim; scene.add(b, aim); return b; };
+  // a lamp at `at` on a bike pointing `dir`: its light thrown from over it and a little ahead, the cone pitched down
+  // from the bike's own level -- up a climb with it (the cone's top stays the world's: no bike leans that far)
+  const rise = new THREE.Vector3(), flat = new THREE.Vector3();
+  const aimed = (b, at, dir) => {
+    // the bike's up: square to its line, in the plane the line and the world's up make
+    flat.set(-dir.x * dir.y, 1 - dir.y * dir.y, -dir.z * dir.y).normalize(); rise.copy(flat);
+    b.position.copy(at).addScaledVector(rise, BEAM.up).addScaledVector(dir, BEAM.ahead);
+    b.target.position.copy(b.position).addScaledVector(dir, Math.cos(BEAM.pitch) * 10).addScaledVector(rise, -Math.sin(BEAM.pitch) * 10);
+  };
+  const beam = spot();
+  // the land as it is drawn round the road, banks and cuttings over it: what the far light may meet
+  let landOf = null, ground = null;
+  const groundAt = () => {
+    if (landOf === world) return ground;
+    landOf = world; ground = null;
+    if (!world || !scenery) return null;
+    let land = null; const over = [];
+    scenery.traverse(o => { if (o.isMesh && o.name === 'land') land = o; if (o.isMesh && o.name === 'fills') over.push(topOf(o)); });
+    const drawn = land && drawnLand(land);
+    if (drawn) ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
+    return ground;
+  };
+  // how far off the far light's rays first meet the land: Infinity over a level road
+  const ray = new THREE.Vector3(), right = new THREE.Vector3(), probe = new THREE.Vector3();
+  const metAt = (from, dir, up, land) => {
+    let met = Infinity;
+    right.crossVectors(dir, up);
+    for (const side of WATCH.sides) {
+      ray.copy(dir).multiplyScalar(Math.cos(WATCH.down) * Math.cos(side)).addScaledVector(right, Math.cos(WATCH.down) * Math.sin(side)).addScaledVector(up, -Math.sin(WATCH.down));
+      for (const m of WATCH.steps) {
+        if (m >= met) break;
+        probe.copy(from).addScaledVector(ray, m);
+        const y = land(probe.x, probe.z);
+        if (y != null && y > probe.y - WATCH.clear) { met = m; break; }
+      }
+    }
+    return met;
+  };
+  let dim = 1, dimAt = performance.now();
   const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
   scene.add(lamp);
   const look = new THREE.Vector3();
   // a figure's lamp on its bar, in the world, and the way its bike points along the ground
   const onBar = (g, at) => { g.updateMatrixWorld(); return at.set(ON_BAR.x, ON_BAR.y, ON_BAR.z).applyMatrix4(g.matrixWorld); };
-  const heading = (g, dir) => { dir.set(0, 0, 1).transformDirection(g.matrixWorld); dir.y = 0; return dir.normalize(); };
+  const heading = (g, dir) => dir.set(0, 0, 1).transformDirection(g.matrixWorld); // up a climb as the bike is
   let lit = false;
   const mode = () => (MODES.includes(settings.headlight) ? settings.headlight : 'auto');
   const words = value => $(`#headlight option[value="${value}"]`).textContent;
@@ -52,22 +144,20 @@ export function startHeadlight(sky) {
   appHooks.frame.push(() => {
     const seen = sky.seen(), riding = phase === 'race' || phase === 'countdown';
     lit = riding && headlightLit(mode(), seen ? seen.sun.alt : 90, lit);
-    beam.intensity = lit ? BEAM.intensity : 0; lamp.visible = lit && playerAvatar.g.visible;
+    beam.intensity = lit ? BEAM.intensity * dim : 0; lamp.visible = lit && playerAvatar.g.visible;
   });
   appHooks.placed.push(() => {
     if (!lit) return;
-    // from the handlebar, down the road the camera looks along
-    camera.getWorldDirection(look); look.y = 0; look.normalize();
-    onBar(playerAvatar.g, beam.position); lamp.position.copy(beam.position);
-    target.position.copy(beam.position).addScaledVector(look, BEAM.ahead); target.position.y -= BEAM.height;
+    // from the handlebar, the way the bike points: along its road, up a climb with it
+    onBar(playerAvatar.g, lamp.position); aimed(beam, lamp.position, heading(playerAvatar.g, look));
+    // dimmed for a bank in the far light's way, over a quarter of a second: no flicker as the road winds
+    const land = groundAt(), now = performance.now(), want = land ? dimmedFor(metAt(beam.position, look, rise, land)) : 1;
+    dim += (want - dim) * Math.min(1, (now - dimAt) / 250); dimAt = now;
   });
   // the others' lamps (T057): as their app says, else -- a web page's rider -- on auto by the same sun; a glow on each,
   // a real light on the nearest few
   // on low, only the glows: three.js works every light into every lit pixel, at noon too (the rider's own beam stays)
-  const theirs = new Map(), beams = Array.from({ length: quality() === 'low' ? 0 : OTHERS_LIT }, () => {
-    const b = new THREE.SpotLight(BEAM.color, 0, BEAM.reach, BEAM.angle, BEAM.penumbra, BEAM.decay), aim = new THREE.Object3D();
-    b.target = aim; scene.add(b, aim); return b;
-  });
+  const theirs = new Map(), beams = Array.from({ length: quality() === 'low' ? 0 : OTHERS_LIT }, spot);
   const lamps = []; // the lit lamps of a frame, the same list each frame
   appHooks.placed.push(() => {
     const seen = sky.seen(), sunAlt = seen ? seen.sun.alt : 90, riding = phase === 'race' || phase === 'countdown';
@@ -90,8 +180,8 @@ export function startHeadlight(sky) {
       const lamp = lamps[i];
       beam.intensity = lamp ? BEAM.intensity : 0;
       if (!lamp) return;
-      beam.position.copy(lamp.at); beam.target.position.copy(lamp.at).addScaledVector(lamp.dir, BEAM.ahead); beam.target.position.y -= BEAM.height;
+      aimed(beam, lamp.at, lamp.dir);
     });
   });
-  return { lit: () => lit, lamp: () => lamp.position };
+  return { lit: () => lit, lamp: () => lamp.position, dim: () => dim };
 }
