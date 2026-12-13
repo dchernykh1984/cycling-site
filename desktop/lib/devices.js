@@ -32,3 +32,36 @@ export function foundQuietly(list, remembered, names) {
 export function searchNames(names) {
   return Array.isArray(names) ? names.filter(n => typeof n === 'string' && n && n.length <= 100).slice(0, 8) : [];
 }
+
+// One quiet search at a time, and whose it is (main.js): the page that asked, the names it asked for, the answer the
+// browser waits for. A request is the search's only when it comes from that page; once answered, a request still
+// coming from it is refused, never shown a chooser; let go of when its page asks, loads anew or the search ends.
+export class QuietSearch {
+  constructor() { this.now = null; }
+  get busy() { return !!this.now; }
+  // begins one for a page; null while another runs
+  start(from, names) { return this.now ? null : (this.now = { from, names, callback: null, over: false }); }
+  // answers a search once: with the device taken, or with none
+  end(search, id) {
+    if (!search || search.over) return;
+    search.over = true;
+    // its page may be gone, its answer with it
+    try { if (search.callback) search.callback(id || ''); } catch { /* nothing waits for it */ }
+  }
+  // a search let go of: the one named, if it is still the one running
+  free(search) { if (this.now === search) this.now = null; }
+  // the page's own search, or its loading anew: its quiet one answered and let go of at once
+  drop(from) { if (this.now && this.now.from === from) { const search = this.now; this.end(search, ''); this.free(search); } }
+  // A request for a device from a page: false when it is not this search's (another page's, or no search runs);
+  // else true, the request answered -- with the device found (found(id) remembers it), with none if the search is
+  // over -- or kept waiting while the search goes on looking.
+  request(from, list, remembered, callback, found) {
+    const search = this.now;
+    if (!search || search.from !== from) return false;
+    if (search.over) { callback(''); return true; }
+    search.callback = callback;
+    const id = foundQuietly(list, remembered, search.names);
+    if (id) { if (found) found(id); this.end(search, id); }
+    return true;
+  }
+}
