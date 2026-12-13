@@ -123,7 +123,9 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
     // line to the deck ran through the house wherever the bears stand behind its front (review, 2026-12-13)
     const side = Math.sign(bx || 1), ahead = Math.max(...CENTRE.wings.map(([, , d]) => d)) - CENTRE.hall[1] + 2.5, far = Math.hypot(bx, bz);
     if (far > 26 && far < WALK_MAX_M) {
-      const turns = [[bx - side * 2.4, bz + 1.5], [side * 25, ahead], [side * (dw / 2 - 1.2), ahead], [side * (dw / 2 - 1.2), dd + 0.1, 0.31]];
+      // out to the side first where they stand behind the houses, within their width: then round the corner
+      const from = [bx - side * 2.4, bz + 1.5], aside = Math.abs(from[0]) < 25 && from[1] < ahead ? [[side * 25, from[1]]] : [];
+      const turns = [from, ...aside, [side * 25, ahead], [side * (dw / 2 - 1.2), ahead], [side * (dw / 2 - 1.2), dd + 0.1, 0.31]];
       for (let i = 1; i < turns.length; i++) walk(turns[i - 1], turns[i], 1.8);
     }
     const carved = new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, (c, cw, ch) => {
