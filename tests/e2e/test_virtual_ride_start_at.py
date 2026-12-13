@@ -152,7 +152,9 @@ def test_a_ride_from_further_on_sets_no_time_on_its_route(page: Page, live_serve
             Records.data.routes = {};
             Records.add({ route: 'center', time: 600, dist: 3, avgSpeed: 30, maxSpeed: 40, startM: 3000 }, []);
             const partial = Records.data.routes.center ? Records.data.routes.center.time || null : null;
-            Records.add({ route: 'center', time: 900, dist: 6.9, avgSpeed: 27, maxSpeed: 40, startM: 0 }, []);
+            const whole = { route: 'center', time: 900, dist: 6.9, avgSpeed: 27, maxSpeed: 40, startM: 0 };
+            whole.routeTime = 900;
+            Records.add(whole, []);
             return [partial, Records.data.routes.center.time];
         }"""
     )

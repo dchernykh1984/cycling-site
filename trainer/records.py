@@ -12,7 +12,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import Count, Exists, Max, Min, OuterRef, Q, Sum
+from django.db.models import Count, Max, Min, Q, Sum
 
 from cycling_site.text_search import search_words
 
@@ -36,20 +36,34 @@ def still_air(user):
     return counted(user).filter(wind_ms=0)
 
 
-def whole_route(user):
-    """The rides in still air that may set a time on their route: those from its start to its own finish, the whole of
-    it ridden once -- not a ride together, which its riders end wherever they like, nor a race of an event's laps, more
-    than one.
-    """
-    laps = GroupRideMember.objects.filter(
-        group=OuterRef("group"), user=OuterRef("user"), registration__category__laps__gt=1
-    )
-    return (
-        still_air(user)
-        .filter(start_m=0, finish_m__isnull=True)
-        .exclude(group__kind=GroupRide.Kind.RIDE)
-        .exclude(Exists(laps))
-    )
+def timed(user):
+    """The rides that have a time on their route (``VirtualRide.route_time_s``), in still air: a race, a free ride, a
+    workout or a ride together alike, once it rode the whole route from its start (the maintainer, 2026-12-13)."""
+    return still_air(user).filter(route_time_s__isnull=False)
+
+
+def whole_race(ride: VirtualRide) -> bool:
+    """Whether the ride is a race from its route's start to its own finish, the whole of it ridden once -- not a ride
+    together, which its riders end wherever they like, nor a race of an event's laps, more than one: its own time is
+    its route's, when its page sent none (a page from before the route time was sent)."""
+    if ride.kind != VirtualRide.Kind.RACE or ride.start_m or ride.finish_m is not None:
+        return False
+    group = ride.group
+    if group is None:
+        return True
+    if group.kind == GroupRide.Kind.RIDE:
+        return False
+    return not GroupRideMember.objects.filter(
+        group_id=group.pk, user_id=ride.user_id, registration__category__laps__gt=1
+    ).exists()
+
+
+def route_time(ride: VirtualRide, said: float | None) -> float | None:
+    """The ride's time on its route: what its page said, when the ride started at the route's start and the time fits
+    in the ride; a whole race's own time when its page said none; else none."""
+    if said is not None:
+        return said if not ride.start_m and said <= ride.duration_s + 1 else None
+    return ride.duration_s if whole_race(ride) else None
 
 
 @dataclass
@@ -63,19 +77,19 @@ class RouteBest:
 
 
 def route_bests(user) -> list[RouteBest]:
-    """The fastest race on each route the member has raced, with how many times they raced it: whole ones alone."""
-    races = whole_route(user).filter(kind=VirtualRide.Kind.RACE)
+    """The fastest time on each route the member has ridden whole from its start, with how many times they did."""
+    rides = timed(user)
     stats = {
-        row["route"]: row for row in races.values("route").annotate(attempts=Count("id"), best_power=Max("avg_power_w"))
+        row["route"]: row for row in rides.values("route").annotate(attempts=Count("id"), best_power=Max("avg_power_w"))
     }
     bests: dict[str, VirtualRide] = {}
-    for ride in races.order_by("route", "duration_s", "finished_at"):
+    for ride in rides.order_by("route", "route_time_s", "finished_at"):
         bests.setdefault(ride.route, ride)
     return [
         RouteBest(
             route=route,
             route_name=ride.route_name or route,
-            duration_s=ride.duration_s,
+            duration_s=ride.route_time_s or 0.0,  # every timed ride has one
             finished_at=ride.finished_at,
             attempts=stats[route]["attempts"],
             best_avg_power_w=stats[route]["best_power"],
@@ -107,23 +121,23 @@ def new_records(user, ride: VirtualRide) -> list[str]:
     """Which records ``ride`` sets, compared with the member's rides saved before it.
 
     Keys, not sentences: the trainer page words them in its own language. ``route_first`` is the
-    first counted race on a route, ``route_best`` a faster one; peaks and top speed only count once
+    first time set on a route, ``route_best`` a faster one; peaks and top speed only count once
     an earlier ride exists to beat, so a first ride does not announce a dozen \"records\".
     """
     if ride.power_source == VirtualRide.PowerSource.DEMO:
         return []
     before = counted(user).exclude(pk=ride.pk).filter(finished_at__lte=ride.finished_at)
     found = []
-    timed = whole_route(user).filter(kind=VirtualRide.Kind.RACE)
-    if timed.filter(pk=ride.pk).exists():
+    on_route = timed(user)
+    if on_route.filter(pk=ride.pk).exists():
         best = (
-            timed.exclude(pk=ride.pk)
+            on_route.exclude(pk=ride.pk)
             .filter(route=ride.route, finished_at__lte=ride.finished_at)
-            .aggregate(best=Min("duration_s"))["best"]
+            .aggregate(best=Min("route_time_s"))["best"]
         )
         if best is None:
             found.append("route_first")
-        elif ride.duration_s < best:
+        elif ride.route_time_s < best:
             found.append("route_best")
     if not before.exists():
         return found

@@ -72,7 +72,7 @@ const Records = {
       track: !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
-      start_m: Math.round(ride.startM || 0),
+      start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime ?? null,
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
     };
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
@@ -91,24 +91,31 @@ const Records = {
   },
   save() { store.set('records', this.data); return Promise.resolve(); },
   best(routeId) { const r = this.data && this.data.routes[routeId]; return r && r.time ? r.time : null; },
+  // The ride's time on its route, kept among the route's own: the whole of it ridden once from its start, in still air
+  // -- a race's own time, and the first pass of a free ride, a workout or a ride together (the maintainer, 2026-12-13:
+  // a route ridden in free rides alone read "not ridden yet"). A wind behind the rider is no record of theirs; a ride
+  // from further on, or to a finish of its own, never rode the route whole (ride.routeTime null). The news it makes go
+  // to `news`; returns the route's record before the ride.
+  onRoute(ride, news) {
+    const D = this.data, prev = D.routes[ride.route], rr = prev ? Object.assign({}, prev) : { attempts: 0 };
+    const took = ride.wind ? null : ride.routeTime;
+    if (took != null) {
+      rr.attempts = (rr.attempts || 0) + 1; // the route's attempts, as the site counts them: the rides with a time on it
+      if (!prev || !prev.time || took < prev.time) {
+        news.push(prev && prev.time ? t('rec.bestFaster', { t: fmtTime(took), d: fmtTime(prev.time - took) }) : t('rec.first', { t: fmtTime(took) }));
+        Object.assign(rr, { time: took, date: ride.date, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
+      }
+      // the route's best average power and speed from a ride with a time on it, as the site counts them (records.route_bests)
+      if (!ride.demo && ride.avgPower > (rr.avgPower || 0)) { if (prev && prev.avgPower) news.push(t('rec.avgPower', { w: ride.avgPower })); rr.avgPower = ride.avgPower; }
+      if (ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
+    }
+    D.routes[ride.route] = rr;
+    return prev;
+  },
   add(ride, powerLog) {
     const D = this.data, news = [], now = ride.date;
-    const prev = D.routes[ride.route];
-    const rr = prev ? Object.assign({}, prev) : { attempts: 0 };
-    // a wind behind the rider is no record of theirs: a ride with wind sets no route record, nor a top speed
-    // a ride from further on, or to a finish of its own, rode less of the route: no time on it, nor its speed over it
-    // (start-at.js); a ride together on a loop, ended anywhere, and a race of more laps than one rode other than the
-    // route once (whole false)
-    const timed = !ride.wind && !ride.startM && ride.finishM == null && ride.whole !== false;
-    // the route's attempts, as the site counts them: the rides that may set its time
-    if (timed) rr.attempts = (rr.attempts || 0) + 1;
-    if (timed && (!prev || !prev.time || ride.time < prev.time)) {
-      news.push(prev && prev.time ? t('rec.bestFaster', { t: fmtTime(ride.time), d: fmtTime(prev.time - ride.time) }) : t('rec.first', { t: fmtTime(ride.time) }));
-      Object.assign(rr, { time: ride.time, date: now, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
-    }
+    const prev = this.onRoute(ride, news);
     if (!ride.demo) {
-      // the route's best average power from a ride that may set its time, as the site counts it (records.route_bests)
-      if (timed && ride.avgPower > (rr.avgPower || 0)) { if (prev && prev.avgPower) news.push(t('rec.avgPower', { w: ride.avgPower })); rr.avgPower = ride.avgPower; }
       PEAKS.forEach(([k, sec, label]) => {
         if (powerLog.length < sec) return;
         let sum = 0, best = 0; for (let i = 0; i < powerLog.length; i++) { sum += powerLog[i]; if (i >= sec) sum -= powerLog[i - sec]; if (i >= sec - 1) best = Math.max(best, sum / sec); }
@@ -116,8 +123,6 @@ const Records = {
         if (best > 0 && (!old || best > old.w)) { D.peaks[k] = { w: best, date: now, route: ride.route, est: !ride.real }; news.push(t('rec.peak', { d: label, w: best }) + (ride.real ? '' : t('rec.est'))); }
       });
     }
-    if (timed && ride.avgSpeed > (rr.avgSpeed || 0)) rr.avgSpeed = ride.avgSpeed;
-    D.routes[ride.route] = rr;
     if (!ride.demo && !ride.wind && (!D.maxSpeed || ride.maxSpeed > D.maxSpeed.v)) { D.maxSpeed = { v: ride.maxSpeed, date: now, route: ride.route }; if (D.totals.rides) news.push(t('rec.maxSpeed', { v: fmt1(ride.maxSpeed) })); }
     countRide(D.totals, ride);
     D.history.unshift(ride); D.history = D.history.slice(0, 30);
