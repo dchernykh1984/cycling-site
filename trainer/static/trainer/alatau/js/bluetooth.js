@@ -818,10 +818,15 @@ function pauseFind() {
 // Calibrate, pressed on a power meter: what to do while it measures, then how it went -- in the devices' hint
 async function zeroMeter(d) {
   if (d.zeroing) return;
+  // pressed from the keyboard, the button keeps the focus: the list is drawn anew as the calibration starts and ends,
+  // and the button with it -- the focus fell to the page, a press of Tab starting from its top
+  const held = document.activeElement && document.activeElement.dataset.zero === devKey(d);
   d.zeroing = true; renderDevs();
   btSay(t('zero.doing', { name: d.name }));
   const got = await d.setZero();
   d.zeroing = false; renderDevs();
+  const again = held && document.activeElement === document.body && [...$('#devList').querySelectorAll('[data-zero]')].find(b => b.dataset.zero === devKey(d));
+  if (again) again.focus();
   // its link dropped: no word of a calibration that is no longer under way -- the hint as it reads by itself
   if (got.why === 'gone') { btHint(t('bt.default')); return; }
   if (got.why === 'unknown') btSay(t('zero.unknown', { name: d.name }), true);
@@ -844,7 +849,7 @@ function renderDevs() {
     if (d.zero && d.status === 'online') {
       const both = document.createElement('div'), zero = document.createElement('button'); both.className = 'devBtns stack';
       zero.className = 'btn'; zero.type = 'button'; zero.textContent = t('dev.zero'); zero.disabled = !!d.zeroing; zero.onclick = () => zeroMeter(d);
-      zero.setAttribute('aria-label', t('dev.zero') + ': ' + d.label());
+      zero.setAttribute('aria-label', t('dev.zero') + ': ' + d.label()); zero.dataset.zero = devKey(d);
       both.append(zero, btn); li.appendChild(both);
     } else li.appendChild(btn);
     ul.appendChild(li);

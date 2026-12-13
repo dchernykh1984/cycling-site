@@ -759,6 +759,20 @@ def test_a_meter_that_never_answers_a_calibration_is_not_waited_for_for_ever(pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_calibrate_pressed_from_the_keyboard_keeps_the_focus_and_its_news_is_read_out(page: Page, live_server):
+    """The list is drawn anew as a calibration starts and ends: the focus fell to the page, and a screen reader heard
+    neither what to do nor how it went (review, 2026-12-13)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    row = page.locator("#devList li", has_text="Stages 30183")
+    row.get_by_role("button", name=page.evaluate("t('dev.zero')")).focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('zero.doneAt', { name: 'Stages 30183', v: 867 })"))
+    expect(row.get_by_role("button", name=page.evaluate("t('dev.zero')"))).to_be_focused()
+    expect(page.locator("#btHint")).to_have_attribute("aria-live", "polite")
+
+
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("answer", [[1], [1, 0xFF, 0xFF]])
 def test_a_meter_that_names_no_offset_is_calibrated_without_a_number(page: Page, live_server, answer):
     _trainer_in_its_menu(page, live_server)
