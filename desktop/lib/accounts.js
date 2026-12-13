@@ -5,6 +5,12 @@ import { chmodSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'n
 import path from 'node:path';
 
 export const GUEST = 'guest';
+export const ADD = 'add';
+// The start's question of who rides, as its rows: the members in the order they were added, then Guest, then a row to
+// add an account -- { id, name, last: the one who rode last }. The system's own question laid its buttons out as it
+// liked: Guest before the member on a Mac (the maintainer, 2026-12-13).
+export const startRows = (list, current, words) => [...list.map(a => ({ id: a.id, name: a.name })), { id: GUEST, name: words.guest }, { id: ADD, name: words.addAccount }]
+  .map(row => ({ ...row, last: row.id === current }));
 export const partitionOf = id => (id === GUEST ? 'persist:guest' : `persist:account-${id}`);
 // a site's own folder for what the app keeps of its members -- rides, copies --, its host and port: member 5 of a local
 // site is not member 5 of the site the app rides on
@@ -49,13 +55,12 @@ export class Accounts {
     const stored = remember && this.vault.available();
     if (stored) this.inMemory.delete(id); else this.inMemory.set(id, token);
     const entry = { id, name, tokenId, site: this.site, token: stored ? this.vault.encrypt(token).toString('base64') : null };
-    this.data.accounts = [...this.data.accounts.filter(a => !(a.id === id && this.mine(a))), entry];
+    // in the order they were added: a member signing in again keeps their place among the others
+    const at = this.data.accounts.findIndex(a => a.id === id && this.mine(a));
+    this.data.accounts = at < 0 ? [...this.data.accounts, entry] : this.data.accounts.map((a, i) => (i === at ? entry : a));
     this.data.current = id;
     this.save();
   }
-
-  // the start's choice of who rides, the last one first: a member's place in list(), Guest's after them
-  lastAt() { const at = this.list().findIndex(a => a.id === this.current); return at < 0 ? this.list().length : at; }
 
   use(id) { this.data.current = id === GUEST || this.list().some(a => a.id === id) ? id : GUEST; this.save(); }
 

@@ -1,7 +1,7 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -194,5 +194,33 @@ describe('a ride with the headlight', () => {
       });
     }));
     assert.ok(off < 0.02, `the lamp is ${off.toFixed(2)} m off the bar`);
+  });
+});
+
+describe('the app with members kept on this computer', () => {
+  test('starts on its own list of who rides -- the members as they were added, Guest, adding an account -- and rides as the one chosen', async () => {
+    const data = mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), site = 'http://127.0.0.1:9';
+    const kept = (id, name) => ({ id, name, tokenId: id, site, token: null });
+    writeFileSync(path.join(data, 'accounts.json'), JSON.stringify({ accounts: [kept(7, 'Parent'), kept(8, 'Child')], current: 8 }));
+    const app = await electron.launch({
+      args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
+      env: { ...process.env, VIRTUAL_RIDE_SITE: site, VIRTUAL_RIDE_USER_DATA: data, VIRTUAL_RIDE_ANSWERS: '' },
+    });
+    try {
+      const list = await app.firstWindow();
+      await list.waitForSelector('#list button');
+      const seen = await list.evaluate(() => ({
+        title: document.title, rows: [...document.querySelectorAll('#list button')].map(b => b.textContent),
+        focused: document.activeElement.textContent, cancel: document.getElementById('cancel').hidden,
+      }));
+      assert.equal(seen.rows.length, 4);
+      assert.deepEqual(seen.rows.slice(0, 2), ['Parent', 'Child']);
+      assert.deepEqual([seen.focused, seen.cancel], ['Child', true]); // the one who rode last under the hand; no Cancel
+      const opened = app.waitForEvent('window');
+      await list.click('#list li:nth-child(3) button'); // Guest
+      const page = await opened;
+      await page.waitForFunction(() => typeof phase !== 'undefined' && phase === 'menu', null, { timeout: 60000 });
+      assert.equal(app.windows().length, 1); // the list is gone, the rider's window stays
+    } finally { await app.close(); }
   });
 });
