@@ -519,8 +519,9 @@ function open(owner) {
   // a Bluetooth device the page asks for: the app's chooser (T070); asked again as more are found, the list grows
   win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); if (!searchedQuietly(win.webContents, list, callback)) chooseDevice(win, list, callback); });
   // a page loaded anew, or gone, has no search under way: its quiet one let go of, so its next request is its own
-  win.webContents.on('did-start-loading', () => quiet.drop(win.webContents));
-  win.webContents.on('destroyed', () => quiet.drop(win.webContents));
+  const contents = win.webContents; // held: a window gone has none to ask for
+  contents.on('did-start-loading', () => quiet.drop(contents));
+  contents.on('destroyed', () => quiet.drop(contents));
   win.on('focus', () => win.webContents.send('desktop:focus'));
   win.loadURL(pageAddress());
   return win;
