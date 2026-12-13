@@ -7,7 +7,8 @@
 // [x, y, z] radians the model is turned by before it is set (one that lies in its file, or faces away); ground -- the
 // web's figure measured from the ground up (one that is built into it: a teapot's foot, a house's); paint -- colours
 // of its own for materials by name (a cottage as a gingerbread house); size -- how many times larger than the web's
-// figure (a heap of small sweets in the place of one large one); sink -- the share of its height under the ground.
+// figure (a heap of small sweets in the place of one large one); sink -- the share of its height under the ground;
+// plain -- its pictures left out, its shape alone; glow -- its painted part gives off its colour by night.
 const QUARTER = Math.PI / 2;
 import { BLOOMS } from './blooms.js';
 
@@ -44,7 +45,9 @@ export const PROPS = {
   rock: [{ file: 'rock.glb', tint: 'Stone' }],
   redrock: [{ file: 'rock.glb', tint: 'Stone' }],
   boulder: [{ file: 'boulder.glb' }],
-  crystal: [{ file: 'crystal.glb' }],
+  // each its own colour, as the web paints them, and glowing by night (desktop/page/crystals.js): its file's picture
+  // is one blue, so its shape alone is taken
+  crystal: [{ file: 'crystal.glb', tint: 'Material.004', plain: true, glow: true }],
   iceberg: [{ file: 'iceberg-white.glb', size: 1.8, sink: 0.55 }], // its file has what is under the water too
   gold: [{ file: 'gold-ore.glb' }],
   egg: [{ file: 'egg.glb', tint: 'LightYellow' }],
@@ -124,12 +127,16 @@ export function startProps() {
         const box = new THREE.Box3(), parts = [...by].map(([m, shapes]) => {
           const geometry = shapes.length > 1 ? merge(shapes) : shapes[0], tinted = !!spec.tint && [].concat(spec.tint).includes(m.name);
           geometry.computeBoundingBox(); box.union(geometry.boundingBox);
-          if (m.map) m.map.colorSpace = THREE.NoColorSpace;
+          const map = spec.plain ? null : m.map;
+          if (map) map.colorSpace = THREE.NoColorSpace;
           const painted = spec.paint && spec.paint[m.name];
-          const colour = painted !== undefined ? new THREE.Color(painted) : new THREE.Color(...(tinted || m.map ? [1, 1, 1] : shown([m.color.r, m.color.g, m.color.b]).map(v => Math.min(1, v * GAIN))));
+          const colour = painted !== undefined ? new THREE.Color(painted) : new THREE.Color(...(tinted || map ? [1, 1, 1] : shown([m.color.r, m.color.g, m.color.b]).map(v => Math.min(1, v * GAIN))));
           // a leaf cut out of its picture stays cut out, seen from both its sides; a model without its own normals is faceted
-          const cut = m.alphaTest || (m.transparent && m.map ? 0.5 : 0);
-          return { geometry, tinted, material: new THREE.MeshLambertMaterial({ color: colour, map: m.map || null, vertexColors: !!geometry.attributes.color, flatShading: !geometry.attributes.normal, alphaTest: cut, side: cut ? THREE.DoubleSide : THREE.FrontSide }) };
+          const cut = m.alphaTest || (m.transparent && map ? 0.5 : 0);
+          const material = new THREE.MeshLambertMaterial({ color: colour, map: map || null, vertexColors: !!geometry.attributes.color, flatShading: !geometry.attributes.normal, alphaTest: cut, side: cut ? THREE.DoubleSide : THREE.FrontSide });
+          // a crystal's own light, in the colour each one is painted: none by day, more as night falls
+          if (spec.glow && tinted && window.appCrystals) window.appCrystals.lit(material);
+          return { geometry, tinted, material };
         });
         return { parts, box: { min: box.min.toArray(), max: box.max.toArray() } };
       })).catch(e => { console.warn(`props: ${spec.file}:`, e); return null; }));
