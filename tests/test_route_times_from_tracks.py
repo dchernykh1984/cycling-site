@@ -78,6 +78,21 @@ class BestLapTests(TestCase):
         self.assertAlmostEqual(best_lap(track, 1004, 1010, 300), 100.4, delta=0.15)
         self.assertAlmostEqual(best_lap(_laps([8], lead_m=300), 1004, 1010, 300), 125.5, delta=0.15)
 
+    def test_a_lap_with_a_break_in_it_is_no_lap(self):
+        """A gap in a track is a pause the page leaves out, or a browser frozen, which the page counts: the track
+        cannot tell, and a lap timed across one came out minutes too short (review, 2026-12-14)."""
+        # one lap at 8 m/s with the track silent for 300 s from its 50th second
+        frozen = [[p[0] + (300 if i >= 50 else 0), *p[1:]] for i, p in enumerate(_laps([8]))]
+        self.assertIsNone(best_lap(frozen, 1004, 1010))
+        # a lap after it ridden without a break is one
+        two = [[p[0] + (300 if i >= 50 else 0), *p[1:]] for i, p in enumerate(_laps([8, 10]))]
+        self.assertAlmostEqual(best_lap(two, 1004, 1010), 100.4, delta=0.15)
+
+    def test_a_lap_ended_after_the_ride_s_own_time_is_not_the_ride_s(self):
+        # a race of one lap, 126 s, its track going on through a faster lap of its cool-down
+        self.assertAlmostEqual(best_lap(_laps([8, 10]), 1004, 1010, within_s=127), 125.5, delta=0.15)
+        self.assertIsNone(best_lap(_laps([8, 10]), 1004, 1010, within_s=100))
+
     def test_a_track_with_no_whole_lap_has_no_time(self):
         self.assertIsNone(best_lap(_points(100), 1004, 1010))
         self.assertIsNone(best_lap(_laps([8], lead_m=300)[:150], 1004, 1010, 300))
@@ -135,6 +150,16 @@ class CommandTests(TestCase):
         times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
         self.assertEqual(times[race.pk], 125.9)
         self.assertAlmostEqual(times[three.pk], 100.4, delta=0.15)
+
+    def test_a_ride_with_a_time_keeps_it_against_a_lap_with_a_break_and_one_begun_further_on_is_bettered(self):
+        frozen = self.ride(route_time_s=425.5, seconds=430, track=False)
+        tracks.keep(frozen, [[p[0] + (300 if i >= 50 else 0), *p[1:]] for i, p in enumerate(_laps([8]))], [])
+        further = self.ride(route_time_s=125.5, seconds=400, start_m=710, track=False)
+        tracks.keep(further, _laps([8, 10], lead_m=300), [])  # the line 300 m into it, then laps at 8 and 10 m/s
+        self.assertIn("1 rides given", self.run_it())
+        times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
+        self.assertEqual(times[frozen.pk], 425.5)
+        self.assertAlmostEqual(times[further.pk], 100.4, delta=0.15)
 
     def test_a_dry_run_says_what_it_would_set_and_changes_nothing(self):
         ride = self.ride()
