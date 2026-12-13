@@ -126,6 +126,18 @@ export const KIDS = {
   fir: { of: 'ConeGeometry', tall: 7, wide: 2.3, tint: [1, 1, 1] },
   darkfir: { of: 'ConeGeometry', tall: 7.7, wide: 2.5, tint: [0.42, 0.5, 0.46] },
   oak: { of: 'IcosahedronGeometry', tall: 7.2, wide: 3.6, tint: [0.82, 1.22, 0.6] }, // greener: a kids' meadow is
+  // the other trees of the kids' maps, each a few balls on a trunk on the web (the maintainer, 2026-12-13: real trees
+  // on the real routes, sets of balls here): a birch and an apple tree light and green, an acacia low and yellowed, a
+  // jungle's tree tall and dark, a eucalyptus slender as a poplar is
+  birch: { of: 'IcosahedronGeometry', tall: 8.4, wide: 3.2, tint: [1, 1.28, 0.7] },
+  apple: { of: 'IcosahedronGeometry', tall: 5.2, wide: 3.6, tint: [0.9, 1.2, 0.62] },
+  acacia: { of: 'IcosahedronGeometry', tall: 5.6, wide: 5.2, tint: [1, 1.05, 0.5] },
+  jungletree: { of: 'IcosahedronGeometry', tall: 12, wide: 5.4, tint: [0.6, 1, 0.55] },
+  eucalyptus: { of: 'SphereGeometry', tall: 9.4, wide: 2.4, tint: [0.84, 1, 0.86] },
+  // and the ones in blossom, whose leaves are no green at all: a cherry tree and a candy tree, each the web's own pink
+  // (bloom: their leaves' green taken out, the tree's colour in its place)
+  sakura: { of: 'IcosahedronGeometry', tall: 6.2, wide: 3.8, bloom: true, tint: [1, 0.72, 0.84] },
+  candytree: { of: 'IcosahedronGeometry', tall: 6.6, wide: 3.4, bloom: true, tint: [1, 0.62, 0.82] },
 };
 // a baked tree's leaves are their own green: the web's colour of a tree only leans it, darker or yellower
 export function leaning([r, g, b], by = 0.45) {
@@ -150,20 +162,45 @@ export function startTrees() {
   };
   // A kids' map's firs and oaks as the baked trees, where the web's stand and as it turns and sizes them, shown and hidden
   // with their stretch of the road as the web's are (fair.chunks); every other one of a stretch the kind's other tree
-  const kids = [], kidsShapes = {};
+  const kids = [], kidsShapes = {}, blossoms = new WeakMap();
+  // a baked tree's picture with its leaves' green taken out -- how light each leaf is kept, its colour left to the
+  // tree's own (a cherry's pink) -- and its trunk as it is
+  const blooming = material => {
+    if (!blossoms.has(material)) {
+      const m = material.clone();
+      m.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
+          // a leaf: no redder than it is green, its shade kept and lifted -- blossom is light -- under the tree's own colour
+          '#include <map_fragment>\n\tfloat leafGreen = clamp((diffuseColor.g - diffuseColor.r * .93) * 14.0, 0.0, 1.0);\n\tdiffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.0, .82, .78), vec3(min(1.25, .78 + diffuseColor.g * 1.5)), leafGreen);');
+      };
+      m.customProgramCacheKey = () => 'tree-bloom-2';
+      blossoms.set(material, m);
+    }
+    return blossoms.get(material);
+  };
   const kidsTrees = () => {
+    const done = new Set(); // a kind's figure may be several meshes sharing their places: its trees stand once
     scenery.traverse(o => {
       const k = o.isInstancedMesh && o.name === 'plants' && KIDS[o.userData.kind];
       if (!k || !o.visible && o.userData.baked) return;
       const chunk = world.fair.chunks.find(c => c.meshes.includes(o));
       if (!chunk) return;
+      const once = chunk.meshes.find(m => m.isInstancedMesh && m.name === 'plants' && m.userData.kind === o.userData.kind);
+      if (done.has(once) || once !== o) { chunk.meshes = chunk.meshes.filter(m => m !== o); o.visible = false; o.userData.baked = true; return; }
+      done.add(o);
       const pictures = sliced[k.of].filter((t, i, all) => all.findIndex(u => u.material === t.material) === i), tint = k.tint.map(v => v * LIGHT);
+      // the web's own colour of each tree, where it paints them one by one (a candy tree's pinks): a tree in blossom takes it
+      const painted = k.bloom ? chunk.meshes.find(m => m.isInstancedMesh && m.userData.kind === o.userData.kind && m.instanceColor) : null, own = new THREE.Color();
       const stands = pictures.map((t, which) => {
         const key = o.userData.kind + which;
         kidsShapes[key] ||= shapeOf(slabsOf(Math.min(k.wide, k.tall * t.reach), 0, k.tall));
-        const tree = new THREE.InstancedMesh(kidsShapes[key], t.material, o.count);
+        const tree = new THREE.InstancedMesh(kidsShapes[key], k.bloom ? blooming(t.material) : t.material, o.count);
         let n = 0;
-        for (let i = which; i < o.count; i += pictures.length) { tree.instanceMatrix.array.set(o.instanceMatrix.array.subarray(16 * i, 16 * i + 16), 16 * n); tree.setColorAt(n++, new THREE.Color(tint[0], tint[1], tint[2])); }
+        for (let i = which; i < o.count; i += pictures.length) {
+          tree.instanceMatrix.array.set(o.instanceMatrix.array.subarray(16 * i, 16 * i + 16), 16 * n);
+          if (painted) tree.setColorAt(n++, own.fromArray(painted.instanceColor.array, 3 * i).multiplyScalar(LIGHT));
+          else tree.setColorAt(n++, own.setRGB(tint[0], tint[1], tint[2]));
+        }
         tree.count = n; tree.name = 'kidsTrees'; tree.frustumCulled = false; tree.castShadow = true; tree.customDepthMaterial = t.depth; tree.visible = o.visible;
         o.parent.add(tree); kids.push(tree);
         return tree;
