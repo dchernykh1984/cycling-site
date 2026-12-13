@@ -4,6 +4,8 @@
 export const GLOWING = new Set(['crystal']);
 // how much of its own colour a crystal gives off, by the night (0 day, 1 night): a trace by day, most of it by night
 const DAY_GLOW = 0.08, NIGHT_GLOW = 0.9;
+// a model's facets are lit by the sky as well: a little less of its own light, or a pale one near the camera burnt out white
+const MODEL_GLOW = 0.7;
 export const crystalGlow = night => DAY_GLOW + (NIGHT_GLOW - DAY_GLOW) * Math.min(1, Math.max(0, night));
 
 export function startCrystals(sky) {
@@ -30,5 +32,7 @@ export function startCrystals(sky) {
     if (!world || !world.fair || !scenery) return;
     scenery.traverse(o => { if (o.isInstancedMesh && o.name === 'plants' && GLOWING.has(o.userData.kind) && o.instanceColor) o.material = twin(o.material); });
   });
-  return { glow: () => glow.value };
+  // lit: the same glow for another material of a crystal's -- its model's (desktop/page/props.js), which stands in
+  // the web's figure's place on high and gives off the colour its instance is painted
+  return { glow: () => glow.value, lit: material => { const before = material.onBeforeCompile; material.onBeforeCompile = (shader, renderer) => { if (before) before.call(material, shader, renderer); shader.uniforms.crystalGlow = glow; shader.fragmentShader = 'uniform float crystalGlow;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\n\ttotalEmissiveRadiance += vColor.rgb * crystalGlow * ' + MODEL_GLOW.toFixed(2) + ';\n#endif'); }; material.customProgramCacheKey = () => 'crystal-glow-model'; return material; } };
 }

@@ -46,3 +46,10 @@ test('a flower made in the app stands on its foot, has a part the web paints its
     assert.ok(triangles <= 1200, `${name}: ${triangles} triangles`); // thousands of them stand near the rider
   }
 });
+
+test('a crystal\'s model is painted each its own colour and glows by night: its shape alone is taken, its painted part gives off light', () => {
+  const [crystal] = PROPS.crystal;
+  assert.ok(crystal.glow && crystal.plain && crystal.tint, JSON.stringify(crystal));
+  // and nothing else glows: a lollipop painted its own colour is no lamp
+  for (const [kind, specs] of Object.entries(PROPS)) if (kind !== 'crystal') assert.ok(specs.every(spec => !spec.glow), kind);
+});
