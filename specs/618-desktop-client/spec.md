@@ -415,6 +415,10 @@ opens on a list of the three and Guest, and each picks their own.
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
   and roofs; the real sky; water with reflections; roadside snow (FR-DSK-035); the other riders as detailed figures
   with pedalling and their teams' kits in high resolution.
+- **FR-DSK-043**: On medium and high the roads beside the route MUST read as roads: asphalt's grain, edge lines and a
+  centre line where a road is wide enough, a gravel verge, and a bank from each edge down to the land wherever the
+  road stands over it -- none hangs in the air. Out of town a road up to a bridge climbs on such a bank; a town's
+  keeps its walls.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
   equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
   three named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today),
