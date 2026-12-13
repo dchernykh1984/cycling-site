@@ -9,6 +9,7 @@ import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
 import { startPost } from './post.js';
 import { startProps } from './props.js';
+import { startPuffs } from './puffs.js';
 import { startRails } from './rails.js';
 import { startRiders } from './riders.js';
 import { startRocks } from './rocks.js';
@@ -23,6 +24,7 @@ import { startVolcano } from './volcano.js';
 import { startWater } from './water.js';
 import { startWindows } from './windows.js';
 
+window.appPuffs = startPuffs(); // smoke and flame as puffs that rise and thin: the volcano's, the fumaroles', a dragon's
 startCreatures(); // first: the kids' creatures are cut as their world is built
 startDragons(); // and its dragons dressed as the creatures pack's models
 window.appProps = startProps(); // and its cupcakes, cactuses and palms as the pack's

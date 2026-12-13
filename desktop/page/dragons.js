@@ -262,6 +262,18 @@ export function startDragons() {
     const headScale = head.getWorldScale(new THREE.Vector3()).x, figureScale = g.getWorldScale(new THREE.Vector3()).x;
     hold.scale.setScalar(figureScale / headScale);
     head.add(hold); hold.add(a.fire); a.fire.position.set(0, 0, 0);
+    flame(a.fire);
+  }
+  // The fire as a flame (puffs.js): bright puffs streaming out of the mouth, swelling and reddening as they go, in the
+  // place of the web's cones and balls -- the web still says when it burns and how long it reaches (its tick grows
+  // and shrinks the fire's own frame, which the flame is drawn in)
+  const FLAME = { life: 0.55, rise: [0, 0, 12.5], wander: 1.3, size: [0.3, 1.7], young: 0xfff0a8, old: 0xff3408, dense: 0.9, fade: 0.3, flame: true };
+  function flame(fire) {
+    const kit = window.appPuffs;
+    if (!kit || fire.userData.flame) return;
+    fire.children.forEach(c => { c.visible = false; });
+    fire.userData.flame = kit.puffs([0, 0, 0], 40, FLAME, 9);
+    fire.add(fire.userData.flame);
   }
   // the vertex furthest forward (+z, the model's own front) of those mostly carried by the bone, where its skin puts
   // it now, in world space
