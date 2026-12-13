@@ -6,8 +6,10 @@ import { drawnLand, topOf } from './rocks.js';
 export const LAMP_MODES = ['auto', 'on', 'off'];
 // how brightly the lamps glow, 0 to 1: by the night on auto, full when on, none when off
 export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0 : night);
-const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 9, near: 6, light: 26, every: 1000 };
-const LANTERN = { step: 45, side: 2.5 };
+// pool: half a street lamp's pool of light across, metres -- wide enough for the lamps of a lit street, 25 m apart
+// side to side, to light its whole road with no dark stretch between them
+const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3 };
+const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
 // what a pool of light lies on, over the land: by the meshes' names
 const LIT_GROUND = new Set(['road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'turning circle', 'roads', 'roadBanks']);
@@ -68,6 +70,25 @@ export function lanternsAlong(length, step = LANTERN.step) {
   return out;
 }
 
+// Where a lit route's lamps stand along it (a route's "lit", js/maps.js): [{ s, side, step }]. Each stretch runs from
+// the end of the one before to its "to" -- metres, the id of one of the route's points (on its way there), or the
+// route's end -- with a lamp every "every" metres, or, [from, to], ever further apart along it, as many fewer a
+// metre at its middle as at its end: side to side on a two-way road, on the right of a one-way one.
+export function litAlong(route, length) {
+  const out = [], metres = to => (to == null ? length : typeof to === 'number' ? to : ((route.points || []).find(p => p.id === to && p.way !== 'back') || {}).m);
+  let from = 0, side = 1;
+  for (const { to, every } of route.lit || []) {
+    const end = Math.min(metres(to) ?? from, length), [a, b] = Array.isArray(every) ? every : [every, every];
+    for (let s = from + a / 2, step = a; s < end; s += step) {
+      step = 1 / (1 / a + (1 / b - 1 / a) * (s - from) / (end - from)); // the lamps a metre thin out evenly along it
+      out.push({ s, side, step });
+      if (!route.oneway) side = -side;
+    }
+    from = Math.max(from, end);
+  }
+  return out;
+}
+
 // A lamp's pool of light laid on what lies under it: a square 2 * half across, cells x cells, each point at the
 // surface's height there and a hand over it -- the road, its shoulder, the land beside it, whatever their slopes. A
 // flat square at the road's level cut through a climbing road and hung in the air over land that falls away (the
@@ -93,8 +114,8 @@ function poolTexture(THREE) {
 }
 
 // the lamps' places in the scene: { x, y (the road's), z, tx, tz (towards the road), base (the ground's), kid } -- a
-// kids' route's lanterns, else the map's own lamps beside the ridden route (the page's sampleAt, nearest, terrainH,
-// mapOf and proj)
+// kids' route's lanterns; a lit route's lamps (its "lit") at its road's edge; else the map's own lamps beside the
+// ridden route (the page's sampleAt, sampleOf, edgeOn, nearest, onRoadOf, roadsNear, cutGround, terrainH, mapOf, proj)
 export function lampPlaces(w) {
   const T = w.T, o = {}, out = [];
   if (w.fair) {
@@ -105,9 +126,30 @@ export function lampPlaces(w) {
     }
     return out;
   }
+  // no lamp on a road: the route's own, either way's, and the roads that meet it or pass under it (the maintainer,
+  // 2026-12-13: a post stood in the middle of the Central loop's road at its start -- a boulevard's own, mapped
+  // between its two ways)
+  const beside = roadsNear(T, [...(T.route.roads || []), ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5);
+  if (T.route.lit) {
+    const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]);
+    for (const { s, side, step } of litAlong(T.route, T.L)) {
+      if (T.route.tunnels && cutGround(T, s) != null) continue; // a tunnel and its ramps: walls where the posts would be
+      sampleAt(T, s, o);
+      const deck = spans.some(([a, b]) => s >= a && s <= b), i = sampleOf(T, s);
+      for (const k of [side, -side]) {
+        // on a bridge the post stands on its parapet, from the deck; elsewhere just past the road's edge, from the land
+        const off = edgeOn(T, k > 0 ? 1 : 0, i) + (deck ? LAMP.parapet : LAMP.side), x = o.x + o.rx * off * k, z = o.z + o.rz * off * k;
+        if (out.some(l => Math.hypot(l.x - x, l.z - z) < step * LAMP.apart)) break; // lit already: a road ridden again
+        if (!deck && !free(x, z)) continue; // a road meets it here: the other side
+        out.push({ x, z, y: o.y, base: deck ? o.y : terrainH(T, x, z), tx: -o.rx * k, tz: -o.rz * k, kid: false });
+        break;
+      }
+    }
+    return out;
+  }
   for (const [lat, lon] of mapOf(T.route).lamps || []) {
     const p = proj(lat, lon, T.origin), n = nearest(T, p.x, p.z);
-    if (n.d > 70) continue; // a lamp by another route of the map
+    if (n.d > 70 || !free(p.x, p.z)) continue; // a lamp by another route of the map, or one mapped on a road
     sampleAt(T, n.s, o);
     const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1;
     out.push({ x: p.x, z: p.z, y: o.y, base: terrainH(T, p.x, p.z), tx: dx / d, tz: dz / d, kid: false });
@@ -191,7 +233,7 @@ export function startLamps(sky) {
         heads.setMatrixAt(i, M.compose(P.set(hx, top - 0.1, hz), Q, S.set(1, 1, 1)));
         poles.setMatrixAt(i, M.compose(P.set(l.x, (base + top) / 2, l.z), Q.identity(), S.set(1, top - base, 1)));
       }
-      const one = poolGrid(hx, hz, LAMP.pool * (l.kid ? 0.6 : 1), l.y, surface), first = lit.at.length / 3;
+      const one = poolGrid(hx, hz, l.kid ? LANTERN.pool : LAMP.pool, l.y, surface), first = lit.at.length / 3;
       lit.at.push(...one.at); lit.uv.push(...one.uv); for (const k of one.index) lit.index.push(first + k);
       // its light as strong on the ground under it as a street lamp's: a lantern's, lower, by its height squared
       spots.push(Object.assign(new THREE.Vector3(hx, top - (look ? 0 : 0.3), hz), { power: (tall / LAMP.pole) ** 2 }));

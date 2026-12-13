@@ -30,6 +30,11 @@
 //   water   [{ w, pts } | { area }]       rivers and canals; lakes and ponds as their shore's ring
 //   streets [[i, names | null]]           the streets it rides, each from its point i on, named under the map (null:
 //                                         no name there); scripts/virtual_ride/streets.py
+// A route whose street lights the desktop app sets itself carries "lit": [{ to, every }, ...] -- stretches from its
+// start on, each to a point of it (the point's id, on its way there), to a metre of it or, the last one with no "to",
+// to its end; a lamp every "every" metres at the road's edge, or [from, to]: ever further apart along the stretch,
+// where the lighting fades. Past the last stretch the road is dark. Such a route's lamps are these alone; a route
+// without "lit" has its map's "lamps" (OpenStreetMap's) that stand beside it.
 // A map may carry its relief ({ lat: [north, step, rows], lon: [west, step, columns], h: [metres, row by row from the
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
 // rises to it away from the road; relief.detail, grids of the same shape on a finer step, carry a hill the map's own

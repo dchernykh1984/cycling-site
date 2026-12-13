@@ -507,6 +507,38 @@ class LampsTests(SimpleTestCase):
             lit_dark = [lamp for lamp in lamps if dark and min(self._metres(lamp, p) for p in dark) <= 60]
             self.assertEqual(lit_dark, [], folder)
 
+    def test_a_lit_route_names_its_stretches_from_its_start_on(self):
+        """A route's "lit" (the maintainer, 2026-12-13): stretches from its start on, each to a point of the route on
+        its way there, to a metre of it or -- the last alone -- to its end, with a lamp every so many metres, or from
+        so many to so many where the lighting fades."""
+        lit_routes = {}
+        for route in _routes():
+            if "lit" not in route:
+                continue
+            ends = []
+            for stretch in route["lit"]:
+                self.assertLessEqual(set(stretch), {"to", "every"}, route["id"])
+                every = stretch["every"]
+                steps = every if isinstance(every, list) else [every]
+                self.assertIn(len(steps), (1, 2), route["id"])
+                self.assertTrue(all(10 <= step <= 500 for step in steps), route["id"])
+                self.assertEqual(steps, sorted(steps), route["id"])
+                to = stretch.get("to")
+                if isinstance(to, str):
+                    there = [p["m"] for p in route["points"] if p["id"] == to and p.get("way") != "back"]
+                    self.assertEqual(len(there), 1, (route["id"], to))
+                    to = there[0]
+                ends.append(to)
+            self.assertNotIn(None, ends[:-1], route["id"])
+            metres = [end for end in ends if end is not None]
+            self.assertEqual(metres, sorted(set(metres)), route["id"])
+            lit_routes[route["id"]] = ends
+        # the city's streets are lit from end to end; its two mountain roads at their foot alone
+        for city in ("center", "oldtown", "granfondo"):
+            self.assertEqual(lit_routes[city], [None])
+        self.assertLess(lit_routes["kosmostantsiya"][-1], 8000)
+        self.assertEqual(len(lit_routes["medeu"]), 3)
+
     def test_the_city_has_its_lamps_and_its_mountain_road_is_dark_at_the_top(self):
         data = trainer_page.maps()["almaty"]
         self.assertGreater(len(data["lamps"]), 500)
