@@ -80,10 +80,54 @@ READY = {
     "mallard": "animals2/mallard",
     "crab": "animals2/crab",
     "parrot-flying": "animals2/parrot-flying",
+    "eagle": "animals2/eagle",  # Google Data Arts Team's, flying in its own clip
+    "seagull": "animals2/seagull",
+    "gummybear": "animals2/gummybear",
+    # more of the kids' maps' things (the maintainer, 2026-12-13: a model for each sweet, and for all the rest)
+    "tent": "props/tent",
+    "lollipop-sprinkles": "props2/lollipop-sprinkles",
+    "lollipop-round": "props2/lollipop-round",
+    "candycane": "props2/candycane",
+    "truffles": "props2/truffles",
+    "cottoncandy": "props2/cottoncandy",
+    "marshmallows": "props2/marshmallows",
+    "teapot": "props2/teapot",
+    "teacup": "props2/teacup",
+    "milkshake": "props2/milkshake",
+    "chocolate-bar": "props2/chocolate-bar",
+    "cottage": "props2/cottage",
+    "iceberg-white": "props2/iceberg-white",
+    "cattail": "props2/cattail",
+    "wheat": "props2/wheat",
+    "dandelion": "props2/dandelion",
+    "daisy": "props2/daisy",
+    "clover": "props2/clover",
+    "bush": "props2/bush",
+    "bush-berries": "props2/bush-berries",
+    "rock": "props2/rock",
+    "boulder": "props2/boulder",
+    "crystal": "props2/crystal",
+    "banner": "props2/banner",
+    "leaf-plant": "props2/leaf-plant",
+    "bamboo": "props2/bamboo",
+    "fern": "props2/fern",
+    "apple": "props2/apple",
+    "igloo": "props2/igloo",
+    "snowman": "props2/snowman",
+    "pyramid": "props2/pyramid",
+    "hut": "props2/hut",
+    "fence": "props2/fence",
+    "sunflower": "props2/sunflower",
+    "egg": "props2/egg",
+    "ribs": "props2/ribs",
+    "skull": "props2/skull",
+    "stump": "props2/stump",
+    "stump-moss": "props2/stump-moss",
+    "gold-ore": "props2/gold-ore",
 }
 # A ready model's pictures are kept no larger than this, px: Poly's carry megabytes of PNG for a few hundred triangles.
 # Only the models under these folders are looked at -- the first ones went up as they were, and stay so.
-READY_PX, LIGHTER = 512, ("animals2/",)
+READY_PX, LIGHTER = 512, ("animals2/", "props2/")
 # Poly Pizza's words for the licences the packs list (desktop/packs/sources.json "licences"): a model under any other
 # is refused where it is taken in, before a local build holds it
 READY_LICENCES = {"CC0 1.0": "CC0-1.0", "CC-BY 3.0": "CC-BY-3.0"}
