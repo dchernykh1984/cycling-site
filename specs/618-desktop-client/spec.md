@@ -419,6 +419,10 @@ opens on a list of the three and Guest, and each picks their own.
   centre line where a road is wide enough, a gravel verge, and a bank from each edge down to the land wherever the
   road stands over it -- none hangs in the air. Out of town a road up to a bridge climbs on such a bank; a town's
   keeps its walls.
+- **FR-DSK-044**: On high the rider's own figure MUST ride the kind of bike chosen in the settings and sit as that
+  bike asks: a road or gravel bike on its hoods, an aero road bike in its drops, a time trial bike laid out on its
+  bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind of bike the page
+  does not say, ride the road bike.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
   equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
   three named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today),

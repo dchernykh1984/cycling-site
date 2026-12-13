@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BACK_BONES, BIKE_PARTS, LIMB_TURN, SADDLE, crankAt, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, crankAt, figureFile, looksOf, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -12,10 +12,14 @@ const holds = file => {
 
 test('the models the app carries hold what the code asks of them by name: the parts that turn, the bones, the kit\'s materials, a turn of the cranks', () => {
   const dressed = Object.keys(paints({ a: 1, bike: 2, skin: 3, helmet: 4, shoe: 5 }));
-  const bike = holds('bike'), names = new Set(bike.nodes.map(n => n.name));
-  for (const part of [BIKE_PARTS.crank, ...BIKE_PARTS.pedals, ...BIKE_PARTS.wheels, BIKE_PARTS.seat]) assert.ok(names.has(part), `the bike's ${part}`);
-  for (const m of bike.materials) assert.ok(dressed.includes(m.name), `the bike's material ${m.name} has a colour`);
-  for (const file of ['rider_m', 'rider_f']) {
+  // every kind of bike, and a figure of each sex for the seat it asks
+  const bikes = new Set(Object.values(BIKES).map(([file]) => file)), seats = new Set(Object.values(BIKES).map(([, seat]) => seat));
+  for (const file of bikes) {
+    const bike = holds(file), names = new Set(bike.nodes.map(n => n.name));
+    for (const part of [BIKE_PARTS.crank, ...BIKE_PARTS.pedals, ...BIKE_PARTS.wheels, BIKE_PARTS.seat]) assert.ok(names.has(part), `${file}'s ${part}`);
+    for (const m of bike.materials) assert.ok(dressed.includes(m.name), `${file}'s material ${m.name} has a colour`);
+  }
+  for (const file of [...seats].flatMap(seat => [figureFile(false, seat), figureFile(true, seat)])) {
     const rider = holds(file), bones = rider.nodes.map(n => (n.name || '').replace(/_\d+$/, ''));
     for (const bone of BACK_BONES) assert.ok(bones.includes(bone), `${file}'s ${bone}`);
     assert.equal(rider.animations.length, 1, `${file}: its one turn of the cranks`);
@@ -83,4 +87,21 @@ test('a rider\'s colours dress the model as they dress the page\'s figure', () =
   assert.equal(kit.rim, 0x333333); // the rims in the kit's colour, the spokes and cranks metal
   assert.equal(kit.metal, 0xb9bec4);
   assert.equal(kit.hair, 0x101010);
+});
+
+test('a rider rides the bike of the kind chosen, seated for it; one whose kind is not said, the road bike on its hoods', () => {
+  assert.deepEqual(looksOf('tt'), ['bike_tt', 'aero']);
+  assert.deepEqual(looksOf('mtb'), ['bike_mtb', 'flat']);
+  assert.deepEqual(looksOf(), ['bike', 'hoods']);
+  assert.deepEqual(looksOf('a kind to come'), looksOf('road'));
+  assert.equal(figureFile(true, 'drops'), 'rider_f');
+  assert.equal(figureFile(false, 'flat'), 'rider_m_flat');
+  // each of the page's kinds of bike has its own (data/riders.js BIKE_TYPES)
+  const page = readFileSync(new URL('../../trainer/static/trainer/alatau/data/riders.js', import.meta.url), 'utf8');
+  const kinds = [...page.slice(page.indexOf('const BIKE_TYPES = {')).split('};')[0].matchAll(/^\s+(\w+): \{ name:/gm)].map(m => m[1]);
+  assert.ok(kinds.length >= 7);
+  for (const kind of kinds) assert.ok(BIKES[kind], kind);
+  // a time trial's bike carries where its pads and tips are, a flat bar's where its grip is: the riders were seated by them
+  assert.ok(holds('bike_tt').nodes.some(n => n.name === 'pad') && holds('bike_tt').nodes.some(n => n.name === 'tip'));
+  assert.ok(holds('bike_mtb').nodes.some(n => n.name === 'grip'));
 });

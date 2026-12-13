@@ -28,21 +28,37 @@ export const BIKE_PARTS = { crank: 'crank', pedals: ['pedalL', 'pedalR'], wheels
 export const SADDLE = 'saddle';
 export const LIMB_TURN = 0.5; // how far round a limb its picture is turned on the model (see dressed)
 const KIT_SCALE = 2; // the kit's pictures as fine as kits.js paints them
-const FILES = { bike: 'bike', m: 'rider_m', f: 'rider_f' };
+// The bike and the seat by the kind of bike a rider chose (the page's BIKE_TYPES; the maintainer, 2026-12-13: a bike
+// for each type, the rider seated for it): [the bike's file, the seat]. A road bike's rider holds the hoods, an aero
+// road bike's the drops, a time trial's lies on its bars, a flat bar's sits up. One who chose none -- every other
+// rider of a ride, whose bike the page does not say -- rides the road bike.
+export const BIKES = {
+  road: ['bike', 'hoods'], aero: ['bike_aero', 'drops'], tt: ['bike_tt', 'aero'], gravel: ['bike_gravel', 'hoods'],
+  hybrid: ['bike_hybrid', 'flat'], mtb: ['bike_mtb', 'flat'], fs: ['bike_fs', 'flat'],
+};
+export const looksOf = kind => BIKES[kind] || BIKES.road;
+// a figure's file: the man's or the woman's, in a seat (the drops' are the first ones made, under their plain names)
+export const figureFile = (female, seat) => `rider_${female ? 'f' : 'm'}${seat === 'drops' ? '' : `_${seat}`}`;
 
 export function startRiders() {
   const THREE = window.THREE;
   if (quality() !== 'high' || typeof window.makeRider !== 'function') return { on: () => false };
-  let ready = null, clone = null;
-  const models = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageThumb = window.kitThumb;
+  let ready = null, clone = null, fetched = null;
+  const asked = {}, models = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageThumb = window.kitThumb;
   let thumb = false, failed = false;
   Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/SkeletonUtils.js')]).then(([gltf, skeletons]) => {
     clone = skeletons.clone;
     const loader = new gltf.GLTFLoader();
-    return Promise.all(Object.entries(FILES).map(([key, file]) => loader.loadAsync(new URL(`./models/${file}.glb`, import.meta.url).href).then(got => { models[key] = got; })));
+    // a file of the models, fetched once: a figure's pictures are canvases on the page, their top at the top -- the
+    // models' own layout is glTF's, upside down to that
+    fetched = file => (asked[file] ||= loader.loadAsync(new URL(`./models/${file}.glb`, import.meta.url).href).then(got => {
+      if (file.startsWith('rider_')) got.scene.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.uv) { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } });
+      models[file] = got;
+    }));
+    // the road bike and its riders first: every rider's until another kind's files have come
+    const [bike, seat] = looksOf();
+    return Promise.all([bike, figureFile(false, seat), figureFile(true, seat)].map(fetched));
   }).then(() => {
-    // the page's pictures are canvases, their top at the top: the models' own layout is glTF's, upside down to that
-    for (const key of ['m', 'f']) models[key].scene.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes.uv) { const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); } });
     ready = true;
     if (typeof playerAvatar !== 'undefined' && playerAvatar) setPlayerChar(settings.char); // the rider's own figure, made before the models came; the others at their next pose
   }).catch(e => console.error('riders: the models did not load', e));
@@ -71,7 +87,14 @@ export function startRiders() {
   };
   // the figure and its bike for a rider's colours, in the page's frame of a rider
   const real = ch => {
-    const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models.bike.scene.clone(true), who = models[ch.female ? 'f' : 'm'], figure = clone(who.scene);
+    // its kind of bike and the seat for it, once their files are here: asked for now, the road bike's meanwhile, and
+    // the rider's own figure made anew when they come
+    let [bikeFile, sits] = looksOf(ch.bikeKind);
+    if (!models[bikeFile] || !models[figureFile(ch.female, sits)]) {
+      Promise.all([bikeFile, figureFile(ch.female, sits)].map(fetched)).then(() => { if (typeof playerAvatar !== 'undefined' && playerAvatar && playerAvatar.ch === ch) setPlayerChar(settings.char); }).catch(e => console.error('riders: a bike\'s models did not load', e));
+      [bikeFile, sits] = looksOf();
+    }
+    const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models[bikeFile].scene.clone(true), who = models[figureFile(ch.female, sits)], figure = clone(who.scene);
     for (const part of [bike, figure]) part.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.frustumCulled = !o.isSkinnedMesh; } });
     g.add(bike, figure);
     // the saddle as high as this figure's legs ask: the bike's own stands for a rider far shorter

@@ -1,6 +1,6 @@
 """The desktop app's riders (issue #618).
 
-blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview]
+blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview] [seat]
 
 A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
 (build_bike.py), their hands on its hoods, their feet turning its pedals through one turn of the cranks, and dressed:
@@ -10,6 +10,11 @@ which the app turns to the back (desktop/page/riders.js LIMB_TURN) --, with a he
 ponytail. Run in Blender 5.3 after build_bike.py. Written as rider_m.glb and rider_f.glb (to desktop/page/models/),
 the turn of the cranks their one animation, "ride": at its start the right foot is at the top, as the page's poseRider
 has it at phase 0.
+
+With a seat, how a rider sits by the kind of bike (the maintainer, 2026-12-13; SEATS): "drops" as above, "hoods" with
+the hands on the brake hoods and the back less low, "flat" upright with the hands on a flat bar's grips, "aero" laid
+out on a time trial's bars -- the forearms on their pads, the hands on the tips. Given the bike of that kind
+(build_bike.py's bike_<kind>.glb), whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
 """
 
 import math
@@ -22,7 +27,17 @@ from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 FIGURES, BIKE, OUT = ARGS[0], ARGS[1], ARGS[2]
-PREVIEW = ARGS[3] if len(ARGS) > 3 else None
+PREVIEW = ARGS[3] if len(ARGS) > 3 and ARGS[3] != "-" else None
+SEAT = ARGS[4] if len(ARGS) > 4 else "drops"
+# a seat: where the hands hold (the bike's measure), how far the torso leans at the least -- degrees over the
+# figure's own, the drops' being the riders' -- how far of their length the arms reach, how wide the hands are set
+# (None: the figure's), and whether the elbows rest on pads
+SEATS = {
+    "drops": {"hold": "drops", "lean": 0, "reach": 0.93, "hands": None, "pads": False},
+    "hoods": {"hold": "hoods", "lean": -9, "reach": 0.95, "hands": None, "pads": False},
+    "flat": {"hold": "grip", "lean": -24, "reach": 0.93, "hands": "grip", "pads": False},
+    "aero": {"hold": "tip", "lean": 14, "reach": 1.0, "hands": "tip", "pads": True},
+}
 FRAMES = 24
 # how far the leg is stretched at the pedal's lowest, 1 a straight knee: a rider's knee is all but straight there
 # (about 155 degrees). The bike's saddle stood for a rider far shorter: these rode as if squatting, their thighs level
@@ -35,10 +50,8 @@ RIDERS = {
     "m": {"rig": 0, "tall": 1.77, "lean": 43, "hands": 0.19, "feet": 0.105, "hair": False},
     "f": {"rig": 1, "tall": 1.66, "lean": 42, "hands": 0.19, "feet": 0.1, "hair": True},
 }
-# Every rider rides in the drops for now (the maintainer, 2026-12-13; a seat for each kind of bike -- a mountain bike's,
-# a time trial's bars -- comes later): the hands on the bars' lower bends, the wrists a little over them and behind
-# their hooks, the elbows bent -- how far of their length the arms reach
-REACH = 0.93
+# In the drops (SEATS: the riders' first seat, the others set against it): the hands on the bars' lower bends, the
+# wrists a little over them and behind their hooks, the elbows bent
 X = Vector((1, 0, 0))
 
 
@@ -480,7 +493,8 @@ def seat(rig, who, bike):
     print("SHARES", {k: round(v / measures["tall"], 3) for k, v in measures.items()})
     bike["lift"] = bike["tube"] * saddle_lift(rig, who, bike)
     bike["hips"] = bike["hips"] + bike["lift"]
-    rig.turn("pelvis_torsoControl", X, who["lean"])
+    how = SEATS[SEAT]
+    rig.turn("pelvis_torsoControl", X, who["lean"] + how["lean"])
     for bone, more in (("lumbar1", 7), ("lumbar2", 8), ("ribcage", 6)):
         rig.turn(bone, X, more)
     for bone, back in (("neck1", -16), ("neck2", -14), ("head", -20)):
@@ -492,11 +506,18 @@ def seat(rig, who, bike):
 
     sit()
     # leant further, a little, while the arms, a little bent, do not reach the hoods; the head held up by as much
-    hold = bike["drops"]
-    for _ in range(12):
-        shoulder, wrist = rig.head("upperArm.L"), Vector((who["hands"], hold.y, hold.z))
-        if (wrist - shoulder).length < REACH * (
-            (rig.head("foreArm.L") - shoulder).length + (rig.head("hand.L") - rig.head("foreArm.L")).length
+    hold = bike[how["hold"]]
+    wide = who["hands"] if how["hands"] is None else abs(bike[how["hands"]].x)
+    pad = bike.get("pad")
+    for _ in range(16):
+        shoulder, wrist = rig.head("upperArm.L"), Vector((wide, hold.y, hold.z))
+        upper_arm = (rig.head("foreArm.L") - shoulder).length
+        # on pads the upper arm alone must reach: from the shoulder down to the elbow's rest
+        if how["pads"]:
+            if (Vector((abs(pad.x), pad.y, pad.z)) - shoulder).length < upper_arm:
+                break
+        elif (wrist - shoulder).length < how["reach"] * (
+            upper_arm + (rig.head("hand.L") - rig.head("foreArm.L")).length
         ):
             break
         rig.turn("pelvis_torsoControl", X, 2)
@@ -505,10 +526,16 @@ def seat(rig, who, bike):
     hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
     print("TORSO up", round(math.degrees(math.atan2(shoulder.z - hip.z, hip.y - shoulder.y)), 1), "degrees")
     for side, sign in ((".L", 1), (".R", -1)):
-        shoulder, wrist = rig.head("upperArm" + side), Vector((sign * who["hands"], hold.y, hold.z))
+        shoulder, wrist = rig.head("upperArm" + side), Vector((sign * wide, hold.y, hold.z))
         upper = (rig.head("foreArm" + side) - shoulder).length
         fore = (rig.head("hand" + side) - rig.head("foreArm" + side)).length
-        elbow = joint(shoulder, wrist, upper, fore, Vector((sign * 0.5, 0.25, -1)))
+        if how["pads"]:
+            # the elbow on its pad -- as near it as the upper arm lets it be -- the forearm along the bars to the tip
+            rest = Vector((sign * abs(pad.x), pad.y, pad.z))
+            elbow = shoulder + (rest - shoulder).normalized() * upper
+            wrist = elbow + (wrist - elbow).normalized() * fore
+        else:
+            elbow = joint(shoulder, wrist, upper, fore, Vector((sign * 0.5, 0.25, -1)))
         rig.point("upperArm" + side, elbow)
         rig.point("upperArm_rotate" + side, elbow)
         rig.point("foreArm" + side, wrist)
@@ -536,6 +563,12 @@ def pedal(rig, who, bike):
         rig.key(legs, frame)
 
 
+def marks(scene):
+    """a flat bar's grip, a time trial's pad and tip: the marks a bike carries (build_bike.py), the right hand's"""
+    found = ("grip", "pad", "tip")
+    return {name: Vector(scene.objects[name].matrix_world.translation) for name in found if name in scene.objects}
+
+
 def build(key, who):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -557,6 +590,7 @@ def build(key, who):
         # the hoods: the bars' front, a little under their top
         "hoods": Vector((0, float(bar_pts[:, 1].min()) + 0.045, float(bar_pts[:, 2].max()) - 0.005)),
     }
+    bike.update(marks(scene))
     # the drops: the bars' lowest stretch, which runs back from their hooks -- a wrist a little over its front
     low = bar_pts[bar_pts[:, 2] < bar_pts[:, 2].min() + 0.03]
     bike["drops"] = Vector((0, float(low[:, 1].min()) + 0.03, float(low[:, 2].mean()) + 0.035))
@@ -674,7 +708,7 @@ def build(key, who):
     for o in (arm, body, *extras):
         o.select_set(True)
     bpy.ops.export_scene.gltf(
-        filepath=f"{OUT}/rider_{key}.glb",
+        filepath=f"{OUT}/rider_{key}{'' if SEAT == 'drops' else '_' + SEAT}.glb",
         export_format="GLB",
         use_selection=True,
         export_yup=True,
