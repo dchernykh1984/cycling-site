@@ -4009,8 +4009,8 @@ msgid "Attempts"
 msgstr "Попыток"
 
 #: accounts/templates/accounts/profile.html:274
-msgid "Peak power and top speed"
-msgstr "Пиковая мощность и скорость"
+msgid "Peak power"
+msgstr "Пиковая мощность"
 
 #: accounts/templates/accounts/profile.html:276
 msgid "5 s"
@@ -4027,10 +4027,6 @@ msgstr "5 мин"
 #: accounts/templates/accounts/profile.html:279
 msgid "20 min"
 msgstr "20 мин"
-
-#: accounts/templates/accounts/profile.html:280
-msgid "Top speed"
-msgstr "Максимальная скорость"
 
 #: accounts/templates/accounts/profile.html:280
 msgid "km/h"

@@ -160,8 +160,8 @@ and protocols with the event's upload token. The API has no language prefix.
    before `server_now` their page read their state (`age_s`, `tests/test_virtual_ride_sample_time.py`); a race's results name
    each finisher's category, places counted within it (`tests/test_virtual_race.py`).
    A ride and a group race carry the wind they were ridden in (`wind_ms`, `wind_from_deg`; 0: none; a ride of a
-   group race takes the race's, whatever the page sends): a ride with wind counts for power but sets no route
-   record or top speed. Each also carries where it started along its route (`start_m`, metres past the route's own
+   group race takes the race's, whatever the page sends): a ride with wind counts for power and, in a wind of up to
+   10 m/s, for its time on the route, but sets no top speed. Each also carries where it started along its route (`start_m`, metres past the route's own
    start line, 0 to 1,000,000; 0: there; a group race's every rider starts at its host's, and a ride of it takes the
    race's whatever the page sends): a ride from further on counts for power and top speed but sets no time on its
    route, nor is listed among its route's bests (`tests/test_virtual_ride_api.py`); and where it finished when not at

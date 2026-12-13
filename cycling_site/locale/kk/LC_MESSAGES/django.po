@@ -4009,8 +4009,8 @@ msgid "Attempts"
 msgstr "Әрекет"
 
 #: accounts/templates/accounts/profile.html:274
-msgid "Peak power and top speed"
-msgstr "Ең жоғары қуат пен жылдамдық"
+msgid "Peak power"
+msgstr "Ең жоғары қуат"
 
 #: accounts/templates/accounts/profile.html:276
 msgid "5 s"
@@ -4027,10 +4027,6 @@ msgstr "5 мин"
 #: accounts/templates/accounts/profile.html:279
 msgid "20 min"
 msgstr "20 мин"
-
-#: accounts/templates/accounts/profile.html:280
-msgid "Top speed"
-msgstr "Ең жоғары жылдамдық"
 
 #: accounts/templates/accounts/profile.html:280
 msgid "km/h"
