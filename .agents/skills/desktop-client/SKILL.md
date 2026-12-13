@@ -79,3 +79,6 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
 - A Bluetooth device needs the app's own chooser (`select-bluetooth-device`); Linux needs Chromium's experimental switch.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
+- In a working tree the app draws with `desktop/packs/build/` only until it has fetched the published packs into
+  user data, a few seconds into a ride: a model built locally and not yet published is gone from then on. To look
+  at a local build, start the app with `VIRTUAL_RIDE_PACKS` pointing at an address that answers nothing.
