@@ -132,7 +132,7 @@ export function lampPlaces(w) {
   // between its two ways)
   const beside = roadsNear(T, [...(T.route.roads || []), ...(T.route.under || [])]), free = (x, z) => !onRoadOf(T, x, z) && !beside(x, z, 0.5);
   if (T.route.lit) {
-    const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]);
+    const spans = (T.route.bridges || []).map(([a, b]) => [T.ptS[a] - 6, T.ptS[b] + 6]), along = [];
     for (const { s, side, step } of litAlong(T.route, T.L)) {
       if (T.route.tunnels && cutGround(T, s) != null) continue; // a tunnel and its ramps: walls where the posts would be
       sampleAt(T, s, o);
@@ -146,7 +146,13 @@ export function lampPlaces(w) {
         if (deck || free(x, z)) { at = { x, z, k, past }; break; }
       }
       if (!at) continue; // a crossroads: roads either side as far as a lamp would reach
-      if (out.some(l => Math.hypot(l.x - at.x, l.z - at.z) < step * LAMP.apart)) continue; // lit already: a road ridden again
+      // lit already, a road ridden again: a lamp stands near, and much nearer than the road runs between the two -- of
+      // another pass, or of this one beyond a turn back. The lamp before it on a road running on is never in the way:
+      // where the lamps thin out, the first single one stood within that reach of the last of the many and was left
+      // out, 400 m dark behind them (review, 2026-12-13)
+      const near = (l, j) => { const d = Math.hypot(l.x - at.x, l.z - at.z); return d < step * LAMP.apart && d < Math.abs(s - along[j]) / 2; };
+      if (out.some(near)) continue;
+      along.push(s);
       out.push({ x: at.x, z: at.z, y: o.y, base: deck ? o.y : terrainH(T, at.x, at.z), tx: -o.rx * at.k, tz: -o.rz * at.k, kid: false, ...(at.past ? { past: at.past } : null) });
     }
     return out;
