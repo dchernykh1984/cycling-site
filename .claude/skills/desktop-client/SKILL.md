@@ -66,7 +66,7 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
 - A rider's figure pedals as a rider does (the maintainer, 2026-12-13; `scripts/virtual_ride/build_rider.py`): the
   seat still on the saddle -- the pelvis holds the body's points round the hips, `steady_hips`, and the build prints
-  how far they stray over a turn (`SEAT strays`, millimetres) -- and each leg in one plane, the knee never thrown out
+  how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
   (`KNEE_OUT`). Knees set wide made the figure wag its behind: look at a rebuilt figure from straight behind and
   straight in front at several moments of the turn, the man's and the woman's, before keeping it.
 - A look or a behaviour the maintainer describes is written here and in the spec with the code that makes it, in the
