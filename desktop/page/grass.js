@@ -3,20 +3,46 @@
 // grass on its meadows and a darker floor under its woods. Each tuft stands in its place by the place itself: the
 // same for every rider and on every pass. Off the road and its shoulders, the roads that meet it, the water and a
 // sight's ground; a town's ground keeps the web's (its green lies under yards and cross streets alike).
-// Drawn in rings round the camera, reaching far ahead of it and a little behind: thick tufts near, wider and fewer
-// further out, where they read as the land's texture -- each ring laid again as the camera moves on its own measure.
+// Laid in layers of square tiles round the camera: thick tufts near, wider and fewer further out, where they read as
+// the land's texture. A tile is laid once, as the camera comes near it, and stays as it is until the camera has left
+// it behind; how tall its tufts stand is the graphics card's work, by how far each is from the camera -- growing out
+// of the land at a layer's far edge and sinking into it where the nearer layer takes over. Nothing comes or goes at
+// once (the maintainer, 2026-12-13: laid again in rings every few metres, the grass came and went as he rode).
 import { drawnLand, landGrid, topOf } from './rocks.js';
 
-const SHOULDER_M = 2.5, CLEAR_M = 0.4, BLADES = 6, BEHIND = 0.4;
-const TURNED = Math.cos(35 * Math.PI / 180); // the camera turned this far from where a ring was laid: laid anew
+const SHOULDER_M = 2.5, CLEAR_M = 0.4, BLADES = 6;
 // a kids' road's verge is grass itself: its cover comes up to the road's own edge
 const FAIR_CLEAR_M = 0.5;
-// a ring: its cells' size, how far ahead it reaches, how far the camera moves before it is laid again, its tufts' size
+// a layer: its cells' size, how many cells a tile of it is across, how far from the camera it is seen, its tufts' size
 // and whether flowers stand in it
-export const RINGS = {
-  medium: [{ cell: 0.6, reach: 20, move: 4, size: 1, flowers: true }, { cell: 1.4, reach: 60, move: 10, size: 2.1 }],
-  high: [{ cell: 0.5, reach: 26, move: 4, size: 1, flowers: true }, { cell: 1.1, reach: 75, move: 9, size: 2, flowers: true }, { cell: 2.4, reach: 190, move: 22, size: 3.8 }],
+export const LAYERS = {
+  medium: [{ cell: 0.6, per: 16, to: 22, size: 1, flowers: true }, { cell: 1.4, per: 20, to: 62, size: 2.1 }],
+  high: [{ cell: 0.5, per: 20, to: 28, size: 1, flowers: true }, { cell: 1.1, per: 24, to: 80, size: 2, flowers: true }, { cell: 2.4, per: 25, to: 200, size: 3.8 }],
 };
+const BLEND = 0.3; // the last share of a layer's reach, over which its tufts sink and the next layer's rise
+const BUILD_MS = 2.5; // a frame lays tiles for so long, the nearest first: the rest wait for the next
+// where a layer's tufts stand, metres from the camera: [rising from, whole from, whole to, gone by]
+export function bandOf(layers, n) {
+  const to = layers[n].to;
+  return n ? [layers[n - 1].to * (1 - BLEND), layers[n - 1].to, to * (1 - BLEND), to] : [-1, 0, to * (1 - BLEND), to];
+}
+// how tall a tuft stands by its distance from the camera, 0 to 1 (the shader's own sum, for the tests)
+export function grownAt(band, far) {
+  const step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return step(band[0], band[1], far) * (1 - step(band[2], band[3], far));
+}
+// the tiles of side metres a camera at (x, z) needs: [i, j, its nearest point, its furthest], the nearest first -- those with a point nearer
+// than `to` and one further than `from` (a tile wholly inside a far layer's empty middle is not needed)
+export function tilesNear(x, z, side, from, to) {
+  const out = [];
+  for (let i = Math.floor((x - to) / side); i <= Math.floor((x + to) / side); i++) for (let j = Math.floor((z - to) / side); j <= Math.floor((z + to) / side); j++) {
+    const x0 = i * side, z0 = j * side;
+    const near = Math.hypot(x - Math.min(Math.max(x, x0), x0 + side), z - Math.min(Math.max(z, z0), z0 + side));
+    const far = Math.hypot(Math.max(x - x0, x0 + side - x), Math.max(z - z0, z0 + side - z));
+    if (near < to && far > from) out.push([i, j, near, far]);
+  }
+  return out.sort((a, b) => a[2] - b[2]);
+}
 
 // a number 0 to 1 that belongs to a cell of the land: the same on every computer
 export function cellRandom(i, j, salt = 0) {
@@ -40,27 +66,16 @@ export function gapNear(grid, cell, X, Z, x, z) {
   for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const i of grid.get((cx + a) + ',' + (cz + b)) || []) best = Math.min(best, Math.hypot(X[i] - x, Z[i] - z));
   return best;
 }
-// how far a place counts as being from the camera: its distance ahead of it, and more than its distance behind and
-// beside -- the rings reach their whole length down the road the rider looks along, BEHIND of it at the rider's back
-export function reachOf(dx, dz, fx, fz) {
-  const d = Math.hypot(dx, dz);
-  if (!d) return 0;
-  const ahead = (dx * fx + dz * fz) / d; // 1 straight ahead, -1 behind
-  return d / (BEHIND + (1 - BEHIND) * (0.5 + 0.5 * ahead));
-}
 // what grows on a land of this colour: { grow: how thick, 0 to 1; tint: the tufts' colour; tall: [least, most] metres;
 // flowers: the share of tufts with a flower by them } -- or null where nothing does.
 //   a mountain's land ('gorge'): a lawn on its green, as thick as it is green;
 //   the steppe: low withered grass on all of it, paler and yellower than the land;
-//   a kids' map: a lawn on its green, a low dark floor under its woods (a dark land), nothing on sand, snow or sweets
+//   a kids' map: a lawn on its green, a low dark floor under its woods (a dark green), nothing on sand, snow, sweets
+//   or burnt land (a dark land with no green in it: the Fire Fields grew grass, the maintainer, 2026-12-13)
 export function coverOf(kind, [r, g, b]) {
   const green = greenOf(r, g, b), sum = r + g + b;
   // the steppe's own colour a shade darker and greyer: withered, not sown
   if (kind === 'steppe') return sum >= 1.9 ? null : { grow: 0.5, tint: [r * 0.9, g * 0.88, b * 0.84], tall: [0.1, 0.19], flowers: 0.004 };
-  if (kind === 'fair' && !green) {
-    // under a wood: the land dark and no brighter in red than a tree's shade
-    return sum < 0.75 && r < 0.36 ? { grow: 0.45, tint: [r * 1.25 + 0.02, g * 1.3 + 0.03, b * 1.1], tall: [0.12, 0.26], flowers: 0 } : null;
-  }
   if (!green) return null;
   // a wood's floor on a kids' map (its green dark): lower, with hardly a flower
   if (kind === 'fair' && sum < 0.8) return { grow: 0.8 * green, tint: [r * 1.1, g * 1.12, b], tall: [0.14, 0.24], flowers: 0.006 };
@@ -70,8 +85,8 @@ export function coverOf(kind, [r, g, b]) {
 export const FLOWERS = [0xf6f4ea, 0xf6f4ea, 0xf2d23c, 0xf2d23c, 0xa87ad8];
 
 export function startGrass() {
-  const THREE = window.THREE, rings = RINGS[quality()];
-  if (!rings) return { count: () => 0 };
+  const THREE = window.THREE, layers = LAYERS[quality()];
+  if (!layers) return { count: () => 0 };
   // a tuft: a few blades from one foot, each a narrow leaf leaning its own way, darker at the foot
   const tuft = (() => {
     const P = [], C = [], next = rng(11);
@@ -104,20 +119,22 @@ export function startGrass() {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: P.length / 3 }, () => [0, 1, 0]).flat(), 3));
     return g;
   }
-  const wind = { value: 0 }, swaying = () => {
-    const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // a layer's material: its tufts as tall as their distance from the camera says (bandOf), swaying in the wind
+  const wind = { value: 0 }, eye = { value: new THREE.Vector2() }, swaying = n => {
+    const m = new THREE.MeshLambertMaterial({ vertexColors: true }), band = { value: new THREE.Vector4(...bandOf(layers, n)) };
     m.onBeforeCompile = shader => {
-      shader.uniforms.grassWind = wind;
-      // the blade's top swings with the wind, its foot stands: by its height in the tuft
-      shader.vertexShader = 'uniform float grassWind;\n' + shader.vertexShader.replace('#include <begin_vertex>',
-        '#include <begin_vertex>\n\t#ifdef USE_INSTANCING\n\tfloat sway = sin(grassWind + instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2] * 0.9) * 0.16 * position.y;\n\ttransformed.x += sway; transformed.z += sway * 0.6;\n\t#endif');
+      Object.assign(shader.uniforms, { grassWind: wind, grassEye: eye, grassBand: band });
+      // grown from its foot, which stands: the blade's top swings with the wind by its height in the tuft
+      shader.vertexShader = 'uniform float grassWind;\nuniform vec2 grassEye;\nuniform vec4 grassBand;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n\t#ifdef USE_INSTANCING\n\tfloat grassFar = distance(vec2(instanceMatrix[3][0], instanceMatrix[3][2]), grassEye);\n\ttransformed *= smoothstep(grassBand.x, grassBand.y, grassFar) * (1.0 - smoothstep(grassBand.z, grassBand.w, grassFar));\n\tfloat sway = sin(grassWind + instanceMatrix[3][0] * 0.7 + instanceMatrix[3][2] * 0.9) * 0.16 * transformed.y;\n\ttransformed.x += sway; transformed.z += sway * 0.6;\n\t#endif');
     };
-    m.customProgramCacheKey = () => 'grass-wind';
+    m.customProgramCacheKey = () => 'grass-grown';
     return m;
   };
-  const blades = swaying(), petals = swaying();
-  let built = null, laid = [], kind = null, ground = null, grid = null, colours = null, count = 0, roads = null, wet = null, sights = [], ponds = [];
-  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), look = new THREE.Vector3(), ahead = new THREE.Vector3();
+  const blades = layers.map((_, n) => swaying(n)), petals = layers.map((_, n) => swaying(n));
+  // each layer's tiles by their place ('i,j': { mesh, blooms } or an empty one's null) and the meshes it has to spare
+  let built = null, tiles = [], spare = [], waiting = true, settled = false, late = 0, kind = null, ground = null, grid = null, colours = null, roads = null, wet = null, sights = [], ponds = [], half = 4, clear = 0;
+  const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), tint = new THREE.Color(), seen = { x: Infinity, z: Infinity };
 
   // the land's own colour at a point, between its grid's corners as the land itself is painted: taken from the nearest
   // corner, the grass ended along the grid's straight lines where the land's green fades
@@ -128,43 +145,58 @@ export function startGrass() {
     const at = (n, k) => (k === 0 ? colours.getX(n) : k === 1 ? colours.getY(n) : colours.getZ(n));
     return [0, 1, 2].map(k => (at(i + w * j, k) * (1 - u) + at(i + 1 + w * j, k) * u) * (1 - v) + (at(i + w * (j + 1), k) * (1 - u) + at(i + 1 + w * (j + 1), k) * u) * v);
   };
-  // one ring's tufts, and its flowers, laid round where the camera stands and looks
-  function lay(T, n) {
-    const ring = rings[n], inner = n ? rings[n - 1].reach : 0, last = n === rings.length - 1, { mesh, blooms } = laid[n], most = mesh.instanceMatrix.count;
-    const cam = camera.position, half = (T.route.width || 8) / 2, c = ring.cell, salt = n * 10, clear = kind === 'fair' ? FAIR_CLEAR_M : SHOULDER_M + CLEAR_M;
-    camera.getWorldDirection(look); look.y = 0; if (look.lengthSq() < 1e-6) look.set(0, 0, 1); look.normalize();
-    const i0 = Math.floor((cam.x - ring.reach) / c), i1 = Math.ceil((cam.x + ring.reach) / c), j0 = Math.floor((cam.z - ring.reach) / c), j1 = Math.ceil((cam.z + ring.reach) / c);
-    let k = 0, f = 0;
-    for (let i = i0; i < i1 && k < most; i++) for (let j = j0; j < j1 && k < most; j++) {
-      const x = (i + cellRandom(i, j, salt + 1)) * c, z = (j + cellRandom(i, j, salt + 2)) * c, far = reachOf(x - cam.x, z - cam.z, look.x, look.z);
-      if (far < inner || far >= ring.reach) continue;
+  // a layer's mesh for one tile, with its flowers': one it has to spare, or a new one
+  function fresh(n) {
+    if (spare[n].length) return spare[n].pop();
+    const layer = layers[n], most = layer.per * layer.per, mesh = new THREE.InstancedMesh(tuft, blades[n], most);
+    mesh.name = 'grass'; mesh.receiveShadow = quality() === 'high' && n === 0; mesh.boundingSphere = new THREE.Sphere();
+    mesh.setColorAt(0, tint.set(0xffffff));
+    let blooms = null;
+    if (layer.flowers) {
+      blooms = new THREE.InstancedMesh(flower, petals[n], Math.ceil(most * 0.06) + 8);
+      blooms.name = 'flowers'; blooms.boundingSphere = mesh.boundingSphere; blooms.setColorAt(0, tint.set(0xffffff));
+    }
+    return { mesh, blooms };
+  }
+  // one tile's tufts and flowers, where they stand whatever the camera does; null for a tile nothing grows on
+  function lay(T, n, ti, tj) {
+    const layer = layers[n], c = layer.cell, salt = n * 10, tile = fresh(n), { mesh, blooms } = tile;
+    let k = 0, f = 0, low = Infinity, high = -Infinity;
+    for (let i = ti * layer.per; i < (ti + 1) * layer.per; i++) for (let j = tj * layer.per; j < (tj + 1) * layer.per; j++) {
+      const x = (i + cellRandom(i, j, salt + 1)) * c, z = (j + cellRandom(i, j, salt + 2)) * c;
       const colour = landColour(x, z), cover = colour && coverOf(kind, colour), grows = cellRandom(i, j, salt);
       if (!cover || grows > cover.grow) continue;
       if (gapNear(T.grid, ROUTE_CELL, T.X, T.Z, x, z) < half + clear) continue;
-      // out of the water and a kids' pond at any distance; near the camera alone off the roads that meet the route and a sight's ground
+      // out of the water and a kids' pond, off the roads that meet the route and a sight's ground: at any distance,
+      // or a tuft far off on a side road went as the rider came
       if (wet(x, z) || ponds.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
-      if (!last && (roads(x, z, 1.5) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r))) continue;
-      const y = ground(x, z) - 0.02;
-      // none pops into being as the rider comes: the furthest ring's tufts grow out of the land towards its edge
-      const tall = (cover.tall[0] + (cover.tall[1] - cover.tall[0]) * cellRandom(i, j, salt + 3)) * (last ? Math.min(1, (ring.reach - far) / (ring.reach * 0.25)) : 1);
-      mesh.setMatrixAt(k, M.compose(P.set(x, y, z), Q.setFromAxisAngle(up, cellRandom(i, j, salt + 4) * 6.283), S.set(tall * 1.7 * ring.size, tall * (1 + 0.35 * (ring.size - 1)), tall * 1.7 * ring.size)));
+      if (roads(x, z, 1.5) || sights.some(l => Math.hypot(l.x - x, l.z - z) < l.r)) continue;
+      const y = ground(x, z) - 0.02, tall = cover.tall[0] + (cover.tall[1] - cover.tall[0]) * cellRandom(i, j, salt + 3);
+      mesh.setMatrixAt(k, M.compose(P.set(x, y, z), Q.setFromAxisAngle(up, cellRandom(i, j, salt + 4) * 6.283), S.set(tall * 1.7 * layer.size, tall * (1 + 0.35 * (layer.size - 1)), tall * 1.7 * layer.size)));
       const shade = 0.96 + 0.1 * cellRandom(i, j, salt + 5);
       mesh.setColorAt(k, tint.setRGB(Math.min(1, cover.tint[0] * shade), Math.min(1, cover.tint[1] * shade), Math.min(1, cover.tint[2] * shade)));
-      k++;
+      k++; low = Math.min(low, y); high = Math.max(high, y);
       if (blooms && f < blooms.instanceMatrix.count && cellRandom(i, j, salt + 6) < cover.flowers) {
         blooms.setMatrixAt(f, M.compose(P.set(x + 0.08, y, z + 0.05), Q.identity(), S.set(0.3, tall * 1.25 + 0.06, 0.3)));
         blooms.setColorAt(f, tint.set(FLOWERS[Math.floor(cellRandom(i, j, salt + 7) * FLOWERS.length)]));
         f++;
       }
     }
-    mesh.count = k; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    if (blooms) { blooms.count = f; blooms.instanceMatrix.needsUpdate = true; if (blooms.instanceColor) blooms.instanceColor.needsUpdate = true; }
+    if (!k) { spare[n].push(tile); return null; }
+    const side = layer.per * c;
+    // drawn while any of it is in view: the tile's own square and the heights its tufts stand at
+    mesh.boundingSphere.set(P.set((ti + 0.5) * side, (low + high) / 2, (tj + 0.5) * side), Math.hypot(side * 0.75, (high - low) / 2 + 2));
+    mesh.count = k; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; scenery.add(mesh);
+    if (blooms) { blooms.count = f; blooms.instanceMatrix.needsUpdate = true; blooms.instanceColor.needsUpdate = true; blooms.visible = f > 0; scenery.add(blooms); }
+    return tile;
   }
+  const leave = (n, tile) => { if (!tile) return; scenery.remove(tile.mesh); if (tile.blooms) scenery.remove(tile.blooms); spare[n].push(tile); };
   appHooks.placed.push(() => {
     if (built !== world) {
       // the last world's instances: the web frees its scenery's shapes, not their instances' buffers
-      laid.forEach(({ mesh, blooms }) => { mesh.dispose(); if (blooms) blooms.dispose(); });
-      built = world; laid = []; count = 0;
+      tiles.forEach(layer => layer.forEach(tile => { if (tile) { tile.mesh.dispose(); if (tile.blooms) tile.blooms.dispose(); } }));
+      spare.forEach(list => list.forEach(({ mesh, blooms }) => { mesh.dispose(); if (blooms) blooms.dispose(); }));
+      built = world; tiles = []; spare = [];
       if (!world || !world.T || !scenery) return;
       const T = world.T;
       kind = world.fair ? 'fair' : T.route.scenery === 'gorge' || T.route.scenery === 'steppe' ? T.route.scenery : null;
@@ -180,36 +212,34 @@ export function startGrass() {
       const drawn = drawnLand(land);
       ground = (x, z) => { let y = drawn(x, z); for (const top of over) { const v = top(x, z); if (v != null && v > y) y = v; } return y; };
       colours = land.geometry.attributes.color;
-      laid = rings.map((ring, n) => {
-        // as many as its ring can hold: the ring's cells, ahead and behind
-        const inner = n ? rings[n - 1].reach : 0, most = Math.ceil(Math.PI * (ring.reach * ring.reach - inner * inner * 0.5) / (ring.cell * ring.cell) * 0.75);
-        const mesh = new THREE.InstancedMesh(tuft, blades, most);
-        mesh.name = 'grass'; mesh.frustumCulled = false; mesh.receiveShadow = quality() === 'high' && n === 0; mesh.count = 0;
-        mesh.setColorAt(0, tint.set(0xffffff));
-        scenery.add(mesh);
-        let blooms = null;
-        if (ring.flowers) {
-          blooms = new THREE.InstancedMesh(flower, petals, Math.ceil(most * 0.06) + 8);
-          blooms.name = 'flowers'; blooms.frustumCulled = false; blooms.count = 0; blooms.setColorAt(0, tint.set(0xffffff));
-          scenery.add(blooms);
-        }
-        return { mesh, blooms, at: null };
-      });
+      half = (T.route.width || 8) / 2; clear = kind === 'fair' ? FAIR_CLEAR_M : SHOULDER_M + CLEAR_M;
+      tiles = layers.map(() => new Map()); spare = layers.map(() => []); waiting = true; settled = false;
     }
-    if (!laid.length) return;
+    if (!tiles.length) return;
     wind.value = performance.now() / 700;
-    const cam = camera.position;
-    camera.getWorldDirection(ahead); ahead.y = 0; if (ahead.lengthSq() < 1e-6) ahead.set(0, 0, 1); ahead.normalize();
-    // each ring anew once the camera has moved its own measure: the far one seldom, the near one often -- and one ring a
-    // frame at most, the nearest due first
-    for (let n = 0; n < laid.length; n++) {
-      const ring = laid[n];
-      // or has turned: a ring reaches further ahead than behind, so after a turn back its far edge stood in view
-      if (ring.at && Math.hypot(cam.x - ring.at.x, cam.z - ring.at.z) <= rings[n].move && ring.at.lx * ahead.x + ring.at.lz * ahead.z >= TURNED) continue;
-      ring.at = { x: cam.x, z: cam.z, lx: ahead.x, lz: ahead.z }; lay(world.T, n);
-      count = laid.reduce((sum, { mesh }) => sum + mesh.count, 0);
-      break;
+    const cam = camera.position, since = performance.now();
+    eye.value.set(cam.x, cam.z);
+    // the tiles are looked over once the camera has moved half a metre, or while some still wait to be laid
+    if (!waiting && Math.hypot(cam.x - seen.x, cam.z - seen.z) < 0.5) return;
+    seen.x = cam.x; seen.z = cam.z; waiting = false;
+    let laid = 0;
+    for (let n = 0; n < layers.length; n++) {
+      const layer = layers[n], side = layer.per * layer.cell, band = bandOf(layers, n), have = tiles[n];
+      // laid half a tile before it is seen, kept until the camera is a tile past it: no tile comes or goes in view
+      const want = tilesNear(cam.x, cam.z, side, band[0], band[3] + side * 0.5), keep = new Set(tilesNear(cam.x, cam.z, side, band[0] - side, band[3] + side * 1.5).map(([i, j]) => i + ',' + j));
+      for (const [key, tile] of have) if (!keep.has(key)) { leave(n, tile); have.delete(key); }
+      for (const [i, j, near, far] of want) {
+        const key = i + ',' + j;
+        if (have.has(key)) continue;
+        // the nearest first, as many as the frame's share of time takes -- one at least; a tile already in its
+        // layer's reach is laid whatever the time, or its tufts would come all at once a frame later
+        if (laid && near >= band[3] && performance.now() - since > BUILD_MS) { waiting = true; break; }
+        if (settled && near < band[3] - 1 && far > band[0] + 1) late++; // some of it already stood in view
+        have.set(key, lay(world.T, n, i, j)); laid++;
+      }
     }
+    if (!waiting) settled = true; // the world's first tiles are laid, in view as they are: from now on none should be
   });
-  return { count: () => count, flowers: () => laid.reduce((sum, { blooms }) => sum + (blooms ? blooms.count : 0), 0) };
+  const sum = of => tiles.reduce((all, layer) => { for (const tile of layer.values()) if (tile) all += of(tile); return all; }, 0);
+  return { count: () => sum(tile => tile.mesh.count), flowers: () => sum(tile => (tile.blooms ? tile.blooms.count : 0)), tiles: () => tiles.map(layer => layer.size), late: () => late }; // late: tiles laid when already in view, 0 on a ride
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // the page's seeded numbers, which the module's tuft is cut with as it loads nothing of the page
-import { RINGS, cellRandom, coverOf, gapNear, greenOf, isGrass, reachOf } from '../page/grass.js';
+import { LAYERS, bandOf, cellRandom, coverOf, gapNear, greenOf, grownAt, isGrass, tilesNear } from '../page/grass.js';
 
 test('a place\'s tuft is the place\'s own: the same number for the same cell, spread evenly over the land', () => {
   assert.equal(cellRandom(12, -7), cellRandom(12, -7));
@@ -31,15 +31,37 @@ test('the road is by a place when one of its points lies within a cell of it; fa
   assert.equal(gapNear(grid, 16, X, Z, 20, 300), Infinity);
 });
 
-test('the rings reach far down the road ahead and a little behind: on high a tuft 150 m ahead is drawn, one 100 m behind is not', () => {
-  const far = RINGS.high[RINGS.high.length - 1].reach;
-  assert.ok(far >= 150);
-  assert.ok(reachOf(0, 150, 0, 1) < far); // straight ahead
-  assert.ok(reachOf(0, -100, 0, 1) >= far); // behind
-  assert.ok(reachOf(60, 0, 0, 1) > 60 && reachOf(60, 0, 0, 1) < reachOf(0, -60, 0, 1)); // beside: between the two
-  assert.equal(reachOf(0, 0, 0, 1), 0);
-  // each ring's tufts wider than the one's before, its cells larger: the far ones the land's texture, not blades
-  for (const rings of Object.values(RINGS)) rings.forEach((ring, n) => { if (n) assert.ok(ring.cell > rings[n - 1].cell && ring.size > rings[n - 1].size && ring.reach > rings[n - 1].reach); });
+test('each layer\'s tufts are wider and fewer than the one\'s before, and the far one reaches 150 m and more on high', () => {
+  assert.ok(LAYERS.high[LAYERS.high.length - 1].to >= 150);
+  for (const layers of Object.values(LAYERS)) layers.forEach((layer, n) => { if (n) assert.ok(layer.cell > layers[n - 1].cell && layer.size > layers[n - 1].size && layer.to > layers[n - 1].to); });
+});
+
+test('no tuft comes or goes at once: it grows out of the land at its layer\'s far edge and sinks where the nearer layer takes over', () => {
+  for (const layers of Object.values(LAYERS)) layers.forEach((layer, n) => {
+    const band = bandOf(layers, n);
+    assert.equal(grownAt(band, band[3]), 0); // nothing at the layer's far edge
+    assert.equal(grownAt(band, (band[1] + band[2]) / 2), 1); // whole in its middle
+    if (n) {
+      assert.equal(grownAt(band, band[0]), 0); // nothing where it begins, inside the nearer layer
+      // the nearer layer sinks over the stretch this one rises over
+      assert.deepEqual([band[0], band[1]], bandOf(layers, n - 1).slice(2));
+    } else assert.equal(grownAt(band, 0), 1); // under the camera, whole
+    // a step of a metre changes a tuft's height by a little, anywhere
+    for (let far = 0; far < layer.to; far += 1) assert.ok(Math.abs(grownAt(band, far + 1) - grownAt(band, far)) < 0.3, `${n} ${far}`);
+  });
+});
+
+test('the tiles a camera needs: those with a point in its layer\'s band, the nearest first, each a place of the land\'s own', () => {
+  const near = tilesNear(5, 5, 10, -1, 28);
+  assert.deepEqual(near[0].slice(0, 2), [0, 0]); // the one the camera stands on
+  assert.ok(near.every(([, , d], k) => !k || d >= near[k - 1][2]));
+  assert.ok(near.some(([i, j]) => i === 2 && j === 0) && !near.some(([i]) => i === 4)); // 15 m off: needed; 35 m off: not
+  // a far layer's tiles wholly inside its empty middle are not needed
+  assert.ok(!tilesNear(30, 30, 60, 100, 200).some(([i, j]) => i === 0 && j === 0));
+  // the same tiles by name wherever the camera stands in them: moving on lays no tile twice
+  const names = at => new Set(tilesNear(at, 0, 10, -1, 28).map(([i, j]) => i + ',' + j));
+  const before = names(0), after = names(3);
+  assert.ok([...before].filter(k => after.has(k)).length >= before.size - 8);
 });
 
 test('what grows by the land: a lawn with flowers on a mountain\'s green, low withered grass on the steppe, a wood\'s floor on a kids\' map', () => {
@@ -52,4 +74,7 @@ test('what grows by the land: a lawn with flowers on a mountain\'s green, low wi
   const meadow = coverOf('fair', [0.45, 0.8, 0.3]), wood = coverOf('fair', [0.16, 0.3, 0.14]);
   assert.ok(meadow.flowers > wood.flowers && meadow.tall[1] > wood.tall[1]);
   assert.equal(coverOf('fair', [0.95, 0.7, 0.8]), null); // a candy land's pink
+  // burnt land: dark, with no green in it (the Fire Fields' two colours)
+  assert.equal(coverOf('fair', [0.173, 0.149, 0.141]), null);
+  assert.equal(coverOf('fair', [0.29, 0.227, 0.188]), null);
 });
