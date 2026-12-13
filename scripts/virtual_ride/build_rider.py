@@ -436,6 +436,47 @@ def ankle_at(who, bike, sign, turn):
     return axle + Vector((0, BALL * math.cos(toe), bike["sole"] + 0.025 + BALL * math.sin(toe))), toe
 
 
+# The seat stays on the saddle: over the hip joints the pelvis alone holds the body's points, and the thighs have
+# theirs again HIPS_FREE under the joints, as the figure stands. The figure's own thighs carried its seat with them,
+# and each stroke of a leg lifted its side: the rider wagged his behind as he pedalled, and children saw it (the
+# maintainer, 2026-12-13). What he wagged most was the thigh itself, thrown out to the side at the top of each stroke
+# (KNEE_OUT); held this far down, the seat's points stray 4 mm over a turn of the cranks, from 16 (seat_sway).
+HIPS_HOLD, HIPS_FREE = 0.10, 0.24
+# which way the knee leaves the line from hip to pedal: forward, a little up, and across the bike by this -- nothing:
+# the leg works in one plane, as a rider's does. At 0.12 out the knees stood wide of the frame at the top of each
+# stroke (the maintainer, 2026-12-13); a rider's go straight, or a touch inward.
+KNEE_OUT = 0.0
+
+
+def steady_hips(body, rig):
+    """gives the pelvis the thighs' hold on the body's points over the hip joints, fading to the thighs' own below;
+    returns the seat's points -- behind the joints, about their height -- for seat_sway to measure"""
+    groups = {g.name.rsplit("_", 1)[0]: g for g in body.vertex_groups}
+    pelvis, thighs = groups["pelvis_independent"], {groups["thigh.L"].index, groups["thigh.R"].index}
+    hips = (rig.head("thigh.L") + rig.head("thigh.R")) / 2
+    pts = world_points(body)
+    for v in body.data.vertices:
+        theirs = min(1, max(0, (hips.z - HIPS_HOLD - pts[v.index][2]) / (HIPS_FREE - HIPS_HOLD)))
+        moved = 0
+        for g in v.groups:
+            if g.group in thighs:
+                moved += g.weight * (1 - theirs)
+                g.weight *= theirs
+        if moved:
+            pelvis.add([v.index], moved, "ADD")
+    return np.nonzero((pts[:, 1] > hips.y) & (np.abs(pts[:, 2] - hips.z + 0.02) < 0.12))[0]
+
+
+def seat_sway(scene, body, seat_pts):
+    """how far the seat's points stray from their middle place over a turn of the cranks: the most, the mean (m)"""
+    places = []
+    for frame in range(FRAMES):
+        scene.frame_set(frame)
+        places.append(posed_points(body)[seat_pts])
+    away = np.linalg.norm(np.array(places) - np.mean(places, axis=0), axis=2).max(axis=0)
+    return float(away.max()), float(away.mean())
+
+
 def saddle_lift(rig, who, bike):
     """how far up its tube the saddle goes for this figure's legs: at their furthest the ankle is STRETCH of the
     thigh and the shin away from the hip"""
@@ -552,7 +593,7 @@ def pedal(rig, who, bike):
         for side, sign, turn in ((".R", -1, phase), (".L", 1, phase + math.pi)):
             ankle, toe = ankle_at(who, bike, sign, turn)
             hip = rig.head("thigh" + side)
-            knee = joint(hip, ankle, *bike["leg"], Vector((sign * 0.12, -1, 0.2)))
+            knee = joint(hip, ankle, *bike["leg"], Vector((sign * KNEE_OUT, -1, 0.2)))
             rig.point("thigh" + side, knee)
             rig.point("calf" + side, ankle)
             m, at = rest[side]
@@ -640,6 +681,7 @@ def build(key, who):
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.modifier_apply(modifier=smooth.name)
     dress(body, rig)
+    seat_pts = steady_hips(body, rig)
     seat(rig, who, bike)
     extras = helmet_for(rig, body, who["hair"])
     # the saddle's way up, for the app to move the bike's own seat by ("saddle"), and the post that much longer
@@ -659,6 +701,7 @@ def build(key, who):
     action = bpy.data.actions.new("ride")
     arm.animation_data.action = action
     pedal(rig, who, bike)
+    print("SEAT strays", *(f"{100 * v:.1f} cm" for v in seat_sway(scene, body, seat_pts)), "(the most, the mean)")
     scene.frame_set(0)
     print(
         "RIDER",
