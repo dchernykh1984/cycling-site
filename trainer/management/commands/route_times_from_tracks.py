@@ -23,9 +23,19 @@ T_S, DISTANCE_M = 0, 4
 PAUSE_FROM_S = 3.0
 
 
+# a track begins where its ride did: one whose first point is further on than this was begun elsewhere -- another
+# browser's ride come back to -- and has no start to count from, as on the page (js/ride.js, noRoute)
+STARTS_WITHIN_M = 100.0
+
+
 def time_over(points: list, metres: float) -> float | None:
-    """How long the ride took to cover its first ``metres``, pauses left out; None for a track that never did."""
-    paused, before = 0.0, None
+    """How long the ride took to cover its first ``metres`` from its own start, pauses left out; None for a track
+    that never did, or that begins further on. A ride come late to its start counts from its first point, as the
+    page counts it (review, 2026-12-13)."""
+    if not points or points[0][DISTANCE_M] > STARTS_WITHIN_M:
+        return None
+    # the wait of a ride come late: its first point's time, where that is no ordinary first second
+    paused, before = (points[0][T_S] if points[0][T_S] > PAUSE_FROM_S else 0.0), None
     for point in points:
         if before is not None:
             gap = point[T_S] - before[T_S]

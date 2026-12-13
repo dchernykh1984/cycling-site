@@ -32,6 +32,13 @@ class TimeOverTests(TestCase):
         # 1000 m at 125 s, a pause of 90 s, 1008 m: the line at 1004 m halfway through the one second ridden
         self.assertEqual(time_over(_points(600, pause_at=126, pause_s=90), 1004), 125.5)
 
+    def test_a_ride_come_late_counts_from_its_first_point_and_one_begun_further_on_has_no_time(self):
+        late = [[point[0] + 600, *point[1:]] for point in _points(600)]
+        self.assertEqual(time_over(late, 1004), 125.5)
+        # its first point 2 km on: another browser's ride come back to
+        further = [[*point[:4], point[4] + 2000, *point[5:]] for point in _points(600)]
+        self.assertIsNone(time_over(further, 3004))
+
     def test_a_track_that_never_covers_the_route_has_no_time_on_it(self):
         self.assertIsNone(time_over(_points(100), 1004))
         self.assertIsNone(time_over([], 1004))
