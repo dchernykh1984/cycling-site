@@ -53,6 +53,10 @@ export const LANTERN_LOOKS = {
   },
 };
 
+// The turn about the upright that brings a lamp's own +x round to (tx, tz), the way to the road: three.js turns +x
+// to (cos a, -sin a). Turned the other way a lantern's light hung away from the road wherever the road did not run
+// along z (the maintainer, 2026-12-13: on the Knights' Meadow the posts stood nearer the road than their lanterns).
+export const facing = (tx, tz) => Math.atan2(-tz, tx);
 // where a kids' route's lanterns stand: every LANTERN.step metres, side to side, just off the road
 export function lanternsAlong(length, step = LANTERN.step) {
   const out = [];
@@ -151,9 +155,9 @@ export function startLamps(sky) {
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
     list.forEach((l, i) => {
       const tall = look ? look.at[1] : LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
-      const base = Math.min(l.base, l.y) - LAMP.sunk, top = l.y + tall, turn = Math.atan2(l.tx, l.tz) - Math.PI / 2;
+      const base = Math.min(l.base, l.y) - LAMP.sunk, top = l.y + tall;
       const hx = l.x + l.tx * reach, hz = l.z + l.tz * reach;
-      Q.setFromAxisAngle(up, -turn);
+      Q.setFromAxisAngle(up, facing(l.tx, l.tz));
       if (look) {
         poles.setMatrixAt(i, M.compose(P.set(l.x, l.y, l.z), Q, S.set(1, 1, 1)));
         heads.setMatrixAt(i, M);

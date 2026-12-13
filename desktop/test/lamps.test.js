@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LANTERNS, LANTERN_LOOKS, lampGlow, lampPlaces, lanternOf, lanternsAlong } from '../page/lamps.js';
+import { LANTERNS, LANTERN_LOOKS, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong } from '../page/lamps.js';
 
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
@@ -39,5 +39,13 @@ test('each kids\' route has a lantern of its own, another a globe; every lantern
     // every part is a shape the builder knows, and a post goes into the ground
     for (const part of [...look.body, ...look.lit]) assert.ok(['post', 'ball', 'cone', 'box', 'arc'].includes(part[0]), `${name}: ${part[0]}`);
     assert.ok(look.body.some(part => part[0] === 'post' && part[7] < 0), name);
+  }
+});
+
+test('a lamp is turned so that its light hangs towards the road, whichever way the road runs', () => {
+  // three.js turns +x about the upright by a to (cos a, -sin a): that must be the way to the road
+  for (const deg of [0, 30, 90, 135, 180, 225, 270, 315]) {
+    const tx = Math.sin(deg * Math.PI / 180), tz = Math.cos(deg * Math.PI / 180), a = facing(tx, tz);
+    assert.ok(Math.abs(Math.cos(a) - tx) < 1e-9 && Math.abs(-Math.sin(a) - tz) < 1e-9, `${deg}`);
   }
 });
