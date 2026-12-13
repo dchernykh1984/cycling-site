@@ -90,9 +90,11 @@ test('a rider\'s colours dress the model as they dress the page\'s figure', () =
 });
 
 test('a rider rides the bike of the kind chosen, seated for it; one whose kind is not said, the road bike on its hoods', () => {
-  assert.deepEqual(looksOf('tt'), ['bike_tt', 'aero']);
-  assert.deepEqual(looksOf('mtb'), ['bike_mtb', 'flat']);
-  assert.deepEqual(looksOf(), ['bike', 'hoods']);
+  assert.deepEqual(looksOf('tt'), ['bike_tt', 'aero', 0]);
+  assert.deepEqual(looksOf('mtb').slice(0, 2), ['bike_mtb', 'flat']);
+  assert.deepEqual(looksOf(), ['bike', 'hoods', 0]);
+  // a fat tyre stands taller: its bike lifted by a few centimetres, a road bike's by none
+  assert.ok(looksOf('mtb')[2] > 0.015 && looksOf('mtb')[2] < 0.04 && looksOf('fs')[2] >= looksOf('mtb')[2]);
   assert.deepEqual(looksOf('a kind to come'), looksOf('road'));
   assert.equal(figureFile(true, 'drops'), 'rider_f');
   assert.equal(figureFile(false, 'flat'), 'rider_m_flat');

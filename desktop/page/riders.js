@@ -32,9 +32,11 @@ const KIT_SCALE = 2; // the kit's pictures as fine as kits.js paints them
 // for each type, the rider seated for it): [the bike's file, the seat]. A road bike's rider holds the hoods, an aero
 // road bike's the drops, a time trial's lies on its bars, a flat bar's sits up. One who chose none -- every other
 // rider of a ride, whose bike the page does not say -- rides the road bike.
+// The third: how far its tyres stand taller than the road bike's, metres -- the bike and its rider lifted by as much,
+// or a fat tyre ran sunk in the road (scripts/virtual_ride/build_bike.py KINDS: a tenth of the wheel by its tyre's share).
 export const BIKES = {
-  road: ['bike', 'hoods'], aero: ['bike_aero', 'drops'], tt: ['bike_tt', 'aero'], gravel: ['bike_gravel', 'hoods'],
-  hybrid: ['bike_hybrid', 'flat'], mtb: ['bike_mtb', 'flat'], fs: ['bike_fs', 'flat'],
+  road: ['bike', 'hoods', 0], aero: ['bike_aero', 'drops', 0], tt: ['bike_tt', 'aero', 0], gravel: ['bike_gravel', 'hoods', 0.0085],
+  hybrid: ['bike_hybrid', 'flat', 0.005], mtb: ['bike_mtb', 'flat', 0.024], fs: ['bike_fs', 'flat', 0.027],
 };
 export const looksOf = kind => BIKES[kind] || BIKES.road;
 // a figure's file: the man's or the woman's, in a seat (the drops' are the first ones made, under their plain names)
@@ -89,18 +91,18 @@ export function startRiders() {
   const real = ch => {
     // its kind of bike and the seat for it, once their files are here: asked for now, the road bike's meanwhile, and
     // the rider's own figure made anew when they come
-    let [bikeFile, sits] = looksOf(ch.bikeKind);
+    let [bikeFile, sits, taller] = looksOf(ch.bikeKind);
     if (!models[bikeFile] || !models[figureFile(ch.female, sits)]) {
       Promise.all([bikeFile, figureFile(ch.female, sits)].map(fetched)).then(() => {
         if (typeof playerAvatar !== 'undefined' && playerAvatar && playerAvatar.ch === ch) setPlayerChar(settings.char);
         // and the menu's turning figure, made of a character of its own: it kept the road bike (review, 2026-12-13)
         if (typeof prev !== 'undefined' && prev && prev.model && prev.model.ch === ch) setPreview(settings.char);
       }).catch(e => console.error('riders: a bike\'s models did not load', e));
-      [bikeFile, sits] = looksOf();
+      [bikeFile, sits, taller] = looksOf();
     }
     const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models[bikeFile].scene.clone(true), who = models[figureFile(ch.female, sits)], figure = clone(who.scene);
     for (const part of [bike, figure]) part.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.frustumCulled = !o.isSkinnedMesh; } });
-    g.add(bike, figure);
+    g.add(bike, figure); g.position.y = taller;
     // the saddle as high as this figure's legs ask: the bike's own stands for a rider far shorter
     const lift = figure.getObjectByName(SADDLE), seat = bike.getObjectByName(BIKE_PARTS.seat);
     if (lift && seat) seat.position.add(lift.position);
