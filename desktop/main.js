@@ -170,11 +170,8 @@ async function lookForNewer() {
     const answer = await net.fetch(`https://api.github.com/repos/${RELEASES}/releases?per_page=30`, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
     newer = answer.ok ? newest(await answer.json(), app.getVersion()) : newer;
   } catch { return; }
-  // not while the start still asks who rides: its Account menu would switch riders past the list's own way on --
-  // the rides waiting and the sign-outs to tell the site were then never sent in that run (review, 2026-12-13);
-  // the list's choice sets the menu, the newer version in it
   if (!newer) return;
-  if (!asking) setMenu();
+  setMenu();
   if (prefs.get('computer', 'toldVersion') === newer.version) return;
   prefs.set('computer', 'toldVersion', newer.version);
   const words = TEXT[language()];
@@ -574,7 +571,9 @@ else {
       const retry = () => { sendWaiting(); revokeWaiting(); };
       retry(); setInterval(retry, RETRY_MS);
       if (add) startSignIn();
+      // a newer release is looked for once a rider's window is up: its word would open over the list of who rides,
+      // and its menu would offer riders past the list's own way on (review, 2026-12-13)
+      if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
     });
-    if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
   });
 }
