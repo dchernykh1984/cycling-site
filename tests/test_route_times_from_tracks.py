@@ -28,6 +28,10 @@ class TimeOverTests(TestCase):
     def test_a_pause_on_the_way_is_left_out_as_a_ride_s_own_time_leaves_it(self):
         self.assertEqual(time_over(_points(600, pause_at=60, pause_s=90), 1004), 125.5)
 
+    def test_a_line_passed_across_a_pause_takes_the_ridden_second_s_share_not_the_pause_s(self):
+        # 1000 m at 125 s, a pause of 90 s, 1008 m: the line at 1004 m halfway through the one second ridden
+        self.assertEqual(time_over(_points(600, pause_at=126, pause_s=90), 1004), 125.5)
+
     def test_a_track_that_never_covers_the_route_has_no_time_on_it(self):
         self.assertIsNone(time_over(_points(100), 1004))
         self.assertIsNone(time_over([], 1004))
