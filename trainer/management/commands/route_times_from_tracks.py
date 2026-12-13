@@ -63,18 +63,37 @@ def time_over(points: list, metres: float) -> float | None:
     return None if took is None else round(took, 1)
 
 
-def best_lap(points: list, once_m: float, lap_m: float, from_m: float = 0.0) -> float | None:
+def _broken(points: list, from_m: float, to_m: float) -> bool:
+    """Whether the track has a gap of more than PAUSE_FROM_S between ``from_m`` and ``to_m`` metres."""
+    before = None
+    for point in points:
+        if before is not None and point[T_S] - before[T_S] > PAUSE_FROM_S:
+            if point[DISTANCE_M] > from_m and before[DISTANCE_M] < to_m:
+                return True
+        before = point
+    return False
+
+
+def best_lap(
+    points: list, once_m: float, lap_m: float, from_m: float = 0.0, within_s: float | None = None
+) -> float | None:
     """The fastest of the route's whole laps in a track: lap k from ``from_m + k * lap_m`` metres into the ride --
-    where it passes the route's own start line -- for ``once_m`` metres; None for a track with no whole lap."""
+    where it passes the route's own start line -- for ``once_m`` metres; None for a track with no whole lap.
+
+    Only a lap ridden without a break, and ended within the ride's own time (``within_s``): a gap in the track is a
+    pause the page leaves out of the ride's time, or a browser frozen, or a ride together left and come back to,
+    which the page counts -- the track cannot tell them apart, and a lap timed across one came out minutes too
+    short (review, 2026-12-14); and a race's track goes on through its cool-down, whose laps are no race's."""
     best, k = None, 0
     while True:
         start = from_m + k * lap_m
         end = _ridden_at(points, start + once_m)
-        if end is None:
+        if end is None or (within_s is not None and end > within_s):
             return best
         begun = _ridden_at(points, start) if start > 0 else 0.0
-        if begun is not None and (best is None or round(end - begun, 1) < best):
-            best = round(end - begun, 1)
+        if begun is not None and not _broken(points, start, start + once_m):
+            if best is None or round(end - begun, 1) < best:
+                best = round(end - begun, 1)
         k += 1
 
 
@@ -94,7 +113,7 @@ class Command(BaseCommand):
                 continue
             once_m, lap_m = lengths[ride.route]
             # a ride begun further on reaches the route's own line that far into it
-            took = best_lap(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m)
+            took = best_lap(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m, ride.duration_s + 1)
             if took is None or took <= 0 or took > ride.duration_s + 1:
                 continue
             # the time it has stands unless another lap was faster: the same lap read from a track's points, a second
