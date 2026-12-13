@@ -24,6 +24,11 @@ ARGS = sys.argv[sys.argv.index("--") + 1 :]
 FIGURES, BIKE, OUT = ARGS[0], ARGS[1], ARGS[2]
 PREVIEW = ARGS[3] if len(ARGS) > 3 else None
 FRAMES = 24
+# how far the leg is stretched at the pedal's lowest, 1 a straight knee: a rider's knee is all but straight there
+# (about 155 degrees). The bike's saddle stood for a rider far shorter: these rode as if squatting, their thighs level
+# (the maintainer, 2026-12-13) -- each figure's saddle goes up its tube until its legs reach as far as this
+STRETCH = 0.975
+BALL = 0.115  # the ankle behind the pedal's axle
 # who rides: which of the file's two figures, how tall, how far the torso leans at the least, how wide the hands and
 # feet are set, how far back from the hoods' front the hands hold (shorter arms hold the hoods nearer)
 RIDERS = {
@@ -401,12 +406,50 @@ def helmet_for(rig, body, hair):
     return made
 
 
+def ankle_at(who, bike, sign, turn):
+    """where a foot's ankle is at a turn of the cranks, and how far its toes point down: the foot on its pedal"""
+    axle = Vector(
+        (
+            sign * who["feet"],
+            bike["bb"].y - math.sin(turn) * bike["crank"],
+            bike["bb"].z + math.cos(turn) * bike["crank"],
+        )
+    )
+    toe = math.radians(14 + 9 * math.sin(turn - 0.6))  # the toes lower through the push, level at the bottom
+    return axle + Vector((0, BALL * math.cos(toe), bike["sole"] + 0.025 + BALL * math.sin(toe))), toe
+
+
+def saddle_lift(rig, who, bike):
+    """how far up its tube the saddle goes for this figure's legs: at their furthest the ankle is STRETCH of the
+    thigh and the shin away from the hip"""
+    thigh = (rig.head("calf.L") - rig.head("thigh.L")).length
+    shin = (rig.head("footControl.L") - rig.head("calf.L")).length
+    out = abs(rig.head("thigh.L").x - rig.head("thigh.R").x) / 2  # the hip joint off the middle
+    ankles = [ankle_at(who, bike, 1, math.tau * frame / FRAMES)[0] for frame in range(FRAMES)]
+    low, high = -0.2, 0.5
+    for _ in range(40):
+        mid = (low + high) / 2
+        hip = bike["hips"] + bike["tube"] * mid + Vector((out, 0, 0))
+        if max((hip - ankle).length for ankle in ankles) < STRETCH * (thigh + shin):
+            low = mid
+        else:
+            high = mid
+    print("LEGS thigh", round(thigh, 3), "shin", round(shin, 3), "saddle up", round(low, 3))
+    return low
+
+
 def seat(rig, who, bike):
-    """sits the figure on the bike: its hips over the saddle, its torso leant to the bars, its hands on the hoods"""
+    """sits the figure on the bike: its saddle as high as its legs ask, its hips over it, its torso leant to the bars,
+    its hands on the hoods"""
     arm = rig.arm
     tall = max(p[2] for p in world_points(bike["body"])) - min(p[2] for p in world_points(bike["body"]))
     arm.scale = arm.scale * (who["tall"] / tall)
     rig.update()
+    bike["sole"] = rig.head("footControl.L").z - min(
+        p[2] for p in world_points(bike["body"])
+    )  # the ankle over the ground
+    bike["lift"] = bike["tube"] * saddle_lift(rig, who, bike)
+    bike["hips"] = bike["hips"] + bike["lift"]
     rig.turn("pelvis_torsoControl", X, who["lean"])
     for bone, more in (("lumbar1", 7), ("lumbar2", 8), ("ribcage", 6)):
         rig.turn(bone, X, more)
@@ -420,7 +463,7 @@ def seat(rig, who, bike):
     sit()
     # leant further, a little, while the arms, all but straight, do not reach the hoods; the head held up by as much
     hold = Vector((0, bike["hoods"].y + who["back"], bike["hoods"].z + who["back"] * 0.2))
-    for _ in range(5):
+    for _ in range(12):
         shoulder, wrist = rig.head("upperArm.L"), Vector((who["hands"], hold.y, hold.z))
         if (wrist - shoulder).length < 0.96 * (
             (rig.head("foreArm.L") - shoulder).length + (rig.head("hand.L") - rig.head("foreArm.L")).length
@@ -452,20 +495,10 @@ def pedal(rig, who, bike):
         )
         for side in (".L", ".R")
     }
-    sole = rest[".L"][1].z - min(p[2] for p in world_points(bike["body"]))  # the ankle over the ground
-    ball = 0.115  # the ankle behind the pedal's axle
     for frame in range(FRAMES + 1):
         phase = math.tau * frame / FRAMES
         for side, sign, turn in ((".R", -1, phase), (".L", 1, phase + math.pi)):
-            axle = Vector(
-                (
-                    sign * who["feet"],
-                    bike["bb"].y - math.sin(turn) * bike["crank"],
-                    bike["bb"].z + math.cos(turn) * bike["crank"],
-                )
-            )
-            toe = math.radians(14 + 9 * math.sin(turn - 0.6))  # the toes lower through the push, level at the bottom
-            ankle = axle + Vector((0, ball * math.cos(toe), sole + 0.025 + ball * math.sin(toe)))
+            ankle, toe = ankle_at(who, bike, sign, turn)
             hip = rig.head("thigh" + side)
             knee = joint(hip, ankle, *lengths[side], Vector((sign * 0.12, -1, 0.2)))
             rig.point("thigh" + side, knee)
@@ -499,6 +532,10 @@ def build(key, who):
         # the hoods: the bars' front, a little under their top
         "hoods": Vector((0, float(bar_pts[:, 1].min()) + 0.045, float(bar_pts[:, 2].max()) - 0.005)),
     }
+    # the seat's tube: from the cranks' axle to the foot of the seat's post, the way the saddle goes up
+    post = seat_pts[seat_pts[:, 2] < seat_pts[:, 2].min() + 0.01]
+    foot = Vector((0, float(post[:, 1].mean()), float(post[:, 2].min())))
+    bike["tube"] = (foot - Vector((0, bb.y, bb.z))).normalized()
     before = set(scene.objects)
     bpy.ops.import_scene.gltf(filepath=FIGURES)
     new = [o for o in scene.objects if o not in before]
@@ -543,6 +580,19 @@ def build(key, who):
     dress(body, rig)
     seat(rig, who, bike)
     extras = helmet_for(rig, body, who["hair"])
+    # the saddle's way up, for the app to move the bike's own seat by ("saddle"), and the post that much longer
+    lift = bpy.data.objects.new("saddle", None)
+    scene.collection.objects.link(lift)
+    lift.location = bike["lift"]
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.0135, depth=bike["lift"].length + 0.06)
+    post_obj = bpy.context.object
+    post_obj.name = "post"
+    post_obj.data.materials.append(flat("dark", (0.02, 0.022, 0.025)))
+    post_obj.rotation_euler = bike["tube"].to_track_quat("Z", "Y").to_euler()
+    post_obj.location = foot + bike["lift"] / 2
+    for seat_part in (named["seat"],):
+        seat_part.location = seat_part.location + bike["lift"]  # for the preview: the app moves its own
+    extras = [*extras, lift, post_obj]
     arm.animation_data_create()
     action = bpy.data.actions.new("ride")
     arm.animation_data.action = action
@@ -586,7 +636,7 @@ def build(key, who):
             ("front", (0, -10, 0.9), (math.pi / 2, 0, 0)),
             ("back", (3, 9, 2.4), (math.radians(80), 0, math.radians(162))),
         ):
-            for frame in (0, 6):
+            for frame in (0, 6, 12):
                 scene.frame_set(frame)
                 eye.location, eye.rotation_euler = loc, rot
                 scene.render.filepath = f"{PREVIEW}_{key}_{view}_{frame}.png"
