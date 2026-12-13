@@ -73,6 +73,12 @@ test('a quiet search ends with none found when its time is up, when its page sea
   assert.deepEqual(answers, ['a ""']);
   assert.equal(quiet.busy, false);
   assert.equal(quiet.request(page, [], [], () => answers.push('chooser')), false); // its next request is its own again
+  // a search with no names -- the page's own devices asleep, reached while it runs -- takes none and runs its time
+  const waking = quiet.start(page, []);
+  assert.equal(quiet.request(page, [{ id: 'm1', name: 'Stages 30183' }], ['m1'], id => answers.push(`w "${id}"`)), true);
+  assert.equal(answers.length, 1);
+  quiet.end(waking, ''); quiet.free(waking);
+  assert.equal(answers[1], 'w ""');
   // time up before any request came: nothing to answer, and nothing thrown; an answer that throws -- its page gone -- neither
   const second = quiet.start(page, ['HRM']);
   quiet.end(second, '');

@@ -122,8 +122,9 @@ const SEARCH_MS = 9 * 1000, SEARCH_GRACE_MS = 4 * 1000;
 // ended). lib/devices.js QuietSearch holds whose it is and answers it.
 const quiet = new QuietSearch();
 ipcMain.handle('desktop:search-devices', async (event, asked) => {
+  // with no names it only searches: the page's own devices asleep are reached while it does
   const names = searchNames(asked);
-  if (!isOwn(event.senderFrame && event.senderFrame.url) || !names.length || quiet.busy || chooser) return false;
+  if (!isOwn(event.senderFrame && event.senderFrame.url) || !Array.isArray(asked) || quiet.busy || chooser) return false;
   const mine = quiet.start(event.sender, names);
   const timer = setTimeout(() => quiet.end(mine, ''), SEARCH_MS);
   // a search that never answers must not keep the member's own chooser from opening: let go of after a little more

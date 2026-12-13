@@ -292,7 +292,7 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 const plainName = name => name.trim().replace(/\s+/g, ' ').toLowerCase();
 const sameName = (a, b) => !!a && !!b && plainName(a) === plainName(b);
 const nameKey = name => 'name:' + plainName(name);
-const SEARCH_EVERY_MS = 20000; // the desktop app's own search for devices that are away
+const SEARCH_EVERY_MS = 20000, WAKE_AFTER_MS = 2500; // the desktop app's own search for devices that are away; a held one woken so far into it
 const ACCOUNT_DEV = 'account:';
 const Sensors = {
   devs: [],
@@ -452,13 +452,17 @@ const Sensors = {
   wanted() { return this.saved.filter(s => s.name && !this.left.has(s.id) && !this.left.has(nameKey(s.name)) && !this.devs.some(d => d.status === 'online' && (d.dev.id === s.id || sameName(d.dev.name, s.name)))); },
   async appSearch() {
     if (!window.desktop || !window.desktop.searchDevices || !this.auto || !this.supported() || this.searching || this.picking) return;
-    // in turn, another first each time: the first named in reach is the one taken, and one that is found and never
-    // connects would keep the others from ever being taken
-    const all = this.wanted().map(s => s.name), turn = all.length ? (this.searchTurn = (this.searchTurn || 0) + 1) % all.length : 0;
-    const names = [...all.slice(turn), ...all.slice(0, turn)];
+    // What is asked of the search: the devices the page does not hold yet, by their names -- one of them is taken --
+    // in turn, another first each time. One the page holds and keeps trying needs no taking, only the search itself:
+    // a Mac reaches a sleeping device only while it searches, so it is woken a little into the search. Asked for by
+    // name too, it was the one found first and taken each time, and the others never were (review, 2026-12-13).
+    const held = s => this.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
+    const all = this.wanted().filter(s => !held(s)).map(s => s.name), turn = all.length ? (this.searchTurn = (this.searchTurn || 0) + 1) % all.length : 0;
+    const names = [...all.slice(turn), ...all.slice(0, turn)], waking = this.devs.filter(d => d.status !== 'online' && !this.left.has(d.dev.id));
     this.searchedAt = performance.now();
-    if (!names.length) return;
+    if (!names.length && !waking.length) return;
     this.searching = true;
+    if (waking.length) setTimeout(() => waking.forEach(d => { if (d.status !== 'online' && this.devs.includes(d)) d.wakeUp(); }), WAKE_AFTER_MS);
     try { await window.desktop.searchDevices(names); } catch (e) { console.warn('[trainer] the search for devices: ' + errWords(e)); } finally { this.searching = false; }
   },
   // the search itself, called by the app with a gesture: the device found comes in as one opened with the page
