@@ -30,14 +30,15 @@ FRAMES = 24
 STRETCH = 0.975
 BALL = 0.115  # the ankle behind the pedal's axle
 # who rides: which of the file's two figures, how tall, how far the torso leans at the least, how wide the hands and
-# feet are set, how far back from the hoods' front the wrists are -- a hand lies on a hood, its wrist behind it; set at
-# the hoods' very front, the torso lay nearly level for the arms to reach (a group race's riders at the Sokol
-# racetrack, 2026-09-06: the torso some 35 to 45 degrees up, the elbows a little bent)
+# feet are set
 RIDERS = {
-    "m": {"rig": 0, "tall": 1.77, "lean": 43, "hands": 0.19, "back": 0.08, "feet": 0.105, "hair": False},
-    "f": {"rig": 1, "tall": 1.66, "lean": 42, "hands": 0.175, "back": 0.1, "feet": 0.1, "hair": True},
+    "m": {"rig": 0, "tall": 1.77, "lean": 43, "hands": 0.19, "feet": 0.105, "hair": False},
+    "f": {"rig": 1, "tall": 1.66, "lean": 42, "hands": 0.19, "feet": 0.1, "hair": True},
 }
-REACH = 0.94  # how far of their length the arms reach to the hoods: the elbows a little bent, not locked
+# Every rider rides in the drops for now (the maintainer, 2026-12-13; a seat for each kind of bike -- a mountain bike's,
+# a time trial's bars -- comes later): the hands on the bars' lower bends, the wrists a little over them and behind
+# their hooks, the elbows bent -- how far of their length the arms reach
+REACH = 0.93
 X = Vector((1, 0, 0))
 
 
@@ -491,7 +492,7 @@ def seat(rig, who, bike):
 
     sit()
     # leant further, a little, while the arms, a little bent, do not reach the hoods; the head held up by as much
-    hold = Vector((0, bike["hoods"].y + who["back"], bike["hoods"].z + who["back"] * 0.2))
+    hold = bike["drops"]
     for _ in range(12):
         shoulder, wrist = rig.head("upperArm.L"), Vector((who["hands"], hold.y, hold.z))
         if (wrist - shoulder).length < REACH * (
@@ -549,13 +550,16 @@ def build(key, who):
     bike = {
         "bb": bb,
         "crank": crank,
-        # the hip joints: over the saddle's back half, a hand over its top
+        # the hip joints: over the saddle's middle, a hand over its top
         "hips": Vector(
-            (0, float(seat_pts[:, 1].min() * 0.4 + seat_pts[:, 1].max() * 0.6), float(seat_pts[:, 2].max()) + 0.115)
+            (0, float(seat_pts[:, 1].min() * 0.5 + seat_pts[:, 1].max() * 0.5), float(seat_pts[:, 2].max()) + 0.115)
         ),
         # the hoods: the bars' front, a little under their top
         "hoods": Vector((0, float(bar_pts[:, 1].min()) + 0.045, float(bar_pts[:, 2].max()) - 0.005)),
     }
+    # the drops: the bars' lowest stretch, which runs back from their hooks -- a wrist a little over its front
+    low = bar_pts[bar_pts[:, 2] < bar_pts[:, 2].min() + 0.03]
+    bike["drops"] = Vector((0, float(low[:, 1].min()) + 0.03, float(low[:, 2].mean()) + 0.035))
     # the seat's tube: from the cranks' axle to the foot of the seat's post, the way the saddle goes up
     post = seat_pts[seat_pts[:, 2] < seat_pts[:, 2].min() + 0.01]
     foot = Vector((0, float(post[:, 1].mean()), float(post[:, 2].min())))
