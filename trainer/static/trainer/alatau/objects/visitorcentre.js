@@ -12,7 +12,8 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   // its front to the road: the way from it to the route there
   const o = sampleAt(T, lm.s, {}), fx = o.x - lm.x, fz = o.z - lm.z;
   G.rotation.y = Math.atan2(fx, fz);
-  const boards = (w, h) => {
+  const BOARDS_M = 3.2; // sixteen boards of the picture across so many metres of a wall
+  const boards = () => {
     const tex = canvasTex(256, 256, (c, cw, ch) => {
       // boards upright, each its own brown, a dark gap between two
       const n = 16, next = rng(31);
@@ -23,7 +24,7 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
       }
       for (let k = 0; k < 220; k++) { c.fillStyle = `rgba(${next() < 0.5 ? '20,12,6' : '150,120,90'},0.10)`; c.fillRect(next() * cw, next() * ch, 1, 6 + next() * 30); }
     });
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(Math.max(1, Math.round(w / 3.2)), Math.max(1, Math.round(h / 3.2)));
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     return new THREE.MeshLambertMaterial({ map: tex });
   };
   const glass = (cols, rows) => new THREE.MeshLambertMaterial({ map: canvasTex(64 * cols, 64 * rows, (c, cw, ch) => {
@@ -34,7 +35,7 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
     for (let i = 0; i <= cols; i++) c.fillRect(Math.min(cw - 5, i * 64 - 2.5), 0, 5, ch);
     for (let j = 0; j <= rows; j++) c.fillRect(0, Math.min(ch - 5, j * 64 - 2.5), cw, 5);
   }) });
-  const metal = lam(0x6f747a), dark = lam(0x2a2623);
+  const metal = lam(0x6f747a), dark = lam(0x2a2623), timber = boards();
   // the deck's boards, weathered, laid along the row
   const plank = new THREE.MeshLambertMaterial({ map: canvasTex(256, 256, (c, cw, ch) => {
     const next = rng(7);
@@ -45,7 +46,12 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   // its roof seen from the road
   const house = (x, z, w, d, lowAt, highAt) => {
     const side = new THREE.Shape([[-d / 2, -CENTRE.foot], [d / 2, -CENTRE.foot], [d / 2, lowAt], [-d / 2, highAt]].map(p => new THREE.Vector2(p[0], p[1])));
-    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }), boards(d, highAt + CENTRE.foot));
+    const shape = new THREE.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }), at = shape.attributes.position, nm = shape.attributes.normal, uv = shape.attributes.uv;
+    // its boards upright on every wall: across a wall by where a point is along it -- along the row on its long
+    // walls, across the row on its gables -- and up it by its height; an extruded shape's own places for a picture
+    // run along its outline in metres, the boards a centimetre wide and lying
+    for (let i = 0; i < at.count; i++) uv.setXY(i, (Math.abs(nm.getZ(i)) > 0.5 ? at.getX(i) : at.getZ(i)) / BOARDS_M, at.getY(i) / BOARDS_M);
+    const body = new THREE.Mesh(shape, timber);
     body.rotation.y = -Math.PI / 2; put(body, x + w / 2, 0, z); // its profile across the row, its length along it
     // the roof: a slab along the pitch, out over the walls
     const run = Math.hypot(d, highAt - lowAt), roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1, 0.22, run + 1.2), metal);
