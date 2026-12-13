@@ -790,6 +790,8 @@ class KidsMapTests(SimpleTestCase):
             signs = [sight for sight in sights if sight["type"] == "signpost" and sight["routes"] == [route["id"]]]
             self.assertEqual([sign["name"] for sign in signs], [biome["name"] for biome in route["biomes"]])
             self.assertEqual([point["id"] for point in route["points"]], [sign["id"] for sign in signs])
+            # a sign names the land the road goes into: told as ahead, not on the side its post stands on
+            self.assertEqual({sign.get("told") for sign in signs}, {"ahead"})
 
 
 def _off_way(p, way, kx):
