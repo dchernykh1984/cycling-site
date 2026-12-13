@@ -21,6 +21,9 @@ test('the app\'s own search takes the one device of a name asked for; of several
   const meter = { id: 'm1', name: 'Stages 30183' }, strap = { id: 'h1', name: 'HRM-Pro:123' }, other = { id: 'x', name: 'KICKR 1' };
   assert.equal(foundQuietly([other, meter], [], ['Stages 30183']), 'm1'); // never chosen in the app: by its name, the member's own word
   assert.equal(foundQuietly([other], [], ['Stages 30183']), null);
+  // the account's spelling of the name, a space and a letter's case apart: the same device
+  assert.equal(foundQuietly([other, meter], [], ['stages  30183 ']), 'm1');
+  assert.equal(foundQuietly([{ id: 'n', name: null }], [], ['Stages 30183']), null); // one that tells no name
   assert.equal(foundQuietly([], ['m1'], ['Stages 30183']), null);
   // two of the names asked for in reach: the first asked for now, the other with the next search
   assert.equal(foundQuietly([strap, meter], [], ['Stages 30183', 'HRM-Pro:123']), 'm1');
