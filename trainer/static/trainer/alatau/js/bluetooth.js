@@ -822,7 +822,8 @@ async function zeroMeter(d) {
   btSay(t('zero.doing', { name: d.name }));
   const got = await d.setZero();
   d.zeroing = false; renderDevs();
-  if (got.why === 'gone') return; // its link dropped: the devices' own words say so
+  // its link dropped: no word of a calibration that is no longer under way -- the hint as it reads by itself
+  if (got.why === 'gone') { btHint(t('bt.default')); return; }
   if (got.why === 'unknown') btSay(t('zero.unknown', { name: d.name }), true);
   else if (got.why === 'failed') btSay(t('zero.failed', { name: d.name }), true);
   else if (got.why === 'silent') btSay(t('zero.silent', { name: d.name }), true);

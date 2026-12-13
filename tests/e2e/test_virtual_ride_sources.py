@@ -782,7 +782,9 @@ def test_a_calibration_ends_with_its_meter_s_link_and_says_nothing_of_a_meter_go
     expect(hint).to_have_text(page.evaluate("t('zero.doing', { name: 'Stages 30183' })"))
     page.evaluate("meter.manual = true, meter.onDisc()")  # the link gone, as the browser tells it
     page.wait_for_function("!meter.zeroing", polling=50, timeout=3000)
-    expect(hint).to_have_text(page.evaluate("t('zero.doing', { name: 'Stages 30183' })"))  # no warning of silence
+    # no warning of silence, and no word left of a calibration no longer under way
+    expect(hint).to_have_text(page.evaluate("t('bt.default')"))
+    expect(hint).not_to_have_class(re.compile(r"\bwarn\b"))
     assert page.evaluate("meterHeard.length") == 0
 
 
