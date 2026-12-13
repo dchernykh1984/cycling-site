@@ -16,9 +16,12 @@ export function stickAtOnce(list) { return list.length === 1 ? list[0].deviceId 
 // one to take of those found so far -- for the first name asked for that is in reach, the only device of that name,
 // or of several of one name (a neighbour's too) the one the app remembers -- else none yet. The others asked for
 // come in with the searches after it.
+// A name is the same a space or a letter's case apart, as the page holds two names of one device to be (js/bluetooth.js
+// sameName): the account's spelling of it came from another browser's reading.
+const plain = name => String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
 export function foundQuietly(list, remembered, names) {
   for (const name of names) {
-    const same = list.filter(d => d.name === name);
+    const same = list.filter(d => plain(d.name) === plain(name));
     if (same.length === 1) return same[0].id;
     const known = same.find(d => remembered.includes(d.id));
     if (known) return known.id;

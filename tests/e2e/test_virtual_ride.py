@@ -3756,7 +3756,9 @@ def test_the_desktop_app_searches_for_remembered_devices_itself_and_says_no_word
     _trainer_in_its_menu(page, live_server)
     page.wait_for_function("searched.length > 0", polling=100)
     assert page.evaluate("searched[0]") == ["hrm pro "]
-    assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "hrm pro "}]]
+    # every device in reach is asked for: the app chooses among them by name, loosely, where a browser's own filter
+    # would take the account's spelling letter for letter and find nothing
+    assert page.evaluate("chooserAsked.map(o => [o.acceptAllDevices, o.filters === undefined])") == [[True, True]]
     expect(page.locator("#devList li small")).to_have_text("connected")
     # no word of a browser's flag, and the device known by the account's spelling of its name is the one connected:
     # one entry, not a second beside it (a space and a letter's case apart)
