@@ -170,8 +170,11 @@ async function lookForNewer() {
     const answer = await net.fetch(`https://api.github.com/repos/${RELEASES}/releases?per_page=30`, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit' });
     newer = answer.ok ? newest(await answer.json(), app.getVersion()) : newer;
   } catch { return; }
+  // not while the start still asks who rides: its Account menu would switch riders past the list's own way on --
+  // the rides waiting and the sign-outs to tell the site were then never sent in that run (review, 2026-12-13);
+  // the list's choice sets the menu, the newer version in it
   if (!newer) return;
-  setMenu();
+  if (!asking) setMenu();
   if (prefs.get('computer', 'toldVersion') === newer.version) return;
   prefs.set('computer', 'toldVersion', newer.version);
   const words = TEXT[language()];
@@ -511,6 +514,8 @@ function pickAtStart(then) {
   const rows = startRows(accounts.list(), accounts.current, TEXT[language()]);
   const picked = row => { accounts.use(row.id === ADD ? GUEST : row.id); then(row.id === ADD); };
   if (answers.length) return picked(rows[answers.shift()] || rows.find(row => row.last)); // a test's answer: the row's place
+  // no rider yet, so no menu of theirs: the system's own alone on a Mac, none elsewhere -- not Electron's default one
+  Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }]) : null);
   asking = new BrowserWindow({
     width: 420, height: 80 + Math.min(300, 50 * rows.length), useContentSize: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#10161f', show: false, icon: ICON,
     webPreferences: { preload: path.join(here, 'chooser.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
