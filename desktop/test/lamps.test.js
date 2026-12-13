@@ -58,6 +58,21 @@ test('a lit route\'s lamps stand just past its road\'s edge, facing it: across t
   assert.equal(lamps.length, 6, 'the way back adds none: 8 on the way out, less the tunnel\'s two');
 });
 
+test('where roads lie against both edges of a lit road, its lamp stands past the nearer of them, not left out; at a crossroads there is none', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 4;
+  globalThis.terrainH = () => 1;
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 4;
+  globalThis.cutGround = () => null;
+  // from x 40 to 90 a road 6 m wide lies along its right edge and one 10 m wide along its left; at x 100 to 125 a road crosses it
+  globalThis.roadsNear = () => (x, z) => (x >= 40 && x <= 90 && (z > 0 ? z < 10 : z > -14)) || (x >= 100 && x <= 125);
+  const lamps = lampPlaces({ T: { L: 150, route: { lit: [{ every: 25 }] } } });
+  assert.deepEqual(lamps.map(l => [l.x, l.z]), [[12.5, 5.5], [37.5, -5.5], [62.5, 11.5], [87.5, 11.5], [137.5, -5.5]]);
+  assert.deepEqual(lamps.map(l => l.tz), [-1, 1, -1, -1, 1], 'each faces the road');
+  assert.deepEqual(lamps.map(l => l.past), [undefined, undefined, 6, 6, undefined], 'and says how far past the edge it stands: its pool of light is that much wider');
+});
+
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {
   assert.deepEqual([lampGlow('auto', 0), lampGlow('auto', 0.7), lampGlow('on', 0), lampGlow('off', 1)], [0, 0.7, 1, 0]);
 });
