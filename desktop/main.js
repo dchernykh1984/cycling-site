@@ -117,17 +117,20 @@ ipcMain.on('desktop:expect-device', (event, name) => {
 // names asked for, no window shown; none found, the search ends as a chooser closed does. The page's search needs a
 // gesture, which the app gives it: its own page's own function, called as if pressed.
 const SEARCH_MS = 9 * 1000, SEARCH_GRACE_MS = 4 * 1000;
-let quiet = null; // { names, callback, over } while such a search runs: over once it has been answered
-const endQuiet = id => {
-  if (!quiet || quiet.over) return;
-  quiet.over = true;
-  if (quiet.callback) quiet.callback(id || '');
+// { from: the page that asked, names, callback, over } while such a search runs: over once it has been answered. It
+// is that page's Bluetooth request alone: an ANT+ stick's chooser, or another window's, is never taken for it
+// (review, 2026-12-13: a stick asked for during a search got no chooser, and its request never ended)
+let quiet = null;
+const endQuiet = (search, id) => {
+  if (!search || search.over) return;
+  search.over = true;
+  if (search.callback) search.callback(id || '');
 };
 ipcMain.handle('desktop:search-devices', async (event, asked) => {
   const names = searchNames(asked);
   if (!isOwn(event.senderFrame && event.senderFrame.url) || !names.length || quiet || chooser) return false;
-  const mine = quiet = { names, callback: null, over: false };
-  const timer = setTimeout(() => endQuiet(''), SEARCH_MS);
+  const mine = quiet = { from: event.sender, names, callback: null, over: false };
+  const timer = setTimeout(() => endQuiet(mine, ''), SEARCH_MS);
   // a search that never answers must not keep the member's own chooser from opening: let go of after a little more
   const last = setTimeout(() => { if (quiet === mine) quiet = null; }, SEARCH_MS + SEARCH_GRACE_MS);
   try { await event.sender.executeJavaScript(`Sensors.searched(${JSON.stringify(names)})`, true); } catch { /* the page went */ }
@@ -135,21 +138,26 @@ ipcMain.handle('desktop:search-devices', async (event, asked) => {
   if (quiet === mine) quiet = null;
   return true;
 });
-// the member's own search: the quiet one answered and let go of at once
-ipcMain.handle('desktop:stop-search', event => { if (isOwn(event.senderFrame && event.senderFrame.url)) { endQuiet(''); quiet = null; } });
+// the member's own search: the page's quiet one answered and let go of at once
+ipcMain.handle('desktop:stop-search', event => {
+  if (!isOwn(event.senderFrame && event.senderFrame.url) || !quiet || quiet.from !== event.sender) return;
+  endQuiet(quiet, ''); quiet = null;
+});
+// A page's Bluetooth request while its quiet search runs: the one found taken and remembered, as one chosen is; else
+// the search goes on looking, unseen. True when the request was the search's.
+function searchedQuietly(contents, list, callback) {
+  if (!quiet || quiet.from !== contents) return false;
+  if (quiet.over) { callback(''); return true; }
+  quiet.callback = callback;
+  const owner = owners.get(contents) ?? GUEST, found = foundQuietly(list.map(d => ({ id: d.deviceId, name: d.deviceName })), remembered(owner), quiet.names);
+  if (found) { prefs.set(String(owner), 'devices', [found, ...remembered(owner).filter(x => x !== found)].slice(0, 16)); endQuiet(quiet, found); }
+  return true;
+}
 // the devices remembered for an account (or Guest): the window's that asks, whatever is current later
 const remembered = owner => prefs.get(String(owner), 'devices') || [];
 function chooseDevice(parent, list, callback) {
   choosingFor = owners.get(parent.webContents) ?? GUEST;
   listed = list.map(d => ({ id: d.deviceId, name: d.deviceName }));
-  if (quiet) {
-    // the app's own search: the one found taken and remembered, as one chosen is; else it goes on looking, unseen
-    if (quiet.over) { callback(''); return; }
-    quiet.callback = callback;
-    const found = foundQuietly(listed, remembered(choosingFor), quiet.names);
-    if (found) { prefs.set(String(choosingFor), 'devices', [found, ...remembered(choosingFor).filter(x => x !== found)].slice(0, 16)); endQuiet(found); }
-    return;
-  }
   const at = chosenAtOnce(listed, remembered(choosingFor), expecting && Date.now() - expecting.at < EXPECT_MS ? expecting.name : null);
   if (at) { pending = null; expecting = null; callback(at); if (chooser) chooser.close(); return; }
   pending = callback;
@@ -520,7 +528,7 @@ function open(owner) {
   owners.set(win.webContents, owner);
   win.once('ready-to-show', () => win.show());
   // a Bluetooth device the page asks for: the app's chooser (T070); asked again as more are found, the list grows
-  win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); chooseDevice(win, list, callback); });
+  win.webContents.on('select-bluetooth-device', (event, list, callback) => { event.preventDefault(); if (!searchedQuietly(win.webContents, list, callback)) chooseDevice(win, list, callback); });
   win.on('focus', () => win.webContents.send('desktop:focus'));
   win.loadURL(pageAddress());
   return win;
