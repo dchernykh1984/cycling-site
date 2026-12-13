@@ -700,10 +700,15 @@ is. The start's arch is moved to where the ride starts, none left at the route's
 middle where the route turns round on it, as at Kyrbaltabay's U-turn, and over its own lane on a carriageway, as
 at Medeu's rink, its posts pushed out past the other way's lane where the two touch or part (2026-12-04) --: the
 one arch of both goes with it. A ride or race together starts every rider at its
-host's start, the route block saying so while it is linked, its card naming the kilometre; a ride from further on
-sets no time on its route, as a ride with wind does, nor do a ride together, ended wherever its riders
-like, and a race of an event's laps, more than one: a route's time is a race over the whole of it, once
-(`tests/test_virtual_ride_kinds.py`).
+host's start, the route block saying so while it is linked, its card naming the kilometre. A route's time is the
+whole of it ridden once from its own start, in still air, whatever the ride is (the maintainer, 2026-12-13: a route
+ridden in free rides alone read "not ridden yet"): a race's own time, and the first pass of a free ride, a workout, a
+ride together or a race of an event's laps -- the page marks the moment the ride has covered the route's length from
+its start line to where a race on it finishes (`world.onceM`, `me.stats.routeT`) and sends it with the ride
+(`route_time_s`). A ride from further on sets no time on its route, nor one in a wind, in demo mode, or ended before
+it had ridden the route whole; a ride whose page says no time has one only as a whole race, its own
+(`tests/test_virtual_ride_kinds.py`, `tests/e2e/test_virtual_ride_kinds.py`). The rides saved before the time was kept
+get it from their tracks, once (`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`).
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
 `scripts/virtual_ride/route_points.py` where the road comes closest to each sight within 250 m, on a road ridden there
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep

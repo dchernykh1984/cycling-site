@@ -12,7 +12,7 @@ function bestPeaks(powerLog) {
 }
 // Ответ сервера о рекордах заменяет местный: он сравнивает со всеми заездами в личном кабинете
 function showServerRecords(keys, ride, peaks) {
-  const W = ' ' + t('u.w'), val = { route_first: fmtTime(ride.time), route_best: fmtTime(ride.time), peak_5s_w: peaks.p5 + W, peak_1m_w: peaks.p60 + W, peak_5m_w: peaks.p300 + W, peak_20m_w: peaks.p1200 + W, max_speed_kmh: fmt1(ride.maxSpeed) + ' ' + t('u.kmh') };
+  const W = ' ' + t('u.w'), val = { route_first: fmtTime(ride.routeTime ?? ride.time), route_best: fmtTime(ride.routeTime ?? ride.time), peak_5s_w: peaks.p5 + W, peak_1m_w: peaks.p60 + W, peak_5m_w: peaks.p300 + W, peak_20m_w: peaks.p1200 + W, max_speed_kmh: fmt1(ride.maxSpeed) + ' ' + t('u.kmh') };
   const items = (keys || []).filter(k => RECORD_LABELS[k]).map(k => RECORD_LABELS[k] + ': ' + val[k]);
   const box = $('#resRec');
   box.innerHTML = items.length ? '<b>' + t('rec.newInProfile') + '</b><ul>' + items.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '';

@@ -63,23 +63,91 @@ def test_who_rides_where_says_what_their_group_is(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_only_a_whole_route_ridden_once_sets_its_time_on_the_page(page: Page, live_server):
-    # a ride together on a loop, ended anywhere, or a race of an event's laps rode other than the route once
+def test_every_ride_that_rode_its_route_whole_sets_its_time_on_the_page(page: Page, live_server):
+    # a race's own time, and the first pass of a free ride, a workout, a ride together or a race of several laps (the
+    # maintainer, 2026-12-13: a route ridden in free rides alone read "not ridden yet"); one that never rode the whole
+    # of it from its start, or rode in a wind, sets none
     _trainer_in_its_menu(page, live_server)
     told = page.evaluate(
         """() => {
             Records.data = Records.empty();
             const ride = { id: 'r', date: Date.now(), route: 'center', time: 300, dist: 2, avgSpeed: 24, avgPower: 200,
                            real: true, demo: false, maxSpeed: 40, gain: 10, place: 1, of: 1, char: settings.char };
-            const part = Records.add({ ...ride, whole: false }, []).news;
-            const once = Records.add({ ...ride, time: 900, avgSpeed: 8 }, []).news;
+            const part = Records.add({ ...ride, whole: false, routeTime: null }, []).news;
+            const wind = { ms: 4, from: 0 }, long = { ...ride, kind: 'free', time: 2400 };
+            const windy = Records.addWorkout({ ...long, routeTime: 700, wind }, []).news;
+            const once = Records.add({ ...ride, time: 900, avgSpeed: 8, routeTime: 900 }, []).news;
+            const free = Records.addWorkout({ ...long, routeTime: 850 }, []).news;
+            const laps = Records.add({ ...ride, time: 2700, whole: false, routeTime: 880 }, []).news;
             const route = Records.data.routes.center;
-            return { part, once, time: route.time, avgSpeed: route.avgSpeed, attempts: route.attempts,
-                     first: t('rec.first', { t: fmtTime(900) }) };
+            renderRecords();
+            const rows = [...document.querySelectorAll('#recRoutes .rrow')];
+            const shown = rows.find(r => r.textContent.includes(routeName('center'))).querySelector('.rv').textContent;
+            const faster = t('rec.bestFaster', { t: fmtTime(850), d: fmtTime(50) });
+            return { part, windy, once, free, laps, time: route.time, attempts: route.attempts, shown, faster,
+                     first: t('rec.first', { t: fmtTime(900) }), best: fmtTime(850) };
         }"""
     )
-    assert told["part"] == [] and told["once"] == [told["first"]], told
-    assert (told["time"], told["avgSpeed"], told["attempts"]) == (900, 8, 1), told
+    assert told["part"] == [] and told["windy"] == [] and told["once"] == [told["first"]], told
+    assert told["free"] == [told["faster"]] and told["laps"] == [], told
+    assert (told["time"], told["attempts"]) == (850, 3) and told["shown"].startswith(told["best"]), told
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_free_ride_s_first_pass_of_its_route_is_its_time_on_it_and_goes_to_the_site(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world", polling=100)
+    ridden = page.evaluate(
+        """() => {
+            const once = world.onceM, lap = world.T.L - lineBack(world.T, world.S0);
+            // ridden to a few metres before the route's end, 200 s in, then over it at 10 m/s
+            phase = 'race'; cdT = -1; raceT = 200; me.stats.dist = once - 4; me.s = world.S0 + once - 4; me.v = 10;
+            const before = me.stats.routeT;
+            const inp = { P: 300, cad: 90, mode: 'power', hr: 0, direct: false };
+            for (let i = 0; i < 90 && me.stats.routeT == null; i++) stepRide(1 / 60, inp, i / 60);
+            const at = me.stats.routeT, on = raceT;
+            for (let i = 0; i < 600; i++) stepRide(1 / 60, inp, 2 + i / 60); // and on, into its second lap
+            const sent = []; Records.push = ride => sent.push(ride);
+            Records.data = Records.empty(); finishFree();
+            const kept = Records.data.history[0];
+            return { once, lap, before, at, on, later: me.stats.routeT, time: kept.time, routeTime: kept.routeTime,
+                     best: Records.best('center'), sent: sent.length && sent[0].routeTime };
+        }"""
+    )
+    assert ridden["once"] == pytest.approx(ridden["lap"]) and ridden["once"] > 1000, ridden
+    # set once, at the moment the line was passed inside the step that passed it: 0.4 s on, at 10 m/s
+    assert ridden["before"] is None and ridden["at"] == pytest.approx(200.4, abs=0.05), ridden
+    assert ridden["at"] <= ridden["on"] and ridden["later"] == ridden["at"], ridden
+    assert ridden["routeTime"] == pytest.approx(200.4, abs=0.05) and ridden["time"] > ridden["routeTime"] + 5, ridden
+    assert ridden["best"] == ridden["routeTime"] == ridden["sent"], ridden
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_from_further_on_has_no_route_to_cover_and_a_race_s_time_on_its_route_is_its_own(
+    page: Page, live_server
+):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('center'); settings.mode = 'race'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world", polling=100)
+    race = page.evaluate(
+        """() => {
+            const length = world.FIN - world.S0;
+            // a race that ends on the route's own finish: its time on the route is its own, to the tenth
+            me.stats.routeT = 1499.96; const own = routeTimeOf(1500);
+            me.stats.routeT = 480; const firstLap = routeTimeOf(1500); // a race of several laps: its first
+            me.stats.routeT = null;
+            return { once: world.onceM, length, own, firstLap, none: routeTimeOf(1500) };
+        }"""
+    )
+    assert race["once"] == pytest.approx(race["length"]), race
+    assert (race["own"], race["firstLap"], race["none"]) == (1500, 480, None), race
+    page.evaluate(
+        "() => { phase = 'menu'; startMenu(); settings.start = { from: START_FROM.KM };"
+        " settings.startKm = { center: 3 }; startRace(); }"
+    )
+    page.wait_for_function("phase === 'countdown' && !!world && world.S0 > world.S00", polling=100)
+    assert page.evaluate("world.onceM") is None
 
 
 @pytest.mark.django_db(transaction=True)

@@ -87,8 +87,10 @@ class RideKindNameTests(MemberClientMixin, TestCase):
 
 
 class RouteTimeTests(MemberClientMixin, TestCase):
-    """A route's time is a race over the whole of it, once: a ride together on a loop is ended wherever its riders
-    like, and an event's race of three laps is three times the route."""
+    """A route's time is the whole of it ridden once from its start: a race's own time, and the first pass of any other
+    ride, as its page says it (the maintainer, 2026-12-13). A ride whose page says none has one only as a whole race: a
+    ride together on a loop is ended wherever its riders like, and an event's race of three laps is three times the
+    route."""
 
     def setUp(self):
         self.user = _user("anna")
@@ -124,3 +126,39 @@ class RouteTimeTests(MemberClientMixin, TestCase):
             records = self.saved(self.group(competition=event), entry, duration_s=duration)
             self.assertEqual("route_first" in records, laps == 1, laps)
         self.assertEqual(self.bests(), {"center": (1500, 1)})
+
+    def test_a_free_ride_a_workout_and_a_ride_together_set_the_route_s_time_by_their_first_pass(self):
+        # a route ridden in free rides alone read "not ridden yet" (the maintainer, 2026-12-13)
+        self.assertIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1320.5))
+        self.assertEqual(self.bests(), {"center": (1320.5, 1)})
+        self.assertIn("route_best", self.saved(kind="plan", duration_s=3600, route_time_s=1290))
+        together = self.saved(self.group(kind=GroupRide.Kind.RIDE), duration_s=5000, route_time_s=1400)
+        self.assertEqual([r for r in together if r.startswith("route")], [])  # slower than the best
+        self.assertEqual(self.bests(), {"center": (1290, 3)})
+        # and a race alone still by its own time, its page saying none
+        self.assertIn("route_best", self.saved(duration_s=1200))
+        self.assertEqual(self.bests(), {"center": (1200, 4)})
+
+    def test_a_race_of_several_laps_sets_the_route_s_time_by_its_first_lap(self):
+        event = make_open_competition()
+        entry = make_registration(event, category=make_category(event, "Laps 3", laps=3), user=self.user)
+        records = self.saved(self.group(competition=event), entry, duration_s=4500, route_time_s=1480)
+        self.assertIn("route_first", records)
+        self.assertEqual(self.bests(), {"center": (1480, 1)})
+
+    def test_a_ride_that_never_rode_the_route_whole_from_its_start_sets_no_time(self):
+        self.assertNotIn("route_first", self.saved(kind="free", duration_s=600))  # ended before its first lap
+        # from further on, in a wind, by hand, or a time longer than the ride itself: none
+        self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, start_m=1800))
+        self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, wind_ms=4))
+        self.assertNotIn(
+            "route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, power_source="demo")
+        )
+        self.assertNotIn("route_first", self.saved(kind="free", duration_s=900, route_time_s=1300))
+        self.assertEqual(self.bests(), {})
+
+    def test_a_ride_says_its_time_on_its_route(self):
+        self.saved(kind="free", duration_s=2400, route_time_s=1320.5)
+        self.saved(kind="free", duration_s=600)
+        rides = self.anna.get(f"{API}/rides").json()
+        self.assertEqual(sorted((r["duration_s"], r["route_time_s"]) for r in rides), [(600, None), (2400, 1320.5)])

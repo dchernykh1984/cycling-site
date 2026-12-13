@@ -284,8 +284,10 @@ def test_a_ride_to_a_finish_of_its_own_sets_no_time_on_its_route(page: Page, liv
     _trainer_in_its_menu(page, live_server)
     timed = page.evaluate(
         """() => { delete Records.data.routes.center;
-            const ride = { route: 'center', time: 600, dist: 4, avgSpeed: 24, date: Date.now(), whole: true };
-            Records.add(Object.assign({}, ride, { finishM: 2500 }), []);
+            const ride = { route: 'center', time: 600, dist: 4, avgSpeed: 24, date: Date.now(), whole: true,
+                           routeTime: 600 };
+            // ended before the route's own finish, it never rode the route whole: its page gives it no time on it
+            Records.add(Object.assign({}, ride, { finishM: 2500, routeTime: null }), []);
             const after = Records.best('center');
             Records.add(ride, []);
             return [after, Records.best('center')]; }"""

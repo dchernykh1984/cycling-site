@@ -49,6 +49,9 @@ function startRider(r) {
   r.powerLog = []; r.pAcc = 0; r.pT = 0; r.track = []; r.rr = []; r.lap = 0;
   return r;
 }
+// The ride's time on its route for its result, t its whole time: null for a ride that never covered the route from
+// its start; a race that ends on the route's own finish has its own time to the tenth
+const routeTimeOf = t => (me.stats.routeT == null ? null : Math.round((Math.abs(me.stats.routeT - t) < .2 ? t : Math.min(me.stats.routeT, t)) * 10) / 10);
 const MAX_TRACK = 6 * 3600; // the site keeps six hours of a ride's track, a point a second
 const MAX_RR = 6 * 3600 * 220 / 60; // and six hours of RR intervals at 220 beats a minute (api: _MAX_RR)
 // the strap's RR intervals since the last frame (readInput gives them while "Write HRV" is on): those of a heart at 27
@@ -192,6 +195,9 @@ function stepRide(dt, inp, t, left = 0) {
     if (cdT > -GO_SHOWN_S) cdT -= dt;
     if (phase === 'race') {
       raceT += dt; const s0 = me.s, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
+      // the route covered once from its own start (world.onceM, js/race.js): the ride's time on its route, at the
+      // moment its line was passed inside this step; kept with the ride's sums, which a page come back mid-ride reads again
+      if (me.stats.routeT == null && world.onceM != null && me.stats.dist >= world.onceM) me.stats.routeT = raceT - (me.stats.dist - world.onceM) / Math.max(me.v, .5);
       if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);
       controlPasses(s0, me.s, dt);
       rideEvent('moved', s0, me.s, dt, inp); // the Strava segments the rider is on (js/segments.js)

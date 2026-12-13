@@ -207,6 +207,10 @@ class RideIn(Schema):
     # at the route's own finish (null): such a ride sets no time on the route
     start_m: int = Field(0, ge=0, le=_MAX_START_M)
     finish_m: int | None = Field(None, ge=0, le=_MAX_START_M)
+    # how long the route took, once, from its own start to where a race on it finishes, when the ride rode it so -- a
+    # free ride's, a workout's or a ride together's first pass, a race's own time; null: the ride never did, or its
+    # page says none (a whole race then has its own time)
+    route_time_s: float | None = Field(None, gt=0, le=24 * 3600)
     # the desktop app's own id for the ride (a retried upload answers with the ride already saved) and when it was
     # ridden, sent later from a computer that was offline (issue #618, FR-DSK-013): both optional
     client_id: str = Field("", pattern=r"^$|^[A-Za-z0-9-]{8,64}$", max_length=64)
@@ -266,6 +270,8 @@ class RideOut(Schema):
     wind_from_deg: int
     start_m: int
     finish_m: int | None = None
+    # its time on its route, when it rode the whole of it from its start (RideIn.route_time_s)
+    route_time_s: float | None = None
     # the desktop app's id for it, when the app sent it (RideIn.client_id)
     client_id: str = ""
     # the group it was ridden in, as its card named it -- a ride together or a race, a group race or a time trial --
@@ -989,6 +995,14 @@ def _save_once(request, group, data) -> tuple[VirtualRide, bool]:
         return twin, False
 
 
+def _time_on_its_route(ride: VirtualRide, said: float | None) -> None:
+    """The ride's time on its route, kept once its start and its group are the site's own: what its page said, or a
+    whole race's own time (trainer.records.route_time)."""
+    ride.route_time_s = records.route_time(ride, said)
+    if ride.route_time_s is not None:
+        ride.save(update_fields=["route_time_s"])
+
+
 @router.post(
     "/rides",
     response={HTTPStatus.CREATED: SavedRideOut, HTTPStatus.OK: SavedRideOut},
@@ -1005,6 +1019,7 @@ def save_ride(request, payload: RideIn):
     group_id = data.pop("group_id")
     track = data.pop("track")
     rr = data.pop("rr") or []
+    said_route_time = data.pop("route_time_s")
     group = None
     if group_id is not None:
         joined = get_object_or_404(GroupRide, pk=group_id)
@@ -1025,6 +1040,7 @@ def save_ride(request, payload: RideIn):
         ride, new = _save_once(request, group, data)
         if not new:
             return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(ride), records=[]))
+        _time_on_its_route(ride, said_route_time)
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)
