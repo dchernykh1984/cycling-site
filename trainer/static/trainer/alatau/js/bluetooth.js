@@ -363,8 +363,10 @@ const Sensors = {
     let dev;
     // the member's own search ends the app's quiet one, and holds the next off
     this.picking = true;
-    if (this.searching && window.desktop && window.desktop.stopSearch) await window.desktop.stopSearch();
-    try { dev = await navigator.bluetooth.requestDevice(options); } catch (e) {
+    try {
+      if (this.searching && window.desktop && window.desktop.stopSearch) await window.desktop.stopSearch().catch(() => {});
+      dev = await navigator.bluetooth.requestDevice(options);
+    } catch (e) {
       if (e.name === 'NotFoundError') return; // окно выбора закрыто
       btSay(e.name === 'SecurityError' ? t('bt.blocked') : t('bt.pickFailed', { msg: e.message }), true); return;
     } finally { this.picking = false; }
