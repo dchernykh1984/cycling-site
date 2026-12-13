@@ -14,7 +14,7 @@ does not build the routes itself.
 import json
 from pathlib import Path
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from trainer import tracks
 from trainer.models import VirtualRide
@@ -106,6 +106,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         lengths = json.loads(options["lengths"].read_text(encoding="utf-8"))
+        for route, pair in lengths.items():
+            if not (isinstance(pair, list) and len(pair) == 2 and 0 < pair[0] <= pair[1]):
+                raise CommandError(f"{route}: [metres of the route once, metres of its lap] wanted, got {pair!r}")
         found = 0
         for ride in VirtualRide.objects.filter(route__in=lengths).order_by("pk"):
             read = tracks.of(ride)
