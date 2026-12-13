@@ -1,12 +1,16 @@
 // Street lamps at night in the app (issue #618, FR-DSK-032): where the map has them (OpenStreetMap's, the map's
 // "lamps"), and lanterns along a kids' route. Lit by themselves at night, or always, or never, as the setup says before
 // a ride (the maintainer, 2026-12-12). Drawn on medium and high; low is the web's scenery.
+import { drawnLand, topOf } from './rocks.js';
+
 export const LAMP_MODES = ['auto', 'on', 'off'];
 // how brightly the lamps glow, 0 to 1: by the night on auto, full when on, none when off
 export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0 : night);
 const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 9, near: 6, light: 26, every: 1000 };
 const LANTERN = { step: 45, side: 2.5 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
+// what a pool of light lies on, over the land: by the meshes' names
+const LIT_GROUND = new Set(['road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'turning circle', 'roads', 'roadBanks']);
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
 // candy cane with a sweet for its light, a post with an iron cage and a flame in it by the dragons, a flower's bell
 // on its stem among the cats' flowers, a toadstool whose cap glows in Thumbelina's grass, a lamp post with a globe
@@ -64,6 +68,21 @@ export function lanternsAlong(length, step = LANTERN.step) {
   return out;
 }
 
+// A lamp's pool of light laid on what lies under it: a square 2 * half across, cells x cells, each point at the
+// surface's height there and a hand over it -- the road, its shoulder, the land beside it, whatever their slopes. A
+// flat square at the road's level cut through a climbing road and hung in the air over land that falls away (the
+// maintainer, 2026-12-13). surface(x, z) gives the height, or null where nothing lies: there the lamp's own level.
+// Returns the points [x, y, z, ...], their places in the pool's picture [u, v, ...] and the triangles.
+export const POOL_CELLS = 12, POOL_OVER_M = 0.06;
+export function poolGrid(cx, cz, half, level, surface, cells = POOL_CELLS) {
+  const at = [], uv = [], index = [], row = cells + 1;
+  for (let j = 0; j <= cells; j++) for (let i = 0; i <= cells; i++) {
+    const x = cx + half * (2 * i / cells - 1), z = cz + half * (2 * j / cells - 1), y = surface(x, z);
+    at.push(x, (y == null || !Number.isFinite(y) ? level : y) + POOL_OVER_M, z); uv.push(i / cells, j / cells);
+    if (i < cells && j < cells) { const k = j * row + i; index.push(k, k + row, k + 1, k + 1, k + row, k + row + 1); }
+  }
+  return { at, uv, index };
+}
 // a soft round pool of light on the road, brightest under the lamp
 function poolTexture(THREE) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -148,11 +167,17 @@ export function startLamps(sky) {
     const heads = new THREE.InstancedMesh(lampHead, head, list.length);
     glowing = look ? look.glow : [HEAD_DAY, HEAD_NIGHT];
     poles.castShadow = !!look;
-    const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+    // the pools of light, all one mesh, each laid on the surfaces under its lamp: the land as drawn and what lies over
+    // it -- the route's road and its shoulders, its banks, the roads beside it
+    const land = scenery.getObjectByName('land'), drawn = land ? drawnLand(land) : null, over = [];
+    scenery.traverse(o => { if (o.isMesh && LIT_GROUND.has(o.name)) over.push(topOf(o)); });
+    const surface = (x, z) => { let y = drawn ? drawn(x, z) : null; for (const top of over) { const v = top(x, z); if (v != null && (y == null || v > y)) y = v; } return y; };
+    const lit = { at: [], uv: [], index: [] };
+    const pools = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({
       map: pool, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2,
-    }), list.length);
+    }));
     pools.name = 'lamps'; // light on the road, not a thing: post.js's shadows pass it by -- three's own ignore its opacity
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     list.forEach((l, i) => {
       const tall = look ? look.at[1] : LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
       const base = Math.min(l.base, l.y) - LAMP.sunk, top = l.y + tall;
@@ -166,10 +191,13 @@ export function startLamps(sky) {
         heads.setMatrixAt(i, M.compose(P.set(hx, top - 0.1, hz), Q, S.set(1, 1, 1)));
         poles.setMatrixAt(i, M.compose(P.set(l.x, (base + top) / 2, l.z), Q.identity(), S.set(1, top - base, 1)));
       }
-      pools.setMatrixAt(i, M.compose(P.set(hx, l.y + 0.06, hz), flat, S.setScalar(LAMP.pool * (l.kid ? 0.6 : 1) * 2)));
+      const one = poolGrid(hx, hz, LAMP.pool * (l.kid ? 0.6 : 1), l.y, surface), first = lit.at.length / 3;
+      lit.at.push(...one.at); lit.uv.push(...one.uv); for (const k of one.index) lit.index.push(first + k);
       // its light as strong on the ground under it as a street lamp's: a lantern's, lower, by its height squared
       spots.push(Object.assign(new THREE.Vector3(hx, top - (look ? 0 : 0.3), hz), { power: (tall / LAMP.pole) ** 2 }));
     });
+    pools.geometry.setAttribute('position', new THREE.Float32BufferAttribute(lit.at, 3)); pools.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(lit.uv, 2)); pools.geometry.setIndex(lit.index);
+    pools.frustumCulled = false;
     group.add(poles, heads, pools); if (arms) group.add(arms);
     group.userData.pools = pools; group.userData.own = [metal, pools.material];
     (typeof scenery !== 'undefined' && scenery ? scenery : scene).add(group);
