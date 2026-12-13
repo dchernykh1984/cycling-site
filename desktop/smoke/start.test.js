@@ -173,7 +173,9 @@ describe('a ride with the headlight', () => {
     const button = page.locator('#btnLight');
     const seen = [];
     for (let press = 0; press < 3; press++) {
-      await button.click();
+      // a press is answered at the ride's next frame, and a runner draws a ride in software: its three presses take
+      // 40 to 70 s there, and one of them passed the 30 s a press has by default on two runs of four (2026-12-13)
+      await button.click({ timeout: 120000 });
       seen.push(await page.evaluate(() => [settings.headlight, document.querySelector('#btnLight').dataset.mode, document.querySelector('#btnLight').getAttribute('aria-label')]));
     }
     assert.deepEqual(seen.map(s => s.slice(0, 2)), [['on', 'on'], ['off', 'off'], ['auto', 'auto']]);
