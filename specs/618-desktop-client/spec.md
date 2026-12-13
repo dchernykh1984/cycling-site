@@ -396,7 +396,8 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-032**: Street lights MUST come from map data (OpenStreetMap street lamps and lit roads); a route without
   them has none. They and lit windows are drawn on medium and high. The lamps -- a map's and the children's routes'
   lanterns alike -- MUST have on, auto and off, set in the settings before a ride and not switched during one; auto,
-  where they start, lights them at night.
+  where they start, lights them at night. A children's route's lanterns are in its own style -- a candy cane, a caged
+  flame, a flower, a glowing toadstool, a globe -- and a route that names none has the globe.
 - **FR-DSK-033**: The headlight MUST have on, auto and off; auto lights it at dusk; it MUST be set in the settings and
   switched during a ride; it starts on auto. Auto lights it while the sun is under 2 degrees above the horizon and
   puts it out above 4 (a gap, so it does not flicker). Its state travels in presence (an optional field the site stores and
@@ -409,6 +410,8 @@ opens on a list of the three and Guest, and each picks their own.
 
 **Graphics**
 - **FR-DSK-040**: On high the app MUST draw: the fairy creatures as detailed textured models with today's behaviour;
+  the children's maps' things -- sweets, houses, rocks, plants -- as models where the creatures pack has one, each
+  where the web's figure stands and as large;
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
   and roofs; the real sky; water with reflections; roadside snow (FR-DSK-035); the other riders as detailed figures
   with pedalling and their teams' kits in high resolution.
