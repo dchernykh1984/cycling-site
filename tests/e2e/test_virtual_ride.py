@@ -3765,6 +3765,15 @@ def test_the_desktop_app_searches_for_remembered_devices_itself_and_says_no_word
     expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
     assert page.evaluate("Sensors.saved.map(s => [s.id, s.name])") == [["hr-1", "HRM Pro"]]
     assert page.evaluate("Sensors.wanted().length") == 0
+    # gone to sleep, it is the page's own to wake: the search is asked to run, and to take no device by that name
+    asked = page.evaluate(
+        """async () => { searched.length = 0; const d = Sensors.devs[0]; let woken = 0;
+             d.status = 'reconnecting'; d.wakeUp = () => { woken++; };
+             const wait = () => new Promise(done => setTimeout(done, 2800));
+             window.desktop.searchDevices = async names => { searched.push(names); await wait(); };
+             await Sensors.appSearch(); return { names: searched[0], woken }; }"""
+    )
+    assert asked == {"names": [], "woken": 1}, asked
     # one that went away is waited for in the app's own words
     said = page.evaluate("findWords([{ id: 'hr-1', name: 'HRM Pro' }])")
     assert said == page.evaluate("t('dev.findApp', { names: 'HRM Pro' })")
