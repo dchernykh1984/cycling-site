@@ -347,8 +347,8 @@ const Sensors = {
     if (!kept || typeof kept !== 'object') { if (this.saved.some(s => s.name) || Ant.saved.length) this.toAccount(); return; }
     const names = (Array.isArray(kept.bt) ? kept.bt : []).filter(n => typeof n === 'string' && n).slice(0, 8);
     // gone from the account -- forgotten in another browser -- what this one knew by its name alone goes too
-    const was = JSON.stringify(this.saved), stays = this.saved.filter(s => !s.id.startsWith(ACCOUNT_DEV) || names.includes(s.name));
-    this.saved = [...stays, ...names.filter(n => !stays.some(s => s.name === n)).map(n => ({ id: ACCOUNT_DEV + n, name: n }))].slice(0, 8);
+    const was = JSON.stringify(this.saved), stays = this.saved.filter(s => !s.id.startsWith(ACCOUNT_DEV) || names.some(n => sameName(n, s.name)));
+    this.saved = [...stays, ...names.filter(n => !stays.some(s => sameName(s.name, n))).map(n => ({ id: ACCOUNT_DEV + n, name: n }))].slice(0, 8);
     const more = Ant.fromAccount(Array.isArray(kept.ant) ? kept.ant : []);
     if (JSON.stringify(this.saved) !== was) store.set(this.key('devices'), this.saved);
     if (more || JSON.stringify(this.saved) !== was) this.changed();
