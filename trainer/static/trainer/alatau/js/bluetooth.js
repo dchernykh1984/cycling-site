@@ -459,7 +459,9 @@ const Sensors = {
   async searched(names) {
     let dev = null;
     try { dev = await navigator.bluetooth.requestDevice({ filters: names.map(name => ({ name })), optionalServices: SERVICES }); } catch (e) { return; }
-    await this.open(dev, true);
+    // not waited for: a meter found as it fell asleep again never finishes connecting, and the search for the others
+    // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes
+    this.open(dev, true);
   },
   // The remembered devices not connected for FIND_AFTER_MS and more -- the ones the page keeps trying and cannot reach,
   // and the ones it waits for -- but none the member disconnected on this visit, nor any where the browser has no
