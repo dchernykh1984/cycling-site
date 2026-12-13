@@ -712,7 +712,7 @@ middle where the route turns round on it, as at Kyrbaltabay's U-turn, and over i
 at Medeu's rink, its posts pushed out past the other way's lane where the two touch or part (2026-12-04) --: the
 one arch of both goes with it. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre. A route's time is the
-whole of it ridden once from its own start, in still air, whatever the ride is (the maintainer, 2026-12-13: a route
+whole of it ridden once from its own start, in a wind of up to 10 m/s, whatever the ride is (the maintainer, 2026-12-13: a route
 ridden in free rides alone read "not ridden yet"): a race's own time, and the first pass of a free ride, a workout, a
 ride together or a race of an event's laps -- the page marks the moment the ride has covered the route's length from
 its start line to where a race on it finishes (`world.onceM`, `me.stats.routeT`) and sends it with the ride
