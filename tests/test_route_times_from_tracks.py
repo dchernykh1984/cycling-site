@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
 
 from tests.test_virtual_ride_api import _user
@@ -160,6 +161,14 @@ class CommandTests(TestCase):
         times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
         self.assertEqual(times[frozen.pk], 425.5)
         self.assertAlmostEqual(times[further.pk], 100.4, delta=0.15)
+
+    def test_lengths_in_another_shape_stop_the_command_before_it_sets_anything(self):
+        ride = self.ride()
+        for wrong in ({"center": 1004}, {"center": [1004, 0]}, {"center": [1010, 1004]}):
+            self.lengths.write_text(json.dumps(wrong), encoding="utf-8")
+            with self.assertRaises(CommandError):
+                self.run_it()
+        self.assertIsNone(VirtualRide.objects.get(pk=ride.pk).route_time_s)
 
     def test_a_dry_run_says_what_it_would_set_and_changes_nothing(self):
         ride = self.ride()
