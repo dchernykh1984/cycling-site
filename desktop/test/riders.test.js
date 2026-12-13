@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BACK_BONES, BIKE_PARTS, LIMB_TURN, crankAt, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BIKE_PARTS, LIMB_TURN, SADDLE, crankAt, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -13,7 +13,7 @@ const holds = file => {
 test('the models the app carries hold what the code asks of them by name: the parts that turn, the bones, the kit\'s materials, a turn of the cranks', () => {
   const dressed = Object.keys(paints({ a: 1, bike: 2, skin: 3, helmet: 4, shoe: 5 }));
   const bike = holds('bike'), names = new Set(bike.nodes.map(n => n.name));
-  for (const part of [BIKE_PARTS.crank, ...BIKE_PARTS.pedals, ...BIKE_PARTS.wheels]) assert.ok(names.has(part), `the bike's ${part}`);
+  for (const part of [BIKE_PARTS.crank, ...BIKE_PARTS.pedals, ...BIKE_PARTS.wheels, BIKE_PARTS.seat]) assert.ok(names.has(part), `the bike's ${part}`);
   for (const m of bike.materials) assert.ok(dressed.includes(m.name), `the bike's material ${m.name} has a colour`);
   for (const file of ['rider_m', 'rider_f']) {
     const rider = holds(file), bones = rider.nodes.map(n => (n.name || '').replace(/_\d+$/, ''));
@@ -23,6 +23,10 @@ test('the models the app carries hold what the code asks of them by name: the pa
     for (const m of rider.materials) assert.ok(dressed.includes(m.name), `${file}'s material ${m.name} has a colour`);
     // the kit's pictures have their places on the figure
     for (const part of ['jersey', 'sleeve', 'thigh', 'shin']) assert.ok(rider.materials.some(m => m.name === part), `${file}'s ${part}`);
+    // its saddle goes up the seat's tube -- up, and back a little -- by what its legs ask, no more than a hand and a half
+    const lift = rider.nodes.find(n => n.name === SADDLE);
+    assert.ok(lift && lift.translation, `${file}: how far its saddle goes up`);
+    assert.ok(lift.translation[1] > 0.02 && lift.translation[1] < 0.16 && lift.translation[2] < 0 && Math.abs(lift.translation[0]) < 1e-6, `${file}: ${lift.translation}`);
   }
 });
 

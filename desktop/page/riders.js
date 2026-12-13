@@ -23,7 +23,9 @@ export function paints(ch) {
 }
 // what the code asks of the models by name (a model built anew with other names fails the test, not a ride): the
 // bike's parts that turn, the bones a race's number is hung between
-export const BIKE_PARTS = { crank: 'crank', pedals: ['pedalL', 'pedalR'], wheels: ['wheelRear', 'wheelFront'] }, BACK_BONES = ['lumbar1', 'neck1'];
+export const BIKE_PARTS = { crank: 'crank', pedals: ['pedalL', 'pedalR'], wheels: ['wheelRear', 'wheelFront'], seat: 'seat' }, BACK_BONES = ['lumbar1', 'neck1'];
+// a figure's file says how far up its tube the bike's saddle goes for its legs (build_rider.py: a longer post comes with it)
+export const SADDLE = 'saddle';
 export const LIMB_TURN = 0.5; // how far round a limb its picture is turned on the model (see dressed)
 const KIT_SCALE = 2; // the kit's pictures as fine as kits.js paints them
 const FILES = { bike: 'bike', m: 'rider_m', f: 'rider_f' };
@@ -72,6 +74,9 @@ export function startRiders() {
     const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models.bike.scene.clone(true), who = models[ch.female ? 'f' : 'm'], figure = clone(who.scene);
     for (const part of [bike, figure]) part.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.frustumCulled = !o.isSkinnedMesh; } });
     g.add(bike, figure);
+    // the saddle as high as this figure's legs ask: the bike's own stands for a rider far shorter
+    const lift = figure.getObjectByName(SADDLE), seat = bike.getObjectByName(BIKE_PARTS.seat);
+    if (lift && seat) seat.position.add(lift.position);
     const mixer = new THREE.AnimationMixer(figure), clip = who.animations[0];
     mixer.clipAction(clip).play(); mixer.setTime(0); g.updateMatrixWorld(true);
     // the small of the back, and the way out of it: where a race's number hangs (the torso keeps still as the legs turn)
