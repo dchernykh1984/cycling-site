@@ -30,11 +30,14 @@ FRAMES = 24
 STRETCH = 0.975
 BALL = 0.115  # the ankle behind the pedal's axle
 # who rides: which of the file's two figures, how tall, how far the torso leans at the least, how wide the hands and
-# feet are set, how far back from the hoods' front the hands hold (shorter arms hold the hoods nearer)
+# feet are set, how far back from the hoods' front the wrists are -- a hand lies on a hood, its wrist behind it; set at
+# the hoods' very front, the torso lay nearly level for the arms to reach (a group race's riders at the Sokol
+# racetrack, 2026-09-06: the torso some 35 to 45 degrees up, the elbows a little bent)
 RIDERS = {
-    "m": {"rig": 0, "tall": 1.77, "lean": 43, "hands": 0.19, "back": 0.0, "feet": 0.105, "hair": False},
-    "f": {"rig": 1, "tall": 1.66, "lean": 42, "hands": 0.175, "back": 0.075, "feet": 0.1, "hair": True},
+    "m": {"rig": 0, "tall": 1.77, "lean": 43, "hands": 0.19, "back": 0.08, "feet": 0.105, "hair": False},
+    "f": {"rig": 1, "tall": 1.66, "lean": 42, "hands": 0.175, "back": 0.1, "feet": 0.1, "hair": True},
 }
+REACH = 0.94  # how far of their length the arms reach to the hoods: the elbows a little bent, not locked
 X = Vector((1, 0, 0))
 
 
@@ -487,17 +490,19 @@ def seat(rig, who, bike):
         rig.update()
 
     sit()
-    # leant further, a little, while the arms, all but straight, do not reach the hoods; the head held up by as much
+    # leant further, a little, while the arms, a little bent, do not reach the hoods; the head held up by as much
     hold = Vector((0, bike["hoods"].y + who["back"], bike["hoods"].z + who["back"] * 0.2))
     for _ in range(12):
         shoulder, wrist = rig.head("upperArm.L"), Vector((who["hands"], hold.y, hold.z))
-        if (wrist - shoulder).length < 0.96 * (
+        if (wrist - shoulder).length < REACH * (
             (rig.head("foreArm.L") - shoulder).length + (rig.head("hand.L") - rig.head("foreArm.L")).length
         ):
             break
         rig.turn("pelvis_torsoControl", X, 2)
         rig.turn("neck1", X, -2)
         sit()
+    hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
+    print("TORSO up", round(math.degrees(math.atan2(shoulder.z - hip.z, hip.y - shoulder.y)), 1), "degrees")
     for side, sign in ((".L", 1), (".R", -1)):
         shoulder, wrist = rig.head("upperArm" + side), Vector((sign * who["hands"], hold.y, hold.z))
         upper = (rig.head("foreArm" + side) - shoulder).length
