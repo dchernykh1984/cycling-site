@@ -916,16 +916,19 @@ function fairyStarsDraw(fair, t, s) {
 
 // ---- eggs that hatch (the maintainer, 2026-12-07) ----
 // A biome's eggs { k: the animal that hatches, n: how many lie there at a time, off: [nearest, farthest] metres off the
-// road's edge, none nearer than its shoulder and its baby's hop }: drawn as its plant eggs are, among them, each at one of twice as many places. One at a time over the
-// whole map, every EGG_EVERY_S seconds of the day's time, an egg rocks, its cap flies off, its baby rises in its shell,
-// looks round, hops out towards the road and burrows into the ground, the shell going down with it -- and as it hides,
-// an egg rises out of the ground at a place where none lies. Its places from the day's seed and its turn from the
-// day's time: one hatching on every page at one moment, whoever rides there. About one or two seen a lap on average:
-// 12 s each, on a stretch of the road a rider sees ~150 m of at 25 km/h.
-const EGG_EVERY_S = 12, EGG_FAR_M = 400; // drawn as far as the plant eggs are (fairy/plants.js)
+// road's edge, none nearer than its shoulder and its baby's hop }: drawn as its plant eggs are, among them, each at one of twice as many places. Every
+// EGG_EVERY_S seconds of the day's time, somewhere on the map, an egg rocks, its cap flies off, its baby rises in its
+// shell, looks round, hops out towards the road and burrows into the ground, the shell going down with it -- and as it
+// hides, an egg rises out of the ground at a place where none lies. Its places from the day's seed and its turn from
+// the day's time: the same eggs hatching on every page at one moment, whoever rides there. A turn takes longer than
+// the eggs are apart in time: EGG_AT_ONCE of them are in their turns at a time. Some five seen a lap on average, a rider
+// seeing ~100 m of the road ahead at 25 km/h: one every 12 s was one or two a lap, and a rider hardly ever saw one
+// (the maintainer, 2026-12-13).
+const EGG_EVERY_S = 4, EGG_FAR_M = 400; // drawn as far as the plant eggs are (fairy/plants.js)
 // its turn, seconds into it: rocking till ROCK, its cap off till OPEN, the baby up in its shell till UP, looking round
 // till LOOK, hopping out till HOP, burrowing till DUG; the next egg rising over RISE after that
 const EGG_T = { ROCK: 2.4, OPEN: 2.9, UP: 3.4, LOOK: 7, HOP: 7.6, DUG: 9.8, RISE: 2.5 }, EGG_HOP_M = .9, EGG_CAP_M = .85;
+const EGG_AT_ONCE = Math.ceil(EGG_T.DUG / EGG_EVERY_S); // how many eggs are in their turns at a time
 // The plant egg's shape (a ball of .45 m, 1.35 times as tall, its middle .55 m up), in two: its shell up to the crack at
 // EGG_CRACK_M, with teeth along it, and its cap, with teeth down from it -- each's teeth inside the other while whole
 const EGG_R = .45, EGG_MID = .55, EGG_TALL = 1.35, EGG_CRACK_M = .7;
@@ -973,23 +976,26 @@ function fairyEggs(fair, grp, W) {
   if (!n || places.length <= n) return;
   const tints = FAIRY_PLANTS.egg ? FAIRY_PLANTS.egg.tint : [0x5bd15b, 0xa86bff, 0xffc928, 0xff5a5a, 0x45c3ff];
   const hide = g => { g.visible = false; g.name = 'egg'; grp.add(g); return g; };
-  // n eggs lie at a time and one rises as the one hatched goes: n + 1 to draw them, in the plant eggs' colours in turn
-  const slots = Array.from({ length: n + 1 }, (_, i) => hide(fairyEggFigure(tints[i % tints.length], mats)));
-  const def = FAIRY_ANIMALS[kind], babies = (def.colours || [null]).map(c => hide(fairyFigure(def.build, c, mats)));
+  // n eggs lie at a time, those in their turns are still there and one rises as each goes: a figure for each, in the
+  // plant eggs' colours in turn -- and a baby for each egg that may be in its turn, in its kind's colours in turn
+  const slots = Array.from({ length: n + EGG_AT_ONCE + 1 }, (_, i) => hide(fairyEggFigure(tints[i % tints.length], mats)));
+  const def = FAIRY_ANIMALS[kind], colours = def.colours || [null];
+  const babies = Array.from({ length: Math.max(EGG_AT_ONCE, colours.length) }, (_, i) => hide(fairyFigure(def.build, colours[i % colours.length], mats)));
   fair.eggs = { places, n, kind, def, slots, babies, seq: [], rnd: rng((fair.seed ^ 0x6b43a9b5) >>> 0) };
 }
-// the place of the day's m-th egg: the first n at n places, each next one at a place none of the n before it lies at
+// the place of the day's m-th egg: the first n at n places, each next one at a place none of those before it that
+// still lie or are in their turns is at
 function fairyEggPlace(eg, m) {
   while (eg.seq.length <= m) {
-    const i = eg.seq.length, taken = new Set(eg.seq.slice(Math.max(0, i - eg.n), i)), free = [];
+    const i = eg.seq.length, taken = new Set(eg.seq.slice(Math.max(0, i - eg.n - EGG_AT_ONCE), i)), free = [];
     for (let j = 0; j < eg.places.length; j++) if (!taken.has(j)) free.push(j);
     eg.seq.push(free[Math.floor(eg.rnd() * free.length)]);
   }
   return eg.places[eg.seq[m]];
 }
 const eggEase = f => f * f * (3 - 2 * f);
-// The eggs at the day's time t: the n lying, the one hatching and its baby, and the one rising; each drawn within
-// EGG_FAR_M of the camera at (cx, cz)
+// The eggs at the day's time t: the n lying, those in their turns with their babies, and those rising; each drawn
+// within EGG_FAR_M of the camera at (cx, cz)
 function fairyEggsTick(fair, t, cx, cz) {
   const eg = fair.eggs; if (!eg) return;
   // a day's time: before its start -- riders on the line of a ride together that starts just after midnight -- the eggs
@@ -999,13 +1005,13 @@ function fairyEggsTick(fair, t, cx, cz) {
   const C = EGG_EVERY_S, T = EGG_T, N = Math.floor(t / C), n = eg.n;
   eg.slots.forEach(g => { g.visible = false; });
   eg.babies.forEach(g => { g.visible = false; });
-  for (let m = N; m <= N + n; m++) {
-    const g = eg.slots[m % (n + 1)], p = fairyEggPlace(eg, m), cap = g.userData.parts.cap;
+  for (let m = Math.max(0, N - EGG_AT_ONCE + 1); m <= N + n; m++) {
+    const g = eg.slots[m % eg.slots.length], p = fairyEggPlace(eg, m), cap = g.userData.parts.cap;
     if (Math.hypot(p.x - cx, p.z - cz) > EGG_FAR_M) continue;
     let up = 0, rock = 0;
     cap.position.set(0, EGG_CRACK_M, 0); cap.rotation.set(0, 0, 0);
-    if (m === N) {
-      const u = t - N * C;
+    const u = t - m * C; // seconds into its turn: before it, it lies
+    if (u >= 0) {
       if (u >= T.DUG) continue; // gone into the ground
       if (u < T.ROCK) rock = Math.sin(u * 14) * .16 * u / T.ROCK;
       else { // its cap off to the side, an arc, landing upside down by the shell
@@ -1014,7 +1020,7 @@ function fairyEggsTick(fair, t, cx, cz) {
         cap.rotation.z = -Math.PI * f;
       }
       if (u > T.HOP) up = -1.4 * eggEase((u - T.HOP) / (T.DUG - T.HOP)); // the shell goes down with its baby
-      fairyBaby(eg, eg.babies[N % eg.babies.length], p, u, t);
+      fairyBaby(eg, eg.babies[m % eg.babies.length], p, u, t);
     } else {
       // lying, or rising where the egg n before it hatched went down
       const rise = m < n ? 1 : (t - ((m - n) * C + T.DUG)) / T.RISE;

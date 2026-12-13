@@ -666,10 +666,11 @@ each moves are drawn anew every day at midnight UTC, from the route's id and the
 that day: one world that day for every rider anywhere, alone or together, one dragon in one place on every screen -- a
 ride keeps the day it started in, a ride together the day of its start (the maintainer, 2026-12-07; `js/fairy.js`) --,
 and a route of any other map is built as before whatever the seed. In Dragon Volcano's lair a dozen eggs lie among its
-plant eggs, looking as they do, and one at a time over the whole map, every 12 s of the day's time, one hatches: it
+plant eggs, looking as they do, and every 4 s of the day's time, somewhere on the map, one hatches: it
 rocks, its cap flies off, its baby looks round, hops out towards the road and burrows, the shell going down with it,
-and as it hides an egg rises out of the ground where none lies -- about one or two met a lap on average, none on
-some laps (`tests/e2e/test_virtual_ride_fairyland.py`). Each biome's sign
+and as it hides an egg rises out of the ground where none lies -- three in their turns at a time, some five met a lap
+on average and one at the least (one every 12 s was one or two a lap, hardly ever seen: the maintainer, 2026-12-13;
+`tests/e2e/test_virtual_ride_fairyland.py`). Each biome's sign
 (`signpost`) names it and is a point a ride may start, finish or be timed at; the biome's name shows under the
 mini-map. Animals stand, sleep, walk, hop, circle, swim (on a pond), fly (a volcano's dragons round its crater, a giant leader over them breathing fire now and then) or
 flutter, and keep off the road and its shoulder; on the site's own two routes they also heed the rider -- stop to watch

@@ -1083,9 +1083,10 @@ def test_dragon_volcano_s_lair_keeps_a_dozen_eggs_by_its_road_the_same_on_every_
           const nearest = Math.min(...eg.places.flatMap(apartM));
           const turns = e => Array.from({{ length: 300 }}, (_, m) => fairyEggPlace(e, m).s).join();
           const once = turns(eg), same = turns(buildWorld(r, 5).fair.eggs) === once;
-          let apart = true; // the n lying and the one rising, at n + 1 places
-          const lying = m => new Set(Array.from({{ length: eg.n + 1 }}, (_, i) => fairyEggPlace(eg, m + i))).size;
-          for (let m = 0; m < 300; m++) apart = apart && lying(m) === eg.n + 1;
+          let apart = true; // the n lying, those in their turns and the one rising, each at a place of its own
+          const there = eg.n + EGG_AT_ONCE + 1;
+          const lying = m => new Set(Array.from({{ length: there }}, (_, i) => fairyEggPlace(eg, m + i))).size;
+          for (let m = 0; m < 300; m++) apart = apart && lying(m) === there;
           return [eg.n, eg.places.length, inLair, clear > 0, nearest >= 5, same, apart];
         }}"""
     )
@@ -1093,15 +1094,19 @@ def test_dragon_volcano_s_lair_keeps_a_dozen_eggs_by_its_road_the_same_on_every_
 
 
 @pytest.mark.django_db(transaction=True)
-def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(page: Page, live_server):
+def test_an_egg_hatches_its_baby_burrows_and_another_rises_elsewhere_three_in_their_turns_at_a_time(
+    page: Page, live_server
+):
     # it rocks, its cap flies off, its baby looks round, hops out towards the road and burrows, the shell going down
-    # with it; as it hides an egg rises at another place -- and never two babies out at once
+    # with it; as it hides an egg rises at another place -- three eggs in their turns at a time, each baby its own
     _page(page, live_server)
     seen = page.evaluate(
         f"""() => {{
           const w = buildWorld({_VOLCANO}, 5), fair = w.fair, eg = fair.eggs, N = 400, t0 = N * EGG_EVERY_S;
-          const p = fairyEggPlace(eg, N), q = fairyEggPlace(eg, N + eg.n), egg = m => eg.slots[m % (eg.n + 1)];
-          const at = (u, c) => fairyEggsTick(fair, t0 + u, c.x, c.z), out = () => eg.babies.filter(g => g.visible);
+          const p = fairyEggPlace(eg, N), q = fairyEggPlace(eg, N + eg.n), egg = m => eg.slots[m % eg.slots.length];
+          const at = (u, c) => fairyEggsTick(fair, t0 + u, c.x, c.z);
+          // the baby of the egg whose turn began at t0: the others in their turns may be in sight too
+          const out = () => [eg.babies[N % eg.babies.length]].filter(g => g.visible);
           const seen = {{}};
           at(1, p); seen.rocks = egg(N).visible && egg(N).rotation.z !== 0 && out().length === 0;
           at(EGG_T.OPEN - .05, p); seen.capFirst = out().length === 0; // its baby up once its cap is off
@@ -1126,12 +1131,20 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
           at(10.6, q); seen.rises = egg(N + eg.n).visible && egg(N + eg.n).position.y < q.y;
           at(12.5, q); seen.risen = Math.abs(egg(N + eg.n).position.y - q.y) < 1e-6;
           seen.elsewhere = Math.hypot(p.x - q.x, p.z - q.z) > 5;
-          let most = 0, outS = 0;
+          // every egg in its turn has a baby of its own, out from its cap's fall till it has burrowed -- three in
+          // their turns at a time, a turn taking longer than the eggs are apart
+          let own = true, outS = 0;
           for (let u = 0; u < 120; u += .1) {{
-            at(u, fairyEggPlace(eg, Math.floor((t0 + u) / EGG_EVERY_S)));
-            most = Math.max(most, out().length); outS += out().length * .1;
+            const t = t0 + u, last = Math.floor(t / EGG_EVERY_S);
+            for (let m = last - EGG_AT_ONCE + 1; m <= last; m++) {{
+              const um = t - m * EGG_EVERY_S, pm = fairyEggPlace(eg, m), baby = eg.babies[m % eg.babies.length];
+              fairyEggsTick(fair, t, pm.x, pm.z);
+              own = own && baby.visible === (um >= EGG_T.OPEN && um < EGG_T.DUG);
+              const off = Math.hypot(baby.position.x - pm.x, baby.position.z - pm.z);
+              if (baby.visible) {{ outS += .1; own = own && off < 3; }}
+            }}
           }}
-          seen.oneAtATime = most === 1; seen.outShare = +(outS / 120).toFixed(2);
+          seen.eachItsOwn = own && EGG_AT_ONCE === 3; seen.outShare = +(outS / 120).toFixed(2);
           // seconds before its day's start the eggs lie as they will at it: wrapped to the day's end, they all moved
           // at once at midnight (review, 2026-12-07)
           const first = fairyEggPlace(eg, 0), lie = t => {{
@@ -1148,13 +1161,13 @@ def test_one_egg_at_a_time_hatches_its_baby_burrows_and_another_rises_elsewhere(
         }}"""
     )
     share = seen.pop("outShare")
-    assert all(seen.values()) and 0.5 < share < 0.7, (seen, share)
+    assert all(seen.values()) and 1.5 < share < 1.9, (seen, share)  # babies out at a time, on average
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_rider_meets_one_or_two_hatchings_a_lap(page: Page, live_server):
-    # "the eggs are many, so one or two hatchings a ride": riding round at 25 km/h from ten times of the day, a baby
-    # out within 100 m ahead of the rider
+def test_a_rider_meets_some_five_hatchings_a_lap(page: Page, live_server):
+    # one or two a lap were hardly ever seen (the maintainer, 2026-12-13): riding round at 25 km/h from ten times of
+    # the day, a baby out within 100 m ahead of the rider
     _page(page, live_server)
     laps = page.evaluate(
         f"""() => {{
@@ -1162,12 +1175,15 @@ def test_a_rider_meets_one_or_two_hatchings_a_lap(page: Page, live_server):
           return Array.from({{ length: 10 }}, (_, k) => {{
             const start = 3600 + k * 7777, met = new Set();
             for (let t = 0; t < L / v; t += .5) {{
-              const now = start + t, N = Math.floor(now / C), u = now - N * C, p = fairyEggPlace(eg, N);
-              if (u > EGG_T.ROCK && u < EGG_T.DUG && ((p.s - v * t) % L + L) % L < 100) met.add(N);
+              const now = start + t, last = Math.floor(now / C);
+              for (let N = last - EGG_AT_ONCE + 1; N <= last; N++) {{
+                const u = now - N * C, p = fairyEggPlace(eg, N);
+                if (u > EGG_T.ROCK && u < EGG_T.DUG && ((p.s - v * t) % L + L) % L < 100) met.add(N);
+              }}
             }}
             return met.size;
           }});
         }}"""
     )
-    # on average: a lap meets none or up to seven; every 7 s instead of 12 would come to three and more
-    assert 0.7 <= sum(laps) / len(laps) <= 3.0, laps
+    # on average: every 12 s came to one or two a lap; and no lap in which none is met
+    assert 3.5 <= sum(laps) / len(laps) <= 8.0 and min(laps) >= 1, laps
