@@ -10,7 +10,7 @@ test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatch
   assert.equal(partOf('dragon', 'fly', false), 'flyer');
   assert.equal(partOf('babydragon', 'walk', false), 'baby');
   assert.equal(partOf('babydragon', 'stand', false), 'baby');
-  assert.equal(partOf('bird', 'fly', false), null);
+  assert.equal(partOf('ringbear', 'swim', false), null);
 });
 
 test('an animal the pack has a model of plays it whatever it does, its kind\'s models taking turns; the others keep the web\'s figures', () => {
@@ -23,7 +23,8 @@ test('an animal the pack has a model of plays it whatever it does, its kind\'s m
   assert.equal(ANIMALS.cat.length, 2); // a cat and a kitten
   // a flier's wings beat, a walker rocks: none of them needs a clip of its own
   assert.ok(ANIMALS.butterfly.every(m => m.flap) && ANIMALS.penguin[0].sway > 0 && !ANIMALS.penguin[0].clip);
-  for (const kind of ['eagle', 'swallow', 'bird', 'elf', 'gummybear']) assert.equal(partOf(kind, 'walk', false), null);
+  assert.equal(ANIMALS.eagle[0].clip, 'eagle_flyA'); // an eagle's wings beat in its own clip
+  for (const kind of ['elf', 'ringbear']) assert.equal(partOf(kind, 'walk', false), null);
 });
 
 test('every part plays a model the creatures pack ships', () => {
