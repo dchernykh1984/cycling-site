@@ -11,8 +11,9 @@ export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0
 const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 14, near: 6, light: 26, every: 1000, side: 1.5, apart: 0.8, parapet: 0.3, past: 20, pastStep: 2 };
 const LANTERN = { step: 45, side: 2.5, pool: 5.4 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
-// what a pool of light lies on, over the land: by the meshes' names
-const LIT_GROUND = new Set(['road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'turning circle', 'roads', 'roadBanks']);
+// what a pool of light lies on, over the land: by the meshes' names -- those whose points are in the scene's own
+// places when the lamps are built (a turning circle is moved to its place as a whole; the side roads' banks come later)
+const LIT_GROUND = new Set(['road', 'shoulders', 'fills', 'onward', 'onward shoulders', 'median', 'roads']);
 // A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
 // candy cane with a sweet for its light, a post with an iron cage and a flame in it by the dragons, a flower's bell
 // on its stem among the cats' flowers, a toadstool whose cap glows in Thumbelina's grass, a lamp post with a globe
