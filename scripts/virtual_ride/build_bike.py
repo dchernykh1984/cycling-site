@@ -1,11 +1,18 @@
-"""The road bike of the desktop app's riders (issue #618).
+"""The bikes of the desktop app's riders (issue #618).
 
-blender -b -P build_bike.py -- <bike gltf> <out.glb> [preview.png]
+blender -b -P build_bike.py -- <bike gltf> <out.glb> [preview.png] [kind]
 
 "B'Twin Triban 100 Road Bike" by Tomaso (CC BY 4.0), changed: brought to the page's frame of a rider (js/riders.js:
 metres, the ground at 0, forward its +z, the rear axle at z -0.48 and the front at 0.52), its meshes thinned, its
 pictures -- the maker's name among them -- left out for plain colours the app gives (desktop/page/riders.js), its
 cranks, pedals and wheels parts of their own. Run in Blender 5.3; the file goes to desktop/page/models/bike.glb.
+
+With a kind, the bike a rider chooses in the settings (the page's BIKE_TYPES; the maintainer, 2026-12-13: a bike for
+each type, found or drawn): the road bike drawn over into it -- "road" as it is; "aero" with deep rims; "tt" with a
+base bar and extensions with pads for the forearms, a deep front rim and a disc behind; "gravel" on wider tyres;
+"hybrid" with a flat bar on wider tyres; "mtb" with a wide flat bar, fat tyres and a suspension fork; "fs" as it, a
+shock behind its seat tube. A flat bar's grip and a time trial's pads and tips are left in the file as empty nodes
+("grip", "pad", "tip": the right hand's), where build_rider.py puts the hands. Written to bike_<kind>.glb.
 """
 
 import math
@@ -19,6 +26,18 @@ from mathutils import Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 REAR_Z, FRONT_Z = -0.48, 0.52
 KEEP = {"frame": 0.12, "parts": 0.045, "bars": 0.04, "seat": 0.12, "crank": 0.1, "pedal": 0.2, "wheel": 0.085}
+KIND = ARGS[3] if len(ARGS) > 3 else "road"
+# what a kind changes: its tyres' width and height over the road bike's (a share), its rims' depth and a disc behind,
+# metres; its bars -- "drop" as they are, "flat" (how wide, how far risen) or "aero"; a fork with travel; a shock
+KINDS = {
+    "road": {},
+    "aero": {"rim": 0.05},
+    "tt": {"rim": 0.08, "disc": True, "bars": "aero"},
+    "gravel": {"tyre": (1.55, 1.25)},
+    "hybrid": {"tyre": (1.4, 1.15), "bars": ("flat", 0.6, 0.0)},
+    "mtb": {"tyre": (2.2, 1.7), "bars": ("flat", 0.74, 0.025), "fork": True},
+    "fs": {"tyre": (2.3, 1.8), "bars": ("flat", 0.76, 0.03), "fork": True, "shock": True},
+}
 
 
 def world_points(obj):
@@ -179,6 +198,170 @@ for name, (obj, mats) in list(out.items()):
     for poly in obj.data.polygons:
         poly.use_smooth = True
     total += len(obj.data.polygons)
+
+
+def tube(a, b, radius, sides=10):
+    """a round bar from a to b, a mesh object"""
+    a, b = Vector(a), Vector(b)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=sides, radius1=radius, radius2=radius, depth=(b - a).length)
+    bmesh.ops.transform(
+        bm,
+        matrix=Matrix.Translation((a + b) / 2) @ (b - a).to_track_quat("Z", "Y").to_matrix().to_4x4(),
+        verts=bm.verts,
+    )
+    mesh = bpy.data.meshes.new("tube")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("tube", mesh)
+    scene.collection.objects.link(obj)
+    return obj
+
+
+def ring(centre, inner, outer, half, sides=40):
+    """a wheel's deep rim or disc: two faces from inner to outer, a hand apart, round the axle"""
+    bm = bmesh.new()
+    for x in (-half, half):
+        rows = [
+            [
+                bm.verts.new(
+                    (
+                        centre.x + x,
+                        centre.y + math.cos(i * math.tau / sides) * r,
+                        centre.z + math.sin(i * math.tau / sides) * r,
+                    )
+                )
+                for i in range(sides)
+            ]
+            for r in (inner, outer)
+        ]
+        for i in range(sides):
+            bm.faces.new((rows[0][i], rows[0][(i + 1) % sides], rows[1][(i + 1) % sides], rows[1][i]))
+    mesh = bpy.data.meshes.new("ring")
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new("ring", mesh)
+    scene.collection.objects.link(obj)
+    return obj
+
+
+def onto(name, extras, slot=0):
+    """joins new pieces into a part, in one of its materials"""
+    obj, mats = out[name]
+    for extra in extras:
+        extra.data.materials.append(mats[slot])
+        for poly in extra.data.polygons:
+            poly.use_smooth = True
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in [obj, *extras]:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.join()
+    obj.name = name
+
+
+def marker(name, at):
+    """an empty node the rider's builder reads a hand's place from"""
+    empty = bpy.data.objects.new(name, None)
+    empty.location = at
+    scene.collection.objects.link(empty)
+
+
+def restyle(kind):  # noqa: C901 -- one branch for each thing a kind changes
+    look = KINDS[kind]
+    if "tyre" in look:  # wider, and taller over the rim: a wheel's points out past its rim
+        wide, tall = look["tyre"]
+        for name, key in (("wheelRear", "rear"), ("wheelFront", "front")):
+            obj = out[name][0]
+            to_world = obj.matrix_world
+            for v in obj.data.vertices:
+                p = to_world @ v.co
+                r = math.hypot(p.y - axle[key].y, p.z - axle[key].z)
+                if r > radius * 0.9:
+                    k = (radius * 0.9 + (r - radius * 0.9) * tall) / r
+                    p = Vector(
+                        (p.x * wide, axle[key].y + (p.y - axle[key].y) * k, axle[key].z + (p.z - axle[key].z) * k)
+                    )
+                    v.co = to_world.inverted() @ p
+    for name, key, deep in (
+        ("wheelFront", "front", look.get("rim")),
+        ("wheelRear", "rear", radius if look.get("disc") else look.get("rim")),
+    ):
+        if deep:  # carbon between the rim and so far in; a disc, to the hub
+            piece = ring(axle[key], max(0.03, radius * 0.9 - deep), radius * 0.9, 0.012)
+            piece.data.transform(Matrix.Translation(-Vector(out[name][0].matrix_world.translation)))
+            piece.matrix_world = out[name][0].matrix_world.copy()
+            out[name] = (out[name][0], [*out[name][1], dark])
+            out[name][0].data.materials.append(dark)
+            onto(name, [piece], len(out[name][1]) - 1)
+    bars = look.get("bars")
+    if bars:
+        # the stem kept, the drop bar taken off it: what lies to either side of the stem, and forward of its clamp
+        obj = out["bars"][0]
+        pts = world_points(obj)
+        stem = pts[np.abs(pts[:, 0] - pts[:, 0].mean()) < 0.03]
+        mid = float(pts[:, 0].mean())
+        clamp_z = float(stem[:, 2].max()) - 0.02
+        near = stem[np.abs(stem[:, 2] - clamp_z) < 0.03]
+        clamp = Vector((mid, float(near[:, 1].min()) + 0.015, clamp_z))
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        gone = [
+            v
+            for v in bm.verts
+            if abs((obj.matrix_world @ v.co).x - mid) > 0.03 or (obj.matrix_world @ v.co).y < clamp.y - 0.02
+        ]
+        bmesh.ops.delete(bm, geom=gone, context="VERTS")
+        bm.to_mesh(obj.data)
+        bm.free()
+        if bars == "aero":
+            # a base bar across, its ends turned forward; two extensions out ahead of it, their tips turned up; pads
+            half, reach = 0.2, 0.3
+            pieces = [tube(clamp + Vector((-half, 0, 0)), clamp + Vector((half, 0, 0)), 0.013)]
+            for side in (-1, 1):
+                end = clamp + Vector((side * half, 0, 0))
+                pieces.append(tube(end, end + Vector((0, -0.1, 0.005)), 0.013))
+                root = clamp + Vector((side * 0.055, 0.02, 0.03))
+                tip = root + Vector((0, -reach, 0.01))
+                pieces += [tube(root, tip, 0.011), tube(tip, tip + Vector((0, -0.05, 0.045)), 0.011)]
+                pad = clamp + Vector((side * 0.095, 0.035, 0.05))
+                pieces.append(tube(pad + Vector((0, -0.045, 0)), pad + Vector((0, 0.045, 0)), 0.032, 8))
+            onto("bars", pieces)
+            marker("pad", clamp + Vector((0.095, 0.035, 0.085)))
+            marker("tip", clamp + Vector((0.055, 0.02 - reach - 0.03, 0.07)))
+        else:
+            _, wide, rise = bars
+            a, b = clamp + Vector((-wide / 2, 0.02, rise)), clamp + Vector((wide / 2, 0.02, rise))
+            pieces = [tube(a, b, 0.0125)]
+            pieces += [
+                tube(end, end + Vector((side * -0.13, 0, 0)), 0.017) for side, end in ((-1, a), (1, b))
+            ]  # its grips
+            onto("bars", pieces)
+            marker("grip", b + Vector((-0.065, 0, 0.02)))
+    if look.get("fork"):  # a fork with travel: its legs thick up from the axle, their uppers bright
+        top = Vector((0, axle["front"].y + 0.115, axle["front"].z + 0.4))
+        legs, uppers = [], []
+        for side in (-1, 1):
+            foot = axle["front"] + Vector((side * 0.062, 0, 0))
+            knee = foot + (top - axle["front"]) * 0.55
+            legs.append(tube(foot, knee, 0.021))
+            uppers.append(tube(knee, foot + (top - axle["front"]), 0.016))
+        legs.append(
+            tube(
+                axle["front"] + (top - axle["front"]) * 0.55 + Vector((-0.062, 0, 0)),
+                axle["front"] + (top - axle["front"]) * 0.55 + Vector((0.062, 0, 0)),
+                0.012,
+            )
+        )
+        onto("parts", legs)
+        out["parts"] = (out["parts"][0], [*out["parts"][1], metal])
+        out["parts"][0].data.materials.append(metal)
+        onto("parts", uppers, 1)
+    if look.get("shock"):  # a shock in the frame, from its seat tube up to its top tube
+        onto("parts", [tube((0, 0.09, 0.44), (0, 0.01, 0.54), 0.02), tube((0, 0.01, 0.54), (0, -0.05, 0.61), 0.012)])
+
+
+restyle(KIND)
 origin_at(out["crank"][0], bb)
 for side, p in pedal.items():
     origin_at(p, pedal_at[side])

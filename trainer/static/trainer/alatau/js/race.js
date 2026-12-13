@@ -22,7 +22,7 @@ const ownColour = () => { const k = kitted(charById(settings.char)); return k.ma
 // kit carries its own name
 const ownTeam = () => ((Records.me && Records.me.authenticated && Records.me.team) || '').trim();
 const teamOnBack = (kit, team) => (teamKit(kit) ? '' : (team || '').trim());
-function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale(), teamName: teamOnBack(kit, ownTeam()) } : {}); }
+function kitted(ch, kit = ownKit()) { return Object.assign({}, ch, kitOver(kit), { size: figureSize(settings.height), tire: bikeType().tire }, ch.id === PLAYER_CH.id ? { female: riderIsFemale(), teamName: teamOnBack(kit, ownTeam()), bikeKind: settings.bikeType } : {}); }
 // the profile's gender, 'F' or 'M', or null where it names neither (a guest's page too)
 const profileGender = () => (Records.me && Records.me.female ? 'F' : Records.me && Records.me.male ? 'M' : null);
 // a woman's figure: as the profile says; one that says neither, as the member chose it with their kit (js/kits.js)
