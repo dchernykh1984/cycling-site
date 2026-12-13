@@ -450,7 +450,10 @@ const Sensors = {
   wanted() { return this.saved.filter(s => s.name && !this.left.has(s.id) && !this.left.has(nameKey(s.name)) && !this.devs.some(d => d.status === 'online' && (d.dev.id === s.id || sameName(d.dev.name, s.name)))); },
   async appSearch() {
     if (!window.desktop || !window.desktop.searchDevices || !this.auto || !this.supported() || this.searching || this.picking) return;
-    const names = this.wanted().map(s => s.name);
+    // in turn, another first each time: the first named in reach is the one taken, and one that is found and never
+    // connects would keep the others from ever being taken
+    const all = this.wanted().map(s => s.name), turn = all.length ? (this.searchTurn = (this.searchTurn || 0) + 1) % all.length : 0;
+    const names = [...all.slice(turn), ...all.slice(0, turn)];
     this.searchedAt = performance.now();
     if (!names.length) return;
     this.searching = true;
