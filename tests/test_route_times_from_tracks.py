@@ -90,6 +90,23 @@ class BestLapTests(TestCase):
         two = [[p[0] + (300 if i >= 50 else 0), *p[1:]] for i, p in enumerate(_laps([8, 10]))]
         self.assertAlmostEqual(best_lap(two, 1004, 1010), 100.4, delta=0.15)
 
+    def test_a_break_across_a_lap_s_line_breaks_the_lap_and_one_wholly_outside_it_does_not(self):
+        laps = _laps([8, 8, 8])  # lines at 1010 and 2020 m; lap 1 is 1010 to 2014 m
+
+        def gap_at(metres):  # the track silent for 60 s from the point that reaches these metres
+            return [[p[0] + (60 if p[4] >= metres else 0), *p[1:]] for p in laps]
+
+        # a gap across lap 1's start breaks it and lap 0's end stands clear of it: laps 0 and 2 are left
+        self.assertAlmostEqual(best_lap(gap_at(1012), 1004, 1010), 125.5, delta=0.15)
+        only_second = [p for p in gap_at(1012) if p[4] < 2018]
+        self.assertAlmostEqual(best_lap(only_second, 1004, 1010), 125.5, delta=0.15)  # lap 0 alone
+        # across lap 0's end (1004 m): lap 0 is broken, lap 1 begins after it and is whole
+        self.assertAlmostEqual(best_lap(gap_at(1000)[:260], 1004, 1010), 125.5, delta=0.15)
+        self.assertIsNone(best_lap(gap_at(1000)[:200], 1004, 1010))
+        # metres moved on in one go with no seconds between: a ride come back to
+        jumped = [[p[0], *p[1:4], p[4] + (400 if i >= 50 else 0), *p[5:]] for i, p in enumerate(_laps([8]))]
+        self.assertIsNone(best_lap(jumped, 1004, 1010))
+
     def test_a_lap_ended_past_the_ride_s_own_distance_is_not_the_ride_s(self):
         # a race of one lap, 1010 m, its track going on through a faster lap of its cool-down
         self.assertAlmostEqual(best_lap(_laps([8, 10]), 1004, 1010, within_m=1020), 125.5, delta=0.15)
@@ -180,7 +197,7 @@ class CommandTests(TestCase):
 
     def test_lengths_in_another_shape_stop_the_command_before_it_sets_anything(self):
         ride = self.ride()
-        for wrong in ({"center": 1004}, {"center": [1004, 0]}, {"center": [1010, 1004]}):
+        for wrong in ({"center": 1004}, {"center": [1004, 0]}, {"center": [1010, 1004]}, {"center": [1.004, 1.01]}):
             self.lengths.write_text(json.dumps(wrong), encoding="utf-8")
             with self.assertRaises(CommandError):
                 self.run_it()
