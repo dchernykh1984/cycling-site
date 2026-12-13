@@ -437,6 +437,10 @@ opens on a list of the three and Guest, and each picks their own.
 **Devices**
 - **FR-DSK-050**: The app MUST connect every device the web does, over Bluetooth and ANT+, with its own Bluetooth
   chooser.
+- **FR-DSK-053**: With "Connect automatically" on, the app MUST search for the rider's remembered Bluetooth devices
+  by itself -- at the start and again while one is away -- with no chooser shown, taking the device of a name asked
+  for (of two of one name, the one it remembers); a device known from the account by its name becomes the one
+  connected, not a second entry. The app's words never speak of a browser or its flags.
 - **FR-DSK-051**: The app MUST install the ANT+ stick's driver where the system needs one and allows it (Windows:
   WinUSB; Linux: a udev rule), asking for rights once; otherwise it MUST show the steps.
 

@@ -78,6 +78,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - Of two merges one after the other only the later is released (`desktop-release.yml` cancels the earlier run); a
   word a person reads in release notes is one line per paragraph -- GitHub breaks a release's text at every newline.
 - A Bluetooth device needs the app's own chooser (`select-bluetooth-device`); Linux needs Chromium's experimental switch.
+- The app has no `navigator.bluetooth.getDevices()`: the page's "Connect automatically" works there through the
+  app's own search (`Sensors.appSearch` -> `desktop.searchDevices` -> `main.js` answers `select-bluetooth-device`
+  unseen, `lib/devices.js` `foundQuietly`), started with a gesture the app gives. No Bluetooth hardware is in
+  reach of the tests: a change there is tried by the maintainer on a real meter.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
 - In a working tree the app draws with `desktop/packs/build/` only until it has fetched the published packs into
   user data, a few seconds into a ride: a model built locally and not yet published is gone from then on. To look

@@ -11,3 +11,21 @@ export function chosenAtOnce(list, remembered, expected) {
 
 // an ANT+ stick: the page asks for its own makes and models, and a single one is taken at once
 export function stickAtOnce(list) { return list.length === 1 ? list[0].deviceId : null; }
+
+// The app's own search for a rider's remembered devices that are away (the page names them; no window is shown): the
+// one to take of those found so far -- for the first name asked for that is in reach, the only device of that name,
+// or of several of one name (a neighbour's too) the one the app remembers -- else none yet. The others asked for
+// come in with the searches after it.
+export function foundQuietly(list, remembered, names) {
+  for (const name of names) {
+    const same = list.filter(d => d.name === name);
+    if (same.length === 1) return same[0].id;
+    const known = same.find(d => remembered.includes(d.id));
+    if (known) return known.id;
+  }
+  return null;
+}
+// what the page may ask a search for: up to eight names, each a string of a name's length
+export function searchNames(names) {
+  return Array.isArray(names) ? names.filter(n => typeof n === 'string' && n && n.length <= 100).slice(0, 8) : [];
+}
