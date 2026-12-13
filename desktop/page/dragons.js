@@ -43,6 +43,11 @@ export const ANIMALS = {
   duck: [{ file: 'duck.glb', sway: 0.05 }, { file: 'mallard.glb', sway: 0.05 }],
   crab: [{ file: 'crab.glb', sway: 0.07, bob: 0.03 }],
   parrot: [{ file: 'parrot-flying.glb', turn: Math.PI / 2, flap: [0.4, 10] }],
+  // an eagle flying in its own clip (Google Data Arts Team's); a gull for the small birds and over a pond; a gummy bear
+  eagle: [{ file: 'eagle.glb', clip: 'eagle_flyA' }],
+  bird: [{ file: 'seagull.glb', flap: [0.35, 9] }],
+  swallow: [{ file: 'seagull.glb', flap: [0.35, 11] }],
+  gummybear: [{ file: 'gummybear.glb', sway: 0.06, bob: 0.03 }],
 };
 Object.assign(PARTS, ANIMALS);
 // which part a web animal plays: by its kind and what it does; null for one that keeps the web's figure
