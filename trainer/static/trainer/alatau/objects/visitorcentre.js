@@ -7,6 +7,7 @@
    lm.bears, [latitude, longitude]: the carved wooden bears that stand by it (OpenStreetMap's "Three Bears") -- one
    upright, as tall as two people, and two cubs, on a slab of stone. The sight spreads over the land: its houses stand
    on the ground levelled for them (the pad), the bears on the land where they are. */
+const WALK_MAX_M = 80; // no boardwalk is laid further than this
 const CENTRE = { wings: [[-16, 12, 16, 4.1, 6.4], [16.5, 11, 13, 3.9, 5.8]], hall: [22, 8, 3.5, 4.3], deck: [21, 8.5], foot: 2.2, margin: 5 };
 addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   G.userData.spread = true;
@@ -110,16 +111,21 @@ addObject('visitorcentre', (G, lm, T, { lam, land }) => {
   };
   const walked = plank.clone(); walked.map = plank.map.clone(); walked.map.wrapS = walked.map.wrapT = THREE.RepeatWrapping; walked.map.rotation = Math.PI / 2; walked.side = THREE.DoubleSide;
   const toRoad = Math.hypot(fx, fz) - (T.route.width || 7) / 2 - 1.2;
-  if (toRoad > dd + 2) walk([0, toRoad], [0, dd + 0.1, 0.31], 2.4);
+  // from a road that passes by it: a sight is drawn for a route up to 1.3 km off, and no boards run that far
+  if (toRoad > dd + 2 && toRoad < WALK_MAX_M) walk([0, toRoad], [0, dd + 0.1, 0.31], 2.4);
   // the bears, where they stand: carved of one wood, weathered grey
   if (lm.bears) {
     const q = proj(lm.bears[0], lm.bears[1], T.origin), B = new THREE.Group(), [bx, bz] = back(q.x, q.z);
     // in the sight's own turned frame, on the land there, facing the road as the houses do
     B.position.set(bx, land(q.x, q.z) - G.position.y, bz);
     G.add(B);
-    // and the boards from them to the yard: to the deck's nearer corner
-    const corner = [Math.sign(bx || 1) * (dw / 2 - 1.2), dd + 0.1, 0.31];
-    if (Math.hypot(bx - corner[0], bz - corner[1]) > 6) walk([bx - Math.sign(bx || 1) * 2.4, bz + 1.5], corner, 1.8);
+    // and the boards from them to the yard: round the near house's outer corner and along its front -- a straight
+    // line to the deck ran through the house wherever the bears stand behind its front (review, 2026-12-13)
+    const side = Math.sign(bx || 1), ahead = Math.max(...CENTRE.wings.map(([, , d]) => d)) - CENTRE.hall[1] + 2.5, far = Math.hypot(bx, bz);
+    if (far > 26 && far < WALK_MAX_M) {
+      const turns = [[bx - side * 2.4, bz + 1.5], [side * 25, ahead], [side * (dw / 2 - 1.2), ahead], [side * (dw / 2 - 1.2), dd + 0.1, 0.31]];
+      for (let i = 1; i < turns.length; i++) walk(turns[i - 1], turns[i], 1.8);
+    }
     const carved = new THREE.MeshLambertMaterial({ map: canvasTex(128, 128, (c, cw, ch) => {
       c.fillStyle = '#8b7d6c'; c.fillRect(0, 0, cw, ch);
       const next = rng(17); // the chisel's strokes, short, down the grain
