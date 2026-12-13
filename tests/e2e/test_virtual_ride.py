@@ -3741,6 +3741,34 @@ def test_a_device_the_page_is_not_trying_is_chosen_in_the_search(page: Page, liv
     expect(page.locator("#findBox")).to_be_hidden()
 
 
+@pytest.mark.django_db(transaction=True)
+def test_the_desktop_app_searches_for_remembered_devices_itself_and_says_no_word_of_a_browser(page: Page, live_server):
+    # in the app (the maintainer, 2026-12-13): under "Connect automatically" stood words about a browser and Chrome's
+    # flag, and Bluetooth devices never came in by themselves. The app has no list of devices a site may open: it is
+    # asked to search for the remembered ones by their names, and the one found comes in as one opened with the page
+    stored = {"devices": [{"id": "account:hrm pro ", "name": "hrm pro "}], "btAuto": True}
+    page.add_init_script(_bluetooth(reopens=False, stored=stored))
+    page.add_init_script(
+        """window.searched = []; window.desktop = { expectDevice() {}, asset: () => null, quality: 'low',
+             searchDevices: async names => { searched.push(names); await Sensors.searched(names); return true; },
+             stopSearch: async () => {} };"""
+    )
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("searched.length > 0", polling=100)
+    assert page.evaluate("searched[0]") == ["hrm pro "]
+    assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "hrm pro "}]]
+    expect(page.locator("#devList li small")).to_have_text("connected")
+    # no word of a browser's flag, and the device known by the account's spelling of its name is the one connected:
+    # one entry, not a second beside it (a space and a letter's case apart)
+    expect(page.locator("#btHint")).not_to_have_text(page.evaluate("t('bt.autoBlocked')"))
+    assert page.evaluate("Sensors.saved.map(s => [s.id, s.name])") == [["hr-1", "HRM Pro"]]
+    assert page.evaluate("Sensors.wanted().length") == 0
+    # one that went away is waited for in the app's own words
+    said = page.evaluate("findWords([{ id: 'hr-1', name: 'HRM Pro' }])")
+    assert said == page.evaluate("t('dev.findApp', { names: 'HRM Pro' })")
+    assert said not in page.evaluate("['dev.findWhat', 'dev.findPick'].map(key => t(key, { names: 'HRM Pro' }))")
+
+
 # where the ride's buttons, its profile and its figures stand, to tell that none of them moved -- ERG among them, as a
 # workout's power steps on a trainer that holds them show it (shown here, the page hides it again as devices change)
 _RIDE_PLACES = """() => { $('#btnErg').classList.remove('hidden');

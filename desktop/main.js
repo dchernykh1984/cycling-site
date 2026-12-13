@@ -9,7 +9,7 @@ import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, 
 import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
 
 import { Copies } from './lib/copies.js';
-import { chosenAtOnce, stickAtOnce } from './lib/devices.js';
+import { chosenAtOnce, foundQuietly, searchNames, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
 import { newest } from './lib/updates.js';
 import { refresh as refreshPacks } from './lib/packs.js';
@@ -113,11 +113,43 @@ const EXPECT_MS = 30 * 1000;
 ipcMain.on('desktop:expect-device', (event, name) => {
   if (isOwn(event.senderFrame && event.senderFrame.url)) expecting = typeof name === 'string' && name ? { name: name.slice(0, 100), at: Date.now() } : null;
 });
+// The app's own search (the page: Sensors.appSearch): for SEARCH_MS the devices found are looked through for one of the
+// names asked for, no window shown; none found, the search ends as a chooser closed does. The page's search needs a
+// gesture, which the app gives it: its own page's own function, called as if pressed.
+const SEARCH_MS = 9 * 1000, SEARCH_GRACE_MS = 4 * 1000;
+let quiet = null; // { names, callback, over } while such a search runs: over once it has been answered
+const endQuiet = id => {
+  if (!quiet || quiet.over) return;
+  quiet.over = true;
+  if (quiet.callback) quiet.callback(id || '');
+};
+ipcMain.handle('desktop:search-devices', async (event, asked) => {
+  const names = searchNames(asked);
+  if (!isOwn(event.senderFrame && event.senderFrame.url) || !names.length || quiet || chooser) return false;
+  const mine = quiet = { names, callback: null, over: false };
+  const timer = setTimeout(() => endQuiet(''), SEARCH_MS);
+  // a search that never answers must not keep the member's own chooser from opening: let go of after a little more
+  const last = setTimeout(() => { if (quiet === mine) quiet = null; }, SEARCH_MS + SEARCH_GRACE_MS);
+  try { await event.sender.executeJavaScript(`Sensors.searched(${JSON.stringify(names)})`, true); } catch { /* the page went */ }
+  clearTimeout(timer); clearTimeout(last);
+  if (quiet === mine) quiet = null;
+  return true;
+});
+// the member's own search: the quiet one answered and let go of at once
+ipcMain.handle('desktop:stop-search', event => { if (isOwn(event.senderFrame && event.senderFrame.url)) { endQuiet(''); quiet = null; } });
 // the devices remembered for an account (or Guest): the window's that asks, whatever is current later
 const remembered = owner => prefs.get(String(owner), 'devices') || [];
 function chooseDevice(parent, list, callback) {
   choosingFor = owners.get(parent.webContents) ?? GUEST;
   listed = list.map(d => ({ id: d.deviceId, name: d.deviceName }));
+  if (quiet) {
+    // the app's own search: the one found taken and remembered, as one chosen is; else it goes on looking, unseen
+    if (quiet.over) { callback(''); return; }
+    quiet.callback = callback;
+    const found = foundQuietly(listed, remembered(choosingFor), quiet.names);
+    if (found) { prefs.set(String(choosingFor), 'devices', [found, ...remembered(choosingFor).filter(x => x !== found)].slice(0, 16)); endQuiet(found); }
+    return;
+  }
   const at = chosenAtOnce(listed, remembered(choosingFor), expecting && Date.now() - expecting.at < EXPECT_MS ? expecting.name : null);
   if (at) { pending = null; expecting = null; callback(at); if (chooser) chooser.close(); return; }
   pending = callback;

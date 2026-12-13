@@ -288,6 +288,9 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 // given (navigator.bluetooth.getDevices) -- Chrome behind chrome://flags/#enable-web-bluetooth-new-permissions-backend;
 // elsewhere Connect opens the chooser with that device alone in it.
 // a device this browser knows from the account by its name alone: no id of the browser's own yet
+// two names of one device: a name comes from a browser's or the app's own reading of it, a space or a letter's case apart
+const sameName = (a, b) => !!a && !!b && a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+const SEARCH_EVERY_MS = 20000; // the desktop app's own search for devices that are away
 const ACCOUNT_DEV = 'account:';
 const Sensors = {
   devs: [],
@@ -320,7 +323,7 @@ const Sensors = {
     // came on the next second's look, moving what is below it (review, 2026-12-04)
     renderDevs(); this.autoConnect().then(() => renderFind());
     // the search is offered FIND_AFTER_MS after a device went: checked each second, not only when a device changes
-    if (!this.ticker) this.ticker = setInterval(() => renderFind(), 1000);
+    if (!this.ticker) this.ticker = setInterval(() => { renderFind(); if (window.desktop && performance.now() - (this.searchedAt ?? -Infinity) >= SEARCH_EVERY_MS) this.appSearch(); }, 1000);
   },
   // The member's devices go with their account (the maintainer, 2026-12-13: signed in to the desktop app, the settings
   // came from the account and the devices did not), kept with its settings (settings.devices): a Bluetooth device by
@@ -356,10 +359,13 @@ const Sensors = {
   },
   async pick(options) {
     let dev;
+    // the member's own search ends the app's quiet one, and holds the next off
+    this.picking = true;
+    if (this.searching && window.desktop && window.desktop.stopSearch) await window.desktop.stopSearch();
     try { dev = await navigator.bluetooth.requestDevice(options); } catch (e) {
       if (e.name === 'NotFoundError') return; // окно выбора закрыто
       btSay(e.name === 'SecurityError' ? t('bt.blocked') : t('bt.pickFailed', { msg: e.message }), true); return;
-    }
+    } finally { this.picking = false; }
     await this.open(dev);
   },
   // quiet: opened with the page, so a device still asleep is tried again until it wakes, not given up on
@@ -381,7 +387,7 @@ const Sensors = {
   remember(d) { this.keep({ id: d.dev.id, name: d.dev.name || '' }); },
   // an entry kept: in the browser once the site has said who rides, for that rider (known)
   keep(entry) {
-    this.saved = [entry, ...this.saved.filter(s => s.id !== entry.id && !(entry.name && s.name === entry.name))].slice(0, 8);
+    this.saved = [entry, ...this.saved.filter(s => s.id !== entry.id && !sameName(s.name, entry.name))].slice(0, 8);
     if (this.known) store.set(this.key('devices'), this.saved);
     this.changed(); this.toAccount();
   },
@@ -414,12 +420,14 @@ const Sensors = {
     // Bluetooth's warning, unless the member has ANT+ sensors and no Bluetooth device: those connect by themselves
     // anyway, and the warning read as if nothing would (review, 2026-12-05)
     const btOnly = this.saved.length > 0 || !Ant.saved.length;
-    if (on && this.supported() && !this.canReopen()) { if (btOnly) btHint(t('bt.autoBlocked'), true); } else if (on) this.autoConnect();
+    if (on && this.supported() && !this.canReopen() && !window.desktop) { if (btOnly) btHint(t('bt.autoBlocked'), true); } else if (on) this.autoConnect();
     if (on) Ant.autoConnect();
   },
   // with the page: every remembered device the browser still lets the site open, each one tried until it wakes
   async autoConnect() {
     if (!this.auto || !this.saved.length || !this.supported()) return;
+    // the desktop app has no browser's list of devices a site may open: it searches for them itself (appSearch)
+    if (window.desktop) return this.appSearch();
     if (!this.canReopen()) { btHint(t('bt.autoBlocked'), true); return; }
     let permitted = [];
     try { permitted = await navigator.bluetooth.getDevices(); } catch (e) { return; }
@@ -430,6 +438,29 @@ const Sensors = {
       this.open(dev, true);
     }
   },
+  // In the desktop app (the maintainer, 2026-12-13: ANT+ came in by itself and Bluetooth did not, under words about a
+  // browser's flag): the app searches for the remembered devices that are not connected, by their names, with no
+  // window -- at the start and again every SEARCH_EVERY_MS while one is away, so a meter that fell asleep comes back
+  // when its pedals turn. The app answers the search itself (desktop/main.js: a device of a name asked for is taken),
+  // and gives the page the gesture a search needs (searched).
+  wanted() { return this.saved.filter(s => s.name && !this.left.has(s.id) && !this.devs.some(d => d.status === 'online' && (d.dev.id === s.id || sameName(d.dev.name, s.name)))); },
+  async appSearch() {
+    if (!window.desktop || !window.desktop.searchDevices || !this.auto || !this.supported() || this.searching || this.picking) return;
+    const names = this.wanted().map(s => s.name);
+    this.searchedAt = performance.now();
+    if (!names.length) return;
+    this.searching = true;
+    try { await window.desktop.searchDevices(names); } catch (e) { console.warn('[trainer] the search for devices: ' + errWords(e)); } finally { this.searching = false; }
+    // one came in and another is still away: searched for again at once, not a whole wait later
+    const left = this.wanted().length;
+    if (left && left < names.length) this.searchedAt = -Infinity;
+  },
+  // the search itself, called by the app with a gesture: the device found comes in as one opened with the page
+  async searched(names) {
+    let dev = null;
+    try { dev = await navigator.bluetooth.requestDevice({ filters: names.map(name => ({ name })), optionalServices: SERVICES }); } catch (e) { return; }
+    await this.open(dev, true);
+  },
   // The remembered devices not connected for FIND_AFTER_MS and more -- the ones the page keeps trying and cannot reach,
   // and the ones it waits for -- but none the member disconnected on this visit, nor any where the browser has no
   // Bluetooth for sites: the ones to search for. `tried`: only the ones the page keeps trying -- "Connect automatically"
@@ -439,7 +470,7 @@ const Sensors = {
     if (!this.supported()) return [];
     return this.saved.filter(s => {
       if (this.left.has(s.id)) return false;
-      const d = this.devs.find(x => x.dev.id === s.id || (s.name && x.dev.name === s.name));
+      const d = this.devs.find(x => x.dev.id === s.id || sameName(x.dev.name, s.name));
       if (d ? d.status === 'online' : tried) return false;
       return now - (d ? d.offSince : this.since) >= FIND_AFTER_MS;
     });
@@ -695,6 +726,7 @@ function shortNames(names) {
 // or a browser that lists no devices for the site)
 function findWords(away) {
   const names = away.map(s => s.name || t('dev.unnamed')).join(', ');
+  if (window.desktop) return t('dev.findApp', { names }); // the app searches by itself: no word of a browser there
   return away.every(s => Sensors.devs.some(d => d.dev.id === s.id)) ? t('dev.findWhat', { names }) : t('dev.findPick', { names });
 }
 function showFind(box, what, away) {
@@ -758,7 +790,7 @@ function renderDevs() {
     });
     ul.appendChild(li);
   };
-  const off = s => !Sensors.devs.some(d => d.dev.id === s.id);
+  const off = s => !Sensors.devs.some(d => d.dev.id === s.id || sameName(d.dev.name, s.name));
   Sensors.saved.filter(off).forEach(s => saved('Bluetooth: ' + (s.name || t('dev.unnamed')), () => Sensors.reopen(s), () => Sensors.forget(s)));
   Ant.saved.filter(off).forEach(s => saved(antName(s.number, s.maker), () => Ant.reopen(s), () => Ant.forget(s), ANT_KINDS[s.type].roles));
   renderSources();

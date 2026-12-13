@@ -19,6 +19,10 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   guestSettings: () => ipcRenderer.invoke('desktop:guest-settings'),
   // a remembered device about to be asked for again by its name: taken at once if it is the only one found
   expectDevice: name => ipcRenderer.send('desktop:expect-device', String(name || '').slice(0, 100)),
+  // the app's own search for remembered devices that are away, by their names: no window, ended by itself; the one
+  // found comes to the page as one it asked for. stopSearch ends it at once, for the member's own search
+  searchDevices: names => ipcRenderer.invoke('desktop:search-devices', names),
+  stopSearch: () => ipcRenderer.invoke('desktop:stop-search'),
   // the graphics this computer draws with (low, medium, high); choosing another draws the page anew
   quality: ipcRenderer.sendSync('desktop:quality'),
   setQuality: value => ipcRenderer.invoke('desktop:set-quality', value),
