@@ -712,17 +712,22 @@ middle where the route turns round on it, as at Kyrbaltabay's U-turn, and over i
 at Medeu's rink, its posts pushed out past the other way's lane where the two touch or part (2026-12-04) --: the
 one arch of both goes with it. A ride or race together starts every rider at its
 host's start, the route block saying so while it is linked, its card naming the kilometre. A route's time is the
-whole of it ridden once from its own start, in a wind of up to 10 m/s, whatever the ride is (the maintainer, 2026-12-13: a route
-ridden in free rides alone read "not ridden yet"): a race's own time, and the first pass of a free ride, a workout, a
-ride together or a race of an event's laps -- the page marks the moment the ride has covered the route's length from
-its start line to where a race on it finishes (`world.onceM`, `me.stats.routeT`) and sends it with the ride
-(`route_time_s`). A ride from further on sets no time on its route, nor one in a wind over 10 m/s, in demo mode, or ended before
-it had ridden the route whole. One come late to a ride or a race together counts from its own start -- a race's
+whole of it ridden once from its own start line, in a wind of up to 10 m/s, whatever the ride is (the maintainer,
+2026-12-13: a route ridden in free rides alone read "not ridden yet"), and a ride's time on its route is the best of
+the whole laps it rode (the maintainer, 2026-12-14: three laps begun at a sight 12 m past the line had no time, and a
+ride's later laps counted for nothing): a race's own time when it is one lap from the line, else the fastest lap of a
+free ride, a workout, a ride together or a race of several laps -- the page times each lap from the moment the
+route's own line is passed (the ride's own start, when it starts there) to the moment the ride has covered the
+route's length to where a race on it finishes (`world.onceFromM`, `world.onceLenM`, `me.stats.routeT`), and sends the
+best with the ride (`route_time_s`). A ride begun further on rides to the route's line first, and that way is no lap's.
+No time on its route for a ride with no whole lap, one in a wind over 10 m/s, or one in demo mode.
+One come late to a ride or a race together counts from its own start -- a race's
 result still runs from its gun; one whose page came back
 past the route's end, or that another browser began, has no time on it -- there is no moment the line was passed
 at. A ride whose page says no time has one only as a whole race, its own
-(`tests/test_virtual_ride_kinds.py`, `tests/e2e/test_virtual_ride_kinds.py`). The rides saved before the time was kept
-get it from their tracks, once (`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`).
+(`tests/test_virtual_ride_kinds.py`, `tests/e2e/test_virtual_ride_kinds.py`). The rides saved before the page
+timed every lap get the best whole lap of their tracks, a ride that has a time keeping it unless a lap was faster
+(`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`).
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
 `scripts/virtual_ride/route_points.py` where the road comes closest to each sight within 250 m, on a road ridden there
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep

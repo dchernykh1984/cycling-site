@@ -200,13 +200,32 @@ function stepRide(dt, inp, t, left = 0) {
     if (cdT > -GO_SHOWN_S) cdT -= dt;
     if (phase === 'race') {
       raceT += dt; const s0 = me.s, d0 = me.stats.dist, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
-      // the route covered once from its own start (world.onceM, js/race.js): the ride's time on its route, at the
-      // moment its line was passed inside this step; kept with the ride's sums, which a page come back mid-ride reads
-      // again. Only a step that itself passed the line sets it: a ride come back past it -- its distance moved there in
-      // one go, the rider standing -- has no moment it was passed at, and one another browser began has no start
-      // here (mpResume, noRoute): no time on the route, where a guess took 2 s off for every metre past the line
-      // (review, 2026-12-13)
-      if (me.stats.routeT == null && !me.stats.noRoute && world.onceM != null && d0 < world.onceM && me.stats.dist >= world.onceM) me.stats.routeT = raceT - (me.stats.routeFrom || 0) - (me.stats.dist - world.onceM) / Math.max(me.v, .5);
+      // The route's whole laps (js/race.js: the first from world.onceFromM metres into the ride, each world.onceLenM
+      // long, a route's length between their starts): the ride's time on its route is the best of them, each timed
+      // from the moment its line was passed inside a step to the moment its end was; kept with the ride's sums, which
+      // a page come back mid-ride reads again. Only a step that itself passed a line counts: a ride come back past it
+      // -- its distance moved there in one go, the rider standing -- has no moment it was passed at, and one another
+      // browser began has no start here (mpResume, noRoute): no time on the route, where a guess took 2 s off for
+      // every metre past the line (review, 2026-12-13)
+      if (!me.stats.noRoute && world.onceLenM != null) {
+        // metres past the route's line the ride first reaches, before the step and after it: lap k runs from k
+        // lengths of the route to onceLenM further
+        const R = me.stats, L = world.T.L, pace = Math.max(me.v, .5), was = d0 - world.onceFromM, now = R.dist - world.onceFromM;
+        const ended = Math.floor((now - world.onceLenM) / L), end = ended * L + world.onceLenM;
+        // the lap whose start is timed (routeLap, from routeFrom): none of a ride begun further on until it passes
+        // the line, the first of one begun at the line -- from its own start, above
+        const timed = R.routeLap ?? (world.onceFromM ? -1 : 0);
+        // that lap's end passed in this step: the lap's time, the ride's on its route if its best
+        if (ended >= 0 && end > was && timed === ended) {
+          const took = raceT - (R.routeFrom || 0) - (now - end) / pace;
+          if (R.routeT == null || took < R.routeT) R.routeT = took;
+          R.routeLap = -1;
+        }
+        // a lap's line passed in this step, at speed: the lap's start (a first lap from the ride's own start at the
+        // line is timed from the start itself, above)
+        const begun = Math.floor(now / L);
+        if (now >= 0 && begun * L > was && (begun > 0 || world.onceFromM > 0)) { R.routeFrom = raceT - (now - begun * L) / pace; R.routeLap = begun; }
+      }
       if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);
       controlPasses(s0, me.s, dt);
       rideEvent('moved', s0, me.s, dt, inp); // the Strava segments the rider is on (js/segments.js)
