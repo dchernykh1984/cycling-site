@@ -130,6 +130,35 @@ def test_the_roads_round_the_route_lie_on_the_land_not_under_it(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_roads_round_the_route_keep_where_each_road_s_band_lies(page: Page, live_server):
+    # for the desktop app, which gives each road its lines, its verge and a bank down to the land: every point of the
+    # roads' mesh belongs to one road's band, its points in pairs across the road, as wide as the road at most
+    faults = _faults(
+        page,
+        live_server,
+        """
+        const roads = kids.find(m => m.isMesh && m.name === 'roads');
+        if (!roads) return;
+        out.push('seen:' + r.id);
+        const strips = roads.userData.strips, p = roads.geometry.attributes.position;
+        if (!strips || !strips.length) { out.push(r.id + ': no strips'); return; }
+        let next = 0, wide = 0;
+        for (const strip of strips) {
+          if (strip.at !== next || strip.n < 2) { out.push(r.id + ': a band out of its place at ' + strip.at); return; }
+          next += 2 * strip.n;
+          for (let i = 0; i < strip.n; i++) {
+            const a = strip.at + 2 * i, across = Math.hypot(p.getX(a + 1) - p.getX(a), p.getZ(a + 1) - p.getZ(a));
+            if (across > strip.w + .01) wide++;
+          }
+        }
+        if (next !== p.count) out.push(r.id + ': ' + next + ' points in bands of ' + p.count);
+        if (wide) out.push(r.id + ': ' + wide + ' pairs wider than their road');
+        """,
+    )
+    assert not faults, faults
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_roads_round_the_route_keep_to_the_land_across_a_slope(page: Page, live_server):
     # held up to the land half a road past its upper edge, a road across a slope hung its lower edge 1-2 m over the land
     # drawn, at 351 of Medeu's points (review, 2026-12-04): it keeps the slope across, raised only where a fold of the

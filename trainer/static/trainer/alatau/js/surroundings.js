@@ -123,7 +123,7 @@ function landMaterial(T, W) {
 const ROAD_CREASE_M = 2.5, ROAD_JOIN_M = 1, RAMP_WALL_GAP_M = .3, ROAD_NARROWEST_HALF_M = 1;
 // --- the roads round the route: on the ground, rising onto the route's own road where they meet it
 function addRoads(G, T, W, roads, ground, decks = []) {
-  const P = [], I = [], WP = [], WI = [], ramps = rampsOf(T, roads, decks, ground);
+  const P = [], I = [], WP = [], WI = [], ramps = rampsOf(T, roads, decks, ground), strips = [];
   // a deck's end, where a road onto a bridge begins: not a place where the road runs into the route's own
   const deckEnds = decks.filter(d => !d.b.foot).flatMap(d => [d.q[0], d.q[d.q.length - 1]]);
   const atDeck = p => deckEnds.some(e => Math.hypot(e.x - p.x, e.z - p.z) < TOUCH_M);
@@ -170,6 +170,7 @@ function addRoads(G, T, W, roads, ground, decks = []) {
       if (!T.route.tunnels || cutGround(T, n.s) == null || overTunnel(T, n.s) != null) return r.w / 2;
       return clamp(n.d - W / 2 - RAMP_WALL_GAP_M, ROAD_NARROWEST_HALF_M, r.w / 2);
     };
+    strips.push({ at: P.length / 3, n: q.length, w: r.w, ramp: !!up }); // where its band's points are, kept for the app (desktop/page/sideroads.js)
     band(P, I, q, half, height);
     if (!up) return;
     // a ramp up to a bridge stands between retaining walls, from the ground to a parapet over the road
@@ -186,7 +187,9 @@ function addRoads(G, T, W, roads, ground, decks = []) {
     }
   });
   meshOf(G, WP, WI, new THREE.MeshLambertMaterial({ color: 0xb9b6ae, side: THREE.DoubleSide }), 'ramps');
-  return meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'roads');
+  const mesh = meshOf(G, P, I, new THREE.MeshLambertMaterial({ color: 0x55575b, side: THREE.DoubleSide }), 'roads');
+  if (mesh) mesh.userData.strips = strips;
+  return mesh;
 }
 // The route's own road going on past where the route turns back on it -- a road marked "onward", on from where the turn
 // begins: as wide as the route's road and marked as it is, with its shoulders and banks (addOnwardShoulders,
