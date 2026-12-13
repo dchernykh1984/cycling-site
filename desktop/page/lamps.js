@@ -95,13 +95,18 @@ export function litAlong(route, length) {
 // flat square at the road's level cut through a climbing road and hung in the air over land that falls away (the
 // maintainer, 2026-12-13). surface(x, z) gives the height, or null where nothing lies: there the lamp's own level.
 // Returns the points [x, y, z, ...], their places in the pool's picture [u, v, ...] and the triangles.
-export const POOL_CELLS = 12, POOL_OVER_M = 0.06;
+// A cell whose corners lie more than POOL_DROP_M apart in height is left out: the edge of a bridge's deck over the
+// land far below, a retaining wall -- the pool would hang down it as a lit sheet (review, 2026-12-13).
+export const POOL_CELLS = 12, POOL_OVER_M = 0.06, POOL_DROP_M = 3;
 export function poolGrid(cx, cz, half, level, surface, cells = POOL_CELLS) {
-  const at = [], uv = [], index = [], row = cells + 1;
+  const at = [], uv = [], index = [], row = cells + 1, h = k => at[3 * k + 1];
   for (let j = 0; j <= cells; j++) for (let i = 0; i <= cells; i++) {
     const x = cx + half * (2 * i / cells - 1), z = cz + half * (2 * j / cells - 1), y = surface(x, z);
     at.push(x, (y == null || !Number.isFinite(y) ? level : y) + POOL_OVER_M, z); uv.push(i / cells, j / cells);
-    if (i < cells && j < cells) { const k = j * row + i; index.push(k, k + row, k + 1, k + 1, k + row, k + row + 1); }
+  }
+  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+    const k = j * row + i, corners = [h(k), h(k + 1), h(k + row), h(k + row + 1)];
+    if (Math.max(...corners) - Math.min(...corners) <= POOL_DROP_M) index.push(k, k + row, k + 1, k + 1, k + row, k + row + 1);
   }
   return { at, uv, index };
 }

@@ -85,6 +85,16 @@ test('where a lit road\'s lamps thin out none is left out for standing near the 
   assert.deepEqual(litAlong(route, 2000).map(l => l.s), [12.5, 37.5, 62.5, 87.5, 225, 475, 725, 975]);
 });
 
+test('a lamp\'s pool of light does not hang down a drop: a cell across the edge of a bridge\'s deck over land far below is left out', () => {
+  // a deck at 10 m for x under 3, the land at 0 beyond it
+  const { at, index } = poolGrid(0, 0, 6, 10, x => (x < 3 ? 10 : 0), 6);
+  assert.equal(index.length, (6 * 6 - 6) * 6, 'the six cells across the edge are gone');
+  for (let t = 0; t < index.length; t += 3) {
+    const ys = [0, 1, 2].map(n => at[3 * index[t + n] + 1]);
+    assert.ok(Math.max(...ys) - Math.min(...ys) < 1e-9, 'each triangle left lies on the deck or on the land');
+  }
+});
+
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {
   assert.deepEqual([lampGlow('auto', 0), lampGlow('auto', 0.7), lampGlow('on', 0), lampGlow('off', 1)], [0, 0.7, 1, 0]);
 });
