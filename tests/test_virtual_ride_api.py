@@ -5,6 +5,7 @@ import re
 import threading
 import uuid
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from unittest import mock
 
 from bs4 import BeautifulSoup
@@ -193,18 +194,43 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertEqual(summary["routes"][0]["duration_s"], 1500)
         self.assertEqual(summary["peaks"]["peak_5s_w"], 600)
 
-    def test_a_ride_with_wind_is_kept_with_it_and_counts_for_power_but_sets_no_time_or_speed(self):
+    def test_a_ride_in_a_strong_wind_is_kept_with_it_and_counts_for_power_but_sets_no_time_or_speed(self):
         self.post(self.client_a, "/rides", _ride())
-        windy = _ride(duration_s=1100, max_speed_kmh=60, peak_5s_w=700, wind_ms=8, wind_from_deg=315)
+        windy = _ride(duration_s=1100, max_speed_kmh=60, peak_5s_w=700, wind_ms=12, wind_from_deg=315)
         saved = self.post(self.client_a, "/rides", windy).json()
-        # a wind behind the rider is no record of theirs; their power is
+        # their power is their own; a time on the route counts in a wind of up to 10 m/s, a top speed in none
         self.assertEqual(saved["records"], ["peak_5s_w"])
-        self.assertEqual((saved["ride"]["wind_ms"], saved["ride"]["wind_from_deg"]), (8, 315))
+        self.assertEqual((saved["ride"]["wind_ms"], saved["ride"]["wind_from_deg"]), (12, 315))
         summary = self.client_a.get(f"{API}/records").json()
         self.assertEqual(summary["routes"][0]["duration_s"], 1500)
         self.assertEqual(summary["max_speed_kmh"], 41.2)
         self.assertEqual(summary["peaks"]["peak_5s_w"], 700)
-        self.assertEqual(self.client_a.get(f"{API}/rides").json()[0]["wind_ms"], 8)
+        self.assertEqual(self.client_a.get(f"{API}/rides").json()[0]["wind_ms"], 12)
+
+    def test_a_ride_in_a_wind_of_up_to_ten_metres_a_second_sets_its_time_on_the_route_but_no_top_speed(self):
+        """(the maintainer, 2026-12-13) every route is a loop, and round a loop a wind mostly costs time."""
+        self.post(self.client_a, "/rides", _ride())
+        limit = records.ROUTE_TIME_WIND_MS
+        breezy = _ride(duration_s=1100, max_speed_kmh=60, wind_ms=limit, wind_from_deg=315)
+        saved = self.post(self.client_a, "/rides", breezy).json()
+        self.assertEqual(saved["records"], ["route_best"])
+        summary = self.client_a.get(f"{API}/records").json()
+        self.assertEqual(summary["routes"][0]["duration_s"], 1100)
+        self.assertEqual(summary["max_speed_kmh"], 41.2)
+        # a little over the limit: no time
+        over = self.post(self.client_a, "/rides", _ride(duration_s=900, wind_ms=limit + 0.5)).json()
+        self.assertEqual(over["records"], [])
+        self.assertEqual(self.client_a.get(f"{API}/records").json()["routes"][0]["duration_s"], 1100)
+
+    def test_the_page_keeps_the_site_s_limit_of_the_wind_a_route_s_time_counts_in(self):
+        page = (Path(records.__file__).parent / "static/trainer/alatau/js/records.js").read_text(encoding="utf-8")
+        self.assertIn(f"const ROUTE_TIME_WIND_MS = {records.ROUTE_TIME_WIND_MS};", page)
+        for lang in ("ru", "kk", "en"):
+            words = (Path(records.__file__).parent / f"static/trainer/alatau/text/{lang}.js").read_text(
+                encoding="utf-8"
+            )
+            hint = next(line for line in words.splitlines() if '"wind.hint"' in line)
+            self.assertIn(f" {records.ROUTE_TIME_WIND_MS} ", hint, lang)
 
     def test_a_ride_from_further_along_its_route_counts_for_power_but_sets_no_time_on_it(self):
         """Started at a kilometre on (the maintainer, 2026-11-29), it rode less of the route: no time on it."""
@@ -224,8 +250,8 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertEqual(self.post(self.client_a, "/rides", _ride(start_m=-1)).status_code, 422)
         self.assertEqual(self.post(self.client_a, "/rides", _ride(start_m=1_000_001)).status_code, 422)
 
-    def test_the_first_race_without_wind_on_a_route_is_its_first_result(self):
-        self.post(self.client_a, "/rides", _ride(wind_ms=5))
+    def test_the_first_race_out_of_a_strong_wind_on_a_route_is_its_first_result(self):
+        self.post(self.client_a, "/rides", _ride(wind_ms=15))
         self.assertEqual(self.post(self.client_a, "/rides", _ride(duration_s=1700)).json()["records"], ["route_first"])
 
     def test_a_wind_is_a_speed_and_a_bearing(self):
@@ -585,12 +611,16 @@ class GroupRaceTests(MemberClientMixin, TestCase):
 
     def test_a_ride_of_a_race_keeps_the_race_s_wind_whatever_the_page_sends(self):
         group = GroupRide.objects.create(
-            route="center", host=self.host, start_at=timezone.now() - timedelta(minutes=30), wind_ms=7, wind_from_deg=90
+            route="center",
+            host=self.host,
+            start_at=timezone.now() - timedelta(minutes=30),
+            wind_ms=17,
+            wind_from_deg=90,
         )
         GroupRideMember.objects.create(group=group, user=self.guest)
         saved = self.post(self.client_g, "/rides", _ride(group_id=group.pk, wind_ms=0)).json()
-        self.assertEqual((saved["ride"]["wind_ms"], saved["ride"]["wind_from_deg"]), (7, 90))
-        # a wind behind the riders is no record of theirs
+        self.assertEqual((saved["ride"]["wind_ms"], saved["ride"]["wind_from_deg"]), (17, 90))
+        # a wind so strong sets no time on the route
         self.assertNotIn("route_first", saved["records"])
 
     def test_a_race_starts_every_member_at_its_host_s_start(self):

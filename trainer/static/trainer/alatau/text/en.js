@@ -526,7 +526,7 @@ const TEXT_EN = {
     "wind.sw": "south-west",
     "wind.w": "west",
     "wind.nw": "north-west",
-    "wind.hint": "A headwind slows you down, a tailwind pushes you along, and a smart trainer feels it too. A ride with wind is saved with a mark and sets no route or speed records. In a ride or a race together everyone rides in the wind of the rider who gathered it.",
+    "wind.hint": "A headwind slows you down, a tailwind pushes you along, and a smart trainer feels it too. A ride with wind is saved with a mark: its time on the route counts in a wind of up to 10 m/s, a top speed in still air alone. In a ride or a race together everyone rides in the wind of the rider who gathered it.",
     "wind.sum": "wind {ms} m/s from the {from}",
     "wind.head": "headwind {v} m/s",
     "wind.tail": "tailwind {v} m/s",
