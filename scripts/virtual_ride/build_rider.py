@@ -564,7 +564,7 @@ def pedal(rig, who, bike):
 
 
 def marks(scene):
-    """a flat bar's grip, a time trial's pad and tip: the marks a bike carries (build_bike.py), the right hand's"""
+    """a flat bar's grip, a time trial's pad and tip: the marks a bike carries (build_bike.py), its +x side's"""
     found = ("grip", "pad", "tip")
     return {name: Vector(scene.objects[name].matrix_world.translation) for name in found if name in scene.objects}
 

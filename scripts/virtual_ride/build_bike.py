@@ -12,7 +12,7 @@ each type, found or drawn): the road bike drawn over into it -- "road" as it is;
 base bar and extensions with pads for the forearms, a deep front rim and a disc behind; "gravel" on wider tyres;
 "hybrid" with a flat bar on wider tyres; "mtb" with a wide flat bar, fat tyres and a suspension fork; "fs" as it, a
 shock behind its seat tube. A flat bar's grip and a time trial's pads and tips are left in the file as empty nodes
-("grip", "pad", "tip": the right hand's), where build_rider.py puts the hands. Written to bike_<kind>.glb.
+("grip", "pad", "tip": those of the +x side), where build_rider.py puts the hands. Written to bike_<kind>.glb.
 """
 
 import math
@@ -34,7 +34,7 @@ KINDS = {
     "aero": {"rim": 0.05},
     "tt": {"rim": 0.08, "disc": True, "bars": "aero"},
     "gravel": {"tyre": (1.55, 1.25)},
-    "hybrid": {"tyre": (1.4, 1.15), "bars": ("flat", 0.6, 0.0)},
+    "hybrid": {"tyre": (1.4, 1.15), "bars": ("flat", 0.7, 0.0)},  # near a mountain bike's: one seated figure holds both
     "mtb": {"tyre": (2.2, 1.7), "bars": ("flat", 0.74, 0.025), "fork": True},
     "fs": {"tyre": (2.3, 1.8), "bars": ("flat", 0.76, 0.03), "fork": True, "shock": True},
 }
