@@ -32,7 +32,7 @@ test('the road is by a place when one of its points lies within a cell of it; fa
 });
 
 test('each layer\'s tufts are wider and fewer than the one\'s before, and the far one reaches 150 m and more on high', () => {
-  assert.ok(LAYERS.high[LAYERS.high.length - 1].to >= 150);
+  assert.ok(LAYERS.high[LAYERS.high.length - 1].to >= 400); // twice the 200 m its last tufts were seen coming up at
   for (const layers of Object.values(LAYERS)) layers.forEach((layer, n) => { if (n) assert.ok(layer.cell > layers[n - 1].cell && layer.size > layers[n - 1].size && layer.to > layers[n - 1].to); });
 });
 
