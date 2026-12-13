@@ -59,6 +59,13 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   replaced) and pins it in `desktop/packs/sources.json`; in a working tree the app reads `desktop/packs/build/`.
 - A model stands in for what the web draws, where the web draws it and as the web moves it: the page's own figure
   stays for the web, for the lower presets and until the model has loaded.
+- The kids' maps' crystals glow in the dark, each in its own colour (the maintainer and their daughter, 2026-12-12):
+  too faintly to see by day, ever more visible as the sun sets, lights of many colours at night -- the page's own
+  figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing
+  the figures with models lost the glow once (2026-12-13): a model that stands in for a figure keeps what the figure
+  did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
+- A look or a behaviour the maintainer describes is written here and in the spec with the code that makes it, in the
+  same pull request: a rule kept in the js alone is lost at the next rework.
 
 ## Traps
 

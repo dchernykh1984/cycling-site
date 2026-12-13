@@ -431,6 +431,9 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and
   patches everywhere, cracks and ash on burnt land, the wind's ripples on sand -- matte: the land takes none of the
   sheen the creatures have.
+- **FR-DSK-046**: In the app, on every preset, a children's map's crystals MUST glow, each in its own colour, the page's own
+  figures and the creatures pack's models alike: too faintly to see by day, ever more visible as the sun sets, lights
+  of many colours at night. A model that replaces a figure keeps the glow.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
   equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
   three named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today),
