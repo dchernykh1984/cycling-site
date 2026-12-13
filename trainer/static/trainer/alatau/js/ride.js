@@ -190,14 +190,23 @@ function stepRide(dt, inp, t, left = 0) {
     // step read the frame's end, and a start inside a long frame rode its seconds before the start (review, 2026-12-05)
     else cdT = groupRide ? (groupRide.startAt - Date.now()) / 1000 + left : cdT - dt; // a pause keeps no one from the start
     // a ride or race entered after its start: its rider stood on the line, brakes on, since -- their time runs from it
-    if (cdT <= 0) { phase = 'race'; raceT = groupRide ? Math.max(0, -cdT) : 0; rideEvent('go'); }
+    if (cdT <= 0) {
+      phase = 'race'; raceT = groupRide ? Math.max(0, -cdT) : 0;
+      // its time on its route runs from its own start, not from the start it came late to (review, 2026-12-13)
+      if (me.stats.dist < 1) me.stats.routeFrom = raceT;
+      rideEvent('go');
+    }
   } else if (phase === 'race' || phase === 'done') {
     if (cdT > -GO_SHOWN_S) cdT -= dt;
     if (phase === 'race') {
-      raceT += dt; const s0 = me.s, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
+      raceT += dt; const s0 = me.s, d0 = me.stats.dist, ds = inp.direct ? directStep(me, inp.wheelKmh, dt) : stepRider(me, inp.P, grade, dt); me.s += ds; me.stats.dist += ds;
       // the route covered once from its own start (world.onceM, js/race.js): the ride's time on its route, at the
-      // moment its line was passed inside this step; kept with the ride's sums, which a page come back mid-ride reads again
-      if (me.stats.routeT == null && world.onceM != null && me.stats.dist >= world.onceM) me.stats.routeT = raceT - (me.stats.dist - world.onceM) / Math.max(me.v, .5);
+      // moment its line was passed inside this step; kept with the ride's sums, which a page come back mid-ride reads
+      // again. Only a step that itself passed the line sets it: a ride come back past it -- its distance moved there in
+      // one go, the rider standing -- has no moment it was passed at, and one another browser began has no start
+      // here (mpResume, noRoute): no time on the route, where a guess took 2 s off for every metre past the line
+      // (review, 2026-12-13)
+      if (me.stats.routeT == null && !me.stats.noRoute && world.onceM != null && d0 < world.onceM && me.stats.dist >= world.onceM) me.stats.routeT = raceT - (me.stats.routeFrom || 0) - (me.stats.dist - world.onceM) / Math.max(me.v, .5);
       if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);
       controlPasses(s0, me.s, dt);
       rideEvent('moved', s0, me.s, dt, inp); // the Strava segments the rider is on (js/segments.js)

@@ -706,7 +706,9 @@ ridden in free rides alone read "not ridden yet"): a race's own time, and the fi
 ride together or a race of an event's laps -- the page marks the moment the ride has covered the route's length from
 its start line to where a race on it finishes (`world.onceM`, `me.stats.routeT`) and sends it with the ride
 (`route_time_s`). A ride from further on sets no time on its route, nor one in a wind, in demo mode, or ended before
-it had ridden the route whole; a ride whose page says no time has one only as a whole race, its own
+it had ridden the route whole. One come late to a ride together counts from its own start; one whose page came back
+past the route's end, or that another browser began, has no time on it -- there is no moment the line was passed
+at. A ride whose page says no time has one only as a whole race, its own
 (`tests/test_virtual_ride_kinds.py`, `tests/e2e/test_virtual_ride_kinds.py`). The rides saved before the time was kept
 get it from their tracks, once (`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`).
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
