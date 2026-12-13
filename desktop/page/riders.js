@@ -91,7 +91,11 @@ export function startRiders() {
     // the rider's own figure made anew when they come
     let [bikeFile, sits] = looksOf(ch.bikeKind);
     if (!models[bikeFile] || !models[figureFile(ch.female, sits)]) {
-      Promise.all([bikeFile, figureFile(ch.female, sits)].map(fetched)).then(() => { if (typeof playerAvatar !== 'undefined' && playerAvatar && playerAvatar.ch === ch) setPlayerChar(settings.char); }).catch(e => console.error('riders: a bike\'s models did not load', e));
+      Promise.all([bikeFile, figureFile(ch.female, sits)].map(fetched)).then(() => {
+        if (typeof playerAvatar !== 'undefined' && playerAvatar && playerAvatar.ch === ch) setPlayerChar(settings.char);
+        // and the menu's turning figure, made of a character of its own: it kept the road bike (review, 2026-12-13)
+        if (typeof prev !== 'undefined' && prev && prev.model && prev.model.ch === ch) setPreview(settings.char);
+      }).catch(e => console.error('riders: a bike\'s models did not load', e));
       [bikeFile, sits] = looksOf();
     }
     const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models[bikeFile].scene.clone(true), who = models[figureFile(ch.female, sits)], figure = clone(who.scene);
