@@ -1581,6 +1581,21 @@ class VirtualRideRepeatTests(RepeatTestCase):
         again = self._submit(self._draft(event, self._ride(self.rider, kind="ride"), self.rider))
         self.assertContains(again, "You already have this event on that day")
 
+    def test_a_second_copy_is_refused_on_the_day_of_the_ride_at_the_events_place(self):
+        """A ride at 02:00 in Almaty starts the day before by UTC, the day a draft naming no place is dated; the copy
+        is saved on the ride's day at its place, and a second one is refused on that day (between 19:00 and 24:00
+        UTC the test above made two copies)."""
+        from trainer.models import GroupRide
+
+        event, _ride = self._ride_event()
+        night = datetime.datetime.combine(TODAY + datetime.timedelta(days=3), datetime.time(2, 0), event.timezone)
+        for _ in range(2):
+            ride = self._ride(self.rider, kind="ride")
+            GroupRide.objects.filter(pk=ride.pk).update(start_at=night)
+            answer = self._submit(self._draft(event, ride, self.rider))
+        self.assertContains(answer, "You already have this event on that day")
+        self.assertEqual(Competition.objects.filter(submitted_by=self.rider).count(), 1)
+
 
 class TermsAndPrivacyTests(TestCase):
     """The terms of use and the privacy policy say that other members may repeat a public event (FR-022)."""

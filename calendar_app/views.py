@@ -1916,16 +1916,23 @@ def _box_on_save(form, user, source) -> bool:
     return source is not None and repeat.edits(user, source) and source.repeat_forbidden
 
 
-def _posted_start(formset, draft: dict, location, user):
-    """The start time of the event the posted form makes, on the clock at its place, to the minute: its draft's ride's
-    when the event will be ridden in it (``_apply_draft``), else the row marked as the start; None without one."""
+def _draft_ride_start(draft: dict, location, user):
+    """When the ride of the draft the posted form's event will be ridden in starts (``_apply_draft``), on the clock at
+    the event's place; None without such a ride."""
     from locations.models import timezone_of
     from trainer.models import GroupRide
 
     ride = GroupRide.objects.filter(pk=draft.get("virtual_ride") or 0, host=user, cancelled=False)
     start = ride.values_list("start_at", flat=True).first()
-    if start is not None:
-        return timezone.localtime(start, timezone_of(location)).time().replace(second=0, microsecond=0)
+    return timezone.localtime(start, timezone_of(location)) if start is not None else None
+
+
+def _posted_start(formset, ridden):
+    """The start time of the event the posted form makes, on the clock at its place, to the minute: its draft's ride's
+    when the event will be ridden in it (``ridden``, ``_draft_ride_start``), else the row marked as the start; None
+    without one."""
+    if ridden is not None:
+        return ridden.time().replace(second=0, microsecond=0)
     if not formset.is_bound:
         return None
     for form in formset.forms:
@@ -1993,11 +2000,11 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             "repeat_missing": [file for file in files if not file["kept"]],  # said, as the card says them
         }
 
-    def _checked_repeat(self, source, cd, location, start=None):
+    def _checked_repeat(self, source, cd, location, start, day):
         """The event the posted form repeats, read again under its lock -- so the files the copy keeps are its files
         still --, once the rules of a repeat let the save go on (calendar_app.repeat): who may repeat it, the member's
-        day of copies, one copy a day at its ``start`` time (``_posted_start``). None for a form that repeats nothing.
-        Inside the save's transaction."""
+        day of copies, one copy on the ``day`` the event is saved on at its ``start`` time (``_posted_start``). None
+        for a form that repeats nothing. Inside the save's transaction."""
         if source is None:
             if getattr(self, "repeat_gone", None):
                 raise repeat.gone()
@@ -2014,7 +2021,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
             user,
             titles=repeat.title_key((cd["title_ru"], cd.get("title_kk"), cd.get("title_en"))),
             location_id=location.pk if location is not None else None,
-            day=cd["date_start"],
+            day=day,
             names_original=repeat.original_of(source, user) is not None,
             start=start,
         )
@@ -2192,8 +2199,12 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     location = lock_competition_location(
                         location, request.user, is_admin=roles.at_least(request.user, roles.APPROVE_PLACES)
                     )
-                    start = _posted_start(schedule_formset, posted, location, request.user)
-                    source = self._checked_repeat(source, cd, location, start)
+                    ridden = _draft_ride_start(posted, location, request.user)
+                    start = _posted_start(schedule_formset, ridden)
+                    # the day the event is saved on: its ride's at its place (``follow_rides``), which the draft's day
+                    # is not when the draft named another place, or none
+                    day = ridden.date() if ridden is not None else cd["date_start"]
+                    source = self._checked_repeat(source, cd, location, start, day)
                     comp = Competition(
                         location=location,
                         submitted_by=request.user,
