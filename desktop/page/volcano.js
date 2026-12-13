@@ -78,16 +78,111 @@ export function startVolcano(sky) {
     const smoke = kit.puffs(origins, 7, STEAM, 5);
     smoke.visible = places.visible; places.parent.add(smoke); chunk.meshes.push(smoke);
   }
+  // The fire fields' own things on high (the maintainer, 2026-12-13: a review of every model, the ones of a few balls
+  // and cones made anew): a vent is a small cone of rock with a broken rim, sulphur round it and lava in its throat;
+  // a lava pool lava that moves inside a rim of crust; a lava rock a block of basalt, matte and cracked. Each stands
+  // where the web's figure stood, as large and turned as the web has it, shown and hidden with its stretch.
+  const wobble = (a, f) => 0.12 * Math.sin(a * 3 + f * 4 + 0.7) + 0.07 * Math.sin(a * 7 - f * 9) + 0.04 * Math.sin(a * 13 + 2);
+  const built3 = (P, C, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (I) g.setIndex(I); g.computeVertexNormals(); return g; };
+  const shapes = {};
+  const ventShape = () => {
+    const P = [], C = [], I = [], AR = 26, UP = 9, c = new THREE.Color(), rock = new THREE.Color(0x2e2927), mid = new THREE.Color(0x4a403a), sulphur = new THREE.Color(0xa89236), hot = new THREE.Color(0x5a1a0c);
+    // up its flank to the rim, then down into its throat
+    const ring = (f, a) => {
+      if (f <= 1) { const r = (0.52 + 1.33 * (1 - f) ** 1.6) * (1 + wobble(a, f) * (0.35 + 0.65 * (1 - f))); return [Math.sin(a) * r, 1.12 * f + (f > 0.86 ? 0.13 * (f - 0.86) / 0.14 * Math.sin(a * 5 + 1) : 0), Math.cos(a) * r]; }
+      const r = 0.52 - 0.14 * (f - 1) * 4; return [Math.sin(a) * r, 1.12 - 0.3 * (f - 1) * 4, Math.cos(a) * r];
+    };
+    for (let j = 0; j <= UP + 1; j++) for (let i = 0; i <= AR; i++) {
+      const f = j <= UP ? j / UP : 1.25, a = i / AR * Math.PI * 2;
+      P.push(...ring(f, a));
+      c.copy(rock).lerp(mid, Math.min(1, f) * 0.7);
+      if (f > 0.6 && f <= 1) c.lerp(sulphur, Math.max(0, wobble(a * 1.7, f) * 5 + 0.25) * (f - 0.6) * 2);
+      if (f > 1) c.copy(hot);
+      c.multiplyScalar(0.85 + 0.3 * (0.5 + 0.5 * Math.sin(a * 11 + f * 23)));
+      C.push(c.r, c.g, c.b);
+    }
+    for (let j = 0; j <= UP; j++) for (let i = 0; i < AR; i++) { const k = j * (AR + 1) + i; I.push(k, k + 1, k + AR + 1, k + 1, k + AR + 2, k + AR + 1); }
+    return built3(P, C, I);
+  };
+  const rimShape = () => {
+    // a ring of crust round a pool: its inner edge at the lava, a lumpy crest, its outer edge down on the land
+    const P = [], C = [], I = [], AR = 28, c = new THREE.Color(), crust = new THREE.Color(0x231e1c), warm = new THREE.Color(0x5a1c0c);
+    for (let i = 0; i <= AR; i++) {
+      const a = i / AR * Math.PI * 2, lump = wobble(a, 0.3);
+      [[1.22, 0.05, 1], [1.45 + lump * 0.5, 0.2 + Math.abs(lump) * 0.9, 0.25], [1.85 + lump * 1.2, -0.04, 0]].forEach(([r, y, heat]) => {
+        P.push(Math.sin(a) * r, y, Math.cos(a) * r); c.copy(crust).lerp(warm, heat * 0.7).multiplyScalar(0.85 + 0.3 * (0.5 + 0.5 * Math.sin(a * 9))); C.push(c.r, c.g, c.b);
+      });
+    }
+    for (let i = 0; i < AR; i++) for (let k = 0; k < 2; k++) { const p0 = i * 3 + k, p1 = p0 + 3; I.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1); }
+    return built3(P, C, I);
+  };
+  const rockShape = seed => {
+    // a block of basalt: a ball knocked out of round, its faces flat, darker underneath
+    const ball = new THREE.IcosahedronGeometry(1, 2), at = ball.attributes.position, C = [], next = rng(seed), bump = new Map();
+    for (let i = 0; i < at.count; i++) {
+      const key = [at.getX(i), at.getY(i), at.getZ(i)].map(v => v.toFixed(3)).join(',');
+      if (!bump.has(key)) bump.set(key, 0.72 + 0.5 * next());
+      const k = bump.get(key);
+      at.setXYZ(i, at.getX(i) * k * 1.25, at.getY(i) * k * 0.62 + 0.38, at.getZ(i) * k);
+    }
+    for (let f = 0; f < at.count; f += 3) { const v = 0.11 + 0.07 * next() + 0.05 * Math.max(0, at.getY(f)); for (let k = 0; k < 3; k++) C.push(v * 1.06, v, v * 0.96); }
+    ball.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); ball.computeVertexNormals();
+    return ball;
+  };
+  const stone = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), block = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  // lava lying still in a pool or a throat: molten in its middle, its crust in pieces drifting round, never still
+  let poolLava = null;
+  const lavaOf = () => poolLava || (poolLava = new THREE.ShaderMaterial({
+    uniforms: { clock: flowing, hot: { value: new THREE.Color(LAVA_HOT) }, warm: { value: new THREE.Color(LAVA) }, crust: { value: new THREE.Color(0x3a0c04) } },
+    vertexShader: ['#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec2 vAt;', 'void main(){', '  vAt = uv * 2.0 - 1.0;', '#include <begin_vertex>', '#include <project_vertex>', '#include <logdepthbuf_vertex>', '}'].join('\n'),
+    fragmentShader: [
+      '#include <logdepthbuf_pars_fragment>', 'uniform float clock; uniform vec3 hot, warm, crust; varying vec2 vAt;',
+      'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+      'float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }',
+      'void main(){',
+      '#include <logdepthbuf_fragment>',
+      '  float r = length(vAt), turn = atan(vAt.y, vAt.x) + clock * .12 * (1.2 - r);',
+      '  vec2 p = vec2(cos(turn), sin(turn)) * r * 3.2;',
+      '  float skin = noise(p + clock * .05) * .6 + noise(p * 2.4 + 5.0 - clock * .08) * .4;',
+      '  float molten = smoothstep(.36, .7, skin * .8 + (1.0 - r) * .45);',
+      '  gl_FragColor = vec4(mix(crust, mix(warm, hot, smoothstep(.5, 1.0, skin + (1.0 - r) * .35)), molten), 1.0);',
+      '}',
+    ].join('\n'),
+  }));
+  const FIELD = {
+    // kind: what stands in the web's figure's place -- [shape's name, its material (null: the lava), cast a shadow]
+    fumarole: [['vent', stone, true], ['throat', null, false]],
+    lavapool: [['rim', stone, false], ['pool', null, false]],
+    lavarock: [['rock', block, true]],
+  };
+  function fields(chunk) {
+    shapes.vent ||= ventShape(); shapes.rim ||= rimShape(); shapes.rock ||= rockShape(41);
+    shapes.throat ||= new THREE.CircleGeometry(0.46, 18).rotateX(-Math.PI / 2).translate(0, 0.86, 0);
+    shapes.pool ||= new THREE.CircleGeometry(1.3, 28).rotateX(-Math.PI / 2).translate(0, 0.07, 0);
+    for (const [kind, parts] of Object.entries(FIELD)) {
+      const own = chunk.meshes.filter(m => m.isInstancedMesh && m.userData.kind === kind);
+      if (!own.length) continue;
+      const places = own[0], stands = parts.map(([shape, material, casts]) => {
+        const mesh = new THREE.InstancedMesh(shapes[shape], material || lavaOf(), places.count);
+        mesh.instanceMatrix.array.set(places.instanceMatrix.array.subarray(0, 16 * places.count));
+        mesh.name = 'fireField'; mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = !!material; mesh.visible = places.visible;
+        places.parent.add(mesh);
+        return mesh;
+      });
+      chunk.meshes = chunk.meshes.filter(m => !own.includes(m)).concat(stands);
+      own.forEach(m => { m.visible = false; });
+    }
+  }
   appHooks.frame.push(() => {
     if (built !== world) {
       built = world; mine = []; steamed = new WeakSet();
       if (world && world.fair && scenery) scenery.traverse(o => { if (o.userData && o.userData.volcano && !o.userData.rock) mine.push(dress(o)); });
     }
     // the stretches as they are built, looked over twice a second
-    if (world && world.fair && quality() === 'high' && looked++ % 30 === 0) for (const chunk of world.fair.chunks) if (!steamed.has(chunk)) { steamed.add(chunk); steam(chunk); }
+    if (world && world.fair && quality() === 'high' && looked++ % 30 === 0) for (const chunk of world.fair.chunks) if (!steamed.has(chunk)) { steamed.add(chunk); steam(chunk); fields(chunk); }
+    flowing.value = performance.now() / 1000; // the lava runs
     if (!mine.length) return;
     const light = sky.light(), night = light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0, beat = 0.5 + 0.5 * Math.sin(performance.now() / 900);
-    flowing.value = performance.now() / 1000; // the lava runs
     for (const v of mine) v.lamp.intensity = night * (22 + 8 * beat) * v.reach * v.reach; // its glow on the rim and the smoke, at night
   });
 
