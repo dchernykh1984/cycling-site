@@ -93,7 +93,11 @@ function renderWind() {
   const w = settings.wind || {}; $('#windOn').checked = !!w.on; $('#windFrom').value = String(w.from || 0); $('#windMs').value = w.ms || 5;
   $('#windOpts').classList.toggle('hidden', !w.on); $('#windHint').classList.toggle('hidden', !w.on);
 }
-function showLoading(on) { $('#loading').classList.toggle('hidden', !on); }
+// what is being built is named: the route chosen, on whatever map it lies -- a kids' map was "Building Almaty" too
+function showLoading(on) {
+  if (on) $('#loading').textContent = ROUTES.some(r => r.id === routeSel) ? t('loadingRoute', { route: routeName(routeSel) }) : t('loading');
+  $('#loading').classList.toggle('hidden', !on);
+}
 // The page's two musics, each at the volume of its own slider (the maintainer, 2026-12-03): the menu's while the menu
 // is on screen, the ride's from a ride's countdown to its results -- the pause's slider -- and the other quiet. Each
 // plays while its volume is above 0. A browser lets a page sound only once it is touched -- a slider is -- and one
