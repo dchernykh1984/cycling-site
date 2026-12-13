@@ -153,6 +153,25 @@ def test_a_ride_come_back_past_its_route_s_end_has_no_time_on_it_and_a_late_star
     )
     assert seen["jumped"] is None and seen["none"] is None and seen["elsewhere"] is None, seen
     assert seen["late"] == pytest.approx(200.4, abs=0.05), seen
+    # and the page's own paths set what the step reads: a ride together entered 600 s after its start marks its own
+    # start, one another browser began (nothing of it kept here) is marked as having none (review, 2026-12-13)
+    marks = page.evaluate(
+        """() => {
+            const inp = { P: 300, cad: 90, mode: 'power', hr: 0, direct: false };
+            groupRide = { gid: 7, startAt: Date.now() - 600000, race: null };
+            phase = 'countdown';
+            Object.assign(me.stats, { dist: 0, routeFrom: undefined, noRoute: false, routeT: null });
+            me.s = world.S0; me.v = 0;
+            stepRide(1 / 60, inp, 0);
+            const went = phase, from = me.stats.routeFrom;
+            localStorage.removeItem(RESUME_KEY); mpResume(world.S0 + 500);
+            const marked = { noRoute: me.stats.noRoute, dist: Math.round(me.stats.dist) };
+            groupRide = null;
+            return { went, from, ...marked };
+        }"""
+    )
+    assert marks["went"] == "race" and marks["from"] == pytest.approx(600, abs=1), marks
+    assert marks["noRoute"] is True and marks["dist"] == 500, marks
 
 
 @pytest.mark.django_db(transaction=True)
