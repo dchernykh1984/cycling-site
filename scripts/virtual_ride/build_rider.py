@@ -422,8 +422,7 @@ def ankle_at(who, bike, sign, turn):
 def saddle_lift(rig, who, bike):
     """how far up its tube the saddle goes for this figure's legs: at their furthest the ankle is STRETCH of the
     thigh and the shin away from the hip"""
-    thigh = (rig.head("calf.L") - rig.head("thigh.L")).length
-    shin = (rig.head("footControl.L") - rig.head("calf.L")).length
+    thigh, shin = bike["leg"]
     out = abs(rig.head("thigh.L").x - rig.head("thigh.R").x) / 2  # the hip joint off the middle
     ankles = [ankle_at(who, bike, 1, math.tau * frame / FRAMES)[0] for frame in range(FRAMES)]
     low, high = -0.2, 0.5
@@ -445,9 +444,36 @@ def seat(rig, who, bike):
     tall = max(p[2] for p in world_points(bike["body"])) - min(p[2] for p in world_points(bike["body"]))
     arm.scale = arm.scale * (who["tall"] / tall)
     rig.update()
-    bike["sole"] = rig.head("footControl.L").z - min(
-        p[2] for p in world_points(bike["body"])
-    )  # the ankle over the ground
+    ground = min(p[2] for p in world_points(bike["body"]))
+    bike["sole"] = rig.head("footControl.L").z - ground  # the ankle over the ground
+    # The thigh's and the shin's lengths, taken as the figure stands. Once the torso leans, the knee has gone with the
+    # hips and the foot's own bone has not: measured then, the "shin" came out nearly twice its length, the knee was
+    # set far forward for it, and the shin's mesh was drawn out to the foot (the maintainer, 2026-12-13: a shin twice
+    # the thigh, ridden as if squatting)
+    bike["leg"] = (
+        (rig.head("calf.L") - rig.head("thigh.L")).length,
+        (rig.head("footControl.L") - rig.head("calf.L")).length,
+    )
+    # the figure's measures, to hold against a rider's (a photograph's, a table of the body's proportions)
+    hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
+    top = max(p[2] for p in world_points(bike["body"]))
+    measures = {
+        "tall": top - ground,
+        "hip up": hip.z - ground,
+        "knee up": rig.head("calf.L").z - ground,
+        "ankle up": bike["sole"],
+        "thigh": bike["leg"][0],
+        "shin": bike["leg"][1],
+        "trunk": shoulder.z - hip.z,
+        "upper arm": (rig.head("foreArm.L") - shoulder).length,
+        "forearm": (rig.head("hand.L") - rig.head("foreArm.L")).length,
+        "shoulders": abs(shoulder.x - rig.head("upperArm.R").x),
+        "hips": abs(hip.x - rig.head("thigh.R").x),
+        "neck up": rig.head("neck1").z - ground,
+        "head up": rig.head("head").z - ground,
+    }
+    print("MEASURES", {k: round(v, 3) for k, v in measures.items()})
+    print("SHARES", {k: round(v / measures["tall"], 3) for k, v in measures.items()})
     bike["lift"] = bike["tube"] * saddle_lift(rig, who, bike)
     bike["hips"] = bike["hips"] + bike["lift"]
     rig.turn("pelvis_torsoControl", X, who["lean"])
@@ -488,19 +514,12 @@ def pedal(rig, who, bike):
     """a turn of the cranks in FRAMES steps: each foot on its pedal, its knee where its thigh and shin put it"""
     legs = ["thigh.L", "calf.L", "footControl.L", "thigh.R", "calf.R", "footControl.R"]
     rest = {side: (rig.world("footControl" + side).copy(), rig.head("footControl" + side)) for side in (".L", ".R")}
-    lengths = {
-        side: (
-            (rig.head("calf" + side) - rig.head("thigh" + side)).length,
-            (rig.head("footControl" + side) - rig.head("calf" + side)).length,
-        )
-        for side in (".L", ".R")
-    }
     for frame in range(FRAMES + 1):
         phase = math.tau * frame / FRAMES
         for side, sign, turn in ((".R", -1, phase), (".L", 1, phase + math.pi)):
             ankle, toe = ankle_at(who, bike, sign, turn)
             hip = rig.head("thigh" + side)
-            knee = joint(hip, ankle, *lengths[side], Vector((sign * 0.12, -1, 0.2)))
+            knee = joint(hip, ankle, *bike["leg"], Vector((sign * 0.12, -1, 0.2)))
             rig.point("thigh" + side, knee)
             rig.point("calf" + side, ankle)
             m, at = rest[side]
