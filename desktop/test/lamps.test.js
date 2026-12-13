@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lampGlow, lampPlaces, lanternsAlong } from '../page/lamps.js';
+import { LANTERNS, LANTERN_LOOKS, lampGlow, lampPlaces, lanternOf, lanternsAlong } from '../page/lamps.js';
 
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
@@ -24,4 +24,20 @@ test('a map\'s lamps stand where it has them beside the ridden route, facing the
 
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {
   assert.deepEqual([lampGlow('auto', 0), lampGlow('auto', 0.7), lampGlow('on', 0), lampGlow('off', 1)], [0, 0.7, 1, 0]);
+});
+
+test('each kids\' route has a lantern of its own, another a globe; every lantern has a body, a light and the place of it', () => {
+  const looks = Object.values(LANTERNS);
+  assert.equal(new Set(looks).size, looks.length);
+  assert.equal(lanternOf('candy-kingdom'), 'candy');
+  assert.equal(lanternOf('a-kids-route-to-come'), 'globe');
+  for (const name of [...looks, 'globe']) {
+    const look = LANTERN_LOOKS[name];
+    assert.ok(look.body.length && look.lit.length, name);
+    assert.equal(look.glow.length, 2); // its colour by day, and at night
+    assert.ok(look.at[0] >= 0 && look.at[1] > 2 && look.at[1] < 3.5, name); // its light over the road's side, above a rider's head
+    // every part is a shape the builder knows, and a post goes into the ground
+    for (const part of [...look.body, ...look.lit]) assert.ok(['post', 'ball', 'cone', 'box', 'arc'].includes(part[0]), `${name}: ${part[0]}`);
+    assert.ok(look.body.some(part => part[0] === 'post' && part[7] < 0), name);
+  }
 });
