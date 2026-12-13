@@ -2,7 +2,8 @@
 const TEXT_EN = {
     "title": "Alatau — virtual rides around Almaty",
     "brand": "Alatau",
-    "loading": "Building Almaty…",
+    "loading": "Building the route…",
+    "loadingRoute": "Building the route: {route}…",
     "a11y.view3d": "3D view of the route",
     "a11y.setup": "Ride setup",
     "a11y.riderPreview": "Your rider in the {kit} kit",

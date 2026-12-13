@@ -330,6 +330,24 @@ def test_the_trainer_speaks_the_language_of_the_page(page: Page, live_server, la
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_wait_before_a_ride_names_the_route_being_built(page: Page, live_server):
+    """Whatever map it lies on: a kids' map's ride waited under "Building Almaty", as every other did."""
+    page.goto(f"{live_server.url}/en/virtual-ride/")
+    frame = page.frame_locator("iframe.virtual-ride-frame").locator("html")
+    expect(frame).to_have_attribute("lang", "en")
+    said = frame.evaluate(
+        """() => ROUTES.filter(r => r.biomes).slice(0, 1).concat(ROUTES[0]).map(r => {
+            routeSel = r.id; showLoading(true);
+            const line = document.querySelector('#loading').textContent; showLoading(false);
+            return [r.name, line];
+        })"""
+    )
+    assert len(said) == 2, said
+    for name, line in said:
+        assert name in line and "Almaty" not in line.replace(name, ""), said
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_link_to_a_group_race_reaches_the_framed_trainer(page: Page, live_server):
     page.goto(f"{live_server.url}/en/virtual-ride/?group=5")
     frame = page.frame_locator("iframe.virtual-ride-frame").locator("html")
