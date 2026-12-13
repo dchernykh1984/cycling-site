@@ -287,6 +287,8 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 // A page opens a remembered device without the chooser only where the browser lists the devices the site was
 // given (navigator.bluetooth.getDevices) -- Chrome behind chrome://flags/#enable-web-bluetooth-new-permissions-backend;
 // elsewhere Connect opens the chooser with that device alone in it.
+// a device this browser knows from the account by its name alone: no id of the browser's own yet
+const ACCOUNT_DEV = 'account:';
 const Sensors = {
   devs: [],
   saved: [], auto: false, rider: null,
@@ -313,11 +315,38 @@ const Sensors = {
     if (this.autoEarly !== undefined) store.set(this.key('btAuto'), this.autoEarly);
     this.auto = store.get(this.key('btAuto'), false) === true;
     this.since = performance.now(); this.left.clear(); Ant.start();
+    this.fromAccount(); // the account's, as this browser's copy of its settings has them: the site's copy comes later
     // the menu's search with the devices as they are listed, named as the page tries them or not: with the box off it
     // came on the next second's look, moving what is below it (review, 2026-12-04)
     renderDevs(); this.autoConnect().then(() => renderFind());
     // the search is offered FIND_AFTER_MS after a device went: checked each second, not only when a device changes
     if (!this.ticker) this.ticker = setInterval(() => renderFind(), 1000);
+  },
+  // The member's devices go with their account (the maintainer, 2026-12-13: signed in to the desktop app, the settings
+  // came from the account and the devices did not), kept with its settings (settings.devices): a Bluetooth device by
+  // its name -- a browser's id for it is that browser's own, and a name is what another can search by --, an ANT+
+  // sensor whole, its number being the sensor's own. One named there and not known here is listed as remembered, one
+  // press from connected (reopen: by its name); connected or forgotten here, the account's list follows. A guest's,
+  // and a browser whose settings are another member's, send nothing.
+  mine() { return this.known && this.rider != null && settings.owner === this.rider; },
+  toAccount() {
+    if (!this.mine()) return;
+    const now = { bt: [...new Set(this.saved.map(s => s.name).filter(Boolean))].slice(0, 8), ant: Ant.saved.map(s => ({ ...s })) };
+    if (JSON.stringify(settings.devices || null) === JSON.stringify(now)) return;
+    settings.devices = now; saveSettings();
+  },
+  fromAccount() {
+    if (!this.mine()) return;
+    const kept = settings.devices;
+    // an account that keeps none yet takes the ones kept here
+    if (!kept || typeof kept !== 'object') { if (this.saved.some(s => s.name) || Ant.saved.length) this.toAccount(); return; }
+    const names = (Array.isArray(kept.bt) ? kept.bt : []).filter(n => typeof n === 'string' && n).slice(0, 8);
+    // gone from the account -- forgotten in another browser -- what this one knew by its name alone goes too
+    const was = JSON.stringify(this.saved), stays = this.saved.filter(s => !s.id.startsWith(ACCOUNT_DEV) || names.includes(s.name));
+    this.saved = [...stays, ...names.filter(n => !stays.some(s => s.name === n)).map(n => ({ id: ACCOUNT_DEV + n, name: n }))].slice(0, 8);
+    const more = Ant.fromAccount(Array.isArray(kept.ant) ? kept.ant : []);
+    if (JSON.stringify(this.saved) !== was) store.set(this.key('devices'), this.saved);
+    if (more || JSON.stringify(this.saved) !== was) this.changed();
   },
   supported() { return !!(navigator.bluetooth && navigator.bluetooth.requestDevice); },
   canReopen() { return !!(navigator.bluetooth && navigator.bluetooth.getDevices); },
@@ -354,7 +383,7 @@ const Sensors = {
   keep(entry) {
     this.saved = [entry, ...this.saved.filter(s => s.id !== entry.id && !(entry.name && s.name === entry.name))].slice(0, 8);
     if (this.known) store.set(this.key('devices'), this.saved);
-    this.changed();
+    this.changed(); this.toAccount();
   },
   async permitted(entry) {
     if (!this.canReopen()) return null;
@@ -373,7 +402,7 @@ const Sensors = {
     }
   },
   forget(entry) {
-    this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved); this.changed();
+    this.saved = this.saved.filter(s => s.id !== entry.id); if (this.known) store.set(this.key('devices'), this.saved); this.changed(); this.toAccount();
     this.permitted(entry).then(dev => { if (dev && dev.forget) dev.forget().catch(() => {}); });
   },
   setAuto(on) {
