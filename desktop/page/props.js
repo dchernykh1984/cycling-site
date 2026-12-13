@@ -3,6 +3,12 @@
 // Poly Pizza gives them) -- that model stands where the web's figure stood, as large and turned as the web has it,
 // shown and hidden with its stretch of the road as the web's are. What the web paints each one its own colour -- an
 // icing, a scoop, a cap -- keeps that colour. Without the pack, and below high, the web's own.
+// A thing's model: file; tint -- the material (or materials) that takes the colour the web paints each one; turn --
+// [x, y, z] radians the model is turned by before it is set (one that lies in its file, or faces away); ground -- the
+// web's figure measured from the ground up (one that is built into it: a teapot's foot, a house's); paint -- colours
+// of its own for materials by name (a cottage as a gingerbread house); size -- how many times larger than the web's
+// figure (a heap of small sweets in the place of one large one); sink -- the share of its height under the ground.
+const QUARTER = Math.PI / 2;
 export const PROPS = {
   cupcake: [{ file: 'cupcake.glb', tint: 'Pink' }],
   donut: [{ file: 'donut.glb', tint: 'PalePink' }],
@@ -10,12 +16,56 @@ export const PROPS = {
   cactus: [{ file: 'cactus.glb' }, { file: 'cactus-flowers.glb' }],
   palm: [{ file: 'palm.glb' }],
   mushroom: [{ file: 'mushroom.glb', tint: 'LightRed' }],
+  giantmushroom: [{ file: 'mushroom.glb', tint: 'LightRed' }],
+  // the Candy Kingdom's sweets (the maintainer, 2026-12-13: a model for each)
+  lollipop: [{ file: 'lollipop-sprinkles.glb', tint: 'mat3' }, { file: 'lollipop-round.glb', tint: 'mat3' }],
+  candycane: [{ file: 'candycane.glb' }],
+  chocobar: [{ file: 'chocolate-bar.glb', tint: 'purple', turn: [0, 0, QUARTER] }],
+  chocorock: [{ file: 'truffles.glb', size: 2 }],
+  cottoncandy: [{ file: 'cottoncandy.glb', tint: '_crayfishdiffuse' }],
+  marshmallow: [{ file: 'marshmallows.glb', size: 2.5 }],
+  teapot: [{ file: 'teapot.glb', tint: '_crayfishdiffuse', ground: true }],
+  teacup: [{ file: 'teacup.glb', tint: 'lambert5SG' }],
+  milkshake: [{ file: 'milkshake.glb', tint: '02___Default' }],
+  gingerhouse: [{ file: 'cottage.glb', ground: true, paint: { '02___Default': 0xb5733a, _crayfishdiffuse: 0xffffff, '03___Default': 0xfff1b8, '07___Default': 0xff6fa8 } }],
+  // houses, and what stands by them
+  cottage: [{ file: 'cottage.glb', tint: '02___Default', ground: true }],
+  fence: [{ file: 'fence.glb' }],
+  igloo: [{ file: 'igloo.glb' }],
+  yurt: [{ file: 'hut.glb' }],
+  pyramid: [{ file: 'pyramid.glb' }],
+  tent: [{ file: 'tent.glb', tint: ['Green', 'LightGreen'] }],
+  banner: [{ file: 'banner.glb', tint: 'Main' }],
+  snowman: [{ file: 'snowman.glb', turn: [-QUARTER, 0, 0] }],
+  // stone, ice and what lies on the ground
+  rock: [{ file: 'rock.glb', tint: 'Stone' }],
+  redrock: [{ file: 'rock.glb', tint: 'Stone' }],
+  boulder: [{ file: 'boulder.glb' }],
+  crystal: [{ file: 'crystal.glb' }],
+  iceberg: [{ file: 'iceberg-white.glb', size: 1.8, sink: 0.55 }], // its file has what is under the water too
+  gold: [{ file: 'gold-ore.glb' }],
+  egg: [{ file: 'egg.glb', tint: 'LightYellow' }],
+  bones: [{ file: 'ribs.glb' }, { file: 'skull.glb' }],
+  deadtree: [{ file: 'stump.glb' }, { file: 'stump-moss.glb' }],
+  // what grows
+  bush: [{ file: 'bush.glb' }],
+  berries: [{ file: 'bush-berries.glb', tint: 'Berry' }],
+  fern: [{ file: 'fern.glb' }],
+  reed: [{ file: 'cattail.glb' }],
+  wheat: [{ file: 'wheat.glb' }],
+  bamboo: [{ file: 'bamboo.glb' }],
+  jungleleaf: [{ file: 'leaf-plant.glb' }],
+  sunflower: [{ file: 'sunflower.glb' }],
+  dandelion: [{ file: 'dandelion.glb' }],
+  daisy: [{ file: 'daisy.glb' }],
+  clover: [{ file: 'clover.glb' }],
+  bigapple: [{ file: 'apple.glb' }],
 };
 // How a model is set in the place of the web's figure: as large as the figure's largest measure, its middle over the
 // figure's, standing on what the figure stood on. Boxes are { min: [x, y, z], max: [x, y, z] }; returns the scale and
 // the shift to give the model's points (scaled first).
-export function fitOf(figure, model) {
-  const span = b => [0, 1, 2].map(k => b.max[k] - b.min[k]), scale = Math.max(...span(figure)) / Math.max(...span(model), 1e-9);
+export function fitOf(figure, model, size = 1) {
+  const span = b => [0, 1, 2].map(k => b.max[k] - b.min[k]), scale = size * Math.max(...span(figure)) / Math.max(...span(model), 1e-9);
   const mid = (b, k) => (b.min[k] + b.max[k]) / 2;
   return { scale, shift: [mid(figure, 0) - mid(model, 0) * scale, figure.min[1] - model.min[1] * scale, mid(figure, 2) - mid(model, 2) * scale] };
 }
@@ -34,30 +84,37 @@ export function startProps() {
   // a model as shapes by material, in its own frame: [{ geometry, material, tinted }] and its box
   const models = new Map(), fitted = new Map();
   const model = spec => {
-    if (!models.has(spec.file)) {
+    const key = JSON.stringify(spec); // one file may be two things: a cottage, and a gingerbread house
+    if (!models.has(key)) {
       const url = window.desktop.asset('creatures', spec.file);
       if (!url) return Promise.resolve(null); // not kept: a pack fetched during this ride has it for the next
-      models.set(spec.file, loader().then(({ gltf, merge }) => gltf.loadAsync(url).then(got => {
+      models.set(key, loader().then(({ gltf, merge }) => gltf.loadAsync(url).then(got => {
+        if (spec.turn) got.scene.rotation.set(...spec.turn);
         got.scene.updateMatrixWorld(true);
         const by = new Map();
         got.scene.traverse(o => {
           if (!o.isMesh) return;
           const g = o.geometry.clone().applyMatrix4(o.matrixWorld);
-          for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+          for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
+          // a point's own colour is linear light too, three numbers of it kept
+          if (g.attributes.color) { const c = g.attributes.color, own = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) own.set(shown([c.getX(i), c.getY(i), c.getZ(i)]), 3 * i); g.setAttribute('color', new THREE.BufferAttribute(own, 3)); }
           if (!by.has(o.material)) by.set(o.material, []);
           by.get(o.material).push(g);
         });
         const box = new THREE.Box3(), parts = [...by].map(([m, shapes]) => {
-          const geometry = shapes.length > 1 ? merge(shapes) : shapes[0], tinted = !!spec.tint && m.name === spec.tint;
+          const geometry = shapes.length > 1 ? merge(shapes) : shapes[0], tinted = !!spec.tint && [].concat(spec.tint).includes(m.name);
           geometry.computeBoundingBox(); box.union(geometry.boundingBox);
           if (m.map) m.map.colorSpace = THREE.NoColorSpace;
-          const [r, g, b] = tinted || m.map ? [1, 1, 1] : shown([m.color.r, m.color.g, m.color.b]).map(v => Math.min(1, v * GAIN));
-          return { geometry, tinted, material: new THREE.MeshLambertMaterial({ color: new THREE.Color(r, g, b), map: m.map || null }) };
+          const painted = spec.paint && spec.paint[m.name];
+          const colour = painted !== undefined ? new THREE.Color(painted) : new THREE.Color(...(tinted || m.map ? [1, 1, 1] : shown([m.color.r, m.color.g, m.color.b]).map(v => Math.min(1, v * GAIN))));
+          // a leaf cut out of its picture stays cut out, seen from both its sides; a model without its own normals is faceted
+          const cut = m.alphaTest || (m.transparent && m.map ? 0.5 : 0);
+          return { geometry, tinted, material: new THREE.MeshLambertMaterial({ color: colour, map: m.map || null, vertexColors: !!geometry.attributes.color, flatShading: !geometry.attributes.normal, alphaTest: cut, side: cut ? THREE.DoubleSide : THREE.FrontSide }) };
         });
         return { parts, box: { min: box.min.toArray(), max: box.max.toArray() } };
       })).catch(e => { console.warn(`props: ${spec.file}:`, e); return null; }));
     }
-    return models.get(spec.file);
+    return models.get(key);
   };
   // the web's figures of a kind in one stretch: its meshes share their places; the one the web paints carries the colours
   function swap(w, chunk, kind) {
@@ -70,7 +127,11 @@ export function startProps() {
       if (built !== w || got.some(g => !g) || !places.parent) return;
       const stands = [];
       got.forEach((one, which) => {
-        const fit = fitOf({ min: figure.min.toArray(), max: figure.max.toArray() }, one.box), count = Math.ceil((places.count - which) / got.length);
+        const foot = figure.min.toArray();
+        if (specs[which].ground) foot[1] = Math.max(foot[1], 0);
+        const fit = fitOf({ min: foot, max: figure.max.toArray() }, one.box, specs[which].size);
+        fit.shift[1] -= (specs[which].sink || 0) * (one.box.max[1] - one.box.min[1]) * fit.scale;
+        const count = Math.ceil((places.count - which) / got.length);
         if (count <= 0) return;
         one.parts.forEach((part, k) => {
           // a kind's figure is one shape wherever it stands: its model fitted to it once, for every stretch of the road

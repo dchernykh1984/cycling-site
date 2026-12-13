@@ -12,6 +12,8 @@ test('a model stands in the web\'s figure\'s place: as large as its largest meas
   assert.deepEqual(shift, [0, 3.5, 0]); // the model's foot, -1.5 * 2, lifted onto 0.5
   // a model lying where the figure stands: by the largest measure of each, whichever way it lies
   assert.equal(fitOf(figure, { min: [0, 0, 0], max: [12, 1, 3] }).scale, 0.5);
+  // a heap of small things in the place of one large one: as many times larger as it is told
+  assert.equal(fitOf(figure, model, 2.5).scale, 5);
   // off its own middle: brought over the figure's
   const off = fitOf({ min: [4, 0, 4], max: [6, 2, 6] }, { min: [10, 0, 10], max: [12, 2, 12] });
   assert.deepEqual(off, { scale: 1, shift: [-6, 0, -6] });
