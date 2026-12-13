@@ -169,10 +169,15 @@ function startRace() {
     world.ownFinish = world.finishM != null && rideMode === 'race' && !world.endless;
     world.FIN = world.ownFinish ? world.S0 + rideLength(route, startM, world.finishM) + (laps - 1) * world.T.L
       : world.S0 + laps * world.T.L - (rideMode === 'race' && !world.endless ? world.finBack : 0);
-    // the route once, from its own start line to where a race on it finishes: a ride that covers it has a time on
-    // its route, whatever it is -- a race, a free ride, a workout, a ride together (the maintainer, 2026-12-13);
-    // one that starts further on has none
-    world.onceM = world.S0 === world.S00 ? world.T.L - lineBack(world.T, world.S0) : null;
+    // The route once, from its own start line to where a race on it finishes (onceLenM): a ride that covers it has a
+    // time on its route, whatever it is -- a race, a free ride, a workout, a ride together (the maintainer,
+    // 2026-12-13) --, and the best of its whole laps is that time (js/ride.js; the maintainer, 2026-12-14: three laps
+    // begun at a sight 12 m past the line had no time at all, and a ride's later laps counted for nothing). One that
+    // starts further on rides to the route's own line first (onceFromM metres): its laps are counted from there.
+    // onceM: where its first whole lap ends.
+    world.onceFromM = startM ? world.T.L - startM : 0;
+    world.onceLenM = world.T.L - lineBack(world.T, world.S00);
+    world.onceM = world.onceFromM + world.onceLenM;
     me.laps = laps; me.bib = mine ? mine.bib : ''; me.group = mine ? mine.group : ''; setBib(playerAvatar, me.bib);
     // a ride or race whose page went off in the middle of it: back where its rider last was (mpResume)
     world.coolSayAt = 0; // a race over and left before its reminder was said has none to say in this one

@@ -163,13 +163,13 @@ and protocols with the event's upload token. The API has no language prefix.
    group race takes the race's, whatever the page sends): a ride with wind counts for power and, in a wind of up to
    10 m/s, for its time on the route, but sets no top speed. Each also carries where it started along its route (`start_m`, metres past the route's own
    start line, 0 to 1,000,000; 0: there; a group race's every rider starts at its host's, and a ride of it takes the
-   race's whatever the page sends): a ride from further on counts for power and top speed but sets no time on its
-   route, nor is listed among its route's bests (`tests/test_virtual_ride_api.py`); and where it finished when not at
+   race's whatever the page sends): a ride from further on counts for power and top speed, and for its route's time only
+   by a whole lap it rode from the route's own line on (`tests/test_virtual_ride_kinds.py`); and where it finished when not at
    the route's own finish (`finish_m`, metres past the start line; null: there), such a ride setting no time on its
-   route either. A ride says its time on its route (`route_time_s`, seconds; null: none): how long the whole route
-   took once from its own start -- a race's own time, the first pass of a free ride, a workout, a ride together or a
-   race of several laps --, kept when the ride started at the route's start and the time fits in the ride; a ride
-   that says none has its own time as a whole race, else none. A route's best is the least of these ridden in a wind of up to 10 m/s, and
+   route either. A ride says its time on its route (`route_time_s`, seconds; null: none): the best of the route's
+   whole laps the ride rode, each from the route's own start line -- a race's own time when it is one lap from the
+   line, else its fastest lap, wherever the ride itself began --, kept when the time fits in the ride; a ride that
+   says none has its own time as a whole race from the line, else none. A route's best is the least of these ridden in a wind of up to 10 m/s, and
    its attempts their number (`GET /records`, `tests/test_virtual_ride_kinds.py`). A ride or race together carries its host's finish (`finish_m`; a ride of it takes the race's whatever
    the page sends) and checkpoints (`controls`, at most ten, metres past the start line each, kept in their order once
    each), given with it in `GET /groups`, the join and the lobby (`tests/test_virtual_ride_route_points.py`). A saved ride of a group names

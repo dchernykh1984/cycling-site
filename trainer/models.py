@@ -60,10 +60,11 @@ class VirtualRide(models.Model):
     start_m = models.PositiveIntegerField(default=0)
     # where it finished, metres past that line, when not at the route's own finish: such a race sets no route time
     finish_m = models.PositiveIntegerField(null=True, blank=True)
-    # How long the route took, once, from its own start line to where a race on it finishes: a race's own time, and
-    # the first pass of a free ride, a workout, a ride together or a race of several laps (the maintainer, 2026-12-13:
-    # a route ridden in free rides alone read "not ridden yet"). None for a ride that never rode the whole of it from
-    # its start. The route's best time is the least of these ridden in a wind of up to records.ROUTE_TIME_WIND_MS
+    # How long the route took, once, from its own start line to where a race on it finishes: the best of the whole
+    # laps the ride rode -- a race's own time when it is one lap from the line, else its fastest lap, wherever the
+    # ride itself began (the maintainer, 2026-12-13: a route ridden in free rides alone read "not ridden yet";
+    # 2026-12-14: every whole lap counts, not the first pass alone). None for a ride with no whole lap. The route's
+    # best time is the least of these ridden in a wind of up to records.ROUTE_TIME_WIND_MS
     # (trainer/records.py).
     route_time_s = models.FloatField(null=True, blank=True)
     # the language of the page it was saved from: the words it takes to Strava and intervals.icu when the site sends it

@@ -194,7 +194,7 @@ def test_a_ride_come_back_past_its_route_s_end_has_no_time_on_it_and_a_late_star
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_ride_from_further_on_has_no_route_to_cover_and_a_race_s_time_on_its_route_is_its_own(
+def test_a_race_s_time_on_its_route_is_its_own_and_a_ride_from_further_on_counts_its_laps_from_the_line(
     page: Page, live_server
 ):
     _trainer_in_its_menu(page, live_server)
@@ -205,7 +205,7 @@ def test_a_ride_from_further_on_has_no_route_to_cover_and_a_race_s_time_on_its_r
             const length = world.FIN - world.S0;
             // a race that ends on the route's own finish: its time on the route is its own, to the tenth
             me.stats.routeT = 1499.96; const own = routeTimeOf(1500);
-            me.stats.routeT = 480; const firstLap = routeTimeOf(1500); // a race of several laps: its first
+            me.stats.routeT = 480; const firstLap = routeTimeOf(1500); // a race of several laps: its best one
             me.stats.routeT = null;
             return { once: world.onceM, length, own, firstLap, none: routeTimeOf(1500) };
         }"""
@@ -217,7 +217,66 @@ def test_a_ride_from_further_on_has_no_route_to_cover_and_a_race_s_time_on_its_r
         " settings.startKm = { center: 3 }; startRace(); }"
     )
     page.wait_for_function("phase === 'countdown' && !!world && world.S0 > world.S00", polling=100)
-    assert page.evaluate("world.onceM") is None
+    # 3 km on: the route's line is the rest of the lap away, and its first whole lap ends a route further
+    further = page.evaluate("({ from: world.onceFromM, lap: world.T.L, once: world.onceM, len: world.onceLenM })")
+    assert further["from"] == pytest.approx(further["lap"] - 3000), further
+    assert further["once"] == pytest.approx(further["from"] + further["len"]), further
+
+
+# rides the route at `speed` m/s from where the rider is to `to` metres of the ride, a sixtieth of a second a step
+_RIDE_TO = """(to, speed) => {
+    const inp = { P: 0, cad: 90, mode: 'power', hr: 0, direct: true, wheelKmh: speed * 3.6 };
+    me.v = speed;
+    for (let i = 0; i < 200000 && me.stats.dist < to; i++) stepRide(1 / 60, inp, raceT);
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_best_of_a_ride_s_whole_laps_is_its_time_on_the_route(page: Page, live_server):
+    """(the maintainer, 2026-12-14) a ride's later laps counted for nothing: the first pass alone was its time."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('sokol'); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world", polling=100)
+    laps = page.evaluate(
+        """(rideTo) => {
+            const go = eval(rideTo), L = world.T.L, len = world.onceLenM, times = [];
+            phase = 'race'; cdT = -1; raceT = 0; me.stats.routeFrom = 0;
+            go(len + 1, 8); times.push(me.stats.routeT);       // the first lap at 8 m/s
+            go(L + len + 1, 16); times.push(me.stats.routeT);  // the second faster, most of it at 16 m/s
+            go(2 * L + len + 1, 6); times.push(me.stats.routeT); // the third slower: the second stands
+            return { L, len, times };
+        }""",
+        _RIDE_TO,
+    )
+    first, second, third = laps["times"]
+    assert first == pytest.approx(laps["len"] / 8, abs=1.5), laps
+    assert second < first * 0.7 and third == second, laps
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_ride_begun_past_the_line_is_timed_from_the_route_s_own_line_not_from_its_start(page: Page, live_server):
+    """(the maintainer, 2026-12-14) three laps begun at a sight 12 m past the line had no time on the route."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(
+        "() => { pickRoute('sokol'); settings.mode = 'free'; settings.bots = 0;"
+        " settings.start = { from: START_FROM.KM }; settings.startKm = { sokol: 0.5 }; startRace(); }"
+    )
+    page.wait_for_function("phase === 'countdown' && !!world && world.S0 > world.S00", polling=100)
+    ridden = page.evaluate(
+        """(rideTo) => {
+            const go = eval(rideTo), L = world.T.L, len = world.onceLenM, from = world.onceFromM;
+            phase = 'race'; cdT = -1; raceT = 0; me.stats.routeFrom = 0;
+            go(from - 1, 4); const before = me.stats.routeT;    // slowly to the line: no lap yet
+            go(from + len - 5, 10); const during = me.stats.routeT;
+            go(from + len + 1, 10); const after = me.stats.routeT;
+            return { from, len, L, before, during, after, start: world.S0 - world.S00 };
+        }""",
+        _RIDE_TO,
+    )
+    assert ridden["start"] == pytest.approx(500) and ridden["from"] == pytest.approx(ridden["L"] - 500), ridden
+    assert ridden["before"] is None and ridden["during"] is None, ridden
+    # the lap alone, at 10 m/s: not the slow way to the line with it
+    assert ridden["after"] == pytest.approx(ridden["len"] / 10, abs=1.5), ridden
 
 
 @pytest.mark.django_db(transaction=True)

@@ -11,7 +11,7 @@ from django.test import TestCase, override_settings
 
 from tests.test_virtual_ride_api import _user
 from trainer import tracks
-from trainer.management.commands.route_times_from_tracks import time_over
+from trainer.management.commands.route_times_from_tracks import best_lap, time_over
 from trainer.models import VirtualRide
 
 
@@ -44,6 +44,46 @@ class TimeOverTests(TestCase):
         self.assertIsNone(time_over([], 1004))
 
 
+def _laps(speeds: list[float], lap_m: float = 1010, lead_m: float = 0, lead_speed: float = 5.0) -> list:
+    """A point a second: ``lead_m`` metres at ``lead_speed`` to the route's line, then a lap at each of ``speeds``."""
+    legs = ([(lead_m, lead_speed)] if lead_m else []) + [(lap_m, speed) for speed in speeds] + [(30, speeds[-1])]
+    points: list = []
+    t = 0
+    while True:
+        left, at = float(t), 0.0
+        for metres, speed in legs:
+            took = metres / speed
+            at += metres if left >= took else left * speed
+            if left < took:
+                break
+            left -= took
+        else:
+            return points
+        points.append([float(t), 43.24, 76.92, 800.0, at, speed, 200, 85, 140])
+        t += 1
+
+
+class BestLapTests(TestCase):
+    """(the maintainer, 2026-12-14) a ride's time on its route is the best of its whole laps -- three laps begun past
+    the line had none, and a ride's later laps counted for nothing."""
+
+    def test_the_fastest_of_a_ride_s_whole_laps_is_its_time_not_its_first(self):
+        # laps of 1010 m at 8, 10 and 5 m/s; the route once is 1004 m of each
+        self.assertAlmostEqual(best_lap(_laps([8, 10, 5]), 1004, 1010), 100.4, delta=0.15)
+        self.assertEqual(time_over(_laps([8, 10, 5]), 1004), 125.5)  # its first pass alone
+
+    def test_a_ride_begun_further_on_is_timed_from_the_route_s_own_line(self):
+        # 300 m to the line at 5 m/s, then two laps at 8 and 10 m/s: the 60 s to the line are no lap's
+        track = _laps([8, 10], lead_m=300)
+        self.assertAlmostEqual(best_lap(track, 1004, 1010, 300), 100.4, delta=0.15)
+        self.assertAlmostEqual(best_lap(_laps([8], lead_m=300), 1004, 1010, 300), 125.5, delta=0.15)
+
+    def test_a_track_with_no_whole_lap_has_no_time(self):
+        self.assertIsNone(best_lap(_points(100), 1004, 1010))
+        self.assertIsNone(best_lap(_laps([8], lead_m=300)[:150], 1004, 1010, 300))
+        self.assertIsNone(best_lap([], 1004, 1010))
+
+
 class CommandTests(TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -53,7 +93,8 @@ class CommandTests(TestCase):
         self.addCleanup(settings.disable)
         self.user = _user("anna")
         self.lengths = Path(folder.name) / "lengths.json"
-        self.lengths.write_text(json.dumps({"center": 1004}), encoding="utf-8")
+        # the route once is 1004 m, its lap from line to line 1010 m
+        self.lengths.write_text(json.dumps({"center": [1004, 1010]}), encoding="utf-8")
 
     def ride(self, seconds=600, track=True, **fields) -> VirtualRide:
         values = {"route": "center", "kind": "free", "duration_s": seconds, "distance_m": seconds * 8.0}
@@ -67,17 +108,33 @@ class CommandTests(TestCase):
         call_command("route_times_from_tracks", str(self.lengths), *more, stdout=said)
         return said.getvalue()
 
-    def test_a_ride_that_covered_the_route_from_its_start_gets_its_time_and_the_others_none(self):
+    def test_a_ride_that_covered_the_route_gets_its_time_and_the_others_none(self):
         free, workout = self.ride(), self.ride(kind="plan")
-        short, further = self.ride(seconds=100), self.ride(start_m=500)
+        # one begun 500 m on reaches the route's line 510 m into it, and rides whole laps from there; one of 150 s
+        # begun there never rides a whole one
+        short, further, brief = self.ride(seconds=100), self.ride(start_m=500), self.ride(seconds=150, start_m=500)
         elsewhere, trackless = self.ride(route="medeu"), self.ride(track=False)
-        race = self.ride(kind="race", route_time_s=600.0)  # its own already, from the migration
-        self.assertIn("2 rides given", self.run_it())
+        race = self.ride(kind="race", route_time_s=600.0)  # its own, of all its laps: one of them is its route's
+        self.assertIn("4 rides given", self.run_it())
         times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
-        self.assertEqual([times[r.pk] for r in (free, workout)], [125.5, 125.5])
-        self.assertEqual([times[r.pk] for r in (short, further, elsewhere, trackless)], [None] * 4)
-        self.assertEqual(times[race.pk], 600.0)
+        self.assertEqual([times[r.pk] for r in (free, workout, further)], [125.5, 125.5, 125.5])
+        self.assertEqual([times[r.pk] for r in (short, brief, elsewhere, trackless)], [None] * 4)
+        self.assertEqual(times[race.pk], 125.5)
         self.assertIn("0 rides given", self.run_it())  # run again, nothing left to set
+
+    def test_a_ride_keeps_its_time_unless_a_lap_of_its_track_was_faster(self):
+        """A race's own time stands against the same lap read from its track; a ride of three laps timed by its first
+        gets the fastest of them."""
+        race = self.ride(kind="race", route_time_s=125.9)  # its own count of the lap its track gives as 125.5
+        three = self.ride(route_time_s=125.5, seconds=400, track=False)
+        tracks.keep(three, _laps([8, 10, 5]), [])
+        said = self.run_it()
+        self.assertIn(f"ride {three.pk} center free: 100.", said)
+        self.assertIn("(had 125.5 s)", said)
+        self.assertIn("1 rides given", said)
+        times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
+        self.assertEqual(times[race.pk], 125.9)
+        self.assertAlmostEqual(times[three.pk], 100.4, delta=0.15)
 
     def test_a_dry_run_says_what_it_would_set_and_changes_nothing(self):
         ride = self.ride()

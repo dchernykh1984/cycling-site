@@ -1,12 +1,14 @@
-"""Give the rides saved before the route time was kept (VirtualRide.route_time_s) their time on their route, from their
-tracks: a free ride, a workout or a ride together that started at its route's start and rode the whole of it has the
-time its track took to cover the route once (the maintainer, 2026-12-13). A race ridden whole got its own time from the
-migration; this is for the rest. Run once after the release that brings the field:
+"""Give the rides their time on their route from their tracks: the best of the route's whole laps a ride rode, each
+from the route's own start line to where a race on it finishes -- wherever the ride itself began, and whatever it was:
+a free ride, a workout, a ride together, a race (the maintainer, 2026-12-13: every ride counts for a route's best
+time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too). A ride that has
+a time keeps it unless a lap of its track was faster.
 
     manage.py route_times_from_tracks lengths.json [--dry-run]
 
-``lengths.json`` is {route id: metres from its start line to where a race on it finishes}, as the trainer page lays the
-routes out (js/track.js buildCourse: its length less the line's way back): the site does not build the routes itself.
+``lengths.json`` is {route id: [metres from its start line to where a race on it finishes, metres of its whole lap]},
+as the trainer page lays the routes out (js/track.js buildCourse; js/race.js world.onceLenM and world.T.L): the site
+does not build the routes itself.
 """
 
 import json
@@ -23,12 +25,13 @@ T_S, DISTANCE_M = 0, 4
 PAUSE_FROM_S = 3.0
 
 
+SAME_LAP_S = 2.0
 # a track begins where its ride did: one whose first point is further on than this was begun elsewhere -- another
 # browser's ride come back to -- and has no start to count from, as on the page (js/ride.js, noRoute)
 STARTS_WITHIN_M = 100.0
 
 
-def time_over(points: list, metres: float) -> float | None:
+def _ridden_at(points: list, metres: float) -> float | None:
     """How long the ride took to cover its first ``metres`` from its own start, pauses left out; None for a track
     that never did, or that begins further on. A ride come late to its start counts from its first point, as the
     page counts it (review, 2026-12-13)."""
@@ -46,7 +49,7 @@ def time_over(points: list, metres: float) -> float | None:
                 # line passed across a pause took the share of the whole pause, less the pause (review, 2026-12-13)
                 rode = point[DISTANCE_M] - before[DISTANCE_M]
                 share = (metres - before[DISTANCE_M]) / rode if rode > 0 else 1.0
-                return round(before[T_S] - paused + ridden * share, 1)
+                return before[T_S] - paused + ridden * share
             paused += gap - ridden
         elif point[DISTANCE_M] >= metres:
             return None  # its first point already past the route's end: no track of the route itself
@@ -54,26 +57,53 @@ def time_over(points: list, metres: float) -> float | None:
     return None
 
 
+def time_over(points: list, metres: float) -> float | None:
+    """``_ridden_at`` to a tenth of a second."""
+    took = _ridden_at(points, metres)
+    return None if took is None else round(took, 1)
+
+
+def best_lap(points: list, once_m: float, lap_m: float, from_m: float = 0.0) -> float | None:
+    """The fastest of the route's whole laps in a track: lap k from ``from_m + k * lap_m`` metres into the ride --
+    where it passes the route's own start line -- for ``once_m`` metres; None for a track with no whole lap."""
+    best, k = None, 0
+    while True:
+        start = from_m + k * lap_m
+        end = _ridden_at(points, start + once_m)
+        if end is None:
+            return best
+        begun = _ridden_at(points, start) if start > 0 else 0.0
+        if begun is not None and (best is None or round(end - begun, 1) < best):
+            best = round(end - begun, 1)
+        k += 1
+
+
 class Command(BaseCommand):
-    help = "Set the route time of rides saved before it was kept, from their tracks."
+    help = "Set each ride's time on its route to the best whole lap of its track."
 
     def add_arguments(self, parser):
-        parser.add_argument("lengths", type=Path, help="JSON: {route id: metres of the route ridden once}")
+        parser.add_argument("lengths", type=Path, help="JSON: {route id: [metres of the route once, of its lap]}")
         parser.add_argument("--dry-run", action="store_true", help="say what would be set, change nothing")
 
     def handle(self, *args, **options):
         lengths = json.loads(options["lengths"].read_text(encoding="utf-8"))
-        rides = VirtualRide.objects.filter(route_time_s__isnull=True, start_m=0, route__in=lengths).order_by("pk")
         found = 0
-        for ride in rides:
+        for ride in VirtualRide.objects.filter(route__in=lengths).order_by("pk"):
             read = tracks.of(ride)
             if read is None:
                 continue
-            took = time_over(read[0], lengths[ride.route])
+            once_m, lap_m = lengths[ride.route]
+            # a ride begun further on reaches the route's own line that far into it
+            took = best_lap(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m)
             if took is None or took <= 0 or took > ride.duration_s + 1:
                 continue
+            # the time it has stands unless another lap was faster: the same lap read from a track's points, a second
+            # apart, differs from the page's own count by less than SAME_LAP_S
+            if ride.route_time_s is not None and took >= ride.route_time_s - SAME_LAP_S:
+                continue
             found += 1
-            self.stdout.write(f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f}")
+            had = "none" if ride.route_time_s is None else f"{ride.route_time_s} s"
+            self.stdout.write(f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f} (had {had})")
             if not options["dry_run"]:
                 VirtualRide.objects.filter(pk=ride.pk).update(route_time_s=took)
         self.stdout.write(f"{found} rides{' would be' if options['dry_run'] else ''} given their time on their route")

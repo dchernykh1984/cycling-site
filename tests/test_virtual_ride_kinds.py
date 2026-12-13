@@ -146,16 +146,24 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         self.assertIn("route_first", records)
         self.assertEqual(self.bests(), {"center": (1480, 1)})
 
-    def test_a_ride_that_never_rode_the_route_whole_from_its_start_sets_no_time(self):
+    def test_a_ride_that_never_rode_the_route_whole_sets_no_time(self):
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=600))  # ended before its first lap
-        # from further on, in a wind over the limit, by hand, or a time longer than the ride itself: none
-        self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, start_m=1800))
+        # from further on with no whole lap after it (its page says none), in a wind over the limit, by hand, or a
+        # time longer than the ride itself: none
+        self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, start_m=1800))
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, wind_ms=14))
         self.assertNotIn(
             "route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, power_source="demo")
         )
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=900, route_time_s=1300))
         self.assertEqual(self.bests(), {})
+
+    def test_a_ride_begun_further_on_sets_the_time_of_the_whole_lap_its_page_says(self):
+        """(the maintainer, 2026-12-14) three laps begun at a sight 12 m past the line had no time on the route: a
+        whole lap is one from the route's own line, wherever the ride itself began."""
+        self.assertEqual(self.saved(kind="plan", duration_s=5300, route_time_s=1700.5, start_m=12), ["route_first"])
+        self.assertEqual(self.bests(), {"center": (1700.5, 1)})
+        self.assertEqual(self.saved(kind="free", duration_s=4000, route_time_s=1650, start_m=3000), ["route_best"])
 
     def test_a_ride_says_its_time_on_its_route(self):
         self.saved(kind="free", duration_s=2400, route_time_s=1320.5)
