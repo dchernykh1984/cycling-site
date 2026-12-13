@@ -60,6 +60,12 @@ the Al-Farabi sprint on Granfondo 2026 -- is two of its points, a start and a fi
   A sight that should not be a point (a mast by a lap's line) is `"point": false`. Rerun
   `scripts/virtual_ride/route_points.py` after; `test_every_route_ridden_there_and_back_has_a_point_at_its_far_turn`
   holds it.
+- **Street lights as the place has them** (the desktop app's, at night). Where the maintainer says how a road is
+  lit, that is the route's `lit`: stretches from its start, each to a point or a metre of it, a lamp every so many
+  metres -- about 25 where a street is well lit, `[25, 250]` where the lighting fades, 250 for single lamps, nothing
+  past the last stretch. A city's streets are lit from end to end; a mountain road at its foot. OpenStreetMap's lamps
+  (a map's `lamps`, `scripts/virtual_ride/lamps.py`) are a fallback for a route without `lit`: they are patchy in a
+  city and some are mapped on the road itself. No post stands on a road, the route's own or one that meets it.
 - **Sights the rider would name.** Monuments, stadiums, towers -- a map's `landmarks`, built from
   `objects/<type>.js`.
 - **The real start and finish.** Where the event starts (a race's own track, its regulations), not the
