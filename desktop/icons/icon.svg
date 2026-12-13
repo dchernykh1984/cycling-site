@@ -8,7 +8,8 @@
   </defs>
   <g clip-path="url(#tile)">
     <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
-    <circle cx="640" cy="560" r="78" fill="#ffe3a3"/>
+    <!-- the sun low in a saddle of the range, clear of the rider -->
+    <circle cx="335" cy="590" r="78" fill="#ffe3a3"/>
     <!-- the Alatau: a far range and a near one, snow on the tops -->
     <path d="M100 640 L230 470 L330 560 L450 400 L560 540 L660 450 L790 590 L924 500 L924 700 L100 700 Z" fill="#30508f"/>
     <path d="M450 400 L492 452 L470 446 L452 470 L432 444 L414 448 Z M660 450 L694 487 L674 482 L660 500 L642 480 L628 486 Z M230 470 L262 512 L244 506 L230 526 L214 504 L200 510 Z" fill="#f4f7fb"/>
@@ -19,14 +20,23 @@
     <path d="M486 690 L538 690 L800 924 L224 924 Z" fill="url(#road)"/>
     <path d="M509 700 L515 700 L518 730 L506 730 Z M504 752 L520 752 L526 800 L498 800 Z M494 832 L530 832 L540 924 L484 924 Z" fill="#f4f7fb"/>
   </g>
-  <!-- the rider, from the side: two wheels, a frame, a figure low over the bars -->
+  <!-- the bike, from the side: two wheels, a frame, a saddle, bars, the cranks -->
   <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="352" cy="742" r="104" stroke-width="26"/>
     <circle cx="672" cy="742" r="104" stroke-width="26"/>
     <path d="M352 742 L452 590 L610 590 L672 742 M452 590 L512 742 L352 742 M512 742 L610 590 M610 590 L628 548 L676 548 M432 566 L476 566" stroke-width="24"/>
-    <path d="M462 560 L540 470 L640 520 L662 556" stroke-width="44"/>
-    <path d="M540 470 L500 600 L512 742" stroke-width="34" stroke="#ffffff"/>
+    <path d="M494 694 L530 790 M478 694 L510 694 M514 790 L546 790" stroke-width="14"/>
   </g>
-  <circle cx="676" cy="452" r="50" fill="#ffffff"/>
-  <path d="M632 440 a50 50 0 0 1 96 -4 l-20 6 a34 34 0 0 0 -60 6 z" fill="#f08a24"/>
+  <!-- the rider on it: the hips on the saddle, the back leant to the bars, the hands on them, the head up over the
+       shoulders under a helmet; the far leg at the top of its turn, the near one at the bottom -->
+  <!-- in the kit's orange, to stand apart from the white bike: the far leg a shade darker -->
+  <g fill="none" stroke="#f08a24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M462 546 L590 598 L496 692" stroke-width="28" stroke="#c46c14"/>
+    <path d="M462 546 L552 654 L530 788" stroke-width="36"/>
+    <path d="M462 546 L598 464" stroke-width="48"/>
+    <path d="M598 464 L644 514 L666 546" stroke-width="28"/>
+    <path d="M606 456 L632 432" stroke-width="30"/>
+  </g>
+  <circle cx="648" cy="416" r="46" fill="#ffffff"/>
+  <path d="M598.8 424.7 A50 50 0 0 1 695 398.9 Z" fill="#f08a24"/>
 </svg>
