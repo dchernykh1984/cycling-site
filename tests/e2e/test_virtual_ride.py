@@ -2885,6 +2885,30 @@ def test_the_mini_map_shows_the_wind_as_an_arrow_the_way_it_blows_with_its_speed
 
 
 @pytest.mark.django_db(transaction=True)
+def test_my_records_close_on_a_click_beside_them_and_stay_on_a_click_on_them(page: Page, live_server):
+    """The records closed by their Close button alone: a click on the dimmed page round them closes them too -- not
+    one on the card, nor one that began on the card and ended beside it."""
+    _trainer_in_its_menu(page, live_server)
+    page.click("#btnRecords")
+    card = page.locator("#recM .card")
+    expect(card).to_be_visible()
+    card.locator("h3").click()
+    expect(card).to_be_visible()
+    box = card.bounding_box()
+    assert box is not None
+    page.mouse.move(box["x"] + 20, box["y"] + 20)
+    page.mouse.down()
+    page.mouse.move(5, 5)
+    page.mouse.up()
+    expect(card).to_be_visible()
+    page.mouse.click(5, 5)
+    expect(page.locator("#recM")).to_be_hidden()
+    page.click("#btnRecords")
+    page.click("#btnRecClose")
+    expect(page.locator("#recM")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_mini_map_marks_the_start_and_the_finish_with_sticks_across_the_road_and_no_words(page: Page, live_server):
     """The map showed the route and the riders, not where the ride begins and ends: a stick across the road at each
     line -- one in both colours where the start's line is the finish's too --, with no word by it."""
