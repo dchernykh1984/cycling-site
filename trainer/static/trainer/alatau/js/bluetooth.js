@@ -465,8 +465,9 @@ const Sensors = {
     // every device in reach, the app choosing among them by name -- a browser's own filter takes a name letter for
     // letter, and the account's spelling of one may be a space or a letter's case apart (sameName)
     try { dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES }); } catch (e) { return; }
-    // taken off by the member while the search for it was under way: left off
-    if (this.left.has(dev.id) || (dev.name && this.left.has(nameKey(dev.name)))) return;
+    // no longer wanted when it is found -- taken off or forgotten by the member while the search for it was under way,
+    // or "Connect automatically" unticked: left be (review, 2026-12-13: forgotten, it came back and went to the account)
+    if (!this.auto || !this.wanted().some(s => s.id === dev.id || sameName(s.name, dev.name))) return;
     // not waited for: a meter found as it fell asleep again never finishes connecting, and the search for the others
     // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes. Once it is in, with
     // another still away: searched for again at once, not a whole wait later -- only then, or one that never
