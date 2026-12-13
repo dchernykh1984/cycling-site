@@ -20,7 +20,10 @@ test('an animal the pack has a model of plays it whatever it does, its kind\'s m
     assert.deepEqual(PARTS[kind], ANIMALS[kind]);
   }
   assert.equal(ANIMALS.horse.length, 2); // a brown one and a white one
-  for (const kind of ['mouse', 'cat', 'duck', 'snail']) assert.equal(partOf(kind, 'walk', false), null);
+  assert.equal(ANIMALS.cat.length, 2); // a cat and a kitten
+  // a flier's wings beat, a walker rocks: none of them needs a clip of its own
+  assert.ok(ANIMALS.butterfly.every(m => m.flap) && ANIMALS.penguin[0].sway > 0 && !ANIMALS.penguin[0].clip);
+  for (const kind of ['eagle', 'swallow', 'bird', 'elf', 'gummybear']) assert.equal(partOf(kind, 'walk', false), null);
 });
 
 test('every part plays a model the creatures pack ships', () => {

@@ -12,13 +12,37 @@ export const PARTS = {
   sleeper: [{ file: 'european-dragon.glb', clip: 'Idle Sit', speed: 0.6, size: 0.6 }],
   baby: [{ file: 'baby-dragon.glb', clip: 'Take 001' }],
 };
-// The kids' maps' other animals that have a model in the pack (Quaternius's, CC0, as Poly Pizza gives them): each kind
-// its own part, its walk or its hop played as the web moves its figure; where a kind has several, they take
-// turns. The rest keep the web's figures.
+// The kids' maps' other animals that have a model in the pack (as Poly Pizza gives them): each kind its own part --
+// Quaternius's (CC0) with a walk or a hop of their own, played as the web moves the figure; where a kind has several,
+// they take turns. The rest keep the web's figures.
 export const ANIMALS = {
   frog: [{ file: 'frog.glb', clip: 'FrogArmature|Frog_Jump' }],
   horse: [{ file: 'horse.glb', clip: 'Walk' }, { file: 'white-horse.glb', clip: 'Walk' }],
   zebra: [{ file: 'zebra.glb', clip: 'Armature|Walk' }],
+  // Models that stand still in their files (Poly by Google's, CC BY 3.0; the maintainer, 2026-12-13: the web's figures
+  // of balls and cones read as far too plain): the web moves the figure, the model rides in it and is given a little
+  // life here -- it rocks and bobs as it walks (sway, bob: of a radian, of its height), a flier's wings beat (flap:
+  // how far, radians, and how fast, radians a second). turn: what brings its file's front round to the figure's;
+  // tint: the colour its light parts are painted (a bear of one colour made a polar bear).
+  elephant: [{ file: 'elephant.glb', turn: Math.PI, sway: 0.03, bob: 0.012 }],
+  giraffe: [{ file: 'giraffe.glb', sway: 0.025, bob: 0.01 }],
+  camel: [{ file: 'camel.glb', sway: 0.035, bob: 0.015 }],
+  penguin: [{ file: 'penguin.glb', sway: 0.16, bob: 0.02 }],
+  panda: [{ file: 'panda.glb', sway: 0.05, bob: 0.02 }],
+  bear: [{ file: 'bear.glb', sway: 0.05, bob: 0.02 }],
+  polarbear: [{ file: 'bear-plain.glb', turn: -Math.PI / 2, tint: 0xf3f5f7, sway: 0.05, bob: 0.02 }],
+  kangaroo: [{ file: 'kangaroo.glb' }],
+  hedgehog: [{ file: 'hedgehog.glb', sway: 0.06, bob: 0.03 }],
+  ladybug: [{ file: 'ladybug.glb', turn: Math.PI, sway: 0.05, bob: 0.02 }],
+  butterfly: [{ file: 'butterfly.glb', flap: [0.55, 13] }, { file: 'butterfly-orange.glb', flap: [0.8, 15] }],
+  bee: [{ file: 'bee.glb', flap: [0.5, 70] }, { file: 'bumblebee.glb', flap: [0.45, 70] }],
+  cat: [{ file: 'cat.glb', sway: 0.04, bob: 0.02 }, { file: 'kitten.glb', sway: 0.04, bob: 0.02 }],
+  bunny: [{ file: 'rabbit.glb', turn: Math.PI }],
+  mouse: [{ file: 'mouse.glb', sway: 0.05, bob: 0.03 }],
+  snail: [{ file: 'snail.glb' }],
+  duck: [{ file: 'duck.glb', sway: 0.05 }, { file: 'mallard.glb', sway: 0.05 }],
+  crab: [{ file: 'crab.glb', sway: 0.07, bob: 0.03 }],
+  parrot: [{ file: 'parrot-flying.glb', turn: Math.PI / 2, flap: [0.4, 10] }],
 };
 Object.assign(PARTS, ANIMALS);
 // which part a web animal plays: by its kind and what it does; null for one that keeps the web's figure
@@ -58,6 +82,7 @@ export function startDragons() {
       o.material = new THREE.MeshPhongMaterial({
         map: keep(m.map), normalMap: keep(m.normalMap), emissiveMap: keep(m.emissiveMap), emissive: m.emissiveMap ? 0xffffff : 0x000000,
         color: m.color, side: m.side, shininess: 18, specular: new THREE.Color(0x222222), vertexColors: m.vertexColors, // a model painted point by point
+        flatShading: !o.geometry.attributes.normal, // one whose file gives no normals is lit by its faces, as its loader had it
         // a see-through part stays one: the baby's eyes' glass, made opaque, hid its eyes
         transparent: m.transparent, opacity: m.opacity, depthWrite: m.depthWrite, alphaTest: m.alphaTest,
       });
@@ -76,6 +101,7 @@ export function startDragons() {
     frame++;
     for (const r of riding) {
       if (!r.g.visible || !r.g.parent || (frame % FAR_EVERY && r.g.position.distanceTo(camera.position) > NEAR_M)) continue;
+      if (r.still) { alive(r, dt); continue; }
       if (r.baby) { // a baby walking bobs as it goes; standing, it looks round as its clip has it
         const moved = r.last ? Math.hypot(r.g.position.x - r.last.x, r.g.position.z - r.last.z) : 0;
         r.walk += moved; r.model.position.y = r.y0 + (moved > 1e-4 ? Math.abs(Math.sin(r.walk * 6)) * BABY_HOP * r.size : 0);
@@ -99,7 +125,7 @@ export function startDragons() {
     for (const one of cast) {
       dressed.add(one.g);
       const choices = PARTS[one.part], spec = choices[(turns[one.part] = (turns[one.part] ?? -1) + 1) % choices.length]; // a part of several models: each of its animals the next one
-      load(spec.file).then(gltf => { if (gltf && built === w) wear(one, spec, gltf); });
+      load(spec.file).then(gltf => { if (gltf && built === w) (gltf.animations.length ? wear : stand)(one, spec, gltf); });
     }
   }
 
@@ -123,6 +149,81 @@ export function startDragons() {
     action.timeScale = spec.speed || 1; action.play();
     mixer.setTime(((a ? a.ph : 0) * 7.3) % clip.duration); // each its own moment: a flock flapped as one
     riding.push({ g, mixer, model, baby: !a || a.kind === 'babydragon', y0: model.position.y, walk: 0, last: null, size: size.y });
+  }
+
+  // A model that stands still in its file, in the web's figure: turned to face the figure's way, as large as the
+  // figure's largest measure, its feet on the figure's. A flier's wings are cut from it to beat; one of a single
+  // colour is painted.
+  function stand({ g, a }, spec, gltf) {
+    const figure = box(g), model = gltf.scene.clone(true), turned = new THREE.Group(), wrap = new THREE.Group();
+    turned.rotation.y = spec.turn || 0; turned.add(model); wrap.add(turned); wrap.updateMatrixWorld(true);
+    const own = new THREE.Box3().setFromObject(turned), size = own.getSize(new THREE.Vector3()), had = figure.getSize(new THREE.Vector3());
+    const scale = (spec.size || 1) * Math.max(had.x, had.y, had.z) / Math.max(size.x, size.y, size.z, 1e-6);
+    if (!(scale > 0 && Number.isFinite(scale))) return;
+    const mid = own.getCenter(new THREE.Vector3());
+    turned.position.set(-mid.x, -own.min.y, -mid.z);
+    wrap.scale.setScalar(scale);
+    wrap.position.set((figure.min.x + figure.max.x) / 2, figure.min.y, (figure.min.z + figure.max.z) / 2);
+    if (spec.tint != null) model.traverse(o => {
+      // its light parts alone: a bear's eyes and nose stay dark
+      if (!o.isMesh) return;
+      const c = o.material.color;
+      if (c.r + c.g + c.b > 0.3) { o.material = o.material.clone(); o.material.color.set(spec.tint); }
+    });
+    const wings = spec.flap ? winged(turned, size.x) : null;
+    g.traverse(o => { if (o.isMesh && !o.userData.dragonModel) o.material = hidden; });
+    wrap.traverse(o => { o.userData.dragonModel = true; });
+    g.add(wrap); g.updateMatrixWorld(true);
+    riding.push({ g, still: true, model: turned, wings, spec, y0: turned.position.y, tall: size.y, long: Math.max(size.z, size.x), walk: 0, beat: (a ? a.ph : 0) * 7.3, last: null });
+  }
+  // A flier's wings: what of the model lies to each side of its body, each on a hinge along the body's line
+  function winged(turned, wide) {
+    const left = new THREE.Group(), right = new THREE.Group(), body = wide * 0.035, meshes = [];
+    turned.updateMatrixWorld(true);
+    const back = new THREE.Matrix4().copy(turned.matrixWorld).invert();
+    turned.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (const mesh of meshes) {
+      // its points where the model stands turned, each face a part of its own
+      const shape = (mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone()).applyMatrix4(new THREE.Matrix4().multiplyMatrices(back, mesh.matrixWorld));
+      const at = shape.attributes.position, sides = [[], [], []];
+      for (let f = 0; f < at.count; f += 3) {
+        const x = (at.getX(f) + at.getX(f + 1) + at.getX(f + 2)) / 3;
+        sides[x < -body ? 0 : x > body ? 2 : 1].push(f);
+      }
+      const part = faces => {
+        const cut = new THREE.BufferGeometry();
+        for (const [name, attr] of Object.entries(shape.attributes)) {
+          const size = attr.itemSize, out = new Float32Array(faces.length * 3 * size);
+          faces.forEach((f, i) => { for (let k = 0; k < 3 * size; k++) out[i * 3 * size + k] = attr.array[f * size + k]; });
+          cut.setAttribute(name, new THREE.BufferAttribute(out, size, attr.normalized));
+        }
+        const made = new THREE.Mesh(cut, mesh.material); made.castShadow = made.receiveShadow = true;
+        return made;
+      };
+      if (sides[0].length) left.add(part(sides[0]));
+      if (sides[2].length) right.add(part(sides[2]));
+      const middle = part(sides[1]);
+      mesh.parent.remove(mesh); turned.add(middle);
+    }
+    turned.add(left, right);
+    return [left, right];
+  }
+  // A still model's life this frame: its wings' beat; its walk's rock and bob, by the way its figure has gone
+  function alive(r, dt) {
+    const moved = r.last ? Math.hypot(r.g.position.x - r.last.x, r.g.position.z - r.last.z) : 0, scale = r.g.scale.x || 1;
+    r.last ||= {}; r.last.x = r.g.position.x; r.last.z = r.g.position.z;
+    if (r.wings) {
+      r.beat += dt * r.spec.flap[1];
+      const open = Math.sin(r.beat) * r.spec.flap[0];
+      r.wings[0].rotation.z = -open; r.wings[1].rotation.z = open;
+      return;
+    }
+    if (!r.spec.sway && !r.spec.bob) return;
+    // a step every 0.6 of its length gone; standing, it settles upright
+    r.walk += moved / scale;
+    const going = moved > 1e-4 ? 1 : 0, step = r.walk / (r.long * 0.6) * Math.PI;
+    r.model.rotation.z = Math.sin(step) * (r.spec.sway || 0) * going;
+    r.model.position.y = r.y0 + Math.abs(Math.sin(step)) * (r.spec.bob || 0) * r.tall * going;
   }
 
   // the clip a part plays: its stretch to and fro, or its travel taken out

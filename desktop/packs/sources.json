@@ -2,7 +2,8 @@
   "format": 1,
   "licences": [
     "CC0-1.0",
-    "CC-BY-4.0"
+    "CC-BY-4.0",
+    "CC-BY-3.0"
   ],
   "packs": {
     "surfaces": {
@@ -35,7 +36,7 @@
       ]
     },
     "creatures": {
-      "version": 4,
+      "version": 5,
       "files": [
         {
           "name": "flint-maw.glb",
@@ -156,6 +157,190 @@
           "licence": "CC0-1.0",
           "source": "https://poly.pizza/m/db1tjMhmiA",
           "credit": "Mushroom, Quaternius, Poly Pizza; as it is"
+        },
+        {
+          "name": "elephant.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/elephant-d7c37b8bfee0.glb",
+          "sha256": "d7c37b8bfee02344ac51ced92efa7cd212b7599db2103e077772262c7b7dc3ff",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/a27MA0rXyyj",
+          "credit": "Elephant, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "giraffe.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/giraffe-e1b28f68dbc7.glb",
+          "sha256": "e1b28f68dbc718565114c6b7aa79c2d5f341df92c0a6ad6e079ce687f4c20799",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/80w8kwQU0QH",
+          "credit": "Giraffe, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "camel.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/camel-85d2ea39f292.glb",
+          "sha256": "85d2ea39f29245ee2dc37ace97495659f95b0724b0cbe05cec4ab0cad397c682",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/cyuwV4fg0B1",
+          "credit": "Camel, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "penguin.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/penguin-01373f1681d5.glb",
+          "sha256": "01373f1681d585f996ae066a1904412d78b9502bd4922fe77387d6d045544120",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/fBXvsC6pe_V",
+          "credit": "Penguin, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "panda.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/panda-43deaeb108bf.glb",
+          "sha256": "43deaeb108bff1bb748b93b4577f1475479d8347de6789851f1fb3ae798daac2",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/2T6A0o4Kq2h",
+          "credit": "Panda, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "bear.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/bear-efb67b2b3575.glb",
+          "sha256": "efb67b2b357565998f48e78af417aa9d8c969ae2b622cea219d8e61cebf75b9a",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/0PXWfxfb0Hu",
+          "credit": "Bear, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "bear-plain.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/bear-plain-96bee583a4c0.glb",
+          "sha256": "96bee583a4c0cad44a98fc771bc0505303a945197014f702e9a583949d9f2552",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/a4hZyH8vVph",
+          "credit": "Bear, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "kangaroo.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/kangaroo-00871e5dab71.glb",
+          "sha256": "00871e5dab71b82c46da25945e70d5fdac723f17179d8d8ea45a0fdde651b742",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/7uiVArqEC80",
+          "credit": "Kangaroo, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "hedgehog.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/hedgehog-b38f52270821.glb",
+          "sha256": "b38f52270821b0f363bc811c306ad98d0b09b9067e794965cc154364d9ff1625",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/8UNni5IvK_c",
+          "credit": "Hedgehog, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "ladybug.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/ladybug-02f7aa0fb6ec.glb",
+          "sha256": "02f7aa0fb6ec32df4df665a900e8f984599e9cd56698542b0932c769986d17c1",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/4RkgtgojPCk",
+          "credit": "Ladybug, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "butterfly.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/butterfly-c511220d0a28.glb",
+          "sha256": "c511220d0a286b6444b709808326b45cb447d79b95abf94053a83ee9c69e2803",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/e9NAQQrCbLu",
+          "credit": "Butterfly, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "butterfly-orange.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/butterfly-orange-a055784709ee.glb",
+          "sha256": "a055784709ee4ce3ccce382bd83daf23d7ec9adc284b8d56e33ddf5a3028671d",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/eZBvUobx7mb",
+          "credit": "Butterfly, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "bee.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/bee-b7c07e42bcd5.glb",
+          "sha256": "b7c07e42bcd5b080ed55d6dc001ac6d1b90578364104d23442cc7656a29148e7",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/HvfIku26CK",
+          "credit": "Bee, Quaternius, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "bumblebee.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/bumblebee-bbd1d8da6611.glb",
+          "sha256": "bbd1d8da661161d2b3aceba9f8e9e27d9f90d0db44116aa82f4da4164894f9e7",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/42S5XD_3C4O",
+          "credit": "Bumblebee, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "cat.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/cat-9301389d2b73.glb",
+          "sha256": "9301389d2b7352dfbd12ebf60b382fe30442ea7fcab75a0a0ab728dc3fa1f88c",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/6dM1J6f6pm9",
+          "credit": "Cat, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "kitten.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/kitten-40da59dc7284.glb",
+          "sha256": "40da59dc72841c7d010f9d8a81435a49b07343600e5809ec7e63c435cf0bd76e",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/dBJgGEu5bHW",
+          "credit": "Kitten, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "rabbit.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/rabbit-f3f1efc3038c.glb",
+          "sha256": "f3f1efc3038cfbf9cfb703367a9991ad21d0819d4a9b7a83abe1691c316ae96b",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/8_ZF1ZGRpk5",
+          "credit": "Rabbit, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "mouse.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/mouse-0ae8158a8275.glb",
+          "sha256": "0ae8158a827560c0c55ebee2b1eda2031638cc633df47a881768f5743f9c6ec8",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/cWxdxmp7yaE",
+          "credit": "Mouse, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "snail.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/snail-b51141375a5c.glb",
+          "sha256": "b51141375a5c2b5eef58aa4b12f22e746ce096e3c44bc9d1614a43ffb52379de",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/aZ_cT-AIu2y",
+          "credit": "Snail, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "duck.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/duck-d7710ec35ade.glb",
+          "sha256": "d7710ec35adea8d7efca4e7585c434c9db51fe5135532fa1691e4ad217f0ea01",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/6HpauUCfIAb",
+          "credit": "Duck, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "mallard.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/mallard-03d8d33b940f.glb",
+          "sha256": "03d8d33b940f85c278863a24dd591cf063d34dca47f1b603fb712d6fbe196527",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/frSLi6b6Vid",
+          "credit": "Mallard duck, Poly by Google, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "crab.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/crab-db4f63d5337c.glb",
+          "sha256": "db4f63d5337c468da09eb2236d45ec77e950af9919eec7cc7ba144cc59bfeb06",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/2DgM36qZW2u",
+          "credit": "Crab, Poly by Google, Poly Pizza; as it is"
+        },
+        {
+          "name": "parrot-flying.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/parrot-flying-58c0f9395b90.glb",
+          "sha256": "58c0f9395b90a669d118fd276cbbb8e173bc5b747c845faf3834e750a3393253",
+          "licence": "CC-BY-3.0",
+          "source": "https://poly.pizza/m/dpl7B31PqWX",
+          "credit": "Parrot, Poly by Google, Poly Pizza; as it is"
         }
       ]
     }

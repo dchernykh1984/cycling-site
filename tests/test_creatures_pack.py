@@ -1,5 +1,6 @@
 """The desktop app's creatures pack builder (issue #618, T040): a Sketchfab download becomes one GLB and its credit."""
 
+import io
 import json
 import struct
 from pathlib import Path
@@ -90,8 +91,8 @@ def test_a_model_taken_as_it_is_is_credited_by_what_its_page_says(tmp_path):
     entry = creatures_pack.pin("frog", b"model", line, BASE)
     assert (entry["licence"], entry["source"]) == ("CC0-1.0", "https://poly.pizza/m/frog")
     assert entry["credit"] == "Frog, Some One, Poly Pizza; as it is"
-    # a licence the packs do not list is refused where the model is taken in: a non-commercial one, and CC BY 3.0 too
-    for other in ("CC-BY-NC 4.0", "CC-BY 3.0"):
+    # a licence the packs do not list is refused where the model is taken in: a non-commercial one, a share-alike one
+    for other in ("CC-BY-NC 4.0", "CC-BY-SA 3.0"):
         about.write_text(json.dumps({**said, "licence": other}), encoding="utf-8")
         with pytest.raises(ValueError):
             creatures_pack.ready_credit(about)
@@ -157,3 +158,68 @@ def test_a_model_s_credit_joins_the_credits_the_release_s_notes_fold_away():
     egg, hen = "- `egg.glb`: an egg", "- `hen.glb`: a hen"
     assert creatures_pack.credited(f"{head}\n{egg}\n\n</details>", hen) == f"{head}\n{egg}\n{hen}\n\n</details>"
     assert creatures_pack.credited(f"Files.\n{egg}", hen) == f"Files.\n{egg}\n{hen}"
+
+
+def _one_file(side: int, alpha: int | None = None) -> bytes:
+    """A model in one file whose only picture is ``side`` px a side, after a buffer of twelve bytes; ``alpha``: how
+    see-through the picture is, none for one without."""
+    out = io.BytesIO()
+    colour = (200, 120, 40) if alpha is None else (200, 120, 40, alpha)
+    Image.new("RGB" if alpha is None else "RGBA", (side, side), colour).save(out, "PNG")
+    picture, points = out.getvalue(), b"\x01" * 12
+    gltf = {
+        "asset": {"version": "2.0"},
+        "buffers": [{"byteLength": len(points) + len(picture)}],
+        "bufferViews": [
+            {"buffer": 0, "byteOffset": 0, "byteLength": len(points)},
+            {"buffer": 0, "byteOffset": len(points), "byteLength": len(picture)},
+        ],
+        "images": [{"bufferView": 1, "mimeType": "image/png"}],
+    }
+    text = json.dumps(gltf).encode()
+    text += b" " * (-len(text) % 4)
+    blob = points + picture
+    blob += b"\0" * (-len(blob) % 4)
+    head = struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(text) + 8 + len(blob))
+    return head + struct.pack("<I4s", len(text), b"JSON") + text + struct.pack("<I4s", len(blob), b"BIN\0") + blob
+
+
+def _read(data: bytes) -> tuple[dict, bytes]:
+    length = struct.unpack("<I", data[12:16])[0]
+    return json.loads(data[20 : 20 + length]), data[20 + length + 8 :]
+
+
+def test_a_ready_model_s_large_picture_is_made_smaller_and_its_other_bytes_kept():
+    light = creatures_pack.lighter(_one_file(1024), 512)
+    gltf, body = _read(light)
+    points, picture = gltf["bufferViews"]
+    assert body[points["byteOffset"] :][: points["byteLength"]] == b"\x01" * 12
+    made = Image.open(io.BytesIO(body[picture["byteOffset"] :][: picture["byteLength"]]))
+    assert (made.format, made.size, gltf["images"][0]["mimeType"]) == ("JPEG", (512, 512), "image/jpeg")
+    assert gltf["buffers"][0]["byteLength"] == len(body) and len(light) == struct.unpack("<I", light[8:12])[0]
+
+
+def test_a_picture_small_already_leaves_the_model_as_it_is_and_a_see_through_one_stays_a_png():
+    small = _one_file(256)
+    assert creatures_pack.lighter(small, 512) is small
+    # opaque for all its alpha: a JPEG as the others; see-through: a PNG still, made smaller
+    assert _read(creatures_pack.lighter(_one_file(1024, alpha=255), 512))[0]["images"][0]["mimeType"] == "image/jpeg"
+    gltf, body = _read(creatures_pack.lighter(_one_file(1024, alpha=90), 512))
+    picture = gltf["bufferViews"][1]
+    made = Image.open(io.BytesIO(body[picture["byteOffset"] :][: picture["byteLength"]]))
+    assert (made.format, made.size, made.mode, gltf["images"][0]["mimeType"]) == (
+        "PNG",
+        (512, 512),
+        "RGBA",
+        "image/png",
+    )
+
+
+def test_a_ready_model_whose_pictures_were_made_smaller_says_so_in_its_credit(tmp_path):
+    about = tmp_path / "elephant.json"
+    said = {"title": "Elephant", "author": "Poly by Google", "licence": "CC-BY 3.0", "source": "https://poly.pizza/m/x"}
+    about.write_text(json.dumps(said))
+    line = creatures_pack.ready_credit(about)
+    assert creatures_pack.pin("elephant", b"m", line, BASE, changed=True)["credit"].endswith("textures made smaller")
+    assert creatures_pack.pin("elephant", b"m", line, BASE)["credit"].endswith("as it is")
+    assert creatures_pack.pin("elephant", b"m", line, BASE)["licence"] == "CC-BY-3.0"
