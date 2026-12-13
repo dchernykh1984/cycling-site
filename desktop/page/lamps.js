@@ -5,8 +5,53 @@ export const LAMP_MODES = ['auto', 'on', 'off'];
 // how brightly the lamps glow, 0 to 1: by the night on auto, full when on, none when off
 export const lampGlow = (mode, night) => (mode === 'on' ? 1 : mode === 'off' ? 0 : night);
 const LAMP = { pole: 8.5, sunk: 1.5, arm: 1.6, pool: 9, near: 6, light: 26, every: 1000 };
-const LANTERN = { pole: 3.2, sunk: 0.6, step: 45, side: 2.5 };
+const LANTERN = { step: 45, side: 2.5 };
 const HEAD_DAY = 0x8a8f94, HEAD_NIGHT = 0xffe0a8;
+// A kids' route's lanterns, each route its own (the maintainer, 2026-12-13: beautiful ones, in the route's style): a
+// candy cane with a sweet for its light, a post with an iron cage and a flame in it by the dragons, a flower's bell
+// on its stem among the cats' flowers, a toadstool whose cap glows in Thumbelina's grass, a lamp post with a globe
+// round the world -- and on a kids' route that names none.
+export const LANTERNS = { 'candy-kingdom': 'candy', 'dragon-volcano': 'torch', 'flower-kitties': 'flower', thumbelina: 'toadstool', 'around-the-world': 'globe' };
+export const lanternOf = id => LANTERNS[id] || 'globe';
+// What a lantern is made of, its foot at 0 on the road's level, the road towards +x, metres. Each part
+// [shape, colour, x, y, z, ...] -- 'post' [.., bottom radius, top radius, from, to], 'ball' [.., radius, squash],
+// 'cone' [.., radius, height], 'box' [.., wide, tall, deep], 'arc' [.., radius, tube, share of a turn, lying over
+// towards the road] -- body lit by the day, glow its own light: its colour by day and at night. at: where its light is.
+const POST_DOWN = -3; // a post goes on into the ground: the land beside a road is not at the road's level
+const stripes = (from, to, n, r, a, b) => Array.from({ length: n }, (_, i) => ['post', i % 2 ? a : b, 0, 0, 0, r, r, from + (to - from) * i / n, from + (to - from) * (i + 1) / n]);
+export const LANTERN_LOOKS = {
+  candy: {
+    at: [0.5, 2.85], glow: [0xff7ab8, 0xffd0ea],
+    body: [['post', 0xffffff, 0, 0, 0, 0.075, 0.075, POST_DOWN, 0], ...stripes(0, 3.2, 10, 0.075, 0xffffff, 0xe53935), ['arc', 0xe53935, 0.25, 3.2, 0, 0.25, 0.075, 0.5]],
+    lit: [['ball', 0, 0.5, 2.85, 0, 0.22, 1], ['ball', 0, 0.5, 3.1, 0, 0.07, 1]],
+  },
+  torch: {
+    at: [0.5, 2.7], glow: [0xff9a3c, 0xffc878],
+    body: [['post', 0x6b4a2e, 0, 0, 0, 0.1, 0.085, POST_DOWN, 3.1], ['box', 0x5a3c24, 0.27, 3, 0, 0.6, 0.08, 0.08], ['box', 0x5a3c24, 0.16, 2.8, 0, 0.3, 0.06, 0.06, -0.8],
+      ['cone', 0x2b2b30, 0.5, 3.0, 0, 0.21, 0.16], ['post', 0x2b2b30, 0.5, 0, 0, 0.17, 0.17, 2.46, 2.5],
+      ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => ['box', 0x2b2b30, 0.5 + i * 0.12, 2.71, j * 0.12, 0.025, 0.42, 0.025])],
+    lit: [['cone', 0, 0.5, 2.68, 0, 0.09, 0.3], ['ball', 0, 0.5, 2.56, 0, 0.09, 0.8]],
+  },
+  flower: {
+    at: [0.5, 2.78], glow: [0xfff0a0, 0xfff4c0],
+    body: [['post', 0x4c9a2a, 0, 0, 0, 0.06, 0.045, POST_DOWN, 2.7], ['arc', 0x4c9a2a, 0.25, 2.7, 0, 0.25, 0.045, 0.5],
+      ['ball', 0x5fae36, 0.2, 1.3, 0, 0.26, 0.22], ['ball', 0x5fae36, -0.2, 1.9, 0, 0.24, 0.22],
+      ...Array.from({ length: 6 }, (_, i) => ['ball', 0xff7ab2, 0.5 + Math.cos(i * Math.PI / 3) * 0.13, 2.82, Math.sin(i * Math.PI / 3) * 0.13, 0.13, 1.5]), ['ball', 0x4c9a2a, 0.5, 2.98, 0, 0.1, 0.6]],
+    lit: [['ball', 0, 0.5, 2.7, 0, 0.12, 1]],
+  },
+  toadstool: {
+    at: [0, 2.3], glow: [0xe5483a, 0xff9a80],
+    body: [['post', 0xf2ead8, 0, 0, 0, 0.2, 0.12, POST_DOWN, 2.32], ['post', 0xfff6e6, 0, 0, 0, 0.3, 0.14, 1.95, 2.05],
+      ...Array.from({ length: 7 }, (_, i) => { const a = i * 2.4, r = i ? 0.18 + (i % 3) * 0.12 : 0; return ['ball', 0xffffff, Math.cos(a) * r, 2.3 + Math.sqrt(Math.max(0, 0.56 * 0.56 - r * r)) * 0.72, Math.sin(a) * r, 0.065, 0.6]; })],
+    lit: [['ball', 0, 0, 2.3, 0, 0.56, 0.72, 0.5]],
+  },
+  globe: {
+    at: [0, 3.12], glow: [0xf4f1e6, 0xffe6b0],
+    body: [['post', 0x2f4a3a, 0, 0, 0, 0.09, 0.06, POST_DOWN, 2.86], ['post', 0x2f4a3a, 0, 0, 0, 0.15, 0.12, 0, 0.5], ['post', 0x2f4a3a, 0, 0, 0, 0.11, 0.11, 1.5, 1.58],
+      ['post', 0x2f4a3a, 0, 0, 0, 0.07, 0.13, 2.82, 2.92], ['cone', 0x2f4a3a, 0, 3.4, 0, 0.1, 0.12]],
+    lit: [['ball', 0, 0, 3.12, 0, 0.25, 1]],
+  },
+};
 
 // where a kids' route's lanterns stand: every LANTERN.step metres, side to side, just off the road
 export function lanternsAlong(length, step = LANTERN.step) {
@@ -56,7 +101,26 @@ export function startLamps(sky) {
   const pool = poolTexture(THREE), head = new THREE.MeshBasicMaterial({ color: HEAD_DAY }), headNight = new THREE.Color(HEAD_NIGHT);
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
-  let built = null, group = null, spots = [], at = 0;
+  let built = null, group = null, spots = [], at = 0, glowing = [HEAD_DAY, HEAD_NIGHT];
+  // a lantern's parts as one shape, each point its part's colour (LANTERN_LOOKS)
+  const shaped = parts => {
+    const places = [], normals = [], colours = [], c = new THREE.Color();
+    for (const [kind, colour, x, y, z, a, b, from, to] of parts) {
+      let g;
+      if (kind === 'post') g = new THREE.CylinderGeometry(b, a, to - from, 8).translate(0, (from + to) / 2, 0);
+      else if (kind === 'ball') g = new THREE.SphereGeometry(a, 12, 8, 0, Math.PI * 2, 0, Math.PI * (from || 1)).scale(1, b, 1);
+      else if (kind === 'cone') g = new THREE.ConeGeometry(a, b, 10);
+      else if (kind === 'box') g = new THREE.BoxGeometry(a, b, from).rotateZ(to || 0);
+      else g = new THREE.TorusGeometry(a, b, 6, 12, Math.PI * 2 * from).rotateY(Math.PI); // an arc up from its post and over, towards the road
+      g = g.toNonIndexed().translate(x, y, z);
+      places.push(...g.attributes.position.array); normals.push(...g.attributes.normal.array);
+      c.set(colour); for (let i = 0; i < g.attributes.position.count; i++) colours.push(c.r, c.g, c.b);
+      g.dispose();
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(places, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+    return out;
+  };
 
   function build(w) {
     if (group) {
@@ -72,35 +136,45 @@ export function startLamps(sky) {
     const list = lampPlaces(w);
     if (!list.length) return;
     group = new THREE.Group(); group.name = 'lamps';
-    const pole = new THREE.CylinderGeometry(0.07, 0.1, 1, 6), arm = new THREE.BoxGeometry(1, 0.1, 0.1), lampHead = new THREE.BoxGeometry(0.7, 0.16, 0.32);
-    const metal = new THREE.MeshLambertMaterial({ color: 0x4a4f55 });
-    const poles = new THREE.InstancedMesh(pole, metal, list.length), arms = new THREE.InstancedMesh(arm, metal, list.length);
+    const look = w.fair ? LANTERN_LOOKS[lanternOf(w.T.route.id)] : null;
+    const pole = new THREE.CylinderGeometry(0.07, 0.1, 1, 6), arm = new THREE.BoxGeometry(1, 0.1, 0.1), lampHead = look ? shaped(look.lit) : new THREE.BoxGeometry(0.7, 0.16, 0.32);
+    const metal = new THREE.MeshLambertMaterial(look ? { vertexColors: true } : { color: 0x4a4f55 });
+    // a kids' lantern is one figure on its post; a street lamp a pole as tall as its ground asks, an arm and a head
+    const poles = new THREE.InstancedMesh(look ? shaped(look.body) : pole, metal, list.length), arms = look ? null : new THREE.InstancedMesh(arm, metal, list.length);
     const heads = new THREE.InstancedMesh(lampHead, head, list.length);
+    glowing = look ? look.glow : [HEAD_DAY, HEAD_NIGHT];
+    poles.castShadow = !!look;
     const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
       map: pool, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2,
     }), list.length);
     pools.name = 'lamps'; // light on the road, not a thing: post.js's shadows pass it by -- three's own ignore its opacity
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
     list.forEach((l, i) => {
-      const tall = l.kid ? LANTERN.pole : LAMP.pole, sunk = l.kid ? LANTERN.sunk : LAMP.sunk, reach = l.kid ? 0.5 : LAMP.arm;
-      const base = Math.min(l.base, l.y) - sunk, top = l.y + tall, turn = Math.atan2(l.tx, l.tz) - Math.PI / 2;
-      poles.setMatrixAt(i, M.compose(P.set(l.x, (base + top) / 2, l.z), Q.identity(), S.set(1, top - base, 1)));
-      Q.setFromAxisAngle(up, -turn);
-      arms.setMatrixAt(i, M.compose(P.set(l.x + l.tx * reach / 2, top, l.z + l.tz * reach / 2), Q, S.set(reach, 1, 1)));
+      const tall = look ? look.at[1] : LAMP.pole, reach = look ? look.at[0] : LAMP.arm;
+      const base = Math.min(l.base, l.y) - LAMP.sunk, top = l.y + tall, turn = Math.atan2(l.tx, l.tz) - Math.PI / 2;
       const hx = l.x + l.tx * reach, hz = l.z + l.tz * reach;
-      heads.setMatrixAt(i, M.compose(P.set(hx, top - 0.1, hz), Q, S.set(1, 1, 1)));
+      Q.setFromAxisAngle(up, -turn);
+      if (look) {
+        poles.setMatrixAt(i, M.compose(P.set(l.x, l.y, l.z), Q, S.set(1, 1, 1)));
+        heads.setMatrixAt(i, M);
+      } else {
+        arms.setMatrixAt(i, M.compose(P.set(l.x + l.tx * reach / 2, top, l.z + l.tz * reach / 2), Q, S.set(reach, 1, 1)));
+        heads.setMatrixAt(i, M.compose(P.set(hx, top - 0.1, hz), Q, S.set(1, 1, 1)));
+        poles.setMatrixAt(i, M.compose(P.set(l.x, (base + top) / 2, l.z), Q.identity(), S.set(1, top - base, 1)));
+      }
       pools.setMatrixAt(i, M.compose(P.set(hx, l.y + 0.06, hz), flat, S.setScalar(LAMP.pool * (l.kid ? 0.6 : 1) * 2)));
       // its light as strong on the ground under it as a street lamp's: a lantern's, lower, by its height squared
-      spots.push(Object.assign(new THREE.Vector3(hx, top - 0.3, hz), { power: (tall / LAMP.pole) ** 2 }));
+      spots.push(Object.assign(new THREE.Vector3(hx, top - (look ? 0 : 0.3), hz), { power: (tall / LAMP.pole) ** 2 }));
     });
-    group.add(poles, arms, heads, pools); group.userData.pools = pools; group.userData.own = [metal, pools.material];
+    group.add(poles, heads, pools); if (arms) group.add(arms);
+    group.userData.pools = pools; group.userData.own = [metal, pools.material];
     (typeof scenery !== 'undefined' && scenery ? scenery : scene).add(group);
   }
 
   appHooks.frame.push(() => {
     if (built !== world) { built = world; build(world); }
     const light = sky.light(), night = lampGlow(mode(), light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0);
-    head.color.set(HEAD_DAY).lerp(headNight, night);
+    head.color.set(glowing[0]).lerp(headNight.set(glowing[1]), night);
     if (group) group.userData.pools.material.opacity = 0.55 * night;
     // a few real lights, on the lamps nearest the camera, for what passes under them
     if (Date.now() - at < LAMP.every) return;
