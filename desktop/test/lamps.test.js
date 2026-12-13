@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { LANTERNS, LANTERN_LOOKS, POOL_OVER_M, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, poolGrid } from '../page/lamps.js';
+import { LANTERNS, LANTERN_LOOKS, POOL_OVER_M, facing, lampGlow, lampPlaces, lanternOf, lanternsAlong, litAlong, poolGrid } from '../page/lamps.js';
 
 test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its end', () => {
   const lanterns = lanternsAlong(200);
@@ -10,16 +10,52 @@ test('a kids\' route\'s lanterns stand every 45 m, side to side, none past its e
   assert.deepEqual(lanternsAlong(10), []);
 });
 
-test('a map\'s lamps stand where it has them beside the ridden route, facing the road; one 70 m off is another route\'s', () => {
+test('a map\'s lamps stand where it has them beside the ridden route, facing the road; none on a road, one 70 m off is another route\'s', () => {
   // the page's globals the lamps read: a straight road along x, a lamp's map point its place
   globalThis.mapOf = () => ({ lamps: [[10, 3], [40, 90]] });
   globalThis.proj = (lat, lon) => ({ x: lat, z: lon });
   globalThis.nearest = (T, x, z) => ({ d: Math.abs(z), s: x });
   globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s, y: 2, z: 0, rx: 0, rz: 1 });
   globalThis.terrainH = () => 1;
-  assert.deepEqual(lampPlaces({ T: { route: {}, origin: {} } }), [{ x: 10, z: 3, y: 2, base: 1, tx: 0, tz: -1, kid: false }]);
+  // the road: 8 m wide along x, and a road meeting it at x 100 to 110 on its right (+z)
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 4;
+  globalThis.roadsNear = () => (x, z) => x >= 100 && x <= 110 && z > 0;
+  globalThis.mapOf = () => ({ lamps: [[10, 6], [40, 90], [20, 1], [105, 9]] });
+  assert.deepEqual(lampPlaces({ T: { route: {}, origin: {} } }), [{ x: 10, z: 6, y: 2, base: 1, tx: 0, tz: -1, kid: false }], 'one 70 m off, one on the road and one on the road that meets it are left out');
   // a kids' route's lanterns
   assert.equal(lampPlaces({ T: { L: 200, route: { width: 8 } }, fair: {} }).length, 4);
+});
+
+test('a lit route has a lamp every so many metres of each stretch, side to side -- on the right of a one-way road --, ever further apart where it fades', () => {
+  const route = { points: [{ id: 'hotel', m: 100, way: 'there' }, { id: 'hotel', m: 900, way: 'back' }], lit: [{ to: 'hotel', every: 25 }, { to: 300, every: [25, 100] }] };
+  const all = litAlong(route, 1000), good = all.filter(l => l.s < 100), fading = all.filter(l => l.s >= 100);
+  assert.deepEqual(good.map(l => [l.s, l.side]), [[12.5, 1], [37.5, -1], [62.5, 1], [87.5, -1]]);
+  const gaps = fading.slice(1).map((l, i) => l.s - fading[i].s);
+  assert.ok(fading.length >= 3 && fading.length < 8 && fading.every(l => l.s < 300), 'fewer than at 25 m apart, none past the last stretch');
+  assert.ok(gaps.every((g, i) => !i || g > gaps[i - 1]), 'each gap wider than the one before');
+  assert.ok(litAlong({ oneway: true, lit: [{ every: 30 }] }, 300).every(l => l.side === 1), 'a one-way road: its right');
+  assert.equal(litAlong({ oneway: true, lit: [{ every: 30 }] }, 300).length, 10, 'no "to": to the route\'s end');
+  assert.deepEqual(litAlong({ lit: [{ to: 'nowhere', every: 25 }] }, 300), [], 'a point the route has not: no stretch');
+  assert.deepEqual(litAlong({}, 300), []);
+});
+
+test('a lit route\'s lamps stand just past its road\'s edge, facing it: across the road where a road meets it, on a bridge\'s parapet, none in a tunnel or where the road is ridden again', () => {
+  globalThis.sampleAt = (T, s, o) => Object.assign(o, { x: s <= 200 ? s : 400 - s, y: 2, z: 0, rx: 0, rz: s <= 200 ? 1 : -1 }); // out along x, and back on the same road
+  globalThis.sampleOf = (T, s) => Math.round(s);
+  globalThis.edgeOn = () => 4;
+  globalThis.terrainH = () => 1;
+  globalThis.onRoadOf = (T, x, z) => Math.abs(z) < 4;
+  globalThis.roadsNear = () => (x, z) => x >= 105 && x <= 120 && z > 0; // a road meets it on its right, out
+  globalThis.cutGround = (T, s) => (Math.abs(s - 200) > 30 && Math.abs(s - 200) < 70 ? 0 : null); // a tunnel at x 130 to 170
+  const T = { L: 400, ptS: [0, 56, 70], route: { lit: [{ every: 25 }], bridges: [[1, 2]], tunnels: [[0, 0, 0, 0]] } };
+  const lamps = lampPlaces({ T }).map(l => ({ ...l, tx: l.tx + 0 })); // -0 as 0
+  assert.deepEqual(lamps[0], { x: 12.5, z: 5.5, y: 2, base: 1, tx: 0, tz: -1, kid: false });
+  assert.deepEqual(lamps[1], { x: 37.5, z: -5.5, y: 2, base: 1, tx: 0, tz: 1, kid: false });
+  assert.deepEqual(lamps[2], { x: 62.5, z: 4.3, y: 2, base: 2, tx: 0, tz: -1, kid: false }, 'on the bridge: its parapet, from the deck');
+  assert.ok(lamps.every(l => Math.abs(l.z) > 4), 'none on the road');
+  assert.deepEqual(lamps.filter(l => l.x > 105 && l.x < 120).map(l => Math.sign(l.z)), [-1], 'where a road meets it on the right: on the left');
+  assert.equal(lamps.filter(l => l.x > 130 && l.x < 170).length, 0, 'none in the tunnel');
+  assert.equal(lamps.length, 6, 'the way back adds none: 8 on the way out, less the tunnel\'s two');
 });
 
 test('the lamps glow by the night on auto, fully when on at noon too, and not at all when off', () => {

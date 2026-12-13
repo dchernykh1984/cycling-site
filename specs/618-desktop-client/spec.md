@@ -393,8 +393,13 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-030**: The app MUST draw the sun, the moon in its real phase and the real stars for the route's place and a
   moment -- "now" or a chosen date and time -- and move them as the ride goes on.
 - **FR-DSK-031**: The place's local time MUST be worked out from the route's coordinates, not stored (principle VIII).
-- **FR-DSK-032**: Street lights MUST come from map data (OpenStreetMap street lamps and lit roads); a route without
-  them has none. They and lit windows are drawn on medium and high. The lamps -- a map's and the children's routes'
+- **FR-DSK-032**: Street lights MUST come from map data: a route's own lit stretches (`lit` -- from its start to a
+  point or a metre of it, a lamp every so many metres at the road's edge, side to side on a two-way road and on the
+  right of a one-way one, ever further apart where the lighting fades, none past the last stretch), else the map's
+  OpenStreetMap street lamps beside it; a route without either has none. No lamp stands on a road -- the route's own,
+  one that meets it or one under it --, in a tunnel or twice where a road is ridden again; on a bridge it stands on the
+  parapet. A street lamp's pool of light is wide enough for a lit street's lamps to leave no dark stretch between
+  them. They and lit windows are drawn on medium and high. The lamps -- a map's and the children's routes'
   lanterns alike -- MUST have on, auto and off, set in the settings before a ride and not switched during one; auto,
   where they start, lights them at night. A children's route's lanterns are in its own style -- a candy cane, a caged
   flame, a flower, a glowing toadstool, a globe -- and a route that names none has the globe.
