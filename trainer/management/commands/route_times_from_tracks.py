@@ -29,13 +29,15 @@ def time_over(points: list, metres: float) -> float | None:
     for point in points:
         if before is not None:
             gap = point[T_S] - before[T_S]
-            if gap > PAUSE_FROM_S:
-                paused += gap - 1
+            # of a pause one second was ridden, as between any two points: the rest of it is left out
+            ridden = 1.0 if gap > PAUSE_FROM_S else gap
             if point[DISTANCE_M] >= metres:
-                # between the two points, by the share of their metres
+                # between the two points, by the share of their metres -- of the seconds ridden between them: a
+                # line passed across a pause took the share of the whole pause, less the pause (review, 2026-12-13)
                 rode = point[DISTANCE_M] - before[DISTANCE_M]
                 share = (metres - before[DISTANCE_M]) / rode if rode > 0 else 1.0
-                return round(before[T_S] + (point[T_S] - before[T_S]) * share - paused, 1)
+                return round(before[T_S] - paused + ridden * share, 1)
+            paused += gap - ridden
         elif point[DISTANCE_M] >= metres:
             return None  # its first point already past the route's end: no track of the route itself
         before = point
