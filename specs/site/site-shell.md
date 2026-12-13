@@ -725,7 +725,8 @@ else a sign of the route's own, "U-turn" in the page's language (Kyrbaltabay -- 
 Cosmostation's top); a loop's turn at its own line is where its way back crosses the line, a race's finish there
 (`lineBack`). The climb to Medeu passes the turn to Butakovka (OpenStreetMap's Aset Beyseuov street, the road its
 look) and the mosaic panel of 1975 (OpenStreetMap node 10120531179, drawn from the maintainer's photo; its sizes a
-guess); the way to the Cosmostation, the Ayusai visitor centre among its houses (OpenStreetMap's buildings there) and
+guess); the way to the Cosmostation, the Ayusai visitor centre -- its own houses of dark timber under single-pitch roofs, its deck and the carved bears
+by it, built from the maintainer's photographs (`objects/visitorcentre.js`; sizes read off the photographs) -- and
 Kommunalnik by its bridges over the river and over the road -- places known by name, their look drawn already
 (`objects/place.js`). A sight on the road itself is told as "Ahead", not on a side (Kommunalnik, the gates of the
 Alma-Arasan eco-post and of the border guards' checkpoint), and so is a U-turn's sign ("told": "ahead"): the turn -- and a kids' route's sign of the land the road goes into. A ride starts at one of them too, and finishes at its line, at a kilometre or at a point -- one the

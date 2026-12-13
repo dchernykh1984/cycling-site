@@ -408,12 +408,13 @@ def test_checkpoints_are_a_race_s_alone(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_a_place_on_the_road_itself_is_told_as_ahead(page: Page, live_server):
     """(the maintainer, 2026-11-30) Kommunalnik, its bridges on the road to the Cosmostation, stands on no side of the
-    road: told as ahead, and the Ayusai visitor centre among its houses on the side it stands."""
+    road: told as ahead, and the Ayusai visitor centre -- its own houses and bears drawn since 2026-12-13 -- on the
+    side it stands."""
     _trainer_in_its_menu(page, live_server, lang="ru")
     told = page.evaluate(
         """() => { const T = buildTrack(ROUTES.find(r => r.id === 'kosmostantsiya')), said = [], was = toast;
             toast = text => said.push(text);
-            try { nearLandmarks(T).filter(l => l.type === 'place')
+            try { nearLandmarks(T).filter(l => ['place', 'visitorcentre'].includes(l.type))
                     .forEach(l => { sightSaidTo = -Infinity; rideHooks.sight(l); }); }
             finally { toast = was; }
             return said; }"""
