@@ -40,7 +40,8 @@ MODELS = {
 }
 # Models that are one GLB already, as their makers gave them (Poly Pizza gives its files to anyone): each
 # <downloads>/animals/<id>.glb beside <id>.json -- its title, author, licence and address, as its page words them
-# (fetched by hand into tmp/desctop-virtual-ride/models/animals/). They go into the pack as they are.
+# (fetched by hand into tmp/desctop-virtual-ride/models/animals/). They go into the pack as they are, but for the
+# pictures of the later ones, made smaller (READY_PX).
 READY = {
     "frog": "animals/frog",
     "horse": "animals/horse",
@@ -54,10 +55,38 @@ READY = {
     "cactus-flowers": "props/cactus2",
     "palm": "props/palm",
     "mushroom": "props/mushroom",
+    # the kids' maps' animals that stand still in their files (desktop/page/dragons.js moves them): Poly by Google's
+    # (CC BY 3.0) and a bee of Quaternius's
+    "elephant": "animals2/elephant",
+    "giraffe": "animals2/giraffe",
+    "camel": "animals2/camel",
+    "penguin": "animals2/penguin",
+    "panda": "animals2/panda",
+    "bear": "animals2/bear",
+    "bear-plain": "animals2/bear-plain",  # of one colour: painted white, the polar bear
+    "kangaroo": "animals2/kangaroo",
+    "hedgehog": "animals2/hedgehog",
+    "ladybug": "animals2/ladybug",
+    "butterfly": "animals2/butterfly",
+    "butterfly-orange": "animals2/butterfly-orange",
+    "bee": "animals2/bee",
+    "bumblebee": "animals2/bumblebee",
+    "cat": "animals2/cat",
+    "kitten": "animals2/kitten",
+    "rabbit": "animals2/rabbit",
+    "mouse": "animals2/mouse",
+    "snail": "animals2/snail",
+    "duck": "animals2/duck",
+    "mallard": "animals2/mallard",
+    "crab": "animals2/crab",
+    "parrot-flying": "animals2/parrot-flying",
 }
+# A ready model's pictures are kept no larger than this, px: Poly's carry megabytes of PNG for a few hundred triangles.
+# Only the models under these folders are looked at -- the first ones went up as they were, and stay so.
+READY_PX, LIGHTER = 512, ("animals2/",)
 # Poly Pizza's words for the licences the packs list (desktop/packs/sources.json "licences"): a model under any other
 # is refused where it is taken in, before a local build holds it
-READY_LICENCES = {"CC0 1.0": "CC0-1.0"}
+READY_LICENCES = {"CC0 1.0": "CC0-1.0", "CC-BY 3.0": "CC-BY-3.0"}
 JPEG_QUALITY = 88
 # Sketchfab's credit line: the model, its address, its author, its licence -- one the app may ship
 CREDIT_LINE = re.compile(
@@ -121,6 +150,58 @@ def glb(folder: Path, colour_px: int, other_px: int) -> bytes:
     )
 
 
+def lighter(data: bytes, longest: int) -> bytes:
+    """A model's one file with each of its pictures no longer than ``longest`` px a side: a larger one made smaller
+    and kept as a JPEG, or as a PNG when it has see-through pixels. A model whose pictures are small already comes
+    back as it is, byte for byte."""
+    length = struct.unpack("<I", data[12:16])[0]
+    gltf = json.loads(data[20 : 20 + length])
+    body = data[20 + length + 8 :]
+    views = gltf.get("bufferViews", [])
+    made: dict[int, bytes] = {}
+    for image in gltf.get("images", []):
+        if "bufferView" not in image:
+            continue
+        view = views[image["bufferView"]]
+        start = view.get("byteOffset", 0)
+        picture = Image.open(io.BytesIO(body[start : start + view["byteLength"]]))
+        if max(picture.size) <= longest:
+            continue
+        clear = picture.mode in ("RGBA", "LA", "PA", "P") and picture.convert("RGBA").getchannel("A").getextrema() != (
+            255,
+            255,
+        )
+        small = picture.convert("RGBA" if clear else "RGB")
+        small.thumbnail((longest, longest), Image.Resampling.LANCZOS)
+        out = io.BytesIO()
+        if clear:
+            small.save(out, "PNG", optimize=True)
+        else:
+            small.save(out, "JPEG", quality=JPEG_QUALITY, optimize=True)
+        made[image["bufferView"]] = out.getvalue()
+        image["mimeType"] = "image/png" if clear else "image/jpeg"
+    if not made:
+        return data
+    blob = bytearray()
+    for index, view in enumerate(views):
+        start = view.get("byteOffset", 0)
+        part = made.get(index) or body[start : start + view["byteLength"]]
+        _pad(blob, b"\0")
+        view["byteOffset"], view["byteLength"] = len(blob), len(part)
+        blob.extend(part)
+    _pad(blob, b"\0")
+    gltf["buffers"][0]["byteLength"] = len(blob)
+    text = bytearray(json.dumps(gltf, separators=(",", ":")).encode())
+    _pad(text, b" ")
+    return (
+        struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(text) + 8 + len(blob))
+        + struct.pack("<I4s", len(text), b"JSON")
+        + bytes(text)
+        + struct.pack("<I4s", len(blob), b"BIN\0")
+        + bytes(blob)
+    )
+
+
 def credit(folder: Path) -> str:
     """The credit Sketchfab's license.txt asks to be copied wherever the model is shared."""
     text = (folder / "license.txt").read_text(encoding="utf-8")
@@ -143,8 +224,9 @@ def ready_credit(about: Path) -> str:
     )
 
 
-def pin(model_id: str, data: bytes, line: str, base: str) -> dict:
-    """A model as packs/sources.json pins it: its file in the release under its hash, its licence, its credit."""
+def pin(model_id: str, data: bytes, line: str, base: str, changed: bool = False) -> dict:
+    """A model as packs/sources.json pins it: its file in the release under its hash, its licence, its credit --
+    ``changed`` for a ready model whose pictures were made smaller, which its credit says."""
     found = CREDIT_LINE.search(line)
     if not found:
         raise ValueError(f"{model_id}: a credit naming no licence the app may ship: {line}")
@@ -155,15 +237,15 @@ def pin(model_id: str, data: bytes, line: str, base: str) -> dict:
         "sha256": sha,
         "licence": found["licence"],
         "source": found["source"],
-        "credit": f"{found['title']}, {found['author']}, {_host(found['source'])}",
+        "credit": f"{found['title']}, {found['author']}, {_host(found['source'], changed)}",
     }
 
 
-def _host(source: str) -> str:
+def _host(source: str, changed: bool = False) -> str:
     """Where a model comes from and what was done to it, for its credit."""
     if "sketchfab.com" in source:
         return "Sketchfab; textures made smaller, packed into one file"
-    return "Poly Pizza; as it is"
+    return "Poly Pizza; textures made smaller" if changed else "Poly Pizza; as it is"
 
 
 def plan(pack: dict | None, built: list[dict]) -> tuple[dict, list[dict]]:
@@ -194,11 +276,12 @@ def _gh(*args: str) -> str:
     return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout.strip()  # noqa: S603, S607
 
 
-def publish(folder: Path, models: list[tuple[str, bytes, str]]) -> int:
-    """Puts the new and changed models up with their credits and pins them; returns the pack's version."""
+def publish(folder: Path, models: list[tuple[str, bytes, str]], changed: frozenset[str] = frozenset()) -> int:
+    """Puts the new and changed models up with their credits and pins them; returns the pack's version. ``changed``:
+    the ready models whose pictures were made smaller."""
     base = f"{_gh('repo', 'view', '--json', 'url', '--jq', '.url')}/releases/download/{RELEASE}"
     sources = json.loads(SOURCES.read_text(encoding="utf-8"))
-    pinned = [pin(m, data, line, base) for m, data, line in models]
+    pinned = [pin(m, data, line, base, m in changed) for m, data, line in models]
     # the licences the packs' builder ships (packs/build.mjs refuses any other): one not among them stops here, before
     # anything goes up -- pinned, it stopped the packs' workflow on main
     refused = [f"{f['name']} ({f['licence']})" for f in pinned if f["licence"] not in sources["licences"]]
@@ -240,8 +323,12 @@ def main(downloads: Path, out: Path, publishing: bool = False) -> None:
         credits.append(credit(downloads / source))
         models.append((model_id, data, credits[-1]))
         print(f"{name}: {len(data) / 1e6:.1f} MB")
+    changed = set()
     for model_id, source in READY.items():
-        data = (downloads / f"{source}.glb").read_bytes()
+        given = (downloads / f"{source}.glb").read_bytes()
+        data = lighter(given, READY_PX) if source.startswith(LIGHTER) else given
+        if data != given:
+            changed.add(model_id)
         name = f"{model_id}.glb"
         (folder / name).write_bytes(data)
         files.append({"name": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
@@ -249,7 +336,7 @@ def main(downloads: Path, out: Path, publishing: bool = False) -> None:
         models.append((model_id, data, credits[-1]))
         print(f"{name}: {len(data) / 1e6:.1f} MB")
     pinned = json.loads(SOURCES.read_text(encoding="utf-8"))["packs"].get(PACK, {}).get("version", 0)
-    version = publish(folder, models) if publishing else pinned
+    version = publish(folder, models, frozenset(changed)) if publishing else pinned
     pack = {"id": PACK, "version": version, "format": FORMAT, "files": files, "credits": credits}
     (folder / "pack.json").write_text(json.dumps(pack, indent=1) + "\n", encoding="utf-8")
 

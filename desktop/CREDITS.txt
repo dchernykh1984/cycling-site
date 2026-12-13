@@ -50,6 +50,18 @@ changed: textures made smaller and packed with the model into one file)
 The creatures pack's other animals of the kids' maps (as their makers gave them, from Poly Pizza)
 - Frog, Horse, White Horse and Zebra, Quaternius (CC0 1.0): its animals -- https://poly.pizza/m/9Z2V8fpazF, https://poly.pizza/m/qvTrSG9pZF,
   https://poly.pizza/m/bEdE4rmZy9, https://poly.pizza/m/iclPBR6SBZ
+- Elephant, Giraffe, Camel, Penguin, Panda, Bear (two), Kangaroo, Hedgehog, Ladybug, Butterfly (two), Bumblebee, Cat,
+  Kitten, Rabbit, Mouse, Snail, Duck, Mallard duck, Crab and Parrot, Poly by Google (CC BY 3.0,
+  https://creativecommons.org/licenses/by/3.0/): the kids' maps' animals, their pictures made smaller, one bear
+  painted white -- https://poly.pizza/m/a27MA0rXyyj, https://poly.pizza/m/80w8kwQU0QH, https://poly.pizza/m/cyuwV4fg0B1,
+  https://poly.pizza/m/fBXvsC6pe_V, https://poly.pizza/m/2T6A0o4Kq2h, https://poly.pizza/m/0PXWfxfb0Hu,
+  https://poly.pizza/m/a4hZyH8vVph, https://poly.pizza/m/7uiVArqEC80, https://poly.pizza/m/8UNni5IvK_c,
+  https://poly.pizza/m/4RkgtgojPCk, https://poly.pizza/m/e9NAQQrCbLu, https://poly.pizza/m/eZBvUobx7mb,
+  https://poly.pizza/m/42S5XD_3C4O, https://poly.pizza/m/6dM1J6f6pm9, https://poly.pizza/m/dBJgGEu5bHW,
+  https://poly.pizza/m/8_ZF1ZGRpk5, https://poly.pizza/m/cWxdxmp7yaE, https://poly.pizza/m/aZ_cT-AIu2y,
+  https://poly.pizza/m/6HpauUCfIAb, https://poly.pizza/m/frSLi6b6Vid, https://poly.pizza/m/2DgM36qZW2u,
+  https://poly.pizza/m/dpl7B31PqWX
+- Bee, Quaternius (CC0 1.0) -- https://poly.pizza/m/HvfIku26CK
 - Cupcake, Donut, Ice Cream, Cactus, Cactus Flowers, Palm Tree and Mushroom, Quaternius (CC0 1.0): the kids' maps'
   things -- https://poly.pizza/m/XL70IUDIrZ, https://poly.pizza/m/UQRRrsP3wj, https://poly.pizza/m/iZiAPq7Sne,
   https://poly.pizza/m/HsEJgRLQWX, https://poly.pizza/m/Da39rzd54k, https://poly.pizza/m/A6cKJYFsIb,
