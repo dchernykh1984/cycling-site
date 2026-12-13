@@ -149,7 +149,8 @@ const LIGHT = 1.15;
 // Only the trees near the camera get the detailed crowns: a city's thousands of them in detail drew 15 million
 // triangles (Granfondo, 29 frames a second, 2026-12-12). The rest keep the web's own crowns and cast no shadow; who is
 // near is worked out anew every REPART_M the camera moves. A baked tree is twelve squares: those stand much further.
-const NEAR_M = 200, SLICED_M = 600, REPART_M = 40, CUT = 0.4;
+// On high to 1200 m: at 600 m a tree was seen turning from the web's cone into a tree (the maintainer, 2026-12-13).
+export const NEAR_M = 200, SLICED_M = 1200, REPART_M = 40, CUT = 0.4;
 
 export function startTrees() {
   const THREE = window.THREE;

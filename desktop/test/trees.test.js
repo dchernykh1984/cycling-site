@@ -70,3 +70,8 @@ test('a kids\' map\'s fir and oak stand from the ground up as baked trees no wid
     assert.ok(s.wide <= k.wide);
   }
 });
+
+test('on high the baked trees stand to 1200 m, twice the 600 m a tree was seen changing at', async () => {
+  const { SLICED_M, NEAR_M } = await import('../page/trees.js');
+  assert.ok(SLICED_M >= 1200 && SLICED_M > NEAR_M);
+});
