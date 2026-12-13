@@ -165,8 +165,8 @@ and protocols with the event's upload token. The API has no language prefix.
    start line, 0 to 1,000,000; 0: there; a group race's every rider starts at its host's, and a ride of it takes the
    race's whatever the page sends): a ride from further on counts for power and top speed, and for its route's time only
    by a whole lap it rode from the route's own line on (`tests/test_virtual_ride_kinds.py`); and where it finished when not at
-   the route's own finish (`finish_m`, metres past the start line; null: there), such a ride setting no time on its
-   route either. A ride says its time on its route (`route_time_s`, seconds; null: none): the best of the route's
+   the route's own finish (`finish_m`, metres past the start line; null: there), such a ride setting a time on its
+   route only by a whole lap it rode before that finish. A ride says its time on its route (`route_time_s`, seconds; null: none): the best of the route's
    whole laps the ride rode, each from the route's own start line -- a race's own time when it is one lap from the
    line, else its fastest lap, wherever the ride itself began --, kept when the time fits in the ride; a ride that
    says none has its own time as a whole race from the line, else none. A route's best is the least of these ridden in a wind of up to 10 m/s, and
