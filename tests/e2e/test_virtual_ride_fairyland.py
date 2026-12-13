@@ -862,6 +862,31 @@ def test_a_low_cotton_candy_cloud_floats_clear_of_the_land_under_it(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_low_cotton_candy_cloud_keeps_the_balls_it_is_built_of(page: Page, live_server):
+    # as the sky's clouds keep theirs: the desktop app draws each ball as a soft puff where it is
+    _page(page, live_server)
+    kept = page.evaluate(
+        """() => {
+          buildWorld(ROUTES.find(r => r.id === 'candy-kingdom'), 1);
+          let puffs = null, outside = 0, others = 0;
+          scenery.traverse(o => {
+            if (!o.isInstancedMesh || o.name !== 'plants') return;
+            if (o.userData.kind !== 'cottoncloud') { if (o.userData.puffs) others++; return; }
+            puffs = o.userData.puffs; o.geometry.computeBoundingBox();
+            const box = o.geometry.boundingBox, v = new THREE.Vector3();
+            // each ball's middle inside the figure, and the figure no further out than its balls reach
+            for (const p of puffs) if (!box.containsPoint(v.set(p[0], p[1], p[2]))) outside++;
+            const reach = (k, r) => Math.max(...puffs.map(p => p[k] + p[r]));
+            if (box.max.x > reach(0, 3) + .01 || box.max.y > reach(1, 4) + .01) outside++;
+            if (box.min.y < Math.min(...puffs.map(p => p[1] - p[4])) - .01) outside++;
+          });
+          return { n: puffs && puffs.length, outside, others, colour: puffs && typeof puffs[0][6] };
+        }"""
+    )
+    assert kept == {"n": 7, "outside": 0, "others": 0, "colour": "number"}, kept
+
+
+@pytest.mark.django_db(transaction=True)
 def test_every_band_of_a_kids_rainbow_comes_down_to_the_land(page: Page, live_server):
     # stood no lower than the road's own land, a rainbow on a hill's side hung its downhill foot 1.5 m over the land
     # (review, 2026-12-06): each band goes on down to it
