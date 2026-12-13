@@ -1,4 +1,5 @@
-// The device chooser's own window: the list the app sends, the device chosen back (CommonJS: a sandboxed preload)
+// The app's own list to choose from, its window -- a device, or who rides: the list the app sends, the row chosen back
+// (CommonJS: a sandboxed preload)
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('chooser', Object.freeze({

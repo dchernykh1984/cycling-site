@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, session, shell } from 'electron';
 
-import { Accounts, GUEST, partitionOf } from './lib/accounts.js';
+import { ADD, Accounts, GUEST, partitionOf, startRows } from './lib/accounts.js';
 
 import { Copies } from './lib/copies.js';
 import { QuietSearch, chosenAtOnce, searchNames, stickAtOnce } from './lib/devices.js';
@@ -179,8 +179,9 @@ async function lookForNewer() {
   if (response === 0) shell.openExternal(newer.url);
 }
 
-ipcMain.on('chooser:words', event => { event.returnValue = TEXT[language()].chooser; });
-ipcMain.on('chooser:choose', (_event, id) => {
+ipcMain.on('chooser:words', event => { event.returnValue = asking && event.sender === asking.webContents ? { title: TEXT[language()].whoRides } : TEXT[language()].chooser; });
+ipcMain.on('chooser:choose', (event, id) => {
+  if (asking && event.sender === asking.webContents) { asking.picked(id); return; }
   expecting = null;
   if (pending) {
     const cb = pending; pending = null;
@@ -305,8 +306,9 @@ function setMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }, { role: 'editMenu' }] : []),
     { label: words.account, submenu: [
-      { label: words.guest, type: 'radio', checked: accounts.current === GUEST, click: () => switchWhenAsked(GUEST) },
+      // as the start asks who rides: the members in the order they were added, then Guest
       ...accounts.list().map(a => ({ label: a.name, type: 'radio', checked: accounts.current === a.id, click: () => switchWhenAsked(a.id) })),
+      { label: words.guest, type: 'radio', checked: accounts.current === GUEST, click: () => switchWhenAsked(GUEST) },
       { type: 'separator' },
       { label: words.signIn, click: () => startSignIn() },
       { label: words.signOut, enabled: accounts.current !== GUEST, click: async () => { if (await rideMayStop()) signOut(accounts.current); } },
@@ -498,14 +500,29 @@ async function sendWaiting() {
   try { rides.retryRefused(owner); await rides.sendAll(owner, sendRide(owner, RIDE_SEND_MS), id => inFlight.has(id)); } finally { sending = false; }
 }
 
-// Who rides (US2): with members signed in on this computer, the app starts on a choice of them and Guest, the last
-// one used first -- a child does not ride as the parent who rode last
-function pickAtStart() {
-  const list = accounts.list();
-  if (!list.length) return;
-  const words = TEXT[language()], last = accounts.lastAt();
-  const pick = ask({ type: 'question', message: words.whoRides, buttons: [...list.map(a => a.name), words.guest], defaultId: last, cancelId: last });
-  accounts.use(pick >= 0 && pick < list.length ? list[pick].id : GUEST);
+// Who rides (US2): with members signed in on this computer, the app starts on a choice of them, Guest and adding an
+// account, in that order (lib/accounts.js startRows) -- a child does not ride as the parent who rode last. The app's own
+// list, the one who rode last under the hand; closed without a choice, the app quits as with any last window closed.
+// A row chosen, the app goes on: then(true) when an account is to be added -- as Guest until its member has signed in
+// on the site.
+let asking = null;
+function pickAtStart(then) {
+  if (!accounts.list().length) return then(false);
+  const rows = startRows(accounts.list(), accounts.current, TEXT[language()]);
+  const picked = row => { accounts.use(row.id === ADD ? GUEST : row.id); then(row.id === ADD); };
+  if (answers.length) return picked(rows[answers.shift()] || rows.find(row => row.last)); // a test's answer: the row's place
+  asking = new BrowserWindow({
+    width: 420, height: 80 + Math.min(300, 50 * rows.length), useContentSize: true, resizable: false, minimizable: false, maximizable: false, backgroundColor: '#10161f', show: false, icon: ICON,
+    webPreferences: { preload: path.join(here, 'chooser.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  asking.setMenuBarVisibility(false);
+  asking.once('ready-to-show', () => asking && asking.show());
+  asking.webContents.on('did-finish-load', () => asking && asking.webContents.send('chooser:list', rows.map((row, at) => ({ id: String(at + 1), name: row.name, last: row.last }))));
+  // the rider's window is opened before this one goes: an app with no window left quits. Nothing is opened as it
+  // closes -- a list closed by the app quitting opened the rider's window and kept the app from quitting
+  asking.picked = id => { const list = asking, row = rows[Number(id) - 1]; if (!row) return; asking = null; picked(row); list.close(); };
+  asking.once('closed', () => { asking = null; });
+  asking.loadFile(path.join(here, 'chooser.html'));
 }
 
 function open(owner) {
@@ -546,11 +563,13 @@ else {
     }, SITE);
     rides = new Rides(app.getPath('userData'), SITE);
     copies = new Copies(app.getPath('userData'), SITE);
-    pickAtStart();
-    setMenu();
-    open(accounts.current);
-    const retry = () => { sendWaiting(); revokeWaiting(); };
-    retry(); setInterval(retry, RETRY_MS);
+    pickAtStart(add => {
+      setMenu();
+      open(accounts.current);
+      const retry = () => { sendWaiting(); revokeWaiting(); };
+      retry(); setInterval(retry, RETRY_MS);
+      if (add) startSignIn();
+    });
     if (!process.env.VIRTUAL_RIDE_USER_DATA) { setTimeout(lookForNewer, 10 * 1000); setInterval(lookForNewer, 24 * 3600 * 1000); }
   });
 }

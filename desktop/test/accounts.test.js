@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { Accounts, GUEST, partitionOf } from '../lib/accounts.js';
+import { ADD, Accounts, GUEST, partitionOf, startRows } from '../lib/accounts.js';
 import { callbackOf, pkce, signIn } from '../lib/signin.js';
 
 const vault = { available: () => true, encrypt: text => Buffer.from([...Buffer.from(text)].reverse()), decrypt: buf => Buffer.from([...buf].reverse()).toString() };
@@ -135,11 +135,18 @@ test('an account and its token are the site\'s that issued them: an app talking 
   assert.deepEqual([back.list().map(a => a.name), back.token(7), back.revocations().length], [['Anna'], 'site-token', 1]);
 });
 
-test('the start offers the last one who rode first: a member, or Guest after a guest\'s ride, never the first member', () => {
-  const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), vault);
+test('the start asks who rides in this order: the members as they were added, Guest, adding an account -- the last one who rode marked', () => {
+  const accounts = new Accounts(mkdtempSync(path.join(tmpdir(), 'accounts-')), vault), words = { guest: 'Guest', addAccount: 'Add an account' };
   accounts.add({ id: 7, name: 'Parent', token: 'a', tokenId: 1 });
   accounts.add({ id: 8, name: 'Child', token: 'b', tokenId: 2 });
-  assert.equal(accounts.lastAt(), 1);
+  const rows = () => startRows(accounts.list(), accounts.current, words);
+  assert.deepEqual(rows().map(r => r.name), ['Parent', 'Child', 'Guest', 'Add an account']);
+  assert.deepEqual(rows().map(r => r.id), [7, 8, GUEST, ADD]);
+  assert.deepEqual(rows().map(r => r.last), [false, true, false, false]);
   accounts.use(GUEST);
-  assert.equal(accounts.lastAt(), 2); // the Guest button, after the members'
+  assert.deepEqual(rows().map(r => r.last), [false, false, true, false]);
+  // a member signing in again keeps their place: the order is the order they were added in
+  accounts.add({ id: 7, name: 'Parent', token: 'c', tokenId: 3 });
+  assert.deepEqual(rows().map(r => r.name), ['Parent', 'Child', 'Guest', 'Add an account']);
+  assert.deepEqual([accounts.current, accounts.token(7), accounts.list()[0].tokenId], [7, 'c', 3]);
 });
