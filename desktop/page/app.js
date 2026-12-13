@@ -16,6 +16,7 @@ import { startSky } from './sky.js';
 import { startSkyTime } from './sky-time.js';
 import { startSnowBanks } from './snowbanks.js';
 import { startStands } from './stands.js';
+import { startStreams } from './streams.js';
 import { startSurfaces } from './surfaces.js';
 import { startTrees } from './trees.js';
 import { startVolcano } from './volcano.js';
@@ -38,6 +39,7 @@ window.appPost = startPost(window.appSky);
 window.appWindows = startWindows(window.appSky);
 startTrees();
 startWater(window.appSky);
+window.appStreams = startStreams(window.appSky); // a river as a river: its water running, pebbles and stones on its banks
 window.appClouds = startClouds(window.appSky); // the clouds as soft puffs, see-through at their edges
 startSnowBanks();
 startRails();

@@ -639,7 +639,7 @@ function addLines(G, T, lines, ground) {
 // two by up to 1.5 m, and the water's edge hung over it there (the Cosmostation's)
 const RIVER_AREA_FALL_M = 3, WATER_STEP_M = 2;
 function addWater(G, T, water, ground) {
-  const P = [], I = [], mat = new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide });
+  const P = [], I = [], mat = new THREE.MeshLambertMaterial({ color: 0x5d7c8c, side: THREE.DoubleSide }), streams = [];
   water.forEach(w => {
     if (w.area) {
       const ring = w.area.map(p => xzOf(T, p));
@@ -658,11 +658,20 @@ function addWater(G, T, water, ground) {
     // along its bed, but never over the land at its edge: a bank lower than the bed beside it left the water's edge in
     // the air, and its dark underside to be seen (the maintainer, 2026-12-03, at Medeu)
     let run = [];
-    const flush = () => { if (run.length > 1) band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, ground(e.x, e.z)) + .04 : e => ground(e.x, e.z) + .04); run = []; };
+    const flush = () => {
+      if (run.length > 1) {
+        const from = I.length;
+        band(P, I, run, w.w / 2, profile ? (e, i) => Math.min(run[i].y, ground(e.x, e.z)) + .04 : e => ground(e.x, e.z) + .04);
+        streams.push({ pts: run.map(q => ({ x: q.x, z: q.z })), half: w.w / 2, index: [from, I.length] });
+      }
+      run = [];
+    };
     pts.forEach((p, i) => { if (i && Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z) > 12) flush(); run.push(p); });
     flush();
   });
-  meshOf(G, P, I, mat, 'water');
+  // the rivers' runs and where their triangles are in the mesh: the desktop app draws a river itself, in their place
+  // (desktop/page/streams.js)
+  const mesh = meshOf(G, P, I, mat, 'water'); if (mesh) mesh.userData.streams = streams;
 }
 
 // whether (x, z) lies on one of the roads round the route, m metres to spare: no tree or house stands there. A road
