@@ -501,7 +501,9 @@ def main() -> None:
         for biome in route["biomes"]:
             at = max(biome["m"] + SIGN_M, 30.0)  # the first past the start line, 20 m in, or it is no point
             lat, lon = beside(line, shape["origin"], at, right)
-            sign = {"id": slug(biome["name"]["en"]), "type": "signpost", "name": biome["name"]}
+            # told as ahead: it names the land the road goes into, not a thing on the side its post stands on
+            # (the maintainer, 2026-12-13: "on the right: the Dark Forest", the forest ahead)
+            sign = {"id": slug(biome["name"]["en"]), "type": "signpost", "told": "ahead", "name": biome["name"]}
             sign |= {
                 "lat": round(lat, 6),
                 "lon": round(lon, 6),
