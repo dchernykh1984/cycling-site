@@ -4,7 +4,7 @@ const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5
 // A power meter's zero (Bluetooth's Cycling Power Control Point): asked to set it -- op code 0x0C, Start Offset
 // Compensation -- the meter measures itself with its cranks still and unloaded and answers 0x20, the op code and how
 // it went (1: done, with the offset it found; 2: it knows no such command). ZERO_WAIT_MS: how long it may take.
-const CP_ZERO = 0x0C, CP_ANSWER = 0x20, CP_DONE = 1, CP_UNKNOWN = 2, ZERO_WAIT_MS = 30000;
+const CP_ZERO = 0x0C, CP_ANSWER = 0x20, CP_DONE = 1, CP_UNKNOWN = 2, CP_NO_OFFSET = 0xFFFF, ZERO_WAIT_MS = 30000;
 const fits = (dv, o, n) => o + n <= dv.byteLength;
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
 function parseCSC(dv) {
@@ -237,7 +237,9 @@ class BLEDev {
       const v = await Promise.race([answer, gone, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
       if (!v) return { why: v === null ? 'silent' : 'gone' };
       const how = v.getUint8(2);
-      return how === CP_DONE ? { offset: v.byteLength >= 5 ? v.getInt16(3, true) : null } : { why: how === CP_UNKNOWN ? 'unknown' : 'failed' };
+      // the offset it found, a signed 16-bit value; all its bits set stands for none to tell (CP_NO_OFFSET)
+      const told = v.byteLength >= 5 && v.getUint16(3, true) !== CP_NO_OFFSET;
+      return how === CP_DONE ? { offset: told ? v.getInt16(3, true) : null } : { why: how === CP_UNKNOWN ? 'unknown' : 'failed' };
     } catch (e) { return { why: 'refused', msg: e && e.message ? e.message : String(e) }; } finally { clearTimeout(timer); this.zeroEnds = null; point.removeEventListener('characteristicvaluechanged', heard); }
   }
   async onDisc() {

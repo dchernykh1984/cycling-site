@@ -759,6 +759,17 @@ def test_a_meter_that_never_answers_a_calibration_is_not_waited_for_for_ever(pag
 
 
 @pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("answer", [[1], [1, 0xFF, 0xFF]])
+def test_a_meter_that_names_no_offset_is_calibrated_without_a_number(page: Page, live_server, answer):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, answer)
+    page.locator("#devList li", has_text="Stages 30183").get_by_role(
+        "button", name=page.evaluate("t('dev.zero')")
+    ).click()
+    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('zero.done', { name: 'Stages 30183' })"))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_calibration_ends_with_its_meter_s_link_and_says_nothing_of_a_meter_gone(page: Page, live_server):
     """A meter that dropped, or was disconnected, mid-way was waited for half a minute, its button dead, and then
     warned of as silent (review, 2026-12-13)."""
