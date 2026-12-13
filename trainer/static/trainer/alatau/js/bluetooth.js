@@ -468,8 +468,10 @@ const Sensors = {
     // taken off by the member while the search for it was under way: left off
     if (this.left.has(dev.id) || (dev.name && this.left.has(nameKey(dev.name)))) return;
     // not waited for: a meter found as it fell asleep again never finishes connecting, and the search for the others
-    // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes
-    this.open(dev, true);
+    // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes. Once it is in, with
+    // another still away: searched for again at once, not a whole wait later -- only then, or one that never
+    // connects would be searched for without a pause
+    this.open(dev, true).then(() => { if (this.devs.some(d => d.dev.id === dev.id && d.status === 'online') && this.wanted().length) this.searchedAt = -Infinity; });
   },
   // The remembered devices not connected for FIND_AFTER_MS and more -- the ones the page keeps trying and cannot reach,
   // and the ones it waits for -- but none the member disconnected on this visit, nor any where the browser has no
