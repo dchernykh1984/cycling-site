@@ -192,11 +192,12 @@ once; confirming the address unlocks everything that writes.
    be generated; regenerating invalidates the old one; guests get no API section.
 4. **Given** a member picks a skin, **Then** it is kept in their profile (see [skins](skins.md)).
 5. **Given** a member has finished rides on the virtual ride page, **Then** the profile shows their
-   totals, best time per route with attempts, peak power over 5 s, 1, 5 and 20 min, top speed and the
-   latest rides, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
+   totals, best time per route with attempts, peak power over 5 s, 1, 5 and 20 min and the
+   latest rides -- no top speed, which a second of a steep descent makes and says nothing of the rider (the
+   maintainer, 2026-12-13; the ride page's own records keep it) --, each named by what it was -- a race, a workout, a free ride, or its group's kind: a ride
    together, a group race, a time trial, an event's race with the event's title in quotes; demo rides are listed
    but never count, in the totals either (the maintainer, 2026-12-09: their kilometres were not ridden), a ride
-   with wind is marked "wind" and sets no best time or top speed, and a ride from further on says the kilometre it
+   with wind is marked "wind" and sets a best time only in a wind of up to 10 m/s, and a ride from further on says the kilometre it
    started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`, `tests/test_virtual_ride_api.py`). The card
    lists the latest five; past them "All rides" opens every ride on a page of its own
    (`/<lang>/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the

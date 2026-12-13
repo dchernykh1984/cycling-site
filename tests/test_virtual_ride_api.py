@@ -316,6 +316,18 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertIn("Center loop", html)
         self.assertIn("24:59", html)
 
+    def test_the_profile_shows_the_peak_power_and_no_top_speed(self):
+        """(the maintainer, 2026-12-13) a top speed says nothing of a rider -- a second of a steep descent makes it:
+        the cabinet shows none; the API and the ride page's own records keep it."""
+        self.post(self.client_a, "/rides", _ride(peak_5s_w=612, max_speed_kmh=87.5))
+        for language in ("ru", "kk", "en"):
+            with translation_override(language):
+                html = self.client_a.get(reverse("account_profile")).content.decode()
+                self.assertIn(f'<h3 class="h6">{gettext("Peak power")}</h3>', html)
+            self.assertIn("612", html)
+            self.assertNotIn("87", html.split('id="virtual-rides"')[1].split("</section>")[0])
+        self.assertEqual(self.client_a.get(f"{API}/records").json()["max_speed_kmh"], 87.5)
+
     def test_the_profile_counts_rides_in_the_reader_s_grammar(self):
         with translation_override("ru"):
             url = reverse("account_profile")
