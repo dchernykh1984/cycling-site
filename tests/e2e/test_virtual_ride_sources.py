@@ -3,6 +3,8 @@ order -- the first that sends a reading leads, the next takes over when it drops
 chosen apart and kept with the member's settings; each device's own readings shown in the devices list, the readings'
 block and, in a ride, on each reading's plate under the reading where two or more give it (2026-12-05)."""
 
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -690,3 +692,75 @@ def test_a_ride_s_power_plate_shows_the_mean_chosen_not_the_figure_of_the_moment
     page.evaluate("fresh(), drawFrame(120)")
     shown = int(page.locator("#vPower").inner_text())
     assert 100 < shown < 300, shown  # a second at 100 W, a third of one at 300 W: between, not 300
+
+
+# A power meter as a browser gives one: its power service with the measurement and the control point, which answers a
+# zero asked for (0x0C) as `answer` says -- the bytes after 0x20, 0x0C -- or not at all (None)
+_METER = """async (answer) => {
+  const written = [], heard = [];
+  const point = {
+    addEventListener(name, fn) { heard.push(fn); },
+    removeEventListener(name, fn) { heard.splice(heard.indexOf(fn), 1); },
+    async startNotifications() {},
+    async writeValueWithResponse(data) {
+      written.push(Array.from(data));
+      if (answer) setTimeout(() => {
+        const value = new DataView(new Uint8Array([0x20, 0x0C, ...answer]).buffer);
+        heard.slice().forEach(fn => fn({ target: { value } }));
+      }, 30);
+    } };
+  const measure = { addEventListener() {}, async startNotifications() {} };
+  const power = { async getCharacteristic(uuid) { return uuid === 0x2A66 ? point : measure; } };
+  const server = { async getPrimaryService(uuid) { if (uuid === 0x1818) return power; throw new Error('none'); } };
+  const gatt = { async connect() { return server; } };
+  const meter = new BLEDev({ name: 'Stages 30183', id: 'm1', addEventListener() {}, gatt });
+  Sensors.devs.push(meter);
+  await meter.connect();
+  globalThis.meter = meter; globalThis.meterWritten = written; globalThis.meterHeard = heard;
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_power_meter_is_calibrated_from_the_devices_list_and_says_how_it_went(page: Page, live_server):
+    """(the maintainer, 2026-12-13) as a bike computer's Calibrate: a press, the cranks set upright, and the meter's
+    own answer -- its zero offset, or that it failed, or that it takes no such command."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, [1, 0x63, 0x03])  # done, offset 867
+    row = page.locator("#devList li", has_text="Stages 30183")
+    calibrate = row.get_by_role("button", name=page.evaluate("t('dev.zero')"))
+    expect(calibrate).to_be_visible()
+    expect(row.get_by_role("button", name=page.evaluate("t('dev.disconnect')"))).to_be_visible()
+    calibrate.click()
+    expect(page.locator("#btHint")).to_have_text(page.evaluate("t('zero.doneAt', { name: 'Stages 30183', v: 867 })"))
+    assert page.evaluate("meterWritten") == [[0x0C]]
+    assert page.evaluate("meterHeard.length") == 0  # it listens for the answer no longer
+    expect(row.get_by_role("button", name=page.evaluate("t('dev.zero')"))).to_be_enabled()
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(("answer", "words"), [([2], "zero.unknown"), ([4], "zero.failed")])
+def test_a_calibration_that_did_not_go_says_why_in_a_warning(page: Page, live_server, answer, words):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, answer)
+    page.locator("#devList li", has_text="Stages 30183").get_by_role(
+        "button", name=page.evaluate("t('dev.zero')")
+    ).click()
+    hint = page.locator("#btHint")
+    expect(hint).to_have_text(page.evaluate(f"t('{words}', {{ name: 'Stages 30183' }})"))
+    expect(hint).to_have_class(re.compile(r"\bwarn\b"))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_meter_that_never_answers_a_calibration_is_not_waited_for_for_ever(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, None)
+    assert page.evaluate("meter.setZero(200)") == {"why": "silent"}
+    assert page.evaluate("meterHeard.length") == 0
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_trainer_and_a_sensor_without_a_control_point_have_no_calibrate_button(page: Page, live_server):
+    _trainer_in_its_menu(page, live_server)
+    _with(page, TRAINER_AND_METER)
+    expect(page.locator("#devList li.dev").first).to_be_visible()
+    assert page.locator("#devList").get_by_role("button", name=page.evaluate("t('dev.zero')")).count() == 0

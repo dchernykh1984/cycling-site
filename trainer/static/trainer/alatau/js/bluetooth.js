@@ -1,6 +1,10 @@
 'use strict';
 /* ---------------- Устройства Bluetooth: датчики CSC, пульсометры, измерители мощности, умные станки FTMS ---------------- */
-const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsFeat: 0x2ACC, powerRange: 0x2AD8 };
+const UUID = { csc: 0x1816, hr: 0x180D, cp: 0x1818, ftms: 0x1826, cscMeas: 0x2A5B, cscFeat: 0x2A5C, hrMeas: 0x2A37, cpMeas: 0x2A63, ibd: 0x2AD2, ftmsCP: 0x2AD9, ftmsFeat: 0x2ACC, powerRange: 0x2AD8, cpPoint: 0x2A66 };
+// A power meter's zero (Bluetooth's Cycling Power Control Point): asked to set it -- op code 0x0C, Start Offset
+// Compensation -- the meter measures itself with its cranks still and unloaded and answers 0x20, the op code and how
+// it went (1: done, with the offset it found; 2: it knows no such command). ZERO_WAIT_MS: how long it may take.
+const CP_ZERO = 0x0C, CP_ANSWER = 0x20, CP_DONE = 1, CP_UNKNOWN = 2, ZERO_WAIT_MS = 30000;
 const fits = (dv, o, n) => o + n <= dv.byteLength;
 const CONTROL_ANSWER_MS = 2000; // how long a trainer may take to answer a command
 function parseCSC(dv) {
@@ -95,6 +99,9 @@ class BLEDev {
       } catch (e) { this.ctrl = false; }
     }
     if (cp && !ftms) { try { await this.sub(cp, UUID.cpMeas, dv => this.onCP(dv)); this.roles.add('power'); } catch (e) {} }
+    // a power meter with a control point may be asked to set its zero (setZero); a trainer calibrates its own way
+    this.zero = null;
+    if (cp && !ftms) { try { this.zero = await cp.getCharacteristic(UUID.cpPoint); } catch (e) {} }
     if (csc) {
       try { const f = await csc.getCharacteristic(UUID.cscFeat); const b = (await f.readValue()).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
       try { await this.sub(csc, UUID.cscMeas, dv => this.onCSC(dv)); } catch (e) {}
@@ -213,8 +220,26 @@ class BLEDev {
   }
   // Датчики засыпают и рвут связь, когда педали стоят. Переподключаемся без ограничения попыток,
   // пока пользователь сам не отключит устройство.
+  // Sets the meter's zero, as a bike computer's Calibrate does (the maintainer, 2026-12-13): { offset } when done --
+  // the offset the meter found, null where it names none -- else { why }: 'unknown' to this meter, 'failed' (the
+  // cranks moved, or bore weight), 'silent', or the browser's own refusal with its words (msg)
+  async setZero(wait = ZERO_WAIT_MS) {
+    const point = this.zero; let heard;
+    const answer = new Promise(resolve => { heard = e => { const v = e.target.value; if (v.byteLength >= 3 && v.getUint8(0) === CP_ANSWER && v.getUint8(1) === CP_ZERO) resolve(v); }; });
+    point.addEventListener('characteristicvaluechanged', heard);
+    let timer;
+    try {
+      await point.startNotifications();
+      const ask = new Uint8Array([CP_ZERO]);
+      if (point.writeValueWithResponse) await point.writeValueWithResponse(ask); else await point.writeValue(ask);
+      const v = await Promise.race([answer, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
+      if (!v) return { why: 'silent' };
+      const how = v.getUint8(2);
+      return how === CP_DONE ? { offset: v.byteLength >= 5 ? v.getInt16(3, true) : null } : { why: how === CP_UNKNOWN ? 'unknown' : 'failed' };
+    } catch (e) { return { why: 'refused', msg: e && e.message ? e.message : String(e) }; } finally { clearTimeout(timer); point.removeEventListener('characteristicvaluechanged', heard); }
+  }
   async onDisc() {
-    this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
+    this.zero = null; this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
     this.reconnecting = true; this.status = 'reconnecting'; if (this.offSince == null) this.offSince = performance.now(); Sensors.changed();
     if (phase === 'race') toast(t('dev.lost', { name: this.name }), 3.5);
@@ -785,6 +810,19 @@ function pauseFind() {
   showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity, true));
   if (!box.classList.contains('hidden')) box.style.height = box.offsetHeight + 'px';
 }
+// Calibrate, pressed on a power meter: what to do while it measures, then how it went -- in the devices' hint
+async function zeroMeter(d) {
+  if (d.zeroing) return;
+  d.zeroing = true; renderDevs();
+  btSay(t('zero.doing', { name: d.name }));
+  const got = await d.setZero();
+  d.zeroing = false; renderDevs();
+  if (got.why === 'unknown') btSay(t('zero.unknown', { name: d.name }), true);
+  else if (got.why === 'failed') btSay(t('zero.failed', { name: d.name }), true);
+  else if (got.why === 'silent') btSay(t('zero.silent', { name: d.name }), true);
+  else if (got.why) btSay(t('zero.refused', { name: d.name }) + ' ' + whyWords(got.msg), true);
+  else btSay(got.offset == null ? t('zero.done', { name: d.name }) : t('zero.doneAt', { name: d.name, v: got.offset }));
+}
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
   Sensors.devs.forEach(d => {
@@ -795,7 +833,14 @@ function renderDevs() {
     li.querySelector('b').textContent = d.label(); li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? (window.desktop ? t('dev.reconnectingWhyApp', { msg: d.err }) : t('dev.reconnectingWhy', { msg: d.err })) : t('dev.reconnecting')) : t('dev.connecting');
     const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = t('dev.disconnect'); btn.onclick = () => Sensors.remove(d);
     btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.label()); // which device, for a screen reader: the words first
-    li.appendChild(btn); ul.appendChild(li);
+    // a power meter that sets its zero when asked: Calibrate beside Disconnect, as a remembered device's two buttons are
+    if (d.zero && d.status === 'online') {
+      const both = document.createElement('div'), zero = document.createElement('button'); both.className = 'devBtns stack';
+      zero.className = 'btn'; zero.type = 'button'; zero.textContent = t('dev.zero'); zero.disabled = !!d.zeroing; zero.onclick = () => zeroMeter(d);
+      zero.setAttribute('aria-label', t('dev.zero') + ': ' + d.label());
+      both.append(zero, btn); li.appendChild(both);
+    } else li.appendChild(btn);
+    ul.appendChild(li);
   });
   // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor under the name it
   // connects by, its kind told by the tags of its readings, as a connected device's are, unlit (review, 2026-12-05)

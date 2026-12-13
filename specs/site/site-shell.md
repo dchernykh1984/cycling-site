@@ -164,6 +164,14 @@ A pulse under 25 bpm from any sensor is no heart's -- a strap's dropout, somethi
 taken, the pulse before it standing; 0 is a strap off the chest (the maintainer's ride of 2026-12-12: 1-2 bpm for a
 second every two minutes in its track).
 
+A power meter connected over Bluetooth that has a control point (Cycling Power Control Point) is calibrated from the
+devices' list, as a bike computer does it: Calibrate beside its Disconnect asks it to set its zero (offset
+compensation), the hint says what to do meanwhile -- cranks upright, feet off the pedals, the bike left alone -- and
+then how it went: done, with the zero offset the meter names, or failed, or that the meter takes no such command, or
+that it never answered (30 s), or the browser's own refusal. A smart trainer has no such button -- its spin-down is its
+maker's own procedure -- nor has a sensor heard over ANT+, which the page only listens to
+(`tests/e2e/test_virtual_ride_sources.py`).
+
 ANT+ sensors -- heart rate straps, power meters, speed and cadence sensors, electronic shifters, read only; a smart
 trainer is driven over Bluetooth alone -- come through a USB ANT+ stick (Dynastream's USB2 or USB-m, or a clone that
 names itself as one, as the maintainer's Magene does) where the browser opens USB devices for sites (WebUSB: Chrome
