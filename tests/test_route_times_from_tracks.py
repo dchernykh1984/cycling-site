@@ -34,7 +34,8 @@ class TimeOverTests(TestCase):
         self.assertEqual(time_over(_points(600, pause_at=126, pause_s=90), 1004), 125.5)
 
     def test_a_ride_come_late_counts_from_its_first_point_and_one_begun_further_on_has_no_time(self):
-        late = [[point[0] + 600, *point[1:]] for point in _points(600)]
+        # as the page writes it: its first point a second after its own start, 600 s after the gun, 8 m on
+        late = [[point[0] + 600, *point[1:]] for point in _points(600)[1:]]
         self.assertEqual(time_over(late, 1004), 125.5)
         # its first point 2 km on: another browser's ride come back to
         further = [[*point[:4], point[4] + 2000, *point[5:]] for point in _points(600)]
@@ -89,10 +90,18 @@ class BestLapTests(TestCase):
         two = [[p[0] + (300 if i >= 50 else 0), *p[1:]] for i, p in enumerate(_laps([8, 10]))]
         self.assertAlmostEqual(best_lap(two, 1004, 1010), 100.4, delta=0.15)
 
-    def test_a_lap_ended_after_the_ride_s_own_time_is_not_the_ride_s(self):
-        # a race of one lap, 126 s, its track going on through a faster lap of its cool-down
-        self.assertAlmostEqual(best_lap(_laps([8, 10]), 1004, 1010, within_s=127), 125.5, delta=0.15)
-        self.assertIsNone(best_lap(_laps([8, 10]), 1004, 1010, within_s=100))
+    def test_a_lap_ended_past_the_ride_s_own_distance_is_not_the_ride_s(self):
+        # a race of one lap, 1010 m, its track going on through a faster lap of its cool-down
+        self.assertAlmostEqual(best_lap(_laps([8, 10]), 1004, 1010, within_m=1020), 125.5, delta=0.15)
+        self.assertIsNone(best_lap(_laps([8, 10]), 1004, 1010, within_m=900))
+
+    def test_a_track_begun_some_way_on_has_no_first_lap_from_its_start_and_its_later_laps_count(self):
+        """A race come back to in another browser 90 m on: its track begins there, and a first lap timed from that
+        point was the rest of the route alone, 12 s short (review, 2026-12-14)."""
+        whole = _laps([8, 10])
+        back = [point for point in whole if point[4] >= 90]
+        self.assertIsNone(best_lap([p for p in back if p[4] < 1015], 1004, 1010))  # the first lap alone: none
+        self.assertAlmostEqual(best_lap(back, 1004, 1010), 100.4, delta=0.15)  # the second, between two lines
 
     def test_a_track_with_no_whole_lap_has_no_time(self):
         self.assertIsNone(best_lap(_points(100), 1004, 1010))
@@ -161,6 +170,13 @@ class CommandTests(TestCase):
         times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
         self.assertEqual(times[frozen.pk], 425.5)
         self.assertAlmostEqual(times[further.pk], 100.4, delta=0.15)
+
+    def test_a_race_s_cool_down_lap_is_not_its_time_on_the_route(self):
+        """Its track goes on past the line: a lap of the cool-down, faster or not, is no race's."""
+        race = self.ride(kind="race", route_time_s=126.2, seconds=126, distance_m=1010, track=False)
+        tracks.keep(race, _laps([8, 10]), [])
+        self.assertIn("0 rides given", self.run_it())
+        self.assertEqual(VirtualRide.objects.get(pk=race.pk).route_time_s, 126.2)
 
     def test_lengths_in_another_shape_stop_the_command_before_it_sets_anything(self):
         ride = self.ride()
