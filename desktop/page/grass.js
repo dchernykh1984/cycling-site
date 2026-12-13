@@ -17,7 +17,8 @@ const FAIR_CLEAR_M = 0.5;
 // and whether flowers stand in it
 export const LAYERS = {
   medium: [{ cell: 0.6, per: 16, to: 22, size: 1, flowers: true }, { cell: 1.4, per: 20, to: 62, size: 2.1 }],
-  high: [{ cell: 0.5, per: 20, to: 28, size: 1, flowers: true }, { cell: 1.1, per: 24, to: 80, size: 2, flowers: true }, { cell: 2.4, per: 25, to: 200, size: 3.8 }],
+  // on high seen to 400 m: at 200 m its last tufts were seen coming up out of the land (the maintainer, 2026-12-13)
+  high: [{ cell: 0.5, per: 20, to: 28, size: 1, flowers: true }, { cell: 1.1, per: 24, to: 80, size: 2, flowers: true }, { cell: 2.4, per: 25, to: 200, size: 3.8 }, { cell: 4.6, per: 24, to: 400, size: 6.4 }],
 };
 const BLEND = 0.3; // the last share of a layer's reach, over which its tufts sink and the next layer's rise
 const BUILD_MS = 2.5; // a frame lays tiles for so long, the nearest first: the rest wait for the next
