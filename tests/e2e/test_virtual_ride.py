@@ -2885,6 +2885,45 @@ def test_the_mini_map_shows_the_wind_as_an_arrow_the_way_it_blows_with_its_speed
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_mini_map_marks_the_start_and_the_finish_with_sticks_across_the_road_and_no_words(page: Page, live_server):
+    """The map showed the route and the riders, not where the ride begins and ends: a stick across the road at each
+    line -- one in both colours where the start's line is the finish's too --, with no word by it."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { settings.mode = 'free'; startRace(); }")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    drawn = page.evaluate(
+        """() => {
+            const g = $('#mini').getContext('2d'), strokes = [], texts = [];
+            const stroke = g.stroke.bind(g), moveTo = g.moveTo.bind(g), fillText = g.fillText.bind(g);
+            let at = null;
+            g.moveTo = (x, y) => { at = [x, y]; moveTo(x, y); };
+            g.stroke = () => { strokes.push([String(g.strokeStyle).toLowerCase(), at]); stroke(); };
+            g.fillText = (text, x, y) => { texts.push(String(text)); fillText(text, x, y); };
+            const colours = [MINI_START, MINI_FINISH].map(c => c.toLowerCase());
+            const sticks = () => {
+                strokes.length = 0; drawMini();
+                return strokes.filter(s => colours.includes(s[0]));
+            };
+            const one = sticks();
+            world.finishM = world.S0 - world.S00 + world.T.L / 2; // a finish half the route on
+            const two = sticks();
+            const words = [t('arch.start'), t('arch.finish'), t('arch.both')];
+            return { one, two, colours, texts, words, finish: rideLines(world).finish, stick: MINI_STICK };
+        }"""
+    )
+    start, finish = drawn["colours"]
+    apart = lambda a, b: ((a[1][0] - b[1][0]) ** 2 + (a[1][1] - b[1][1]) ** 2) ** 0.5  # noqa: E731
+    # one line for both: one stick, half in each colour
+    assert [s[0] for s in drawn["one"]] == [start, finish], drawn["one"]
+    assert apart(*drawn["one"]) <= drawn["stick"] + 1, drawn["one"]  # its second half begins at its middle
+    # a finish elsewhere: a stick of its own colour there, the start's where it was
+    assert [s[0] for s in drawn["two"]] == [start, finish], drawn["two"]
+    assert drawn["finish"] is not None and apart(*drawn["two"]) > 3 * drawn["stick"], drawn
+    assert apart(drawn["one"][0], drawn["two"][0]) < 1, (drawn["one"], drawn["two"])
+    assert not set(drawn["words"]) & set(drawn["texts"]), drawn["texts"]
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_box_is_ticked_from_its_box_and_words_not_from_the_empty_row_beside_them(page: Page, live_server):
     """The wind's row stretched across the setup page: a click far from the word "Wind" turned it on, and a rider rode
     in a 5 m/s wind they never chose."""

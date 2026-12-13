@@ -219,11 +219,17 @@ function addArch(grp, T, s, text, size = ARCH) {
 // The arches where this ride starts and finishes (the maintainer, 2026-11-29): the start's moved to its line, never left
 // standing at the route's own start as well, the one arch of both going with it. A finish of the ride's own (the
 // maintainer, 2026-11-30; w.finishM, start-at.js) has its arch there, the start its own.
-function placeArches(w) {
-  const a = w.arches, T = w.T, at = w.S0 + 8, own = w.finishM == null ? null : w.S00 + w.finishM;
-  // a finish at its start's own place (SAME_PLACE_M, either way) shares its arch: two would stand in one another
+// Where a ride's lines are along its route, metres: its start's, and its finish's where that is another place -- null
+// where the finish is the start's own (no finish named, or one within SAME_PLACE_M of it either way): one line, one
+// arch. The arches stand by it, and the mini-map marks it (js/hud.js).
+function rideLines(w) {
+  const T = w.T, own = w.finishM == null ? null : w.S00 + w.finishM;
   const apart = s => Math.min(((s - w.S0) % T.L + T.L) % T.L, ((w.S0 - s) % T.L + T.L) % T.L);
-  const fin = own != null && apart(own) < SAME_PLACE_M ? null : own;
+  return { start: w.S0, finish: own != null && apart(own) >= SAME_PLACE_M ? own : null };
+}
+function placeArches(w) {
+  // a finish at its start's own place shares its arch: two would stand in one another
+  const a = w.arches, T = w.T, at = w.S0 + 8, fin = rideLines(w).finish;
   const put = (g, s) => { putArch(g, T, s); g.visible = true; };
   placeControls(w);
   if (fin == null) { put(a.both, at); if (a.start) a.start.visible = a.finish.visible = false; return; }
