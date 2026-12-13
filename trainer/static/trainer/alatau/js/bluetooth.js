@@ -222,9 +222,11 @@ class BLEDev {
   // пока пользователь сам не отключит устройство.
   // Sets the meter's zero, as a bike computer's Calibrate does (the maintainer, 2026-12-13): { offset } when done --
   // the offset the meter found, null where it names none -- else { why }: 'unknown' to this meter, 'failed' (the
-  // cranks moved, or bore weight), 'silent', or the browser's own refusal with its words (msg)
+  // cranks moved, or bore weight), 'silent', 'gone' (the link dropped, or the member disconnected it: the wait ends
+  // with it), or the browser's own refusal with its words (msg)
   async setZero(wait = ZERO_WAIT_MS) {
     const point = this.zero; let heard;
+    const gone = new Promise(resolve => { this.zeroEnds = () => resolve(undefined); });
     const answer = new Promise(resolve => { heard = e => { const v = e.target.value; if (v.byteLength >= 3 && v.getUint8(0) === CP_ANSWER && v.getUint8(1) === CP_ZERO) resolve(v); }; });
     point.addEventListener('characteristicvaluechanged', heard);
     let timer;
@@ -232,13 +234,14 @@ class BLEDev {
       await point.startNotifications();
       const ask = new Uint8Array([CP_ZERO]);
       if (point.writeValueWithResponse) await point.writeValueWithResponse(ask); else await point.writeValue(ask);
-      const v = await Promise.race([answer, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
-      if (!v) return { why: 'silent' };
+      const v = await Promise.race([answer, gone, new Promise(resolve => { timer = setTimeout(() => resolve(null), wait); })]);
+      if (!v) return { why: v === null ? 'silent' : 'gone' };
       const how = v.getUint8(2);
       return how === CP_DONE ? { offset: v.byteLength >= 5 ? v.getInt16(3, true) : null } : { why: how === CP_UNKNOWN ? 'unknown' : 'failed' };
-    } catch (e) { return { why: 'refused', msg: e && e.message ? e.message : String(e) }; } finally { clearTimeout(timer); point.removeEventListener('characteristicvaluechanged', heard); }
+    } catch (e) { return { why: 'refused', msg: e && e.message ? e.message : String(e) }; } finally { clearTimeout(timer); this.zeroEnds = null; point.removeEventListener('characteristicvaluechanged', heard); }
   }
   async onDisc() {
+    if (this.zeroEnds) this.zeroEnds();
     this.zero = null; this.ctrl = false; this.wheelRpm = this.crankRpm = this.hrV = this.powerV = 0; this.pw = this.pc = null; this.hrFrom = null;
     if (this.manual || this.reconnecting) return;
     this.reconnecting = true; this.status = 'reconnecting'; if (this.offSince == null) this.offSince = performance.now(); Sensors.changed();
@@ -817,6 +820,7 @@ async function zeroMeter(d) {
   btSay(t('zero.doing', { name: d.name }));
   const got = await d.setZero();
   d.zeroing = false; renderDevs();
+  if (got.why === 'gone') return; // its link dropped: the devices' own words say so
   if (got.why === 'unknown') btSay(t('zero.unknown', { name: d.name }), true);
   else if (got.why === 'failed') btSay(t('zero.failed', { name: d.name }), true);
   else if (got.why === 'silent') btSay(t('zero.silent', { name: d.name }), true);
