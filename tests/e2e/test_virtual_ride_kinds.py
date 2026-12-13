@@ -63,10 +63,29 @@ def test_who_rides_where_says_what_their_group_is(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_on_the_page_a_ride_in_a_wind_within_the_limit_sets_its_route_s_time_and_no_top_speed(page: Page, live_server):
+    """(the maintainer, 2026-12-13) round a loop a wind mostly costs time: up to the site's limit a time counts."""
+    _trainer_in_its_menu(page, live_server)
+    kept = page.evaluate(
+        """() => {
+            Records.data = Records.empty();
+            const ride = { id: 'r', date: Date.now(), route: 'center', time: 900, dist: 7, avgSpeed: 28, avgPower: 200,
+                           real: true, demo: false, maxSpeed: 40, gain: 10, place: 1, of: 1, char: settings.char };
+            Records.add({ ...ride, routeTime: 900 }, []);
+            const within = { ms: ROUTE_TIME_WIND_MS, from: 0 }, over = { ms: ROUTE_TIME_WIND_MS + 1, from: 0 };
+            Records.add({ ...ride, time: 800, routeTime: 800, maxSpeed: 70, wind: within }, []);
+            Records.add({ ...ride, time: 700, routeTime: 700, wind: over }, []);
+            return { time: Records.data.routes.center.time, top: Records.data.maxSpeed.v, limit: ROUTE_TIME_WIND_MS };
+        }"""
+    )
+    assert kept == {"time": 800, "top": 40, "limit": 10}, kept
+
+
+@pytest.mark.django_db(transaction=True)
 def test_every_ride_that_rode_its_route_whole_sets_its_time_on_the_page(page: Page, live_server):
     # a race's own time, and the first pass of a free ride, a workout, a ride together or a race of several laps (the
     # maintainer, 2026-12-13: a route ridden in free rides alone read "not ridden yet"); one that never rode the whole
-    # of it from its start, or rode in a wind, sets none
+    # of it from its start, or rode in a wind stronger than the site's limit for a route's time, sets none
     _trainer_in_its_menu(page, live_server)
     told = page.evaluate(
         """() => {
@@ -74,7 +93,7 @@ def test_every_ride_that_rode_its_route_whole_sets_its_time_on_the_page(page: Pa
             const ride = { id: 'r', date: Date.now(), route: 'center', time: 300, dist: 2, avgSpeed: 24, avgPower: 200,
                            real: true, demo: false, maxSpeed: 40, gain: 10, place: 1, of: 1, char: settings.char };
             const part = Records.add({ ...ride, whole: false, routeTime: null }, []).news;
-            const wind = { ms: 4, from: 0 }, long = { ...ride, kind: 'free', time: 2400 };
+            const wind = { ms: ROUTE_TIME_WIND_MS + 2, from: 0 }, long = { ...ride, kind: 'free', time: 2400 };
             const windy = Records.addWorkout({ ...long, routeTime: 700, wind }, []).news;
             const once = Records.add({ ...ride, time: 900, avgSpeed: 8, routeTime: 900 }, []).news;
             const free = Records.addWorkout({ ...long, routeTime: 850 }, []).news;

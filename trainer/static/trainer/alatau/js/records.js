@@ -1,6 +1,8 @@
 'use strict';
 /* ---------------- Рекорды: личный кабинет на сайте (для вошедших) или этот браузер ---------------- */
 const PEAKS = [5, 60, 300, 1200].map(sec => ['p' + sec, sec, durLabel(sec)]);
+// the strongest wind a ride's time on its route counts in, m/s: the site's own limit (trainer/records.py), where why
+const ROUTE_TIME_WIND_MS = 10;
 const fmtDate = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const Records = {
   data: null, synced: false, me: null, loginUrl: '', accountUrl: '',
@@ -91,14 +93,15 @@ const Records = {
   },
   save() { store.set('records', this.data); return Promise.resolve(); },
   best(routeId) { const r = this.data && this.data.routes[routeId]; return r && r.time ? r.time : null; },
-  // The ride's time on its route, kept among the route's own: the whole of it ridden once from its start, in still air
+  // The ride's time on its route, kept among the route's own: the whole of it ridden once from its start, in a wind of
+  // ROUTE_TIME_WIND_MS at the most
   // -- a race's own time, and the first pass of a free ride, a workout or a ride together (the maintainer, 2026-12-13:
-  // a route ridden in free rides alone read "not ridden yet"). A wind behind the rider is no record of theirs; a ride
+  // a route ridden in free rides alone read "not ridden yet"). A top speed is still air's alone (add); a ride
   // from further on, or to a finish of its own, never rode the route whole (ride.routeTime null). The news it makes go
   // to `news`; returns the route's record before the ride.
   onRoute(ride, news) {
     const D = this.data, prev = D.routes[ride.route], rr = prev ? Object.assign({}, prev) : { attempts: 0 };
-    const took = ride.wind ? null : ride.routeTime;
+    const took = ride.wind && ride.wind.ms > ROUTE_TIME_WIND_MS ? null : ride.routeTime;
     if (took != null) {
       rr.attempts = (rr.attempts || 0) + 1; // the route's attempts, as the site counts them: the rides with a time on it
       if (!prev || !prev.time || took < prev.time) {

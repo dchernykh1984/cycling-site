@@ -148,9 +148,9 @@ class RouteTimeTests(MemberClientMixin, TestCase):
 
     def test_a_ride_that_never_rode_the_route_whole_from_its_start_sets_no_time(self):
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=600))  # ended before its first lap
-        # from further on, in a wind, by hand, or a time longer than the ride itself: none
+        # from further on, in a wind over the limit, by hand, or a time longer than the ride itself: none
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, start_m=1800))
-        self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, wind_ms=4))
+        self.assertNotIn("route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, wind_ms=14))
         self.assertNotIn(
             "route_first", self.saved(kind="free", duration_s=2400, route_time_s=1300, power_source="demo")
         )

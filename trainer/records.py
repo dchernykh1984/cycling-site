@@ -2,7 +2,8 @@
 
 Records are computed from the rides rather than stored, so deleting a ride can never leave a stale
 record behind. Rides in demo mode (power set by hand) are kept in the history but never count; rides with wind
-count for power, which is the rider's own, but set no route record or top speed, which a wind behind them makes.
+count for power, which is the rider's own, and set no top speed, which a wind behind them makes; a time on a route
+they set in a wind of up to ROUTE_TIME_WIND_MS.
 """
 
 import json
@@ -26,20 +27,29 @@ QUERY_MAX = 100
 MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "alatau" / "maps"
 
 
+# The strongest wind a ride's time on its route counts in, m/s (the maintainer, 2026-12-13). Every route is a loop, and
+# round a loop a wind mostly costs time: ridden with the page's own physics at 200 W, the best wind of any bearing
+# takes 1.5% off the Central loop's and the Old centre's time at 3 m/s, about 1% off Medeu's and nothing off the flat
+# ones', and at 10 m/s every route is slower than in still air. The page's own records keep the same limit
+# (js/records.js ROUTE_TIME_WIND_MS; a test holds the two together).
+ROUTE_TIME_WIND_MS = 10
+
+
 def counted(user):
     """The rides that may set a record: the member's own, not in demo mode."""
     return VirtualRide.objects.filter(user=user).exclude(power_source=VirtualRide.PowerSource.DEMO)
 
 
 def still_air(user):
-    """The counted rides that may set a time or a speed: those ridden without wind."""
+    """The counted rides that may set a top speed: those ridden without wind."""
     return counted(user).filter(wind_ms=0)
 
 
 def timed(user):
-    """The rides that have a time on their route (``VirtualRide.route_time_s``), in still air: a race, a free ride, a
-    workout or a ride together alike, once it rode the whole route from its start (the maintainer, 2026-12-13)."""
-    return still_air(user).filter(route_time_s__isnull=False)
+    """The rides that have a time on their route (``VirtualRide.route_time_s``), in a wind of ROUTE_TIME_WIND_MS at
+    the most: a race, a free ride, a workout or a ride together alike, once it rode the whole route from its start
+    (the maintainer, 2026-12-13)."""
+    return counted(user).filter(wind_ms__lte=ROUTE_TIME_WIND_MS, route_time_s__isnull=False)
 
 
 def whole_race(ride: VirtualRide) -> bool:

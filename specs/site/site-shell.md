@@ -363,8 +363,9 @@ their way (the side wind is left out) -- a tailwind faster than the rider pushes
 holds a rider's speed beyond what the drag allows (the maintainer, 2026-12-04: cut at 108 km/h, 5000 W in a tailwind of
 30 m/s rode as without it) --, a smart trainer is told the wind against the rider, the HUD says it is
 ahead, behind or beside them and the minimap, north up, shows it as an arrow the way it blows with its speed, and the start's
-summary names it. A ride with wind is saved with it and marked so; it counts for peak power, the rider's own, but
-sets no route record or top speed. In a group race every member rides in its host's wind, kept with the race and
+summary names it. A ride with wind is saved with it and marked so; it counts for peak power, the rider's own, and
+for its time on the route in a wind of up to 10 m/s -- round a loop a wind mostly costs time, a light one of the
+best bearing taking 1.5% off at the most --, and sets no top speed, which a wind behind the rider makes. In a group race every member rides in its host's wind, kept with the race and
 named on its card; its host changes it on the card until the start, an admin through the API too (`PATCH
 /api/v1/virtual-ride/groups/<id>`, 30 m/s at most), and a page already on its line rides in the new one; the own wind is for riding alone (`tests/e2e/test_virtual_ride.py`,
 `tests/test_virtual_ride_api.py`). The mode's box "Strava live segments", for a signed-in member, races the member's starred Strava segments the route rides against their own times only -- its line under it says so --, and once on, lists the fields its window may show, each a box (time on the segment, gap to the best, to go, done, place among the member's efforts, gap to the effort ahead, projected finish, the best time, gradient, average speed and power, the segment's profile; and as a segment comes up what Strava gives
