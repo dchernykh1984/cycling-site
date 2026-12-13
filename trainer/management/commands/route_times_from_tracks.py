@@ -29,7 +29,12 @@ PAUSE_FROM_S = 3.0
 SAME_LAP_S = 2.0
 # a track whose first point is within this of its ride's start begins there: the page writes it a second in, a few
 # metres on
-BEGINS_WITHIN_M = 20.0
+BEGINS_WITHIN_M = 10.0
+# the most a rider covers between two points of a track, metres a second: more is a ride come back to, its distance
+# moved on in one go
+JUMP_MS = 45.0
+# no route is shorter than this, metres: lengths given in kilometres by mistake are
+SHORTEST_ROUTE_M = 100.0
 # a ride's distance is kept to ten metres (js/race.js)
 DISTANCE_ROUNDED_M = 10.0
 # a track begins where its ride did: one whose first point is further on than this was begun elsewhere -- another
@@ -71,11 +76,13 @@ def time_over(points: list, metres: float) -> float | None:
 
 
 def _broken(points: list, from_m: float, to_m: float) -> bool:
-    """Whether the track has a gap of more than PAUSE_FROM_S between ``from_m`` and ``to_m`` metres."""
+    """Whether the track has a break between ``from_m`` and ``to_m`` metres: a gap of more than PAUSE_FROM_S, or
+    more metres between two points than a rider covers in their seconds."""
     before = None
     for point in points:
-        if before is not None and point[T_S] - before[T_S] > PAUSE_FROM_S:
-            if point[DISTANCE_M] > from_m and before[DISTANCE_M] < to_m:
+        if before is not None and point[DISTANCE_M] > from_m and before[DISTANCE_M] < to_m:
+            gap, moved = point[T_S] - before[T_S], point[DISTANCE_M] - before[DISTANCE_M]
+            if gap > PAUSE_FROM_S or moved > JUMP_MS * max(gap, 1.0):
                 return True
         before = point
     return False
@@ -121,7 +128,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         lengths = json.loads(options["lengths"].read_text(encoding="utf-8"))
         for route, pair in lengths.items():
-            if not (isinstance(pair, list) and len(pair) == 2 and 0 < pair[0] <= pair[1]):
+            if not (isinstance(pair, list) and len(pair) == 2 and SHORTEST_ROUTE_M <= pair[0] <= pair[1]):
                 raise CommandError(f"{route}: [metres of the route once, metres of its lap] wanted, got {pair!r}")
         found = 0
         for ride in VirtualRide.objects.filter(route__in=lengths).order_by("pk"):
