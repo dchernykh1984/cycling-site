@@ -124,6 +124,7 @@ READY = {
     "stump": "props2/stump",
     "stump-moss": "props2/stump-moss",
     "gold-ore": "props2/gold-ore",
+    "tower": "props2/tower",  # a ruin on the knights' meadow
 }
 # A ready model's pictures are kept no larger than this, px: Poly's carry megabytes of PNG for a few hundred triangles.
 # Only the models under these folders are looked at -- the first ones went up as they were, and stay so.

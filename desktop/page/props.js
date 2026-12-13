@@ -9,6 +9,8 @@
 // of its own for materials by name (a cottage as a gingerbread house); size -- how many times larger than the web's
 // figure (a heap of small sweets in the place of one large one); sink -- the share of its height under the ground.
 const QUARTER = Math.PI / 2;
+import { BLOOMS } from './blooms.js';
+
 export const PROPS = {
   cupcake: [{ file: 'cupcake.glb', tint: 'Pink' }],
   donut: [{ file: 'donut.glb', tint: 'PalePink' }],
@@ -35,6 +37,7 @@ export const PROPS = {
   yurt: [{ file: 'hut.glb' }],
   pyramid: [{ file: 'pyramid.glb' }],
   tent: [{ file: 'tent.glb', tint: ['Green', 'LightGreen'] }],
+  ruin: [{ file: 'tower.glb', ground: true, paint: { Tower: 0x8f877d, Tower_Dark: 0x6f675f } }], // its stone weathered light, as the web's ruin is
   banner: [{ file: 'banner.glb', tint: 'Main' }],
   snowman: [{ file: 'snowman.glb', turn: [-QUARTER, 0, 0] }],
   // stone, ice and what lies on the ground
@@ -59,6 +62,11 @@ export const PROPS = {
   dandelion: [{ file: 'dandelion.glb' }],
   daisy: [{ file: 'daisy.glb' }],
   clover: [{ file: 'clover.glb' }],
+  // flowers made here, each its own colour (desktop/page/blooms.js): made: the maker's name
+  tulip: [{ made: 'tulip' }],
+  flower: [{ made: 'flower' }],
+  lavender: [{ made: 'lavender' }],
+  puff: [{ made: 'puff' }],
   bigapple: [{ file: 'apple.glb' }],
 };
 // How a model is set in the place of the web's figure: as large as the figure's largest measure, its middle over the
@@ -85,6 +93,18 @@ export function startProps() {
   const models = new Map(), fitted = new Map();
   const model = spec => {
     const key = JSON.stringify(spec); // one file may be two things: a cottage, and a gingerbread house
+    // a flower made here: its pieces joined by colour, the web's own colour on the pieces that have none
+    if (spec.made && !models.has(key)) {
+      models.set(key, loader().then(({ merge }) => {
+        const by = new Map(), box = new THREE.Box3();
+        for (const [g, colour] of BLOOMS[spec.made](THREE)) { if (!by.has(colour)) by.set(colour, []); by.get(colour).push(g.index ? g.toNonIndexed() : g); }
+        const parts = [...by].map(([colour, shapes]) => {
+          const geometry = merge(shapes); geometry.computeBoundingBox(); box.union(geometry.boundingBox);
+          return { geometry, tinted: colour === null, material: new THREE.MeshLambertMaterial({ color: colour === null ? 0xffffff : colour, side: THREE.DoubleSide }) };
+        });
+        return { parts, box: { min: box.min.toArray(), max: box.max.toArray() } };
+      }).catch(e => { console.warn(`props: ${spec.made}:`, e); return null; }));
+    }
     if (!models.has(key)) {
       const url = window.desktop.asset('creatures', spec.file);
       if (!url) return Promise.resolve(null); // not kept: a pack fetched during this ride has it for the next
@@ -135,7 +155,7 @@ export function startProps() {
         if (count <= 0) return;
         one.parts.forEach((part, k) => {
           // a kind's figure is one shape wherever it stands: its model fitted to it once, for every stretch of the road
-          const key = `${kind}:${specs[which].file}:${k}`;
+          const key = `${kind}:${specs[which].file || specs[which].made}:${k}`;
           if (!fitted.has(key)) fitted.set(key, part.geometry.clone().scale(fit.scale, fit.scale, fit.scale).translate(...fit.shift));
           const mesh = new THREE.InstancedMesh(fitted.get(key), part.material, count);
           for (let i = which, n = 0; i < places.count; i += got.length, n++) {
