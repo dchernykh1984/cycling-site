@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { BLOOMS } from '../page/blooms.js';
 import { PROPS, fitOf, shown } from '../page/props.js';
 
 test('a model stands in the web\'s figure\'s place: as large as its largest measure, its middle over the figure\'s, on its ground', () => {
@@ -27,5 +29,20 @@ test('a model\'s linear colour is shown as the page shows its own: lighter, blac
 test('every thing plays a model the creatures pack ships', () => {
   const sources = JSON.parse(readFileSync(new URL('../packs/sources.json', import.meta.url), 'utf8'));
   const models = new Set(sources.packs.creatures.files.map(f => f.name));
-  for (const [kind, specs] of Object.entries(PROPS)) for (const spec of specs) assert.ok(models.has(spec.file), `${kind}: ${spec.file}`);
+  for (const [kind, specs] of Object.entries(PROPS)) for (const spec of specs) {
+    // one made in the app has its maker; every other, its file in the pack
+    if (spec.made) assert.equal(typeof BLOOMS[spec.made], 'function', `${kind}: ${spec.made}`);
+    else assert.ok(models.has(spec.file), `${kind}: ${spec.file}`);
+  }
+});
+
+test('a flower made in the app stands on its foot, has a part the web paints its own colour, and stays light', () => {
+  for (const [name, make] of Object.entries(BLOOMS)) {
+    const pieces = make(THREE), box = new THREE.Box3();
+    let triangles = 0;
+    for (const [g] of pieces) { g.computeBoundingBox(); box.union(g.boundingBox); triangles += (g.index ? g.index.count : g.attributes.position.count) / 3; }
+    assert.ok(Math.abs(box.min.y) < 0.02 && box.max.y > 0.3, `${name}: from ${box.min.y} to ${box.max.y}`);
+    assert.ok(pieces.some(([, colour]) => colour === null) || name === 'puff', name); // a dandelion's clock is white whatever the web says
+    assert.ok(triangles <= 1200, `${name}: ${triangles} triangles`); // thousands of them stand near the rider
+  }
 });

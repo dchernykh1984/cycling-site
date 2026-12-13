@@ -36,7 +36,7 @@
       ]
     },
     "creatures": {
-      "version": 6,
+      "version": 7,
       "files": [
         {
           "name": "flint-maw.glb",
@@ -685,6 +685,14 @@
           "licence": "CC0-1.0",
           "source": "https://poly.pizza/m/i1ic0r7FUI",
           "credit": "Gold ore, Quaternius, Poly Pizza; textures made smaller"
+        },
+        {
+          "name": "tower.glb",
+          "url": "https://github.com/dchernykh1984/cycling-site/releases/download/desktop-pack-sources/tower-fb6985609c3e.glb",
+          "sha256": "fb6985609c3ef0ac47b77306d90065e75f31e2f0a985ea475c1aca7f28b8a37d",
+          "licence": "CC0-1.0",
+          "source": "https://poly.pizza/m/iuMDwgTRMU",
+          "credit": "Tower, Quaternius, Poly Pizza; as it is"
         }
       ]
     }
