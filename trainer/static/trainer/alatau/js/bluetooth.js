@@ -227,7 +227,7 @@ class BLEDev {
       try { await this.connect(); this.pw = this.pc = null; Trainer.sent = Trainer.held = null; btSay(t('dev.back', { name: this.name })); break; } catch (e) {
         // the browser says nothing of why a link dropped, only why a try to connect again failed: its words, for diagnosis
         this.err = errWords(e); Sensors.changed(); console.warn('[trainer] ' + this.name + ' did not connect again: ' + this.err);
-        if (this.retries === 1 && phase === 'race') toast(t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
+        if (this.retries === 1 && phase === 'race') toast(window.desktop ? t('dev.lostWhyApp', { name: this.name, msg: this.err }) : t('dev.lostWhy', { name: this.name, msg: this.err }), 6);
       }
     }
     this.reconnecting = false;
@@ -289,6 +289,8 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 // elsewhere Connect opens the chooser with that device alone in it.
 // a device this browser knows from the account by its name alone: no id of the browser's own yet
 // two names of one device: a name comes from a browser's or the app's own reading of it, a space or a letter's case apart
+// what went wrong, in whose words: a browser's on the web, the system's in the desktop app, which is no browser to its rider
+const whyWords = msg => (window.desktop ? t('bt.whyApp', { msg }) : t('bt.why', { msg }));
 const plainName = name => name.trim().replace(/\s+/g, ' ').toLowerCase();
 const sameName = (a, b) => !!a && !!b && plainName(a) === plainName(b);
 const nameKey = name => 'name:' + plainName(name);
@@ -368,7 +370,7 @@ const Sensors = {
       dev = await navigator.bluetooth.requestDevice(options);
     } catch (e) {
       if (e.name === 'NotFoundError') return; // окно выбора закрыто
-      btSay(e.name === 'SecurityError' ? t('bt.blocked') : t('bt.pickFailed', { msg: e.message }), true); return;
+      btSay(e.name === 'SecurityError' ? (window.desktop ? t('bt.blockedApp') : t('bt.blocked')) : t('bt.pickFailed', { msg: e.message }), true); return;
     } finally { this.picking = false; }
     await this.open(dev);
   },
@@ -384,7 +386,7 @@ const Sensors = {
       console.warn('[trainer] ' + d.name + ' did not connect: ' + errWords(e));
       if (quiet) { d.err = errWords(e); d.onDisc(); return; }
       this.devs = this.devs.filter(x => x !== d); this.changed();
-      btSay(t('bt.failed') + ' ' + t('bt.why', { msg: errWords(e) }), true);
+      btSay(t('bt.failed') + ' ' + whyWords(errWords(e)), true);
     }
   },
   // the newest first; one entry a device, matched by its id or, where the browser gave it a new id, its name
@@ -790,7 +792,7 @@ function renderDevs() {
     const tags = ROLE_NAMES.filter(r => d.roles.has(r[0])).map(r => '<span class="tag on">' + r[1] + '</span>').join('') + (d.ergRange ? '<span class="tag on">ERG</span>' : '') + (d.roles.has('trainer') && !d.ctrl && d.status === 'online' ? '<span class="tag">' + t('dev.noCtrlTag') + '</span>' : '') || '<span class="tag">' + t('dev.detecting') + '</span>';
     li.innerHTML = '<div><b></b><br><small></small><span class="dev-vals"></span><div class="tags">' + tags + '</div></div>';
     li.querySelector('.dev-vals').dataset.key = devKey(d);
-    li.querySelector('b').textContent = d.label(); li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? t('dev.reconnectingWhy', { msg: d.err }) : t('dev.reconnecting')) : t('dev.connecting');
+    li.querySelector('b').textContent = d.label(); li.querySelector('small').textContent = d.status === 'online' ? t('dev.online') : d.status === 'reconnecting' ? (d.err ? (window.desktop ? t('dev.reconnectingWhyApp', { msg: d.err }) : t('dev.reconnectingWhy', { msg: d.err })) : t('dev.reconnecting')) : t('dev.connecting');
     const btn = document.createElement('button'); btn.className = 'btn'; btn.type = 'button'; btn.textContent = t('dev.disconnect'); btn.onclick = () => Sensors.remove(d);
     btn.setAttribute('aria-label', t('dev.disconnect') + ': ' + d.label()); // which device, for a screen reader: the words first
     li.appendChild(btn); ul.appendChild(li);

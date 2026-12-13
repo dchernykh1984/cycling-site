@@ -233,7 +233,7 @@ const Ant = {
   },
   failed(e) {
     console.warn('[trainer] the ANT+ stick did not open: ' + errWords(e));
-    this.note = t('ant.stickFailed') + ' ' + t('bt.why', { msg: errWords(e) }); btSay(this.note, true);
+    this.note = t('ant.stickFailed') + ' ' + whyWords(errWords(e)); btSay(this.note, true);
     if (!$('#antM').classList.contains('hidden')) renderAnt(); // said in the window too, which covers the menu's words
   },
   // the stick reset and told to listen on channel 0 to any device on the ANT+ network, each message with the device
