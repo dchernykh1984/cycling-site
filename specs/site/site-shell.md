@@ -577,7 +577,8 @@ was) -- and the ride's average power; in a cadence plan, from the wait on the li
 plates (under them on a phone held upright), the cadence coloured by
 how far it is from it, the step's average cadence and the list of steps on the left (none on a phone, nor from 641 to 723 px wide, where the
 plates' column finds no room beside it); on the right the grade over the
-minimap and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
+minimap -- the ride's start and finish marked on it by a stick across the road each, green and white, one stick in
+both colours where they are one line, with no word by them -- and under it the street ridden, named from OpenStreetMap in the page's language (a racetrack or a road
 between two villages that no street runs along by the route's own name; nothing where the map names none) and,
 when there are other riders, those nearby with the gaps in seconds and the power each rides at now (a finished rider's
 none) -- on a desktop (1200 px wide and 720 high, and up) in a table up to 360 px wide -- never as far as the plates in the middle --, its rows' words 20 px and the powers bold, read

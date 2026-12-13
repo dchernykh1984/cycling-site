@@ -58,6 +58,19 @@ function drawProfile() {
   bots.forEach(b => mark(b, '#' + b.color.toString(16).padStart(6, '0'), 3));
   mark(me, '#ffffff', 6); mark(me, '#C3323B', 4);
 }
+// A ride's line on the mini-map: a short stick across the road where it is, dark-edged to stand off the road's own
+// line -- in one colour, or in two, half each, where the start's line is the finish's too. No word by it: a rider
+// knows what stands across the road at the two ends of a ride (the maintainer, 2026-12-13: without them the map did
+// not say where the ride begins and where it ends).
+const MINI_START = '#37B36B', MINI_FINISH = '#F3F6F9', MINI_STICK = 20;
+function miniLine(g, P, T, s, colours) {
+  const o = sampleAt(T, s, {}), [x, y] = P(o.x, o.z), n = Math.hypot(o.rx, o.rz) || 1, dx = o.rx / n * MINI_STICK, dy = o.rz / n * MINI_STICK;
+  const stroke = (from, to, colour, width) => { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.moveTo(x + dx * from, y + dy * from); g.lineTo(x + dx * to, y + dy * to); g.stroke(); };
+  g.lineCap = 'butt';
+  stroke(-1.15, 1.15, 'rgba(11,18,32,.85)', 10);
+  colours.forEach((c, i) => stroke(-1 + 2 * i / colours.length, -1 + 2 * (i + 1) / colours.length, c, 6));
+  g.lineCap = 'round';
+}
 function drawMini() {
   const cv = $('#mini'), g = cv.getContext('2d'), T = world.T, W = cv.width, H = cv.height;
   g.clearRect(0, 0, W, H);
@@ -65,6 +78,10 @@ function drawMini() {
   const P = (x, z) => [ox + (x - T.minX) * sc, oz + (z - T.minZ) * sc];
   g.lineWidth = 6; g.strokeStyle = 'rgba(243,246,249,.35)'; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
   for (let i = 0; i < T.N; i += 4) { const p = P(T.X[i], T.Z[i]); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke();
+  // the ride's lines, under the riders: the start's and the finish's, or the one that is both
+  const lines = rideLines(world);
+  if (lines.finish == null) miniLine(g, P, T, lines.start, [MINI_START, MINI_FINISH]);
+  else { miniLine(g, P, T, lines.start, [MINI_START]); miniLine(g, P, T, lines.finish, [MINI_FINISH]); }
   const o = {};
   bots.forEach(b => { sampleAt(T, b.s, o); const p = P(o.x, o.z); g.fillStyle = '#' + b.color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(p[0], p[1], 6, 0, 7); g.fill(); });
   sampleAt(T, me.s, o); const p = P(o.x, o.z);
