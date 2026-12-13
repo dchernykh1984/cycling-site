@@ -4162,6 +4162,56 @@ def test_each_rider_s_devices_are_their_own_in_one_browser(page: Page, live_serv
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_account_s_devices_are_listed_in_a_browser_that_never_knew_them_one_press_from_connected(
+    page: Page, live_server
+):
+    # (the maintainer, 2026-12-13) signed in to the desktop app, the settings came from the account, the devices not
+    from trainer.models import TrainerSettings
+
+    member = _member_on_the_trainer(page, live_server)
+    devices = {"bt": ["HRM Pro", "KICKR 1234"], "ant": [{"id": "ant:120:777", "type": 120, "number": 777}]}
+    TrainerSettings.objects.create(user=member, data={"height": 191, "devices": devices}, saved_at=1000)
+    page.add_init_script(_bluetooth(reopens=False))
+    _trainer_in_its_menu(page, live_server)
+    expect(page.locator("#devList li")).to_have_count(3)
+    listed = _listed(page)
+    assert listed[:2] == [
+        "Bluetooth: HRM Pro not connected Connect Forget",
+        "Bluetooth: KICKR 1234 not connected Connect Forget",
+    ], listed
+    assert "777" in listed[2] and "not connected" in listed[2], listed
+    # one press: the browser's chooser is asked for the device by its name, and it is this browser's own from then on
+    page.locator("#devList li", has_text="HRM Pro").get_by_role("button", name="Connect").click()
+    expect(page.locator("#devList li", has_text="HRM Pro").locator("small")).to_have_text("connected")
+    assert page.evaluate("chooserAsked.at(-1).filters") == [{"name": "HRM Pro"}]
+    kept = json.loads(page.evaluate("localStorage.getItem('alatau:devices:' + Records.rider)"))
+    assert kept == [{"id": "hr-1", "name": "HRM Pro"}, {"id": "account:KICKR 1234", "name": "KICKR 1234"}], kept
+    # forgotten here, a device leaves the account's list: another browser forgets it too
+    page.locator("#devList li", has_text="KICKR 1234").get_by_role("button", name="Forget").click()
+    expect(page.locator("#devList li")).to_have_count(2)
+    page.wait_for_function("!settings.unsent", polling=100)
+    assert TrainerSettings.objects.get(user=member).data["devices"]["bt"] == ["HRM Pro"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_devices_a_browser_keeps_go_to_an_account_that_keeps_none_and_a_guest_s_go_nowhere(page: Page, live_server):
+    from trainer.models import TrainerSettings
+
+    member = _member_on_the_trainer(page, live_server, {"owner": None, "height": 185})
+    TrainerSettings.objects.create(user=member, data={"height": 191}, saved_at=1000)
+    _devices_of(
+        page,
+        {"devices": [{"id": "g", "name": "Guest strap"}], f"devices:{member.pk}": [{"id": "m", "name": "My trainer"}]},
+    )
+    page.add_init_script(_bluetooth(reopens=True))
+    _trainer_in_its_menu(page, live_server)
+    page.wait_for_function("settings.devices && !settings.unsent", polling=100)
+    kept = TrainerSettings.objects.get(user=member).data
+    # the member's own, with the account's settings as they were: the guest's strap stays the guest's
+    assert (kept["devices"], kept["height"]) == ({"bt": ["My trainer"], "ant": []}, 191), kept
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_site_that_does_not_answer_lets_nothing_go(page: Page, live_server):
     # a network down is no guest: the member's settings, records and devices kept here stay theirs
     kept = {"height": 185, "mass": 70, "owner": 987654, "synced": 5, "unsent": True}

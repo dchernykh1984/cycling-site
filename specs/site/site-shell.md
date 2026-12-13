@@ -115,7 +115,13 @@ what another member left -- a member who has never ridden starts from the defaul
 something, and a guest after a member signed out starts from the defaults too. A change not sent yet goes to the account
 as the page closes, a member signing out or going elsewhere. Bluetooth devices and the auto-connect box stay with
 the browser, each rider's apart -- a member's under their id, a guest's under none -- and come once the site says who
-rides; those kept before they were each rider's go with the member whose settings the browser kept. The records a
+rides; those kept before they were each rider's go with the member whose settings the browser kept. A member's
+devices also go with their account, among its settings (`settings.devices`; the maintainer, 2026-12-13): a Bluetooth
+device by its name -- a browser's id for it is that browser's own --, an ANT+ sensor whole. One the account names
+and a browser does not know is listed there as remembered, and Connect asks the browser's chooser for it by its name
+(the desktop app's own chooser takes it at once); connected or forgotten in one browser, the account's list follows,
+and what another browser knew by the name alone goes with it. An account that keeps none takes the ones the
+member's browser keeps; a guest's go nowhere. The records a
 browser kept for a member are let go for a guest or another member (`tests/e2e/test_virtual_ride.py`).
 Every device once connected is remembered in the browser, by the id the browser gives it for the site
 and its name, newest first, at most eight; one not connected now is listed with Connect and Forget.

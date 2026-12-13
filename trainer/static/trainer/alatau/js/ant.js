@@ -164,6 +164,15 @@ const Ant = {
   keep(s) {
     this.saved = [s, ...this.saved.filter(x => x.id !== s.id)].slice(0, ANT_REMEMBERED);
     if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved);
+    Sensors.toAccount();
+  },
+  // the account's sensors this browser does not know yet, remembered after its own (Sensors.fromAccount): whether any came
+  fromAccount(kept) {
+    const fresh = kept.filter(s => s && ANT_KINDS[s.type] && Number.isInteger(s.number) && s.id === 'ant:' + s.type + ':' + s.number && !this.saved.some(x => x.id === s.id));
+    if (!fresh.length) return false;
+    this.saved = [...this.saved, ...fresh.map(({ id, type, number, maker }) => (ANT_MAKERS[maker] ? { id, type, number, maker } : { id, type, number }))].slice(0, ANT_REMEMBERED);
+    store.set(Sensors.key('antDevices'), this.saved);
+    return true;
   },
   // "Connect automatically" on: the remembered sensors, through a stick the browser lets the site open without asking
   async autoConnect() {
@@ -180,7 +189,7 @@ const Ant = {
   // a sensor that said its maker: named by it, in the list and among the remembered ones
   named(d) {
     const s = this.saved.find(x => x.id === d.dev.id);
-    if (s) { s.maker = d.maker; if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); }
+    if (s) { s.maker = d.maker; if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.toAccount(); }
     if (Sensors.devs.includes(d)) Sensors.changed();
   },
   // a sensor the member chose in the chooser: in the devices, remembered
@@ -198,7 +207,7 @@ const Ant = {
   },
   // a remembered sensor's Connect, in the devices' list
   async reopen(s) { if (await this.open(true)) this.want(s); },
-  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.changed(); },
+  forget(s) { this.saved = this.saved.filter(x => x.id !== s.id); if (Sensors.known) store.set(Sensors.key('antDevices'), this.saved); Sensors.changed(); Sensors.toAccount(); },
   // The stick open and listening: true once it is. `ask`: a tap's, which may open the browser's chooser of sticks the
   // first time; with the page, only a stick the site was given before
   open(ask) {
