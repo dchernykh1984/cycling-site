@@ -169,7 +169,7 @@ and protocols with the event's upload token. The API has no language prefix.
    route either. A ride says its time on its route (`route_time_s`, seconds; null: none): how long the whole route
    took once from its own start -- a race's own time, the first pass of a free ride, a workout, a ride together or a
    race of several laps --, kept when the ride started at the route's start and the time fits in the ride; a ride
-   that says none has its own time as a whole race, else none. A route's best is the least of these in still air, and
+   that says none has its own time as a whole race, else none. A route's best is the least of these ridden in a wind of up to 10 m/s, and
    its attempts their number (`GET /records`, `tests/test_virtual_ride_kinds.py`). A ride or race together carries its host's finish (`finish_m`; a ride of it takes the race's whatever
    the page sends) and checkpoints (`controls`, at most ten, metres past the start line each, kept in their order once
    each), given with it in `GET /groups`, the join and the lobby (`tests/test_virtual_ride_route_points.py`). A saved ride of a group names

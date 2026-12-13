@@ -716,7 +716,7 @@ whole of it ridden once from its own start, in still air, whatever the ride is (
 ridden in free rides alone read "not ridden yet"): a race's own time, and the first pass of a free ride, a workout, a
 ride together or a race of an event's laps -- the page marks the moment the ride has covered the route's length from
 its start line to where a race on it finishes (`world.onceM`, `me.stats.routeT`) and sends it with the ride
-(`route_time_s`). A ride from further on sets no time on its route, nor one in a wind, in demo mode, or ended before
+(`route_time_s`). A ride from further on sets no time on its route, nor one in a wind over 10 m/s, in demo mode, or ended before
 it had ridden the route whole. One come late to a ride or a race together counts from its own start -- a race's
 result still runs from its gun; one whose page came back
 past the route's end, or that another browser began, has no time on it -- there is no moment the line was passed
