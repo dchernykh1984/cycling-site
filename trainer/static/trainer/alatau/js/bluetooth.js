@@ -289,7 +289,9 @@ const ANY_SENSOR = { filters: SERVICES.map(u => ({ services: [u] })), optionalSe
 // elsewhere Connect opens the chooser with that device alone in it.
 // a device this browser knows from the account by its name alone: no id of the browser's own yet
 // two names of one device: a name comes from a browser's or the app's own reading of it, a space or a letter's case apart
-const sameName = (a, b) => !!a && !!b && a.trim().replace(/\s+/g, ' ').toLowerCase() === b.trim().replace(/\s+/g, ' ').toLowerCase();
+const plainName = name => name.trim().replace(/\s+/g, ' ').toLowerCase();
+const sameName = (a, b) => !!a && !!b && plainName(a) === plainName(b);
+const nameKey = name => 'name:' + plainName(name);
 const SEARCH_EVERY_MS = 20000; // the desktop app's own search for devices that are away
 const ACCOUNT_DEV = 'account:';
 const Sensors = {
@@ -398,7 +400,7 @@ const Sensors = {
   async reopen(entry) {
     if (!this.supported()) { btHint(isIOS() ? t('bt.iosAdd') : t('bt.noneAdd'), true); return; }
     // wanted again: searched for again too, should it not come in now (a Mac's browser that has not searched since)
-    this.left.delete(entry.id);
+    this.left.delete(entry.id); if (entry.name) this.left.delete(nameKey(entry.name));
     const dev = await this.permitted(entry);
     if (dev) await this.open(dev);
     else {
@@ -443,7 +445,9 @@ const Sensors = {
   // window -- at the start and again every SEARCH_EVERY_MS while one is away, so a meter that fell asleep comes back
   // when its pedals turn. The app answers the search itself (desktop/main.js: a device of a name asked for is taken),
   // and gives the page the gesture a search needs (searched).
-  wanted() { return this.saved.filter(s => s.name && !this.left.has(s.id) && !this.devs.some(d => d.status === 'online' && (d.dev.id === s.id || sameName(d.dev.name, s.name)))); },
+  // one the member took off on this visit is not searched for, by its id or -- kept under another id, the account's
+  // name for it -- by its name (review, 2026-12-13: taken off while it was still trying, it came back by itself)
+  wanted() { return this.saved.filter(s => s.name && !this.left.has(s.id) && !this.left.has(nameKey(s.name)) && !this.devs.some(d => d.status === 'online' && (d.dev.id === s.id || sameName(d.dev.name, s.name)))); },
   async appSearch() {
     if (!window.desktop || !window.desktop.searchDevices || !this.auto || !this.supported() || this.searching || this.picking) return;
     const names = this.wanted().map(s => s.name);
@@ -488,7 +492,7 @@ const Sensors = {
     await this.pick(sought.length && names.length === sought.length ? { filters: names.map(name => ({ name })), optionalServices: SERVICES } : ANY_SENSOR);
     this.devs.forEach(d => { if (d.status !== 'online') d.wakeUp(); });
   },
-  remove(d) { d.disconnect(); this.left.add(d.dev.id); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
+  remove(d) { d.disconnect(); this.left.add(d.dev.id); if (d.dev.name) this.left.add(nameKey(d.dev.name)); this.devs = this.devs.filter(x => x !== d); Shown.forget(devKey(d)); this.changed(); },
   tick(now) { this.devs.forEach(d => d.tick(now)); },
   // устройство, которое переподключается, остаётся источником данных (с нулями), чтобы заезд не переключался в демо-режим
   live(role) { return this.devs.filter(d => d.roles.has(role)); },
