@@ -455,9 +455,6 @@ const Sensors = {
     if (!names.length) return;
     this.searching = true;
     try { await window.desktop.searchDevices(names); } catch (e) { console.warn('[trainer] the search for devices: ' + errWords(e)); } finally { this.searching = false; }
-    // one came in and another is still away: searched for again at once, not a whole wait later
-    const left = this.wanted().length;
-    if (left && left < names.length) this.searchedAt = -Infinity;
   },
   // the search itself, called by the app with a gesture: the device found comes in as one opened with the page
   async searched(names) {
