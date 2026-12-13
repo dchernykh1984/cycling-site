@@ -263,7 +263,8 @@ export function startLamps(sky) {
     if (built !== world) { built = world; build(world); }
     const light = sky.light(), night = lampGlow(mode(), light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0);
     head.color.set(glowing[0]).lerp(headNight.set(glowing[1]), night);
-    if (group) group.userData.pools.material.opacity = 0.55 * night;
+    // not drawn while they give no light: a lit city's pools are a hundred thousand triangles, by day too
+    if (group) { group.userData.pools.material.opacity = 0.55 * night; group.userData.pools.visible = night > 0; }
     // a few real lights, on the lamps nearest the camera, for what passes under them
     if (Date.now() - at < LAMP.every) return;
     at = Date.now();
