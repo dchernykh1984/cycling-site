@@ -299,7 +299,8 @@ section is its header alone; each is open until folded, and the folded ones are 
 browser and with a member's account. A section the page opens to show what is in it -- the friends' one on a group's
 link, the mode's when a workout from intervals.icu has not loaded and holds the start -- is open for that visit alone
 (`tests/e2e/test_virtual_ride.py`). The right corner of its top bar holds the volume of the menu's music (`data/menu-music.mp3`,
-looped), above My records on a phone, which leaves it no room beside: its volume is kept with the member's settings,
+looped), above My records on a phone, which leaves it no room beside (the records close by their Close button or by a
+click on the dimmed page beside their card): its volume is kept with the member's settings,
 as their height is -- 0, silent, for a new one, a kept one sounding from the page's first touch --, the music
 plays while the setup page is on screen and its volume is above 0 -- from the first touch of the slider, as a browser
 lets a page sound -- and stops for a ride; a browser that refuses to play it stays silent, and on an

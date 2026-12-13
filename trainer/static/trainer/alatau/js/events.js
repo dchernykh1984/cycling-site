@@ -48,6 +48,13 @@ renderWhen(); // a browser may bring a chosen date and time back with the page
 try { document.fonts && document.fonts.ready.then(() => { if (!renderer) return; setPlayerChar(settings.char); setPreview(settings.char); }); } catch (e) {} // no 3D on this device: the page already said so
 $('#btnRecords').onclick = () => { renderRecords(); $('#recM').classList.remove('hidden'); };
 $('#btnRecClose').onclick = () => $('#recM').classList.add('hidden');
+// closed by a click beside it too, on the dimmed page round the card (the maintainer, 2026-12-13) -- one that began
+// there: words selected on the card with the pointer let go outside it close nothing
+{
+  const records = $('#recM'); let began = null;
+  records.addEventListener('pointerdown', e => { began = e.target; });
+  records.addEventListener('click', e => { if (e.target === records && began === records) records.classList.add('hidden'); });
+}
 $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = t('records.resetSure'); return; } Records.reset(); renderRecords(); renderMenu(); };
 ['#circ', '#wheelRoad', '#wheelRim', '#wheelInch', '#wheelMm', '#trainer', '#cadSpeed', '#bikeType', '#bikeKg', '#height', '#mass', '#bots', '#level', '#difficulty', '#hrmax', '#view'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderStartSum(); if (id === '#bikeType') { const bt = bikeType(); settings.bikeKg = bt.kg; wheelOfBike(bt.circ); $('#bikeKg').value = bt.kg; saveSettings(); }
     if (id === '#bikeType' || id === '#circ' || id.startsWith('#wheel')) renderWheel();
