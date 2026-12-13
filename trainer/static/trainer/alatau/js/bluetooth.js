@@ -462,6 +462,8 @@ const Sensors = {
     // every device in reach, the app choosing among them by name -- a browser's own filter takes a name letter for
     // letter, and the account's spelling of one may be a space or a letter's case apart (sameName)
     try { dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: SERVICES }); } catch (e) { return; }
+    // taken off by the member while the search for it was under way: left off
+    if (this.left.has(dev.id) || (dev.name && this.left.has(nameKey(dev.name)))) return;
     // not waited for: a meter found as it fell asleep again never finishes connecting, and the search for the others
     // must go on (review, 2026-12-13) -- as one opened with the page is tried until it wakes
     this.open(dev, true);
