@@ -118,8 +118,9 @@ export function startVolcano(sky) {
   function dress(G) {
     const { r, h, sink } = G.userData.volcano, line = outline(r, h, sink, VOLCANO_KNEE, VOLCANO_CONE);
     const next = rng(Math.round(r * 7 + h)), phases = [next() * 6.28, next() * 6.28, next() * 6.28];
-    // the web's cone, its lava and its smoke put away: the app's own stand in their place
-    G.children.forEach(c => { c.visible = false; });
+    // the web's cone and its lava put away, and its smoke where the app has its own (high): on medium the web's
+    // balls of smoke stay -- with all of it put away the mountain stood without smoke (review, 2026-12-13)
+    G.children.forEach(c => { c.visible = !!c.isMesh && !window.appPuffs; });
     const at = (f, a, lift = 0) => {
       const [rad, y] = along(line, f), swell = Math.sin(Math.PI * Math.min(1, f * 1.1)) ** 0.6;
       const shoulder = shoulderAt(a, f, phases);
