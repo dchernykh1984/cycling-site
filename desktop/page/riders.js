@@ -138,9 +138,9 @@ export function startRiders() {
       [bikeFile, sits, taller] = looksOf();
     }
     const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models[bikeFile].scene.clone(true), who = models[figureFile(ch.female, sits)], figure = clone(who.scene);
+    const near = bike.getObjectByName(BARS_NEAR); if (near) near.removeFromParent(); // the first person's bars alone: every rider near draws the light ones
     for (const part of [bike, figure]) part.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.frustumCulled = !o.isSkinnedMesh; } });
     g.add(bike, figure); g.position.y = taller;
-    const near = bike.getObjectByName(BARS_NEAR); if (near) near.removeFromParent(); // the first person's bars alone: every rider near draws the light ones
     // the saddle as high as this figure's legs ask: the bike's own stands for a rider far shorter
     const lift = figure.getObjectByName(SADDLE), seat = bike.getObjectByName(BIKE_PARTS.seat);
     if (lift && seat) seat.position.add(lift.position);
