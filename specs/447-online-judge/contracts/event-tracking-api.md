@@ -16,7 +16,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 - `POST /link` -- a new key: the old link opens nothing and those who came by it see the riders no more
   (FR-034).
 - `POST /recount` -- ask for the crossings to be counted again (it also happens by itself after a change of
-  gates, bibs, groups or tracks).
+  gates, bibs, groups, tracks, or the event's days or margin, whose positions now in or out are counted again).
 
 ## Gates (editor; readers who see the riders may read)
 

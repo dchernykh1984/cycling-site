@@ -71,8 +71,6 @@ one event do not share a timing point for the same group; two gates that give st
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
 | analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set on `analysis_version` |
 | analysis_version | int | raised by every set-back of the analysis (R14) |
-| editor_line | JSON list of [lat, lon, moment, after_break] | the whole track thinned by the same rule, for editors' `GET /tracks` (R10) |
-| line | JSON list of [lat, lon, moment, after_break] | the readers' thinned line of the window: a point every 250 m or five minutes and at each break, the first after a break marked, never looking ahead (R10); `GET /tracks` makes its `breaks` from the marks |
 
 The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
 lock (`FOR NO KEY UPDATE`) of everything that changes the track.
@@ -83,6 +81,19 @@ only with its rider's account (FR-012) --: listed in the watch with its rider an
 written to no timing stream, shown to no reader, and out of the operations that address a registration. A rider
 who enters again gets a new key and a new track; the old one stays with the account.
 
+## LinePoint -- the track thinned for the maps, appended as the positions come
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| track | FK Track, cascade | |
+| moment | datetime (ms) | indexed with the track |
+| lat, lon | decimals | |
+| after_gap | bool | the first point after a break or a hole of missing pieces: no line is drawn across it |
+
+A point every 250 m or five minutes and at each break or hole, never looking ahead (R10). Rows are only appended
+(a recount or a filled hole rewrites the track's own), so no row of a long line is written again for each piece.
+Editors get every point; a reader the points of their window up to their shown moment.
+
 ## TrackSource -- where a track's pieces come from
 
 | Field | Type | Rule |
@@ -91,7 +102,7 @@ who enters again gets a new key and a new track; the old one stays with the acco
 | source | text | the phone's installation id shortened, or a file's id; unique with track |
 | kind | choice: phone / file | |
 | key | FK TrackerKey, null, set null | the phone's key; the index stays when the key goes |
-| rank | int | fixed by R5: phones by when their key was made, the first the highest; a filling file below every phone; a replacing file above every phone, a later above an earlier |
+| rank | int | fixed by R5 and stored once, when the source is first seen: phones by when their first key was made (a key replacing it later changes nothing), the first the highest; a filling file below every phone; a replacing file above every phone, a later above an earlier |
 | replaces | bool | a file the organizer confirmed to replace the track for the time it covers (FR-016) |
 | covers_from, covers_to | datetime, null | the time a file covers |
 | finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |
@@ -151,7 +162,8 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | Field | Type | Rule |
 | --- | --- | --- |
 | track | FK Track | |
-| key | FK TrackerKey, null, set null | the key it came by: `/tracker/state` answers that key's calls |
+| key | FK TrackerKey, null, set null | the key it came by |
+| source | FK TrackSource | the phone it came from: `/tracker/state` answers the source's calls, whichever of its keys |
 | call_id | text | the phone's own id of the call; unique with track (FR-041) |
 | at | datetime | when the rider pressed |
 | lat, lon | decimals, null | the newest position then |

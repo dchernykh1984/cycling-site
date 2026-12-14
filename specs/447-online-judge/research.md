@@ -209,7 +209,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
     ended (a phone that sends a piece after that word takes the word back); the end of the event's days and
     margin;
   - **the rider's finish** is as many counted crossings of their finish gate after their start as their
-    category has laps (one where it names none). **Their start** is their group's start where the site knows
+    category has laps (one where it names none). **Their start** is their group's start plus their own start
+    delay from the event's start list (a time trial's), as the generator takes it (`calculator.py`: the group's
+    start and `start_delay`) -- the group's start where the site knows
     one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at the
     tracks' priority, of the device of the smallest priority number -- two devices of that number: the first line in
     the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a line
@@ -235,12 +237,12 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   err on the side of showing less.
 - **Where it is kept**: the thread saves what it builds in a row an event and a level of reader (`ShownMarks`),
   and a reader's poll reads that row, kept a few seconds in the process that serves it -- so any number of
-  processes may serve readers, the thread's lock keeping one builder. A rider's thinned line for readers is kept
-  on the track row (`Track.line`): a point kept as the positions come, every 250 m or five minutes, whichever is
-  first, and at each break -- a rule that never looks ahead, so what is shown of it does not depend on what is
-  not yet shown. Each rider's shown moment for a level is kept in the same `ShownMarks` row, never served, and
-  `GET /tracks` cuts the line at it: no reader's request reads a file. Editors get the whole track thinned by the same
-  rule (`Track.editor_line`), kept by the thread too.
+  processes may serve readers, the thread's lock keeping one builder. A rider's thinned line is kept as rows
+  appended as the positions come (`LinePoint`): a point every 250 m or five minutes, whichever is first, and at each
+  break or hole of missing pieces, marked so no line is drawn across it -- a rule that never looks ahead, so what is
+  shown of it does not depend on what is not yet shown, and no long value is written again for every piece. Each
+  rider's shown moment for a level is kept in the same `ShownMarks` row, never served, and `GET /tracks` reads the
+  points of the window up to it: no reader's request reads a file. Editors get every point.
 - **Cost**: the thread reads, for a changed track, the new positions once; a reader's poll is a read of one
   row, or of the process's copy of it. The answer to the client is `no-store`.
 - **The laps are for showing only**: the protocol generator decides who finished.
@@ -283,10 +285,12 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   the reason. The route readers' own limits (10 MB, thinned to a few metres) are the map's and do not apply: a rider's
   file is taken up to 50 MB, every position kept -- the readers' cap of points read (`_MAX_POINTS_READ`) is the
   map's and is lifted for it.
-- **Read in the background**: the upload's request only stores the file and answers `reading`; the background
-  thread (R14) reads it and compares it with the track held outside the track's lock, in slices between its
-  rounds, and either adds it -- the lock taken only to append its records and rows -- or leaves it as `differs`. The
-  watch list shows which. A day of positions is too much work for a request.
+- **Read in the background**: the upload's request only stores the file and answers `reading`; the background thread
+  (R14) reads it and compares it with the track held outside the track's lock, in slices between its rounds -- the
+  readers for a rider's file stream it (GPX and TCX by `iterparse`, FIT by `fitdecode`'s records, the app's file
+  line by line), keeping times, so a 50 MB file never sits whole in memory --, and either adds it -- the lock taken
+  only to append its records and rows -- or leaves it as `differs`. The watch list shows which. A day of positions
+  is too much work for a request.
 - **Against the track held**: where the two overlap in time, the file's positions are compared with the
   track's at the same moments; a median distance over 200 m is `differs` and needs the organizer's yes, which
   makes the file a source ranked above the others for the time it covers (R5); otherwise the file is a source
@@ -300,10 +304,14 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   and window up to date (R10), works out the groups' starts (R7), writes the timing points marked as changed
   (R6), builds what each level of reader is shown (R10), sends the calls' e-mails (R12), and, where a recount is
   asked (`recount_asked_at`), reads the event's tracks one by one and counts their crossings again.
-- **Long work between rounds**: each round first writes the marked streams, the groups' starts, what readers
-  are shown and the calls' e-mails; a recount or a file's reading then gets a few seconds, a track (or a slice of
-  a file) at a time, and goes on in the next round -- so a whole event's recount never holds the streams, the
-  maps or a call back for minutes. An organizer's new recount while one runs starts it again from the first track.
+- **Long work between rounds**: each round first writes the marked streams, the groups' starts, what readers are
+  shown and the calls' e-mails; a recount, a file's reading and an analysis set back to its beginning then get a few
+  seconds, a track (or a slice of a file) at a time, and go on in the next round -- so a whole event's recount or
+  re-analysis never holds the streams, the maps or a call back for minutes. A change of the delay alone needs no
+  re-analysis: only what readers are shown is built again. After each slice the thread sleeps a moment, so the
+  request threads get the interpreter (one process, the GIL): measured under load (quickstart 7, a gate moved
+  mid-race); if pages slow past SC-006, the same module runs as a worker process of its own (a Render background
+  worker), its lock already its own. An organizer's new recount while one runs starts it again from the first track.
 - **No long work under a track's lock**: a recount counts a track's crossings outside the lock and writes them
   under it, comparing the pieces it read with those now held (one added meanwhile is counted on top). A phone's
   piece waits for a track's lock two seconds at most (`lock_timeout`) and is answered `later` with `busy` past
