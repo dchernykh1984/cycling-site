@@ -216,6 +216,9 @@ class CommandTests(TestCase):
         said = self.run_it()
         self.assertIn(f"ride {two.pk} center free: 100.4 s of 260 (had 100.4 s), 2 laps (had 0)", said)
         self.assertIn("2 rides given", said)
+        self.assertIn(
+            f"ride {first.pk} center free: 125.5 s of 150 (had none), one lap, its laps left as not told", said
+        )
         laps = {r.pk: (r.route_time_s, r.route_laps) for r in VirtualRide.objects.all()}
         self.assertEqual((laps[two.pk], laps[one.pk], laps[counted.pk]), ((100.4, 2), (125.5, 0), (100.4, 1)))
         self.assertEqual((laps[more.pk], laps[first.pk]), ((100.4, 5), (125.5, 0)))
