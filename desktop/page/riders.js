@@ -45,7 +45,7 @@ export const looksOf = kind => BIKES[kind] || BIKES.road;
 // trial's base bar and extensions, a flat bar -- in the place of the page's drop bar (js/render.js makeBars), the
 // hands where the rider of that bike holds it. Every bike is the road bike drawn over, its stem kept (build_bike.py):
 // the stem's clamp stands where the page's bar has its middle.
-export const BARS = 'bars';
+export const BARS = 'bars', BARS_NEAR = 'barsNear'; // the riders' bars, and the same kept whole for the eyes (build_bike.py)
 // In the app's first person the bars stand this much higher before the eyes than the page's (the maintainer,
 // 2026-12-14): at the page's height the bar itself fell under the route's profile at the screen's foot, the hands
 // all that showed -- and those are hands of their own, closed round this bar (hands.js). And the bars with the hands
@@ -140,6 +140,7 @@ export function startRiders() {
     const made = new Map(), g = new THREE.Group(), material = dressed(ch, made), bike = models[bikeFile].scene.clone(true), who = models[figureFile(ch.female, sits)], figure = clone(who.scene);
     for (const part of [bike, figure]) part.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.frustumCulled = !o.isSkinnedMesh; } });
     g.add(bike, figure); g.position.y = taller;
+    const near = bike.getObjectByName(BARS_NEAR); if (near) near.removeFromParent(); // the first person's bars alone: every rider near draws the light ones
     // the saddle as high as this figure's legs ask: the bike's own stands for a rider far shorter
     const lift = figure.getObjectByName(SADDLE), seat = bike.getObjectByName(BIKE_PARTS.seat);
     if (lift && seat) seat.position.add(lift.position);
@@ -239,7 +240,7 @@ export function startRiders() {
   let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null;
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
-    const bar = models[file].scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
+    const scene = models[file].scene, bar = scene.getObjectByName(BARS_NEAR) || scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
     models[file].scene.updateMatrixWorld(true);
     for (let i = 0; i < at.count; i++) out.push(v.fromBufferAttribute(at, i).applyMatrix4(bar.matrixWorld).toArray());
     return { bar, out };
