@@ -97,6 +97,8 @@ refused -- and, for one that differs, the overlap and the median distance.
 | track | FK Track, cascade | for the index by moment |
 | source | FK TrackSource | |
 | seq | int >= 1 | unique with source |
+| state | choice: held / refused | a refused piece has no record in the file (R3) |
+| code | text | why a piece was refused: malformed, outside_days |
 | offset, length, checksum | ints | where the record lies in the file |
 | count | int | positions in it |
 | t_first, t_last | datetime (ms) | indexed with the track, for "where at a moment" |
@@ -152,12 +154,12 @@ refused -- and, for one that differs, the overlap and the median distance.
 | --- | --- | --- |
 | user | FK User, cascade | |
 | registration | FK CompetitionRegistration, cascade | the entry it sends for; its event is the key's event |
-| expires_at | datetime | a week after the event's last day and margin; no key outlives its event |
 | digest | text, unique | the secret's hash; the secret is shown to the phone once |
 | installation | text | the phone's own id |
 | created_at, used_at, revoked_at | datetimes | |
 
-A key sends only for its registration. Codes for keys: `TrackerCode` -- user, registration, digest, challenge
+A key sends only for its registration, and is good until a week after its event's last day and margin, worked
+out from the event's dates when it is used (no end is stored: a postponed event keeps its keys). Codes for keys: `TrackerCode` -- user, registration, digest, challenge
 (empty for the page's button), made at, used at; five minutes.
 
 ## TrackingInvite -- a reader let in by the secret link

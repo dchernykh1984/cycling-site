@@ -5,17 +5,16 @@ Base: `/api/v1/tracker/`. Every operation but the two that give a key is opened 
 Bodies are JSON; a request body may be gzipped (`Content-Encoding: gzip`), 16 KB at most before and 64 KB
 after unpacking. Every answer is `Cache-Control: no-store`. Times are milliseconds since 1970, UTC.
 
-Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does with each status:
+Errors are `{"detail": "<reason in the phone's language>"}`. The status is the request's; what became of each
+part of an exchange is in the answer of a 200 (below). What the phone does with each status:
 
 | Status | Meaning | The phone |
 | --- | --- | --- |
-| 200 | taken, or already held | goes on |
-| 400 | the piece is malformed or too large | keeps the track, shows the reason, does not repeat the request as it is |
-| 401 | the key is not known or was taken back | stops sending, keeps recording, says so |
+| 200 | the exchange was read; each part has its own answer | acts on each part's answer |
+| 400 | the request itself cannot be read: not JSON, too large, a version the site does not know | keeps everything, says so, sends that request no more |
+| 401 | the key is not known, was taken back, or its event is over | stops sending, keeps recording, says so |
 | 403 | the registration is rejected or gone | keeps the track for its file, says so |
-| 409 | the same piece number with other content | keeps both on the phone, says so (a fault, not a state to recover from by itself) |
 | 429, 5xx, no answer | later | tries again after a growing pause |
-| 507 | the site's disk is full | tries again later, says so |
 
 ## Getting a key
 
@@ -75,8 +74,9 @@ Answer:
 
 ```json
 {
-  "piece": { "kept": true, "dropped": 0, "reason": "" },
+  "piece": { "result": "kept", "code": "", "dropped": 0, "reason": "" },
   "held": [[1, 7], [9, 12]],
+  "refused": [[8, 8]],
   "finished": true,
   "whole": false,
   "help": { "id": "c0ffee01", "received": true, "called_off": false, "answered": false },
@@ -84,28 +84,36 @@ Answer:
 }
 ```
 
-- `piece`: whether the piece sent was kept; `dropped` how many of its positions were not, being outside the
-  event's days and margin; `reason`, in the phone's language, when it was not kept: timing by tracks is off
-  for the event, or every position was outside its days. A piece not kept for such a reason is not sent again.
-
+- `piece`: what became of the piece sent, one of:
+  - `"result": "kept"` -- on the site now or before; `dropped` how many of its positions were not kept, being
+    outside the event's days and margin;
+  - `"result": "refused"` -- for good, never to be sent again; `code` says why: `malformed` (the site cannot
+    read it), `conflict` (another piece of that number is held), `outside_days` (every position outside the
+    event's days and margin). The phone keeps it for the ride's file;
+  - `"result": "later"` -- not now; `code`: `tracking_off` (timing by tracks is off for the event) or
+    `disk_full`. The phone sends it again after a growing pause, slower than after a failed request.
+  - `reason`, in the phone's language, says it to the rider.
 - `held`: the ranges of this source's pieces the site holds, the piece just sent among them once it is on the
-  site's disk and its row saved. The phone sends the lowest number it has that is not in them.
-- `finished`, `whole`: of this source -- the site has its word that the recording is over, and holds every piece
-  up to `finished.pieces`. Another phone of the same rider has its own numbers and its own answers.
+  site's disk and its row saved. `refused`: the ranges it refused for good. The phone sends the lowest number
+  it has that is in neither.
+- `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
+  `finished.pieces` is held or refused for good. Another phone of the same rider has its own numbers and its own
+  answers.
 - **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
   the piece. A call for help is taken as long as the key lives, with the place the same request tells kept
   with the call: outside the event's days too, with timing by tracks switched off, and when the piece is
   refused; a rider still out after the event's last hour is heard. The newest position, like a piece's
   positions, is kept only inside the event's days and margin and while timing by tracks is on: a phone
   forgotten in a pocket tells the site nothing of the days after.
-- **A key ends with its event**: a week after the event's last day and margin it is no longer known (401).
+- **A key ends with its event**: a week after the event's last day and margin it is no longer known (401) --
+  worked out from the event's dates as they are when the key is used, so a postponed event keeps its keys.
   Only such a key, one taken back, or a registration rejected or gone (403), is heard nothing of.
 
 Rules the site keeps:
 
 - a piece is kept whole and synced to the disk before `held` names it, or not at all (FR-007);
 - a piece sent again with the same content changes nothing; one of the same number with another checksum or
-  length is 409;
+  length is refused (`conflict`);
 - two phones of one rider are two sources: each numbers its own pieces from 1, and neither's answers speak of
   the other's;
 - positions whose time is outside the event's days and margin (a day either side unless the event sets
@@ -114,7 +122,8 @@ Rules the site keeps:
 
 ## What the phone may read
 
-- `GET /tracker/state` -> `{ "event": {...as above...}, "held": [[...]], "finished", "whole", "help": [...] }`:
+- `GET /tracker/state` -> `{ "event": {...as above...}, "held": [[...]], "refused": [[...]], "finished", "whole",
+  "help": [...] }`:
   what the site holds of this rider's track, for a phone that lost its own count (FR-009 of the app's spec).
 
 Nothing else: no gates, no crossings, no other rider.
