@@ -19,7 +19,7 @@ One row an event that ever had it on.
 | delay_s | int >= 0 | readers' delay, 0 by default (FR-043) |
 | delay_moving_only | bool | FR-044 |
 | silent_after_s | int | when a rider is marked silent (FR-037) |
-| margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003) |
+| margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
 | recount_asked_at | datetime, null | the recount's queue (R14) |
 | streams_changed | JSON list of timing points | what the background thread is to write (R6) |
 
@@ -120,13 +120,13 @@ the lock of everything that changes the track.
 | Field | Type | Rule |
 | --- | --- | --- |
 | user | FK User | |
-| competition | FK Competition | |
+| registration | FK CompetitionRegistration | the entry it sends for; its event is the key's event |
 | digest | text, unique | the secret's hash; the secret is shown to the phone once |
 | installation | text | the phone's own id |
 | created_at, used_at, revoked_at | datetimes | |
 
-A key sends only for its user's registration in its event. Codes for keys: `TrackerCode` -- user, competition,
-digest, challenge (empty for the page's button), made at, used at; five minutes.
+A key sends only for its registration. Codes for keys: `TrackerCode` -- user, registration, digest, challenge
+(empty for the page's button), made at, used at; five minutes.
 
 ## TrackingInvite -- a reader let in by the secret link
 

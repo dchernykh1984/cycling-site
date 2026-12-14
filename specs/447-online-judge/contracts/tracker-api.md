@@ -12,7 +12,7 @@ Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does
 | 200 | taken, or already held | goes on |
 | 400 | the piece is malformed or too large | keeps the track, shows the reason, does not repeat the request as it is |
 | 401 | the key is not known or was taken back | stops sending, keeps recording, says so |
-| 403 | the event has timing by tracks off, the registration is rejected, the moment is outside the event's days | keeps the track for its file, says so |
+| 403 | the registration is rejected or gone | keeps the track for its file, says so |
 | 409 | the same piece number with other content | keeps both on the phone, says so (a fault, not a state to recover from by itself) |
 | 429, 5xx, no answer | later | tries again after a growing pause |
 | 507 | the site's disk is full | tries again later, says so |
@@ -29,6 +29,10 @@ Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does
   `https://<site>/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>` and, once the member is signed in
   and has chosen among their events with timing by tracks on, comes back by the same link.
 - `DELETE /tracker/keys/current` -- the phone gives its key back.
+- A code is made for one registration: a member with two entries in one event chooses which on the page, and
+  the key sends for that one.
+- The link is opened by the app and by no other: the site serves `/.well-known/assetlinks.json` naming the
+  app's package and its signing certificate, both settings of the site.
 
 ## One exchange: the newest position, a piece, a call
 
@@ -39,7 +43,7 @@ Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does
   "v": 1,
   "now": { "t": 1797236400000, "clock": 1797236400120, "lat": 43238900, "lon": 76945600,
            "acc": 6, "speed": 83, "battery": 71, "mock": false },
-  "piece": { "seq": 7, "source": "a1b2c3d4", "count": 60, "after_break": false,
+  "piece": { "seq": 7, "source": "a1b2c3d4", "count": 60,
              "t": [1797236340000, 1000, 1000],
              "clock": [1797236340120, 1000, 1001],
              "lat": [43238100, 13, 14], "lon": [76945000, 10, 10],
@@ -52,10 +56,12 @@ Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does
 
 - `now`: the newest position. Latitude and longitude in millionths of a degree, accuracy in metres, speed in
   tenths of a metre a second, battery in per cent.
+- `t` is always there: the satellites' time of the fix, or, for a fix that has none, the phone's clock set
+  right by its last known difference from the satellites'; `clock` is the phone's own clock at that moment.
 - `piece`: `count` positions as columns; the first value of a column is itself, each next the difference from
-  the one before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording.
-  `after_break` says the piece's first position comes after a break (the same as its flag). `source` is the
-  phone's installation id shortened; `seq` counts that source's pieces from 1. At most 600 positions.
+  the one before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only
+  sign of a break. `source` is the phone's installation id shortened; `seq` counts that source's pieces from 1.
+  At most 600 positions.
 - `finished`: the rider ended the recording; the track has that many pieces of this source.
 - `help`: a call for help, or its calling off, by the phone's own id of the call.
 
@@ -63,6 +69,7 @@ Answer:
 
 ```json
 {
+  "piece": { "kept": true, "dropped": 0, "reason": "" },
   "held": [[1, 7], [9, 12]],
   "finished": true,
   "whole": false,
@@ -71,11 +78,19 @@ Answer:
 }
 ```
 
+- `piece`: whether the piece sent was kept; `dropped` how many of its positions were not, being outside the
+  event's days and margin; `reason`, in the phone's language, when it was not kept: timing by tracks is off
+  for the event, or every position was outside its days. A piece not kept for such a reason is not sent again.
+
 - `held`: the ranges of this source's pieces the site holds, the piece just sent among them once it is on the
   site's disk and its row saved. The phone sends the lowest number it has that is not in them.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and holds every piece
   up to `finished.pieces`. Another phone of the same rider has its own numbers and its own answers.
-- The site takes `now` and `help` even when it refuses the piece.
+- **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
+  the piece: the newest position and a call for help are taken outside the event's days too, with timing by
+  tracks switched off, and when the piece is refused; a rider still out after the event's last hour is heard.
+  Only a key that is unknown or taken back (401), or a registration rejected or gone (403), is heard nothing
+  of.
 
 Rules the site keeps:
 
@@ -84,7 +99,8 @@ Rules the site keeps:
   length is 409;
 - two phones of one rider are two sources: each numbers its own pieces from 1, and neither's answers speak of
   the other's;
-- positions whose time is outside the event's days and margin are not kept, and the answer says how many;
+- positions whose time is outside the event's days and margin (a day either side unless the event sets
+  another) are not kept, and the answer's `piece.dropped` says how many;
 - the newest position and a call are shown at once, whatever of the track is still missing (FR-009).
 
 ## What the phone may read
