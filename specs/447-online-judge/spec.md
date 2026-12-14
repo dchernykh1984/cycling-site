@@ -485,6 +485,12 @@ Each stands until the maintainer confirms it.
 - **A mark's fields** are chosen among the name, the bib, the group, the team and the city; contact details and
   the date of birth are not offered.
 - **The default of who sees the riders** is those who may edit the event.
+- **A reader who sees the riders late** is not told how long a rider has been silent, nor, where the delay
+  counts movement only, the moment of the place shown: either would say what the rider is doing now.
+- **A rider whose group has no start gate** is not shown to readers; a start gate may be set for that alone,
+  giving no group starts.
+- **A rider taken off the readers' map by an editor** -- one who left the course and rides home with the app
+  on -- is not shown to readers until put back.
 - **The rider's live statistics by bib**, which a watch reads without signing in, stay open as they are: the
   protocol generator sends them late, by its own delay.
 - **One timing device** stands for the online judge of an event, whatever the number of gates and phones.

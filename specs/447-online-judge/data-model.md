@@ -36,7 +36,8 @@ One row an event that ever had it on.
 | point_back | int >= 0, null | a line passed either way as two points: the number of the b->a direction (FR-019) |
 | categories | many-to-many RegistrationCategory, none for all | the groups it serves (FR-018, R7) |
 | pause_s | int | the least pause between two crossings by one rider in one direction |
-| starts_groups | bool | FR-020 |
+| is_start | bool | where its groups start: it opens the reader's window (R10) |
+| starts_groups | bool | it gives its groups' starts to the timing streams (FR-020); only for a start gate |
 | burst_s, burst_percent | int, int | W and P of FR-021 |
 | order | int | the order on the settings page |
 
@@ -50,7 +51,7 @@ one event do not share a timing point for the same group.
 | tracking | FK EventTracking | |
 | registration | FK CompetitionRegistration | unique with tracking |
 | user | FK User, cascade | the rider; the track and its file go with the account (FR-012) |
-| newest | JSON | the newest position told (place, moment, accuracy, battery, mocked) |
+| ahead | JSON list, 200 at most | the newest positions told that no piece covers yet (place, moment, accuracy, battery, mocked); the last is the newest |
 | newest_at | datetime | for the silent mark and the watch list |
 | bytes | int | the file's size, for the disk's rule |
 | shown_from, shown_to | datetime, null | the reader's window (R10) |

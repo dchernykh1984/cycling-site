@@ -138,36 +138,47 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 
 ## R10. What a reader is shown
 
-Computed on the site, never in the browser, from what the background thread has worked out of each track
-(`analysed_to`): its stays and its window. The thread goes over a track's new positions in time order every few
-seconds; what it has not yet reached, and any stretch the site holds no positions for, is treated as unknown.
+Computed on the site, never in the browser, by the background thread (R14): every few seconds it brings each
+changed track's stays and window up to date (`analysed_to`) and builds, for each event and each level of
+reader, the marks that level is given; a reader's request only reads what was built. What the thread has not
+yet reached, and any stretch the site holds no positions for, is unknown.
 
 - **A stay** is a stretch of at least five minutes in which every position lies within 100 m of the stretch's
   first. Shorter than that it is riding: a rider at speed is never within 100 m of one place for five minutes.
-- **Movement** is time covered by positions and outside stays. Unknown time is not movement: a hole in the
-  track, or the stretch between the track's end and a newest position sent ahead of it, never moves a reader's
-  view forward.
+- **Movement** is time covered by positions and outside stays. Unknown time is not movement.
+- **Positions ahead of the track**: the newest positions told with the phone's exchanges and not yet covered by
+  pieces are kept, the latest two hundred of them (`Track.ahead`), and dropped as pieces cover them.
 - **The shown moment** for a reader: now less the delay; with "movement only", the latest moment at which the
-  rider's moving time was at least the delay less than it is at the end of what is analysed. The reader is
-  shown the last position the site holds at or before that moment, and the track up to it; a newest position
-  sent ahead of the track is shown to editors only.
+  rider's moving time was at least the delay less than it is at the end of what is analysed -- always inside
+  the track. The reader is given the last position at or before the shown moment -- of the track, or, with the
+  plain delay, of the positions ahead of it too --, the track up to that moment and the positions ahead of it
+  up to that moment as points. With no delay that is the newest position, at once (FR-009).
 - **The window** a reader sees a rider in:
-  - it opens at the rider's first position within 500 m of a start gate serving their group; where the event
-    has no such gate, at the rider's first position inside the event's days -- and the settings page says that
-    riders are then shown from wherever they started the app;
+  - it opens at the rider's first position within 500 m of a start gate serving their group (`Gate.is_start`).
+    A rider whose group has no start gate is not shown to readers at all, and the settings page says so: a
+    start gate may be set for the window alone, giving no group starts, where a judge gives the starts;
   - it closes at the first of: the rider's finish -- as many counted crossings of their finish gate after the
     window opened as their category has laps (one where it names none; a crossing within the gate's pause of
-    the window's opening is the start, not a lap) --; the app's word that the recording ended; an editor
-    stopping the showing of that rider (`hidden_at`); the end of the event's days and margin;
-  - after it closes the reader sees the rider as finished or stopped, at the place and moment it closed.
+    the window's opening is the start, not a lap) --; the word of every phone of the rider that its recording
+    ended (a phone that sends a piece after that word takes the word back); the end of the event's days and
+    margin.
+- **What a reader sees at a closing** -- never ahead of their shown moment:
+  - the finish: once now less the delay, by the clock, has passed the finish, the reader sees the rider as
+    finished and the whole track to the finish -- whatever "movement only" says, the finish line being no
+    secret and nothing after it being shown;
+  - the recording ended, or the event's days over: the reader's view simply stops where their shown moment
+    stops; `stopped` is told only once the shown moment has reached the closing. With "movement only" it never
+    does while the rider stays where they stopped -- a camp is not shown;
+  - **hidden by an editor** (`hidden_at`): the rider leaves the readers' answers altogether -- no mark, no
+    track -- until shown again.
+- **What a late reader is not told**: a reader with a delay gets no `silent_s`, and with "movement only" no
+  moment of the position shown: either would say what the rider is doing now. The page says the map is late.
 - **Editors** see every rider's whole track and newest position at once, whatever the window and the delay.
 - **Why**: the browser must never hold what the reader may not see (SC-007, SC-010), and what is not known must
-  err on the side of showing less -- a camp behind a hole in the track stays hidden.
-- **Cost**: a reader's marks for an event are built from the rows -- a track's window and stays, the `Piece`
-  holding the shown moment -- once for a level and kept in the process's memory for ten seconds; only the piece
-  holding the shown moment is read from the file. The answer to the client is `no-store`.
-- **The laps are for showing only**: the protocol generator decides who finished; the site's count of laps
-  closes a window and nothing else.
+  err on the side of showing less.
+- **Cost**: the thread reads, for a changed track, the new positions once; a reader's poll is a read of the
+  built marks from the process's memory. The answer to the client is `no-store`.
+- **The laps are for showing only**: the protocol generator decides who finished.
 
 ## R11. The maps
 

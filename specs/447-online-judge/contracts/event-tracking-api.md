@@ -18,7 +18,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 ## Gates (editor; readers who see the riders may read)
 
 - `GET /gates` -> list of `{ id, kind, a, b, centre, radius_m, name: {ru,kk,en}, point, point_back,
-  categories: [ids], pause_s, starts_groups, burst_s, burst_percent, order }`. A line's `point` is the number
+  categories: [ids], pause_s, is_start, starts_groups, burst_s, burst_percent, order }`. A line's `point` is the number
   of a pass from the left of a->b to its right, `point_back` of the other; a one-way line counts the first
   alone.
 - `POST /gates`, `PATCH /gates/{gate}`, `DELETE /gates/{gate}` -- editor. Refused with the reason: a line
@@ -26,17 +26,20 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 
 ## The riders (readers the event's setting lets see them)
 
-- `GET /positions` -> `{ as_of, late_s, riders: [ { registration, fields: {name?, bib?, group?, team?, city?},
-  lat, lon, at, silent_s?, finished?, help? } ] }`.
-  - An editor gets every rider with a track, where they are now, `late_s` 0.
-  - Any other reader gets only riders whose window has opened (from 500 m of their start), each where they
-    were at the shown moment (the event's delay, by movement when the event says so), `late_s` the delay; a
-    rider whose window has closed is given at the place it closed with `finished` or `stopped`; `help` is true
-    for a rider with an open call, and the page says the place is late.
+- `GET /positions` -> `{ as_of, late_s, moving_only, riders: [ { registration, fields: {name?, bib?, group?,
+  team?, city?}, lat, lon, at?, silent_s?, finished?, stopped?, help? } ] }`.
+  - An editor gets every rider with a track, where they are now, `late_s` 0, with `at` and `silent_s`.
+  - Any other reader gets only riders whose window has opened (from 500 m of a start gate of their group; a
+    rider whose group has none is not given) and who are not hidden, each where they were at the shown moment
+    (the event's delay, by movement when the event says so), `late_s` the delay. `finished` comes once the
+    delay has passed the rider's finish; `stopped` once the shown moment has reached the end of the recording.
+    With a delay there is no `silent_s`; with `moving_only` no `at` either. `help` is true for a rider with an
+    open call, and the page says the place is late.
   - `fields` holds only what the organizer chose.
-- `GET /tracks/{registration}` -> `{ line: [[lat, lon, at], ...], points: [[lat, lon, at], ...], breaks:
-  [at, ...] }` -- the track as held, thinned; the positions ahead of the track as points; for a reader cut to
-  their window and their shown moment.
+- `GET /tracks/{registration}` -> `{ line: [[lat, lon, at?], ...], points: [[lat, lon, at?], ...], breaks:
+  [index, ...] }` -- the track as held, thinned; the positions ahead of the track as points; for a reader cut to
+  their window and their shown moment, without moments where `/positions` gives none, and 404 for a rider not
+  given there.
 - `GET /open/?key=...` (a page, not the API): a signed-in reader who opens the secret link is let in from then
   on; one not signed in is sent to sign in and back.
 
@@ -50,8 +53,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   is the organizer's yes for one that differs (FR-016); `DELETE .../file/{file}` drops it. Formats: GPX, TCX,
   FIT, the app's own file; others are refused with the reason.
 - `DELETE /keys/{key}` -- take a phone's key back.
-- `POST /tracks/{registration}/hide`, `DELETE /tracks/{registration}/hide` -- stop showing that rider to
-  readers from now, and show them again: for a rider who left the course and rides home with the app on.
+- `POST /tracks/{registration}/hide`, `DELETE /tracks/{registration}/hide` -- take that rider out of what
+  readers are given, mark and track alike, and put them back: for a rider who left the course and rides home
+  with the app on.
 
 ## Calls for help
 
