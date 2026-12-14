@@ -258,6 +258,35 @@ def test_all_rides_open_from_the_cabinet_a_page_at_a_time_on_a_phone(page: Page,
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ride_s_file_is_downloaded_from_its_row_which_keeps_inside_a_phone(
+    page: Page, live_server, settings, tmp_path
+):
+    """(the maintainer, 2026-12-14) beside the links to the services, a link to the ride's file itself."""
+    from trainer import tracks
+    from trainer.models import StravaUpload, VirtualRide
+
+    settings.RIDE_TRACKS_DIR = str(tmp_path)
+    member = User.objects.create_user(
+        username="e2e_vr_file", email="e2e_vr_file@test.local", password="testpass123!", role=User.Role.PARTICIPANT
+    )
+    ride = VirtualRide.objects.create(
+        user=member, route="center", route_name="Loop", kind="free", duration_s=1500, distance_m=10600
+    )
+    tracks.keep(ride, [[i, 43.24 + i * 1e-4, 76.92, 832.0, i * 8.0, 8.0, 200, 88, 140] for i in range(1, 4)], [])
+    StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.DONE, activity_id="77")
+    inject_session(page, live_server, member)
+    page.set_viewport_size({"width": 360, "height": 740})
+    page.goto(f"{live_server.url}/kk/accounts/profile/virtual-rides/")
+    page.wait_for_load_state()  # measured with the page's styles, not before they arrive
+    link = page.locator(f'main li a[href$="/rides/{ride.pk}/file"]')
+    expect(link).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    with page.expect_download() as got:
+        link.click()
+    assert got.value.suggested_filename == f"virtual-ride-{ride.pk}.tcx"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_page_of_all_rides_finds_a_route_and_shows_demo_rides_on_a_tap(page: Page, live_server):
     from trainer import records
     from trainer.models import VirtualRide
