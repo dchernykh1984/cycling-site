@@ -58,7 +58,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   or changed model up to the release `desktop-pack-sources` under a name with its hash (a file there is never
   replaced) and pins it in `desktop/packs/sources.json`; in a working tree the app reads `desktop/packs/build/`.
 - A model stands in for what the web draws, where the web draws it and as the web moves it: the page's own figure
-  stays for the web, for the lower presets and until the model has loaded.
+  stays for the web, for the lower presets and until the model has loaded. As large as the figure, unless its part
+  says otherwise (`dragons.js` PARTS `size`): the volcano's leader is twice its figure, its fire too (the maintainer,
+  2026-12-14), a sleeping dragon smaller.
 - The kids' maps' crystals glow in the dark, each in its own colour (the maintainer and their daughter, 2026-12-12):
   too faintly to see by day, ever more visible as the sun sets, lights of many colours at night -- the page's own
   figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing

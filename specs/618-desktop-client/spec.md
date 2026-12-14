@@ -423,7 +423,9 @@ opens on a list of the three and Guest, and each picks their own.
   `js/world.js`), not a second rule.
 
 **Graphics**
-- **FR-DSK-040**: On high the app MUST draw: the fairy creatures as detailed textured models with today's behaviour;
+- **FR-DSK-040**: On high the app MUST draw: the fairy creatures as detailed textured models with today's behaviour,
+  the volcano's leader twice as large as the web's figure and its fire with it, a giant over the others (the
+  maintainer, 2026-12-14);
   the children's maps' things -- sweets, houses, rocks, plants -- as models where the creatures pack has one, each
   where the web's figure stands and as large;
   trees by species and seed, the same for every rider; textured grass and surfaces; buildings with floors, windows
