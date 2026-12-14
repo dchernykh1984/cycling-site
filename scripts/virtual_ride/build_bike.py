@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 REAR_Z, FRONT_Z = -0.48, 0.52
-KEEP = {"frame": 0.12, "parts": 0.045, "bars": 0.04, "seat": 0.12, "crank": 0.1, "pedal": 0.2, "wheel": 0.085}
+KEEP = {"frame": 0.12, "parts": 0.045, "bars": 0.3, "seat": 0.12, "crank": 0.1, "pedal": 0.2, "wheel": 0.085}
 KIND = ARGS[3] if len(ARGS) > 3 else "road"
 # what a kind changes: its tyres' width and height over the road bike's (a share), its rims' depth and a disc behind,
 # metres; its bars -- "drop" as they are, "flat" (how wide, how far risen) or "aero"; a fork with travel; a shock
