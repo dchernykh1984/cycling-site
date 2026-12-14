@@ -113,6 +113,9 @@ const barsOf = file => {
   const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
   const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === BARS), points = [];
   assert.ok(node && !node.rotation && !node.scale, `${file}: its bars stand in the bike's frame`);
+  // one mesh of one part, as riders.js takes it (bar.geometry): a bar of two materials loads as a group, and a bike
+  // rebuilt so fails here, not in a ride
+  assert.ok(node.mesh != null && !(node.children || []).length && gltf.meshes[node.mesh].primitives.length === 1, `${file}: its bars are one part`);
   const shift = node.translation || [0, 0, 0];
   for (const p of gltf.meshes[node.mesh].primitives) {
     const a = gltf.accessors[p.attributes.POSITION], view = gltf.bufferViews[a.bufferView], step = view.byteStride || 12, from = (view.byteOffset || 0) + (a.byteOffset || 0);
