@@ -205,15 +205,20 @@ class CommandTests(TestCase):
         tracks.keep(two, _laps([10, 8]), [])  # its first lap its best, kept by its page; a second lap after it
         # a lap and no more: a ride that names no laps counts for one already
         one = self.ride(route_time_s=125.5, seconds=150)
-        # a ride whose page counted its laps keeps that count, more than its track's or less: one lap of its two
-        # had demo mode in it, which a track does not say
+        # a ride whose page counted its laps keeps that count, less than its track's -- one lap of its two had demo
+        # mode in it, which a track does not say -- or more: a lap across a pause is one to the page, none to a track
         counted = self.ride(route_time_s=100.4, route_laps=1, seconds=260, track=False)
         tracks.keep(counted, _laps([10, 8]), [])
+        more = self.ride(route_time_s=100.4, route_laps=5, seconds=260, track=False)
+        tracks.keep(more, _laps([10, 8]), [])
+        # one that had no time and rode one lap gets its time, its laps left as not told: counted for one as it is
+        first = self.ride(seconds=150)
         said = self.run_it()
         self.assertIn(f"ride {two.pk} center free: 100.4 s of 260 (had 100.4 s), 2 laps (had 0)", said)
-        self.assertIn("1 rides given", said)
+        self.assertIn("2 rides given", said)
         laps = {r.pk: (r.route_time_s, r.route_laps) for r in VirtualRide.objects.all()}
         self.assertEqual((laps[two.pk], laps[one.pk], laps[counted.pk]), ((100.4, 2), (125.5, 0), (100.4, 1)))
+        self.assertEqual((laps[more.pk], laps[first.pk]), ((100.4, 5), (125.5, 0)))
 
     def test_a_ride_with_a_time_keeps_it_against_a_lap_with_a_break_and_one_begun_further_on_is_bettered(self):
         frozen = self.ride(route_time_s=425.5, seconds=430, track=False)
