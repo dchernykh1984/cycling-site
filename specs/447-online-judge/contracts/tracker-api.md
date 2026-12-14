@@ -62,7 +62,8 @@ Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does
   the one before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only
   sign of a break. `source` is the phone's installation id shortened; `seq` counts that source's pieces from 1.
   At most 600 positions.
-- `finished`: the rider ended the recording; the track has that many pieces of this source.
+- `finished`: the rider ended the recording; the track has that many pieces of this source. A piece of a
+  higher number sent later takes the word back: the recording goes on.
 - `help`: a call for help, or its calling off, by the phone's own id of the call.
 
 Answer:

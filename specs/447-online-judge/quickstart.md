@@ -37,7 +37,10 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
   event's delay; with movement only, a rider camped for two hours is shown an hour of riding before the camp;
   a rider who started the app far from the start is not shown until within 500 m of it; a rider whose last
   hour of pieces has not arrived is shown no nearer than the track the site holds; a rider of a three-lap
-  category stays shown through the first two passes of the finish gate; one hidden by the editor stops there.
+  category stays shown through the first two passes of the finish gate; one hidden by the editor is gone from
+  the reader's map; a rider who ends the recording at a camp, with movement only, is never shown at it; a
+  rider whose group has no start gate is not shown to readers; with no delay a reader sees the newest position
+  sent ahead of the track.
 - Replace the secret key: the link's reader sees nothing.
 - On a phone 360 px wide: the full-screen button fills the screen and gives it back (Playwright, every
   browser of the pipeline).
