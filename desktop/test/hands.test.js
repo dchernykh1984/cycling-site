@@ -38,7 +38,7 @@ test('a hand closes round its bar: its fingers lie on it, none through it anywhe
 test('the forearm goes on from the hand as a wrist bends, not square to it (the maintainer, 2026-12-14)', () => {
   for (const seat of Object.keys(GRIPS)) {
     // the hand as built: its line from the knuckles' padding to the cuff, and the forearm's way
-    const pieces = built(seat), pads = pieces.filter(p => p.part === 'pad'), cuff = pieces.find(p => p.part === 'glove' && p.r === 0.024);
+    const pieces = built(seat), pads = pieces.filter(p => p.part === 'pad'), cuff = pieces.find(p => p.cuff);
     const knuckles = [0, 1, 2].map(k => pads.reduce((sum, p) => sum + p.at[k], 0) / pads.length);
     const arm = pieces.find(p => p.part === 'arm'), hand = unit(cuff.a.map((v, k) => v - knuckles[k])), forearm = unit(arm.b.map((v, k) => v - arm.a[k]));
     const bend = Math.acos(dot(hand, forearm)) * 180 / Math.PI;
