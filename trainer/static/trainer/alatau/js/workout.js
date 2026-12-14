@@ -62,7 +62,7 @@ function updatePlanHUD(cad, P) {
 }
 Records.addWorkout = function (ride, powerLog) {
   const D = this.data, news = [], now = ride.date;
-  this.onRoute(ride, news); // its first pass of the route, its time on it
+  this.onRoute(ride, news); // its time on the route, the best of its whole laps, and its laps the route's attempts
   if (!ride.demo) {
     PEAKS.forEach(([k, sec, label]) => {
       if (powerLog.length < sec) return;
