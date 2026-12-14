@@ -102,7 +102,7 @@ Editors get every point; a reader the points of their window up to their shown m
 | source | text | the phone's installation id shortened, or a file's id; unique with track |
 | kind | choice: phone / file | |
 | key | FK TrackerKey, null, set null | the phone's key; the index stays when the key goes |
-| rank | int | fixed by R5 and stored once, when the source is first seen: phones by when their first key was made (a key replacing it later changes nothing), the first the highest; a filling file below every phone; a replacing file above every phone, a later above an earlier |
+| rank | int | fixed by R5 and stored once -- a phone's when it is first seen, by when its first key was made (a key replacing it later changes nothing); a file's when it is read and the organizer has said whether it replaces --: the first phone the highest; a filling file below every phone; a replacing file above every phone, a later above an earlier |
 | replaces | bool | a file the organizer confirmed to replace the track for the time it covers (FR-016) |
 | covers_from, covers_to | datetime, null | the time a file covers |
 | finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |

@@ -140,8 +140,9 @@ Rules the site keeps:
 
 ## What the phone may read
 
-- `GET /tracker/state` -> `{ "event": {...as above...}, "held": [[...]], "refused": [[...]], "finished", "whole",
-  "help": [...] }`: the event as it is now (a postponed one's dates) and what the site holds of the key's source,
-  with the key's calls; the app asks it at every Start and when it lost its own count.
+- `GET /tracker/state` -> `{ "event": {...as above...}, "held": [[...]], "refused": [[...]], "waiting": [[...]],
+  "finished", "whole", "help": [...] }`: the event as it is now (a postponed one's dates) and what the site holds of
+  the key's source, with the source's calls, whichever of its keys; the app asks it at every Start and when it lost
+  its own count.
 
 Nothing else: no gates, no crossings, no other rider.

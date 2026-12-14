@@ -95,10 +95,10 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   counts: that of the highest-ranked source, the earliest among equals; inside the time a file the organizer confirmed
   to replace covers, that file's crossings alone count. One pass over these few rows decides it, run whenever one is
   added or removed, and when a phone's piece comes to cover the moment of a filling file's crossing.
-- **The ranks**, fixed whatever the order of arrival: phones by when their key was made, the first the highest; a file
-  that fills below every phone, its crossings counted only at moments no phone's positions cover (R13) -- where a
-  phone covered the moment and found no crossing, the phone's word stands; a file confirmed to replace above every
-  phone, a later one above an earlier.
+- **The ranks**, fixed whatever the order of arrival: phones by when their first key was made, the first the
+  highest; a file that fills below every phone, its crossings counted only at moments no phone's positions cover
+  (R13) -- where a phone covered the moment and found no crossing, the phone's word stands; a file confirmed to
+  replace above every phone, a later one above an earlier.
 - **The track shown** (R10) for a moment is the highest-ranked source that covers it, a replacing file's span
   its own.
 - **Why**: order of arrival must not change the result (SC-002); a unique row makes a repeat harmless; the
@@ -201,6 +201,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   shown moment -- of the track, or, with the plain delay, of the positions ahead of it too --, the track up to that
   moment and the positions ahead of it up to that moment as points. With no delay that is the newest position, at
   once (FR-009).
+- **While a track's analysis is set back**, readers keep what was last built for that rider, cut at the earlier
+  of the old closing and their shown moment: nothing new is shown until the analysis catches up, and a rider does
+  not vanish from the map for the minutes it takes.
 - **The window** a reader sees a rider in:
   - it opens at the rider's first position within 500 m of a start gate serving their group (`Gate.is_start`).
     A rider whose group has no start gate is not shown to readers at all, and the settings page says so: a
@@ -208,19 +211,22 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   - it closes at the first of: the rider's finish; the word of every phone of the rider that its recording
     ended (a phone that sends a piece after that word takes the word back); the end of the event's days and
     margin;
-  - **the rider's finish** is as many counted crossings of their finish gate after their start as their
-    category has laps (one where it names none). **Their start** is their group's start plus their own start
-    delay from the event's start list (a time trial's), as the generator takes it (`calculator.py`: the group's
-    start and `start_delay`) -- the group's start where the site knows
-    one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at the
-    tracks' priority, of the device of the smallest priority number -- two devices of that number: the first line in
-    the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a line
-    the site cannot place in time is not used) --, else their first counted crossing of a start gate of their
-    group: a start at will, as the generator's Custom Start takes the earliest mark. Where the finish gate is
-    itself a start gate of the group, a crossing of it within the gate's pause after the start is the rider
-    rolling over the line, not a lap -- by its time, not by being the first: a front-row rider already past the
-    line at the gun has none. Passes before the start count for nothing: a rider early at a start on the finish
-    line is not finished there.
+  - **the rider's finish** is as many counted crossings of their finish gate after their start as their category has
+    laps (one where it names none). **Their start** is their group's start plus their own start delay from the
+    event's start list (a time trial's), as the generator takes it (`calculator.py`: the group's start and
+    `start_delay`): the start list's lines as the generator merges them, devices in id order, a rider's first line
+    found by their `r<registration>` reference, else by their bib, its time shift (the ninth field, `H:MM:SS`, as
+    `trainer/race.py` writes it) read by the start list's parser in `event_photos/bindings.py`, which reads the bibs
+    and references today; a start-list upload sets the event's tracks back (R14) -- the group's start where the site
+    knows one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at
+    the tracks' priority, of the device of the smallest priority number -- two devices of that number: the first
+    line in the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a
+    line the site cannot place in time is not used) --, else their first counted crossing of a start gate of their
+    group: a start at will, as the generator's Custom Start takes the earliest mark. Where the finish gate is itself
+    a start gate of the group, a crossing of it within the gate's pause after the start is the rider rolling over
+    the line, not a lap -- by its time, not by being the first: a front-row rider already past the line at the gun
+    has none. Passes before the start count for nothing: a rider early at a start on the finish line is not finished
+    there.
 - **What a reader sees at a closing** -- never ahead of their shown moment:
   - the finish: once now less the delay, by the clock, has passed the finish, the reader sees the rider as
     finished and the whole track to the finish -- whatever "movement only" says, the finish line being no
@@ -287,10 +293,10 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   map's and is lifted for it.
 - **Read in the background**: the upload's request only stores the file and answers `reading`; the background thread
   (R14) reads it and compares it with the track held outside the track's lock, in slices between its rounds -- the
-  readers for a rider's file stream it (GPX and TCX by `iterparse`, FIT by `fitdecode`'s records, the app's file
-  line by line), keeping times, so a 50 MB file never sits whole in memory --, and either adds it -- the lock taken
-  only to append its records and rows -- or leaves it as `differs`. The watch list shows which. A day of positions
-  is too much work for a request.
+  readers for a rider's file stream it (GPX and TCX by `iterparse` on the file itself, FIT by the site's own `_fit`
+  reader made to read record by record, the app's file line by line -- no new dependency), keeping times, so a 50 MB
+  file never sits whole in memory --, and either adds it -- the lock taken only to append its records and rows -- or
+  leaves it as `differs`. The watch list shows which. A day of positions is too much work for a request.
 - **Against the track held**: where the two overlap in time, the file's positions are compared with the
   track's at the same moments; a median distance over 200 m is `differs` and needs the organizer's yes, which
   makes the file a source ranked above the others for the time it covers (R5); otherwise the file is a source
@@ -300,7 +306,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 ## R14. The background thread: analysis, streams, recounts
 
 - **Decision**: one thread started by gunicorn as `trainer/sending.py`'s is, with its own lock in Postgres. Every
-  few seconds, for each event with timing by tracks on and something new: it brings each changed track's stays
+  few seconds, for each event with timing by tracks on and something new -- and for any event with a call not
+  yet mailed, timing on or off, for the e-mails alone --: it brings each changed track's stays
   and window up to date (R10), works out the groups' starts (R7), writes the timing points marked as changed
   (R6), builds what each level of reader is shown (R10), sends the calls' e-mails (R12), and, where a recount is
   asked (`recount_asked_at`), reads the event's tracks one by one and counts their crossings again.
@@ -310,8 +317,10 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   re-analysis never holds the streams, the maps or a call back for minutes. A change of the delay alone needs no
   re-analysis: only what readers are shown is built again. After each slice the thread sleeps a moment, so the
   request threads get the interpreter (one process, the GIL): measured under load (quickstart 7, a gate moved
-  mid-race); if pages slow past SC-006, the same module runs as a worker process of its own (a Render background
-  worker), its lock already its own. An organizer's new recount while one runs starts it again from the first track.
+  mid-race); a worker process of its own is no way out -- a Render disk attaches to one service, and the track files
+  are on the web service's --, so if pages slow past SC-006 the slices shrink and the pauses grow, and the
+  maintainer is told before the first event. An organizer's new recount while one runs starts it again from the
+  first track.
 - **No long work under a track's lock**: a recount counts a track's crossings outside the lock and writes them
   under it, comparing the pieces it read with those now held (one added meanwhile is counted on top). A phone's
   piece waits for a track's lock two seconds at most (`lock_timeout`) and is answered `later` with `busy` past
@@ -320,11 +329,16 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   `analysed_to` and the window (`shown_from`, `shown_to`) with a compare-and-set on the version it read -- a value
   alone would not tell two clears apart --; a set-back meanwhile wins, and the thread works the track again from
   what is now held.
-- **What is worked out again**: a change of the event's gates, of a rider's category, of the event's days,
-  margin or delay, and a recount set the analysis back -- of every track of the event, or of the one track --
+- **What is worked out again**: a change of the event's gates, of a rider's category, of the event's days or
+  margin, and a recount set the analysis back -- of every track of the event, or of the one track --
   to its beginning (`analysed_to` cleared); so do a group's start that moves (a `GroupStart`, or the group's line
   in another device's group-times stream) and a change of a category's laps, for that category's tracks; a
-  category renamed marks the groups' starts as changed (point -1), its name being in their lines. A piece that
+  category renamed marks the groups' starts as changed (point -1), its name being in their lines. A change of the
+  event's days, its margin (the tracking settings) or its place (whose zone moves the days' bounds in UTC) also asks
+  a recount of the event (`recount_asked_at`), positions now in or out of the days being counted again; a rider
+  moved to another category asks a recount of their track and marks the points of the gates serving either
+  category and the groups' starts (-1) as changed. A change of the delay alone builds only what readers are
+  shown again. A piece that
   fills a hole behind `analysed_to` sets it back to the piece's first moment. The thread then works the stays,
   the window and what readers are shown out again.
 - **Why**: FR-032; a restart -- the nightly deploy in the middle of a ride of several days -- loses nothing: the
