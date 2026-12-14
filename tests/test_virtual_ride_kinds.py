@@ -171,6 +171,10 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         lap, its rider did in the cool-down."""
         self.assertIn("route_first", self.saved(duration_s=900, finish_m=4000, route_time_s=1300))
         self.assertEqual(self.bests(), {"center": (1300, 1)})
+        # a ride together has no cool-down, and is all of its own time: a time longer than it is none
+        together = self.group(kind=GroupRide.Kind.RIDE)
+        self.assertNotIn("route_best", self.saved(together, duration_s=900, route_time_s=1200))
+        self.assertEqual(self.bests(), {"center": (1300, 1)})
 
     def test_a_ride_begun_further_on_sets_the_time_of_the_whole_lap_its_page_says(self):
         """(the maintainer, 2026-12-14) three laps begun at a sight 12 m past the line had no time on the route: a

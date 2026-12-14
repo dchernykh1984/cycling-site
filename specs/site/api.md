@@ -168,7 +168,7 @@ and protocols with the event's upload token. The API has no language prefix.
    the route's own finish (`finish_m`, metres past the start line; null: there), such a ride setting a time on its
    route only by a whole lap it rode before that finish. A ride says its time on its route (`route_time_s`, seconds; null: none): the best of the route's
    whole laps the ride rode, each from the route's own start line -- a race's own time when it is one lap from the
-   line, else its fastest lap, wherever the ride itself began --, kept when the time fits in the ride, a race's whatever
+   line, else its fastest lap, wherever the ride itself began --, kept when the time fits in the ride, a race's -- no ride together's -- whatever
    its length (a lap of its cool-down counts as any ridden, and the race's own time may be shorter); a ride that
    sends null has none -- no whole lap, or demo mode in its lap --, and one that leaves the field out (a page from
    before it was sent, a ride another browser began) has its own time as a whole race from the line, else none. A route's best is the least of these ridden in a wind of up to 10 m/s, and
