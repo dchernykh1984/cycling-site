@@ -6,9 +6,9 @@ by the event's token, each device's stream a snapshot with a `client_revision` t
 ## Uploads: one optional field
 
 `POST /api/v1/finish-times/`, `/remote-points/`, `/group-times/` take `"priority": <1..99>` beside
-`competition_token`, `device_id`, `items`, `client_revision`. Without it the stream's priority is 50, or what
-that device's stream had before. A priority alone may change: an upload with the same items and a larger
-`client_revision` carries it.
+`competition_token`, `device_id`, `items`, `client_revision`. An upload without it sets the stream's priority
+to 50. A priority alone may change: an upload with the same items and a larger `client_revision` carries it;
+one with the same `client_revision` and the same items is the no-op it is today and changes no priority.
 
 A site that does not know the field ignores it (django-ninja drops unknown fields), so a newer program works
 with an older site.

@@ -17,8 +17,10 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 
 ## Gates (editor; readers who see the riders may read)
 
-- `GET /gates` -> list of `{ id, kind, a, b, centre, radius_m, name: {ru,kk,en}, point, point_back, groups,
-  pause_s, starts_groups, burst_s, burst_percent, order }`.
+- `GET /gates` -> list of `{ id, kind, a, b, centre, radius_m, name: {ru,kk,en}, point, point_back,
+  categories: [ids], pause_s, starts_groups, burst_s, burst_percent, order }`. A line's `point` is the number
+  of a pass from the left of a->b to its right, `point_back` of the other; a one-way line counts the first
+  alone.
 - `POST /gates`, `PATCH /gates/{gate}`, `DELETE /gates/{gate}` -- editor. Refused with the reason: a line
   without two ends, a circle without a radius, a timing point two gates would share for one group.
 
@@ -42,9 +44,11 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 
 - `GET /riders` -> every registration with a key or a track: `{ registration, name, bib, group, last_piece_at,
   newest_at, silent_s, missing: [[from, to], ...], battery, phones, finished, whole, help }`, the silent first.
-- `POST /tracks/{registration}/file` (multipart) -- a track file for that rider: `{ result: "added" |
-  "differs", overlap_s, median_m }`; `differs` changes nothing until sent again with `replace=true` (FR-016).
-  Formats: GPX, TCX, FIT, the app's own file; others are refused with the reason.
+- `POST /tracks/{registration}/file` (multipart, 50 MB at most) -- a track file for that rider: `{ file,
+  result: "reading" }`; it is read in the background, and `GET /riders` then gives for it `added`, `refused`
+  with the reason, or `differs` with `overlap_s` and `median_m`. `POST /tracks/{registration}/file/{file}/replace`
+  is the organizer's yes for one that differs (FR-016); `DELETE .../file/{file}` drops it. Formats: GPX, TCX,
+  FIT, the app's own file; others are refused with the reason.
 - `DELETE /keys/{key}` -- take a phone's key back.
 - `POST /tracks/{registration}/hide`, `DELETE /tracks/{registration}/hide` -- stop showing that rider to
   readers from now, and show them again: for a rider who left the course and rides home with the app on.
@@ -55,7 +59,7 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   received_at, called_off_at, answered_at, answered_by }`.
 - `POST /help/{call}/answer` (editor) -- mark it answered.
 - Across events, for the banner: `GET /api/v1/tracking/help/open` -> the open calls of the events the asker may
-  edit.
+  edit; asked by the pages of such members when they load and every 30 seconds.
 
 ## The rider's own (the member)
 

@@ -103,13 +103,19 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   wait as rows. A change of the event's bibs marks its points as changed once its transaction commits -- one
   mark, not a signal a row.
 
-## R7. A group's start
+## R7. Groups, and a group's start
 
-- **Decision**: for each group a start gate serves: among the counted crossings of that gate by the group's
-  riders who have a track, in time order, the first stretch of W seconds that holds at least P per cent of them;
-  the start is that stretch's first crossing. Kept as a `GroupStart` row and written as `group#time#` in the
-  online judge's group-times stream. Counted again whenever a crossing of a start gate is added; it can move
-  earlier while early pieces are still arriving, and the protocol generator reads the latest.
+- **A rider's group** is their registration's category, as the virtual race takes it (`trainer/race.py`
+  `group_of`): the category's name on one line, or `1` for an event without categories. A gate keeps the
+  categories it serves, not their names, so a renamed category goes on being served; the name is taken when a
+  line is written. The start list of the event must name its groups as its categories are named -- as it does
+  when StartProtocolMaker takes its riders from the site's registrations; the settings page says so beside the
+  gates.
+- **A group's start**: for each category a start gate serves: among the counted crossings of that gate by the
+  category's riders who have a track, in time order, the first stretch of W seconds that holds at least P per
+  cent of them; the start is that stretch's first crossing. Kept as a `GroupStart` row and written as
+  `group#time#` in the online judge's group-times stream. Counted again whenever a crossing of a start gate is
+  added; it can move earlier while early pieces are still arriving, and the protocol generator reads the latest.
 - **Why**: the maintainer's choice of 2026-12-14 (second round).
 
 ## R8. Priority on the timing streams
@@ -121,8 +127,10 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 ## R9. Who sees what, and how late -- one module
 
 - **Decision**: `tracking/access.py` answers for (reader, event): a level -- editor, reader, none -- and for a
-  reader the delay and whether it counts movement only. Editors are `calendar_app.visibility.manages`; riders
-  are the event's registrations not rejected; mentors by `accounts.managing.acts_for`; link holders by a
+  reader the delay and whether it counts movement only. Editors are those the site lets edit the event and
+  hold its upload token, `calendar_app.visibility.can_manage_or_own` -- its author whatever their role,
+  administrators and up; riders are the event's registrations not rejected; mentors by
+  `accounts.managing.acts_for`; link holders by a
   `TrackingInvite` row whose key version equals the event's -- replacing the key raises the version and voids
   them all (FR-034). Every page and operation that shows a position, a track, a gate or a call asks this module
   and nothing else.
@@ -172,22 +180,30 @@ seconds; what it has not yet reached, and any stretch the site holds no position
 
 ## R12. Calls for help
 
-- **Decision**: a `HelpCall` row made once for the phone's own id of the call; a banner by a context processor
-  for those who manage an event with an open call (one cheap query a page, cached a few seconds); an e-mail to
-  the event's organizers -- its author and those who manage it by name, not every administrator -- in each
-  one's language, sent once a call through the site's mail; the map's mark through R10 like any mark.
+- **Decision**: a `HelpCall` row made once for the phone's own id of the call.
+  - **The banner**: every page of one who may edit an event with timing by tracks on carries a small script
+    that asks `GET /api/v1/tracking/help/open` when the page loads and every 30 seconds while it is seen, so a
+    call reaches a page already open (SC-008); other members' pages carry nothing.
+  - **The e-mail**: to the event's organizer -- its author, the one the site knows the event by --, in their
+    language, once a call, through the site's mail. The site has no other named organizers of an event;
+    administrators see the banner.
+  - **The map's mark** through R10 like any mark.
 - **Why**: the maintainer's answers (second and third rounds).
 
 ## R13. A rider's track file
 
 - **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that
   have it -- GPX, TCX, FIT -- and the app's own file; KML and GeoJSON carry no times and are refused with the
-  reason. Against the track held: where the two overlap in time, the file's positions are compared with the
-  track's at the same moments; a median distance over 200 m is "differs" and needs the organizer's yes to
-  replace that stretch; otherwise the file fills only the time the track lacks. A file's positions come into
-  the same store as pieces of their own source, so everything downstream is one path.
-- **Spec**: FR-014 says "the formats the site reads for route tracks"; the plan narrows it to those of them
-  that carry times.
+  reason. The route readers' own limits (10 MB, thinned to a few metres) are the map's and do not apply: a
+  rider's file is taken up to 50 MB, every position kept.
+- **Read in the background**: the upload's request only stores the file and answers `reading`; the background
+  thread (R14) reads it, compares it with the track held and either adds it or leaves it as `differs`. The
+  watch list shows which. A day of positions is too much work for a request.
+- **Against the track held**: where the two overlap in time, the file's positions are compared with the
+  track's at the same moments; a median distance over 200 m is `differs` and needs the organizer's yes, which
+  makes the file a source ranked above the others for the time it covers (R5); otherwise the file is a source
+  ranked below them and fills only the time they lack. Nothing held is deleted either way.
+- **Spec**: FR-014 names the formats "that carry the positions' times".
 
 ## R14. The background thread: analysis, streams, recounts
 
@@ -204,10 +220,18 @@ seconds; what it has not yet reached, and any stretch the site holds no position
 
 ## R15. Limits
 
-- **Decision**: a piece's size and count (R4); positions outside the event's days and margin refused; a key's
-  requests limited by the site's existing per-client limits for the API, sized for a request every few seconds;
-  the disk reserve of the gallery (`GALLERY_DISK_RESERVE_MB`) made one shared rule for both, and the
-  administrators told when a tenth above it (the stats' disk tile already shows it).
+- **A piece**: its size and count (R4); positions outside the event's days and margin dropped.
+- **Requests**: the site has no limit of requests a client today. The phone's operations get one of their own,
+  a key: a small allowance kept in the process's memory, sized for a request every few seconds, answered with
+  429 past it. A key, not an address: the phones of one event may all come through one operator's address.
+- **The disk**: the site's one rule for it, `cycling_site.storage.has_room` -- the media disk keeps
+  `MEDIA_DISK_RESERVE_MB` free, 500 by default --, asked before a piece is appended; refused with 507 where it
+  says no (FR-013). The administrators are told through the site's alarms when the room left for tracks falls
+  under a tenth of the disk.
+- **Room for the first event**: the disk is about 1 GB and the reserve half of it, so what is free for every
+  upload together is what the other files leave of the other half. An event of 300 riders for 10 hours is
+  estimated at 50 to 70 MB of positions. To measure before the first event: the room free above the reserve,
+  and a real hour's file size.
 
 ## R16. Time
 
