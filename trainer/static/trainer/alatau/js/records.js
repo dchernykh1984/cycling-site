@@ -61,6 +61,7 @@ const Records = {
   },
   // завершённый заезд уходит в личный кабинет; рекорды считает сервер по всем заездам участника
   push(ride, powerLog) {
+    rideFileOffer(ride); // its file, for anyone: a guest's ride goes nowhere else (js/strava.js)
     // the desktop app keeps a guest's ride too, for the member who may send it later (FR-DSK-021)
     if (!this.synced && !window.desktop) return;
     const peaks = bestPeaks(powerLog || []), num = (v, lo, hi) => (v == null || isNaN(v)) ? null : Math.round(clamp(v, lo, hi));

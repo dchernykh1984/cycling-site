@@ -416,6 +416,7 @@ const TEXT_RU = {
     "res.onTheWay": "в пути, ≈ ",
     "res.again": "Ещё раз",
     "res.menu": "В меню",
+    "res.file": "Сохранить в файл",
     "route.meta": "{d} км, набор {g} м",
     "route.osm": "дома из OSM",
     "route.record": "рекорд {t}",

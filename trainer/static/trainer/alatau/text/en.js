@@ -416,6 +416,7 @@ const TEXT_EN = {
     "res.onTheWay": "riding, ≈ ",
     "res.again": "Again",
     "res.menu": "To the menu",
+    "res.file": "Save to a file",
     "route.meta": "{d} km, {g} m of climbing",
     "route.osm": "buildings from OSM",
     "route.record": "record {t}",

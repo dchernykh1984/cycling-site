@@ -2,6 +2,8 @@
 together, a group race, a time trial -- in its history, in the list of who is riding where, and on a ride's results."""
 
 import json
+import re
+from xml.etree import ElementTree as ET
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -304,6 +306,54 @@ def test_a_race_s_last_lap_ends_at_its_line_and_its_cool_down_s_laps_count_but_n
     assert ridden["savedTime"] == pytest.approx(race["time"], abs=0.1), ridden
     # and three of the route's attempts: the race's lap, the cool-down's and the last -- not the one with demo mode
     assert ridden["laps"] == 3, ridden
+
+
+_TCX = "{http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2}"
+_TPX = "{http://www.garmin.com/xmlschemas/ActivityExtension/v2}"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_guest_saves_their_ride_to_a_file_from_its_results_and_a_demo_ride_has_none(page: Page, live_server):
+    """(the maintainer, 2026-12-14) "Save to a file" beside the services' words, for anyone: a guest's ride goes
+    nowhere else. The page builds the file itself, a TCX as the site's own."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('sokol'); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world", polling=100)
+    page.evaluate(
+        "(rideTo) => { const go = eval(rideTo); phase = 'race'; cdT = -1; raceT = 0; go(100, 10); finishFree(); }",
+        _RIDE_TO,
+    )
+    expect(page.locator("#resM")).to_be_visible()
+    assert page.evaluate("!Records.synced")  # a guest: nothing of the ride goes to the site
+    button = page.locator("#btnRideFile")
+    expect(button).to_be_visible()
+    with page.expect_download() as got:
+        button.click()
+    assert re.fullmatch(r"virtual-ride-sokol-\d{8}-\d{4}\.tcx", got.value.suggested_filename)
+    root = ET.parse(got.value.path()).getroot()  # noqa: S314 -- the page's own file
+    lap = next(root.iter(f"{_TCX}Lap"))
+    points = list(lap.iter(f"{_TCX}Trackpoint"))
+    assert len(points) >= 9, len(points)  # a point a second of its ten seconds
+    assert float(lap.findtext(f"{_TCX}TotalTimeSeconds", "0")) == pytest.approx(10, abs=1.5)
+    assert float(points[-1].findtext(f"{_TCX}DistanceMeters", "0")) == pytest.approx(100, abs=12)
+    first = points[0]
+    # the racetrack's own place
+    assert 43 < float(first.findtext(f"{_TCX}Position/{_TCX}LatitudeDegrees", "0")) < 44
+    assert first.findtext(f"{_TCX}Cadence") == "90"
+    assert float(first.findtext(f"{_TCX}Extensions/{_TPX}TPX/{_TPX}Speed", "0")) == pytest.approx(10, abs=0.5)
+    # its times run on from its start, which the lap names
+    assert first.findtext(f"{_TCX}Time", "") > lap.get("StartTime", "~")
+    # a ride in demo mode has no file, as the site gives none of it
+    page.evaluate("() => { phase = 'menu'; startMenu(); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world && me.stats.dist === 0", polling=100)
+    page.evaluate(
+        """() => { phase = 'race'; cdT = -1; raceT = 0;
+                   const demo = { P: 200, cad: 90, mode: 'demo', hr: 0, direct: true, wheelKmh: 36 };
+                   for (let i = 0; i < 600; i++) stepRide(1 / 60, demo, raceT);
+                   finishFree(); }"""
+    )
+    expect(page.locator("#resM")).to_be_visible()
+    expect(button).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)

@@ -56,6 +56,25 @@ describe('the app with no site', () => {
     assert.equal(refused.status, 400);
   });
 
+  test('a ride is saved to a file from the page, a guest\'s too, with no site', async () => {
+    // (the maintainer, 2026-12-14) the page builds the file itself; saved where the test says, in place of the
+    // system's own "save as" window
+    const to = path.join(mkdtempSync(path.join(tmpdir(), 'virtual-ride-file-')), 'ride.tcx');
+    await app.evaluate(({ BrowserWindow }, target) => {
+      BrowserWindow.getAllWindows()[0].webContents.session.once('will-download', (event, item) => { globalThis.rideFileName = item.getFilename(); item.setSavePath(target); });
+    }, to);
+    await page.evaluate(() => {
+      const point = n => [n, 43.24 + n * 1e-4, 76.92, 832, n * 8, 8, 200, 88, 140];
+      rideFile = { points: [point(1), point(2), point(3)], end: Date.now(), maxSpeed: 30, route: 'sokol' };
+      rideFileSave();
+    });
+    for (let i = 0; i < 100 && !existsSync(to); i++) await new Promise(done => setTimeout(done, 100));
+    const file = readFileSync(to, 'utf8');
+    assert.match(file, /^<\?xml version="1\.0" encoding="UTF-8"\?><TrainingCenterDatabase /);
+    assert.equal(file.match(/<Trackpoint>/g).length, 3);
+    assert.match(await app.evaluate(() => globalThis.rideFileName), /^virtual-ride-sokol-\d{8}-\d{4}\.tcx$/);
+  });
+
   test('a link the page builds to the site is the site\'s, and a round trip ends at the cabinet\'s services card', async () => {
     const built = await page.evaluate(() => {
       Records.me = { page_url: '/ru/virtual-ride/' }; Records.accountUrl = '/ru/accounts/profile/';

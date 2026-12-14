@@ -335,7 +335,12 @@ saying "You left this race" at once --, and its card's "Leave" asks the same whi
 together, they may come back. It offers a member who
 has not connected Strava to connect it with Strava's button, and tells one who has that the rides go
 there, with a link to Strava's row on the profile's card of connected services (`tests/e2e/test_virtual_ride.py`);
-the results say when the ride is on Strava ("View on Strava") or why not, with "Send again"; a ride
+the results say when the ride is on Strava ("View on Strava") or why not, with "Send again", and beside the
+services' words offer "Save to a file" to anyone, a guest too, whose ride goes nowhere else (the maintainer,
+2026-12-14): a TCX the page builds itself from the ride's track, as the site builds one for the services -- so it is
+there with no account and no network, in the desktop app too --, named by its route and when it began; a ride in demo
+mode or with no track is offered none (`js/strava.js` rideTcx, `tests/e2e/test_virtual_ride_kinds.py`,
+`desktop/smoke/start.test.js`); a ride
 Strava already has is linked to that activity, never sent twice; the page asks Strava how the upload goes 5, 15
 and 30 s after the save -- each question spends the read limit that signing in and the live segments share (the
 maintainer, 2026-12-05) -- then says to look in Strava later; and a ride a service's limits hold back says when it goes
