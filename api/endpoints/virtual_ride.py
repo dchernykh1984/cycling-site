@@ -210,8 +210,8 @@ class RideIn(Schema):
     # at the route's own finish (null): such a ride sets no time on the route
     start_m: int = Field(0, ge=0, le=_MAX_START_M)
     finish_m: int | None = Field(None, ge=0, le=_MAX_START_M)
-    # how long the route took, once, from its own start to where a race on it finishes, when the ride rode it so -- a
-    # free ride's, a workout's or a ride together's first pass, a race's own time; null: the ride has none, its page's
+    # how long the route took, once, from its own start to where a race on it finishes: the best of the whole laps
+    # the ride rode -- a race of one lap's own time --; null: the ride has none, its page's
     # word -- no whole lap, or demo mode in its lap --; left out: no word of its page's (one from before the time was
     # sent, a ride another browser began), and a whole race then has its own time
     route_time_s: float | None = Field(None, gt=0, le=24 * 3600)
