@@ -1,0 +1,62 @@
+# Contract: the organizer's and the reader's operations
+
+Base: `/api/v1/competitions/{id}/tracking/`. Authorized as the rest of the site's API (session or personal
+token). "Editor" is one who may edit the event. Every answer that carries a position, a track, a gate or a call
+is `Cache-Control: no-store`. Every operation is 404 for an event the asker may not see at all.
+
+## Settings (editor)
+
+- `GET /` -> `{ enabled, priority, audience, link, mark_fields, delay_s, delay_moving_only, silent_after_s,
+  margin_h, recount: "idle" | "waiting" | "running" }`; `link` is the secret link, given to editors only.
+- `PUT /` -- any of those but `link` and `recount`. Switching `enabled` on needs nothing else; with it off no
+  piece is taken (FR-001, FR-003).
+- `POST /link` -- a new key: the old link opens nothing and those who came by it see the riders no more
+  (FR-034).
+- `POST /recount` -- ask for the crossings to be counted again (it also happens by itself after a change of
+  gates, bibs, groups or tracks).
+
+## Gates (editor; readers who see the riders may read)
+
+- `GET /gates` -> list of `{ id, kind, a, b, centre, radius_m, name: {ru,kk,en}, point, point_back, groups,
+  pause_s, starts_groups, burst_s, burst_percent, order }`.
+- `POST /gates`, `PATCH /gates/{gate}`, `DELETE /gates/{gate}` -- editor. Refused with the reason: a line
+  without two ends, a circle without a radius, a timing point two gates would share for one group.
+
+## The riders (readers the event's setting lets see them)
+
+- `GET /positions` -> `{ as_of, late_s, riders: [ { registration, fields: {name?, bib?, group?, team?, city?},
+  lat, lon, at, silent_s?, finished?, help? } ] }`.
+  - An editor gets every rider with a track, where they are now, `late_s` 0.
+  - Any other reader gets only riders inside their window (from 500 m of their start to their finish), each
+    where they were at the shown moment (the event's delay, by movement when the event says so), `late_s` the
+    delay; `help` is true for a rider with an open call, and the page says the place is late.
+  - `fields` holds only what the organizer chose.
+- `GET /tracks/{registration}` -> `{ line: [[lat, lon, at], ...], points: [[lat, lon, at], ...], breaks:
+  [at, ...] }` -- the track as held, thinned; the positions ahead of the track as points; for a reader cut to
+  their window and their shown moment.
+- `GET /open/?key=...` (a page, not the API): a signed-in reader who opens the secret link is let in from then
+  on; one not signed in is sent to sign in and back.
+
+## The watch (editor)
+
+- `GET /riders` -> every registration with a key or a track: `{ registration, name, bib, group, last_piece_at,
+  newest_at, silent_s, missing: [[from, to], ...], battery, phones, finished, whole, help }`, the silent first.
+- `POST /tracks/{registration}/file` (multipart) -- a track file for that rider: `{ result: "added" |
+  "differs", overlap_s, median_m }`; `differs` changes nothing until sent again with `replace=true` (FR-016).
+  Formats: GPX, TCX, FIT, the app's own file; others are refused with the reason.
+- `DELETE /keys/{key}` -- take a phone's key back.
+
+## Calls for help
+
+- `GET /help` (editor) -> the event's calls, open first: `{ id, registration, name, bib, at, lat, lon,
+  received_at, called_off_at, answered_at, answered_by }`.
+- `POST /help/{call}/answer` (editor) -- mark it answered.
+- Across events, for the banner: `GET /api/v1/tracking/help/open` -> the open calls of the events the asker may
+  edit.
+
+## The rider's own (the member)
+
+- `GET /api/v1/tracking/keys` -> the member's phones' keys: event, when made, when last used.
+- `POST /api/v1/competitions/{id}/tracking/keys/code` -> a one-time code for the member's own registration in
+  that event, what the page's button and its scanned code carry.
+- `DELETE /api/v1/tracking/keys/{key}` -- take one back.
