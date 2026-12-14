@@ -117,6 +117,25 @@ describe('the app with no site', () => {
     assert.equal(await page.evaluate(() => bars.children.filter(o => o.name === 'own bar').length), 1);
   });
 
+  test('the graphics are a section of their own after the web\'s -- how the app draws, the sky\'s date and time, the lamps -- and the rider keeps the headlight', async () => {
+    // (the maintainer, 2026-12-14) they stood in the rider's section
+    const seen = await page.evaluate(() => {
+      const box = document.querySelector('#graphicsBox'), ids = el => [...el.querySelectorAll('select')].map(s => s.id);
+      return {
+        shown: !box.classList.contains('hidden'), last: !box.nextElementSibling, title: box.querySelector('h2').textContent.trim(), inside: ids(box),
+        rider: ids(document.querySelector('#fRider')), sky: [...document.querySelectorAll('#skyMode option')].map(o => o.textContent), words: [t('sec.graphics'), t('sky.now'), t('sky.at')],
+      };
+    });
+    assert.deepEqual([seen.shown, seen.last, seen.title], [true, true, `6${seen.words[0]}`]);
+    assert.deepEqual(seen.inside, ['quality', 'lamps', 'skyMode']);
+    assert.deepEqual(seen.rider.filter(id => ['quality', 'lamps', 'skyMode', 'headlight'].includes(id)), ['headlight']);
+    assert.deepEqual(seen.sky, seen.words.slice(1));
+    // it folds by its header as the others do, and the fold is kept
+    await page.click('#hGraphics button');
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#graphicsBox').classList.contains('folded'), settings.folded.includes('graphics')]), [true, true]);
+    await page.click('#hGraphics button');
+  });
+
   test('the app draws on high unless the computer chose otherwise, and a choice is kept', async () => {
     assert.equal(await page.evaluate(() => quality()), 'high');
     assert.equal(await page.isVisible('#qualityField'), true);

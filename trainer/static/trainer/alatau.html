@@ -141,22 +141,10 @@
 <p class="hint" id="bodyHint"></p>
     <div class="field"><label for="view" data-t="view.label"></label>
       <select id="view"><option value="fpv" data-t="view.first"></option><option value="steady" data-t="view.steady"></option><option value="near" data-t="view.near"></option><option value="chase" selected data-t="view.far"></option></select></div>
-    <!-- the desktop app's graphics, per computer (quality(), js/site.js); the web draws as it always has -->
-    <div class="field hidden" id="qualityField"><label for="quality" data-t="quality.label"></label>
-      <select id="quality"><option value="low" data-t="quality.low"></option><option value="medium" data-t="quality.medium"></option><option value="high" data-t="quality.high"></option></select></div>
-    <!-- the desktop app's sky: now, or a chosen moment in the route's local time (desktop/page/sky-time.js); the web
-         keeps its fixed sky -->
-    <div class="field hidden" id="skyField"><label for="skyMode" data-t="sky.label"></label>
-      <select id="skyMode"><option value="now" data-t="sky.now"></option><option value="at" data-t="sky.at"></option></select></div>
-    <div class="field hidden" id="skyAtField"><label for="skyDate"><span data-t="sky.zone"></span> <span id="skyZone"></span></label>
-      <input id="skyDate" type="date"><input id="skyTime" type="time"></div>
-    <p class="hint hidden" id="skyHint" data-t="sky.together"></p>
-    <!-- the desktop app's headlight: auto lights it at dusk; L switches it during a ride (desktop/page/headlight.js) -->
+    <!-- the desktop app's headlight, the rider's own lamp: auto lights it at dusk; L switches it during a ride
+         (desktop/page/headlight.js) -->
     <div class="field hidden" id="headlightField"><label for="headlight" data-t="headlight.label"></label>
       <select id="headlight"><option value="auto" data-t="headlight.auto"></option><option value="on" data-t="headlight.on"></option><option value="off" data-t="headlight.off"></option></select></div>
-    <!-- a kids' route's lanterns at night, on unless switched off (desktop/page/lamps.js) -->
-    <div class="field hidden" id="lampsField"><label for="lamps" data-t="lamps.label"></label>
-      <select id="lamps"><option value="auto" data-t="lamps.auto"></option><option value="on" data-t="lamps.on"></option><option value="off" data-t="lamps.off"></option></select></div>
 
           </div>
         </div>
@@ -225,6 +213,33 @@
     <div class="field"><label for="cadSpeed" data-t="cad.label"></label>
       <select id="cadSpeed"><option value="direct" data-t="cad.direct"></option><option value="physics" selected data-t="cad.physics"></option></select></div>
 
+          </div>
+        </div>
+        </div>
+      </section>
+      <!-- the desktop app's graphics, a section of their own (the maintainer, 2026-12-14): how this computer draws, the
+           moment the sky shows and the lamps along the route; the web draws as it always has and shows none of it
+           (js/menu.js fillSettings) -->
+      <section class="box hidden" id="graphicsBox" aria-labelledby="hGraphics">
+        <h2 id="hGraphics"><button class="fold" type="button" aria-expanded="true" aria-controls="fGraphics" data-fold="graphics"><span class="num">6</span><span data-t="sec.graphics"></span></button></h2>
+        <div class="fold-body" id="fGraphics">
+        <div class="cols">
+          <div>
+    <!-- per computer (quality(), js/site.js) -->
+    <div class="field" id="qualityField"><label for="quality" data-t="quality.label"></label>
+      <select id="quality"><option value="low" data-t="quality.low"></option><option value="medium" data-t="quality.medium"></option><option value="high" data-t="quality.high"></option></select></div>
+    <!-- the lamps and a kids' route's lanterns at night, by themselves unless switched (desktop/page/lamps.js) -->
+    <div class="field hidden" id="lampsField"><label for="lamps" data-t="lamps.label"></label>
+      <select id="lamps"><option value="auto" data-t="lamps.auto"></option><option value="on" data-t="lamps.on"></option><option value="off" data-t="lamps.off"></option></select></div>
+          </div>
+          <div>
+    <!-- the sky's moment: now, or one chosen in the route's local time (desktop/page/sky-time.js); the web keeps its
+         fixed sky -->
+    <div class="field hidden" id="skyField"><label for="skyMode" data-t="sky.label"></label>
+      <select id="skyMode"><option value="now" data-t="sky.now"></option><option value="at" data-t="sky.at"></option></select></div>
+    <div class="field hidden" id="skyAtField"><label for="skyDate"><span data-t="sky.zone"></span> <span id="skyZone"></span></label>
+      <input id="skyDate" type="date"><input id="skyTime" type="time"></div>
+    <p class="hint hidden" id="skyHint" data-t="sky.together"></p>
           </div>
         </div>
         </div>
