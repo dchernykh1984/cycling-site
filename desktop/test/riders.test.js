@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BACK_BONES, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, crankAt, figureFile, looksOf, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BARS, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -106,4 +106,41 @@ test('a rider rides the bike of the kind chosen, seated for it; one whose kind i
   // a time trial's bike carries where its pads and tips are, a flat bar's where its grip is: the riders were seated by them
   assert.ok(holds('bike_tt').nodes.some(n => n.name === 'pad') && holds('bike_tt').nodes.some(n => n.name === 'tip'));
   assert.ok(holds('bike_mtb').nodes.some(n => n.name === 'grip'));
+});
+
+// a bike's bars as its file has them, in the bike's frame: their points, and the places it marks for the hands
+const barsOf = file => {
+  const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
+  const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === BARS), points = [];
+  assert.ok(node && !node.rotation && !node.scale, `${file}: its bars stand in the bike's frame`);
+  const shift = node.translation || [0, 0, 0];
+  for (const p of gltf.meshes[node.mesh].primitives) {
+    const a = gltf.accessors[p.attributes.POSITION], view = gltf.bufferViews[a.bufferView], step = view.byteStride || 12, from = (view.byteOffset || 0) + (a.byteOffset || 0);
+    for (let i = 0; i < a.count; i++) points.push([0, 1, 2].map(k => bin.readFloatLE(from + i * step + k * 4) + shift[k]));
+  }
+  const marks = Object.fromEntries(gltf.nodes.filter(n => ['grip', 'tip'].includes(n.name)).map(n => [n.name, n.translation]));
+  return { points, marks };
+};
+
+test('in first person the bars are the chosen bike\'s, clamped where the page has its bar\'s middle, held as its rider holds them', () => {
+  // every bike keeps the road bike's stem: one clamp for them all
+  const clamp = clampOf(barsOf(looksOf('road')[0]).points);
+  const held = {};
+  for (const [kind, [file, seat]] of Object.entries(BIKES)) {
+    const { points, marks } = barsOf(file);
+    clampOf(points).forEach((v, k) => assert.ok(Math.abs(v - clamp[k]) < 0.001, `${kind}: its clamp ${clampOf(points)}`));
+    held[kind] = beforeEyes(handOn(seat, points, marks), clamp);
+    // a hand on the bar: within a hand's breadth of one of its points (a tube's points are at its ends alone)
+    const hand = handOn(seat, points, marks);
+    assert.ok(points.some(p => Math.hypot(p[0] - hand[0], p[1] - hand[1], p[2] - hand[2]) < 0.1), `${kind}: the hand ${hand} is on the bar`);
+  }
+  // the clamp at the bars' middle, the bike's front away from the eyes (-z), its left to the left (-x)
+  assert.deepEqual(beforeEyes(clamp, clamp).map(v => Math.abs(v)), [0, 0, 0]);
+  assert.deepEqual(beforeEyes([0.1, clamp[1] + 0.2, clamp[2] + 0.3], clamp).map(v => +v.toFixed(3)), [-0.1, 0.2, -0.3]);
+  // a road bike on its hoods, an aero one in its drops -- lower and further back; a flat bar held wider than a drop
+  // bar; a time trial's hands out ahead of them all, near the middle
+  assert.ok(held.aero[1] < held.road[1] - 0.08 && held.aero[2] > held.road[2], JSON.stringify(held));
+  for (const flat of ['hybrid', 'mtb', 'fs']) assert.ok(Math.abs(held[flat][0]) > Math.abs(held.road[0]) + 0.05, flat);
+  assert.ok(Object.entries(held).every(([kind, at]) => kind === 'tt' || at[2] > held.tt[2] + 0.1) && Math.abs(held.tt[0]) < 0.1, JSON.stringify(held));
+  assert.deepEqual(held.gravel, held.road); // drawn over the road bike's bar
 });

@@ -431,7 +431,9 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-044**: On high the rider's own figure MUST ride the kind of bike chosen in the settings and sit as that
   bike asks: a road or gravel bike on its hoods, an aero road bike in its drops, a time trial bike laid out on its
   bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind of bike the page
-  does not say, ride the road bike.
+  does not say, ride the road bike. In first person the bars before the eyes are that bike's own -- a drop bar, a time
+  trial's base bar and extensions, a flat bar -- where the page draws its drop bar, the hands where that bike is held:
+  on the hoods, in the drops, on the grips, at the extensions' tips (the maintainer, 2026-12-14).
   A figure pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg
   working in one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and

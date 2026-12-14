@@ -99,6 +99,24 @@ describe('the app with no site', () => {
     assert.deepEqual(held, [true, false, true]);
   });
 
+  test('in first person the bars are the bike\'s chosen, the page\'s drop bar out of sight and its hands moved to them', async () => {
+    // (the maintainer, 2026-12-14) a mountain bike's flat bar, not the road bike's drops; on high, where each kind of
+    // bike is drawn
+    await page.waitForFunction(() => appRiders.on(), null, { timeout: 120000 });
+    await page.selectOption('#bikeType', 'mtb');
+    await page.waitForFunction(() => appRiders.bars() === 'bike_mtb', null, { timeout: 120000 });
+    const seen = await page.evaluate(() => ({
+      own: bars.children.filter(o => o.name === 'own bar').length,
+      page: bars.children.filter(o => o.name === 'bar').every(o => !o.visible),
+      hands: bars.children.filter(o => o.name === 'hand').map(o => Math.round(o.position.x * 100)),
+    }));
+    assert.deepEqual([seen.own, seen.page], [1, true]);
+    assert.ok(seen.hands.length === 2 && seen.hands[0] === -seen.hands[1] && Math.abs(seen.hands[0]) > 25, JSON.stringify(seen)); // wider than the drops' 20 cm
+    await page.selectOption('#bikeType', 'road');
+    await page.waitForFunction(() => appRiders.bars() === 'bike', null, { timeout: 120000 });
+    assert.equal(await page.evaluate(() => bars.children.filter(o => o.name === 'own bar').length), 1);
+  });
+
   test('the app draws on high unless the computer chose otherwise, and a choice is kept', async () => {
     assert.equal(await page.evaluate(() => quality()), 'high');
     assert.equal(await page.isVisible('#qualityField'), true);
