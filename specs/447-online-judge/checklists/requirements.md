@@ -31,10 +31,11 @@
 
 ## Notes
 
-- Three markers remain, each with the default assumed until the maintainer answers: who sees the riders'
-  positions (FR-030), how long tracks are kept (FR-031), whether a priority belongs to a device or to a kind of
-  source (FR-032).
-- The Assumptions section lists the other choices put to the maintainer on 2026-12-14; an answer that differs
-  changes the requirement it stands under before `/speckit-plan`.
+- Three markers remain, each with the default assumed until the maintainer answers: how a phone is tied to a
+  rider who has no account (FR-011), how a group's start is read from a gate (FR-021, a rule proposed at the
+  maintainer's request), how the organizers learn of a call for help (FR-042).
+- The Assumptions section lists what else waits for the maintainer's confirmation, most of it from the review of
+  what tells an outsider where a rider is: a delay for readers of the map, hiding a rider who stands still,
+  what is shown before the start and after the finish.
 - The timing streams and the event's upload token are named because they are the site's existing behaviour this
   feature joins (specs/site/protocols.md), not a design choice of this specification.
