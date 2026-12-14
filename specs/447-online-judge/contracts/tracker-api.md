@@ -21,8 +21,10 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 
 - `POST /tracker/keys` -- `{ "code": "<one-time code>", "installation": "<the phone's id>",
   "verifier": "<PKCE verifier, when the app asked for the code itself>" }` -> `{ "key": "...", "event": { "id",
-  "title": {"ru","kk","en"}, "first_day", "last_day", "audience", "who_sees": "<words for the agreement>" },
-  "rider": { "name", "bib" } }`. A code is good once, for five minutes. No authorization header.
+  "title": {"ru","kk","en"}, "first_day", "last_day", "ends_at", "audience", "who_sees": "<words for the
+  agreement>" }, "rider": { "name", "bib" } }` -- `ends_at` the moment the event's days and margin end, in
+  milliseconds since 1970, UTC, the end of the last day taken in the event's zone. A code is good once, for five
+  minutes. No authorization header.
 - The code reaches the phone in a link, `https://<site>/<lang>/tracker/open/?code=...`, which the app opens:
   from the button "Ride with the tracker" on the event's page (the rider's own phone), from the code that page
   shows to scan (another phone), or as the return of the app's own sign-in, which begins at
@@ -60,13 +62,14 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 ```
 
 - `now`: the newest position. Latitude and longitude in millionths of a degree, accuracy in metres, speed in
-  tenths of a metre a second, battery in per cent.
+  tenths of a metre a second, battery in per cent; -1 for an accuracy, a speed or a battery the phone does not
+  have, here and in a piece.
 - `t` is always there: the satellites' time of the fix, or, for a fix that has none, the phone's clock set
   right by its last known difference from the satellites'; `clock` is the phone's own clock at that moment.
 - `piece`: `count` positions as columns; the first value of a column is itself, each next the difference from the one
   before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only sign of a
-  break. `source` is the phone's installation id shortened -- the key's own, checked: another is `malformed` --; `seq`
-  counts that source's pieces from 1. At most 600 positions.
+  break. `source` is the first 12 hex digits of the phone's installation id -- the key's own, checked: another is
+  `malformed` --; `seq` counts that source's pieces from 1 in this track. At most 600 positions.
 - `finished`: the rider ended the recording; the track has that many pieces of this source. A piece of a
   higher number sent later takes the word back: the recording goes on.
 - `help`: a call for help, or its calling off, by the phone's own id of the call.
