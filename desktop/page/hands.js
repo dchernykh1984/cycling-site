@@ -11,7 +11,10 @@ const FINGERS = [ // [where along the bar, radius, the first joint's length, the
   [-0.0105, 0.0085, 0.044, 0.027, 0.022], // ring
   [-0.0295, 0.0075, 0.035, 0.021, 0.019], // little
 ];
-const RAD = Math.PI / 180, ARM_M = 0.34;
+// ARM_M: the forearm's length, as far as the elbow -- far enough to leave the frame past the eyes at the widest lens
+const RAD = Math.PI / 180, ARM_M = 1;
+// where the knuckles ride: so far over the bar's axis beyond its radius, so many degrees toward the arm from its top
+const KNUCKLES_AT = 0.02, KNUCKLES_DEG = -26;
 export const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
@@ -32,14 +35,19 @@ const outOf = (p, least) => { const d = Math.hypot(p[1], p[2]); return d >= leas
 // hood or a drop along it); arm: the forearm's way from the wrist, a unit vector
 export function fist(r, wrist, arm) {
   const pieces = [], limb = (part, a, b, ra, rb = ra) => pieces.push({ part, a, b, r: ra, r2: rb });
-  const knuckles = FINGERS.map(([x]) => round(x, r + KNUCKLES_AT, -26));
+  const knuckles = FINGERS.map(([x]) => round(x, r + KNUCKLES_AT, KNUCKLES_DEG));
   FINGERS.forEach(([x, f, , second, last], i) => {
-    // the finger lies on the bar from its knuckle, round it: its first joint in the glove, the others bare
-    const at = r + f;
+    // the finger lies on the bar from its knuckle, round it: its first joint in the glove, the others bare. Each joint
+    // is straight, a chord of the round it lies on: its ends set out by the chord's sag, so its middle lies on the bar
+    // too, not in it
+    const on = r + f, sag = Math.max(second, last) / on / 2, at = on / Math.cos(sag);
     let deg = 66;
-    const middle = round(x, at, deg); deg += (second / at) / RAD;
-    const end = round(x, at, deg); deg += (last / at) / RAD;
-    limb('glove', knuckles[i], middle, f + 0.0012, f);
+    const middle = round(x, at, deg); deg += (second / on) / RAD;
+    const end = round(x, at, deg); deg += (last / on) / RAD;
+    // the first joint over the bar's top in two, round it, from the knuckle riding high
+    const over = round(x, at, 18);
+    limb('glove', knuckles[i], over, f + 0.0012, f + 0.0006);
+    limb('glove', over, middle, f + 0.0006, f);
     limb('skin', middle, end, f * 0.97, f * 0.93);
     limb('skin', end, round(x, at, deg), f * 0.93, f * 0.86);
   });
@@ -54,15 +62,18 @@ export function fist(r, wrist, arm) {
   knuckles.forEach((k, i) => { const s = i === 3 ? 0.9 : 1; pieces.push({ part: 'pad', at: toward(k, back, -0.001), axes: [along.map(v => v * 0.0112 * s), back.map(v => v * 0.0072 * s), length.map(v => v * 0.0095 * s)] }); });
   // the thumb from the palm's index side round under the bar, its last joint bare
   // its root on the palm's side of the bar, never in it: a long wrist (a hood's) would bring it round into the bar
-  const thumbRoot = outOf(lerp(wrist, round(0.036, r + 0.008, -92), 0.62), r + 0.0145);
-  limb('glove', thumbRoot, round(0.045, r + 0.0115, -130), 0.0135, 0.0108);
-  limb('glove', round(0.045, r + 0.0115, -130), round(0.041, r + 0.0095, -176), 0.0106, 0.0098);
-  limb('skin', round(0.041, r + 0.0095, -176), round(0.035, r + 0.0088, -218), 0.0096, 0.0086);
+  const thumbRoot = outOf(lerp(wrist, round(0.036, r + 0.008, -92), 0.62), r + 0.018);
+  // its ball round the bar's side on the way to the first joint, not across the bar
+  const ball = outOf(lerp(thumbRoot, round(0.045, r + 0.0125, -130), 0.5), r + 0.0155);
+  limb('glove', thumbRoot, ball, 0.0135, 0.0122);
+  limb('glove', ball, round(0.045, r + 0.0125, -130), 0.0122, 0.0108);
+  limb('glove', round(0.045, r + 0.0125, -130), round(0.041, r + 0.0108, -176), 0.0106, 0.0098);
+  limb('skin', round(0.041, r + 0.0108, -176), round(0.035, r + 0.0098, -218), 0.0096, 0.0086);
   // the cuff at the wrist, and its tab on the back of the hand, a flat patch in the kit's colour
   limb('glove', toward(wrist, arm, -0.01), toward(wrist, arm, 0.032), 0.024, 0.025); // snug, as a glove's cuff is
   pieces.push({ part: 'strap', at: toward(lerp(wrist, knuckleLine, 0.3), back, 0.0205), axes: [along.map(v => v * 0.026), back.map(v => v * 0.0035), length.map(v => v * 0.016)] });
   // the forearm, narrow at the wrist, on out of the frame
-  limb('arm', toward(wrist, arm, 0.028), toward(wrist, arm, ARM_M), 0.0225, 0.036);
+  limb('arm', toward(wrist, arm, 0.028), toward(wrist, arm, ARM_M), 0.0225, 0.042);
   return pieces;
 }
 
@@ -80,10 +91,10 @@ export const GRIPS = {
 // as none bends): along the back of the hand, from the knuckles through the wrist, turned out by the elbows' spread
 // and a little down -- before the eyes, the right arm's
 export const ARM_TURN = [0.3, -0.4, 0];
-const KNUCKLES_AT = 0.02; // how far over the bar's axis the knuckles ride, beyond its radius
-// the forearm's way for a hand's frame and grip, before the eyes: the wrist straight
+// the forearm's way for a hand's frame and grip, before the eyes: on from the knuckles' row through the wrist, turned
+// by ARM_TURN
 export function armWay({ x, y, z, grip }) {
-  const knuckle = [0, grip.r + KNUCKLES_AT, 0], line = unit(grip.wrist.map((v, k) => v - knuckle[k]));
+  const knuckle = round(0, grip.r + KNUCKLES_AT, KNUCKLES_DEG), line = unit(grip.wrist.map((v, k) => v - knuckle[k]));
   const before = [0, 1, 2].map(k => x[k] * line[0] + y[k] * line[1] + z[k] * line[2]);
   return unit(before.map((v, k) => v + ARM_TURN[k]));
 }
@@ -93,6 +104,19 @@ export function handFrame(seat) {
   const grip = GRIPS[seat] || GRIPS.hoods, x = unit(grip.along);
   const y = unit(grip.back.map((v, k) => v - dot(grip.back, x) * x[k]));
   return { x, y, z: cross(x, y), grip };
+}
+
+// shapes of points and normals as one, the same kind (non-indexed)
+function joined(THREE, list) {
+  const out = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal']) {
+    const all = new Float32Array(list.reduce((n, g) => n + g.attributes[name].array.length, 0));
+    let at = 0;
+    for (const g of list) { all.set(g.attributes[name].array, at); at += g.attributes[name].array.length; }
+    out.setAttribute(name, new THREE.BufferAttribute(all, 3));
+  }
+  list.forEach(g => g.dispose());
+  return out;
 }
 
 // Both hands before the eyes: the right one at `right` (the place it holds, before the eyes), the left its mirror,
@@ -105,22 +129,27 @@ export function makeHands(THREE, seat, right, colours) {
   const colour = { ...colours, pad: new THREE.Color(colours.glove).lerp(new THREE.Color(0x9aa0a6), 0.28) };
   const made = Object.fromEntries(['glove', 'pad', 'skin', 'strap', 'arm'].map(part => [part, new THREE.MeshStandardMaterial({ color: colour[part], roughness: part === 'skin' || part === 'arm' ? 0.62 : 0.5, metalness: 0 })]));
   const at = right.map((v, k) => v - y[k] * grip.under);
-  const hand = new THREE.Group(), up = new THREE.Vector3(0, 1, 0), from = new THREE.Vector3(), to = new THREE.Vector3();
-  const add = (geometry, part) => { const mesh = new THREE.Mesh(geometry, made[part]); mesh.renderOrder = 5; mesh.name = part; hand.add(mesh); return mesh; };
+  // each part's pieces as one shape: a hand is five meshes, not sixty
+  const shapes = {}, up = new THREE.Vector3(0, 1, 0), from = new THREE.Vector3(), to = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
+  const put = (part, geometry) => (shapes[part] ||= []).push(geometry.toNonIndexed().applyMatrix4(m));
   for (const piece of pieces) {
     if (piece.axes) { // a lump: a ball stretched along its half-axes
-      const ball = add(new THREE.SphereGeometry(1, 20, 14), piece.part);
-      ball.matrixAutoUpdate = false;
-      ball.matrix.makeBasis(...piece.axes.map(a => new THREE.Vector3(...a))).setPosition(...piece.at);
+      m.makeBasis(...piece.axes.map(a => new THREE.Vector3(...a))).setPosition(...piece.at);
+      put(piece.part, new THREE.SphereGeometry(1, 20, 14));
       continue;
     }
     from.set(...piece.a); to.set(...piece.b);
-    const length = from.distanceTo(to), way = to.clone().sub(from).normalize();
     // a limb: a cone from one radius to the other, a ball at each end
-    const tube = add(new THREE.CylinderGeometry(piece.r2, piece.r, length, 16, 1, true), piece.part);
-    tube.position.copy(from).add(to).multiplyScalar(0.5); tube.quaternion.setFromUnitVectors(up, way);
-    add(new THREE.SphereGeometry(piece.r, 16, 10), piece.part).position.copy(from);
-    add(new THREE.SphereGeometry(piece.r2, 16, 10), piece.part).position.copy(to);
+    q.setFromUnitVectors(up, to.clone().sub(from).normalize());
+    m.compose(from.clone().add(to).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1));
+    put(piece.part, new THREE.CylinderGeometry(piece.r2, piece.r, from.distanceTo(to), 16, 1, true));
+    m.makeTranslation(from.x, from.y, from.z); put(piece.part, new THREE.SphereGeometry(piece.r, 16, 10));
+    m.makeTranslation(to.x, to.y, to.z); put(piece.part, new THREE.SphereGeometry(piece.r2, 16, 10));
+  }
+  const hand = new THREE.Group();
+  for (const [part, list] of Object.entries(shapes)) {
+    const mesh = new THREE.Mesh(joined(THREE, list), made[part]);
+    mesh.renderOrder = 5; mesh.name = part; hand.add(mesh);
   }
   hand.matrixAutoUpdate = false; hand.matrix.makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)).setPosition(...at);
   const left = new THREE.Group(), both = new THREE.Group();

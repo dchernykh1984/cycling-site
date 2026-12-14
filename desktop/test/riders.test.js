@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BACK_BONES, BARS, BARS_NEAR, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
+import { armWay, fist, handFrame } from '../page/hands.js';
+import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -133,6 +134,19 @@ test('a bike carries its bars twice: light for every rider near, whole for the e
     assert.ok(whole > light * 2, `${kind}: the eyes' bars ${whole} against ${light}`);
   }
   assert.ok(barsOf(looksOf('road')[0]).triangles > 12000); // the drop bar whole: the hoods, the levers, the tape
+});
+
+test('in first person a forearm leaves the frame past the eyes, at the widest lens: no stump of an arm in sight', () => {
+  // the eyes before the bars: the page's place for them (js/render.js onResize, (0, -0.36, -0.5) from the camera),
+  // lifted BARS_LIFT_M, the deck tipped BARS_TILT about the bars' middle; the camera's near plane 0.15 m before it
+  const clamp = clampOf(barsOf(looksOf('road')[0]).points), cos = Math.cos(BARS_TILT), sin = Math.sin(BARS_TILT);
+  for (const [kind, [file, seat]] of Object.entries(BIKES)) {
+    const { points, marks } = barsOf(file), right = beforeEyes(handOn(seat, points, marks), clamp).map((v, k) => (k ? v : -v));
+    const frame = handFrame(seat), out = armWay(frame), arm = fist(frame.grip.r, frame.grip.wrist, [frame.x, frame.y, frame.z].map(a => a.reduce((sum, v, k) => sum + v * out[k], 0))).find(p => p.part === 'arm');
+    const end = [0, 1, 2].map(k => right[k] - frame.y[k] * frame.grip.under + frame.x[k] * arm.b[0] + frame.y[k] * arm.b[1] + frame.z[k] * arm.b[2]);
+    const camZ = -0.5 + end[1] * sin + end[2] * cos; // the deck's tip turns y into z
+    assert.ok(camZ > -0.15, `${kind}: the forearm ends ${(-camZ).toFixed(2)} m before the eyes`);
+  }
 });
 
 test('in first person the bars are the chosen bike\'s, clamped where the page has its bar\'s middle, held as its rider holds them', () => {
