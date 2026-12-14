@@ -123,7 +123,9 @@ export function startSky(clock = { now: () => new Date() }) {
     depthWrite: false, depthTest: false, fog: false, transparent: false, blending: THREE.AdditiveBlending,
     uniforms: { sunDir: { value: trueSun }, show: { value: 0 } },
     vertexShader: 'varying vec3 vN; void main(){ vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: 'uniform vec3 sunDir; uniform float show; varying vec3 vN; void main(){ float l=max(dot(normalize(vN),normalize(sunDir)),0.); gl_FragColor=vec4(vec3(.93,.92,.86)*(l+.025)*show,1.); }',
+    // its light carried by its alpha, the colour added the same: so much of the disc is marked a light as it shines,
+    // not the sky behind its dark side (glow.js)
+    fragmentShader: 'uniform vec3 sunDir; uniform float show; varying vec3 vN; void main(){ float l=max(dot(normalize(vN),normalize(sunDir)),0.); gl_FragColor=vec4(.93,.92,.86,min(1.,(l+.025)*show)); }',
   }));
   asAddedLight(moon.material); // a light: it glows at night (glow.js)
   moon.renderOrder = -9; moon.frustumCulled = false; scene.add(moon);
