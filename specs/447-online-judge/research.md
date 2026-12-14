@@ -33,17 +33,28 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 
 ## R3. How a track is kept
 
-- **Decision**: one append-only file a track under the private media root (`TRACKS_DIR`, beside
-  `RIDE_TRACKS_DIR`), each piece a framed record -- sequence number, length, checksum, body --, written and
-  synced before the answer; one `Track` row holds the ranges of pieces held, the newest position and the
-  counters. A finished track is rewritten once, sorted and packed like a virtual ride's (`trainer/tracks.py`).
-- **Why**: a row a piece is 360 thousand rows an event, a file a piece as many files; the maintainer's rule is
-  tracks on the disk. Append-only with a checksum survives a crash at any byte: a torn tail is dropped on the
-  next read, and its piece, not being in the ranges, is asked for again.
-- **Weighed**: pieces as `bytea` rows -- simplest to reason about, but 300 riders x 10 hours is several hundred
-  megabytes in the database; a row a position -- eleven million rows an event.
-- **Order of the two writes**: file first, then the row. A crash between leaves a record the row does not
-  count; the phone sends the piece again, the file holds it twice, the reader takes the first.
+- **Decision**: the positions in one append-only file a track under the private media root (`TRACKS_DIR`, beside
+  `RIDE_TRACKS_DIR`), each piece a framed record -- source, sequence number, length, checksum, body. Beside it a
+  row a piece, `Piece`: its source and number, where it lies in the file, its checksum, the moments and places
+  of its first and last positions, whether it begins after a break. The file is never rewritten.
+- **One writer at a time, one transaction**: whoever changes a track -- a piece's request, a file's reading, a
+  recount -- first locks the `Track` row. Then, for a piece: the record is appended and synced; in one database
+  transaction the `Piece` row, the crossings the piece gives (R5) and the mark that the event's streams are to
+  be written (R6) are saved. A crash before the commit leaves a record no row names: the phone, not seeing the
+  piece in `held`, sends it again, the file holds it twice and the reader goes by the rows. A crash after the
+  commit has lost nothing.
+- **What `held` is**: read from the `Piece` rows of the asking source; nothing keeps it a second time.
+- **A piece sent again**: the same number with the same checksum and length changes nothing; with another it is
+  refused (409).
+- **Why**: the rows answer in one indexed read what three rules need -- the last position before a piece and
+  the first after it (R5), whether a repeat is the same piece, and where a rider was at a moment (R10) --
+  without reading the file in a request. A row is about a hundred bytes: 300 riders, 10 hours, a piece a minute
+  are 180 thousand rows and some twenty megabytes an event; the positions themselves, the bulk, stay on the
+  disk (the maintainer's rule of 2026-12-06).
+- **Weighed**: ranges of pieces kept as JSON on the track row -- no index for R5 and R10, and two requests
+  rewriting one JSON; pieces as `bytea` rows -- several hundred megabytes an event in the database; packing a
+  finished track into one sorted file -- a rewrite that races an append already acknowledged, for a saving the
+  first events do not need.
 
 ## R4. A piece on the wire
 
@@ -60,9 +71,14 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 ## R5. Counting crossings as pieces arrive in any order
 
 - **Decision**: a piece is checked against the event's gates together with the last position of the piece
-  before it and the first of the piece after it, when the site holds them and no break lies between. A crossing
-  is a row unique by (track, gate, direction, moment). Whether a crossing counts under the gate's least pause
-  is decided by one pass over that rider's crossings of that gate in time order, run whenever one is added.
+  before it in time and the first of the piece after it -- both read from their `Piece` rows --, where no break
+  lies between. A crossing is a row unique by (track, gate, direction, moment). Whether a crossing counts under
+  the gate's least pause is decided by one pass over that rider's crossings of that gate and direction in time
+  order, run whenever one is added.
+- **Two sources of one rider** -- two phones, a phone and a file -- may cover the same time. Each source has a
+  rank, set when it first appears and raised above the others only by a file the organizer sends to replace;
+  for any moment the positions of the highest-ranked source that covers it are the track. The result does not
+  depend on which arrived first.
 - **Why**: order of arrival must not change the result (SC-002); a unique row makes a repeat harmless; the
   pause is a rule over a handful of rows.
 - **Weighed**: counting only a contiguous run from the track's start -- simpler, but a missing early piece would
@@ -70,16 +86,22 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 
 ## R6. From crossings to the timing streams
 
-- **Decision**: after any change of an event's counted crossings the lines of the affected timing point are
-  written anew from the rows, in time order, under the stream's lock, by the helpers `trainer/race.py` uses
-  (`clock`, `_replace` -- moved to `protocols/streams.py` for both). The device is `online-judge`; its streams
-  carry the event's tracks' priority. Lines are `bib#time#nextLap#`; the site writes `finish` for nothing -- the
-  protocol generator counts the laps.
-- **Why**: the stream is a snapshot by design (`client_revision`), and rewriting it from rows keeps it equal to
-  them whatever happened in between.
-- **Weighed**: appending a line a crossing -- cannot remove a line when a gate moves.
+- **Decision**: a request that adds or removes a counted crossing only marks the event's timing points as
+  changed, in its own transaction. The background thread (R14) writes the marked points' lines anew from the
+  rows, in time order, under the stream's lock, every few seconds -- well inside the minute of SC-005 --, by the
+  helpers `trainer/race.py` uses (`clock`, `_replace`, moved to `protocols/streams.py` for both). The device is
+  `online-judge`; its streams carry the event's tracks' priority. Lines are `bib#time#nextLap#`; the site writes
+  `finish` for nothing -- the protocol generator counts the laps.
+- **When it writes**: while the event has its upload token, is approved and not deleted -- `trainer/race.py`'s
+  own rule, `writing` -- and has timing by tracks on.
+- **Why**: a piece's request then costs only that piece's work (FR-032), whatever the size of the stream; the
+  stream is a snapshot by design (`client_revision`), and writing it from the rows keeps it equal to them.
+- **Weighed**: writing the stream inside the piece's request -- a stream of thousands of lines rewritten for
+  one crossing, in a request of a slow link; appending a line a crossing -- cannot remove a line when a gate
+  moves.
 - **The bib**: from `IssuedBib` (state active) of the rider's registration; crossings of a rider without one
-  wait as rows and enter the stream when the bib is given (a signal on `IssuedBib`).
+  wait as rows. A change of the event's bibs marks its points as changed once its transaction commits -- one
+  mark, not a signal a row.
 
 ## R7. A group's start
 
