@@ -349,7 +349,8 @@ does not.
 **A track file**
 
 - **FR-014**: One who may edit the event MUST be able to upload a track file for one of its riders, from the
-  list of the registered and through the API, in the formats the site reads for route tracks; nobody else may.
+  list of the registered and through the API, in the formats the site reads for route tracks that carry the
+  positions' times, and the app's own file; nobody else may.
 - **FR-015**: A file that does not overlap the track held in time, or runs beside it where they overlap, MUST
   only add to the track.
 - **FR-016**: A file far from the track held at the same moments MUST be refused with the question whether to

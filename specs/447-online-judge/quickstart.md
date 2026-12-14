@@ -1,0 +1,65 @@
+# Quickstart: how to prove it works
+
+For whoever builds or reviews a slice. Commands are the site's usual ones
+(`.venv/bin/python -m pytest -n 10`, Playwright in `tests/e2e/`). Each scenario names the story it proves.
+
+## 1. A track over a bad link (US1; slices 2-3)
+
+- A test sender (`tests/tracking_sender.py`, written with slice 3) plays a recorded ride against the local site
+  through a link that drops requests at random and cuts bodies in the middle.
+- Send ten hours of a ride with the pieces shuffled, a third of them twice, some after a pause.
+- Expect: the track file holds every position once; `held` named the missing pieces at each step; the same run
+  again changes nothing (SC-001, SC-002).
+
+## 2. Gates and crossings (US2, US3; slice 4)
+
+- An event with a start gate, two either-way gates numbered 1/4 and 2/3 on an out-and-back road, a circle of
+  50 m, a finish gate.
+- Send a ride that passes them all, out and back.
+- Expect in the event's timing streams, device `online-judge`: the finish line's and each control point's
+  lines for the rider's bib at the moments the positions pass (within a second at a position a second,
+  SC-003), the four control points in order (SC-004); no line for a pass against a one-way gate, none across a
+  break; the same pieces again add none.
+- Move a gate: the lines follow after the recount.
+- Read the streams with FinishProtocolGenerator ("Get data from site") and make a protocol: a brevet with no
+  judge (the generator's own quickstart).
+
+## 3. Priorities (slice 1)
+
+- Upload finish times from two devices with priorities 1 and 2; read them back: each device carries its
+  number; an upload without the field reads 50; the joined `items` are as before.
+
+## 4. Who sees the riders (US4; slice 6)
+
+- Three riders sending; four readers: an editor, a rider of the event, a reader with the secret link, a
+  stranger -- under each of the four settings.
+- Expect: exactly the readers the setting names see marks; the editor sees them now, the others late by the
+  event's delay; with movement only, a rider camped for two hours is shown an hour of riding before the camp;
+  a rider who started the app far from the start is not shown until within 500 m of it.
+- Replace the secret key: the link's reader sees nothing.
+- On a phone 360 px wide: the full-screen button fills the screen and gives it back (Playwright, every
+  browser of the pipeline).
+
+## 5. The silent and the call (US5, US7; slices 6-7)
+
+- Stop one rider's sender: past the event's limit the map and the watch list mark them.
+- Send a call for help twice: one call; the editor has a banner on any page and an e-mail; every reader who
+  sees the rider sees the mark, a late reader with the words that the place is late; answered, both go.
+
+## 6. A rider's file (US6; slice 8)
+
+- For a rider with half a track upload the other half as a GPX: it adds, nothing is replaced.
+- Upload a ride in another city for the same hours: refused as "differs" until sent with the yes.
+- As the rider, or a stranger: no upload.
+
+## 7. Load (SC-005, SC-006)
+
+- 300 test senders at a piece a minute each and 300 readers polling the map, on a copy of production data: the
+  site's home page and an event's page answer within a tenth of their time with nobody sending; a crossing is
+  in the streams within a minute.
+- On the production disk, before the first event: the time of one piece's append with its sync.
+
+## 8. In the field (before the first event)
+
+- A ride with the real app over the phone's satellite link, by the maintainer: the pieces' size and the pause
+  between tries are set from it.

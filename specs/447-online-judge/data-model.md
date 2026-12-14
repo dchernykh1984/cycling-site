@@ -1,0 +1,122 @@
+# Data model
+
+All in the new app `tracking` unless said. Times are UTC. "Editor" is one who may edit the event
+(`calendar_app.visibility.manages`).
+
+## EventTracking -- timing by tracks of one event
+
+One row an event that ever had it on.
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| competition | one-to-one Competition | |
+| enabled | bool | off by default (FR-001) |
+| priority | small int 1-99 | 90 by default (FR-029) |
+| audience | choice: everyone / editors / riders / link | editors by default (FR-033) |
+| key | random text, unique | the secret link's key |
+| key_version | int | raised when the key is replaced (FR-034) |
+| mark_fields | list of choices: name, bib, group, team, city | bib by default (FR-035) |
+| delay_s | int >= 0 | readers' delay, 0 by default (FR-043) |
+| delay_moving_only | bool | FR-044 |
+| silent_after_s | int | when a rider is marked silent (FR-037) |
+| margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003) |
+| recount_asked_at | datetime, null | the recount's queue (R14) |
+
+## Gate
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| tracking | FK EventTracking | |
+| kind | choice: line_either / line_one_way / circle | FR-017 |
+| a_lat, a_lon, b_lat, b_lon | decimals | a line's ends; a one-way line is passed from the left of a->b to its right |
+| lat, lon, radius_m | decimals, int | a circle |
+| name_ru, name_kk, name_en | text | FR-018; localized (principle IV) |
+| point | int >= 0, null | the timing point: 0 the finish line, n a control point; null for a gate that only starts groups |
+| point_back | int >= 0, null | a line passed either way as two points: the number of the b->a direction (FR-019) |
+| groups | list of the event's group names, empty for all | FR-018 |
+| pause_s | int | the least pause between two crossings by one rider |
+| starts_groups | bool | FR-020 |
+| burst_s, burst_percent | int, int | W and P of FR-021 |
+| order | int | the order on the settings page |
+
+Checks: a line has both ends, a circle a radius of 5 to 5000 m; `point_back` only for `line_either`; two gates of
+one event do not share a timing point for the same group.
+
+## Track -- one rider's track in one event
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| tracking | FK EventTracking | |
+| registration | FK CompetitionRegistration | unique with tracking |
+| held | JSON list of [from, to] | ranges of pieces held, per source |
+| finished_pieces | int, null | the app's word that the ride is over and how many pieces it has |
+| newest | JSON | the newest position told (place, moment, accuracy, battery, mocked) |
+| newest_at | datetime | for the silent mark and the watch list |
+| bytes | int | the file's size, for the disk's rule |
+| shown_from, shown_to | datetime, null | the reader's window (R10) |
+| stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
+
+The file: `<TRACKS_DIR>/<event id>/<registration id>.log`, framed records (R3). Two phones of one rider write
+into one track, each as a source of its own; the same moment from two sources is kept once, the first to arrive.
+
+## Crossing
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| track | FK Track | |
+| gate | FK Gate | |
+| forward | bool | the direction: a->b side order, true for a circle |
+| at | datetime (ms) | unique with track, gate, forward |
+| counted | bool | false when within the gate's pause of an earlier counted one |
+
+## GroupStart
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| gate | FK Gate | |
+| group | text | unique with gate |
+| at | datetime | the burst's first crossing (R7) |
+
+## HelpCall
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| track | FK Track | |
+| call_id | text | the phone's own id of the call; unique with track (FR-041) |
+| at | datetime | when the rider pressed |
+| lat, lon | decimals, null | the newest position then |
+| received_at | datetime | |
+| called_off_at | datetime, null | the rider called it off |
+| answered_at, answered_by | datetime, FK User, null | |
+| mailed_at | datetime, null | the e-mail went (FR-046) |
+
+## TrackerKey -- a phone's key
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| user | FK User | |
+| competition | FK Competition | |
+| digest | text, unique | the secret's hash; the secret is shown to the phone once |
+| installation | text | the phone's own id |
+| created_at, used_at, revoked_at | datetimes | |
+
+A key sends only for its user's registration in its event. Codes for keys: `TrackerCode` -- user, competition,
+digest, challenge (empty for the page's button), made at, used at; five minutes.
+
+## TrackingInvite -- a reader let in by the secret link
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| tracking | FK EventTracking | |
+| user | FK User | unique with tracking |
+| key_version | int | counts only while equal to the event's |
+
+## Changes to existing models
+
+- `protocols.GroupTimesUpload`, `FinishTimesUpload`, `RemotePointUpload`: `priority` small int, 50 by default.
+- Nothing else changes shape. `Competition` is not touched: the switch is `EventTracking.enabled`.
+
+## Derived, not kept as facts
+
+- The lines in the timing streams of the device `online-judge` -- written from Crossing and GroupStart rows.
+- What a reader is shown -- computed from the track, the window, the stays and the event's delay.
