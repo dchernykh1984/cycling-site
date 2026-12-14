@@ -129,7 +129,7 @@ function makeBars() {
   const unit = new THREE.Mesh(new THREE.BoxGeometry(.055, .012, .085), dark); unit.position.set(0, .02, -.06); unit.name = 'computer'; g.add(unit);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(.045, .07), new THREE.MeshBasicMaterial({ color: 0x9fb8a8 })); scr.rotation.x = -Math.PI / 2; scr.position.set(0, .027, -.06); scr.name = 'computer'; g.add(scr);
   const tire = new THREE.Mesh(new THREE.TorusGeometry(.34, .016, 8, 40, Math.PI * .5), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .9 }));
-  tire.rotation.y = Math.PI / 2; tire.rotation.z = Math.PI * .25; tire.position.set(0, -.52, -.42); g.add(tire);
+  tire.rotation.y = Math.PI / 2; tire.rotation.z = Math.PI * .25; tire.position.set(0, -.52, -.42); tire.name = 'tyre'; g.add(tire);
   g.traverse(o => { o.renderOrder = 5; });
   return g;
 }
