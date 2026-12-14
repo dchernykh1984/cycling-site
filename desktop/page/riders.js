@@ -224,8 +224,10 @@ export function startRiders() {
   };
   // the bars before the eyes, as the rider's own bike is (BARS): its file's bar in the page's bars in place of the
   // page's drop bar, the page's hands moved to where this bike is held; the page's computer and tyre stay. Until the
-  // bike's file has come, the page's bars.
-  let shownBars = null, clamp = null;
+  // first bike's file has come, the page's bars; after a change of bike, the last one's until the new one's has come.
+  // Bars that cannot be put there -- a file built anew otherwise -- leave the page's, said once.
+  let shownBars = null, clamp = null, barsFailed = false;
+  const pageHands = new Map();
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
     const bar = models[file].scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
@@ -250,13 +252,19 @@ export function startRiders() {
     let side = 0;
     bars.children.forEach(o => {
       if (o.name === 'bar') o.visible = false;
-      if (o.name === 'hand') o.position.set(hand[0] * (side++ ? -1 : 1), hand[1], hand[2]); // the page's left hand first
+      if (o.name === 'hand') { if (!pageHands.has(o)) pageHands.set(o, o.position.clone()); o.position.set(hand[0] * (side++ ? -1 : 1), hand[1], hand[2]); } // the page's left hand first
     });
     shownBars = file;
   };
+  const pageBars = () => bars.children.slice().forEach(o => {
+    if (o.name === 'own bar') bars.remove(o);
+    if (o.name === 'bar') o.visible = true;
+    if (pageHands.has(o)) o.position.copy(pageHands.get(o));
+  });
   appHooks.frame.push(() => {
-    if (!ready || typeof playerAvatar === 'undefined' || !playerAvatar || !playerAvatar.ch || typeof bars === 'undefined') return;
-    if (looksOf(playerAvatar.ch.bikeKind)[0] !== shownBars) ownBars();
+    if (!ready || barsFailed || typeof playerAvatar === 'undefined' || !playerAvatar || !playerAvatar.ch || typeof bars === 'undefined') return;
+    if (looksOf(playerAvatar.ch.bikeKind)[0] === shownBars) return;
+    try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
   });
   return { on: () => !!ready, bars: () => shownBars };
 }
