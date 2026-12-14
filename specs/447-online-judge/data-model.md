@@ -47,7 +47,7 @@ thread writes (R6).
 | point | int >= 0, null | the timing point: 0 the finish line, n a control point; null for a gate that only starts groups |
 | point_back | int >= 0, null | a line passed either way as two points: the number of the b->a direction (FR-019) |
 | categories | many-to-many RegistrationCategory, none for all | the groups it serves (FR-018, R7) |
-| pause_s | int | the least pause between two crossings by one rider in one direction |
+| pause_s | int | the least pause between two crossings by one rider, in either direction (R5); 60 by default, at least 10 |
 | is_start | bool | where its groups start: it opens the reader's window (R10) |
 | starts_groups | bool | it gives its groups' starts to the timing streams (FR-020); only for a start gate |
 | burst_s, burst_percent | int, int | W and P of FR-021 |
@@ -69,16 +69,17 @@ one event do not share a timing point for the same group; two gates that give st
 | shown_from, shown_to | datetime, null | the reader's window (R10) |
 | hidden_at | datetime, null | an editor stopped showing this rider to readers (R10) |
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
-| analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14 |
-| line | JSON list of [lat, lon, moment] | the readers' thinned line of the window, a few hundred points (R10) |
+| analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set |
+| line | JSON list of [lat, lon, moment] | the readers' thinned line of the window: a point every 250 m or five minutes and at each break, never looking ahead (R10) |
 
 The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
 lock of everything that changes the track.
 
-An entry can be deleted by its manager at any time, and the site deletes it outright. Its track is kept -- a
-track is kept without a limit of time and goes only with its rider's account (FR-012) --: listed in the watch
-with its rider and "entry deleted", written to no timing stream, shown to no reader, its pieces refused until
-the rider has an entry again.
+An entry can be deleted by its manager at any time, and the site deletes it outright. Its keys go with it, so
+the phone is told 401, the key not known. Its track is kept -- a track is kept without a limit of time and goes
+only with its rider's account (FR-012) --: listed in the watch with its rider and "entry deleted", read only,
+written to no timing stream, shown to no reader, and out of the operations that address a registration. A rider
+who enters again gets a new key and a new track; the old one stays with the account.
 
 ## TrackSource -- where a track's pieces come from
 
@@ -87,7 +88,7 @@ the rider has an entry again.
 | track | FK Track | |
 | source | text | the phone's installation id shortened, or a file's id; unique with track |
 | kind | choice: phone / file | |
-| key | FK TrackerKey, null | the phone's key |
+| key | FK TrackerKey, null, set null | the phone's key; the index stays when the key goes |
 | rank | int | fixed by R5: phones by when their key was made, the first the highest; a filling file below every phone; a replacing file above every phone, a later above an earlier |
 | replaces | bool | a file the organizer confirmed to replace the track for the time it covers (FR-016) |
 | covers_from, covers_to | datetime, null | the time a file covers |
@@ -141,6 +142,7 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | level | choice: editor / reader | unique with tracking |
 | built_at | datetime | |
 | riders | JSON | every rider that level is given, as `GET /positions` gives them (R10) |
+| shown_at | JSON | each rider's shown moment for that level, never served: `GET /tracks` cuts the line at it |
 
 ## HelpCall
 
@@ -160,7 +162,7 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | Field | Type | Rule |
 | --- | --- | --- |
 | user | FK User, cascade | |
-| registration | FK CompetitionRegistration, cascade | the entry it sends for; its event is the key's event |
+| registration | FK CompetitionRegistration, cascade | the entry it sends for; its event is the key's event; a deleted entry takes its keys (401) |
 | digest | text, unique | the secret's hash; the secret is shown to the phone once |
 | installation | text | the phone's own id |
 | created_at, used_at, revoked_at | datetimes | |

@@ -117,9 +117,19 @@ api/endpoints/tracker.py        the phone's operations (TrackerKeyAuth)
 api/endpoints/event_tracking.py the organizer's and the reader's operations
 api/endpoints/timings.py        + priority (optional in, always out)
 protocols/models.py             + priority on the timing streams
+protocols/streams.py            new: `clock`, `_replace` and the writing rule, moved from trainer/race.py for both
+trainer/race.py                 uses protocols/streams.py
+gunicorn.conf.py                + the tracking thread started beside trainer/sending.py's
+cycling_site/settings/base.py   + TRACKS_DIR; the app's package and signing certificate for assetlinks.json
+cycling_site/urls.py            + /.well-known/assetlinks.json; the tracker's open and sign-in pages; the secret link
+event_photos/bindings.py        + a change of the event's bibs marks its points as changed (R6)
+registrations/, calendar_app/   + a rider's category, a category's laps and name, the event's days: the analysis
+                                set back (R14)
+accounts/ (the cabinet)         + the member's phones' keys, each to take back
 calendar_app/tracks.py          + readers that keep the positions' times
 calendar_app/forms.py, models.py + the form's "Timing by tracks" box; Discipline.suggests_tracking
 assistant/skills/event/         + the question for events of several days and of the marked disciplines
+assistant/prompt.py, fields.py  + the form's new box among the fields the assistant may set
 tests/test_tracking_*.py, tests/e2e/test_tracking_*.py
 specs/site/                     protocols.md, events.md, api.md, operations.md, assistant.md, accounts.md,
                                 registrations.md updated; tracking.md new

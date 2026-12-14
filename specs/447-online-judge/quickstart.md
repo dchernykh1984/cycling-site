@@ -24,7 +24,11 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
   break; the same pieces again add none.
 - Hold back the pieces round a gate and send the rest: no line at that gate; send the held pieces: one line, at
   the moment the positions pass. Two phones of one rider: one line a passing, the first phone's.
-- Move a gate: the lines follow after the recount.
+- Move a gate: the lines follow after the recount, and the streams, the maps and a call are not held back while it
+  runs.
+- A group's start (FR-021): eight riders of a category of ten cross the start gate within W seconds, two warm up
+  across it an hour before: the start is the burst's first crossing, not a warming-up rider's; one rider who stops
+  on an either-way gate and drifts across it and back gives one mark.
 - Read the streams with FinishProtocolGenerator ("Get data from site") and make a protocol: a brevet with no
   judge (the generator's own quickstart).
 
@@ -48,7 +52,11 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
   the reader's map; a rider who ends the recording at a camp, with movement only, is never shown at it; a
   rider whose group has no start gate is not shown to readers; with no delay a reader sees the newest position
   sent ahead of the track.
-- Replace the secret key: the link's reader sees nothing.
+- Replace the secret key: the link's reader sees nothing. On an invite-only event the link lets in no one the
+  event does not.
+- A delay of an hour and a rider who rides from home to the start: a reader sees nothing of the ride from home,
+  with the plain delay and with movement only; a front-row rider already past a start-and-finish line at the gun
+  finishes after their laps, not one early.
 - On a phone 360 px wide: the full-screen button fills the screen and gives it back (Playwright, every
   browser of the pipeline).
 
@@ -64,20 +72,29 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 
 - For a rider with half a track upload the other half as a GPX: it adds, nothing is replaced.
 - Delete a rider's entry: the track stays in the watch as "entry deleted", its lines leave the streams, readers
-  see nothing of it.
+  see nothing of it, the phone is told 401; entered again, the rider's new pieces make a new track.
+- Upload a file while the rider's phone sends: the phone's pieces are answered at once, or `later`/`busy`, never
+  held for the file's reading.
 - Upload a ride in another city for the same hours: left as `differs`, nothing changed, until the organizer's
   yes (`.../file/{file}/replace`); then it is the track for the hours it covers.
 - As the rider, or a stranger: no upload.
 
 ## 7. Load (SC-005, SC-006)
 
-- 300 test senders at a piece a minute each and 300 readers polling the map, on a copy of production data: the
-  site's home page and an event's page answer within a tenth of their time with nobody sending; a crossing is
-  in the streams within a minute.
+- 300 test senders at a piece a minute each and 300 readers polling the map, on a copy of production data, with
+  the event's delay of an hour and movement only: the site's home page and an event's page answer within a tenth
+  of their time with nobody sending; a crossing is in the streams within a minute; a full disk answers the pieces
+  `later`/`disk_full` and still takes a call.
 - On the production disk, before the first event: the time of one piece's append with its sync; and, with the
   senders throttled to a few kilobits a second, how many of the site's four threads they keep busy.
 
-## 8. In the field (before the first event)
+## 8. The assistant (FR-004)
+
+- Ask the event assistant for an event of three days, and for one of a discipline marked to suggest it: it asks
+  whether timing by tracks is wanted and sets the form's box by the answer; for a one-day event of another kind it
+  does not ask.
+
+## 9. In the field (before the first event)
 
 - A ride with the real app over the phone's satellite link, by the maintainer: the pieces' size and the pause
   between tries are set from it.

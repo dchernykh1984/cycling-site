@@ -33,8 +33,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 - `GET /positions` -> `{ as_of, late_s, moving_only, riders: [ { registration, fields: {name?, bib?, group?,
   team?, city?}, lat, lon, at?, silent_s?, finished?, stopped?, help? } ] }`.
   - An editor gets every rider with a track, where they are now, `late_s` 0, with `at` and `silent_s`.
-  - Any other reader gets only riders whose window has opened (from 500 m of a start gate of their group; a
-    rider whose group has none is not given) and who are not hidden, each where they were at the shown moment
+  - Any other reader gets only riders whose window has opened by their shown moment (from 500 m of a start gate
+    of their group; a rider whose group has none is not given) and who are not hidden, each where they were at
+    the shown moment
     (the event's delay, by movement when the event says so), `late_s` the delay. `finished` comes once the
     delay has passed the rider's finish; `stopped` once the shown moment has reached the end of the recording.
     With a delay there is no `silent_s`; with `moving_only` no `at` either. `help` is true for a rider with an
@@ -47,7 +48,8 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 - The secret link is a page, not an API operation: `/<lang>/calendar/<id>/tracking/open/<key>/`, the key in
   the path as an invitation's is. A signed-in reader who opens it is let in from then on and sent on to the
   event's page, the key gone from the address; one not signed in is sent to sign in and back. The page asks
-  not to be indexed and sends no referrer.
+  not to be indexed and sends no referrer. On an invite-only event it lets in only those the event already lets
+  in (research R9).
 - "Riders and their mentors" are the event's registered members and those who act for them
   (`accounts.managing.acts_for`); riders without an account are outside this stage.
 

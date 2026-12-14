@@ -3,7 +3,8 @@
 Base: `/api/v1/tracker/`. Every operation but the two that give a key is opened by the phone's key,
 `Authorization: Bearer <key>`; a key sends for one rider of one event and reads nothing but what is said here.
 Bodies are JSON; a request body may be gzipped (`Content-Encoding: gzip`), 16 KB at most before and 64 KB
-after unpacking. Every answer is `Cache-Control: no-store`. Times are milliseconds since 1970, UTC.
+after unpacking. The app gzips every body: a piece of 600 positions is about 16 KB unpacked. Every answer is
+`Cache-Control: no-store`. Times are milliseconds since 1970, UTC.
 
 Errors are `{"detail": "<reason in the phone's language>"}`. The status is the request's; what became of each
 part of an exchange is in the answer of a 200 (below). What the phone does with each status:
@@ -12,9 +13,9 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 | --- | --- | --- |
 | 200 | the exchange was read; each part has its own answer | acts on each part's answer |
 | 400 | the request itself cannot be read: not JSON, too large, a version the site does not know | keeps everything, says so, sends that request no more |
-| 401 | the key is not known, was taken back, or its event is over | stops sending, keeps recording, says so |
-| 403 | the registration is rejected or gone | keeps the track for its file, says so |
-| 429, 5xx, no answer | later | tries again after a growing pause |
+| 401 | the key is not known -- taken back, its entry deleted, its event over -- | stops sending, keeps recording, says so |
+| 403 | the registration is rejected, or the event deleted, hidden or no longer approved | keeps the track for its file, says so |
+| 429, 5xx, no answer | later; a request carrying a call is never answered 429 | tries again after a growing pause |
 
 ## Getting a key
 
@@ -62,10 +63,10 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   tenths of a metre a second, battery in per cent.
 - `t` is always there: the satellites' time of the fix, or, for a fix that has none, the phone's clock set
   right by its last known difference from the satellites'; `clock` is the phone's own clock at that moment.
-- `piece`: `count` positions as columns; the first value of a column is itself, each next the difference from
-  the one before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only
-  sign of a break. `source` is the phone's installation id shortened; `seq` counts that source's pieces from 1.
-  At most 600 positions.
+- `piece`: `count` positions as columns; the first value of a column is itself, each next the difference from the one
+  before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only sign of a
+  break. `source` is the phone's installation id shortened -- the key's own, checked: another is `malformed` --; `seq`
+  counts that source's pieces from 1. At most 600 positions.
 - `finished`: the rider ended the recording; the track has that many pieces of this source. A piece of a
   higher number sent later takes the word back: the recording goes on.
 - `help`: a call for help, or its calling off, by the phone's own id of the call.
@@ -90,12 +91,13 @@ Answer:
   - `"result": "refused"` -- for good, never to be sent again; `code` says why: `malformed` (the site cannot
     read it), `conflict` (another piece of that number is held), `outside_days` (every position outside the
     event's days and margin). The phone keeps it for the ride's file;
-  - `"result": "later"` -- not now; `code`: `tracking_off` (timing by tracks is off for the event) or
-    `disk_full`. The phone sends it again after a growing pause, slower than after a failed request.
+  - `"result": "later"` -- not now; `code`: `tracking_off` (timing by tracks is off for the event), `disk_full`, or
+    `busy` (the track is being written a moment longer than the request may wait). The phone sends it again after a
+    growing pause, slower than after a failed request.
   - `reason`, in the phone's language, says it to the rider.
-- `held`: the ranges of this source's pieces the site holds, the piece just sent among them once it is on the
-  site's disk and its row saved. `refused`: the ranges it refused for good. The phone sends the lowest number
-  it has that is in neither.
+- `held`: the ranges of the key's source's pieces the site holds, in every answer, a piece sent or not; the
+  piece just sent among them once it is on the site's disk and its row saved. `refused`: the ranges it refused
+  for good. The phone sends the lowest number it has that is in neither.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
   `finished.pieces` is held or refused for good. Another phone of the same rider has its own numbers and its own
   answers.
@@ -122,9 +124,8 @@ Rules the site keeps:
 
 ## What the phone may read
 
-- `GET /tracker/state?source=<the phone's source>` -> `{ "event": {...as above...}, "held": [[...]],
-  "refused": [[...]], "finished", "whole", "help": [...] }`: the event as it is now (a postponed one's dates) and
-  what the site holds of this source's track -- as an exchange's answer speaks of it --, with this key's calls;
-  the app asks it at every Start and when it lost its own count. A source the site has nothing of: empty ranges.
+- `GET /tracker/state` -> `{ "event": {...as above...}, "held": [[...]], "refused": [[...]], "finished", "whole",
+  "help": [...] }`: the event as it is now (a postponed one's dates) and what the site holds of the key's source,
+  with the key's calls; the app asks it at every Start and when it lost its own count.
 
 Nothing else: no gates, no crossings, no other rider.
