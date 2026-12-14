@@ -50,7 +50,10 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 ## The watch (editor)
 
 - `GET /riders` -> every registration with a key or a track: `{ registration, name, bib, group, last_piece_at,
-  newest_at, silent_s, missing: [[from, to], ...], battery, phones, finished, whole, help }`, the silent first.
+  newest_at, silent_s, missing: [[from, to], ...], battery, phones, finished, whole, help, hidden, mocked,
+  files: [ { file, name, state: "reading" | "added" | "differs" | "refused", reason?, overlap_s?, median_m? } ]
+  }`, the silent first. `mocked` is how many positions the rider's phones called mocked; crossings made of
+  such positions are counted like any other -- the organizer is told, the site refuses nothing.
 - `POST /tracks/{registration}/file` (multipart, 50 MB at most) -- a track file for that rider: `{ file,
   result: "reading" }`; it is read in the background, and `GET /riders` then gives for it `added`, `refused`
   with the reason, or `differs` with `overlap_s` and `median_m`. `POST /tracks/{registration}/file/{file}/replace`

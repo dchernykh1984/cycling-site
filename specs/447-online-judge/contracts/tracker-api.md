@@ -33,6 +33,11 @@ Errors are `{"detail": "<reason in the phone's language>"}`. What the phone does
   the key sends for that one.
 - The link is opened by the app and by no other: the site serves `/.well-known/assetlinks.json` naming the
   app's package and its signing certificate, both settings of the site.
+- **To be proven on a phone before the rest of slice 2 is built**: a browser on Android may keep a link to its
+  own site, and a return that no tap began, inside the browser. If it does, the button and the sign-in's last
+  page hand the code over by an explicit tap on a link made for the app (an Android intent address naming the
+  app's package, with the page itself as what opens when the app is not installed); the scanned code, opened
+  by the camera, is unaffected. The exchange behind them does not change.
 
 ## One exchange: the newest position, a piece, a call
 
@@ -88,10 +93,13 @@ Answer:
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and holds every piece
   up to `finished.pieces`. Another phone of the same rider has its own numbers and its own answers.
 - **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
-  the piece: the newest position and a call for help are taken outside the event's days too, with timing by
-  tracks switched off, and when the piece is refused; a rider still out after the event's last hour is heard.
-  Only a key that is unknown or taken back (401), or a registration rejected or gone (403), is heard nothing
-  of.
+  the piece. A call for help is taken as long as the key lives, with the place the same request tells kept
+  with the call: outside the event's days too, with timing by tracks switched off, and when the piece is
+  refused; a rider still out after the event's last hour is heard. The newest position, like a piece's
+  positions, is kept only inside the event's days and margin and while timing by tracks is on: a phone
+  forgotten in a pocket tells the site nothing of the days after.
+- **A key ends with its event**: a week after the event's last day and margin it is no longer known (401).
+  Only such a key, one taken back, or a registration rejected or gone (403), is heard nothing of.
 
 Rules the site keeps:
 
