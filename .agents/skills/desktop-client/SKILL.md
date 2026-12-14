@@ -1,6 +1,6 @@
 ---
 name: desktop-client
-description: The virtual ride as a desktop app (Electron, desktop/) - the web trainer's own files over app://, its sky, lights, accounts, offline rides, device chooser, packs and releases, the rules that keep a member's token safe, and how to run, test, build and release it. Read before changing desktop/ or the trainer code the app hooks into.
+description: The virtual ride as a desktop app (Electron, desktop/) - the web trainer's own files over app://, its sky, lights and what glows at night, its Graphics section, accounts, offline rides, device chooser, packs and releases, the rules that keep a member's token safe, and how to run, test, build, look at and release it. Read before changing desktop/ or the trainer code the app hooks into.
 ---
 
 # The desktop client
@@ -35,11 +35,17 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 
 ## Shared code
 
+The ride's views are shared (`js/camera.js` `VIEWS`; the maintainer, 2026-12-14): first person swaying with the pedals,
+first person held steady (`steady`: no bob, no lean, no roll, the bars still), the near camera, the far one -- the
+button and V in that order. A view's name in the setup page's select has about 125 px of text at 14 px (a `.field`'s
+170 px column): the steady one is "No sway" there, after "First person", and its toast says it whole.
+
 The app's own settings stand in the setup page's sixth section, Graphics (`#graphicsBox`, the maintainer, 2026-12-14),
 hidden on the web: the quality preset, the lamps along the route and the sky's date and time. A new setting of how the
 app draws goes there; the rider's headlight, switched with L in a ride, stays in the rider's section.
 
-The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `placed`, `render`) and
+The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `placed`, `render`,
+and `filled` -- the setup page's fields filled anew, as when an account's copy of the settings arrives) and
 `window.desktop`; shared code checks `window.desktop` only where the app does something else (the bridge, sign-in links,
 kept rides, the protocol check). `quality()` is `low` on the web. A change that would alter the web's look is checked
 with the route screenshots (`baseline2.py` in the issue's notes: the page's and three.js's `Math.random` as two streams).
@@ -53,6 +59,16 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   no site). By hand against a running site of the branch: `smoke/signin-round.mjs`, `smoke/rides-round.mjs`.
 - A zip for this computer: `npx electron-builder --mac zip --arm64 --publish never` (output in `desktop/dist/`).
 - CI's `desktop` job runs lint, tests and the smoke test on Linux under xvfb; the release workflow builds every zip.
+- Looking at it by eye -- a look the maintainer complains of (a blot, a bar, a size) is checked on screenshots before
+  and after, at the same spot (2026-12-14): a scratch script with `playwright-core`'s `_electron` (in
+  `desktop/node_modules`, as `smoke/start.test.js` starts it) launches the app with `VIRTUAL_RIDE_SITE` at a closed
+  port and a `VIRTUAL_RIDE_USER_DATA` kept between runs -- the creatures pack is fetched during a first ride and drawn
+  from the next. Then in the page: the moment through `#skyMode` (`at`), `#skyDate`, `#skyTime` and a `change` event;
+  `selectOption('#bikeType', ...)` for a bike (its handler makes the figure anew); `pickRoute(id)`, `startRace()`, and
+  once `phase === 'countdown' && world`, `phase = 'race'; cdT = -1; me.s = ...` to stand anywhere; `setView(v, true)`;
+  `enterPhoto(); applyLook('bodycam')` for the wide lens that shows the whole bar; `#hud` hidden for a clean frame;
+  `BrowserWindow.setContentSize` for the window. Count what matters -- clipped pixels in a box, a part's size -- rather
+  than judge by eye alone, and send the maintainer the pairs.
 
 ## Models
 
