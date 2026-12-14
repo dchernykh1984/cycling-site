@@ -281,6 +281,19 @@ describe('a ride with the headlight', () => {
     assert.ok(seen.every(s => s[2] && s[2].length > 5), JSON.stringify(seen));
   });
 
+  test('the bloom reads the lights\' own mark and nothing else, and the lamps along the route and the headlight make it', async () => {
+    // (review, 2026-12-14) the mark's own test passed with the frame's bloom reading brightness again, or a lamp unmarked
+    const seen = await page.evaluate(async () => {
+      const { GLOW_PASS } = await import('./../../app/glow.js'), marked = m => !!m && m.customProgramCacheKey().startsWith('a light');
+      const heads = []; scenery.traverse(o => { if (o.isInstancedMesh && o.parent && o.parent.name === 'lamps') heads.push(marked(o.material)); });
+      const lamps = []; scene.traverse(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.radius === 0.035) lamps.push(marked(o.material)); });
+      return { pass: appPost.pass() === GLOW_PASS, heads, lamps };
+    });
+    assert.equal(seen.pass, true);
+    assert.ok(seen.heads.includes(true), JSON.stringify(seen)); // a street lamp's head among the lamps' meshes
+    assert.ok(seen.lamps.length && seen.lamps.every(Boolean), JSON.stringify(seen));
+  });
+
   test('at speed the lamp rides on the handlebar, not a frame behind it in the rider\'s neck', async () => {
     await page.evaluate(() => { settings.headlight = 'on'; phase = 'race'; });
     // 108 km/h: a lamp set from where the bike stood the frame before trailed it by half a metre
