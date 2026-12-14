@@ -122,8 +122,9 @@ Rules the site keeps:
 
 ## What the phone may read
 
-- `GET /tracker/state` -> `{ "event": {...as above...}, "held": [[...]], "refused": [[...]], "finished", "whole",
-  "help": [...] }`:
-  what the site holds of this rider's track, for a phone that lost its own count (FR-009 of the app's spec).
+- `GET /tracker/state?source=<the phone's source>` -> `{ "event": {...as above...}, "held": [[...]],
+  "refused": [[...]], "finished", "whole", "help": [...] }`: the event as it is now (a postponed one's dates) and
+  what the site holds of this source's track -- as an exchange's answer speaks of it --, with this key's calls;
+  the app asks it at every Start and when it lost its own count. A source the site has nothing of: empty ranges.
 
 Nothing else: no gates, no crossings, no other rider.
