@@ -487,6 +487,8 @@ Each stands until the maintainer confirms it.
 - **A mark's fields** are chosen among the name, the bib, the group, the team and the city; contact details and
   the date of birth are not offered.
 - **The default of who sees the riders** is those who may edit the event.
+- **"Movement only" needs a delay of at least five minutes**, the least length of a stay: with less, the first
+  minutes of a camp would count as riding and be shown.
 - **A reader who sees the riders late** is not told how long a rider has been silent, nor, where the delay
   counts movement only, the moment of the place shown: either would say what the rider is doing now.
 - **A rider whose group has no start gate** is not shown to readers; a start gate may be set for that alone,
