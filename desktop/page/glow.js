@@ -13,6 +13,7 @@ export function asLight(material, amount) {
     shader.uniforms.glowShare = amount;
     shader.fragmentShader = 'uniform float glowShare;\n' + shader.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n\tgl_FragColor.a = 1.0 - glowShare;');
   };
-  material.customProgramCacheKey = () => 'a light';
+  // its program told apart by what its material did to its shader before, as three.js tells them apart by default
+  material.customProgramCacheKey = () => `a light: ${before ? before.toString() : ''}`;
   return material;
 }

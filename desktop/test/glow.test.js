@@ -23,5 +23,7 @@ test('a light marks how much it glows in the frame\'s alpha, after what its mate
   assert.match(shader.fragmentShader, /^uniform float glowShare;\n/);
   // the last thing it writes: nothing after it changes the alpha
   assert.match(shader.fragmentShader, /#include <dithering_fragment>\n\tgl_FragColor\.a = 1\.0 - glowShare;\n}$/);
-  assert.notEqual(material.customProgramCacheKey(), undefined);
+  // a light over another shader's changes keeps a program of its own
+  const plain = asLight({}, amount), other = asLight({ onBeforeCompile: () => {} }, amount);
+  assert.equal(new Set([material, plain, other].map(m => m.customProgramCacheKey())).size, 3);
 });
