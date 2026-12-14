@@ -188,9 +188,10 @@ class Command(BaseCommand):
             found += 1
             had = "none" if ride.route_time_s is None else f"{ride.route_time_s} s"
             took = took if better else ride.route_time_s
+            # what is written, said as it is: a ride of one lap is left as not told
+            counted = f"{laps} laps (had {ride.route_laps})" if laps else "one lap, its laps left as not told"
             self.stdout.write(
-                f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f} (had {had}),"
-                f" {laps or 1} laps (had {ride.route_laps})"
+                f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f} (had {had}), {counted}"
             )
             if not options["dry_run"]:
                 VirtualRide.objects.filter(pk=ride.pk).update(route_time_s=took, route_laps=laps)
