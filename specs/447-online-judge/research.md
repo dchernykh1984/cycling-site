@@ -42,7 +42,8 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   row a piece, `Piece`: its source and number, where it lies in the file, its checksum, the moments and places
   of its first and last positions, whether it begins after a break. The file is never rewritten.
 - **One writer at a time, one transaction**: whoever changes a track -- a piece's request, a file's reading, a
-  recount -- first locks the `Track` row. Then, for a piece: the record is appended and synced; in one database
+  recount -- first locks the `Track` row, and holds it only to write: a file is read and a recount counted
+  outside it (R14). Then, for a piece: the record is appended and synced; in one database
   transaction the `Piece` row, the crossings the piece gives (R5) and the mark that the event's streams are to
   be written (R6) are saved. A crash before the commit leaves a record no row names: the phone, not seeing the
   piece in `held`, sends it again, the file holds it twice and the reader goes by the rows. A crash after the
@@ -83,14 +84,17 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   consecutive positions is checked once, when the second of the pieces holding them arrives; a break (the
   position's flag) ends a pair. Nothing is found across a hole or a break (FR-027).
 - **A crossing** is a row of its source, unique by (source, gate, direction, moment).
-- **Passings, and what counts**: a rider's crossings of one gate in one direction, from all their sources, in
-  time order, fall into passings -- a crossing and those after it within the gate's pause. Of a passing one
-  crossing counts: that of the highest-ranked source, the earliest among equals; inside the time a file the
-  organizer confirmed to replace covers, that file's crossings alone count. One pass over these few rows decides
-  it, run whenever one is added or removed.
-- **The ranks**, fixed whatever the order of arrival: phones by when their key was made, the first the highest;
-  a file that fills below every phone; a file confirmed to replace above every phone, a later one above an
-  earlier.
+- **Passings, and what counts**: a rider's crossings of one gate, in either direction, from all their sources, in time
+  order, fall into passings -- a crossing and those after it within the gate's pause (the spec's edge case of a rider
+  riding to and fro across a gate); a passing's direction is that of the crossing that counts. A gate where riders
+  turn back within its pause counts one passing: its pause is set below the turn's time. Of a passing one crossing
+  counts: that of the highest-ranked source, the earliest among equals; inside the time a file the organizer confirmed
+  to replace covers, that file's crossings alone count. One pass over these few rows decides it, run whenever one is
+  added or removed.
+- **The ranks**, fixed whatever the order of arrival: phones by when their key was made, the first the highest; a file
+  that fills below every phone, its crossings counted only at moments no phone's positions cover (R13) -- where a
+  phone covered the moment and found no crossing, the phone's word stands; a file confirmed to replace above every
+  phone, a later one above an earlier.
 - **The track shown** (R10) for a moment is the highest-ranked source that covers it, a replacing file's span
   its own.
 - **Why**: order of arrival must not change the result (SC-002); a unique row makes a repeat harmless; the
@@ -110,7 +114,8 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   `online-judge`; its streams carry the event's tracks' priority. Lines are `bib#time#nextLap#`; the site writes
   `finish` for nothing -- the protocol generator counts the laps.
 - **When it writes**: while the event has its upload token, is approved and not deleted -- `trainer/race.py`'s
-  own rule, `writing` -- and has timing by tracks on.
+  own rule, `writing` -- and has timing by tracks on. The marks are kept while it cannot, and written once it can:
+  crossings found before the token exists reach the streams then (US3 scenario 5).
 - **Why**: a piece's request then costs only that piece's work (FR-032), whatever the size of the stream; the
   stream is a snapshot by design (`client_revision`), and writing it from the rows keeps it equal to them.
 - **Weighed**: writing the stream inside the piece's request -- a stream of thousands of lines rewritten for
@@ -156,7 +161,8 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   `accounts.managing.acts_for`; link holders by a
   `TrackingInvite` row whose key version equals the event's -- replacing the key raises the version and voids
   them all (FR-034). Every page and operation that shows a position, a track, a gate or a call asks this module
-  and nothing else.
+  and nothing else. It asks `can_see` first: on an invite-only event the secret link lets in only those the event
+  already lets in, and the settings page says so beside the link.
 - **Why**: one rule, one place (constitution VIII; the maintainer's rule of rules in one place).
 
 ## R10. What a reader is shown
@@ -175,11 +181,14 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   a position an exchange --: a finish found there closes the window at once, until the pieces put its moment
   right, and a reader is never shown a position ahead of the track past it.
 - **The shown moment** for a reader: now less the delay; with "movement only", the latest moment at which the
-  rider's moving time was at least the delay less than it is at the end of what is analysed -- always inside
-  the track. "Movement only" needs a delay of at least five minutes, a stay's least length: with less, the
-  first minutes of a camp would count as riding and be shown. The settings refuse less. The reader is given the last position at or before the shown moment -- of the track, or, with the
-  plain delay, of the positions ahead of it too --, the track up to that moment and the positions ahead of it
-  up to that moment as points. With no delay that is the newest position, at once (FR-009).
+  rider's moving time, counted from the window's opening, was at least the delay less than it is at the end of what
+  is analysed -- always inside the track. A reader is given a rider only once the shown moment has reached the
+  window's opening (`shown_from`): what came before it -- a ride from home to the start -- is never shown. "Movement
+  only" needs a delay of at least five minutes, a stay's least length: with less, the first minutes of a camp would
+  count as riding and be shown. The settings refuse less. The reader is given the last position at or before the
+  shown moment -- of the track, or, with the plain delay, of the positions ahead of it too --, the track up to that
+  moment and the positions ahead of it up to that moment as points. With no delay that is the newest position, at
+  once (FR-009).
 - **The window** a reader sees a rider in:
   - it opens at the rider's first position within 500 m of a start gate serving their group (`Gate.is_start`).
     A rider whose group has no start gate is not shown to readers at all, and the settings page says so: a
@@ -193,7 +202,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
     smallest priority number, read as the protocol generator reads it (a line the site cannot place in time is
     not used) --, else their first counted crossing of a start gate of their group: a start at will, as the
     generator's Custom Start takes the earliest mark. Where the finish gate is itself a start gate of the
-    group, its first crossing at or after the start is the rider rolling over the line, not a lap. Passes
+    group, a crossing of it within the gate's pause after the start is the rider rolling over the line, not a
+    lap -- by its time, not by being the first: a front-row rider already past the line at the gun has none. Passes
     before the start count for nothing: a rider early at a start on the finish line is not finished there.
 - **What a reader sees at a closing** -- never ahead of their shown moment:
   - the finish: once now less the delay, by the clock, has passed the finish, the reader sees the rider as
@@ -211,9 +221,11 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   err on the side of showing less.
 - **Where it is kept**: the thread saves what it builds in a row an event and a level of reader (`ShownMarks`),
   and a reader's poll reads that row, kept a few seconds in the process that serves it -- so any number of
-  processes may serve readers, the thread's lock keeping one builder. A rider's thinned line for readers, a
-  few hundred points of their window with their moments, is kept on the track row (`Track.line`) and cut at
-  the shown moment in the request: no reader's request reads a file.
+  processes may serve readers, the thread's lock keeping one builder. A rider's thinned line for readers is kept
+  on the track row (`Track.line`): a point kept as the positions come, every 250 m or five minutes, whichever is
+  first, and at each break -- a rule that never looks ahead, so what is shown of it does not depend on what is
+  not yet shown. Each rider's shown moment for a level is kept in the same `ShownMarks` row, never served, and
+  `GET /tracks` cuts the line at it: no reader's request reads a file.
 - **Cost**: the thread reads, for a changed track, the new positions once; a reader's poll is a read of one
   row, or of the process's copy of it. The answer to the client is `no-store`.
 - **The laps are for showing only**: the protocol generator decides who finished.
@@ -247,13 +259,17 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 
 ## R13. A rider's track file
 
-- **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that
-  have it -- GPX, TCX, FIT -- and the app's own file (the tracker app's `contracts/ride-file.md`: a line a
-  position, a first line naming the event and the source); KML and GeoJSON carry no times and are refused with the
-  reason. The route readers' own limits (10 MB, thinned to a few metres) are the map's and do not apply: a
-  rider's file is taken up to 50 MB, every position kept.
+- **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that have it --
+  GPX, TCX, FIT -- and the app's own file (the tracker app's `contracts/ride-file.md`): UTF-8, a first line `#
+  ride-track v1 event=<id> source=<id>`, then a line a position -- the satellites' time in milliseconds since 1970
+  (UTC), latitude and longitude in millionths of a degree, accuracy in metres, speed in tenths of a metre a second,
+  battery in per cent, flags (bit 0 mocked, bit 1 after a break), each followed by `#` --, a line not whole or
+  beginning with `#` skipped, a field after the seventh ignored; KML and GeoJSON carry no times and are refused with
+  the reason. The route readers' own limits (10 MB, thinned to a few metres) are the map's and do not apply: a rider's
+  file is taken up to 50 MB, every position kept.
 - **Read in the background**: the upload's request only stores the file and answers `reading`; the background
-  thread (R14) reads it, compares it with the track held and either adds it or leaves it as `differs`. The
+  thread (R14) reads it and compares it with the track held outside the track's lock, in slices between its
+  rounds, and either adds it -- the lock taken only to append its records and rows -- or leaves it as `differs`. The
   watch list shows which. A day of positions is too much work for a request.
 - **Against the track held**: where the two overlap in time, the file's positions are compared with the
   track's at the same moments; a median distance over 200 m is `differs` and needs the organizer's yes, which
@@ -267,30 +283,45 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   few seconds, for each event with timing by tracks on and something new: it brings each changed track's stays
   and window up to date (R10), works out the groups' starts (R7), writes the timing points marked as changed
   (R6), builds what each level of reader is shown (R10), sends the calls' e-mails (R12), and, where a recount is
-  asked (`recount_asked_at`), reads the event's tracks one by one and counts their crossings again. Each track
-  is done under its row's lock in a transaction of its own, so a piece arriving for it waits a moment and is
-  then counted on top; the thread pauses after every track.
+  asked (`recount_asked_at`), reads the event's tracks one by one and counts their crossings again.
+- **Long work between rounds**: each round first writes the marked streams, the groups' starts, what readers
+  are shown and the calls' e-mails; a recount or a file's reading then gets a few seconds, a track (or a slice of
+  a file) at a time, and goes on in the next round -- so a whole event's recount never holds the streams, the
+  maps or a call back for minutes. An organizer's new recount while one runs starts it again from the first track.
+- **No long work under a track's lock**: a recount counts a track's crossings outside the lock and writes them
+  under it, comparing the pieces it read with those now held (one added meanwhile is counted on top). A phone's
+  piece waits for a track's lock two seconds at most (`lock_timeout`) and is answered `later` with `busy` past
+  them; its newest position is dropped for that exchange, its call taken as always.
+- **The analysis's progress**: the thread advances `analysed_to` and the window (`shown_from`, `shown_to`) with a
+  compare-and-set on the `analysed_to` it read; a request that set it back meanwhile wins, and the thread works the
+  track again from the value now held.
 - **What is worked out again**: a change of the event's gates, of a rider's category, of the event's days,
   margin or delay, and a recount set the analysis back -- of every track of the event, or of the one track --
-  to its beginning (`analysed_to` cleared); a piece that fills a hole behind `analysed_to` sets it back to the
-  piece's first moment. The thread then works the stays, the window and what readers are shown out again.
+  to its beginning (`analysed_to` cleared); so do a group's start that moves (a `GroupStart`, or the group's line
+  in another device's group-times stream) and a change of a category's laps, for that category's tracks; a
+  category renamed marks the groups' starts as changed (point -1), its name being in their lines. A piece that
+  fills a hole behind `analysed_to` sets it back to the piece's first moment. The thread then works the stays,
+  the window and what readers are shown out again.
 - **Why**: FR-032; a restart -- the nightly deploy in the middle of a ride of several days -- loses nothing: the
   marks are rows, and the thread goes on from them.
 
 ## R15. Limits
 
 - **A piece**: its size and count (R4); positions outside the event's days and margin dropped.
-- **Requests**: the site has no limit of requests a client today. The phone's operations get one of their own,
-  a key: an allowance kept in the process's memory -- 30 requests, one more every two seconds --, answered with
-  429 past it. A phone sends an exchange every 15 s while it records and, after a gap, its backlog at once in
-  pieces of up to 600 positions: a ten-hour gap is 60 requests, sent in about a minute. A key, not an address: the phones of one event may all come through one operator's address.
+- **Requests**: the site has no limit of requests a client today. The phone's operations get one of their own, a
+  key: an allowance kept in the process's memory -- 30 requests, one more every two seconds --, answered with 429
+  past it. A phone sends an exchange every 15 s while it records and, after a gap, its backlog at once in pieces of
+  up to 600 positions: a ten-hour gap is 60 requests, sent in about a minute. A key, not an address: the phones of
+  one event may all come through one operator's address. A request carrying a call for help is counted but never
+  refused.
 - **The disk**: the site's one rule for it, `cycling_site.storage.has_room` -- the media disk keeps
-  `MEDIA_DISK_RESERVE_MB` free, 500 by default --, asked before a piece is appended; refused with 507 where it
-  says no (FR-013). The administrators are told through the site's alarms when the room left for tracks falls
-  under a tenth of the disk.
+  `MEDIA_DISK_RESERVE_MB` free, 500 by default --, asked before a piece is appended; where it says no the piece is
+  answered `later` with `disk_full` and the exchange's other parts are taken (FR-013). The administrators are told
+  through the site's alarms when the room left for tracks falls under a tenth of the disk.
 - **Room for the first event**: the disk is about 1 GB and the reserve half of it, so what is free for every
   upload together is what the other files leave of the other half. An event of 300 riders for 10 hours is
-  estimated at 50 to 70 MB of positions. To measure before the first event: the room free above the reserve,
+  estimated at about 90 MB of positions, the pieces' bodies kept gzipped as R4 sizes them (half a kilobyte a
+  minute). To measure before the first event: the room free above the reserve,
   and a real hour's file size.
 
 ## R16. Time
