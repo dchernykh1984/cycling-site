@@ -253,51 +253,53 @@ export function startDragons() {
     return b;
   }
   const inFire = (o, a) => { for (let p = o; p; p = p.parent) if (p.name === 'fire' || (a && p === a.fire)) return true; return false; };
+}
 
-  // the leader's fire out of its model's mouth: the foremost point of what its head bone carries, the flame along the
-  // head's way and as long as the web's times the model's own size over its figure's (its tick scales the fire; a
-  // group between keeps the rest of the model's scale off it)
-  function breathe(a, model, { head: headName, size = 1 }, g) {
-    // a bone whose name begins so: Flint Maw's file has an empty node named Head beside its bone Head_06
-    let head = null; model.traverse(o => { if (!head && o.isBone && o.name.startsWith(headName)) head = o; });
-    if (!head) return;
-    model.updateMatrixWorld(true);
-    const mouth = foremost(model, head) || head.getWorldPosition(new THREE.Vector3());
-    const local = head.worldToLocal(mouth.clone()), hold = new THREE.Group();
-    hold.position.copy(local);
-    hold.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), local.clone().normalize());
-    const headScale = head.getWorldScale(new THREE.Vector3()).x, figureScale = g.getWorldScale(new THREE.Vector3()).x;
-    hold.scale.setScalar(figureScale * size / headScale);
-    head.add(hold); hold.add(a.fire); a.fire.position.set(0, 0, 0);
-    flame(a.fire);
-  }
-  // The fire as a flame (puffs.js): bright puffs streaming out of the mouth, swelling and reddening as they go, in the
-  // place of the web's cones and balls -- the web still says when it burns and how long it reaches (its tick grows
-  // and shrinks the fire's own frame, which the flame is drawn in)
-  const FLAME = { life: 0.55, rise: [0, 0, 12.5], wander: 1.3, size: [0.3, 1.7], young: 0xfff0a8, old: 0xff3408, dense: 0.9, fade: 0.3, flame: true };
-  function flame(fire) {
-    const kit = window.appPuffs;
-    if (!kit || fire.userData.flame) return;
-    fire.children.forEach(c => { c.visible = false; });
-    fire.userData.flame = kit.puffs([0, 0, 0], 40, FLAME, 9);
-    fire.add(fire.userData.flame);
-  }
-  // the vertex furthest forward (+z, the model's own front) of those mostly carried by the bone, where its skin puts
-  // it now, in world space
-  function foremost(model, bone) {
-    let best = null, front = -Infinity; const v = new THREE.Vector3();
-    model.traverse(o => {
-      if (!o.isSkinnedMesh) return;
-      const at = o.skeleton.bones.indexOf(bone), p = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
-      if (at < 0 || !si) return;
-      for (let i = 0; i < p.count; i++) {
-        let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === at) w += sw.getComponent(i, k);
-        if (w < 0.5) continue;
-        v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld);
-        const z = model.worldToLocal(v.clone()).z;
-        if (z > front) { front = z; best = v.clone(); }
-      }
-    });
-    return best;
-  }
+// the leader's fire out of its model's mouth: the foremost point of what its head bone carries, the flame along the
+// head's way and as long as the web's times the model's own size over its figure's (its tick scales the fire; a
+// group between keeps the rest of the model's scale off it)
+export function breathe(a, model, { head: headName, size = 1 }, g) {
+  const THREE = window.THREE;
+  // a bone whose name begins so: Flint Maw's file has an empty node named Head beside its bone Head_06
+  let head = null; model.traverse(o => { if (!head && o.isBone && o.name.startsWith(headName)) head = o; });
+  if (!head) return;
+  model.updateMatrixWorld(true);
+  const mouth = foremost(model, head) || head.getWorldPosition(new THREE.Vector3());
+  const local = head.worldToLocal(mouth.clone()), hold = new THREE.Group();
+  hold.position.copy(local);
+  hold.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), local.clone().normalize());
+  const headScale = head.getWorldScale(new THREE.Vector3()).x, figureScale = g.getWorldScale(new THREE.Vector3()).x;
+  hold.scale.setScalar(figureScale * size / headScale);
+  head.add(hold); hold.add(a.fire); a.fire.position.set(0, 0, 0);
+  flame(a.fire);
+}
+// The fire as a flame (puffs.js): bright puffs streaming out of the mouth, swelling and reddening as they go, in the
+// place of the web's cones and balls -- the web still says when it burns and how long it reaches (its tick grows
+// and shrinks the fire's own frame, which the flame is drawn in)
+const FLAME = { life: 0.55, rise: [0, 0, 12.5], wander: 1.3, size: [0.3, 1.7], young: 0xfff0a8, old: 0xff3408, dense: 0.9, fade: 0.3, flame: true };
+function flame(fire) {
+  const kit = window.appPuffs;
+  if (!kit || fire.userData.flame) return;
+  fire.children.forEach(c => { c.visible = false; });
+  fire.userData.flame = kit.puffs([0, 0, 0], 40, FLAME, 9);
+  fire.add(fire.userData.flame);
+}
+// the vertex furthest forward (+z, the model's own front) of those mostly carried by the bone, where its skin puts
+// it now, in world space
+function foremost(model, bone) {
+  const THREE = window.THREE;
+  let best = null, front = -Infinity; const v = new THREE.Vector3();
+  model.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const at = o.skeleton.bones.indexOf(bone), p = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+    if (at < 0 || !si) return;
+    for (let i = 0; i < p.count; i++) {
+      let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === at) w += sw.getComponent(i, k);
+      if (w < 0.5) continue;
+      v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld);
+      const z = model.worldToLocal(v.clone()).z;
+      if (z > front) { front = z; best = v.clone(); }
+    }
+  });
+  return best;
 }
