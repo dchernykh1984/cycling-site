@@ -35,6 +35,10 @@ web trainer's own files (`trainer/static/trainer/`), served over `app://trainer/
 
 ## Shared code
 
+The app's own settings stand in the setup page's sixth section, Graphics (`#graphicsBox`, the maintainer, 2026-12-14),
+hidden on the web: the quality preset, the lamps along the route and the sky's date and time. A new setting of how the
+app draws goes there; the rider's headlight, switched with L in a ride, stays in the rider's section.
+
 The web must look and behave as before. The app hooks in through `appHooks` (`js/helpers.js`: `frame`, `placed`, `render`) and
 `window.desktop`; shared code checks `window.desktop` only where the app does something else (the bridge, sign-in links,
 kept rides, the protocol check). `quality()` is `low` on the web. A change that would alter the web's look is checked

@@ -299,7 +299,9 @@ the admins told: a ride is not kept without its track, and its page says so in i
 2026-12-06). A file lost, cut short or garbled reads as no track, the admins told; a ride's file goes with the ride.
 The setup page lays its sections one a row -- the route, the mode, riding with friends, the rider, the devices and
 the bike, the ones set
-once last -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
+once last; in the desktop app a sixth after them, its graphics (the maintainer, 2026-12-14): how the app draws on
+this computer, the date and time the sky shows -- now, or one chosen -- and the lamps along the route, none of it on
+the web -- with the lines on where the rides go under them all; a 320 px phone never scrolls it sideways,
 whatever a remembered device is called or a menu has chosen, Safari included, and the route cards keep
 inside their section. Each section folds by its header, as the cabinet's do (the maintainer, 2026-12-09): the whole header is
 the button, a finger's 44 px, its chevron down while the section is open and aside while it is folded, and a folded
