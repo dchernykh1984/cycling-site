@@ -734,8 +734,11 @@ timed every lap get the best whole lap of their tracks -- only a lap the track s
 cool-down laps with the others, the last lap of a race saved at its line timed to the line its track ends a point
 before, a first lap only from a track that begins at the ride's start; a track does not say which seconds were demo
 mode's, so a lap the page refused for them is a lap to the recount --, a ride that has a
-time keeping it unless such a lap was faster by more than two seconds (`manage.py route_times_from_tracks`,
-`tests/test_route_times_from_tracks.py`).
+time keeping it unless such a lap was faster by more than two seconds, and every ride getting its laps, how many
+such laps its track holds (`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`). A route's
+attempts are the whole laps ridden on it, not the rides (the maintainer, 2026-12-14: two laps in one ride read as one
+attempt): the page counts each lap it times (`me.stats.routeLaps`) and sends their number with the ride
+(`route_laps`), and its own records add them up as the site does.
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
 `scripts/virtual_ride/route_points.py` where the road comes closest to each sight within 250 m, on a road ridden there
 and back once each way, "there" and "back"; `tests/e2e/test_virtual_ride_points.py` finds them where the maps keep

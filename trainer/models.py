@@ -67,6 +67,10 @@ class VirtualRide(models.Model):
     # best time is the least of these ridden in a wind of up to records.ROUTE_TIME_WIND_MS
     # (trainer/records.py).
     route_time_s = models.FloatField(null=True, blank=True)
+    # How many whole laps of its route the ride rode, each one that could set that time: a route's attempts are its
+    # passes, not its rides (the maintainer, 2026-12-14: two laps in one ride read as one attempt). 0: not told --
+    # a ride from before laps were counted, which counts for one when it has a time (records.route_bests).
+    route_laps = models.PositiveSmallIntegerField(default=0, db_default=0)
     # the language of the page it was saved from: the words it takes to Strava and intervals.icu when the site sends it
     # later, in the background (trainer.sending), as they would have been then -- a profile's own choice still first
     language = models.CharField(max_length=8, blank=True, default="", db_default="")

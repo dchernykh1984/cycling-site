@@ -248,13 +248,14 @@ def test_the_best_of_a_ride_s_whole_laps_is_its_time_on_the_route(page: Page, li
             go(len + 1, 8); times.push(me.stats.routeT);       // the first lap at 8 m/s
             go(L + len + 1, 16); times.push(me.stats.routeT);  // the second faster, most of it at 16 m/s
             go(2 * L + len + 1, 6); times.push(me.stats.routeT); // the third slower: the second stands
-            return { L, len, times };
+            return { L, len, times, laps: routeLapsOf() };
         }""",
         _RIDE_TO,
     )
     first, second, third = laps["times"]
     assert first == pytest.approx(laps["len"] / 8, abs=1.5), laps
     assert second < first * 0.7 and third == second, laps
+    assert laps["laps"] == 3, laps  # the route's attempts are its passes: three of them in this one ride
 
 
 @pytest.mark.django_db(transaction=True)
@@ -282,7 +283,7 @@ def test_a_race_s_last_lap_ends_at_its_line_and_its_cool_down_s_laps_count_but_n
             go(3 * L + len + 1, 20); const after = me.stats.routeT; // and the next, ridden: counted again
             saveRace();
             return { L, len, before, race, cooled, withDemo, after, saved: world.result.ride.routeTime,
-                     savedTime: world.result.ride.time };
+                     savedTime: world.result.ride.time, laps: world.result.ride.routeLaps };
         }""",
         _RIDE_TO,
     )
@@ -296,6 +297,8 @@ def test_a_race_s_last_lap_ends_at_its_line_and_its_cool_down_s_laps_count_but_n
     # saved with its cool-down: the race's own time and distance, its route's time the best lap ridden
     assert ridden["saved"] == pytest.approx(ridden["after"], abs=0.1), ridden
     assert ridden["savedTime"] == pytest.approx(race["time"], abs=0.1), ridden
+    # and three of the route's attempts: the race's lap, the cool-down's and the last -- not the one with demo mode
+    assert ridden["laps"] == 3, ridden
 
 
 @pytest.mark.django_db(transaction=True)

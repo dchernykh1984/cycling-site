@@ -74,7 +74,7 @@ const Records = {
       track: !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
-      start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime, // null: none, the page's word; undefined, left out: no word (js/ride.js routeTimeOf)
+      start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime, route_laps: ride.routeLaps || 0, // null: none, the page's word; undefined, left out: no word (js/ride.js routeTimeOf)
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
     };
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
@@ -103,7 +103,9 @@ const Records = {
     const D = this.data, prev = D.routes[ride.route], rr = prev ? Object.assign({}, prev) : { attempts: 0 };
     const took = ride.wind && ride.wind.ms > ROUTE_TIME_WIND_MS ? null : ride.routeTime;
     if (took != null) {
-      rr.attempts = (rr.attempts || 0) + 1; // the route's attempts, as the site counts them: the rides with a time on it
+      // the route's attempts, as the site counts them: every whole lap of the rides with a time on it, a ride that
+      // names no laps counting for one
+      rr.attempts = (rr.attempts || 0) + Math.max(1, ride.routeLaps || 0);
       if (!prev || !prev.time || took < prev.time) {
         news.push(prev && prev.time ? t('rec.bestFaster', { t: fmtTime(took), d: fmtTime(prev.time - took) }) : t('rec.first', { t: fmtTime(took) }));
         Object.assign(rr, { time: took, date: ride.date, char: ride.char, demo: ride.demo, place: ride.place, of: ride.of });
