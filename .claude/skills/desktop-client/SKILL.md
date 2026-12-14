@@ -80,6 +80,11 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 
 - three.js is a module (`js/boot.js`); the page's scripts are `defer`red after it. An addon's `from 'three'` is rewritten
   to the vendored path (no import map), so it shares the page's three.js.
+- Only a light glows on high (the maintainer, 2026-12-14: white blots where the lamps and the headlight lit the road's
+  lines, half the sky blown at sunset): the frame is drawn to eight bits, where a lit white line and a lamp are the
+  same white, so a light says so itself -- `glow.js` `asLight` writes its share in the frame's alpha, which the bloom
+  (`post.js`) reads with what is near white. A new light that should glow is marked so; raising the bloom or lowering
+  its threshold brings the blots back.
 - `r128`'s look: colour management off, linear output, lights times `LEGACY_LIGHT`; `farHaze` uses `vFogDepth`. A
   glTF's colours are linear light: shown as the page's are only after `pow(1 / 2.2)` (`props.js` shown), and its
   pictures need `NoColorSpace`.

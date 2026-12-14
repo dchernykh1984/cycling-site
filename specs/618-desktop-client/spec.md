@@ -248,7 +248,12 @@ opens on a list of the three and Guest, and each picks their own.
   | Scenery | as the web today | detailed trees, textured surfaces and buildings | all of it, plus grass blades, creatures' detail, rich water and clouds |
   | Sky and time | real sun, moon, stars, time modes | the same | the same, with the Milky Way and shadows |
   | Night | the headlight | plus street lights and lit windows | the same |
-  | Post-processing | none | anti-aliasing | anti-aliasing, bloom at night, ambient occlusion |
+  | Post-processing | none | anti-aliasing | anti-aliasing, a glow round the lights at night, ambient occlusion |
+
+  The glow at night is the lights' own -- a lamp's head, a children's route's lantern in its colour, what burns near
+  white --, never a surface they light: a road's lines and a pavement under a lamp and the headlight are as bright as
+  they are lit, not blown white. It comes once the sunset's glow has gone from the sky, which is never washed out
+  (the maintainer, 2026-12-14).
 
 - **FR-DSK-006**: Inside the app, every link to the site MUST open in the system browser at the site's address; share
   links MUST be built from the site's address; "Sign in" MUST start the app's own sign-in; making an event from the
