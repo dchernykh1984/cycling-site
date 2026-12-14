@@ -37,6 +37,8 @@ JUMP_MS = 45.0
 SHORTEST_ROUTE_M = 100.0
 # a ride's distance is kept to ten metres (js/race.js)
 DISTANCE_ROUNDED_M = 10.0
+# a track has a point a second: its last is no further than this, at its own pace, from the line its race ended at
+LINE_WITHIN_S = 2.0
 # a track begins where its ride did: one whose first point is further on than this was begun elsewhere -- another
 # browser's ride come back to -- and has no start to count from, as on the page (js/ride.js, noRoute)
 STARTS_WITHIN_M = 100.0
@@ -90,13 +92,13 @@ def _broken(points: list, from_m: float, to_m: float) -> bool:
 
 def _to_the_line(points: list, metres: float) -> float | None:
     """When a race whose track ends just before its line at ``metres`` passed it: the track's last second ridden on
-    at its pace. None for a track that ends further back than a second's ride, or on a pause."""
+    at its pace. None for a track that ends further back than LINE_WITHIN_S of that pace, or on a pause."""
     if len(points) < 2:
         return None
     before, last = points[-2], points[-1]
     left, rode, gap = metres - last[DISTANCE_M], last[DISTANCE_M] - before[DISTANCE_M], last[T_S] - before[T_S]
     at = _ridden_at(points, last[DISTANCE_M])
-    if at is None or not (0 < left <= JUMP_MS and rode > 0 and 0 < gap <= PAUSE_FROM_S):
+    if at is None or not (left > 0 and rode > 0 and 0 < gap <= PAUSE_FROM_S) or left * gap / rode > LINE_WITHIN_S:
         return None
     return at + left * gap / rode
 
