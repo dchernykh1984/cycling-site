@@ -19,7 +19,7 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 
 ## Getting a key
 
-- `POST /tracker/keys` -- `{ "code": "<one-time code>", "installation": "<the phone's id>",
+- `POST /tracker/keys` -- `{ "code": "<one-time code>", "installation": "<the phone's id: 32 lowercase hex digits>",
   "verifier": "<PKCE verifier, when the app asked for the code itself>" }` -> `{ "key": "...", "event": { "id",
   "title": {"ru","kk","en"}, "first_day", "last_day", "ends_at", "audience", "who_sees": "<words for the
   agreement>" }, "rider": { "name", "bib" } }` -- `ends_at` the moment the event's days and margin end, in
@@ -50,7 +50,7 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   "v": 1,
   "now": { "t": 1797236400000, "clock": 1797236400120, "lat": 43238900, "lon": 76945600,
            "acc": 6, "speed": 83, "battery": 71, "mock": false },
-  "piece": { "seq": 7, "source": "a1b2c3d4", "count": 60,
+  "piece": { "seq": 7, "source": "a1b2c3d4e5f6", "count": 60,
              "t": [1797236340000, 1000, 1000],
              "clock": [1797236340120, 1000, 1001],
              "lat": [43238100, 13, 14], "lon": [76945000, 10, 10],
@@ -63,12 +63,12 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 
 - `now`: the newest position. Latitude and longitude in millionths of a degree, accuracy in metres, speed in
   tenths of a metre a second, battery in per cent; -1 for an accuracy, a speed or a battery the phone does not
-  have, here and in a piece.
+  have, here and in a piece -- where, like any value, it goes as its difference from the one before.
 - `t` is always there: the satellites' time of the fix, or, for a fix that has none, the phone's clock set
   right by its last known difference from the satellites'; `clock` is the phone's own clock at that moment.
 - `piece`: `count` positions as columns; the first value of a column is itself, each next the difference from the one
   before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only sign of a
-  break. `source` is the first 12 hex digits of the phone's installation id -- the key's own, checked: another is
+  break. `source` is the first 12 of the installation id's 32 hex digits -- the key's own, checked: another is
   `malformed` --; `seq` counts that source's pieces from 1 in this track. At most 600 positions.
 - `finished`: the rider ended the recording; the track has that many pieces of this source. A piece of a
   higher number sent later takes the word back: the recording goes on.
@@ -84,6 +84,7 @@ Answer:
   "finished": true,
   "whole": false,
   "help": { "id": "c0ffee01", "received": true, "called_off": false, "answered": false },
+  "ends_at": 1797379200000,
   "server_time": 1797236401500
 }
 ```
@@ -101,6 +102,8 @@ Answer:
 - `held`: the ranges of the key's source's pieces the site holds, in every answer, a piece sent or not; the
   piece just sent among them once it is on the site's disk and its row saved. `refused`: the ranges it refused
   for good. The phone sends the lowest number it has that is in neither.
+- `ends_at`: the event's end and margin as they are now, as in the key's answer -- a postponed or extended event's
+  reaches the phone with its next exchange.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
   `finished.pieces` is held or refused for good. Another phone of the same rider has its own numbers and its own
   answers.
