@@ -36,6 +36,7 @@ priorities reads what it read before.
   rider's start and after their finish too. No `finish`, no `DSQ`, no penalty.
 - `priority`: the event's setting, 90 unless changed; a change of it reaches the streams with a larger
   `client_revision` and the same lines.
-- The device writes only while the event has its upload token and timing by tracks on; with it switched off
-  the streams stay as they were last written.
+- The device writes only while the event has its upload token, is approved and not deleted -- the virtual
+  race's own rule, `writing` in `trainer/race.py` -- and has timing by tracks on; otherwise the streams stay as
+  they were last written.
 - No zone, no source and no sign of a break travels in a line: a crossing across a break is simply not there.

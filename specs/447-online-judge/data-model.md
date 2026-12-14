@@ -21,6 +21,7 @@ One row an event that ever had it on.
 | silent_after_s | int | when a rider is marked silent (FR-037); 1800 by default |
 | margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
 | recount_asked_at | datetime, null | the recount's queue (R14): cleared by the thread only if unchanged since it began |
+| recount_started_at | datetime, null | set by the thread as a recount begins, cleared as it ends: "waiting" is asked and not begun, "running" begun |
 
 ## StreamChange -- a timing point whose lines are to be written
 
@@ -60,7 +61,7 @@ one event do not share a timing point for the same group; two gates that give st
 | Field | Type | Rule |
 | --- | --- | --- |
 | tracking | FK EventTracking | |
-| registration | FK CompetitionRegistration, cascade | unique with tracking |
+| registration | FK CompetitionRegistration, set null | unique with tracking; a track whose entry is deleted is kept (below) |
 | user | FK User, cascade | the rider; the track and its file go with the account (FR-012), though the registration stays |
 | ahead | JSON list, 200 at most | the newest positions told that no piece covers yet (place, moment, accuracy, battery, mocked); the last is the newest |
 | newest_at | datetime | for the silent mark and the watch list |
@@ -71,8 +72,13 @@ one event do not share a timing point for the same group; two gates that give st
 | analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14 |
 | line | JSON list of [lat, lon, moment] | the readers' thinned line of the window, a few hundred points (R10) |
 
-The file: `<TRACKS_DIR>/<event id>/<registration id>.log`, framed records (R3), removed with the row. The row is
-the lock of everything that changes the track.
+The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
+lock of everything that changes the track.
+
+An entry can be deleted by its manager at any time, and the site deletes it outright. Its track is kept -- a
+track is kept without a limit of time and goes only with its rider's account (FR-012) --: listed in the watch
+with its rider and "entry deleted", written to no timing stream, shown to no reader, its pieces refused until
+the rider has an entry again.
 
 ## TrackSource -- where a track's pieces come from
 
@@ -88,7 +94,7 @@ the lock of everything that changes the track.
 | finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |
 
 A file source also keeps the upload itself until it is read: its name, its state -- reading, added, differs,
-refused -- and, for one that differs, the overlap and the median distance.
+refused --, the reason of a refusal, and, for one that differs, the overlap and the median distance.
 
 ## Piece -- the index of the file
 
@@ -104,6 +110,7 @@ refused -- and, for one that differs, the overlap and the median distance.
 | t_first, t_last | datetime (ms) | indexed with the track, for "where at a moment" |
 | mocked | int | how many of its positions the phone called mocked |
 | first, last | JSON | the first and last positions |
+| received_at | datetime | when the site got it: the watch's last piece |
 | after_break | bool | its first position comes after a break |
 
 ## Crossing

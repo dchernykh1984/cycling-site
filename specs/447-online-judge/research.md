@@ -318,8 +318,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   form's own button saves, and while an event is being added no event exists yet.
 - **Decision**: the event's form gets one more box, "Timing by tracks", beside "Registration" -- the same
   switch as the event's page has. Saving the form makes or changes the event's `EventTracking` row. The
-  assistant asks about it and ticks the box, as it fills any other field; the organizer then finds the settings
-  page from the event.
+  assistant asks about it and ticks the box, as it fills any other field, and says where the settings will be:
+  on the event's page, once the event is saved (US8).
 - **When it asks**: for an event whose last day is after its first, and for one of a discipline marked
   `suggests_tracking` -- a new box on `Discipline`, set by the administrators in the site's data (the
   maintainer names adventure races); no sport is written into code (constitution VI).
