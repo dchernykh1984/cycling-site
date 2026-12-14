@@ -241,9 +241,11 @@ seconds; what it has not yet reached, and any stretch the site holds no position
 ## R17. Reading 300 phones without slowing the site
 
 - **Decision**: a piece's request does: auth by key (one indexed read, the key's use stamped at most once in
-  15 minutes as app tokens are), decode, one file append with sync, one row update, the gates' check in memory
-  (an event's gates cached in the process), and only when a crossing is found the rows and the stream. No
-  request waits on a recount.
+  15 minutes as app tokens are), the key's allowance (R15), decode, the track row's lock, one file append with
+  its sync, the gates' check in memory against the piece and its neighbours' edge positions (an event's gates
+  cached in the process), and one transaction: the `Piece` row, the crossings found and the mark of the timing
+  points changed. Streams, stays, windows and recounts are the background thread's (R14). No request waits on
+  it.
 - **To measure before the first event**: the append's sync time on Render's disk under 300 phones (a script in
   quickstart.md).
 
