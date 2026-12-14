@@ -107,9 +107,9 @@ Answer:
 - `ends_at`: the event's end and margin as they are now, as in the key's answer -- a postponed or extended event's
   reaches the phone with its next exchange.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
-  `finished.pieces` is held, refused for good, or waiting as `outside_days` (its positions outside the event's
-  days: whole without them, and still taken if the dates change). Another phone of the same rider has its own numbers and its own
-  answers.
+  `finished.pieces` is held, refused for good, or waiting as `outside_days` (its positions outside the event's days:
+  whole without them, and still taken if the dates change). Another phone of the same rider has its own numbers and
+  its own answers.
 - **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
   the piece. A call for help is taken as long as the key lives, with the place the same request tells kept
   with the call: outside the event's days too, with timing by tracks switched off, and when the piece is
