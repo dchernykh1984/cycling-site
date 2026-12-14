@@ -1,7 +1,7 @@
 # Data model
 
-All in the new app `tracking` unless said. Times are UTC. "Editor" is one who may edit the event
-(`calendar_app.visibility.manages`).
+All in the new app `tracking` unless said. Times are UTC. "Editor" is one who may edit the event and holds its
+upload token (`calendar_app.visibility.can_manage_or_own`).
 
 ## EventTracking -- timing by tracks of one event
 
@@ -34,8 +34,8 @@ One row an event that ever had it on.
 | name_ru, name_kk, name_en | text | FR-018; localized (principle IV) |
 | point | int >= 0, null | the timing point: 0 the finish line, n a control point; null for a gate that only starts groups |
 | point_back | int >= 0, null | a line passed either way as two points: the number of the b->a direction (FR-019) |
-| groups | list of the event's group names, empty for all | FR-018 |
-| pause_s | int | the least pause between two crossings by one rider |
+| categories | many-to-many RegistrationCategory, none for all | the groups it serves (FR-018, R7) |
+| pause_s | int | the least pause between two crossings by one rider in one direction |
 | starts_groups | bool | FR-020 |
 | burst_s, burst_percent | int, int | W and P of FR-021 |
 | order | int | the order on the settings page |
@@ -72,6 +72,9 @@ the lock of everything that changes the track.
 | rank | int | which source is the track where two cover one moment (R5) |
 | finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |
 
+A file source also keeps the upload itself until it is read: its name, its state -- reading, added, differs,
+refused -- and, for one that differs, the overlap and the median distance.
+
 ## Piece -- the index of the file
 
 | Field | Type | Rule |
@@ -99,7 +102,7 @@ the lock of everything that changes the track.
 | Field | Type | Rule |
 | --- | --- | --- |
 | gate | FK Gate | |
-| group | text | unique with gate |
+| category | FK RegistrationCategory, null for an event without categories | unique with gate |
 | at | datetime | the burst's first crossing (R7) |
 
 ## HelpCall
