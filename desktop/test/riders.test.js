@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { BACK_BONES, BARS, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BARS, BARS_NEAR, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -109,9 +109,9 @@ test('a rider rides the bike of the kind chosen, seated for it; one whose kind i
 });
 
 // a bike's bars as its file has them, in the bike's frame: their points, and the places it marks for the hands
-const barsOf = file => {
+const barsOf = (file, name = BARS_NEAR) => {
   const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
-  const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === BARS), points = [];
+  const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === name), points = [];
   assert.ok(node && !node.rotation && !node.scale, `${file}: its bars stand in the bike's frame`);
   // one mesh of one part, as riders.js takes it (bar.geometry): a bar of two materials loads as a group, and a bike
   // rebuilt so fails here, not in a ride
@@ -122,8 +122,18 @@ const barsOf = file => {
     for (let i = 0; i < a.count; i++) points.push([0, 1, 2].map(k => bin.readFloatLE(from + i * step + k * 4) + shift[k]));
   }
   const marks = Object.fromEntries(gltf.nodes.filter(n => ['grip', 'tip'].includes(n.name)).map(n => [n.name, n.translation]));
-  return { points, marks };
+  const triangles = gltf.meshes[node.mesh].primitives.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0);
+  return { points, marks, triangles };
 };
+
+test('a bike carries its bars twice: light for every rider near, whole for the eyes -- a drop bar thinned to 4% was all holes up close', () => {
+  for (const [kind, [file]] of Object.entries(BIKES)) {
+    const light = barsOf(file, BARS).triangles, whole = barsOf(file).triangles;
+    assert.ok(light < 6000, `${kind}: the riders' bars ${light} triangles`);
+    assert.ok(whole > light * 2, `${kind}: the eyes' bars ${whole} against ${light}`);
+  }
+  assert.ok(barsOf(looksOf('road')[0]).triangles > 12000); // the drop bar whole: the hoods, the levers, the tape
+});
 
 test('in first person the bars are the chosen bike\'s, clamped where the page has its bar\'s middle, held as its rider holds them', () => {
   // every bike keeps the road bike's stem: one clamp for them all

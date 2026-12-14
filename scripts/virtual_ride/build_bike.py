@@ -25,7 +25,19 @@ from mathutils import Matrix, Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1 :]
 REAR_Z, FRONT_Z = -0.48, 0.52
-KEEP = {"frame": 0.12, "parts": 0.045, "bars": 0.3, "seat": 0.12, "crank": 0.1, "pedal": 0.2, "wheel": 0.085}
+# barsNear: the same bars kept whole enough to be seen before the eyes (the app's first person): thinned as far as
+# the riders' bars, a drop bar was all holes up close (the maintainer, 2026-12-14); every rider near the camera draws
+# the light ones
+KEEP = {
+    "frame": 0.12,
+    "parts": 0.045,
+    "bars": 0.04,
+    "barsNear": 0.3,
+    "seat": 0.12,
+    "crank": 0.1,
+    "pedal": 0.2,
+    "wheel": 0.085,
+}
 KIND = ARGS[3] if len(ARGS) > 3 else "road"
 # what a kind changes: its tyres' width and height over the road bike's (a share), its rims' depth and a disc behind,
 # metres; its bars -- "drop" as they are, "flat" (how wide, how far risen) or "aero"; a fork with travel; a shock
@@ -154,10 +166,21 @@ dark, metal, tyre, rim = (
     flat("rim", (0.7, 0.7, 0.72)),
 )
 paint = flat("frame", (0.8, 0.8, 0.8))
+
+
+def copied(obj):
+    """an object's copy of its own mesh, in the scene"""
+    twin = obj.copy()
+    twin.data = obj.data.copy()
+    scene.collection.objects.link(twin)
+    return twin
+
+
 out = {
     "frame": (parts["Frame"], [paint]),
     "parts": (joined([parts["Various bike parts"], parts["Various bike parts 2"]], "parts"), [dark]),
     "bars": (parts["Steering wheel"], [dark]),
+    "barsNear": (copied(parts["Steering wheel"]), [dark]),
     "seat": (parts["Seat"], [dark]),
     "crank": (crank, [metal]),
     "wheelRear": (parts["Back Wheel"], [metal, tyre, rim]),
@@ -295,9 +318,9 @@ def restyle(kind):  # noqa: C901 -- one branch for each thing a kind changes
             out[name][0].data.materials.append(dark)
             onto(name, [piece], len(out[name][1]) - 1)
     bars = look.get("bars")
-    if bars:
+    for name in ("bars", "barsNear") if bars else ():
         # the stem kept, the drop bar taken off it: what lies to either side of the stem, and forward of its clamp
-        obj = out["bars"][0]
+        obj = out[name][0]
         pts = world_points(obj)
         stem = pts[np.abs(pts[:, 0] - pts[:, 0].mean()) < 0.03]
         mid = float(pts[:, 0].mean())
@@ -314,6 +337,7 @@ def restyle(kind):  # noqa: C901 -- one branch for each thing a kind changes
         bmesh.ops.delete(bm, geom=gone, context="VERTS")
         bm.to_mesh(obj.data)
         bm.free()
+        marks = name == "bars"  # the hands' places, once
         if bars == "aero":
             # a base bar across, its ends turned forward; two extensions out ahead of it, their tips turned up; pads
             half, reach = 0.2, 0.3
@@ -326,9 +350,10 @@ def restyle(kind):  # noqa: C901 -- one branch for each thing a kind changes
                 pieces += [tube(root, tip, 0.011), tube(tip, tip + Vector((0, -0.05, 0.045)), 0.011)]
                 pad = clamp + Vector((side * 0.095, 0.035, 0.05))
                 pieces.append(tube(pad + Vector((0, -0.045, 0)), pad + Vector((0, 0.045, 0)), 0.032, 8))
-            onto("bars", pieces)
-            marker("pad", clamp + Vector((0.095, 0.035, 0.085)))
-            marker("tip", clamp + Vector((0.055, 0.02 - reach - 0.03, 0.07)))
+            onto(name, pieces)
+            if marks:
+                marker("pad", clamp + Vector((0.095, 0.035, 0.085)))
+                marker("tip", clamp + Vector((0.055, 0.02 - reach - 0.03, 0.07)))
         else:
             _, wide, rise = bars
             a, b = clamp + Vector((-wide / 2, 0.02, rise)), clamp + Vector((wide / 2, 0.02, rise))
@@ -336,8 +361,9 @@ def restyle(kind):  # noqa: C901 -- one branch for each thing a kind changes
             pieces += [
                 tube(end, end + Vector((side * -0.13, 0, 0)), 0.017) for side, end in ((-1, a), (1, b))
             ]  # its grips
-            onto("bars", pieces)
-            marker("grip", b + Vector((-0.065, 0, 0.02)))
+            onto(name, pieces)
+            if marks:
+                marker("grip", b + Vector((-0.065, 0, 0.02)))
     if look.get("fork"):  # a fork with travel: its legs thick up from the axle, their uppers bright
         top = Vector((0, axle["front"].y + 0.115, axle["front"].z + 0.4))
         legs, uppers = [], []
@@ -379,7 +405,7 @@ print(
     "pedals",
     {s: [round(v, 3) for v in p] for s, p in pedal_at.items()},
 )
-for name in ("seat", "bars"):
+for name in ("seat", "bars", "barsNear"):
     pts = world_points(out[name][0])
     print("PART", name, "lo", np.round(pts.min(axis=0), 3), "hi", np.round(pts.max(axis=0), 3))
 if len(ARGS) > 2:
