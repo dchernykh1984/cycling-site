@@ -735,7 +735,7 @@ cool-down laps with the others, the last lap of a race saved at its line timed t
 before, a first lap only from a track that begins at the ride's start; a track does not say which seconds were demo
 mode's, so a lap the page refused for them is a lap to the recount --, a ride that has a
 time keeping it unless such a lap was faster by more than two seconds, and a ride that names no laps getting them,
-how many such laps its track holds when more than one -- a ride whose page counted its laps keeps that count -- (`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`). A route's
+how many such laps its track holds when more than one -- a ride whose page counted its laps keeps that count, and one saved by an app from before laps were counted counts for one until the recount is run again -- (`manage.py route_times_from_tracks`, `tests/test_route_times_from_tracks.py`). A route's
 attempts are the whole laps ridden on it, not the rides (the maintainer, 2026-12-14: two laps in one ride read as one
 attempt): the page counts each lap it times (`me.stats.routeLaps`) and sends their number with the ride
 (`route_laps`), and its own records add them up as the site does.

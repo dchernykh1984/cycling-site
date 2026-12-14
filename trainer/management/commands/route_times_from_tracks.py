@@ -5,9 +5,11 @@ time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride be
 really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break counts; a ride that
 has a time keeps it unless such a lap was faster by more than two seconds. With the time, the laps of a ride that
 names none: how many such laps its track holds, when more than one -- a route's attempts are its passes, not its rides
-(the maintainer, 2026-12-14); a ride whose page counted its laps keeps that count. A track does not say which of its
-seconds were demo mode's: a ride kept as a demo one has no track, but a lap the page refused for a few demo seconds in
-it is a lap here -- read the dry run's lines before the run that writes.
+(the maintainer, 2026-12-14); a ride whose page counted its laps keeps that count, and so does one counted here
+before: a count this command wrote wrongly -- the lengths wrong -- is set back to 0 by hand before another run. A ride
+saved by a page or an app from before laps were counted names none and counts for one until the command is run again.
+A track does not say which of its seconds were demo mode's: a ride kept as a demo one has no track, but a lap the page
+refused for a few demo seconds in it is a lap here -- read the dry run's lines before the run that writes.
 
     manage.py route_times_from_tracks lengths.json [--dry-run]
 
@@ -179,7 +181,8 @@ class Command(BaseCommand):
             # its laps, the route's attempts: the page's own count where it gave one -- it knows a lap with demo
             # seconds in it, and counts one across a pause, as a track cannot (review, 2026-12-14) --, else the
             # track's whole laps; a ride that names none counts for one already
-            laps = ride.route_laps or len(times)
+            # -- kept as not told (0), not as one: a count written here stands as a page's from then on
+            laps = ride.route_laps or (len(times) if len(times) > 1 else 0)
             if not better and laps <= max(ride.route_laps, 1):
                 continue
             found += 1
@@ -187,7 +190,7 @@ class Command(BaseCommand):
             took = took if better else ride.route_time_s
             self.stdout.write(
                 f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f} (had {had}),"
-                f" {laps} laps (had {ride.route_laps})"
+                f" {laps or 1} laps (had {ride.route_laps})"
             )
             if not options["dry_run"]:
                 VirtualRide.objects.filter(pk=ride.pk).update(route_time_s=took, route_laps=laps)
