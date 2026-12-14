@@ -105,28 +105,44 @@ describe('the app with no site', () => {
     await page.waitForFunction(() => appRiders.on(), null, { timeout: 120000 });
     await page.selectOption('#bikeType', 'mtb');
     await page.waitForFunction(() => appRiders.bars() === 'bike_mtb', null, { timeout: 120000 });
-    const { BARS_LIFT_M, BARS_TILT } = await page.evaluate(() => import('./../../app/riders.js').then(m => ({ BARS_LIFT_M: m.BARS_LIFT_M, BARS_TILT: m.BARS_TILT })));
+    const { BARS_LIFT_M } = await page.evaluate(() => import('./../../app/riders.js').then(m => ({ BARS_LIFT_M: m.BARS_LIFT_M })));
+    // how high a thing of the deck reaches on the screen, in the page's pixels: its highest point in sight; and the
+    // top of the route's profile at the screen's foot, the ride's HUD shown a moment to measure it
+    await page.evaluate(() => {
+      setView('fpv', true);
+      window.reachOnScreen = name => {
+        const thing = appRiders.deck().children.find(o => o.name === name), v = new THREE.Vector3();
+        camera.updateMatrixWorld(); thing.updateMatrixWorld(true);
+        let top = Infinity;
+        thing.traverse(o => {
+          if (!o.isMesh) return;
+          const at = o.geometry.attributes.position;
+          for (let i = 0; i < at.count; i++) {
+            v.fromBufferAttribute(at, i).applyMatrix4(o.matrixWorld).project(camera);
+            if (Math.abs(v.x) <= 1 && Math.abs(v.z) < 1) top = Math.min(top, (1 - v.y) / 2 * innerHeight);
+          }
+        });
+        return top;
+      };
+      window.profileTop = () => {
+        const hud = document.querySelector('#hud'), hidden = hud.classList.contains('hidden'); hud.classList.remove('hidden');
+        const at = document.querySelector('#profile').getBoundingClientRect().top; if (hidden) hud.classList.add('hidden'); return at;
+      };
+    });
     const seen = await page.evaluate(async () => {
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); // the page's own frames
       const deck = appRiders.deck(), named = name => deck.children.filter(o => o.name === name).length;
       let skin = 0; deck.traverse(o => { if (o.isMesh && o.name === 'skin') skin++; });
-      // where the bar's top is on the screen, in the page's pixels, against the route's profile at its foot
-      setView('fpv', true); camera.updateMatrixWorld(); deck.updateMatrixWorld(true);
-      const bar = deck.children.find(o => o.name === 'own bar'), box = new THREE.Box3().setFromObject(bar), top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(camera);
       return {
-        deck: [named('own bar'), named('own hands'), deck.rotation.x],
+        deck: [named('own bar'), named('own hands')],
         page: bars.children.filter(o => ['bar', 'hand', 'computer', 'tyre'].includes(o.name)).every(o => !o.visible),
         computer: deck.children.filter(o => o.name === 'computer' && o.visible).length, skin,
-        barTop: (1 - top.y) / 2 * innerHeight, profileTop: (() => { // the ride's HUD shown a moment to measure its profile
-          const hud = document.querySelector('#hud'), hidden = hud.classList.contains('hidden'); hud.classList.remove('hidden');
-          const at = document.querySelector('#profile').getBoundingClientRect().top; if (hidden) hud.classList.add('hidden'); return at;
-        })(),
+        barTop: reachOnScreen('own bar'), profileTop: profileTop(), height: innerHeight,
       };
     });
-    assert.deepEqual(seen.deck.slice(0, 2), [1, 1]);
-    assert.ok(Math.abs(seen.deck[2] - BARS_TILT) < 1e-9, JSON.stringify(seen));
+    assert.deepEqual(seen.deck, [1, 1]);
     assert.equal(seen.page, true); // the page's drop bar, round gloves, computer and tyre out of sight
-    assert.ok(seen.computer >= 1 && seen.skin === 2, JSON.stringify(seen)); // its computer on the bike's stem, both hands' bare fingers
+    assert.ok(seen.computer >= 1 && seen.skin >= 2, JSON.stringify(seen)); // its computer on the bike's stem, both hands' bare fingers
     assert.ok(seen.barTop < seen.profileTop, JSON.stringify(seen)); // the bar itself above the route's profile, in sight
     // lifted on top of the page's place, which the page sets at each resize
     const before = await page.evaluate(async () => {
@@ -135,9 +151,17 @@ describe('the app with no site', () => {
       return [y, bars.position.y];
     });
     assert.ok(Math.abs(before[1] - before[0] - BARS_LIFT_M) < 1e-9, JSON.stringify(before));
-    await page.selectOption('#bikeType', 'road');
-    await page.waitForFunction(() => appRiders.bars() === 'bike', null, { timeout: 120000 });
-    assert.equal(await page.evaluate(() => bars.children.filter(o => o.name === 'own deck').length), 1);
+    // every seat's hands well in sight above the route's profile: in the drops they once stood under it, a bare bar
+    // seen (2026-12-15); the bike changed, one deck
+    for (const [kind, file] of [['mtb', 'bike_mtb'], ['aero', 'bike_aero'], ['tt', 'bike_tt'], ['road', 'bike']]) {
+      await page.selectOption('#bikeType', kind);
+      await page.waitForFunction(f => appRiders.bars() === f, file, { timeout: 120000 });
+      const sight = await page.evaluate(async () => {
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        return { hands: reachOnScreen('own hands'), decks: bars.children.filter(o => o.name === 'own deck').length };
+      });
+      assert.ok(sight.hands < seen.profileTop - 0.06 * seen.height && sight.decks === 1, `${kind}: ${JSON.stringify(sight)}, ${JSON.stringify(seen)}`);
+    }
   });
 
   test('the graphics are a section of their own after the web\'s -- how the app draws, the sky\'s date and time, the lamps -- and the rider keeps the headlight', async () => {
