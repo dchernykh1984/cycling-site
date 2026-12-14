@@ -51,5 +51,5 @@ export function startPost(sky) {
     if (night > 0.05) { bloom.strength = BLOOM.strength * night; bloom.render(renderer, null, rt, 0, false); }
     u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   };
-  return { on: () => true };
+  return { on: () => true, pass: () => bloom.materialHighPassFilter.fragmentShader };
 }
