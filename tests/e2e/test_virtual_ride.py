@@ -2711,9 +2711,8 @@ def test_the_view_cycles_first_person_steady_near_far_and_the_near_camera_is_hal
     person held steady after the swaying one: the button and V go first person, steady, near, far and round again,
     and the near camera is half as far from the rider's middle."""
     _trainer_in_its_menu(page, live_server)
-    expect(page.locator("#view option")).to_have_text(
-        ["First person", "First person, steady", "Near camera", "Far camera"]
-    )
+    # the steady one named short, after the first: the setup page's select has room for no more
+    expect(page.locator("#view option")).to_have_text(["First person", "No sway", "Near camera", "Far camera"])
     page.select_option("#view", "fpv")  # the ride starts as the setup page says
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
@@ -2725,7 +2724,7 @@ def test_the_view_cycles_first_person_steady_near_far_and_the_near_camera_is_hal
         ["steady", "Near camera view"],
         ["near", "Far camera view"],
         ["chase", "First-person view"],
-        ["fpv", "Steady first-person view"],
+        ["fpv", "First-person view, no sway"],
     ], seen
     away = {}
     for view in ("chase", "near"):
