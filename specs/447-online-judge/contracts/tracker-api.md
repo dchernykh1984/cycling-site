@@ -22,8 +22,9 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 - `POST /tracker/keys` -- `{ "code": "<one-time code>", "installation": "<the phone's id: 32 lowercase hex digits>",
   "verifier": "<PKCE verifier, when the app asked for the code itself>" }` -> `{ "key": "...", "event": { "id",
   "title": {"ru","kk","en"}, "first_day", "last_day", "ends_at", "audience", "who_sees": "<words for the
-  agreement>" }, "rider": { "name", "bib" } }` -- `ends_at` the moment the event's days and margin end, in
-  milliseconds since 1970, UTC, the end of the last day taken in the event's zone. A code is good once, for five
+  agreement>" }, "rider": { "name", "bib", "entry" } }` -- `ends_at` the moment the event's days and margin end, in
+  milliseconds since 1970, UTC, the end of the last day taken in the event's zone; `entry` the registration's id,
+  so a phone tells two entries of one member apart. A code is good once, for five
   minutes. No authorization header.
 - The code reaches the phone in a link, `https://<site>/<lang>/tracker/open/?code=...`, which the app opens:
   from the button "Ride with the tracker" on the event's page (the rider's own phone), from the code that page
@@ -106,7 +107,8 @@ Answer:
 - `ends_at`: the event's end and margin as they are now, as in the key's answer -- a postponed or extended event's
   reaches the phone with its next exchange.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
-  `finished.pieces` is held or refused for good. Another phone of the same rider has its own numbers and its own
+  `finished.pieces` is held, refused for good, or waiting as `outside_days` (its positions outside the event's
+  days: whole without them, and still taken if the dates change). Another phone of the same rider has its own numbers and its own
   answers.
 - **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
   the piece. A call for help is taken as long as the key lives, with the place the same request tells kept
