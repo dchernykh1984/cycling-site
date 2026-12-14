@@ -71,9 +71,10 @@ def whole_race(ride: VirtualRide) -> bool:
 def route_time(ride: VirtualRide, said: float | None) -> float | None:
     """The ride's time on its route: what its page said -- the best of the route's whole laps it rode, each from the
     route's own start line, wherever the ride itself began (the maintainer, 2026-12-14) -- when it fits in the ride;
-    a whole race's own time when its page said none; else none."""
+    a whole race's own time when its page said none; else none. A race's time is its race's alone, and its rider
+    rides on, cooling down: a lap of that counts as any ridden, and may be longer than the race."""
     if said is not None:
-        return said if said <= ride.duration_s + 1 else None
+        return said if ride.kind == VirtualRide.Kind.RACE or said <= ride.duration_s + 1 else None
     return ride.duration_s if whole_race(ride) else None
 
 

@@ -254,6 +254,47 @@ def test_the_best_of_a_ride_s_whole_laps_is_its_time_on_the_route(page: Page, li
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_race_s_last_lap_ends_at_its_line_and_its_cool_down_s_laps_count_but_none_with_demo_mode_in_it(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-12-14) every lap really ridden counts -- a race's last, at the lap's own line, and the
+    laps of its cool-down --, none ridden in demo mode."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate("() => { pickRoute('sokol'); settings.mode = 'race'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world", polling=100)
+    ridden = page.evaluate(
+        """(rideTo) => {
+            const go = eval(rideTo), L = world.T.L, len = world.onceLenM;
+            phase = 'race'; cdT = -1; raceT = 0; me.stats.routeFrom = 0;
+            go(len - 5, 8); const before = { over: me.finishT != null, lap: me.stats.routeT };
+            go(len + 1, 8); // over the line: the race over, its lap timed in the same step
+            const race = { time: me.finishT, lap: me.stats.routeT, kept: world.result.ride.routeTime,
+                           length: world.FIN - world.S0, cooling: me.cooling };
+            go(L + len + 1, 16); const cooled = me.stats.routeT; // a lap of the cool-down, faster
+            // a faster one still, a second of it in demo mode: no lap ridden
+            const demo = { P: 0, cad: 90, mode: 'demo', hr: 0, direct: true, wheelKmh: 72 };
+            for (let i = 0; i < 60; i++) stepRide(1 / 60, demo, raceT);
+            go(2 * L + len + 1, 20); const withDemo = me.stats.routeT;
+            go(3 * L + len + 1, 20); const after = me.stats.routeT; // and the next, ridden: counted again
+            saveRace();
+            return { L, len, before, race, cooled, withDemo, after, saved: world.result.ride.routeTime,
+                     savedTime: world.result.ride.time };
+        }""",
+        _RIDE_TO,
+    )
+    assert ridden["before"] == {"over": False, "lap": None}, ridden
+    race = ridden["race"]
+    # the race ends where the lap does, its time the lap's
+    assert race["length"] == pytest.approx(ridden["len"]) and race["cooling"] is True, ridden
+    assert race["lap"] == pytest.approx(race["time"], abs=0.2) and race["kept"] == pytest.approx(race["time"], abs=0.1)
+    assert ridden["cooled"] < race["lap"] * 0.7 and ridden["withDemo"] == ridden["cooled"], ridden
+    assert ridden["after"] < ridden["cooled"] * 0.9, ridden
+    # saved with its cool-down: the race's own time and distance, its route's time the best lap ridden
+    assert ridden["saved"] == pytest.approx(ridden["after"], abs=0.1), ridden
+    assert ridden["savedTime"] == pytest.approx(race["time"], abs=0.1), ridden
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_ride_begun_past_the_line_is_timed_from_the_route_s_own_line_not_from_its_start(page: Page, live_server):
     """(the maintainer, 2026-12-14) three laps begun at a sight 12 m past the line had no time on the route."""
     _trainer_in_its_menu(page, live_server)

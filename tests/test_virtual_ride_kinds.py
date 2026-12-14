@@ -158,6 +158,12 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=900, route_time_s=1300))
         self.assertEqual(self.bests(), {})
 
+    def test_a_race_s_cool_down_lap_longer_than_the_race_is_its_time_on_the_route(self):
+        """(the maintainer, 2026-12-14) every lap really ridden counts: a race to a finish of its own rode no whole
+        lap, its rider did in the cool-down."""
+        self.assertIn("route_first", self.saved(duration_s=900, finish_m=4000, route_time_s=1300))
+        self.assertEqual(self.bests(), {"center": (1300, 1)})
+
     def test_a_ride_begun_further_on_sets_the_time_of_the_whole_lap_its_page_says(self):
         """(the maintainer, 2026-12-14) three laps begun at a sight 12 m past the line had no time on the route: a
         whole lap is one from the route's own line, wherever the ride itself began."""
