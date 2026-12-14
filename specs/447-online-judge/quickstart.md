@@ -56,12 +56,17 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 
 - Stop one rider's sender: past the event's limit the map and the watch list mark them.
 - Send a call for help twice: one call; the editor has a banner on any page and an e-mail; every reader who
-  sees the rider sees the mark, a late reader with the words that the place is late; answered, both go.
+  sees the rider sees the mark, a late reader with the words that the place is late; answered, or called off
+  by the rider, both go, the call staying in the event's list.
+- Postpone the event by two weeks after riders took their keys: the keys still send, and a call is heard.
 
 ## 6. A rider's file (US6; slice 8)
 
 - For a rider with half a track upload the other half as a GPX: it adds, nothing is replaced.
-- Upload a ride in another city for the same hours: refused as "differs" until sent with the yes.
+- Delete a rider's entry: the track stays in the watch as "entry deleted", its lines leave the streams, readers
+  see nothing of it.
+- Upload a ride in another city for the same hours: left as `differs`, nothing changed, until the organizer's
+  yes (`.../file/{file}/replace`); then it is the track for the hours it covers.
 - As the rider, or a stranger: no upload.
 
 ## 7. Load (SC-005, SC-006)

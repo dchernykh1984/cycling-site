@@ -1,7 +1,9 @@
 # Contract: the organizer's and the reader's operations
 
 Base: `/api/v1/competitions/{id}/tracking/`. Authorized as the rest of the site's API (session or personal
-token). "Editor" is one who may edit the event. Every answer that carries a position, a track, a gate or a call
+token); the riders' operations -- positions, tracks, gates -- also answer a visitor who is not signed in where
+the event lets everyone see the riders, as the site's other public reads do. "Editor" is one who may edit the
+event. Every answer that carries a position, a track, a gate or a call
 is `Cache-Control: no-store`. Every operation is 404 for an event the asker may not see at all.
 
 ## Settings (editor)

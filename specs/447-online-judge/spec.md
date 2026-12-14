@@ -493,6 +493,8 @@ Each stands until the maintainer confirms it.
   counts movement only, the moment of the place shown: either would say what the rider is doing now.
 - **A rider whose group has no start gate** is not shown to readers; a start gate may be set for that alone,
   giving no group starts.
+- **A track whose entry is deleted** is kept, as every track is until its rider's account goes: written to no
+  timing stream and shown to no reader.
 - **A rider taken off the readers' map by an editor** -- one who left the course and rides home with the app
   on -- is not shown to readers until put back.
 - **The rider's live statistics by bib**, which a watch reads without signing in, stay open as they are: the
