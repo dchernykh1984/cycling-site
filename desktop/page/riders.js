@@ -4,6 +4,8 @@
 // desktop/page/models/ (scripts/virtual_ride/build_bike.py and build_rider.py; their makers in CREDITS.txt). Further
 // off, and below high, a rider is the page's own figure: a pack of many is drawn as light as before. So is a ghost
 // or a rider away made before the models came, and a kit's thumbnail.
+import { makeHands } from './hands.js';
+
 export const NEAR_M = 90, GEAR = 2.7;
 // a race's number: how far up the back from its small to the neck's foot, how far out of it
 const BIB_UP = 0.42, BIB_OUT = 0.1;
@@ -44,6 +46,13 @@ export const looksOf = kind => BIKES[kind] || BIKES.road;
 // hands where the rider of that bike holds it. Every bike is the road bike drawn over, its stem kept (build_bike.py):
 // the stem's clamp stands where the page's bar has its middle.
 export const BARS = 'bars';
+// In the app's first person the bars stand this much higher before the eyes than the page's (the maintainer,
+// 2026-12-14): at the page's height the bar itself fell under the route's profile at the screen's foot, the hands
+// all that showed -- and those are hands of their own, closed round this bar (hands.js). And the bars with the hands
+// on them are tipped toward the eyes by BARS_TILT radians: the eyes before them stand far lower over the bar than a
+// rider's do, and saw along the forearms, which hid the backs of the hands; tipped, they are seen from above, as a
+// rider sees their own
+export const BARS_LIFT_M = 0.09, BARS_TILT = 0.3;
 // the clamp among a bar's points [[x, y, z], ...] in the bike's frame: over the stem, a little under its top, at its
 // front -- found as build_bike.py finds it
 export function clampOf(points) {
@@ -223,11 +232,11 @@ export function startRiders() {
     if (m && model.bibPlate) hang(model);
   };
   // the bars before the eyes, as the rider's own bike is (BARS): its file's bar in the page's bars in place of the
-  // page's drop bar, the page's hands moved to where this bike is held; the page's computer and tyre stay. Until the
-  // first bike's file has come, the page's bars; after a change of bike, the last one's until the new one's has come.
-  // Bars that cannot be put there -- a file built anew otherwise -- leave the page's, said once.
-  let shownBars = null, clamp = null, barsFailed = false;
-  const pageHands = new Map();
+  // page's drop bar, held by the rider's own hands (hands.js) in place of the page's round gloves, the whole lifted
+  // BARS_LIFT_M; the page's computer and tyre stay. Until the first bike's file has come, the page's bars; after a
+  // change of bike, the last one's until the new one's has come. Bars that cannot be put there -- a file built anew
+  // otherwise -- leave the page's, said once.
+  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null;
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
     const bar = models[file].scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
@@ -235,36 +244,56 @@ export function startRiders() {
     for (let i = 0; i < at.count; i++) out.push(v.fromBufferAttribute(at, i).applyMatrix4(bar.matrixWorld).toArray());
     return { bar, out };
   };
+  // the matrix that puts a place on the bike before the eyes (beforeEyes): the bike's front away from them, its clamp
+  // at the bars' middle
+  const eyes = () => new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeTranslation(-clamp[0], -clamp[1], -clamp[2]));
+  // the rider's hands on this bar, in the kit's colours (hands.js): the right one where the bike is held, the left
+  // its mirror
+  const ownHands = (ch, seat, hand) => {
+    const kit = paints(ch);
+    return makeHands(THREE, seat, [-hand[0], hand[1], hand[2]], { glove: kit.glove, skin: kit.skin, strap: ch.mark || ch.a || kit.glove, arm: kit.forearm });
+  };
+  const dropCockpit = () => {
+    bars.children.filter(o => o.name === 'own deck').forEach(o => bars.remove(o));
+    if (cockpit && cockpit.hands) { cockpit.hands.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); cockpit.hands.userData.made.forEach(m => m.dispose()); }
+    cockpit = null;
+  };
   const ownBars = () => {
-    const file = looksOf(playerAvatar.ch.bikeKind)[0], seat = looksOf(playerAvatar.ch.bikeKind)[1];
+    const ch = playerAvatar.ch, [file, seat] = looksOf(ch.bikeKind);
     if (!models[file] || !models[looksOf()[0]]) return;
     clamp ||= clampOf(barPoints(looksOf()[0]).out); // the road bike's: every bike keeps its stem
     const { bar, out } = barPoints(file), marks = {};
     for (const name of ['grip', 'tip']) { const o = models[file].scene.getObjectByName(name); if (o) marks[name] = o.getWorldPosition(new THREE.Vector3()).toArray(); }
     const own = new THREE.Mesh(bar.geometry, barMaterial);
-    // turned so the bike's front is away from the eyes, its clamp at the bars' middle: the matrix of beforeEyes
-    own.matrixAutoUpdate = false;
-    own.matrix.makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeTranslation(-clamp[0], -clamp[1], -clamp[2])).multiply(bar.matrixWorld);
+    own.matrixAutoUpdate = false; own.matrix.copy(eyes()).multiply(bar.matrixWorld);
     own.name = 'own bar'; own.renderOrder = 5;
-    bars.children.filter(o => o.name === 'own bar').forEach(o => bars.remove(o));
-    bars.add(own);
-    const hand = beforeEyes(handOn(seat, out, marks), clamp);
-    let side = 0;
-    bars.children.forEach(o => {
-      if (o.name === 'bar') o.visible = false;
-      if (o.name === 'hand') { if (!pageHands.has(o)) pageHands.set(o, o.position.clone()); o.position.set(hand[0] * (side++ ? -1 : 1), hand[1], hand[2]); } // the page's left hand first
-    });
-    shownBars = file;
+    dropCockpit();
+    const hand = beforeEyes(handOn(seat, out, marks), clamp), hands = ownHands(ch, seat, hand), deck = new THREE.Group();
+    // the page's computer with them, on their stem; the page's own drop bar, round gloves and computer out of sight
+    const computer = bars.children.filter(o => o.name === 'computer');
+    deck.add(own, hands, ...computer.map(o => Object.assign(o.clone(), { visible: true })));
+    deck.rotation.x = BARS_TILT; deck.name = 'own deck';
+    bars.add(deck);
+    cockpit = { hands, deck };
+    bars.children.forEach(o => { if (o.name === 'bar' || o.name === 'hand' || o.name === 'computer') o.visible = false; });
+    shownBars = file; shownFor = ch;
   };
-  const pageBars = () => bars.children.slice().forEach(o => {
-    if (o.name === 'own bar') bars.remove(o);
-    if (o.name === 'bar') o.visible = true;
-    if (pageHands.has(o)) o.position.copy(pageHands.get(o));
-  });
+  const pageBars = () => {
+    dropCockpit();
+    bars.children.forEach(o => { if (o.name === 'bar' || o.name === 'hand' || o.name === 'computer') o.visible = true; });
+  };
+  // the bars lifted while the bike's own stand there: on top of the place the page gives them, which it sets anew at
+  // every resize of the window
+  const lift = on => {
+    if (liftedY === null || bars.position.y !== liftedY) pageY = bars.position.y;
+    bars.position.y = pageY + (on ? BARS_LIFT_M : 0); liftedY = bars.position.y;
+  };
   appHooks.frame.push(() => {
-    if (!ready || barsFailed || typeof playerAvatar === 'undefined' || !playerAvatar || !playerAvatar.ch || typeof bars === 'undefined') return;
-    if (looksOf(playerAvatar.ch.bikeKind)[0] === shownBars) return;
-    try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
+    if (!ready || typeof playerAvatar === 'undefined' || !playerAvatar || !playerAvatar.ch || typeof bars === 'undefined') return;
+    if (!barsFailed && (looksOf(playerAvatar.ch.bikeKind)[0] !== shownBars || playerAvatar.ch !== shownFor)) {
+      try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
+    }
+    lift(!!shownBars && !barsFailed);
   });
-  return { on: () => !!ready, bars: () => shownBars };
+  return { on: () => !!ready, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null) };
 }

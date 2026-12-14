@@ -99,22 +99,37 @@ describe('the app with no site', () => {
     assert.deepEqual(held, [true, false, true]);
   });
 
-  test('in first person the bars are the bike\'s chosen, the page\'s drop bar out of sight and its hands moved to them', async () => {
-    // (the maintainer, 2026-12-14) a mountain bike's flat bar, not the road bike's drops; on high, where each kind of
-    // bike is drawn
+  test('in first person the bars are the bike\'s chosen, held by hands of their own, lifted and tipped into view', async () => {
+    // (the maintainer, 2026-12-14) a mountain bike's flat bar, not the road bike's drops; the bar under the route's
+    // profile and round gloves read as a drop bar's horns: on high, where each kind of bike is drawn
     await page.waitForFunction(() => appRiders.on(), null, { timeout: 120000 });
     await page.selectOption('#bikeType', 'mtb');
     await page.waitForFunction(() => appRiders.bars() === 'bike_mtb', null, { timeout: 120000 });
-    const seen = await page.evaluate(() => ({
-      own: bars.children.filter(o => o.name === 'own bar').length,
-      page: bars.children.filter(o => o.name === 'bar').every(o => !o.visible),
-      hands: bars.children.filter(o => o.name === 'hand').map(o => Math.round(o.position.x * 100)),
-    }));
-    assert.deepEqual([seen.own, seen.page], [1, true]);
-    assert.ok(seen.hands.length === 2 && seen.hands[0] === -seen.hands[1] && Math.abs(seen.hands[0]) > 25, JSON.stringify(seen)); // wider than the drops' 20 cm
+    const { BARS_LIFT_M, BARS_TILT } = await page.evaluate(() => import('./../../app/riders.js').then(m => ({ BARS_LIFT_M: m.BARS_LIFT_M, BARS_TILT: m.BARS_TILT })));
+    const seen = await page.evaluate(async () => {
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); // the page's own frames
+      const deck = appRiders.deck(), named = name => deck.children.filter(o => o.name === name).length;
+      let skin = 0; deck.traverse(o => { if (o.isMesh && o.name === 'skin') skin++; });
+      return {
+        deck: [named('own bar'), named('own hands'), deck.rotation.x],
+        page: bars.children.filter(o => ['bar', 'hand', 'computer'].includes(o.name)).every(o => !o.visible),
+        computer: deck.children.filter(o => o.name === 'computer' && o.visible).length, skin, y: bars.position.y,
+      };
+    });
+    assert.deepEqual(seen.deck.slice(0, 2), [1, 1]);
+    assert.ok(Math.abs(seen.deck[2] - BARS_TILT) < 1e-9, JSON.stringify(seen));
+    assert.equal(seen.page, true); // the page's drop bar, round gloves and computer out of sight
+    assert.ok(seen.computer >= 1 && seen.skin >= 10, JSON.stringify(seen)); // its computer on the bike's stem, two hands' bare fingers
+    // lifted on top of the page's place, which the page sets at each resize
+    const before = await page.evaluate(async () => {
+      onResize(); const y = bars.position.y;
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return [y, bars.position.y];
+    });
+    assert.ok(Math.abs(before[1] - before[0] - BARS_LIFT_M) < 1e-9, JSON.stringify(before));
     await page.selectOption('#bikeType', 'road');
     await page.waitForFunction(() => appRiders.bars() === 'bike', null, { timeout: 120000 });
-    assert.equal(await page.evaluate(() => bars.children.filter(o => o.name === 'own bar').length), 1);
+    assert.equal(await page.evaluate(() => bars.children.filter(o => o.name === 'own deck').length), 1);
   });
 
   test('the graphics are a section of their own after the web\'s -- how the app draws, the sky\'s date and time, the lamps -- and the rider keeps the headlight', async () => {

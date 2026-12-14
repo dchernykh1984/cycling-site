@@ -126,8 +126,8 @@ function makeBars() {
     const hand = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 10), glove); hand.scale.set(1, .8, 1.35); hand.position.set(s * .2, .015, -.04); hand.name = 'hand'; g.add(hand);
   });
   const stem = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, .12), dark); stem.position.set(0, -.012, .05); stem.rotation.x = -.15; stem.name = 'bar'; g.add(stem);
-  const unit = new THREE.Mesh(new THREE.BoxGeometry(.055, .012, .085), dark); unit.position.set(0, .02, -.06); g.add(unit);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.045, .07), new THREE.MeshBasicMaterial({ color: 0x9fb8a8 })); scr.rotation.x = -Math.PI / 2; scr.position.set(0, .027, -.06); g.add(scr);
+  const unit = new THREE.Mesh(new THREE.BoxGeometry(.055, .012, .085), dark); unit.position.set(0, .02, -.06); unit.name = 'computer'; g.add(unit);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.045, .07), new THREE.MeshBasicMaterial({ color: 0x9fb8a8 })); scr.rotation.x = -Math.PI / 2; scr.position.set(0, .027, -.06); scr.name = 'computer'; g.add(scr);
   const tire = new THREE.Mesh(new THREE.TorusGeometry(.34, .016, 8, 40, Math.PI * .5), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .9 }));
   tire.rotation.y = Math.PI / 2; tire.rotation.z = Math.PI * .25; tire.position.set(0, -.52, -.42); g.add(tire);
   g.traverse(o => { o.renderOrder = 5; });
