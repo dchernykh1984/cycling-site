@@ -251,7 +251,7 @@ opens on a list of the three and Guest, and each picks their own.
   | Post-processing | none | anti-aliasing | anti-aliasing, a glow round the lights at night, ambient occlusion |
 
   The glow at night is the lights' own -- a lamp's head, a children's route's lantern in its colour, a rider's
-  headlight, the moon, a dragon's flame --, never a surface they light, however bright: a road's lines and a pavement
+  headlight, a children's map's crystals, the moon, a dragon's flame --, never a surface they light, however bright: a road's lines and a pavement
   under a lamp and the headlight are as bright as they are lit and no brighter. It comes once the sunset's glow has
   gone from the sky, which is never washed out (the maintainer, 2026-12-14).
 
@@ -450,7 +450,8 @@ opens on a list of the three and Guest, and each picks their own.
   sheen the creatures have.
 - **FR-DSK-046**: In the app, on every preset, a children's map's crystals MUST glow, each in its own colour, the page's own
   figures and the creatures pack's models alike: too faintly to see by day, ever more visible as the sun sets, lights
-  of many colours at night. A model that replaces a figure keeps the glow.
+  of many colours at night, on high with a softer glow round each than a lamp's. A model that replaces a figure keeps
+  the glow.
 - **FR-DSK-041**: Every model, texture and data file MUST be public domain, CC0, CC BY (with its credit shown) or an
   equivalent permissive licence, procedural, or our own -- never non-commercial, no-derivatives or share-alike, with
   three named exceptions: OpenStreetMap's data under ODbL (credited as the page credits it today),
