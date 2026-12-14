@@ -22,7 +22,8 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   of a pass from the left of a->b to its right, `point_back` of the other; a one-way line counts the first
   alone.
 - `POST /gates`, `PATCH /gates/{gate}`, `DELETE /gates/{gate}` -- editor. Refused with the reason: a line
-  without two ends, a circle without a radius, a timing point two gates would share for one group.
+  without two ends, a circle without a radius, a timing point two gates would share for one group, two gates
+  giving starts to one category.
 
 ## The riders (readers the event's setting lets see them)
 
@@ -37,9 +38,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
     open call, and the page says the place is late.
   - `fields` holds only what the organizer chose.
 - `GET /tracks/{registration}` -> `{ line: [[lat, lon, at?], ...], points: [[lat, lon, at?], ...], breaks:
-  [index, ...] }` -- the track as held, thinned; the positions ahead of the track as points; for a reader cut to
-  their window and their shown moment, without moments where `/positions` gives none, and 404 for a rider not
-  given there.
+  [index, ...] }` -- the track as held, thinned; the positions ahead of the track as points; `breaks` where a
+  break or a hole of missing pieces lies, so the map draws no line across it; for a reader cut to their window
+  and their shown moment, without moments where `/positions` gives none, and 404 for a rider not given there.
 - The secret link is a page, not an API operation: `/<lang>/calendar/<id>/tracking/open/<key>/`, the key in
   the path as an invitation's is. A signed-in reader who opens it is let in from then on and sent on to the
   event's page, the key gone from the address; one not signed in is sent to sign in and back. The page asks

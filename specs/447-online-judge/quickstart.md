@@ -22,6 +22,8 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
   lines for the rider's bib at the moments the positions pass (within a second at a position a second,
   SC-003), the four control points in order (SC-004); no line for a pass against a one-way gate, none across a
   break; the same pieces again add none.
+- Hold back the pieces round a gate and send the rest: no line at that gate; send the held pieces: one line, at
+  the moment the positions pass. Two phones of one rider: one line a passing, the first phone's.
 - Move a gate: the lines follow after the recount.
 - Read the streams with FinishProtocolGenerator ("Get data from site") and make a protocol: a brevet with no
   judge (the generator's own quickstart).
