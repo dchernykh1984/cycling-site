@@ -193,6 +193,7 @@ computer's -- and it counts as that rider's track.
 - The disk is nearly full: the site refuses pieces with a reason rather than lose another event's files.
 - The event is deleted or hidden while riders send.
 - A rider withdraws their consent to be shown mid-ride.
+- A rider rides on after their finish, back through the gates: no mark of it may reach the protocol.
 
 ## Requirements *(mandatory)*
 
@@ -243,11 +244,14 @@ computer's -- and it counts as that rider's track.
 - **FR-019**: A crossing of a rider without a bib MUST wait for the bib and be written when it is given.
 - **FR-020**: A change of gates, of bibs or of a track MUST count the event's crossings again from the tracks;
   the tracks stay the source, the crossings what is read from them.
+- **FR-033**: A rider's crossings after their ride is over -- the app said so, or the laps of their start line
+  are done at the finish gate -- MUST NOT be written: a rider riding home through a gate adds no lap.
 
 **Sources' priorities**
 
 - **FR-021**: The organizer MUST be able to give each timing device of an event a priority, a smaller number the
-  more trusted, on the event's timing page and through the API.
+  more trusted, and a name of their own to tell it from the others -- a device names itself by an id nobody
+  reads --, on the event's timing page and through the API.
 - **FR-022**: The streams' answers MUST carry each device's priority; a program that ignores it MUST read them
   as before.
 - **FR-023**: The online judge's device MUST have the largest priority number until the organizer changes it.
