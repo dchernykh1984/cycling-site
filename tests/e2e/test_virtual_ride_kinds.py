@@ -206,12 +206,16 @@ def test_a_race_s_time_on_its_route_is_its_own_and_a_ride_from_further_on_counts
             // a race that ends on the route's own finish: its time on the route is its own, to the tenth
             me.stats.routeT = 1499.96; const own = routeTimeOf(1500);
             me.stats.routeT = 480; const firstLap = routeTimeOf(1500); // a race of several laps: its best one
-            me.stats.routeT = null;
-            return { once: world.onceM, length, own, firstLap, none: routeTimeOf(1500) };
+            me.stats.routeT = null; const none = routeTimeOf(1500) === null; // the page's word: none
+            me.stats.noRoute = true; const noWord = routeTimeOf(1500) === undefined; // another browser's: no word
+            delete me.stats.noRoute;
+            return { once: world.onceM, length, own, firstLap, none, noWord,
+                     sent: JSON.stringify({ a: routeTimeOf(1500) }) };
         }"""
     )
     assert race["once"] == pytest.approx(race["length"]), race
-    assert (race["own"], race["firstLap"], race["none"]) == (1500, 480, None), race
+    assert (race["own"], race["firstLap"], race["none"], race["noWord"]) == (1500, 480, True, True), race
+    assert race["sent"] == '{"a":null}', race  # none is sent as null: the site gives such a race no time of its own
     page.evaluate(
         "() => { phase = 'menu'; startMenu(); settings.start = { from: START_FROM.KM };"
         " settings.startKm = { center: 3 }; startRace(); }"

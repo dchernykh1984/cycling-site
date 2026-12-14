@@ -74,7 +74,7 @@ const Records = {
       track: !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null,
       rr: !ride.demo && me && me.track && me.track.length > 1 && me.rr && me.rr.length ? me.rr : null,
       wind_ms: ride.wind ? ride.wind.ms : 0, wind_from_deg: ride.wind ? ride.wind.from : 0,
-      start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime ?? null,
+      start_m: Math.round(ride.startM || 0), route_time_s: ride.routeTime, // null: none, the page's word; undefined, left out: no word (js/ride.js routeTimeOf)
       finish_m: ride.finishM == null ? null : Math.round(ride.finishM)
     };
     if (body.group_id != null) mpForgetRide(); // saved: nothing of it to come back to
