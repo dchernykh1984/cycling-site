@@ -68,13 +68,19 @@ def whole_race(ride: VirtualRide) -> bool:
     ).exists()
 
 
+def cools_down(ride: VirtualRide) -> bool:
+    """Whether the ride is a race, over at its line and ridden on after it -- not a ride together, which its page
+    sends as a race too and its riders end wherever they like."""
+    return ride.kind == VirtualRide.Kind.RACE and (ride.group is None or ride.group.kind != GroupRide.Kind.RIDE)
+
+
 def route_time(ride: VirtualRide, said: float | None) -> float | None:
     """The ride's time on its route: what its page said -- the best of the route's whole laps it rode, each from the
     route's own start line, wherever the ride itself began (the maintainer, 2026-12-14) -- when it fits in the ride;
     a whole race's own time when its page named no time at all; else none. A race's time is its race's alone, and
     its rider rides on, cooling down: a lap of that counts as any ridden, and may be longer than the race."""
     if said is not None:
-        return said if ride.kind == VirtualRide.Kind.RACE or said <= ride.duration_s + 1 else None
+        return said if cools_down(ride) or said <= ride.duration_s + 1 else None
     return ride.duration_s if whole_race(ride) else None
 
 
