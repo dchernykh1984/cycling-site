@@ -117,14 +117,15 @@ function makeBars() {
   const dark = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: .55, metalness: .3 });
   const tape = new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: .9 });
   const glove = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: .85 });
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .42, 10), tape); top.rotation.z = Math.PI / 2; g.add(top);
+  // named, so the desktop app can put its own bike's bars and hands in their place (desktop/page/riders.js)
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(.013, .013, .42, 10), tape); top.rotation.z = Math.PI / 2; top.name = 'bar'; g.add(top);
   [-1, 1].forEach(s => {
     const drop = new THREE.Mesh(new THREE.TorusGeometry(.07, .012, 8, 16, Math.PI * 1.15), tape);
-    drop.rotation.y = Math.PI / 2; drop.rotation.z = -Math.PI / 2; drop.position.set(s * .21, -.07, -.03); g.add(drop);
-    const hood = new THREE.Mesh(new THREE.BoxGeometry(.03, .045, .07), dark); hood.position.set(s * .21, .005, -.075); hood.rotation.x = -.35; g.add(hood);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 10), glove); hand.scale.set(1, .8, 1.35); hand.position.set(s * .2, .015, -.04); g.add(hand);
+    drop.rotation.y = Math.PI / 2; drop.rotation.z = -Math.PI / 2; drop.position.set(s * .21, -.07, -.03); drop.name = 'bar'; g.add(drop);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(.03, .045, .07), dark); hood.position.set(s * .21, .005, -.075); hood.rotation.x = -.35; hood.name = 'bar'; g.add(hood);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 10), glove); hand.scale.set(1, .8, 1.35); hand.position.set(s * .2, .015, -.04); hand.name = 'hand'; g.add(hand);
   });
-  const stem = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, .12), dark); stem.position.set(0, -.012, .05); stem.rotation.x = -.15; g.add(stem);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(.035, .035, .12), dark); stem.position.set(0, -.012, .05); stem.rotation.x = -.15; stem.name = 'bar'; g.add(stem);
   const unit = new THREE.Mesh(new THREE.BoxGeometry(.055, .012, .085), dark); unit.position.set(0, .02, -.06); g.add(unit);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(.045, .07), new THREE.MeshBasicMaterial({ color: 0x9fb8a8 })); scr.rotation.x = -Math.PI / 2; scr.position.set(0, .027, -.06); g.add(scr);
   const tire = new THREE.Mesh(new THREE.TorusGeometry(.34, .016, 8, 40, Math.PI * .5), new THREE.MeshStandardMaterial({ color: 0x151515, roughness: .9 }));

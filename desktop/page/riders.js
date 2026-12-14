@@ -39,6 +39,34 @@ export const BIKES = {
   hybrid: ['bike_hybrid', 'flat', 0.005], mtb: ['bike_mtb', 'flat', 0.024], fs: ['bike_fs', 'flat', 0.027],
 };
 export const looksOf = kind => BIKES[kind] || BIKES.road;
+// The bars before the eyes in first person (the maintainer, 2026-12-14): the chosen bike's own -- a drop bar, a time
+// trial's base bar and extensions, a flat bar -- in the place of the page's drop bar (js/render.js makeBars), the
+// hands where the rider of that bike holds it. Every bike is the road bike drawn over, its stem kept (build_bike.py):
+// the stem's clamp stands where the page's bar has its middle.
+export const BARS = 'bars';
+// the clamp among a bar's points [[x, y, z], ...] in the bike's frame: over the stem, a little under its top, at its
+// front -- found as build_bike.py finds it
+export function clampOf(points) {
+  const stem = points.filter(p => Math.abs(p[0]) < 0.03), y = Math.max(...stem.map(p => p[1])) - 0.02;
+  return [0, y, Math.max(...stem.filter(p => Math.abs(p[1] - y) < 0.03).map(p => p[2])) - 0.015];
+}
+// a place on the bike as the page's bars hold it before the eyes: the bike's front away from them, its clamp at the bars'
+// middle
+export const beforeEyes = (p, clamp) => [-p[0], p[1] - clamp[1], clamp[2] - p[2]];
+// Where the right hand holds a bar by the seat its bike asks (BIKES), in the bike's frame; the left is its mirror: a
+// flat bar's grip and a time trial's tip as the bike marks them, a drop bar's hood -- at its top, a little behind its
+// front -- or its drop -- the bar's lowest stretch, a wrist a little over its front (build_rider.py holds them so)
+export function handOn(seat, points, marks = {}) {
+  if (seat === 'flat' && marks.grip) return marks.grip;
+  if (seat === 'aero' && marks.tip) return marks.tip;
+  const ys = points.map(p => p[1]);
+  if (seat === 'drops') {
+    const low = Math.min(...ys), drop = points.filter(p => p[1] < low + 0.02);
+    return [Math.max(...drop.map(p => Math.abs(p[0]))), drop.reduce((sum, p) => sum + p[1], 0) / drop.length + 0.035, Math.max(...drop.map(p => p[2])) - 0.03];
+  }
+  const high = Math.max(...ys), front = Math.max(...points.map(p => p[2])), hood = points.filter(p => p[1] > high - 0.05 && p[2] > front - 0.08);
+  return [Math.max(...hood.map(p => Math.abs(p[0]))) - 0.01, high + 0.01, front - 0.045];
+}
 // a figure's file: the man's or the woman's, in a seat (the drops' are the first ones made, under their plain names)
 export const figureFile = (female, seat) => `rider_${female ? 'f' : 'm'}${seat === 'drops' ? '' : `_${seat}`}`;
 
@@ -194,5 +222,41 @@ export function startRiders() {
     pageBib.call(this, model, bib);
     if (m && model.bibPlate) hang(model);
   };
-  return { on: () => !!ready };
+  // the bars before the eyes, as the rider's own bike is (BARS): its file's bar in the page's bars in place of the
+  // page's drop bar, the page's hands moved to where this bike is held; the page's computer and tyre stay. Until the
+  // bike's file has come, the page's bars.
+  let shownBars = null, clamp = null;
+  const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
+  const barPoints = file => {
+    const bar = models[file].scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
+    models[file].scene.updateMatrixWorld(true);
+    for (let i = 0; i < at.count; i++) out.push(v.fromBufferAttribute(at, i).applyMatrix4(bar.matrixWorld).toArray());
+    return { bar, out };
+  };
+  const ownBars = () => {
+    const file = looksOf(playerAvatar.ch.bikeKind)[0], seat = looksOf(playerAvatar.ch.bikeKind)[1];
+    if (!models[file] || !models[looksOf()[0]]) return;
+    clamp ||= clampOf(barPoints(looksOf()[0]).out); // the road bike's: every bike keeps its stem
+    const { bar, out } = barPoints(file), marks = {};
+    for (const name of ['grip', 'tip']) { const o = models[file].scene.getObjectByName(name); if (o) marks[name] = o.getWorldPosition(new THREE.Vector3()).toArray(); }
+    const own = new THREE.Mesh(bar.geometry, barMaterial);
+    // turned so the bike's front is away from the eyes, its clamp at the bars' middle: the matrix of beforeEyes
+    own.matrixAutoUpdate = false;
+    own.matrix.makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeTranslation(-clamp[0], -clamp[1], -clamp[2])).multiply(bar.matrixWorld);
+    own.name = 'own bar'; own.renderOrder = 5;
+    bars.children.filter(o => o.name === 'own bar').forEach(o => bars.remove(o));
+    bars.add(own);
+    const hand = beforeEyes(handOn(seat, out, marks), clamp);
+    let side = 0;
+    bars.children.forEach(o => {
+      if (o.name === 'bar') o.visible = false;
+      if (o.name === 'hand') o.position.set(hand[0] * (side++ ? -1 : 1), hand[1], hand[2]); // the page's left hand first
+    });
+    shownBars = file;
+  };
+  appHooks.frame.push(() => {
+    if (!ready || typeof playerAvatar === 'undefined' || !playerAvatar || !playerAvatar.ch || typeof bars === 'undefined') return;
+    if (looksOf(playerAvatar.ch.bikeKind)[0] !== shownBars) ownBars();
+  });
+  return { on: () => !!ready, bars: () => shownBars };
 }

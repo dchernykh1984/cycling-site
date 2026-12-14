@@ -64,6 +64,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing
   the figures with models lost the glow once (2026-12-13): a model that stands in for a figure keeps what the figure
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
+- In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `handOn`): its
+  file's `bars` node, put where the page's drop bar has its middle by the stem's clamp -- every bike keeps the road
+  bike's stem -- the page's hands moved to the hoods, the drops, the grips or the tips. A bike rebuilt with its bars
+  elsewhere moves them before the eyes too: look at it in first person (the photo mode's wide lens shows the whole bar).
 - A rider's figure pedals as a rider does (the maintainer, 2026-12-13; `scripts/virtual_ride/build_rider.py`): the
   seat still on the saddle -- the pelvis holds the body's points round the hips, `steady_hips`, and the build prints
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
