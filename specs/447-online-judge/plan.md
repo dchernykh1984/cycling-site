@@ -106,7 +106,7 @@ tracking/                       new app
   recount.py                    the background thread and its queue
   access.py                     who sees the riders, how late, from where to where; the secret key
   shown.py                      what a reader is shown: delayed position, track, marks
-  keys.py                       the phone's key: code, exchange, revoke
+  keys.py                       the phone's key: code, exchange, revoke; the app link's assetlinks.json
   files.py                      a rider's track file: read, compare with the track held, add or replace
   help.py                       calls for help: take, banner, mail, answer
   admin.py, apps.py, migrations/
@@ -134,7 +134,7 @@ Each slice is a pull request that leaves the site working; the companion program
 | # | Slice (site) | Proves | Companion programs can start |
 | --- | --- | --- | --- |
 | 1 | Priority on the timing streams: optional in uploads, given in answers ([contracts/timing-streams.md](contracts/timing-streams.md)) | US3 part, FR-030, FR-031 | Chronometers send it; FinishProtocolGenerator reads and applies it; PhotoFinish uploads |
-| 2 | The switch, its settings page and API, the phone's key (button, code, sign-in) | US2 part, FR-001-003, FR-011 | The rider's app: signing in |
+| 2 | The switch, its settings page and API, the phone's key (button, code, sign-in, the app link's file) | US2 part, FR-001-003, FR-011 | The rider's app: signing in |
 | 3 | Tracks: pieces in, ranges out, the newest position, limits, disk reserve | US1, FR-005-010, FR-012-013 | The rider's app: recording and sending; field tests of the satellite link |
 | 4 | Gates on the map and by API; crossings; the online judge's streams; recount | US2, US3, FR-017-020, FR-022-029 | FinishProtocolGenerator end to end with tracks alone (a brevet) |
 | 5 | Groups' starts from gates | FR-020, FR-021 | -- |
