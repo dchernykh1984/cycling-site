@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { ANIMALS, PARTS, partOf, startDragons } from '../page/dragons.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { ANIMALS, PARTS, breathe, partOf, startDragons } from '../page/dragons.js';
 
 test('a dragon plays the leader, the sleeper or a flyer by what it does, a hatchling the baby, any other animal its own figure', () => {
   assert.equal(partOf('dragon', 'fly', true), 'leader');
@@ -28,10 +29,23 @@ test('an animal the pack has a model of plays it whatever it does, its kind\'s m
 });
 
 test('the volcano\'s leader is a giant, twice as large as its figure and its fire with it; a sleeper smaller than its own', () => {
-  // (the maintainer, 2026-12-14) wear() sizes a model by its part's size over its figure's length, breathe() its fire
+  // (the maintainer, 2026-12-14) wear() sizes a model by its part's size over its figure's length
   assert.equal(PARTS.leader[0].size, 2);
   assert.ok(PARTS.sleeper[0].size < 1);
   for (const part of ['flyer', 'baby']) assert.ok(PARTS[part].every(spec => !spec.size), part);
+  // and breathe() its fire, out of the model's mouth: as long as the web's figure's times the part's size, whatever
+  // the model's own scale -- a figure the web made 9 times its size, a model 3 times its file's to fill it
+  globalThis.window = { THREE };
+  for (const size of [1, 2]) {
+    const figure = new THREE.Group(), wrap = new THREE.Group(), model = new THREE.Group(), head = new THREE.Bone(), a = { fire: new THREE.Group() };
+    figure.scale.setScalar(9); wrap.scale.setScalar(3 * size);
+    head.name = 'Head_06'; head.position.set(0, 1, 2);
+    figure.add(wrap); wrap.add(model); model.add(head);
+    breathe(a, model, { ...PARTS.leader[0], size }, figure);
+    assert.equal(a.fire.parent.parent, head);
+    assert.ok(Math.abs(a.fire.getWorldScale(new THREE.Vector3()).x - 9 * size) < 1e-9, `${size}`);
+  }
+  delete globalThis.window;
 });
 
 test('every part plays a model the creatures pack ships', () => {
