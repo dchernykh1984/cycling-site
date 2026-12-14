@@ -1,6 +1,7 @@
 // Street lamps at night in the app (issue #618, FR-DSK-032): where the map has them (OpenStreetMap's, the map's
 // "lamps"), and lanterns along a kids' route. Lit by themselves at night, or always, or never, as the setup says before
 // a ride (the maintainer, 2026-12-12). Drawn on medium and high; low is the web's scenery.
+import { asLight } from './glow.js';
 import { drawnLand, topOf } from './rocks.js';
 
 export const LAMP_MODES = ['auto', 'on', 'off'];
@@ -179,7 +180,8 @@ export function startLamps(sky) {
   const mode = () => (LAMP_MODES.includes(settings.lamps) ? settings.lamps : settings.kidsLamps === false ? 'off' : 'auto');
   $('#lampsField').classList.remove('hidden'); $('#lamps').value = mode();
   $('#lamps').addEventListener('change', e => { settings.lamps = e.target.value; saveSettings(); });
-  const pool = poolTexture(THREE), head = new THREE.MeshBasicMaterial({ color: HEAD_DAY }), headNight = new THREE.Color(HEAD_NIGHT);
+  // a lit head is a light: it glows on high, as much as it is lit (glow.js)
+  const shine = { value: 0 }, pool = poolTexture(THREE), head = asLight(new THREE.MeshBasicMaterial({ color: HEAD_DAY }), shine), headNight = new THREE.Color(HEAD_NIGHT);
   // none on low, where no lamp is drawn (FR-DSK-032): three.js works every light into every lit pixel, at noon too
   const lights = quality() === 'low' ? [] : Array.from({ length: LAMP.near }, () => { const l = new THREE.PointLight(0xffd29a, 0, LAMP.light, 2); scene.add(l); return l; });
   let built = null, group = null, spots = [], at = 0, glowing = [HEAD_DAY, HEAD_NIGHT];
@@ -267,7 +269,7 @@ export function startLamps(sky) {
   appHooks.frame.push(() => {
     if (built !== world) { built = world; build(world); }
     const light = sky.light(), night = lampGlow(mode(), light ? 1 - Math.max(light.day, light.dusk * 0.4) : 0);
-    head.color.set(glowing[0]).lerp(headNight.set(glowing[1]), night);
+    head.color.set(glowing[0]).lerp(headNight.set(glowing[1]), night); shine.value = night;
     // not drawn while they give no light: a lit city's pools are a hundred thousand triangles, by day too
     if (group) { group.userData.pools.material.opacity = 0.55 * night; group.userData.pools.visible = night > 0; }
     // a few real lights, on the lamps nearest the camera, for what passes under them

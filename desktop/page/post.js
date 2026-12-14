@@ -1,13 +1,27 @@
-// The frame on high (issue #618, FR-DSK-005, T047): the glow of what is lit at night -- lamps, the headlight's pool, a
-// screen -- and the sun's shadows round the rider. Below high the frame is the page's own (js/loop.js).
+// The frame on high (issue #618, FR-DSK-005, T047): the glow of the lights at night -- the lamps' heads, a kids'
+// route's lanterns, what burns near white -- and the sun's shadows round the rider. Below high the frame is the page's
+// own (js/loop.js).
+// Only a light glows (the maintainer, 2026-12-14: white blots at night where the lamps and the headlight lit the road's
+// lines and the pavement, half the sky blown at sunset): what marks itself a light in the frame's alpha (glow.js), or
+// what is near white; a lit surface does not, however bright -- and nothing glows until the glow of the sunset has gone.
+import { glowNight } from './glow.js';
 import { UnrealBloomPass } from './vendor/three-addons/0.187.0/postprocessing/UnrealBloomPass.js';
 import { SHADOW, shadowMiddle } from './shadows.js';
 
-const BLOOM = { strength: 0.85, radius: 0.55, threshold: 0.82 };
+const BLOOM = { strength: 0.6, radius: 0.4, threshold: 0.92, soft: 0.08 };
+// what of a pixel glows: the share its light marked (1 - its alpha), or its share of being near white
+const GLOW_PASS = `uniform sampler2D tDiffuse; uniform float luminosityThreshold, smoothWidth; varying vec2 vUv;
+void main() {
+  vec4 texel = texture2D(tDiffuse, vUv);
+  float white = smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, dot(texel.rgb, vec3(0.2126, 0.7152, 0.0722)));
+  gl_FragColor = vec4(texel.rgb * max(1.0 - texel.a, white), 1.0);
+}`;
 export function startPost(sky) {
   const THREE = window.THREE;
   if (quality() !== 'high') return { on: () => false };
   const bloom = new UnrealBloomPass(new THREE.Vector2(rt.width, rt.height), 0, BLOOM.radius, BLOOM.threshold);
+  bloom.highPassUniforms.smoothWidth.value = BLOOM.soft;
+  bloom.materialHighPassFilter = new THREE.ShaderMaterial({ uniforms: bloom.highPassUniforms, vertexShader: bloom.materialHighPassFilter.vertexShader, fragmentShader: GLOW_PASS });
   // the sun's shadows, cast within SHADOW.reach of the rider: the shadow's box follows them
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // three 0.187 has no soft one and drew this in its stead
   sun.castShadow = true; sun.shadow.mapSize.set(SHADOW.size, SHADOW.size); sun.shadow.bias = -0.0004 * 440 / (SHADOW.from * 2); sun.shadow.normalBias = 0.05; // as far off a caster, in metres, as when the light stood 220 m away
@@ -30,7 +44,7 @@ export function startPost(sky) {
     casting(playerAvatar.g);
     bots.forEach(b => { const m = riderModels.get(b); if (m) casting(m.g); });
     const light = sky.light();
-    night = light ? 1 - Math.max(light.day, light.dusk * 0.5) : 0;
+    night = glowNight(light);
     // the sun down, its shadows are not drawn at all: a whole shadow pass every frame of the night lit nothing
     sun.shadow.autoUpdate = !light || light.sun > 0;
     // the shadows' square ahead of the rider the way the camera looks, the sun's light from where it truly is
