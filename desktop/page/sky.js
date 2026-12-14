@@ -1,5 +1,6 @@
 // The desktop app's real sky (issue #618, FR-DSK-030, FR-DSK-034): the sun, and the moon in its phase, where they stand
 // over the route's place at a moment, the light and the sky's colours by the sun's height. The web keeps its fixed sky.
+import { asAddedLight } from './glow.js';
 import * as Astronomy from './vendor/astronomy-engine/2.1.19/astronomy.js';
 
 const D2R = Math.PI / 180;
@@ -124,6 +125,7 @@ export function startSky(clock = { now: () => new Date() }) {
     vertexShader: 'varying vec3 vN; void main(){ vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: 'uniform vec3 sunDir; uniform float show; varying vec3 vN; void main(){ float l=max(dot(normalize(vN),normalize(sunDir)),0.); gl_FragColor=vec4(vec3(.93,.92,.86)*(l+.025)*show,1.); }',
   }));
+  asAddedLight(moon.material); // a light: it glows at night (glow.js)
   moon.renderOrder = -9; moon.frustumCulled = false; scene.add(moon);
   // the stars: points added to the sky as the moon is, right after it and before the land, which covers them; turned
   // with the Earth, dimmed to nothing towards the horizon's haze
