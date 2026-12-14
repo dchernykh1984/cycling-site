@@ -9,7 +9,8 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 - `GET /` -> `{ enabled, priority, audience, link, mark_fields, delay_s, delay_moving_only, silent_after_s,
   margin_h, recount: "idle" | "waiting" | "running" }`; `link` is the secret link, given to editors only.
 - `PUT /` -- any of those but `link` and `recount`. Switching `enabled` on needs nothing else; with it off no
-  piece is taken (FR-001, FR-003).
+  piece is taken (FR-001, FR-003). `delay_moving_only` is refused with a `delay_s` under 300 s, a stay's least
+  length.
 - `POST /link` -- a new key: the old link opens nothing and those who came by it see the riders no more
   (FR-034).
 - `POST /recount` -- ask for the crossings to be counted again (it also happens by itself after a change of

@@ -167,21 +167,31 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   first. Shorter than that it is riding: a rider at speed is never within 100 m of one place for five minutes.
 - **Movement** is time covered by positions and outside stays. Unknown time is not movement.
 - **Positions ahead of the track**: the newest positions told with the phone's exchanges and not yet covered by
-  pieces are kept, the latest two hundred of them (`Track.ahead`), and dropped as pieces cover them.
+  pieces are kept, the latest two hundred of them (`Track.ahead`), and dropped as pieces cover them. They are
+  looked through for the rider's start and finish gates as they come, each with the one before it -- coarsely,
+  a position an exchange --: a finish found there closes the window at once, until the pieces put its moment
+  right, and a reader is never shown a position ahead of the track past it.
 - **The shown moment** for a reader: now less the delay; with "movement only", the latest moment at which the
   rider's moving time was at least the delay less than it is at the end of what is analysed -- always inside
-  the track. The reader is given the last position at or before the shown moment -- of the track, or, with the
+  the track. "Movement only" needs a delay of at least five minutes, a stay's least length: with less, the
+  first minutes of a camp would count as riding and be shown. The settings refuse less. The reader is given the last position at or before the shown moment -- of the track, or, with the
   plain delay, of the positions ahead of it too --, the track up to that moment and the positions ahead of it
   up to that moment as points. With no delay that is the newest position, at once (FR-009).
 - **The window** a reader sees a rider in:
   - it opens at the rider's first position within 500 m of a start gate serving their group (`Gate.is_start`).
     A rider whose group has no start gate is not shown to readers at all, and the settings page says so: a
     start gate may be set for the window alone, giving no group starts, where a judge gives the starts;
-  - it closes at the first of: the rider's finish -- as many counted crossings of their finish gate after the
-    window opened as their category has laps (one where it names none; a crossing within the gate's pause of
-    the window's opening is the start, not a lap) --; the word of every phone of the rider that its recording
+  - it closes at the first of: the rider's finish; the word of every phone of the rider that its recording
     ended (a phone that sends a piece after that word takes the word back); the end of the event's days and
-    margin.
+    margin;
+  - **the rider's finish** is as many counted crossings of their finish gate after their start as their
+    category has laps (one where it names none). **Their start** is their group's start where the site knows
+    one -- a `GroupStart`, else the group's line in the event's group-times streams of the timing device of the
+    smallest priority number, read as the protocol generator reads it (a line the site cannot place in time is
+    not used) --, else their first counted crossing of a start gate of their group: a start at will, as the
+    generator's Custom Start takes the earliest mark. Where the finish gate is itself a start gate of the
+    group, its first crossing at or after the start is the rider rolling over the line, not a lap. Passes
+    before the start count for nothing: a rider early at a start on the finish line is not finished there.
 - **What a reader sees at a closing** -- never ahead of their shown moment:
   - the finish: once now less the delay, by the clock, has passed the finish, the reader sees the rider as
     finished and the whole track to the finish -- whatever "movement only" says, the finish line being no
@@ -196,8 +206,13 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 - **Editors** see every rider's whole track and newest position at once, whatever the window and the delay.
 - **Why**: the browser must never hold what the reader may not see (SC-007, SC-010), and what is not known must
   err on the side of showing less.
-- **Cost**: the thread reads, for a changed track, the new positions once; a reader's poll is a read of the
-  built marks from the process's memory. The answer to the client is `no-store`.
+- **Where it is kept**: the thread saves what it builds in a row an event and a level of reader (`ShownMarks`),
+  and a reader's poll reads that row, kept a few seconds in the process that serves it -- so any number of
+  processes may serve readers, the thread's lock keeping one builder. A rider's thinned line for readers, a
+  few hundred points of their window with their moments, is kept on the track row (`Track.line`) and cut at
+  the shown moment in the request: no reader's request reads a file.
+- **Cost**: the thread reads, for a changed track, the new positions once; a reader's poll is a read of one
+  row, or of the process's copy of it. The answer to the client is `no-store`.
 - **The laps are for showing only**: the protocol generator decides who finished.
 
 ## R11. The maps

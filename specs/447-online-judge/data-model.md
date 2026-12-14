@@ -17,7 +17,7 @@ One row an event that ever had it on.
 | key_version | int | raised when the key is replaced (FR-034) |
 | mark_fields | list of choices: name, bib, group, team, city | bib by default (FR-035) |
 | delay_s | int >= 0 | readers' delay, 0 by default (FR-043) |
-| delay_moving_only | bool | FR-044 |
+| delay_moving_only | bool | FR-044; only with `delay_s` of 300 or more, a stay's least length (R10) |
 | silent_after_s | int | when a rider is marked silent (FR-037); 1800 by default |
 | margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
 | recount_asked_at | datetime, null | the recount's queue (R14): cleared by the thread only if unchanged since it began |
@@ -68,7 +68,8 @@ one event do not share a timing point for the same group; two gates that give st
 | shown_from, shown_to | datetime, null | the reader's window (R10) |
 | hidden_at | datetime, null | an editor stopped showing this rider to readers (R10) |
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
-| analysed_to | datetime, null | up to where the stays and the window are worked out (R10) |
+| analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14 |
+| line | JSON list of [lat, lon, moment] | the readers' thinned line of the window, a few hundred points (R10) |
 
 The file: `<TRACKS_DIR>/<event id>/<registration id>.log`, framed records (R3), removed with the row. The row is
 the lock of everything that changes the track.
@@ -122,6 +123,15 @@ refused -- and, for one that differs, the overlap and the median distance.
 | gate | FK Gate | |
 | category | FK RegistrationCategory, null for an event without categories | unique with gate; for an event without categories a partial unique constraint on the gate alone, Postgres counting nulls as distinct |
 | at | datetime | the burst's first crossing (R7) |
+
+## ShownMarks -- what a level of reader is given, built by the thread
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| tracking | FK EventTracking | |
+| level | choice: editor / reader | unique with tracking |
+| built_at | datetime | |
+| riders | JSON | every rider that level is given, as `GET /positions` gives them (R10) |
 
 ## HelpCall
 

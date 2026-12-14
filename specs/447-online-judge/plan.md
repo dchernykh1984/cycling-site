@@ -97,7 +97,7 @@ specs/447-online-judge/
 ```text
 tracking/                       new app
   models.py                     EventTracking, Gate, StreamChange, Track, TrackSource, Piece, Crossing,
-                                GroupStart, HelpCall, TrackerKey, TrackerCode, TrackingInvite
+                                GroupStart, ShownMarks, HelpCall, TrackerKey, TrackerCode, TrackingInvite
   store.py                      a track's file: append a piece, read positions, sizes, disk reserve
   pieces.py                     a piece's format: decode, check, ranges held
   geometry.py                   line and circle crossings, distances, stays
