@@ -91,6 +91,10 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 - Under the same load, move a gate mid-race: the re-analysis and the recount go a track at a time, pages answer
   within SC-006, and the streams are written within a minute.
 
+- A time trial on a loop, the start list uploaded after the ride began: each rider's own start delay counts, and no
+  rider is finished at their own start. The event's last day moved a day later after a phone's `whole`: the waiting
+  pieces make `whole` false, the phone sends them within a day, and their crossings are counted.
+
 ## 8. The assistant (FR-004)
 
 - Ask the event assistant for an event of three days, and for one of a discipline marked to suggest it: it asks

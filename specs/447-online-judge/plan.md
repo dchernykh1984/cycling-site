@@ -97,7 +97,8 @@ specs/447-online-judge/
 ```text
 tracking/                       new app
   models.py                     EventTracking, Gate, StreamChange, Track, TrackSource, Piece, Crossing,
-                                GroupStart, ShownMarks, HelpCall, TrackerKey, TrackerCode, TrackingInvite
+                                GroupStart, ShownMarks, LinePoint, HelpCall, TrackerKey, TrackerCode,
+                                TrackingInvite
   store.py                      a track's file: append a piece, read positions, sizes, disk reserve
   pieces.py                     a piece's format: decode, check, ranges held
   geometry.py                   line and circle crossings, distances, stays
@@ -123,10 +124,12 @@ trainer/race.py                 uses protocols/streams.py
 gunicorn.conf.py                + the tracking thread started beside trainer/sending.py's
 cycling_site/settings/base.py   + TRACKS_DIR; the app's package and signing certificate for assetlinks.json
 cycling_site/urls.py            + /.well-known/assetlinks.json; the tracker's open and sign-in pages; the secret link
-event_photos/bindings.py        + a change of the event's bibs marks its points as changed (R6)
-registrations/, calendar_app/   + a rider's category, a category's laps and name, the event's days: the analysis
-                                set back (R14); an entry or an account deleted, or the event's place (its zone)
-                                changed: the event's points marked changed
+event_photos/bindings.py        + a change of the event's bibs marks its points as changed (R6); the parser reads a
+                                line's time shift too (R10)
+api/endpoints/start_list.py     + an upload sets the analysis of the event's tracks back (R14)
+registrations/, calendar_app/   + a rider's category, a category's laps and name, the event's days, its place:
+                                the analysis set back, a recount asked where R14 says; an entry or an account
+                                deleted, or the event's place (its zone) changed: the event's points marked changed
 accounts/ (the cabinet)         + the member's phones' keys, each to take back
 calendar_app/tracks.py          + readers that keep the positions' times
 calendar_app/forms.py, models.py + the form's "Timing by tracks" box; Discipline.suggests_tracking
