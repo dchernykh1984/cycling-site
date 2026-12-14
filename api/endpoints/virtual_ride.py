@@ -281,6 +281,12 @@ class RideOut(Schema):
     group_kind: GroupRide.Kind | None = None
     group_mode: GroupRide.Mode | None = None
     event_id: int | None = None
+    # whether its file can be had (GET /rides/{id}/file): its track kept, and not ridden in demo mode
+    has_file: bool = False
+
+    @staticmethod
+    def resolve_has_file(ride: VirtualRide):
+        return records.has_file(ride)
 
     @staticmethod
     def resolve_group_kind(ride: VirtualRide):
@@ -1376,8 +1382,8 @@ def list_rides(
     ``q`` keeps the rides whose route every word of it names, in any of the route's languages and either script, as
     the cabinet's page of all rides finds them; ``demo=false`` leaves out the rides ridden in demo mode.
     """
-    # a ride's group alone: the services' uploads and the race's event a page's row names are not read here
-    rides = records.history(request.auth).select_related(None).select_related("group")
+    # a ride's group and its track alone: the services' uploads and the race's event a page's row names are not read
+    rides = records.history(request.auth).select_related(None).select_related("group", "track")
     if not demo:
         rides = rides.exclude(power_source=VirtualRide.PowerSource.DEMO)
     return list(records.named(rides, q)[offset : offset + limit])

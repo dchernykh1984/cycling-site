@@ -29,6 +29,15 @@ class RideFileTests(MemberClientMixin, TestCase):
         self.assertEqual(answer.content, body)
         self.assertIn("no-store", answer["Cache-Control"])  # the member's own ride: kept by no cache between
 
+    def test_the_list_of_rides_says_which_have_a_file_as_the_cabinet_s_rows_do(self):
+        """(review, 2026-12-14) what the cabinet shows the API says: no asking for every ride's file to learn it."""
+        with_track, demo, trackless = self.saved(track=_track()), self.saved(power_source="demo"), self.saved()
+        listed = {ride["id"]: ride["has_file"] for ride in self.anna.get(f"{API}/rides").json()}
+        self.assertEqual(listed, {with_track.pk: True, demo.pk: False, trackless.pk: False})
+        # the session, the member, the rides with their tracks: no query a row
+        with self.assertNumQueries(3):
+            self.anna.get(f"{API}/rides")
+
     def test_a_ride_with_rr_intervals_comes_as_a_fit_file(self):
         ride = self.saved(track=_track(), rr=[800, 810, 790])
         answer = self.anna.get(f"{API}/rides/{ride.pk}/file")
