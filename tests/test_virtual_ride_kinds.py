@@ -180,6 +180,12 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         # a race rides on after its own time: the laps of its cool-down are its laps too
         self.saved(duration_s=1500, route_time_s=1400, route_laps=3)
         self.assertEqual(self.bests(), {"center": (1150, 11)})
+        # a ride together, sent as a race, has no cool-down: no more laps than fit in it
+        self.saved(self.group(kind=GroupRide.Kind.RIDE), duration_s=3000, route_time_s=1400, route_laps=7)
+        self.assertEqual(self.bests(), {"center": (1150, 13)})
+        # and no ride names more laps than a week of the shortest route's
+        self.assertEqual(self.post(self.anna, "/rides", _ride(route_time_s=1400, route_laps=1001)).status_code, 422)
+        self.assertEqual(self.post(self.anna, "/rides", _ride(route_time_s=1400, route_laps=-1)).status_code, 422)
 
     def test_a_whole_race_whose_page_names_no_time_has_none_and_one_that_names_nothing_has_its_own(self):
         """(review, 2026-12-14) a race of one lap ridden with demo mode in it: its page said none, and the site gave
