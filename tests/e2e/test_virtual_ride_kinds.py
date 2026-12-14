@@ -1,6 +1,7 @@
 """How the virtual ride page names each kind of ride (the maintainer, 2026-11-30): a workout, a free ride, a ride
 together, a group race, a time trial -- in its history, in the list of who is riding where, and on a ride's results."""
 
+import datetime
 import json
 import re
 from xml.etree import ElementTree as ET
@@ -323,6 +324,7 @@ def test_a_guest_saves_their_ride_to_a_file_from_its_results_and_a_demo_ride_has
         "(rideTo) => { const go = eval(rideTo); phase = 'race'; cdT = -1; raceT = 0; go(100, 10); finishFree(); }",
         _RIDE_TO,
     )
+    saved_at = datetime.datetime.now(datetime.UTC)
     expect(page.locator("#resM")).to_be_visible()
     assert page.evaluate("!Records.synced")  # a guest: nothing of the ride goes to the site
     button = page.locator("#btnRideFile")
@@ -341,8 +343,16 @@ def test_a_guest_saves_their_ride_to_a_file_from_its_results_and_a_demo_ride_has
     assert 43 < float(first.findtext(f"{_TCX}Position/{_TCX}LatitudeDegrees", "0")) < 44
     assert first.findtext(f"{_TCX}Cadence") == "90"
     assert float(first.findtext(f"{_TCX}Extensions/{_TPX}TPX/{_TPX}Speed", "0")) == pytest.approx(10, abs=0.5)
-    # its times run on from its start, which the lap names
+    # its times run on from its start, which the lap names: the ten seconds before the moment it was saved, in UTC
     assert first.findtext(f"{_TCX}Time", "") > lap.get("StartTime", "~")
+    began = datetime.datetime.strptime(lap.get("StartTime", ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.UTC)
+    assert abs((saved_at - began).total_seconds() - 10) < 5, (saved_at, began)
+    # a ride ended before its track has two points is offered none: no file of it could be made
+    page.evaluate("() => { phase = 'menu'; startMenu(); settings.mode = 'free'; settings.bots = 0; startRace(); }")
+    page.wait_for_function("phase === 'countdown' && !!world && me.stats.dist === 0", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; raceT = 0; finishFree(); }")
+    expect(page.locator("#resM")).to_be_visible()
+    expect(button).to_be_hidden()
     # a ride in demo mode has no file, as the site gives none of it
     page.evaluate("() => { phase = 'menu'; startMenu(); settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown' && !!world && me.stats.dist === 0", polling=100)

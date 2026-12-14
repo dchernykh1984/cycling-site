@@ -61,14 +61,20 @@ describe('the app with no site', () => {
     // system's own "save as" window
     const to = path.join(mkdtempSync(path.join(tmpdir(), 'virtual-ride-file-')), 'ride.tcx');
     await app.evaluate(({ BrowserWindow }, target) => {
-      BrowserWindow.getAllWindows()[0].webContents.session.once('will-download', (event, item) => { globalThis.rideFileName = item.getFilename(); item.setSavePath(target); });
+      BrowserWindow.getAllWindows()[0].webContents.session.once('will-download', (event, item) => {
+        globalThis.rideFileName = item.getFilename(); item.setSavePath(target);
+        item.once('done', (done, state) => { globalThis.rideFileState = state; });
+      });
     }, to);
     await page.evaluate(() => {
       const point = n => [n, 43.24 + n * 1e-4, 76.92, 832, n * 8, 8, 200, 88, 140];
       rideFile = { points: [point(1), point(2), point(3)], end: Date.now(), maxSpeed: 30, route: 'sokol' };
       rideFileSave();
     });
-    for (let i = 0; i < 100 && !existsSync(to); i++) await new Promise(done => setTimeout(done, 100));
+    // read once the app says the whole of it is written, not as soon as the file is there
+    let state;
+    for (let i = 0; i < 100 && !state; i++) { await new Promise(done => setTimeout(done, 100)); state = await app.evaluate(() => globalThis.rideFileState); }
+    assert.equal(state, 'completed');
     const file = readFileSync(to, 'utf8');
     assert.match(file, /^<\?xml version="1\.0" encoding="UTF-8"\?><TrainingCenterDatabase /);
     assert.equal(file.match(/<Trackpoint>/g).length, 3);
