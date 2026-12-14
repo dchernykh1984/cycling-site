@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,8 +31,9 @@
 
 ## Notes
 
-- One marker remains: the way a rider ties a phone to their account (FR-011), a proposal made at the
-  maintainer's request and waiting for their word.
-- The Assumptions section lists the smaller choices that stand until the maintainer confirms them.
+- No marker remains: the maintainer answered three rounds of questions on 2026-12-14; their answers are the
+  "Decisions taken" section.
+- The Assumptions section lists the smaller choices that stand until the maintainer says otherwise.
+- The next step, a plan, waits for the maintainer's direct word.
 - The timing streams and the event's upload token are named because they are the site's existing behaviour this
   feature joins (specs/site/protocols.md), not a design choice of this specification.

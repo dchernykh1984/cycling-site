@@ -8,7 +8,7 @@
 specification now; then a plan, and only then the building. Do not go on to building without my direct word."
 
 **Input**: Issue [#447](https://github.com/dchernykh1984/cycling-site/issues/447) with its comments of 2026-11-06,
-2026-12-07 and 2026-12-14, the maintainer's request of 2026-12-14 and their answers of the same day to two
+2026-12-07 and 2026-12-14, the maintainer's request of 2026-12-14 and their answers of the same day to three
 rounds of questions.
 
 **This specification is the site's part.** Its companions: the rider's phone app that records and sends the track
@@ -89,6 +89,16 @@ Second round, the same day:
   organizers are flooded than help does not come".
 - **The delay of the protocol generator** is counted from a mark's own moment, in UTC on both sides: some races
   cross several time zones.
+
+Third round, the same day:
+
+- **The way into the app** is the one proposed (FR-011): "it suits; we will put it right by what real use shows".
+- **After a rider's finish** everything of theirs up to the finish is shown, marks and protocols alike.
+- **No time zone is added to marks.** The timing programs go on writing local time, and the protocol generator
+  takes every mark as written in its own computer's zone: a zone bolted onto the marks now could break
+  everything, and UTC would confuse the organizers of events within one zone, who are nearly all of them.
+- **A call for help also goes by e-mail to the event's organizers**; messengers are not connected to the site,
+  so none is used.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -217,7 +227,8 @@ tell the organizers; marked answered, both go.
 **Acceptance Scenarios**:
 
 1. **Given** a call for help, **Then** every one who may edit the event sees a banner with the rider, the place
-   and the time on the site's pages, and the call above everything else on the tracks' page.
+   and the time on the site's pages, and the call above everything else on the tracks' page; the event's
+   organizers get it by e-mail as well.
 2. **Given** a reader who sees the rider late, **Then** the mark of the call is at the place they are shown,
    with the words that it is not where the rider is now and a request to tell the organizers.
 3. **Given** the call sent twice by a link that repeats, **Then** it is one call.
@@ -327,11 +338,10 @@ does not.
   recording.
 - **FR-011**: A phone MUST be tied to its rider through the rider's account on the site, and hold only a key
   of its own that sends that rider's positions, tracks and calls and that the rider can take back on the site.
-  The way in is [NEEDS CLARIFICATION: the maintainer asks for what is simplest for people far from computers.
-  Proposed: a button on the event's page, "Ride with the tracker" -- on the rider's own phone, signed in to
-  the site, one tap opens the app tied to that event; for another phone the page shows a code to scan with the
-  app; and in the app a "Sign in" that opens the site's sign-in, for a rider who starts from the app. One
-  exchange behind all three; nothing is typed but the site's own sign-in].
+  The ways in: a button on the event's page, "Ride with the tracker" -- on the rider's own phone, signed in to
+  the site, one tap opens the app tied to that event; for another phone the page shows a code the app scans;
+  and in the app a "Sign in" that opens the site's sign-in, for a rider who starts from the app. Nothing is
+  typed but the site's own sign-in.
 - **FR-012**: Tracks MUST be kept without a limit of time, and removed with their rider's account.
 - **FR-013**: The site MUST refuse pieces, with a reason, rather than fill the disk it shares with the events'
   other files, and tell the administrators before that.
@@ -380,9 +390,8 @@ does not.
   default.
 - **FR-030**: A timing program's upload MUST be able to say its own priority, and the site MUST keep it with
   that device's stream; an upload that says none has the timing programs' default, 50.
-- **FR-031**: The streams' answers MUST carry each device's priority, and the time zone the site writes the
-  online judge's marks in, so that a program counts a delay in UTC; a program that ignores them MUST read the
-  streams as before.
+- **FR-031**: The streams' answers MUST carry each device's priority; a program that ignores it MUST read the
+  streams as before. No time zone is added to the marks or to the streams.
 
 **Load**
 
@@ -422,6 +431,8 @@ does not.
   the map as an exclamation mark at the rider, with the words that a call for help came, to everyone who sees
   the rider; a reader who sees the map late MUST be told that the place is not where the rider is now and
   asked to tell the organizers.
+- **FR-046**: A call for help MUST also be sent by e-mail to the event's organizers, with the rider, the place
+  and the time, once for a call.
 
 ### Key Entities
 
@@ -478,6 +489,8 @@ Each stands until the maintainer confirms it.
 - **One timing device** stands for the online judge of an event, whatever the number of gates and phones.
 - **The window** in which two sources' marks are one crossing is the protocol generator's "Minimal lap time",
   as today.
+- **The online judge's marks are written in the event's time zone**, as the virtual race's are; the protocol
+  generator takes every mark in its own computer's zone, so its computer is set to the event's zone.
 - **The phone's satellite link** is an example of a bad link, not a thing the site knows: the site is built for
   any slow and unstable link (constitution, principle VI).
 - **Mocked positions** are told to the organizer, not refused (the issue, 2026-12-07).
