@@ -1348,9 +1348,10 @@ def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
 def ride_as_file(request, ride_id: int):
     """The ride as the file Strava and intervals.icu get of it (the maintainer, 2026-12-14: the cabinet's rows link
     to the services, and to the file itself too): a FIT when it carries the rider's RR intervals or the gears, else a
-    TCX. 404 for another member's ride, and for one without a track -- ridden in demo mode, or saved without one."""
+    TCX. 404 for another member's ride, and for one the services would not take either: ridden in demo mode, or with
+    no track -- saved without one, or its file lost from the disk."""
     ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
-    kept = tracks.of(ride)
+    kept = tracks.of(ride) if services.sendable(ride) else None
     if kept is None:
         raise HttpError(HTTPStatus.NOT_FOUND, _("This ride has no track: no file of it can be made"))
     name, body, kind = strava.ride_file(ride, *kept, gzipped=False)

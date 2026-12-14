@@ -267,11 +267,16 @@ def named(rides, query: str):
     return rides.filter(fits)
 
 
+def has_file(ride: VirtualRide) -> bool:
+    """Whether a file of the ride can be had: its track kept, and not ridden in demo mode -- the rides the services
+    take (trainer.services.sendable), read off the ride as a list of them loads it, its track with it."""
+    return ride.power_source != VirtualRide.PowerSource.DEMO and hasattr(ride, "track")
+
+
 def labelled(rides):
-    """``rides`` with the time and the kilometres a list of them shows, and whether a file of the ride can be had
-    (its track kept)."""
+    """``rides`` with the time and the kilometres a list of them shows, and whether a file of the ride can be had."""
     for ride in rides:
-        ride.has_file = hasattr(ride, "track")
+        ride.has_file = has_file(ride)
         ride.time_label = duration_label(ride.duration_s)
         ride.distance_km = round(ride.distance_m / 1000, 1)
         ride.start_km = round(ride.start_m / 1000, 1)

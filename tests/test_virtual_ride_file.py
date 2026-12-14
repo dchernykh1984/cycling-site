@@ -42,6 +42,15 @@ class RideFileTests(MemberClientMixin, TestCase):
         self.assertEqual(self.anna.get(f"{API}/rides/{trackless.pk}/file").status_code, 404)
         self.assertEqual(Client().get(f"{API}/rides/{ride.pk}/file").status_code, 401)
 
+    def test_a_ride_in_demo_mode_has_no_file_though_a_track_came_with_it_nor_one_whose_file_is_lost(self):
+        """(review, 2026-12-14) the page sends no track of a demo ride; a request made by hand may, and the services
+        take no such ride either."""
+        demo, lost = self.saved(track=_track(), power_source="demo"), self.saved(track=_track())
+        tracks.path_of(lost.pk).unlink()
+        for ride in (demo, lost):
+            self.assertEqual(self.anna.get(f"{API}/rides/{ride.pk}/file").status_code, 404)
+        self.assertNotContains(self.anna.get(reverse("account_virtual_rides") + "?demo=1"), f"/rides/{demo.pk}/file")
+
     def test_the_cabinet_links_the_file_of_a_ride_that_has_one_on_its_card_and_on_the_page_of_all_rides(self):
         ride, trackless = self.saved(track=_track()), self.saved()
         for page in (self.anna.get(reverse("account_profile")), self.anna.get(reverse("account_virtual_rides"))):
