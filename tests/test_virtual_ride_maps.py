@@ -48,7 +48,7 @@ def _km(origin: dict, point) -> float:
 
 
 def _routes():
-    return [route for data in trainer_page.maps().values() for route in data.get("routes", [])]
+    return [route for data in trainer_page.maps().values() for route in data["routes"]]
 
 
 class MapsTests(SimpleTestCase):
@@ -96,7 +96,7 @@ class MapsTests(SimpleTestCase):
     def test_a_map_its_routes_and_its_sights_are_named_in_every_language(self):
         for folder, data in trainer_page.maps().items():
             names = [data["name"]]
-            names += [route[key] for route in data.get("routes", []) for key in ("name", "desc")]
+            names += [route[key] for route in data["routes"] for key in ("name", "desc")]
             names += [sight["name"] for sight in data.get("landmarks", [])]
             for name in names:
                 self.assertEqual(set(name), {"ru", "kk", "en"}, folder)
@@ -121,18 +121,24 @@ class MapsTests(SimpleTestCase):
             self.assertIn(route["scenery"], SCENERIES)
             self.assertTrue(route["width"] > 0 and route["lanes"] > 0, route["id"])
 
+    def test_every_map_has_routes(self):
+        """(the maintainer, 2026-12-14) a city with nothing to ride is not in the menu: Astana and Shymkent stood
+        there as "coming soon", and left it until they have routes."""
+        for folder, data in trainer_page.maps().items():
+            self.assertTrue(data.get("routes"), folder)
+
     def test_a_route_and_a_sight_are_laid_out_from_a_point_near_them(self):
         # the scene is flat: 50 km north or south of its origin a map's east-west metres are about 1 % off; a route
         # far from its map's others -- a region's lie tens of kilometres apart -- carries its own origin
         for folder, data in trainer_page.maps().items():
-            routes = data.get("routes", [])
+            routes = data["routes"]
             for route in routes:
                 origin = route.get("origin", data.get("origin"))
                 self.assertIsNotNone(origin, f"{route['id']} has no origin, nor has its map")
                 self.assertLess(max(_km(origin, point) for point in route["pts"]), 50, route["id"])
-            # a sight is drawn from the origin of the route it stands by; a map without routes draws none
+            # a sight is drawn from the origin of the route it stands by
             origins = [route.get("origin", data.get("origin")) for route in routes]
-            for sight in data.get("landmarks", []) if origins else []:
+            for sight in data.get("landmarks", []):
                 self.assertLess(min(_km(origin, (sight["lat"], sight["lon"])) for origin in origins), 50, folder)
 
     def test_a_map_s_and_a_route_s_mountains_say_how_far_south_they_rise(self):
@@ -151,7 +157,7 @@ class MapsTests(SimpleTestCase):
         origins = {
             route["id"]: route.get("origin", data.get("origin"))
             for data in trainer_page.maps().values()
-            for route in data.get("routes", [])
+            for route in data["routes"]
         }
         for route in owned:
             for building in route.get("buildings", []):
@@ -188,7 +194,7 @@ class MapsTests(SimpleTestCase):
         origins = {
             route["id"]: route.get("origin", data.get("origin"))
             for data in trainer_page.maps().values()
-            for route in data.get("routes", [])
+            for route in data["routes"]
         }
         for route in routes:
             near = origins[route["id"]]
@@ -224,7 +230,7 @@ class MapsTests(SimpleTestCase):
             self.assertEqual(len(heights), rows * cols, folder)
             self.assertTrue(all(isinstance(h, int) and -430 <= h <= 8849 for h in heights), folder)
             south, east = north + dlat * (rows - 1), west + dlon * (cols - 1)
-            for route in data.get("routes", []):
+            for route in data["routes"]:
                 for lat, lon, *_ in route["pts"]:
                     self.assertTrue(south + 0.18 < lat < north - 0.18 and west + 0.25 < lon < east - 0.25, route["id"])
             # a detail grid: whole, on a finer step, inside the map's own
@@ -500,8 +506,8 @@ class LampsTests(SimpleTestCase):
             for lamp in lamps:
                 self.assertEqual(len(lamp), 2, folder)
                 self.assertTrue(all(round(v, 5) == v for v in lamp), (folder, lamp))
-            points = [p for r in data.get("routes", []) for p in r["pts"]]
-            dark = [p for r in data.get("routes", []) if r["id"] in self.DARK for p in r["pts"]]
+            points = [p for r in data["routes"] for p in r["pts"]]
+            dark = [p for r in data["routes"] if r["id"] in self.DARK for p in r["pts"]]
             far = [lamp for lamp in lamps[::7] if min(self._metres(lamp, p) for p in points) > self.REACH_M]
             self.assertEqual(far, [], folder)
             lit_dark = [lamp for lamp in lamps if dark and min(self._metres(lamp, p) for p in dark) <= 60]
@@ -565,7 +571,7 @@ class ObjectsTests(SimpleTestCase):
         marked = 0
         for folder, data in trainer_page.maps().items():
             sights = data.get("landmarks", [])
-            named = {point["id"] for route in data.get("routes", []) for point in route.get("points", [])}
+            named = {point["id"] for route in data["routes"] for point in route.get("points", [])}
             self.assertLessEqual(named, {sight["id"] for sight in sights if "id" in sight}, folder)
             for sight in sights:
                 if sight.get("point") is False:
@@ -578,7 +584,7 @@ class ObjectsTests(SimpleTestCase):
         turns nowhere there: it is the Granfondo's alone, "routes": ["granfondo"]."""
         own = 0
         for folder, data in trainer_page.maps().items():
-            routes = {route["id"] for route in data.get("routes", [])}
+            routes = {route["id"] for route in data["routes"]}
             for sight in data.get("landmarks", []):
                 if "routes" in sight:
                     own += 1
@@ -661,7 +667,7 @@ class KidsMapTests(SimpleTestCase):
     def test_only_the_kids_map_grows_and_lives_anew_each_ride(self):
         # "no randomness in the maps there are: leave them as they are"
         for folder, data in trainer_page.maps().items():
-            for route in data.get("routes", []):
+            for route in data["routes"]:
                 if folder != "fairyland":
                     self.assertFalse({"biomes", "fun", "look"} & set(route), route["id"])
         self.assertEqual(len(_kids()), 5)

@@ -39,7 +39,6 @@
 // north] }): the land round its routes from SRTM, drawn in place of a range beyond the scenery's own ground, which
 // rises to it away from the road; relief.detail, grids of the same shape on a finer step, carry a hill the map's own
 // grid smooths away, such as one a sight stands on.
-// A map without routes yet is shown as coming soon.
 // A sight is { type, name, lat, lon, r } and what its object reads (objects/<type>.js): a sight is shown on a route
 // within its reach of it -- reach in metres, else 14 km for one seen from afar (far), else 1.3 km.
 // A sight is told of as it comes up, on the side of the road it will stand on, unless it is "told" "ahead" (a U-turn's
@@ -71,11 +70,10 @@
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
 function addMap(map) {
-  const routes = map.routes || [];
   // lamps: the street lamps the desktop app lights at night (scripts/virtual_ride/lamps.py); the web draws none
-  CITIES.push({ id: map.id, name: L(map.name) + (routes.length ? '' : ', ' + t('city.soon')), ready: routes.length > 0, origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null , lamps: map.lamps || null });
+  CITIES.push({ id: map.id, name: L(map.name), origin: map.origin, mountains: map.mountains || null, relief: map.relief || null, sky: map.sky || null , lamps: map.lamps || null });
   // its name in the page's language, and in every language for what is written for all of them (an event)
-  routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
+  map.routes.forEach(r => ROUTES.push(Object.assign({}, r, { city: map.id, name: L(r.name), names: r.name, desc: L(r.desc) })));
   // a sight's name in the page's language, and in every language for an event's words (a ride's finish at it)
   (map.landmarks || []).forEach(l => LANDMARKS.push(Object.assign({}, l, { city: map.id, name: L(l.name), names: l.name })));
 }

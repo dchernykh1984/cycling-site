@@ -13,7 +13,7 @@ function renderMenu() {
   const city = (ROUTES.find(r => r.id === routeSel) || ROUTES[0]).city; // the map of the chosen route: its routes are listed
   $('#cities').innerHTML = '';
   CITIES.forEach(c => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'city'; b.textContent = c.name; b.disabled = !c.ready; b.setAttribute('aria-pressed', c.id === city ? 'true' : 'false');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'city'; b.textContent = c.name; b.setAttribute('aria-pressed', c.id === city ? 'true' : 'false');
     b.onclick = () => { if (c.id !== city) pickRoute(ROUTES.find(r => r.city === c.id).id); }; // another city: its first route
     $('#cities').appendChild(b);
   });
