@@ -325,7 +325,8 @@ class SavedRidesTests(MemberClientMixin, TestCase):
                 html = self.client_a.get(reverse("account_profile")).content.decode()
                 self.assertIn(f'<h3 class="h6">{gettext("Peak power")}</h3>', html)
             self.assertIn("612", html)
-            self.assertNotIn("87", html.split('id="virtual-rides"')[1].split("</section>")[0])
+            # the card alone, to its own end: read on to the next section's, the form's random token had an 87 at times
+            self.assertNotIn("87", html.split('id="virtual-rides"')[1].split("</details>")[0])
         self.assertEqual(self.client_a.get(f"{API}/records").json()["max_speed_kmh"], 87.5)
 
     def test_the_profile_counts_rides_in_the_reader_s_grammar(self):
