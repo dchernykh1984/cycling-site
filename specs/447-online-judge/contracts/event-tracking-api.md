@@ -78,6 +78,6 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 ## The rider's own (the member)
 
 - `GET /api/v1/tracking/keys` -> the member's phones' keys: event, when made, when last used.
-- `POST /api/v1/competitions/{id}/tracking/keys/code` -> a one-time code for the member's own registration in
-  that event, what the page's button and its scanned code carry.
+- `POST /api/v1/competitions/{id}/tracking/keys/code` -- `{ "registration": <id> }`, one of the member's own
+  entries in that event -> a one-time code for it, what the page's button and its scanned code carry.
 - `DELETE /api/v1/tracking/keys/{key}` -- take one back.

@@ -29,7 +29,8 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   personal API token on the phone -- it opens the whole account.
 - **Note**: a code shown on a screen can be photographed within its five minutes; what it gives is the right
   to send positions as that rider. The rider's keys are listed in the cabinet and on the event's page and can
-  be taken back; a key ends by itself a week after its event.
+  be taken back; a key ends by itself a week after its event's last day and margin, worked out from the
+  event's dates when the key is used -- a postponed event keeps its keys --; until then a call for help is heard.
 - **Not yet known**: whether a tap on the site's own page, and the sign-in's return, reach the app through the
   link alone on the Android versions the app runs on (7.0 and later). The first task of slice 2 is to try it
   on phones; the fallback is in the contract.
@@ -46,9 +47,11 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   be written (R6) are saved. A crash before the commit leaves a record no row names: the phone, not seeing the
   piece in `held`, sends it again, the file holds it twice and the reader goes by the rows. A crash after the
   commit has lost nothing.
-- **What `held` is**: read from the `Piece` rows of the asking source; nothing keeps it a second time.
+- **What `held` is**: read from the `Piece` rows of the asking source; nothing keeps it a second time. A piece
+  refused for good -- unreadable, or every position outside the event's days -- has a row too, marked so and
+  with no place in the file, so the phone is told not to send it again and the track can still be whole.
 - **A piece sent again**: the same number with the same checksum and length changes nothing; with another it is
-  refused (409).
+  refused (`conflict`).
 - **Why**: the rows answer in one indexed read what three rules need -- the last position before a piece and
   the first after it (R5), whether a repeat is the same piece, and where a rider was at a moment (R10) --
   without reading the file in a request. A row is about a hundred bytes: 300 riders, 10 hours, a piece a minute
@@ -230,8 +233,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   (the contract), with the place the same exchange tells.
   - **Open** is a call neither answered by an editor nor called off by its rider. A call called off stays in
     the event's list, marked so; the banner and the map's mark go when it is called off or answered.
-  - **The banner**: every page of one who may edit an event that has timing by tracks on, or had it and is not
-    a week past its last day, carries a small script that asks `GET /api/v1/tracking/help/open` when the page
+  - **The banner**: every page of one who may edit an event that has timing by tracks on, or had it and whose
+    keys can still bring a call -- until a week after its last day and margin, the keys' own span (R2) --,
+    carries a small script that asks `GET /api/v1/tracking/help/open` when the page
     loads and every 30 seconds while it is seen, so a call reaches a page already open (SC-008) -- also when
     timing by tracks was switched off before the call came. Other members' pages carry nothing.
   - **The e-mail**: to the event's organizer -- its author, the one the site knows the event by --, in their
