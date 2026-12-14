@@ -3,7 +3,9 @@ from the route's own start line to where a race on it finishes -- wherever the r
 a free ride, a workout, a ride together, a race (the maintainer, 2026-12-13: every ride counts for a route's best
 time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too -- every lap
 really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break counts; a ride that
-has a time keeps it unless such a lap was faster by more than two seconds.
+has a time keeps it unless such a lap was faster by more than two seconds. A track does not say which of its seconds
+were demo mode's: a ride kept as a demo one has no track, but a lap the page refused for a few demo seconds in it is
+a lap here -- read the dry run's lines before the run that writes.
 
     manage.py route_times_from_tracks lengths.json [--dry-run]
 
