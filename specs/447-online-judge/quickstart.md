@@ -35,7 +35,9 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
   stranger -- under each of the four settings.
 - Expect: exactly the readers the setting names see marks; the editor sees them now, the others late by the
   event's delay; with movement only, a rider camped for two hours is shown an hour of riding before the camp;
-  a rider who started the app far from the start is not shown until within 500 m of it.
+  a rider who started the app far from the start is not shown until within 500 m of it; a rider whose last
+  hour of pieces has not arrived is shown no nearer than the track the site holds; a rider of a three-lap
+  category stays shown through the first two passes of the finish gate; one hidden by the editor stops there.
 - Replace the secret key: the link's reader sees nothing.
 - On a phone 360 px wide: the full-screen button fills the screen and gives it back (Playwright, every
   browser of the pipeline).

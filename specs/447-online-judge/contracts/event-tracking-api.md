@@ -27,9 +27,10 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 - `GET /positions` -> `{ as_of, late_s, riders: [ { registration, fields: {name?, bib?, group?, team?, city?},
   lat, lon, at, silent_s?, finished?, help? } ] }`.
   - An editor gets every rider with a track, where they are now, `late_s` 0.
-  - Any other reader gets only riders inside their window (from 500 m of their start to their finish), each
-    where they were at the shown moment (the event's delay, by movement when the event says so), `late_s` the
-    delay; `help` is true for a rider with an open call, and the page says the place is late.
+  - Any other reader gets only riders whose window has opened (from 500 m of their start), each where they
+    were at the shown moment (the event's delay, by movement when the event says so), `late_s` the delay; a
+    rider whose window has closed is given at the place it closed with `finished` or `stopped`; `help` is true
+    for a rider with an open call, and the page says the place is late.
   - `fields` holds only what the organizer chose.
 - `GET /tracks/{registration}` -> `{ line: [[lat, lon, at], ...], points: [[lat, lon, at], ...], breaks:
   [at, ...] }` -- the track as held, thinned; the positions ahead of the track as points; for a reader cut to
@@ -45,6 +46,8 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   "differs", overlap_s, median_m }`; `differs` changes nothing until sent again with `replace=true` (FR-016).
   Formats: GPX, TCX, FIT, the app's own file; others are refused with the reason.
 - `DELETE /keys/{key}` -- take a phone's key back.
+- `POST /tracks/{registration}/hide`, `DELETE /tracks/{registration}/hide` -- stop showing that rider to
+  readers from now, and show them again: for a rider who left the course and rides home with the app on.
 
 ## Calls for help
 

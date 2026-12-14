@@ -130,18 +130,36 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 
 ## R10. What a reader is shown
 
-- **Decision**: computed on the site, never in the browser:
-  - **the window**: from the first position within 500 m of a start gate serving the rider's group to the
-    rider's crossing of their finish gate; kept on the track row, counted again at a recount;
-  - **the delay**: the shown moment is now less the delay; with "movement only" it is the moment at which the
-    rider's moving time was the delay less than it is now;
-  - **movement**: the track's stays -- stretches in which every position is within 100 m of the stretch's first
-    -- are kept on the track row as a short list, extended as pieces arrive in order; time inside a stay is not
-    movement;
-  - the reader gets the position at the shown moment and the track up to it.
-- **Why**: the browser must never hold what the reader may not see (SC-007, SC-010).
-- **Cost**: the event's marks for a level are built once and kept in the process's memory for ten seconds (one
-  process, four threads); the answer to the client is `no-store`.
+Computed on the site, never in the browser, from what the background thread has worked out of each track
+(`analysed_to`): its stays and its window. The thread goes over a track's new positions in time order every few
+seconds; what it has not yet reached, and any stretch the site holds no positions for, is treated as unknown.
+
+- **A stay** is a stretch of at least five minutes in which every position lies within 100 m of the stretch's
+  first. Shorter than that it is riding: a rider at speed is never within 100 m of one place for five minutes.
+- **Movement** is time covered by positions and outside stays. Unknown time is not movement: a hole in the
+  track, or the stretch between the track's end and a newest position sent ahead of it, never moves a reader's
+  view forward.
+- **The shown moment** for a reader: now less the delay; with "movement only", the latest moment at which the
+  rider's moving time was at least the delay less than it is at the end of what is analysed. The reader is
+  shown the last position the site holds at or before that moment, and the track up to it; a newest position
+  sent ahead of the track is shown to editors only.
+- **The window** a reader sees a rider in:
+  - it opens at the rider's first position within 500 m of a start gate serving their group; where the event
+    has no such gate, at the rider's first position inside the event's days -- and the settings page says that
+    riders are then shown from wherever they started the app;
+  - it closes at the first of: the rider's finish -- as many counted crossings of their finish gate after the
+    window opened as their category has laps (one where it names none; a crossing within the gate's pause of
+    the window's opening is the start, not a lap) --; the app's word that the recording ended; an editor
+    stopping the showing of that rider (`hidden_at`); the end of the event's days and margin;
+  - after it closes the reader sees the rider as finished or stopped, at the place and moment it closed.
+- **Editors** see every rider's whole track and newest position at once, whatever the window and the delay.
+- **Why**: the browser must never hold what the reader may not see (SC-007, SC-010), and what is not known must
+  err on the side of showing less -- a camp behind a hole in the track stays hidden.
+- **Cost**: a reader's marks for an event are built from the rows -- a track's window and stays, the `Piece`
+  holding the shown moment -- once for a level and kept in the process's memory for ten seconds; only the piece
+  holding the shown moment is read from the file. The answer to the client is `no-store`.
+- **The laps are for showing only**: the protocol generator decides who finished; the site's count of laps
+  closes a window and nothing else.
 
 ## R11. The maps
 
@@ -171,12 +189,18 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 - **Spec**: FR-014 says "the formats the site reads for route tracks"; the plan narrows it to those of them
   that carry times.
 
-## R14. Recounts
+## R14. The background thread: analysis, streams, recounts
 
-- **Decision**: a thread started by gunicorn as `trainer/sending.py`'s is, with its own lock in Postgres; the
-  queue is a mark on the event's tracking row (`recount_asked_at`). It takes one event, reads its tracks one by
-  one, sleeps between tracks, and gives way when the site is busy (a short pause after every track).
-- **Why**: FR-032; a restart loses nothing, the mark is still there.
+- **Decision**: one thread started by gunicorn as `trainer/sending.py`'s is, with its own lock in Postgres. Every
+  few seconds, for each event with timing by tracks on and something new: it brings each changed track's stays
+  and window up to date (R10), writes the timing points marked as changed (R6), and, where a recount is asked
+  (`recount_asked_at`), reads the event's tracks one by one and counts their crossings and the groups' starts
+  again. Each track is done under its row's lock in a transaction of its own, so a piece arriving for it waits
+  a moment and is then counted on top; the thread pauses after every track.
+- **Why**: FR-032; a restart -- the nightly deploy in the middle of a ride of several days -- loses nothing: the
+  marks are rows, and the thread goes on from them.
+- **One process**: the caches of R10 and R17 live in the site's one process (`gunicorn.conf.py` sets threads
+  and no workers). With more workers they would only cost more; the thread's lock already keeps it single.
 
 ## R15. Limits
 
