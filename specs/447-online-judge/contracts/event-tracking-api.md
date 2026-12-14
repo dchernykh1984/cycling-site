@@ -40,8 +40,12 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   [index, ...] }` -- the track as held, thinned; the positions ahead of the track as points; for a reader cut to
   their window and their shown moment, without moments where `/positions` gives none, and 404 for a rider not
   given there.
-- `GET /open/?key=...` (a page, not the API): a signed-in reader who opens the secret link is let in from then
-  on; one not signed in is sent to sign in and back.
+- The secret link is a page, not an API operation: `/<lang>/calendar/<id>/tracking/open/<key>/`, the key in
+  the path as an invitation's is. A signed-in reader who opens it is let in from then on and sent on to the
+  event's page, the key gone from the address; one not signed in is sent to sign in and back. The page asks
+  not to be indexed and sends no referrer.
+- "Riders and their mentors" are the event's registered members and those who act for them
+  (`accounts.managing.acts_for`); riders without an account are outside this stage.
 
 ## The watch (editor)
 
@@ -60,7 +64,8 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 ## Calls for help
 
 - `GET /help` (editor) -> the event's calls, open first: `{ id, registration, name, bib, at, lat, lon,
-  received_at, called_off_at, answered_at, answered_by }`.
+  received_at, called_off_at, answered_at, answered_by }`. A call is open until an editor answers it or its
+  rider calls it off; either way it stays in this list.
 - `POST /help/{call}/answer` (editor) -- mark it answered.
 - Across events, for the banner: `GET /api/v1/tracking/help/open` -> the open calls of the events the asker may
   edit; asked by the pages of such members when they load and every 30 seconds.

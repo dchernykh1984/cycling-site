@@ -74,7 +74,7 @@ Answer:
   "held": [[1, 7], [9, 12]],
   "finished": true,
   "whole": false,
-  "help": { "id": "c0ffee01", "received": true, "answered": false },
+  "help": { "id": "c0ffee01", "received": true, "called_off": false, "answered": false },
   "server_time": 1797236401500
 }
 ```

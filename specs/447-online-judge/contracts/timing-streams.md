@@ -28,13 +28,14 @@ priorities reads what it read before.
 
 ## The online judge as a device
 
-- `device_id`: `online-judge`.
+- `device_id`: `online-judge`. The id is the site's: an upload that names it is refused with 400.
 - `finish-times`: the crossings of the gates whose timing point is 0; `remote-points`, point n: those of the
   gates whose point is n; `group-times`: the groups' starts from start gates, `group#time#`.
 - Lines: `bib#<days since 1970> H:M:S.mmm#nextLap#`, the time in the event's time zone, as a chronometer's and
   as the virtual race's (`trainer/race.py`). Every counted crossing is a line, in time order; those before a
   rider's start and after their finish too. No `finish`, no `DSQ`, no penalty.
-- `priority`: the event's setting, 90 unless changed.
+- `priority`: the event's setting, 90 unless changed; a change of it reaches the streams with a larger
+  `client_revision` and the same lines.
 - The device writes only while the event has its upload token and timing by tracks on; with it switched off
   the streams stay as they were last written.
 - No zone, no source and no sign of a break travels in a line: a crossing across a break is simply not there.
