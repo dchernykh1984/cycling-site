@@ -208,8 +208,9 @@ class RideIn(Schema):
     start_m: int = Field(0, ge=0, le=_MAX_START_M)
     finish_m: int | None = Field(None, ge=0, le=_MAX_START_M)
     # how long the route took, once, from its own start to where a race on it finishes, when the ride rode it so -- a
-    # free ride's, a workout's or a ride together's first pass, a race's own time; null: the ride never did, or its
-    # page says none (a whole race then has its own time)
+    # free ride's, a workout's or a ride together's first pass, a race's own time; null: the ride has none, its page's
+    # word -- no whole lap, or demo mode in its lap --; left out: no word of its page's (one from before the time was
+    # sent, a ride another browser began), and a whole race then has its own time
     route_time_s: float | None = Field(None, gt=0, le=24 * 3600)
     # the desktop app's own id for the ride (a retried upload answers with the ride already saved) and when it was
     # ridden, sent later from a computer that was offline (issue #618, FR-DSK-013): both optional
@@ -995,9 +996,12 @@ def _save_once(request, group, data) -> tuple[VirtualRide, bool]:
         return twin, False
 
 
-def _time_on_its_route(ride: VirtualRide, said: float | None) -> None:
+def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool) -> None:
     """The ride's time on its route, kept once its start and its group are the site's own: what its page said, or a
-    whole race's own time (trainer.records.route_time)."""
+    whole race's own time (trainer.records.route_time) -- of a ride that named no time at all: one that named none
+    (null) has none, a whole race too, its one lap ridden with demo mode in it (review, 2026-12-14)."""
+    if said is None and named:
+        return
     ride.route_time_s = records.route_time(ride, said)
     if ride.route_time_s is not None:
         ride.save(update_fields=["route_time_s"])
@@ -1040,7 +1044,7 @@ def save_ride(request, payload: RideIn):
         ride, new = _save_once(request, group, data)
         if not new:
             return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(ride), records=[]))
-        _time_on_its_route(ride, said_route_time)
+        _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set)
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)

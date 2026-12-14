@@ -88,9 +88,9 @@ class RideKindNameTests(MemberClientMixin, TestCase):
 
 class RouteTimeTests(MemberClientMixin, TestCase):
     """A route's time is the whole of it ridden once from its start: a race's own time, and the first pass of any other
-    ride, as its page says it (the maintainer, 2026-12-13). A ride whose page says none has one only as a whole race: a
-    ride together on a loop is ended wherever its riders like, and an event's race of three laps is three times the
-    route."""
+    ride, as its page says it (the maintainer, 2026-12-13). A ride whose page names no time has one only as a whole
+    race: a ride together on a loop is ended wherever its riders like, and an event's race of three laps is three
+    times the route."""
 
     def setUp(self):
         self.user = _user("anna")
@@ -157,6 +157,14 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         )
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=900, route_time_s=1300))
         self.assertEqual(self.bests(), {})
+
+    def test_a_whole_race_whose_page_names_no_time_has_none_and_one_that_names_nothing_has_its_own(self):
+        """(review, 2026-12-14) a race of one lap ridden with demo mode in it: its page said none, and the site gave
+        it the race's own time as to a page from before a time was sent."""
+        self.assertNotIn("route_first", self.saved(duration_s=1500, route_time_s=None))
+        self.assertEqual(self.bests(), {})
+        self.assertIn("route_first", self.saved(duration_s=1500))
+        self.assertEqual(self.bests(), {"center": (1500, 1)})
 
     def test_a_race_s_cool_down_lap_longer_than_the_race_is_its_time_on_the_route(self):
         """(the maintainer, 2026-12-14) every lap really ridden counts: a race to a finish of its own rode no whole

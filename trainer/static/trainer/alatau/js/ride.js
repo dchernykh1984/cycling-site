@@ -51,8 +51,10 @@ function startRider(r) {
 }
 // The ride's time on its route for its result, t its whole time: null for a ride that never covered the route from
 // its start; a race that ends on the route's own finish has its own time to the tenth. A race's may be longer than
-// the race: a lap of its cool-down, where the race itself rode no whole lap of the route (a finish of its own)
-const routeTimeOf = t => (me.stats.routeT == null ? null : Math.round((Math.abs(me.stats.routeT - t) < .2 ? t : me.stats.routeT) * 10) / 10);
+// the race: a lap of its cool-down, where the race itself rode no whole lap of the route (a finish of its own).
+// Null is the page's word that the ride has none -- no whole lap, or demo mode in it --; a ride another browser
+// began (noRoute) has no word of this page's, undefined: the site gives a whole race its own time then
+const routeTimeOf = t => (me.stats.noRoute ? undefined : me.stats.routeT == null ? null : Math.round((Math.abs(me.stats.routeT - t) < .2 ? t : me.stats.routeT) * 10) / 10);
 const MAX_TRACK = 6 * 3600; // the site keeps six hours of a ride's track, a point a second
 const MAX_RR = 6 * 3600 * 220 / 60; // and six hours of RR intervals at 220 beats a minute (api: _MAX_RR)
 // the strap's RR intervals since the last frame (readInput gives them while "Write HRV" is on): those of a heart at 27
