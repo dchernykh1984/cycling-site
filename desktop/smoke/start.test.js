@@ -110,16 +110,24 @@ describe('the app with no site', () => {
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); // the page's own frames
       const deck = appRiders.deck(), named = name => deck.children.filter(o => o.name === name).length;
       let skin = 0; deck.traverse(o => { if (o.isMesh && o.name === 'skin') skin++; });
+      // where the bar's top is on the screen, in the page's pixels, against the route's profile at its foot
+      setView('fpv', true); camera.updateMatrixWorld(); deck.updateMatrixWorld(true);
+      const bar = deck.children.find(o => o.name === 'own bar'), box = new THREE.Box3().setFromObject(bar), top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(camera);
       return {
         deck: [named('own bar'), named('own hands'), deck.rotation.x],
-        page: bars.children.filter(o => ['bar', 'hand', 'computer'].includes(o.name)).every(o => !o.visible),
-        computer: deck.children.filter(o => o.name === 'computer' && o.visible).length, skin, y: bars.position.y,
+        page: bars.children.filter(o => ['bar', 'hand', 'computer', 'tyre'].includes(o.name)).every(o => !o.visible),
+        computer: deck.children.filter(o => o.name === 'computer' && o.visible).length, skin,
+        barTop: (1 - top.y) / 2 * innerHeight, profileTop: (() => { // the ride's HUD shown a moment to measure its profile
+          const hud = document.querySelector('#hud'), hidden = hud.classList.contains('hidden'); hud.classList.remove('hidden');
+          const at = document.querySelector('#profile').getBoundingClientRect().top; if (hidden) hud.classList.add('hidden'); return at;
+        })(),
       };
     });
     assert.deepEqual(seen.deck.slice(0, 2), [1, 1]);
     assert.ok(Math.abs(seen.deck[2] - BARS_TILT) < 1e-9, JSON.stringify(seen));
-    assert.equal(seen.page, true); // the page's drop bar, round gloves and computer out of sight
-    assert.ok(seen.computer >= 1 && seen.skin >= 10, JSON.stringify(seen)); // its computer on the bike's stem, two hands' bare fingers
+    assert.equal(seen.page, true); // the page's drop bar, round gloves, computer and tyre out of sight
+    assert.ok(seen.computer >= 1 && seen.skin === 2, JSON.stringify(seen)); // its computer on the bike's stem, both hands' bare fingers
+    assert.ok(seen.barTop < seen.profileTop, JSON.stringify(seen)); // the bar itself above the route's profile, in sight
     // lifted on top of the page's place, which the page sets at each resize
     const before = await page.evaluate(async () => {
       onResize(); const y = bars.position.y;

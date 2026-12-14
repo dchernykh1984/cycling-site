@@ -53,6 +53,8 @@ export const BARS = 'bars', BARS_NEAR = 'barsNear'; // the riders' bars, and the
 // rider's do, and saw along the forearms, which hid the backs of the hands; tipped, they are seen from above, as a
 // rider sees their own
 export const BARS_LIFT_M = 0.09, BARS_TILT = 0.3;
+// the page's bars' parts the first person's own stand in for (js/render.js makeBars)
+export const PAGE_BARS = ['bar', 'hand', 'computer', 'tyre'];
 // the clamp among a bar's points [[x, y, z], ...] in the bike's frame: over the stem, a little under its top, at its
 // front -- found as build_bike.py finds it
 export function clampOf(points) {
@@ -233,8 +235,9 @@ export function startRiders() {
     if (m && model.bibPlate) hang(model);
   };
   // the bars before the eyes, as the rider's own bike is (BARS): its file's bar in the page's bars in place of the
-  // page's drop bar, held by the rider's own hands (hands.js) in place of the page's round gloves, the whole lifted
-  // BARS_LIFT_M; the page's computer and tyre stay. Until the first bike's file has come, the page's bars; after a
+  // page's drop bar, held by the rider's own hands (hands.js) in place of the page's round gloves, with a copy of the
+  // page's computer, the whole lifted BARS_LIFT_M and tipped BARS_TILT; the page's drop bar, round gloves, computer and
+  // tyre out of sight. Until the first bike's file has come, the page's bars; after a
   // change of bike, the last one's until the new one's has come. Bars that cannot be put there -- a file built anew
   // otherwise -- leave the page's, said once.
   let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null;
@@ -276,12 +279,12 @@ export function startRiders() {
     deck.rotation.x = BARS_TILT; deck.name = 'own deck';
     bars.add(deck);
     cockpit = { hands, deck };
-    bars.children.forEach(o => { if (o.name === 'bar' || o.name === 'hand' || o.name === 'computer') o.visible = false; });
+    bars.children.forEach(o => { if (PAGE_BARS.includes(o.name)) o.visible = false; });
     shownBars = file; shownFor = ch;
   };
   const pageBars = () => {
     dropCockpit();
-    bars.children.forEach(o => { if (o.name === 'bar' || o.name === 'hand' || o.name === 'computer') o.visible = true; });
+    bars.children.forEach(o => { if (PAGE_BARS.includes(o.name)) o.visible = true; });
   };
   // the bars lifted while the bike's own stand there: on top of the place the page gives them, which it sets anew at
   // every resize of the window
