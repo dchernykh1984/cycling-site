@@ -1,9 +1,9 @@
 """Give the rides their time on their route from their tracks: the best of the route's whole laps a ride rode, each
 from the route's own start line to where a race on it finishes -- wherever the ride itself began, and whatever it was:
 a free ride, a workout, a ride together, a race (the maintainer, 2026-12-13: every ride counts for a route's best
-time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too). Only a lap its
-track shows ridden without a break, within the ride's own distance, counts; a ride that has a time keeps it unless
-such a lap was faster by more than two seconds.
+time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too -- every lap
+really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break counts; a ride that
+has a time keeps it unless such a lap was faster by more than two seconds.
 
     manage.py route_times_from_tracks lengths.json [--dry-run]
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from trainer import tracks
+from trainer import records, tracks
 from trainer.models import VirtualRide
 
 # a track's point: seconds from the ride's start, pauses kept (js/ride.js trackPoint) ... metres ridden
@@ -88,24 +88,39 @@ def _broken(points: list, from_m: float, to_m: float) -> bool:
     return False
 
 
+def _to_the_line(points: list, metres: float) -> float | None:
+    """When a race whose track ends just before its line at ``metres`` passed it: the track's last second ridden on
+    at its pace. None for a track that ends further back than a second's ride, or on a pause."""
+    if len(points) < 2:
+        return None
+    before, last = points[-2], points[-1]
+    left, rode, gap = metres - last[DISTANCE_M], last[DISTANCE_M] - before[DISTANCE_M], last[T_S] - before[T_S]
+    at = _ridden_at(points, last[DISTANCE_M])
+    if at is None or not (0 < left <= JUMP_MS and rode > 0 and 0 < gap <= PAUSE_FROM_S):
+        return None
+    return at + left * gap / rode
+
+
 def best_lap(
-    points: list, once_m: float, lap_m: float, from_m: float = 0.0, within_m: float | None = None
+    points: list, once_m: float, lap_m: float, from_m: float = 0.0, ends_m: float | None = None
 ) -> float | None:
     """The fastest of the route's whole laps in a track: lap k from ``from_m + k * lap_m`` metres into the ride --
     where it passes the route's own start line -- for ``once_m`` metres; None for a track with no whole lap.
 
-    Only a lap ridden without a break, and ended within the ride's own distance (``within_m``): a gap in the track
-    is a pause the page leaves out of the ride's time, or a browser frozen, or a ride together left and come back
-    to, which the page counts -- the track cannot tell them apart, and a lap timed across one came out minutes too
-    short (review, 2026-12-14); and a race's track goes on through its cool-down, whose laps are no race's. A first
+    Only a lap ridden without a break: a gap in the track is a pause the page leaves out of the ride's time, or a
+    browser frozen, or a ride together left and come back to, which the page counts -- the track cannot tell them
+    apart, and a lap timed across one came out minutes too short (review, 2026-12-14). A race's track goes on through
+    its cool-down, whose laps count as any ridden (the maintainer, 2026-12-14); one saved at its line ends a point
+    before it, and its last lap, ended where the race did (``ends_m``, kept to ten metres), is timed to the line at
+    the pace of the track's last second -- a race of four laps lost its fourth, the fastest. A first
     lap from the ride's own start is one only when the track begins there (BEGINS_WITHIN_M): a track begun 90 m on
     -- a race come back to in another browser -- timed it over the rest of the route alone."""
     best, k = None, 0
     while True:
         start = from_m + k * lap_m
-        if within_m is not None and start + once_m > within_m:
-            return best
         end = _ridden_at(points, start + once_m)
+        if end is None and ends_m is not None and abs(start + once_m - ends_m) <= DISTANCE_ROUNDED_M / 2:
+            end = _to_the_line(points, start + once_m)
         if end is None:
             return best
         if start > 0:
@@ -136,12 +151,12 @@ class Command(BaseCommand):
             if read is None:
                 continue
             once_m, lap_m = lengths[ride.route]
-            # a ride begun further on reaches the route's own line that far into it
-            # within the ride's own distance: a race's is its race's, its cool-down past it; ten metres for its rounding
-            took = best_lap(
-                read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m, ride.distance_m + DISTANCE_ROUNDED_M
-            )
-            if took is None or took <= 0 or took > ride.duration_s + 1:
+            # a ride begun further on reaches the route's own line that far into it; a race ridden to its laps' line
+            # (no finish of its own, none where it was left) ended there
+            raced = ride.kind == VirtualRide.Kind.RACE and ride.finish_m is None
+            took = best_lap(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m, ride.distance_m if raced else None)
+            # and as the site takes a time its page says: within the ride, a race's cool-down past it
+            if took is None or took <= 0 or records.route_time(ride, took) is None:
                 continue
             # the time it has stands unless another lap was faster: the same lap read from a track's points, a second
             # apart, differs from the page's own count by less than SAME_LAP_S
