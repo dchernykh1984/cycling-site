@@ -720,14 +720,19 @@ free ride, a workout, a ride together or a race of several laps -- the page time
 route's own line is passed (the ride's own start, when it starts there) to the moment the ride has covered the
 route's length to where a race on it finishes (`world.onceFromM`, `world.onceLenM`, `me.stats.routeT`), and sends the
 best with the ride (`route_time_s`). A ride begun further on rides to the route's line first, and that way is no lap's.
+Every lap really ridden counts (the maintainer, 2026-12-14): a race ends at its laps' own line, its last lap timed
+there, and the laps of its cool-down count as any other -- its time on its route is read when it is saved, the rest
+of its result as it stood at the line, and may be longer than the race where the race rode no whole lap (a finish of
+its own); a lap with a second of demo mode in it counts for nothing (`me.stats.routeDemo`).
 No time on its route for a ride with no whole lap, one in a wind over 10 m/s, or one in demo mode.
 One come late to a ride or a race together counts from its own start -- a race's
 result still runs from its gun; one whose page came back
 past the route's end, or that another browser began, has no time on it -- there is no moment the line was passed
 at. A ride whose page says no time has one only as a whole race, its own
 (`tests/test_virtual_ride_kinds.py`, `tests/e2e/test_virtual_ride_kinds.py`). The rides saved before the page
-timed every lap get the best whole lap of their tracks -- only a lap the track shows ridden without a break and
-within the ride's own distance, a first lap only from a track that begins at the ride's start --, a ride that has a
+timed every lap get the best whole lap of their tracks -- only a lap the track shows ridden without a break, a race's
+cool-down laps with the others, the last lap of a race saved at its line timed to the line its track ends a point
+before, a first lap only from a track that begins at the ride's start --, a ride that has a
 time keeping it unless such a lap was faster by more than two seconds (`manage.py route_times_from_tracks`,
 `tests/test_route_times_from_tracks.py`).
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
