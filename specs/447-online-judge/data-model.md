@@ -21,6 +21,7 @@ One row an event that ever had it on.
 | silent_after_s | int | when a rider is marked silent (FR-037) |
 | margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003) |
 | recount_asked_at | datetime, null | the recount's queue (R14) |
+| streams_changed | JSON list of timing points | what the background thread is to write (R6) |
 
 ## Gate
 
@@ -48,16 +49,40 @@ one event do not share a timing point for the same group.
 | --- | --- | --- |
 | tracking | FK EventTracking | |
 | registration | FK CompetitionRegistration | unique with tracking |
-| held | JSON list of [from, to] | ranges of pieces held, per source |
-| finished_pieces | int, null | the app's word that the ride is over and how many pieces it has |
+| user | FK User, cascade | the rider; the track and its file go with the account (FR-012) |
 | newest | JSON | the newest position told (place, moment, accuracy, battery, mocked) |
 | newest_at | datetime | for the silent mark and the watch list |
 | bytes | int | the file's size, for the disk's rule |
 | shown_from, shown_to | datetime, null | the reader's window (R10) |
+| hidden_at | datetime, null | an editor stopped showing this rider to readers (R10) |
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
+| analysed_to | datetime, null | up to where the stays and the window are worked out (R10) |
 
-The file: `<TRACKS_DIR>/<event id>/<registration id>.log`, framed records (R3). Two phones of one rider write
-into one track, each as a source of its own; the same moment from two sources is kept once, the first to arrive.
+The file: `<TRACKS_DIR>/<event id>/<registration id>.log`, framed records (R3), removed with the row. The row is
+the lock of everything that changes the track.
+
+## TrackSource -- where a track's pieces come from
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| track | FK Track | |
+| source | text | the phone's installation id shortened, or a file's id; unique with track |
+| kind | choice: phone / file | |
+| key | FK TrackerKey, null | the phone's key |
+| rank | int | which source is the track where two cover one moment (R5) |
+| finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |
+
+## Piece -- the index of the file
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| source | FK TrackSource | |
+| seq | int >= 1 | unique with source |
+| offset, length, checksum | ints | where the record lies in the file |
+| count | int | positions in it |
+| t_first, t_last | datetime (ms) | indexed with the track, for "where at a moment" |
+| first, last | JSON | the first and last positions |
+| after_break | bool | its first position comes after a break |
 
 ## Crossing
 
@@ -65,9 +90,9 @@ into one track, each as a source of its own; the same moment from two sources is
 | --- | --- | --- |
 | track | FK Track | |
 | gate | FK Gate | |
-| forward | bool | the direction: a->b side order, true for a circle |
+| forward | bool | true: from the left of a->b to its right; a circle's is always true |
 | at | datetime (ms) | unique with track, gate, forward |
-| counted | bool | false when within the gate's pause of an earlier counted one |
+| counted | bool | false when within the gate's pause of an earlier counted one of the same direction |
 
 ## GroupStart
 

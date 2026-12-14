@@ -72,14 +72,18 @@ Answer:
 ```
 
 - `held`: the ranges of this source's pieces the site holds, the piece just sent among them once it is on the
-  site's disk. The phone sends the lowest number it has that is not in them.
-- `whole`: the site holds every piece up to `finished.pieces`.
+  site's disk and its row saved. The phone sends the lowest number it has that is not in them.
+- `finished`, `whole`: of this source -- the site has its word that the recording is over, and holds every piece
+  up to `finished.pieces`. Another phone of the same rider has its own numbers and its own answers.
 - The site takes `now` and `help` even when it refuses the piece.
 
 Rules the site keeps:
 
 - a piece is kept whole and synced to the disk before `held` names it, or not at all (FR-007);
-- a piece sent again with the same content changes nothing; with other content it is 409;
+- a piece sent again with the same content changes nothing; one of the same number with another checksum or
+  length is 409;
+- two phones of one rider are two sources: each numbers its own pieces from 1, and neither's answers speak of
+  the other's;
 - positions whose time is outside the event's days and margin are not kept, and the answer says how many;
 - the newest position and a call are shown at once, whatever of the track is still missing (FR-009).
 
