@@ -111,6 +111,16 @@ class RouteTimeTests(MemberClientMixin, TestCase):
     def bests(self) -> dict:
         return {r["route"]: (r["duration_s"], r["attempts"]) for r in self.anna.get(f"{API}/records").json()["routes"]}
 
+    def test_the_answer_to_saving_a_group_s_ride_names_its_group_and_its_event_as_the_list_does(self):
+        """(review, 2026-12-14) the answer gave the group's kind, its mode and the race's event as null."""
+        event = make_open_competition()
+        group = self.group(competition=event, kind=GroupRide.Kind.RACE, mode=GroupRide.Mode.ITT)
+        GroupRideMember.objects.create(group=group, user=self.user)
+        answer = self.post(self.anna, "/rides", _ride(group_id=group.pk)).json()["ride"]
+        listed = self.anna.get(f"{API}/rides").json()[0]
+        for field, value in (("group_kind", "race"), ("group_mode", "itt"), ("event_id", event.pk)):
+            self.assertEqual((answer[field], listed[field]), (value, value), field)
+
     def test_a_ride_together_on_a_loop_sets_no_time_on_its_route(self):
         self.assertNotIn("route_first", self.saved(self.group(kind=GroupRide.Kind.RIDE), duration_s=300))
         self.assertEqual(self.bests(), {})

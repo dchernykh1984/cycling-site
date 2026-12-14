@@ -289,8 +289,7 @@ class RideOut(Schema):
     group_mode: GroupRide.Mode | None = None
     event_id: int | None = None
     # whether its file can be had (GET /rides/{id}/file): its track kept, and not ridden in demo mode
-    # (VirtualRide.has_file -- the ride's own word: an answer is read by its schema twice, the second time off the
-    # schema's own object, where a resolver here found no track and said no for a ride just saved with one)
+    # (VirtualRide.has_file)
     has_file: bool = False
 
     @staticmethod
@@ -1008,6 +1007,13 @@ def _save_once(request, group, data) -> tuple[VirtualRide, bool]:
         return twin, False
 
 
+def _saved(ride: VirtualRide, found=(), strava_out=None, intervals_out=None) -> dict:
+    """The answer to saving a ride, the ride itself in it for its schema to read once: made into its schema here, it
+    was read again off the schema's own object, where what is resolved from the ride -- its group's kind and mode,
+    its race's event -- found no ride and came out null (review, 2026-12-14)."""
+    return {"ride": ride, "records": list(found), "strava": strava_out, "intervals": intervals_out}
+
+
 def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps: int) -> None:
     """The ride's time on its route, kept once its start and its group are the site's own: what its page said, or a
     whole race's own time (trainer.records.route_time) -- of a ride that named no time at all: one that named none
@@ -1032,7 +1038,7 @@ def save_ride(request, payload: RideIn):
     # a retried upload of the desktop app: the ride it sent before, saved once (FR-DSK-013)
     kept = _saved_twin(request.auth, data["client_id"])
     if kept is not None:
-        return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(kept), records=[]))
+        return Status(HTTPStatus.OK, _saved(kept))
     data["finished_at"] = _ridden_at(data.pop("finished_at"), request.auth)
     group_id = data.pop("group_id")
     track = data.pop("track")
@@ -1057,7 +1063,7 @@ def save_ride(request, payload: RideIn):
             group = GroupRide.objects.select_for_update().get(pk=group.pk)
         ride, new = _save_once(request, group, data)
         if not new:
-            return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(ride), records=[]))
+            return Status(HTTPStatus.OK, _saved(ride))
         _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set, said_laps)
         found = records.new_records(request.auth, ride)
         if group is not None:
@@ -1077,15 +1083,9 @@ def save_ride(request, payload: RideIn):
     # every service the member connected with its box on gets the ride; demo power is not a ride to show
     with _in_page_language(request):
         to_strava, to_intervals = services.send_saved(ride)
-    return Status(
-        HTTPStatus.CREATED,
-        SavedRideOut(
-            ride=RideOut.from_orm(ride),
-            records=found,
-            strava=_strava_out(to_strava) if to_strava else None,
-            intervals=_intervals_out(to_intervals) if to_intervals else None,
-        ),
-    )
+    strava_out = _strava_out(to_strava) if to_strava else None
+    intervals_out = _intervals_out(to_intervals) if to_intervals else None
+    return Status(HTTPStatus.CREATED, _saved(ride, found, strava_out, intervals_out))
 
 
 def _strava_on(user) -> bool:
