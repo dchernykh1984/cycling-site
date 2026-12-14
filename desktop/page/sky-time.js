@@ -45,8 +45,10 @@ export async function startSkyTime(sky) {
   $('#skyField').classList.remove('hidden');
   sync();
   // an account's copy of the settings, arriving later, brings its own moment: shown and drawn, not overwritten by
-  // the fields' old values at the next touch
-  appHooks.filled.push(sync);
+  // the fields' old values at the next touch -- in the menu at once; a ride's sky goes on as it was, the new moment
+  // taken back in the menu (review, 2026-12-14: it jumped back mid-ride)
+  let arrived = false;
+  appHooks.filled.push(() => { if (phase === 'menu') sync(); else arrived = true; });
   // another route, another place: its zone, its sky
-  appHooks.frame.push(() => { if (routeSel !== route) sync(); });
+  appHooks.frame.push(() => { if (routeSel !== route || (arrived && phase === 'menu')) { arrived = false; sync(); } });
 }

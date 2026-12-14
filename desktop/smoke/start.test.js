@@ -309,6 +309,21 @@ describe('a ride with the headlight', () => {
     }));
     assert.ok(off < 0.02, `the lamp is ${off.toFixed(2)} m off the bar`);
   });
+
+  test('a chosen moment arriving with an account\'s settings in a ride leaves the ride\'s sky as it was, and is the menu\'s after it', async () => {
+    // (review, 2026-12-14) a member's account refusing a save mid-ride sends its copy back: the sky jumped back to it
+    const seen = await page.evaluate(async () => {
+      phase = 'race';
+      const before = appSky.clock.now().getTime();
+      replaceSettings({ ...settings, sky: { mode: 'at', local: '2026-06-21T03:00' } }, {});
+      const during = appSky.clock.now().getTime() - before;
+      startMenu();
+      await new Promise(done => setTimeout(done, 500)); // a frame or two of the menu
+      return { during, after: $('#skyMode').value, date: $('#skyDate').value, jumped: Math.abs(appSky.clock.now().getTime() - before) > 3600000 };
+    });
+    assert.ok(seen.during >= 0 && seen.during < 5000, JSON.stringify(seen));
+    assert.deepEqual([seen.after, seen.date, seen.jumped], ['at', '2026-06-21', true]);
+  });
 });
 
 describe('the app with members kept on this computer', () => {
