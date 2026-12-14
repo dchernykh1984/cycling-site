@@ -13,7 +13,8 @@ from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
-from django.db.models import Count, Max, Min, Q, Sum
+from django.db.models import Count, F, Max, Min, Q, Sum
+from django.db.models.functions import Greatest
 
 from cycling_site.text_search import search_words
 
@@ -74,6 +75,16 @@ def cools_down(ride: VirtualRide) -> bool:
     return ride.kind == VirtualRide.Kind.RACE and (ride.group is None or ride.group.kind != GroupRide.Kind.RIDE)
 
 
+def route_laps(ride: VirtualRide, said: int) -> int:
+    """How many whole laps of its route the ride rode, as its page says, of a ride with a time on it (``route_time_s``
+    set): one at the least, and no more than fit in the ride at that time, its best -- but in a race, ridden on after
+    its own time."""
+    if ride.route_time_s is None:
+        return 0
+    fit = said if cools_down(ride) else min(said, int((ride.duration_s + 1) // ride.route_time_s))
+    return max(1, fit)
+
+
 def route_time(ride: VirtualRide, said: float | None) -> float | None:
     """The ride's time on its route: what its page said -- the best of the route's whole laps it rode, each from the
     route's own start line, wherever the ride itself began (the maintainer, 2026-12-14) -- when it fits in the ride;
@@ -95,11 +106,12 @@ class RouteBest:
 
 
 def route_bests(user) -> list[RouteBest]:
-    """The fastest time on each route the member has ridden whole from its start, with how many times they did."""
+    """The fastest time on each route the member has ridden whole from its start, with how many times they did:
+    every whole lap of every ride (the maintainer, 2026-12-14: two laps in a ride and three in another are five
+    attempts, not two), a ride that names no laps counting for one."""
     rides = timed(user)
-    stats = {
-        row["route"]: row for row in rides.values("route").annotate(attempts=Count("id"), best_power=Max("avg_power_w"))
-    }
+    laps = Sum(Greatest(F("route_laps"), 1))
+    stats = {row["route"]: row for row in rides.values("route").annotate(attempts=laps, best_power=Max("avg_power_w"))}
     bests: dict[str, VirtualRide] = {}
     for ride in rides.order_by("route", "route_time_s", "finished_at"):
         bests.setdefault(ride.route, ride)

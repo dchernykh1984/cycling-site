@@ -71,6 +71,8 @@ _ROUTE = r"^[a-z0-9][a-z0-9_-]{0,39}$"
 _MAX_WIND_MS = 30
 # The furthest a ride or a group race may start along its route, metres: the longest ride the site takes (distance_m)
 _MAX_START_M = 1_000_000
+# the most whole laps of its route a ride names: more than a week of the shortest route's
+_MAX_ROUTE_LAPS = 1000
 # the checkpoints a host may set on a ride or race together (the page's MAX_CONTROLS)
 MAX_CONTROLS = 10
 _MAX_HISTORY = 100
@@ -213,6 +215,9 @@ class RideIn(Schema):
     # word -- no whole lap, or demo mode in its lap --; left out: no word of its page's (one from before the time was
     # sent, a ride another browser began), and a whole race then has its own time
     route_time_s: float | None = Field(None, gt=0, le=24 * 3600)
+    # how many whole laps of its route the ride rode, each one that could set that time: a route's attempts are these
+    # (0: not told, and a ride with a time counts for one)
+    route_laps: int = Field(0, ge=0, le=_MAX_ROUTE_LAPS)
     # the desktop app's own id for the ride (a retried upload answers with the ride already saved) and when it was
     # ridden, sent later from a computer that was offline (issue #618, FR-DSK-013): both optional
     client_id: str = Field("", pattern=r"^$|^[A-Za-z0-9-]{8,64}$", max_length=64)
@@ -274,6 +279,8 @@ class RideOut(Schema):
     finish_m: int | None = None
     # its time on its route, when it rode the whole of it from its start (RideIn.route_time_s)
     route_time_s: float | None = None
+    # the whole laps of its route it rode (RideIn.route_laps); 0: not told
+    route_laps: int = 0
     # the desktop app's id for it, when the app sent it (RideIn.client_id)
     client_id: str = ""
     # the group it was ridden in, as its card named it -- a ride together or a race, a group race or a time trial --
@@ -1003,15 +1010,17 @@ def _save_once(request, group, data) -> tuple[VirtualRide, bool]:
         return twin, False
 
 
-def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool) -> None:
+def _time_on_its_route(ride: VirtualRide, said: float | None, named: bool, laps: int) -> None:
     """The ride's time on its route, kept once its start and its group are the site's own: what its page said, or a
     whole race's own time (trainer.records.route_time) -- of a ride that named no time at all: one that named none
-    (null) has none, a whole race too, its one lap ridden with demo mode in it (review, 2026-12-14)."""
+    (null) has none, a whole race too, its one lap ridden with demo mode in it (review, 2026-12-14). With it, how
+    many whole laps of the route the ride rode (``laps``, trainer.records.route_laps): the route's attempts."""
     if said is None and named:
         return
     ride.route_time_s = records.route_time(ride, said)
     if ride.route_time_s is not None:
-        ride.save(update_fields=["route_time_s"])
+        ride.route_laps = records.route_laps(ride, laps)
+        ride.save(update_fields=["route_time_s", "route_laps"])
 
 
 @router.post(
@@ -1030,7 +1039,7 @@ def save_ride(request, payload: RideIn):
     group_id = data.pop("group_id")
     track = data.pop("track")
     rr = data.pop("rr") or []
-    said_route_time = data.pop("route_time_s")
+    said_route_time, said_laps = data.pop("route_time_s"), data.pop("route_laps")
     group = None
     if group_id is not None:
         joined = get_object_or_404(GroupRide, pk=group_id)
@@ -1051,7 +1060,7 @@ def save_ride(request, payload: RideIn):
         ride, new = _save_once(request, group, data)
         if not new:
             return Status(HTTPStatus.OK, SavedRideOut(ride=RideOut.from_orm(ride), records=[]))
-        _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set)
+        _time_on_its_route(ride, said_route_time, "route_time_s" in payload.model_fields_set, said_laps)
         found = records.new_records(request.auth, ride)
         if group is not None:
             records.rank_group(group)

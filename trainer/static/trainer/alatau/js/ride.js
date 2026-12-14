@@ -55,6 +55,8 @@ function startRider(r) {
 // Null is the page's word that the ride has none -- no whole lap, or demo mode in it --; a ride another browser
 // began (noRoute) has no word of this page's, undefined: the site gives a whole race its own time then
 const routeTimeOf = t => (me.stats.noRoute ? undefined : me.stats.routeT == null ? null : Math.round((Math.abs(me.stats.routeT - t) < .2 ? t : me.stats.routeT) * 10) / 10);
+// and how many whole laps of its route it rode, each one that could set that time: the route's attempts
+const routeLapsOf = () => me.stats.routeLaps || 0;
 const MAX_TRACK = 6 * 3600; // the site keeps six hours of a ride's track, a point a second
 const MAX_RR = 6 * 3600 * 220 / 60; // and six hours of RR intervals at 220 beats a minute (api: _MAX_RR)
 // the strap's RR intervals since the last frame (readInput gives them while "Write HRV" is on): those of a heart at 27
@@ -223,7 +225,8 @@ function stepRide(dt, inp, t, left = 0) {
         // race's cool-down's too, no demo mode's)
         if (ended >= 0 && end > was && timed === ended) {
           const took = raceT - (R.routeFrom || 0) - (now - end) / pace;
-          if (R.demoT === (R.routeDemo || 0) && (R.routeT == null || took < R.routeT)) R.routeT = took;
+          // and one more of the route's attempts: its passes, not its rides (the maintainer, 2026-12-14)
+          if (R.demoT === (R.routeDemo || 0)) { R.routeLaps = (R.routeLaps || 0) + 1; if (R.routeT == null || took < R.routeT) R.routeT = took; }
           R.routeLap = -1;
         }
         // a lap's line passed in this step, at speed: the lap's start (a first lap from the ride's own start at the

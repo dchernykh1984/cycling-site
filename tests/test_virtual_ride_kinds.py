@@ -158,6 +158,24 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         self.assertNotIn("route_first", self.saved(kind="free", duration_s=900, route_time_s=1300))
         self.assertEqual(self.bests(), {})
 
+    def test_a_route_s_attempts_are_the_whole_laps_ridden_on_it_not_the_rides(self):
+        """(the maintainer, 2026-12-14) two laps in one ride read as one attempt: two laps in a ride and three in
+        another are five."""
+        self.saved(kind="free", duration_s=3000, route_time_s=1300, route_laps=2)
+        self.saved(kind="plan", duration_s=4500, route_time_s=1250, route_laps=3)
+        self.assertEqual(self.bests(), {"center": (1250, 5)})
+        # a ride that names no laps counts for one; one that names more than fit in it at its best time, for those
+        # that fit; one with no time on the route, for none
+        self.saved(kind="free", duration_s=2400, route_time_s=1200)
+        self.saved(kind="free", duration_s=2400, route_time_s=1150, route_laps=9)
+        self.saved(kind="free", duration_s=600, route_laps=4)
+        self.assertEqual(self.bests(), {"center": (1150, 8)})
+        rides = self.anna.get(f"{API}/rides").json()
+        self.assertEqual(sorted(ride["route_laps"] for ride in rides), [0, 1, 2, 2, 3])
+        # a race rides on after its own time: the laps of its cool-down are its laps too
+        self.saved(duration_s=1500, route_time_s=1400, route_laps=3)
+        self.assertEqual(self.bests(), {"center": (1150, 11)})
+
     def test_a_whole_race_whose_page_names_no_time_has_none_and_one_that_names_nothing_has_its_own(self):
         """(review, 2026-12-14) a race of one lap ridden with demo mode in it: its page said none, and the site gave
         it the race's own time as to a page from before a time was sent."""
