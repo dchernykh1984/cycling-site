@@ -17,7 +17,13 @@ class RideFileTests(MemberClientMixin, TestCase):
 
     def saved(self, **overrides) -> VirtualRide:
         response = self.post(self.anna, "/rides", _ride(**overrides))
+        # the answer to saving it says whether it has a file, as the list does
+        self.assertEqual(response.json()["ride"]["has_file"], bool(overrides.get("track")) and not self.demo(overrides))
         return VirtualRide.objects.get(pk=response.json()["ride"]["id"])
+
+    @staticmethod
+    def demo(ride: dict) -> bool:
+        return ride.get("power_source") == "demo"
 
     def test_a_member_downloads_their_ride_as_the_file_the_services_get(self):
         ride = self.saved(track=_track())

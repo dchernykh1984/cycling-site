@@ -88,6 +88,12 @@ class VirtualRide(models.Model):
         return f"{self.user_id} {self.route} {self.kind} {self.duration_s:.0f}s"
 
     @property
+    def has_file(self) -> bool:
+        """Whether a file of the ride can be had: its track kept, and not ridden in demo mode -- the rides the
+        services take (trainer.services.sendable), read off the ride as a list of them loads it, its track with it."""
+        return self.power_source != self.PowerSource.DEMO and hasattr(self, "track")
+
+    @property
     def kind_label(self) -> str:
         """What the ride was, as its group's card named it -- a ride together, a group race, a time trial -- or, ridden
         without a group, its mode: a page saves every group ride as a race."""

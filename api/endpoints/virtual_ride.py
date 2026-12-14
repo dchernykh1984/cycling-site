@@ -289,11 +289,9 @@ class RideOut(Schema):
     group_mode: GroupRide.Mode | None = None
     event_id: int | None = None
     # whether its file can be had (GET /rides/{id}/file): its track kept, and not ridden in demo mode
+    # (VirtualRide.has_file -- the ride's own word: an answer is read by its schema twice, the second time off the
+    # schema's own object, where a resolver here found no track and said no for a ride just saved with one)
     has_file: bool = False
-
-    @staticmethod
-    def resolve_has_file(ride: VirtualRide):
-        return records.has_file(ride)
 
     @staticmethod
     def resolve_group_kind(ride: VirtualRide):
