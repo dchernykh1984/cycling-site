@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from tests.test_virtual_ride_api import _user
 from trainer import tracks
-from trainer.management.commands.route_times_from_tracks import best_lap, time_over
+from trainer.management.commands.route_times_from_tracks import best_lap, lap_times, time_over
 from trainer.models import GroupRide, VirtualRide
 
 
@@ -74,6 +74,14 @@ class BestLapTests(TestCase):
         # laps of 1010 m at 8, 10 and 5 m/s; the route once is 1004 m of each
         self.assertAlmostEqual(best_lap(_laps([8, 10, 5]), 1004, 1010), 100.4, delta=0.15)
         self.assertEqual(time_over(_laps([8, 10, 5]), 1004), 125.5)  # its first pass alone
+
+    def test_every_whole_lap_of_a_track_is_one_of_its_laps_in_their_order(self):
+        """(the maintainer, 2026-12-14) a route's attempts are its passes, not its rides."""
+        times = lap_times(_laps([8, 10, 5]), 1004, 1010)
+        self.assertEqual(len(times), 3)
+        for took, want in zip(times, (125.5, 100.4, 200.8), strict=True):
+            self.assertAlmostEqual(took, want, delta=0.15)
+        self.assertEqual(lap_times(_points(100), 1004, 1010), [])
 
     def test_a_ride_begun_further_on_is_timed_from_the_route_s_own_line(self):
         # 300 m to the line at 5 m/s, then two laps at 8 and 10 m/s: the 60 s to the line are no lap's
@@ -182,11 +190,28 @@ class CommandTests(TestCase):
         tracks.keep(three, _laps([8, 10, 5]), [])
         said = self.run_it()
         self.assertIn(f"ride {three.pk} center free: 100.", said)
-        self.assertIn("(had 125.5 s)", said)
-        self.assertIn("1 rides given", said)
+        self.assertIn("(had 125.5 s), 3 laps (had 0)", said)
+        # the race keeps its own time, and is told its four laps
+        self.assertIn(f"ride {race.pk} center race: 125.9 s of 600 (had 125.9 s), 4 laps (had 0)", said)
+        self.assertIn("2 rides given", said)
         times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
         self.assertEqual(times[race.pk], 125.9)
         self.assertAlmostEqual(times[three.pk], 100.4, delta=0.15)
+        self.assertEqual(VirtualRide.objects.get(pk=three.pk).route_laps, 3)
+
+    def test_a_ride_whose_time_stands_gets_its_laps_all_the_same_and_one_of_one_lap_is_left_alone(self):
+        """(the maintainer, 2026-12-14) two laps in one ride read as one attempt."""
+        two = self.ride(route_time_s=100.4, seconds=260, track=False)
+        tracks.keep(two, _laps([10, 8]), [])  # its first lap its best, kept by its page; a second lap after it
+        # a lap and no more: a ride that names no laps counts for one already
+        one = self.ride(route_time_s=125.5, seconds=150)
+        counted = self.ride(route_time_s=100.4, route_laps=3, seconds=260, track=False)  # its page's own count, more
+        tracks.keep(counted, _laps([10, 8]), [])
+        said = self.run_it()
+        self.assertIn(f"ride {two.pk} center free: 100.4 s of 260 (had 100.4 s), 2 laps (had 0)", said)
+        self.assertIn("1 rides given", said)
+        laps = {r.pk: (r.route_time_s, r.route_laps) for r in VirtualRide.objects.all()}
+        self.assertEqual((laps[two.pk], laps[one.pk], laps[counted.pk]), ((100.4, 2), (125.5, 0), (100.4, 3)))
 
     def test_a_ride_with_a_time_keeps_it_against_a_lap_with_a_break_and_one_begun_further_on_is_bettered(self):
         frozen = self.ride(route_time_s=425.5, seconds=430, track=False)

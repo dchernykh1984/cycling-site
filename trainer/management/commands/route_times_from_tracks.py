@@ -3,7 +3,9 @@ from the route's own start line to where a race on it finishes -- wherever the r
 a free ride, a workout, a ride together, a race (the maintainer, 2026-12-13: every ride counts for a route's best
 time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too -- every lap
 really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break counts; a ride that
-has a time keeps it unless such a lap was faster by more than two seconds. A track does not say which of its seconds
+has a time keeps it unless such a lap was faster by more than two seconds. With the time, the ride's laps: how many
+such laps its track holds -- a route's attempts are its passes, not its rides (the maintainer, 2026-12-14).
+A track does not say which of its seconds
 were demo mode's: a ride kept as a demo one has no track, but a lap the page refused for a few demo seconds in it is
 a lap here -- read the dry run's lines before the run that writes.
 
@@ -105,11 +107,11 @@ def _to_the_line(points: list, metres: float) -> float | None:
     return at + left * gap / rode
 
 
-def best_lap(
+def lap_times(
     points: list, once_m: float, lap_m: float, from_m: float = 0.0, ends_m: float | None = None
-) -> float | None:
-    """The fastest of the route's whole laps in a track: lap k from ``from_m + k * lap_m`` metres into the ride --
-    where it passes the route's own start line -- for ``once_m`` metres; None for a track with no whole lap.
+) -> list[float]:
+    """The times of the route's whole laps in a track, in their order: lap k from ``from_m + k * lap_m`` metres into
+    the ride -- where it passes the route's own start line -- for ``once_m`` metres; none for a track with no whole lap.
 
     Only a lap ridden without a break: a gap in the track is a pause the page leaves out of the ride's time, or a
     browser frozen, or a ride together left and come back to, which the page counts -- the track cannot tell them
@@ -119,26 +121,33 @@ def best_lap(
     the pace of the track's last second -- a race of four laps lost its fourth, the fastest. A first
     lap from the ride's own start is one only when the track begins there (BEGINS_WITHIN_M): a track begun 90 m on
     -- a race come back to in another browser -- timed it over the rest of the route alone."""
-    best, k = None, 0
+    times: list[float] = []
+    k = 0
     while True:
         start = from_m + k * lap_m
         end = _ridden_at(points, start + once_m)
         if end is None and ends_m is not None and abs(start + once_m - ends_m) <= DISTANCE_ROUNDED_M / 2:
             end = _to_the_line(points, start + once_m)
         if end is None:
-            return best
+            return times
         if start > 0:
             begun = _ridden_at(points, start)
         else:
             begun = 0.0 if points[0][DISTANCE_M] <= BEGINS_WITHIN_M else None
         if begun is not None and not _broken(points, start, start + once_m):
-            if best is None or round(end - begun, 1) < best:
-                best = round(end - begun, 1)
+            times.append(round(end - begun, 1))
         k += 1
 
 
+def best_lap(
+    points: list, once_m: float, lap_m: float, from_m: float = 0.0, ends_m: float | None = None
+) -> float | None:
+    """The fastest of those laps; None for a track with no whole lap."""
+    return min(lap_times(points, once_m, lap_m, from_m, ends_m), default=None)
+
+
 class Command(BaseCommand):
-    help = "Set each ride's time on its route to the best whole lap of its track."
+    help = "Set each ride's time on its route to the best whole lap of its track, and its laps to their number."
 
     def add_arguments(self, parser):
         parser.add_argument("lengths", type=Path, help="JSON: {route id: [metres of the route once, of its lap]}")
@@ -158,17 +167,27 @@ class Command(BaseCommand):
             # a ride begun further on reaches the route's own line that far into it; a race ridden to its laps' line
             # (no finish of its own, none where it was left; no ride together, ended anywhere) ended there
             raced = records.cools_down(ride) and ride.finish_m is None
-            took = best_lap(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m, ride.distance_m if raced else None)
+            ends_m = ride.distance_m if raced else None
+            times = lap_times(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m, ends_m)
+            took = min(times, default=None)
             # and as the site takes a time its page says: within the ride, a race's cool-down past it
             if took is None or took <= 0 or records.route_time(ride, took) is None:
                 continue
             # the time it has stands unless another lap was faster: the same lap read from a track's points, a second
             # apart, differs from the page's own count by less than SAME_LAP_S
-            if ride.route_time_s is not None and took >= ride.route_time_s - SAME_LAP_S:
+            better = ride.route_time_s is None or took < ride.route_time_s - SAME_LAP_S
+            # its laps, the route's attempts: the track's whole laps, or the page's own count where that is more -- a
+            # lap across a pause is one to the page, none here; a ride that names none counts for one already
+            laps = max(len(times), ride.route_laps)
+            if not better and laps <= max(ride.route_laps, 1):
                 continue
             found += 1
             had = "none" if ride.route_time_s is None else f"{ride.route_time_s} s"
-            self.stdout.write(f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f} (had {had})")
+            took = took if better else ride.route_time_s
+            self.stdout.write(
+                f"ride {ride.pk} {ride.route} {ride.kind}: {took} s of {ride.duration_s:.0f} (had {had}),"
+                f" {laps} laps (had {ride.route_laps})"
+            )
             if not options["dry_run"]:
-                VirtualRide.objects.filter(pk=ride.pk).update(route_time_s=took)
+                VirtualRide.objects.filter(pk=ride.pk).update(route_time_s=took, route_laps=laps)
         self.stdout.write(f"{found} rides{' would be' if options['dry_run'] else ''} given their time on their route")
