@@ -9,7 +9,7 @@ from django.utils.translation import override as translation_override
 from calendar_app.models import Competition
 from registrations.tests import make_category, make_open_competition, make_registration
 from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
-from trainer.models import GroupRide, GroupRideMember
+from trainer.models import GroupRide, GroupRideMember, VirtualRide
 
 
 class RideKindNameTests(MemberClientMixin, TestCase):
@@ -171,7 +171,12 @@ class RouteTimeTests(MemberClientMixin, TestCase):
         self.saved(kind="free", duration_s=600, route_laps=4)
         self.assertEqual(self.bests(), {"center": (1150, 8)})
         rides = self.anna.get(f"{API}/rides").json()
-        self.assertEqual(sorted(ride["route_laps"] for ride in rides), [0, 1, 2, 2, 3])
+        self.assertEqual(sorted(ride["route_laps"] for ride in rides), [0, 0, 2, 2, 3])  # not told: kept as 0
+        # a ride from before laps were counted, as the table kept it: with a time and no laps, it counts for one
+        three = VirtualRide.objects.filter(user=self.user, kind="plan")
+        self.assertEqual(three.update(route_laps=0), 1)
+        self.assertEqual(self.bests(), {"center": (1150, 6)})
+        three.update(route_laps=3)
         # a race rides on after its own time: the laps of its cool-down are its laps too
         self.saved(duration_s=1500, route_time_s=1400, route_laps=3)
         self.assertEqual(self.bests(), {"center": (1150, 11)})

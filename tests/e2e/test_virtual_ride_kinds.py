@@ -248,14 +248,19 @@ def test_the_best_of_a_ride_s_whole_laps_is_its_time_on_the_route(page: Page, li
             go(len + 1, 8); times.push(me.stats.routeT);       // the first lap at 8 m/s
             go(L + len + 1, 16); times.push(me.stats.routeT);  // the second faster, most of it at 16 m/s
             go(2 * L + len + 1, 6); times.push(me.stats.routeT); // the third slower: the second stands
-            return { L, len, times, laps: routeLapsOf() };
+            // saved: what goes to the site, and what the page's own records make of it
+            const sent = []; Site.post = (path, body) => { sent.push(body); return new Promise(() => {}); };
+            Records.synced = true; Records.data = Records.empty(); finishFree();
+            return { L, len, times, laps: routeLapsOf(), sent: sent.map(body => body.route_laps),
+                     attempts: Records.data.routes.sokol.attempts };
         }""",
         _RIDE_TO,
     )
     first, second, third = laps["times"]
     assert first == pytest.approx(laps["len"] / 8, abs=1.5), laps
     assert second < first * 0.7 and third == second, laps
-    assert laps["laps"] == 3, laps  # the route's attempts are its passes: three of them in this one ride
+    # the route's attempts are its passes: three of them in this one ride, told to the site and counted by the page
+    assert (laps["laps"], laps["sent"], laps["attempts"]) == (3, [3], 3), laps
 
 
 @pytest.mark.django_db(transaction=True)
