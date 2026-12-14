@@ -21,11 +21,11 @@ _PLACE = """() => { window.camPlace = () => {
   const dx = camera.position.x - o.px, dz = camera.position.z - o.pz;
   return [-(dx * d.tx + dz * d.tz), camera.position.y - o.py, playerAvatar.g.visible, bars.visible];
 }; }"""
-# the camera's place each frame of 16 ms as the button is pressed at the frames given
+# the camera's place each frame of 16 ms as the button is pressed at the frames given, a frame given twice pressed twice
 _TRACE = """([presses, frames]) => {
   const out = [camPlace()];
   for (let i = 0; i < frames; i++) {
-    if (presses.includes(i)) $('#btnView').click();
+    presses.filter(p => p === i).forEach(() => $('#btnView').click());
     drawFrame(16); out.push(camPlace());
   }
   return out;
@@ -71,9 +71,9 @@ def test_a_switch_from_the_near_view_to_the_far_one_flies_with_no_jump_and_ends_
 def test_first_person_comes_straight_in_and_shows_the_bars_for_the_figure_within_a_metre_of_its_eyes(
     page: Page, live_server
 ):
-    # the cycle: the far view's next is first person, and the near view after it
+    # the cycle: the far view's next is first person; on past its steady one to the near view
     _riding(page, live_server, "chase")
-    trace = page.evaluate(_TRACE, [[0, 45], 90])
+    trace = page.evaluate(_TRACE, [[0, 45, 45], 90])
     came, went = trace[:46], trace[45:]
     # straight in, never back: the pose it left, left standing, fell 0.24 m further behind the rider before it came in,
     # the world stopping at the press; it arrives at the rider's eyes
@@ -112,3 +112,37 @@ def test_a_switch_in_a_pause_puts_the_camera_there_at_once(page: Page, live_serv
     seen = page.evaluate("() => { for (let i = 0; i < 3; i++) drawFrame(16); return [paused, viewMode, camPlace()]; }")
     far = _steady(page, "chase")
     assert seen[:2] == [True, "chase"] and abs(seen[2][0] - far[0]) < 0.1, (seen, far)
+
+
+# the camera against the figure's eyes, each frame of 16 ms: [metres off them, the camera's roll in radians, the bars'
+# roll]
+_HELD = """frames => {
+  const out = [], e = new THREE.Euler(0, 0, 0, 'YXZ');
+  for (let i = 0; i < frames; i++) {
+    drawFrame(16);
+    const vm = me.vis || me, o = riderPos(vm, {}), k = (playerAvatar.ch && playerAvatar.ch.size) || 1;
+    e.setFromQuaternion(camera.quaternion);
+    out.push([camera.position.distanceTo(new THREE.Vector3(o.px, o.py + look.h * k, o.pz)), e.z, bars.rotation.z]);
+  }
+  return out;
+}"""
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_steady_first_person_holds_the_camera_still_at_the_eyes_as_the_swaying_one_does_not(
+    page: Page, live_server
+):
+    """(the maintainer, 2026-12-14) first person in two: the swaying one bobs, leans and rolls with the pedals, the
+    steady one -- the next press of the button -- none of it, the bars still too."""
+    _riding(page, live_server, "fpv")
+    swaying = page.evaluate(_HELD, 60)
+    page.click("#btnView")
+    page.evaluate("() => { for (let i = 0; i < 60; i++) drawFrame(16); }")  # its flight over, from the swaying pose
+    steady = page.evaluate(_HELD, 60)
+    assert page.evaluate("viewMode") == "steady"
+    worst = [max(abs(row[i]) for row in rows) for rows in (swaying, steady) for i in range(3)]
+    # swaying: some millimetres off the eyes and a third of a degree of roll at the pedals' beat; steady: none
+    assert worst[0] > 0.003 and worst[1] > 0.003 and worst[2] > 0.003, worst
+    assert worst[3] < 1e-4 and worst[4] < 1e-3 and worst[5] == 0, worst
+    # a photo from it starts at the eyes, as from the swaying one
+    assert page.evaluate("() => { enterPhoto(); const mode = cam.mode; exitPhoto(); return mode; }") == "fpv"

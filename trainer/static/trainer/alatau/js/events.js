@@ -155,7 +155,7 @@ $('#btnPhotoExit').onclick = exitPhoto;
 $('#btnSnap').onclick = snap;
 $('#btnShotClose').onclick = () => $('#shot').classList.add('hidden');
 document.querySelectorAll('#camSeg button').forEach(b => b.onclick = () => setPhotoCam(b.dataset.cam));
-$('#btnView').onclick = () => setView(nextView(viewMode)); // first person, near, far, first person again
+$('#btnView').onclick = () => setView(nextView(viewMode)); // first person, steady, near, far, first person again
 document.querySelectorAll('#lookSeg button').forEach(b => b.onclick = () => applyLook(b.dataset.look));
 const bindSl = (id, key, isFov) => $(id).addEventListener('input', e => { look[key] = +e.target.value; if (isFov) { camera.fov = look.fov; camera.updateProjectionMatrix(); } look.name = 'custom'; syncPhotoUI(); });
 bindSl('#pFov', 'fov', true); bindSl('#pDist', 'dist'); bindSl('#pCA', 'ca'); bindSl('#pGrain', 'grain'); bindSl('#pVig', 'vig'); bindSl('#pExp', 'exp');
