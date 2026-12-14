@@ -441,8 +441,12 @@ opens on a list of the three and Guest, and each picks their own.
   bike asks: a road or gravel bike on its hoods, an aero road bike in its drops, a time trial bike laid out on its
   bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind of bike the page
   does not say, ride the road bike. In first person the bars before the eyes are that bike's own -- a drop bar, a time
-  trial's base bar and extensions, a flat bar -- where the page draws its drop bar, the hands where that bike is held:
-  on the hoods, in the drops, on the grips, at the extensions' tips (the maintainer, 2026-12-14).
+  trial's base bar and extensions, a flat bar --, standing higher than the page's drop bar and tipped toward the eyes,
+  so that the bar itself shows above the route's profile at the screen's foot, and held by the rider's hands in
+  cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's horns --
+  where that bike is held: on the hoods, in the drops, on the grips, at the extensions' tips; each wrist straight as a
+  hand's goes, the forearm coming in from the frame's lower corner. A drop bar is drawn from 30 % of its model's
+  mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14).
   A figure pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg
   working in one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and

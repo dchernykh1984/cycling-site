@@ -88,8 +88,17 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
 - In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `handOn`): its
   file's `bars` node, put where the page's drop bar has its middle by the stem's clamp -- every bike keeps the road
-  bike's stem -- the page's hands moved to the hoods, the drops, the grips or the tips. A bike rebuilt with its bars
-  elsewhere moves them before the eyes too: look at it in first person (the photo mode's wide lens shows the whole bar).
+  bike's stem --, in an `own deck` with the page's computer, lifted `BARS_LIFT_M` over the page's place and tipped
+  `BARS_TILT` toward the eyes; the page's drop bar, round gloves and computer hidden. The eyes before the bars stand
+  far lower over them than a rider's do (the frame is a camera's, not a person's): untipped, they saw along the
+  forearms and the bar fell under the route's profile, the round gloves all that showed -- read as a drop bar's horns.
+- The hands are `hands.js`, a cycling glove's, built round each bar (`GRIPS`: grip, hood, drop, tip). Look at real
+  photos of a rider's own hands before changing them, and keep them as hands go: the forearm on from the back of the
+  hand, the wrist bent no more than a wrist bends (`armWay`, a test holds it under 35 degrees) -- a forearm sent
+  straight down broke the wrist square, one sent along a hood's line rose to the eyes. The figure's own hands, made
+  for a few metres off, are mittens up close: not for first person.
+- A model seen up close is built with its mesh kept for it: the drop bar was thinned to 4 % (`build_bike.py` `KEEP`)
+  and was all holes before the eyes; 30 % is whole. A bike rebuilt goes through the first person's wide lens too.
 - A rider's figure pedals as a rider does (the maintainer, 2026-12-13; `scripts/virtual_ride/build_rider.py`): the
   seat still on the saddle -- the pelvis holds the body's points round the hips, `steady_hips`, and the build prints
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
