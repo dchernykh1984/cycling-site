@@ -69,11 +69,13 @@ one event do not share a timing point for the same group; two gates that give st
 | shown_from, shown_to | datetime, null | the reader's window (R10) |
 | hidden_at | datetime, null | an editor stopped showing this rider to readers (R10) |
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
-| analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set |
+| analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set on `analysis_version` |
+| analysis_version | int | raised by every set-back of the analysis (R14) |
+| editor_line | JSON list of [lat, lon, moment] | the whole track thinned by the same rule, for editors' `GET /tracks` (R10) |
 | line | JSON list of [lat, lon, moment] | the readers' thinned line of the window: a point every 250 m or five minutes and at each break, never looking ahead (R10) |
 
 The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
-lock of everything that changes the track.
+lock (`FOR NO KEY UPDATE`) of everything that changes the track.
 
 An entry can be deleted by its manager at any time, and the site deletes it outright. Its keys go with it, so
 the phone is told 401, the key not known. Its track is kept -- a track is kept without a limit of time and goes
@@ -105,7 +107,7 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | source | FK TrackSource | |
 | seq | int >= 1 | unique with source |
 | state | choice: held / refused | a refused piece has no record in the file (R3) |
-| code | text | why a piece was refused: malformed, outside_days |
+| code | text | why a piece was refused: malformed, conflict |
 | offset, length, checksum | ints | where the record lies in the file |
 | count | int | positions in it |
 | t_first, t_last | datetime (ms) | indexed with the track, for "where at a moment" |
@@ -149,6 +151,7 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | Field | Type | Rule |
 | --- | --- | --- |
 | track | FK Track | |
+| key | FK TrackerKey, null, set null | the key it came by: `/tracker/state` answers that key's calls |
 | call_id | text | the phone's own id of the call; unique with track (FR-041) |
 | at | datetime | when the rider pressed |
 | lat, lon | decimals, null | the newest position then |

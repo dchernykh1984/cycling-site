@@ -124,7 +124,7 @@ cycling_site/settings/base.py   + TRACKS_DIR; the app's package and signing cert
 cycling_site/urls.py            + /.well-known/assetlinks.json; the tracker's open and sign-in pages; the secret link
 event_photos/bindings.py        + a change of the event's bibs marks its points as changed (R6)
 registrations/, calendar_app/   + a rider's category, a category's laps and name, the event's days: the analysis
-                                set back (R14)
+                                set back (R14); an entry or an account deleted: the event's points marked changed
 accounts/ (the cabinet)         + the member's phones' keys, each to take back
 calendar_app/tracks.py          + readers that keep the positions' times
 calendar_app/forms.py, models.py + the form's "Timing by tracks" box; Discipline.suggests_tracking
@@ -159,7 +159,8 @@ Each slice is a pull request that leaves the site working; the companion program
 Slice 1 is useful by itself: a backup chronometer stops doubling crossings once FinishProtocolGenerator applies
 priorities. Slices 2-4 are the first thing that can be tried in the field: a ride with phones and a protocol
 from tracks alone. The generator's delay and "latest gate" guards (its `specs/002-source-priorities/`) are
-needed before an event is shown to readers, that is with slice 6.
+needed before an event with a delay publishes live protocols from the online judge's streams -- from slice 4,
+whose control points' times tell where a rider is -- and before an event is shown to readers (slice 6).
 
 ## Complexity Tracking
 

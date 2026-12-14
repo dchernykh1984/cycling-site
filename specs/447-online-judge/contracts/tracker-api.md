@@ -14,7 +14,7 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 | 200 | the exchange was read; each part has its own answer | acts on each part's answer |
 | 400 | the request itself cannot be read: not JSON, too large, a version the site does not know | keeps everything, says so, sends that request no more |
 | 401 | the key is not known -- taken back, its entry deleted, its event over -- | stops sending, keeps recording, says so |
-| 403 | the registration is rejected, or the event deleted, hidden or no longer approved | keeps the track for its file, says so |
+| 403 | the registration is rejected | keeps the track for its file, says so |
 | 429, 5xx, no answer | later; a request carrying a call is never answered 429 | tries again after a growing pause |
 
 ## Getting a key
@@ -93,10 +93,11 @@ Answer:
   - `"result": "kept"` -- on the site now or before; `dropped` how many of its positions were not kept, being
     outside the event's days and margin;
   - `"result": "refused"` -- for good, never to be sent again; `code` says why: `malformed` (the site cannot
-    read it), `conflict` (another piece of that number is held), `outside_days` (every position outside the
-    event's days and margin). The phone keeps it for the ride's file;
-  - `"result": "later"` -- not now; `code`: `tracking_off` (timing by tracks is off for the event), `disk_full`, or
-    `busy` (the track is being written a moment longer than the request may wait). The phone sends it again after a
+    read it), `conflict` (another piece of that number is held). The phone keeps it for the ride's file;
+  - `"result": "later"` -- not now; `code`: `tracking_off` (timing by tracks is off for the event), `event_closed`
+    (the event deleted, hidden or not approved -- an edit can send an approved event back to review), `disk_full`,
+    `busy` (the track is being written a moment longer than the request may wait), or `outside_days` (every position
+    outside the event's days and margin: its dates may still change). The phone sends it again after a
     growing pause, slower than after a failed request.
   - `reason`, in the phone's language, says it to the rider.
 - `held`: the ranges of the key's source's pieces the site holds, in every answer, a piece sent or not; the
@@ -115,7 +116,9 @@ Answer:
   forgotten in a pocket tells the site nothing of the days after.
 - **A key ends with its event**: a week after the event's last day and margin it is no longer known (401) --
   worked out from the event's dates as they are when the key is used, so a postponed event keeps its keys.
-  Only such a key, one taken back, or a registration rejected or gone (403), is heard nothing of.
+  Only such a key, one taken back or whose entry is deleted (401), or a registration rejected (403), is heard
+  nothing of: an event deleted, hidden or sent back to review still takes the calls (`later`, `event_closed`, for
+  a piece).
 
 Rules the site keeps:
 
