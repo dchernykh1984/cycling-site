@@ -732,7 +732,8 @@ at. A ride whose page says no time has one only as a whole race, its own
 (`tests/test_virtual_ride_kinds.py`, `tests/e2e/test_virtual_ride_kinds.py`). The rides saved before the page
 timed every lap get the best whole lap of their tracks -- only a lap the track shows ridden without a break, a race's
 cool-down laps with the others, the last lap of a race saved at its line timed to the line its track ends a point
-before, a first lap only from a track that begins at the ride's start --, a ride that has a
+before, a first lap only from a track that begins at the ride's start; a track does not say which seconds were demo
+mode's, so a lap the page refused for them is a lap to the recount --, a ride that has a
 time keeping it unless such a lap was faster by more than two seconds (`manage.py route_times_from_tracks`,
 `tests/test_route_times_from_tracks.py`).
 A route's points are the sights it passes (the maintainer, 2026-11-30; the maps' `points`, written by
