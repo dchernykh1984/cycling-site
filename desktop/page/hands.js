@@ -30,11 +30,11 @@ const outOf = (p, least) => { const d = Math.hypot(p[1], p[2]); return d >= leas
 // a, b, r, r2 } -- round, from a (its radius r) to b (r2) -- or a lump { part, at, axes: [x, y, z] }, a ball stretched
 // along those half-axes. part: glove (its back, palm and the fingers' first joints), pad (its padding over the
 // knuckles), skin (what it leaves bare), strap (its tab on the back of the hand), arm (the forearm, skin or a long
-// sleeve).
+// sleeve); the cuff's limb is marked cuff.
 // r: the bar's radius where the hand holds it; wrist: where the wrist is (a flat bar's grip runs across the arm, a
 // hood or a drop along it); arm: the forearm's way from the wrist, a unit vector
 export function fist(r, wrist, arm) {
-  const pieces = [], limb = (part, a, b, ra, rb = ra) => pieces.push({ part, a, b, r: ra, r2: rb });
+  const pieces = [], limb = (part, a, b, ra, rb = ra) => pieces[pieces.push({ part, a, b, r: ra, r2: rb }) - 1];
   const knuckles = FINGERS.map(([x]) => round(x, r + KNUCKLES_AT, KNUCKLES_DEG));
   FINGERS.forEach(([x, f, , second, last], i) => {
     // the finger lies on the bar from its knuckle, round it: its first joint in the glove, the others bare. Each joint
@@ -72,7 +72,7 @@ export function fist(r, wrist, arm) {
   limb('glove', round(0.045, r + 0.0125, -130), round(0.041, r + 0.0108, -176), 0.0106, 0.0098);
   limb('skin', round(0.041, r + 0.0108, -176), round(0.035, r + 0.0098, -218), 0.0096, 0.0086);
   // the cuff at the wrist, and its tab on the back of the hand, a flat patch in the kit's colour
-  limb('glove', toward(wrist, arm, -0.01), toward(wrist, arm, 0.032), 0.024, 0.025); // snug, as a glove's cuff is
+  limb('glove', toward(wrist, arm, -0.01), toward(wrist, arm, 0.032), 0.024, 0.025).cuff = true; // snug, as a glove's cuff is
   pieces.push({ part: 'strap', at: toward(lerp(wrist, knuckleLine, 0.3), back, 0.0205), axes: [across.map(v => v * 0.026), back.map(v => v * 0.0035), length.map(v => v * 0.016)] });
   // the forearm, narrow at the wrist, on out of the frame
   limb('arm', toward(wrist, arm, 0.028), toward(wrist, arm, ARM_M), 0.0225, 0.042);
