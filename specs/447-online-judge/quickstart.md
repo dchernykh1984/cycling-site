@@ -88,6 +88,9 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 - On the production disk, before the first event: the time of one piece's append with its sync; and, with the
   senders throttled to a few kilobits a second, how many of the site's four threads they keep busy.
 
+- Under the same load, move a gate mid-race: the re-analysis and the recount go a track at a time, pages answer
+  within SC-006, and the streams are written within a minute.
+
 ## 8. The assistant (FR-004)
 
 - Ask the event assistant for an event of three days, and for one of a discipline marked to suggest it: it asks

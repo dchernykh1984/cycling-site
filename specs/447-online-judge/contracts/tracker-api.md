@@ -82,6 +82,7 @@ Answer:
   "piece": { "result": "kept", "code": "", "dropped": 0, "reason": "" },
   "held": [[1, 7], [9, 12]],
   "refused": [[8, 8]],
+  "waiting": [[13, 13]],
   "finished": true,
   "whole": false,
   "help": { "id": "c0ffee01", "received": true, "called_off": false, "answered": false },
@@ -101,16 +102,18 @@ Answer:
     outside the event's days and margin: its dates may still change). The phone sends it again after a
     growing pause, slower than after a failed request.
   - `reason`, in the phone's language, says it to the rider.
-- `held`: the ranges of the key's source's pieces the site holds, in every answer, a piece sent or not; the
-  piece just sent among them once it is on the site's disk and its row saved. `refused`: the ranges it refused
-  for good. The phone sends the lowest number it has that is in neither -- a piece answered `later` waiting its own
-  pause meanwhile, the pieces after it going on.
+- `held`: the ranges of the key's source's pieces the site holds, in every answer, a piece sent or not; the piece
+  just sent among them once it is on the site's disk and its row saved. `refused`: the ranges it refused for good.
+  `waiting`: the ranges answered `later` with `outside_days` that the site keeps as such. The phone sends the lowest
+  number it has that is in neither -- a piece answered `later` waiting its own pause meanwhile, the pieces after it
+  going on.
 - `ends_at`: the event's end and margin as they are now, as in the key's answer -- a postponed or extended event's
   reaches the phone with its next exchange.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
-  `finished.pieces` is held, refused for good, or waiting as `outside_days` (its positions outside the event's days:
-  whole without them, and still taken if the dates change). Another phone of the same rider has its own numbers and
-  its own answers.
+  `finished.pieces` is held, refused for good, or waiting as `outside_days` while its positions stay outside the
+  event's current days. A change of the dates that takes a waiting piece in makes `whole` false again, so the phone,
+  which asks `/tracker/state` once a day while it keeps such pieces and the key lives, sends it. Another phone of
+  the same rider has its own numbers and its own answers.
 - **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
   the piece. A call for help is taken as long as the key lives, with the place the same request tells kept
   with the call: outside the event's days too, with timing by tracks switched off, and when the piece is
