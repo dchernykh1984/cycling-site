@@ -179,6 +179,7 @@ export function startLamps(sky) {
   // the setup's choice, before a ride; the kids' lanterns' earlier tick, switched off, stands as "off"
   const mode = () => (LAMP_MODES.includes(settings.lamps) ? settings.lamps : settings.kidsLamps === false ? 'off' : 'auto');
   $('#lampsField').classList.remove('hidden'); $('#lamps').value = mode();
+  appHooks.filled.push(() => { $('#lamps').value = mode(); }); // an account's copy of the settings, arriving later
   $('#lamps').addEventListener('change', e => { settings.lamps = e.target.value; saveSettings(); });
   // a lit head is a light: it glows on high, as much as it is lit (glow.js)
   const shine = { value: 0 }, pool = poolTexture(THREE), head = asLight(new THREE.MeshBasicMaterial({ color: HEAD_DAY }), shine), headNight = new THREE.Color(HEAD_NIGHT);

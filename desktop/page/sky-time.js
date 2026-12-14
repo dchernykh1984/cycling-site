@@ -44,6 +44,9 @@ export async function startSkyTime(sky) {
   ['#skyMode', '#skyDate', '#skyTime'].forEach(id => $(id).addEventListener('change', choose));
   $('#skyField').classList.remove('hidden');
   sync();
+  // an account's copy of the settings, arriving later, brings its own moment: shown and drawn, not overwritten by
+  // the fields' old values at the next touch
+  appHooks.filled.push(sync);
   // another route, another place: its zone, its sky
   appHooks.frame.push(() => { if (routeSel !== route) sync(); });
 }
