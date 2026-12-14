@@ -114,9 +114,11 @@ class BestLapTests(TestCase):
         short = [p for p in _laps([8, 10]) if p[4] < 2014]  # two laps of 1010 m, the track ending before 2014 m
         self.assertAlmostEqual(best_lap(short, 1004, 1010), 125.5, delta=0.15)  # no race's end known: the first
         self.assertAlmostEqual(best_lap(short, 1004, 1010, ends_m=2010), 100.4, delta=0.15)
-        # a race that ended elsewhere, a track that ends further back than a second's ride, or on a pause: not timed
+        # a race that ended elsewhere, a track that ends more than two of its seconds before the line (30 m at
+        # 10 m/s), or on a pause: not timed
         self.assertAlmostEqual(best_lap(short, 1004, 1010, ends_m=2100), 125.5, delta=0.15)
-        self.assertAlmostEqual(best_lap(short[:-8], 1004, 1010, ends_m=2010), 125.5, delta=0.15)
+        self.assertAlmostEqual(best_lap(short[:-1], 1004, 1010, ends_m=2010), 100.4, delta=0.15)
+        self.assertAlmostEqual(best_lap(short[:-3], 1004, 1010, ends_m=2010), 125.5, delta=0.15)
         paused = [*short[:-1], [short[-1][0] + 60, *short[-1][1:]]]
         self.assertAlmostEqual(best_lap(paused, 1004, 1010, ends_m=2010), 125.5, delta=0.15)
 
