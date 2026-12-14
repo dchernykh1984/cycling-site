@@ -248,7 +248,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 ## R13. A rider's track file
 
 - **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that
-  have it -- GPX, TCX, FIT -- and the app's own file; KML and GeoJSON carry no times and are refused with the
+  have it -- GPX, TCX, FIT -- and the app's own file (the tracker app's `contracts/ride-file.md`: a line a
+  position, a first line naming the event and the source); KML and GeoJSON carry no times and are refused with the
   reason. The route readers' own limits (10 MB, thinned to a few metres) are the map's and do not apply: a
   rider's file is taken up to 50 MB, every position kept.
 - **Read in the background**: the upload's request only stores the file and answers `reading`; the background
@@ -280,8 +281,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 
 - **A piece**: its size and count (R4); positions outside the event's days and margin dropped.
 - **Requests**: the site has no limit of requests a client today. The phone's operations get one of their own,
-  a key: a small allowance kept in the process's memory, sized for a request every few seconds, answered with
-  429 past it. A key, not an address: the phones of one event may all come through one operator's address.
+  a key: an allowance kept in the process's memory -- 30 requests, one more every two seconds --, answered with
+  429 past it. A phone sends an exchange every 15 s while it records and, after a gap, its backlog at once in
+  pieces of up to 600 positions: a ten-hour gap is 60 requests, sent in about a minute. A key, not an address: the phones of one event may all come through one operator's address.
 - **The disk**: the site's one rule for it, `cycling_site.storage.has_room` -- the media disk keeps
   `MEDIA_DISK_RESERVE_MB` free, 500 by default --, asked before a piece is appended; refused with 507 where it
   says no (FR-013). The administrators are told through the site's alarms when the room left for tracks falls
