@@ -263,7 +263,7 @@ def test_a_ride_s_file_is_downloaded_from_its_row_which_keeps_inside_a_phone(
 ):
     """(the maintainer, 2026-12-14) beside the links to the services, a link to the ride's file itself."""
     from trainer import tracks
-    from trainer.models import StravaUpload, VirtualRide
+    from trainer.models import IntervalsUpload, StravaUpload, VirtualRide
 
     settings.RIDE_TRACKS_DIR = str(tmp_path)
     member = User.objects.create_user(
@@ -273,14 +273,26 @@ def test_a_ride_s_file_is_downloaded_from_its_row_which_keeps_inside_a_phone(
         user=member, route="center", route_name="Loop", kind="free", duration_s=1500, distance_m=10600
     )
     tracks.keep(ride, [[i, 43.24 + i * 1e-4, 76.92, 832.0, i * 8.0, 8.0, 200, 88, 140] for i in range(1, 4)], [])
+    # the widest row: on both services, with its file
     StravaUpload.objects.create(ride=ride, status=StravaUpload.Status.DONE, activity_id="77")
+    IntervalsUpload.objects.create(ride=ride, status=IntervalsUpload.Status.DONE, activity_id="i77")
     inject_session(page, live_server, member)
     page.set_viewport_size({"width": 360, "height": 740})
     page.goto(f"{live_server.url}/kk/accounts/profile/virtual-rides/")
     page.wait_for_load_state()  # measured with the page's styles, not before they arrive
     link = page.locator(f'main li a[href$="/rides/{ride.pk}/file"]')
     expect(link).to_be_visible()
+    row = page.locator("main li", has=page.locator(f'a[href$="/rides/{ride.pk}/file"]'))
+    expect(row.locator("a")).to_have_count(3)  # Strava, intervals.icu, the file
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    # and every link of the row inside the row: none cut off at its edge
+    inside = row.evaluate(
+        """row => { const box = row.getBoundingClientRect();
+                    return [...row.querySelectorAll('a')].every(a => {
+                        const r = a.getBoundingClientRect();
+                        return r.left >= box.left - 1 && r.right <= box.right + 1; }); }"""
+    )
+    assert inside
     with page.expect_download() as got:
         link.click()
     assert got.value.suggested_filename == f"virtual-ride-{ride.pk}.tcx"
