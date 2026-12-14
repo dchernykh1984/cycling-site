@@ -73,19 +73,29 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 
 ## R5. Counting crossings as pieces arrive in any order
 
-- **Decision**: a piece is checked against the event's gates together with the last position of the piece
-  before it in time and the first of the piece after it -- both read from their `Piece` rows --, where no break
-  lies between. A crossing is a row unique by (track, gate, direction, moment). Whether a crossing counts under
-  the gate's least pause is decided by one pass over that rider's crossings of that gate and direction in time
-  order, run whenever one is added.
-- **Two sources of one rider** -- two phones, a phone and a file -- may cover the same time. Each source has a
-  rank, set when it first appears and raised above the others only by a file the organizer sends to replace;
-  for any moment the positions of the highest-ranked source that covers it are the track. The result does not
-  depend on which arrived first.
+- **Each source by itself.** A crossing is found between two positions that follow each other in one source:
+  inside a piece, or across the seam of a piece and the same source's piece of the next or the previous number,
+  once both are held. A piece whose neighbour of that source is missing is checked up to its edge only: the hole
+  is a break until the missing piece comes, and that piece's own check then takes its seams. Each pair of
+  consecutive positions is checked once, when the second of the pieces holding them arrives; a break (the
+  position's flag) ends a pair. Nothing is found across a hole or a break (FR-027).
+- **A crossing** is a row of its source, unique by (source, gate, direction, moment).
+- **Passings, and what counts**: a rider's crossings of one gate in one direction, from all their sources, in
+  time order, fall into passings -- a crossing and those after it within the gate's pause. Of a passing one
+  crossing counts: that of the highest-ranked source, the earliest among equals; inside the time a file the
+  organizer confirmed to replace covers, that file's crossings alone count. One pass over these few rows decides
+  it, run whenever one is added or removed.
+- **The ranks**, fixed whatever the order of arrival: phones by when their key was made, the first the highest;
+  a file that fills below every phone; a file confirmed to replace above every phone, a later one above an
+  earlier.
+- **The track shown** (R10) for a moment is the highest-ranked source that covers it, a replacing file's span
+  its own.
 - **Why**: order of arrival must not change the result (SC-002); a unique row makes a repeat harmless; the
-  pause is a rule over a handful of rows.
-- **Weighed**: counting only a contiguous run from the track's start -- simpler, but a missing early piece would
-  hold every later crossing back, against "the newest first".
+  pause is a rule over a handful of rows. A crossing guessed across minutes of unknown road, and found again
+  when that road arrives, would be two marks of one passing.
+- **Weighed**: the piece before and after in time, whatever its source -- a straight line across a hole of
+  missing pieces makes a crossing up; one merged track of every source -- its seams need positions from the
+  middle of another source's piece, which a request does not read.
 
 ## R6. From crossings to the timing streams
 
@@ -121,8 +131,11 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 - **A group's start**: for each category a start gate serves: among the counted crossings of that gate by the
   category's riders who have a track, in time order, the first stretch of W seconds that holds at least P per
   cent of them; the start is that stretch's first crossing. Kept as a `GroupStart` row and written as
-  `group#time#` in the online judge's group-times stream. Counted again whenever a crossing of a start gate is
-  added; it can move earlier while early pieces are still arriving, and the protocol generator reads the latest.
+  `group#time#` in the online judge's group-times stream. Worked out by the background thread (R14) when the
+  crossings of a start gate changed -- the groups' starts have a `StreamChange` of their own --, never in a
+  request, where two riders' pieces would race on one start. It can move earlier while early pieces are still
+  arriving, and the protocol generator reads the latest.
+- **One start gate gives a category its start**: two gates that give starts may not serve one category.
 - **Why**: the maintainer's choice of 2026-12-14 (second round).
 
 ## R8. Priority on the timing streams
@@ -232,14 +245,17 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 
 - **Decision**: one thread started by gunicorn as `trainer/sending.py`'s is, with its own lock in Postgres. Every
   few seconds, for each event with timing by tracks on and something new: it brings each changed track's stays
-  and window up to date (R10), writes the timing points marked as changed (R6), and, where a recount is asked
-  (`recount_asked_at`), reads the event's tracks one by one and counts their crossings and the groups' starts
-  again. Each track is done under its row's lock in a transaction of its own, so a piece arriving for it waits
-  a moment and is then counted on top; the thread pauses after every track.
+  and window up to date (R10), works out the groups' starts (R7), writes the timing points marked as changed
+  (R6), builds what each level of reader is shown (R10), sends the calls' e-mails (R12), and, where a recount is
+  asked (`recount_asked_at`), reads the event's tracks one by one and counts their crossings again. Each track
+  is done under its row's lock in a transaction of its own, so a piece arriving for it waits a moment and is
+  then counted on top; the thread pauses after every track.
+- **What is worked out again**: a change of the event's gates, of a rider's category, of the event's days,
+  margin or delay, and a recount set the analysis back -- of every track of the event, or of the one track --
+  to its beginning (`analysed_to` cleared); a piece that fills a hole behind `analysed_to` sets it back to the
+  piece's first moment. The thread then works the stays, the window and what readers are shown out again.
 - **Why**: FR-032; a restart -- the nightly deploy in the middle of a ride of several days -- loses nothing: the
   marks are rows, and the thread goes on from them.
-- **One process**: the caches of R10 and R17 live in the site's one process (`gunicorn.conf.py` sets threads
-  and no workers). With more workers they would only cost more; the thread's lock already keeps it single.
 
 ## R15. Limits
 

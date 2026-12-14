@@ -27,7 +27,7 @@ One row an event that ever had it on.
 | Field | Type | Rule |
 | --- | --- | --- |
 | tracking | FK EventTracking | |
-| point | int, null | the timing point; null for the groups' starts; unique with tracking |
+| point | int | the timing point; -1 for the groups' starts; unique with tracking |
 | asked_at | datetime | set anew by every request that changes a crossing of the point |
 
 A request inserts the row or moves its `asked_at` on; the thread writes the point's lines and removes the row
@@ -53,7 +53,7 @@ thread writes (R6).
 | order | int | the order on the settings page |
 
 Checks: a line has both ends, a circle a radius of 5 to 5000 m; `point_back` only for `line_either`; two gates of
-one event do not share a timing point for the same group.
+one event do not share a timing point for the same group; two gates that give starts do not serve one category.
 
 ## Track -- one rider's track in one event
 
@@ -81,7 +81,9 @@ the lock of everything that changes the track.
 | source | text | the phone's installation id shortened, or a file's id; unique with track |
 | kind | choice: phone / file | |
 | key | FK TrackerKey, null | the phone's key |
-| rank | int | which source is the track where two cover one moment (R5) |
+| rank | int | fixed by R5: phones by when their key was made, the first the highest; a filling file below every phone; a replacing file above every phone, a later above an earlier |
+| replaces | bool | a file the organizer confirmed to replace the track for the time it covers (FR-016) |
+| covers_from, covers_to | datetime, null | the time a file covers |
 | finished_pieces | int, null | the phone's word that its recording is over and how many pieces it has |
 
 A file source also keeps the upload itself until it is read: its name, its state -- reading, added, differs,
@@ -106,10 +108,11 @@ refused -- and, for one that differs, the overlap and the median distance.
 | Field | Type | Rule |
 | --- | --- | --- |
 | track | FK Track | |
+| source | FK TrackSource | the source whose two positions it was found between (R5) |
 | gate | FK Gate | |
 | forward | bool | true: from the left of a->b to its right; a circle's is always true |
-| at | datetime (ms) | unique with track, gate, forward |
-| counted | bool | false when within the gate's pause of an earlier counted one of the same direction |
+| at | datetime (ms) | unique with source, gate, forward |
+| counted | bool | the one crossing of its passing that counts (R5) |
 | mocked | bool | either position it was found between was called mocked by the phone |
 
 ## GroupStart
@@ -117,7 +120,7 @@ refused -- and, for one that differs, the overlap and the median distance.
 | Field | Type | Rule |
 | --- | --- | --- |
 | gate | FK Gate | |
-| category | FK RegistrationCategory, null for an event without categories | unique with gate |
+| category | FK RegistrationCategory, null for an event without categories | unique with gate; for an event without categories a partial unique constraint on the gate alone, Postgres counting nulls as distinct |
 | at | datetime | the burst's first crossing (R7) |
 
 ## HelpCall
