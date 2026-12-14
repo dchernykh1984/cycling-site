@@ -78,8 +78,9 @@ def cools_down(ride: VirtualRide) -> bool:
 def route_laps(ride: VirtualRide, said: int) -> int:
     """How many whole laps of its route the ride rode, as its page says, of a ride with a time on it (``route_time_s``
     set): one at the least, and no more than fit in the ride at that time, its best -- but in a race, ridden on after
-    its own time."""
-    if ride.route_time_s is None:
+    its own time. 0 for a ride that names none (a page from before laps were counted): not told, which counts for
+    one (route_bests) and which the recount may count from its track."""
+    if ride.route_time_s is None or not said:
         return 0
     fit = said if cools_down(ride) else min(said, int((ride.duration_s + 1) // ride.route_time_s))
     return max(1, fit)

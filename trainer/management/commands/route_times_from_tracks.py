@@ -3,11 +3,11 @@ from the route's own start line to where a race on it finishes -- wherever the r
 a free ride, a workout, a ride together, a race (the maintainer, 2026-12-13: every ride counts for a route's best
 time; 2026-12-14: every whole lap of it, not its first pass alone, and a ride begun further on too -- every lap
 really ridden, a race's cool-down's as well). Only a lap its track shows ridden without a break counts; a ride that
-has a time keeps it unless such a lap was faster by more than two seconds. With the time, the ride's laps: how many
-such laps its track holds -- a route's attempts are its passes, not its rides (the maintainer, 2026-12-14).
-A track does not say which of its seconds
-were demo mode's: a ride kept as a demo one has no track, but a lap the page refused for a few demo seconds in it is
-a lap here -- read the dry run's lines before the run that writes.
+has a time keeps it unless such a lap was faster by more than two seconds. With the time, the laps of a ride that
+names none: how many such laps its track holds, when more than one -- a route's attempts are its passes, not its rides
+(the maintainer, 2026-12-14); a ride whose page counted its laps keeps that count. A track does not say which of its
+seconds were demo mode's: a ride kept as a demo one has no track, but a lap the page refused for a few demo seconds in
+it is a lap here -- read the dry run's lines before the run that writes.
 
     manage.py route_times_from_tracks lengths.json [--dry-run]
 
@@ -176,9 +176,10 @@ class Command(BaseCommand):
             # the time it has stands unless another lap was faster: the same lap read from a track's points, a second
             # apart, differs from the page's own count by less than SAME_LAP_S
             better = ride.route_time_s is None or took < ride.route_time_s - SAME_LAP_S
-            # its laps, the route's attempts: the track's whole laps, or the page's own count where that is more -- a
-            # lap across a pause is one to the page, none here; a ride that names none counts for one already
-            laps = max(len(times), ride.route_laps)
+            # its laps, the route's attempts: the page's own count where it gave one -- it knows a lap with demo
+            # seconds in it, and counts one across a pause, as a track cannot (review, 2026-12-14) --, else the
+            # track's whole laps; a ride that names none counts for one already
+            laps = ride.route_laps or len(times)
             if not better and laps <= max(ride.route_laps, 1):
                 continue
             found += 1
@@ -190,4 +191,5 @@ class Command(BaseCommand):
             )
             if not options["dry_run"]:
                 VirtualRide.objects.filter(pk=ride.pk).update(route_time_s=took, route_laps=laps)
-        self.stdout.write(f"{found} rides{' would be' if options['dry_run'] else ''} given their time on their route")
+        would = " would be" if options["dry_run"] else ""
+        self.stdout.write(f"{found} rides{would} given their time on their route or their laps")
