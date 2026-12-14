@@ -5600,6 +5600,14 @@ msgstr "Сайтты жүргізеді: әкімшінің бәрі, сонда
 msgid "View on intervals.icu"
 msgstr "intervals.icu-да ашу"
 
+#: accounts/templates/accounts/_virtual_ride.html:6
+msgid "Download file"
+msgstr "Файлды жүктеп алу"
+
+#: api/endpoints/virtual_ride.py:1355
+msgid "This ride has no track: no file of it can be made"
+msgstr "Бұл заездтің трегі жоқ: одан файл жасау мүмкін емес"
+
 #: accounts/templates/accounts/profile.html:328
 msgid "Strava is connected."
 msgstr "Strava қосылған."

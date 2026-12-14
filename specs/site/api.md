@@ -187,7 +187,9 @@ and protocols with the event's upload token. The API has no language prefix.
    saved, 503 with why in the page's language (`X-Page-Language`); a track point's `t_s` is the real time from the
    ride's start, its pauses in -- up to a week, a ride paused overnight saved the next day --, and its last point the
    moment it was saved, so a file ends at the save and places each point when it was ridden; with Strava connected, a ride that is not in demo
-   mode goes to Strava as a Virtual Ride when it is saved, and the member can send one again, read how its upload
+   mode goes to Strava as a Virtual Ride when it is saved; the member downloads that file of their own ride
+   (`GET /rides/{id}/file`: the FIT, else the TCX unpacked, as an attachment kept by no cache; 404 for another
+   member's ride and for one without a track, `tests/test_virtual_ride_file.py`), and the member can send one again, read how its upload
    went (`/rides/{id}/strava`) -- `queued`, with `resume_at`, for a ride waiting for Strava (its limits past half,
    or saved before it was connected), which the site sends itself; `/services` says how many rides wait for each
    service and `POST /services/{service}/resend` sends them again ([accounts](accounts.md), story 6) -- and
