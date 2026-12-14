@@ -194,6 +194,18 @@ describe('a ride under way and the menu', () => {
 
   before(async () => {
     app = await electron.launch({
+  test('another copy of the settings -- an account\'s, arriving later -- shows its own lamps, headlight and sky in the app\'s fields', async () => {
+    // (review, 2026-12-14) they kept the old copy's: the next touch of a sky field saved them back over the account's
+    await page.waitForFunction(() => !document.querySelector('#skyField').classList.contains('hidden'));
+    const seen = await page.evaluate(() => {
+      replaceSettings({ ...settings, lamps: 'off', headlight: 'on', sky: { mode: 'at', local: '2026-06-21T22:30' } }, {});
+      return [$('#lamps').value, $('#headlight').value, $('#skyMode').value, $('#skyDate').value, $('#skyTime').value, appSky.clock.now().getTime() !== Date.now()];
+    });
+    assert.deepEqual(seen, ['off', 'on', 'at', '2026-06-21', '22:30', true]);
+    await page.evaluate(() => replaceSettings({ ...settings, lamps: 'auto', headlight: 'auto', sky: { mode: 'now' } }, {}));
+    assert.deepEqual(await page.evaluate(() => [$('#lamps').value, $('#headlight').value, $('#skyMode').value]), ['auto', 'auto', 'now']);
+  });
+
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
       // the question a menu choice asks while a ride is under way, answered "keep riding"
       env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '1' },

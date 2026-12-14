@@ -135,6 +135,7 @@ export function startHeadlight(sky) {
   $('#headlight').addEventListener('change', e => choose(e.target.value));
   $('#headlightField').classList.remove('hidden'); $('#btnLight').classList.remove('hidden');
   // the button, and L (and the key it is on a Russian keyboard) during a ride, go round auto, on and off, saying which
+  appHooks.filled.push(() => show(mode())); // an account's copy of the settings, arriving later
   const turn = () => { const next = nextMode(mode()); choose(next); toast(t('headlight.now', { mode: words(next) })); };
   $('#btnLight').addEventListener('click', turn);
   window.addEventListener('keydown', e => {
