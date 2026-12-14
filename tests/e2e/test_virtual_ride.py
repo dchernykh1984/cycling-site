@@ -2674,7 +2674,8 @@ def test_the_view_chosen_last_in_a_ride_is_the_one_the_setup_page_and_the_next_r
     page.select_option("#view", "fpv")
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
-    page.click("#btnView")  # first person to the near camera
+    page.click("#btnView")  # first person to its steady one
+    page.click("#btnView")  # and on to the near camera
     kept = "[viewMode, settings.view, JSON.parse(localStorage.getItem('alatau:settings')).view]"
     assert page.evaluate(kept) == ["near", "near", "near"]
     # back on the setup page its select says so, and another setting changed there keeps it (review, 2026-12-04: the
@@ -2699,28 +2700,32 @@ def test_v_on_the_setup_page_goes_on_from_the_view_another_copy_of_the_settings_
     set the setup page's view but not the page's: V went on from the old one, its first press changing nothing."""
     _trainer_in_its_menu(page, live_server)
     page.select_option("#view", "chase")
-    page.evaluate("() => { replaceSettings({ ...settings, view: 'fpv' }, {}); document.activeElement.blur(); }")
+    page.evaluate("() => { replaceSettings({ ...settings, view: 'steady' }, {}); document.activeElement.blur(); }")
     page.keyboard.press("v")
     assert page.evaluate("[viewMode, settings.view]") == ["near", "near"]
 
 
 @pytest.mark.django_db(transaction=True)
-def test_the_view_cycles_first_person_near_far_and_the_near_camera_is_half_as_far(page: Page, live_server):
-    """(the maintainer, 2026-12-03) a camera close behind between first person and the far one: the button and V go
-    first person, near, far and round again, and the near camera is half as far from the rider's middle."""
+def test_the_view_cycles_first_person_steady_near_far_and_the_near_camera_is_half_as_far(page: Page, live_server):
+    """(the maintainer, 2026-12-03) a camera close behind between first person and the far one; (2026-12-14) first
+    person held steady after the swaying one: the button and V go first person, steady, near, far and round again,
+    and the near camera is half as far from the rider's middle."""
     _trainer_in_its_menu(page, live_server)
-    expect(page.locator("#view option")).to_have_text(["First person", "Near camera", "Far camera"])
+    expect(page.locator("#view option")).to_have_text(
+        ["First person", "First person, steady", "Near camera", "Far camera"]
+    )
     page.select_option("#view", "fpv")  # the ride starts as the setup page says
     page.evaluate("() => { settings.mode = 'free'; settings.bots = 0; startRace(); }")
     page.wait_for_function("phase === 'countdown'", polling=100)
     seen = []
-    for _ in range(3):
+    for _ in range(4):
         page.click("#btnView")
         seen.append(page.evaluate("[viewMode, document.querySelector('#btnView').getAttribute('aria-label')]"))
     assert seen == [
+        ["steady", "Near camera view"],
         ["near", "Far camera view"],
         ["chase", "First-person view"],
-        ["fpv", "Near camera view"],
+        ["fpv", "Steady first-person view"],
     ], seen
     away = {}
     for view in ("chase", "near"):

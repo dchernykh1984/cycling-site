@@ -3,9 +3,11 @@
 const cam = { q: new THREE.Quaternion(), init: false, yaw: 0, pitch: 0, dist: 7, oyaw: .6, opitch: .25 };
 const _p0 = {}, _p1 = {}, _m4 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _qd = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 let viewMode = 'fpv';
-// The views a ride cycles through (the maintainer, 2026-12-03): first person, a camera close behind, the far one
-const VIEWS = ['fpv', 'near', 'chase'];
-const VIEW_WORDS = { fpv: () => t('view.toFirst'), near: () => t('view.toNear'), chase: () => t('view.toFar') };
+// The views a ride cycles through (the maintainer, 2026-12-03): first person, a camera close behind, the far one --
+// and first person in two (2026-12-14): swaying as a rider's head does at the pedals, and held steady, none of it
+const VIEWS = ['fpv', 'steady', 'near', 'chase'];
+const VIEW_WORDS = { fpv: () => t('view.toFirst'), steady: () => t('view.toSteady'), near: () => t('view.toNear'), chase: () => t('view.toFar') };
+const firstPerson = v => v === 'fpv' || v === 'steady';
 // A camera behind the rider, at a grown-up's size: how far back, how high over the road, how far ahead it looks. The
 // near one is half as far from the rider's middle (1.1 m up) as the far one: half as far back, half as high over it
 const RIDER_MIDDLE_M = 1.1;
@@ -30,7 +32,8 @@ function updateCamera(dt, cad, speed) {
   const head = riderHeading(vm);
   if (photo) cam.from = null; // a photo's camera is where its mode puts it
   me.phase += (cad / 60) * Math.PI * 2 * dt;
-  const sw = look.sway, ph = me.phase, rough = Math.min(1, speed / 12);
+  // the steady first person sways not at all: no bob, no lean to either side, no roll, the bars still
+  const sw = !photo && viewMode === 'steady' ? 0 : look.sway, ph = me.phase, rough = Math.min(1, speed / 12);
   // (the maintainer, 2026-11-29) The camera at the rider's own height: the figure's eyes in first person, the same framing
   // of it from behind and round it -- each of its distances scaled as the figure is (figureSize, race.js)
   const k = (playerAvatar.ch && playerAvatar.ch.size) || 1;
