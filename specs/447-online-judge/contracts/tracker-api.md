@@ -103,7 +103,8 @@ Answer:
   - `reason`, in the phone's language, says it to the rider.
 - `held`: the ranges of the key's source's pieces the site holds, in every answer, a piece sent or not; the
   piece just sent among them once it is on the site's disk and its row saved. `refused`: the ranges it refused
-  for good. The phone sends the lowest number it has that is in neither.
+  for good. The phone sends the lowest number it has that is in neither -- a piece answered `later` waiting its own
+  pause meanwhile, the pieces after it going on.
 - `ends_at`: the event's end and margin as they are now, as in the key's answer -- a postponed or extended event's
   reaches the phone with its next exchange.
 - `finished`, `whole`: of this source -- the site has its word that the recording is over, and every piece up to
@@ -130,7 +131,8 @@ Rules the site keeps:
 - two phones of one rider are two sources: each numbers its own pieces from 1, and neither's answers speak of
   the other's;
 - positions whose time is outside the event's days and margin (a day either side unless the event sets
-  another) are not kept, and the answer's `piece.dropped` says how many;
+  another) are not used, and the answer's `piece.dropped` says how many; the piece is stored whole, as sent, so
+  they count once the event's dates take them in;
 - the newest position and a call are shown at once, whatever of the track is still missing (FR-009).
 
 ## What the phone may read

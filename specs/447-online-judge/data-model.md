@@ -29,7 +29,7 @@ One row an event that ever had it on.
 | --- | --- | --- |
 | tracking | FK EventTracking | |
 | point | int | the timing point; -1 for the groups' starts; unique with tracking |
-| asked_at | datetime | set anew by every request that changes a crossing of the point |
+| asked_at | datetime | set anew by every request that changes a crossing of the point, and by a change of a gate's point numbers (the points before and after), of the event's place and so its zone, or of the tracks' priority (every point, written with a raised revision) |
 
 A request inserts the row or moves its `asked_at` on; the thread writes the point's lines and removes the row
 only if `asked_at` is what it read. No mark is lost to two requests at once, or to one arriving while the
@@ -71,8 +71,8 @@ one event do not share a timing point for the same group; two gates that give st
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
 | analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set on `analysis_version` |
 | analysis_version | int | raised by every set-back of the analysis (R14) |
-| editor_line | JSON list of [lat, lon, moment] | the whole track thinned by the same rule, for editors' `GET /tracks` (R10) |
-| line | JSON list of [lat, lon, moment] | the readers' thinned line of the window: a point every 250 m or five minutes and at each break, never looking ahead (R10) |
+| editor_line | JSON list of [lat, lon, moment, after_break] | the whole track thinned by the same rule, for editors' `GET /tracks` (R10) |
+| line | JSON list of [lat, lon, moment, after_break] | the readers' thinned line of the window: a point every 250 m or five minutes and at each break, the first after a break marked, never looking ahead (R10); `GET /tracks` makes its `breaks` from the marks |
 
 The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
 lock (`FOR NO KEY UPDATE`) of everything that changes the track.
@@ -106,9 +106,9 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | track | FK Track, cascade | for the index by moment |
 | source | FK TrackSource | |
 | seq | int >= 1 | unique with source |
-| state | choice: held / refused | a refused piece has no record in the file (R3) |
-| code | text | why a piece was refused: malformed, conflict |
-| offset, length, checksum | ints | where the record lies in the file |
+| state | choice: held / refused / waiting | a refused piece has no record in the file (R3); a waiting one is a piece answered `later` with `outside_days`, its moments kept, counted settled for `whole`, and taken when it is sent again inside the days |
+| code | text | why a piece was refused (malformed, conflict) or waits (outside_days) |
+| offset, length, checksum | ints | where the record lies in the file; the checksum and length are of the piece as sent, so a repeat after a lost answer is the same piece |
 | count | int | positions in it |
 | t_first, t_last | datetime (ms) | indexed with the track, for "where at a moment" |
 | mocked | int | how many of its positions the phone called mocked |

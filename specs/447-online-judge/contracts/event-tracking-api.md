@@ -55,7 +55,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 
 ## The watch (editor)
 
-- `GET /riders` -> every registration with a key or a track: `{ registration, name, bib, group, last_piece_at,
+- `GET /riders` -> every registration with a key or a track, and every track whose entry was deleted (with
+  `registration` null, `track` its id, the name its account's, read only): `{ registration, track, name, bib, group,
+  last_piece_at,
   newest_at, silent_s, missing: [[from, to], ...], battery, phones: [{key, source, last_at}], finished, whole,
   help, hidden, mocked,
   files: [ { file, name, state: "reading" | "added" | "differs" | "refused", reason?, overlap_s?, median_m? } ]

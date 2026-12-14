@@ -115,7 +115,8 @@ tracking/                       new app
   static/tracking/              tracking-map.js (riders' layer, full screen), gates-editor.js
 api/endpoints/tracker.py        the phone's operations (TrackerKeyAuth)
 api/endpoints/event_tracking.py the organizer's and the reader's operations
-api/endpoints/timings.py        + priority (optional in, always out)
+api/endpoints/timings.py        + priority (optional in, always out); the device id `online-judge` refused; a
+                                group-times upload marks its groups' tracks for the analysis to be set back (R14)
 protocols/models.py             + priority on the timing streams
 protocols/streams.py            new: `clock`, `_replace` and the writing rule, moved from trainer/race.py for both
 trainer/race.py                 uses protocols/streams.py
