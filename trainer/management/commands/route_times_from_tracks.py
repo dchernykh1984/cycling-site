@@ -152,8 +152,8 @@ class Command(BaseCommand):
                 continue
             once_m, lap_m = lengths[ride.route]
             # a ride begun further on reaches the route's own line that far into it; a race ridden to its laps' line
-            # (no finish of its own, none where it was left) ended there
-            raced = ride.kind == VirtualRide.Kind.RACE and ride.finish_m is None
+            # (no finish of its own, none where it was left; no ride together, ended anywhere) ended there
+            raced = records.cools_down(ride) and ride.finish_m is None
             took = best_lap(read[0], once_m, lap_m, (lap_m - ride.start_m) % lap_m, ride.distance_m if raced else None)
             # and as the site takes a time its page says: within the ride, a race's cool-down past it
             if took is None or took <= 0 or records.route_time(ride, took) is None:

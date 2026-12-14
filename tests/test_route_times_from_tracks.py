@@ -9,11 +9,12 @@ from pathlib import Path
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from tests.test_virtual_ride_api import _user
 from trainer import tracks
 from trainer.management.commands.route_times_from_tracks import best_lap, time_over
-from trainer.models import VirtualRide
+from trainer.models import GroupRide, VirtualRide
 
 
 def _points(seconds: int, speed: float = 8.0, pause_at: int | None = None, pause_s: float = 0) -> list:
@@ -208,12 +209,16 @@ class CommandTests(TestCase):
         tracks.keep(at_line, [p for p in _laps([8, 10]) if p[4] < 2014], [])
         left = self.ride(kind="race", route_time_s=126.2, seconds=227, distance_m=2010, finish_m=1000, track=False)
         tracks.keep(left, [p for p in _laps([8, 10]) if p[4] < 2014], [])  # left there: no line passed at its end
+        # a ride together, kept as a race, ended 4 m before the line: no lap of it ended there (review, 2026-12-14)
+        group = GroupRide.objects.create(route="center", host=self.user, start_at=timezone.now(), kind="ride")
+        together = self.ride(kind="race", group=group, route_time_s=126.2, seconds=227, distance_m=2010, track=False)
+        tracks.keep(together, [p for p in _laps([8, 10]) if p[4] < 2014], [])
         self.assertIn("3 rides given", self.run_it())
         times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
         self.assertAlmostEqual(times[cooled.pk], 100.4, delta=0.15)
         self.assertAlmostEqual(times[own.pk], 125.5, delta=0.15)
         self.assertAlmostEqual(times[at_line.pk], 100.4, delta=0.15)
-        self.assertEqual(times[left.pk], 126.2)
+        self.assertEqual((times[left.pk], times[together.pk]), (126.2, 126.2))
 
     def test_lengths_in_another_shape_stop_the_command_before_it_sets_anything(self):
         ride = self.ride()
