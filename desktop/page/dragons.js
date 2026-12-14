@@ -6,7 +6,8 @@
 // what plays for each part a dragon has: a model, its clip, a stretch of it played to and fro, how fast, and whether
 // its own travel is taken out (the European's flight flies off, the figure already flies)
 export const PARTS = {
-  leader: [{ file: 'flint-maw.glb', clip: 'Take 001', range: [4.3, 8.3], pingpong: true, speed: 2.6, head: 'Head' }],
+  // the volcano's leader a giant (the maintainer, 2026-12-14): twice as large as its figure, and its fire with it
+  leader: [{ file: 'flint-maw.glb', clip: 'Take 001', range: [4.3, 8.3], pingpong: true, speed: 2.6, head: 'Head', size: 2 }],
   flyer: [{ file: 'flying-dragon.glb', clip: 'Take 001' }, { file: 'european-dragon.glb', clip: 'Fly', inPlace: true }],
   // sitting, a lying figure's length made it a giant: smaller than its figure (size)
   sleeper: [{ file: 'european-dragon.glb', clip: 'Idle Sit', speed: 0.6, size: 0.6 }],
@@ -148,7 +149,7 @@ export function startDragons() {
     model.traverse(o => { o.userData.dragonModel = true; });
     g.add(wrap); g.updateMatrixWorld(true);
     // its mouth found as it stands bound, before any clip moves its bones
-    if (a && a.fire && spec.head) breathe(a, model, spec.head, g);
+    if (a && a.fire && spec.head) breathe(a, model, spec, g);
     const mixer = new THREE.AnimationMixer(model), clip = clipOf(gltf, spec), action = mixer.clipAction(clip);
     if (spec.pingpong) action.setLoop(THREE.LoopPingPong, Infinity);
     action.timeScale = spec.speed || 1; action.play();
@@ -254,8 +255,9 @@ export function startDragons() {
   const inFire = (o, a) => { for (let p = o; p; p = p.parent) if (p.name === 'fire' || (a && p === a.fire)) return true; return false; };
 
   // the leader's fire out of its model's mouth: the foremost point of what its head bone carries, the flame along the
-  // head's way and as long as the web's (its tick scales the fire; a group between keeps the model's scale off it)
-  function breathe(a, model, headName, g) {
+  // head's way and as long as the web's times the model's own size over its figure's (its tick scales the fire; a
+  // group between keeps the rest of the model's scale off it)
+  function breathe(a, model, { head: headName, size = 1 }, g) {
     // a bone whose name begins so: Flint Maw's file has an empty node named Head beside its bone Head_06
     let head = null; model.traverse(o => { if (!head && o.isBone && o.name.startsWith(headName)) head = o; });
     if (!head) return;
@@ -265,7 +267,7 @@ export function startDragons() {
     hold.position.copy(local);
     hold.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), local.clone().normalize());
     const headScale = head.getWorldScale(new THREE.Vector3()).x, figureScale = g.getWorldScale(new THREE.Vector3()).x;
-    hold.scale.setScalar(figureScale / headScale);
+    hold.scale.setScalar(figureScale * size / headScale);
     head.add(hold); hold.add(a.fire); a.fire.position.set(0, 0, 0);
     flame(a.fire);
   }

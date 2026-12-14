@@ -27,6 +27,13 @@ test('an animal the pack has a model of plays it whatever it does, its kind\'s m
   for (const kind of ['elf', 'ringbear']) assert.equal(partOf(kind, 'walk', false), null);
 });
 
+test('the volcano\'s leader is a giant, twice as large as its figure and its fire with it; a sleeper smaller than its own', () => {
+  // (the maintainer, 2026-12-14) wear() sizes a model by its part's size over its figure's length, breathe() its fire
+  assert.equal(PARTS.leader[0].size, 2);
+  assert.ok(PARTS.sleeper[0].size < 1);
+  for (const part of ['flyer', 'baby']) assert.ok(PARTS[part].every(spec => !spec.size), part);
+});
+
 test('every part plays a model the creatures pack ships', () => {
   const sources = JSON.parse(readFileSync(new URL('../packs/sources.json', import.meta.url), 'utf8'));
   const models = new Set(sources.packs.creatures.files.map(f => f.name));
