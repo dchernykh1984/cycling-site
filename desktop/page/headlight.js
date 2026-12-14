@@ -1,3 +1,4 @@
+import { asLight } from './glow.js';
 import { drawnLand, topOf } from './rocks.js';
 
 // The rider's headlight (issue #618, FR-DSK-033): on, off, or auto -- lit while the sun is under 2 degrees, out above 4,
@@ -119,7 +120,9 @@ export function startHeadlight(sky) {
     return met;
   };
   let dim = 1, dimAt = performance.now();
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff6dc }));
+  // a lamp is drawn only while it is lit, and then it is a light: it glows on high (glow.js)
+  const shining = { value: 1 }, lampMaterial = () => asLight(new THREE.MeshBasicMaterial({ color: 0xfff6dc }), shining);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), lampMaterial());
   scene.add(lamp);
   const look = new THREE.Vector3();
   // a figure's lamp on its bar, in the world, and the way its bike points along the ground
@@ -132,10 +135,10 @@ export function startHeadlight(sky) {
   const show = value => { $('#headlight').value = value; $('#btnLight').dataset.mode = value; $('#btnLight').setAttribute('aria-label', t('headlight.now', { mode: words(value) })); };
   const choose = value => { settings.headlight = value; saveSettings(); show(value); };
   show(mode());
+  appHooks.filled.push(() => show(mode())); // an account's copy of the settings, arriving later
   $('#headlight').addEventListener('change', e => choose(e.target.value));
   $('#headlightField').classList.remove('hidden'); $('#btnLight').classList.remove('hidden');
   // the button, and L (and the key it is on a Russian keyboard) during a ride, go round auto, on and off, saying which
-  appHooks.filled.push(() => show(mode())); // an account's copy of the settings, arriving later
   const turn = () => { const next = nextMode(mode()); choose(next); toast(t('headlight.now', { mode: words(next) })); };
   $('#btnLight').addEventListener('click', turn);
   window.addEventListener('keydown', e => {
@@ -166,7 +169,7 @@ export function startHeadlight(sky) {
     for (const b of bots) {
       if (!b.remote) continue;
       let lamp = theirs.get(b.uid);
-      if (!lamp) { lamp = { mesh: new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 6), new THREE.MeshBasicMaterial({ color: 0xfff6dc })), lit: false, dir: new THREE.Vector3() }; scene.add(lamp.mesh); theirs.set(b.uid, lamp); }
+      if (!lamp) { lamp = { mesh: new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 6), lampMaterial()), lit: false, dir: new THREE.Vector3() }; scene.add(lamp.mesh); theirs.set(b.uid, lamp); }
       lamp.lit = riding && headlightLit(b.headlight === 'on' || b.headlight === 'off' ? b.headlight : 'auto', sunAlt, lamp.lit);
       const model = riderModels.get(b);
       lamp.mesh.visible = lamp.lit && !!model && model.g.visible;

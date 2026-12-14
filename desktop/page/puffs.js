@@ -4,6 +4,7 @@
 // card from that clock and the puff's own numbers: nothing is moved from here frame by frame, and a thousand puffs
 // cost what one does. Smoke is lit by the day and goes dark with it, a fire's glow under it; a flame shines of itself.
 import { TILE, noiseTile } from './clouds.js';
+import { asAddedLight } from './glow.js';
 
 // where a puff is in its life, 0 (born) to 1 (gone), at a time: each a turn of `life` seconds, begun at its own moment
 export const ageAt = (time, life, phase) => ((time / life + phase) % 1 + 1) % 1;
@@ -103,6 +104,7 @@ export function startPuffs() {
       vertexShader: vertex, fragmentShader: fragment(!look.flame), transparent: true, depthWrite: false,
       blending: look.flame ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
+    if (look.flame) asAddedLight(material); // a flame is a light: it glows at night (glow.js)
     const mesh = new THREE.Mesh(shape, material);
     mesh.name = look.flame ? 'flame' : 'smoke'; mesh.frustumCulled = false; mesh.renderOrder = look.flame ? 4 : 3;
     return mesh;

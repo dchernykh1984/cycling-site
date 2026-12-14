@@ -136,6 +136,31 @@ describe('the app with no site', () => {
     await page.click('#hGraphics button');
   });
 
+  test('at night only a light glows: a white surface, however lit, gives the bloom nothing; a lamp its own colour', async () => {
+    // (the maintainer, 2026-12-14) white blots where the lamps and the headlight lit the road's lines: the frame's
+    // eight bits hold them as white as a lamp, so the bloom takes what marks itself a light (glow.js), and nothing else
+    const seen = await page.evaluate(async () => {
+      const { GLOW_PASS, asAddedLight, asLight } = await import('./../../app/glow.js');
+      const T = THREE, frame = new T.WebGLRenderTarget(64, 64), glow = new T.WebGLRenderTarget(64, 64), eye = new T.OrthographicCamera(-1, 1, 1, -1, 0, 10);
+      const lit = new T.Scene(), side = (x, material) => { const m = new T.Mesh(new T.PlaneGeometry(2 / 3, 2), material); m.position.set(x, 0, -1); lit.add(m); };
+      side(-2 / 3, new T.MeshBasicMaterial({ color: 0xffffff })); // a road's line, lit as white as can be drawn
+      side(0, asLight(new T.MeshBasicMaterial({ color: 0xffd0a0 }), { value: 1 })); // a lamp
+      side(2 / 3, asAddedLight(new T.MeshBasicMaterial({ color: 0x80c0ff }))); // the moon, added to the black sky
+      const pass = new T.Scene(); pass.add(new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { tDiffuse: { value: frame.texture } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: GLOW_PASS })));
+      const clear = renderer.getClearColor(new T.Color()), alpha = renderer.getClearAlpha(), was = renderer.getRenderTarget();
+      renderer.setClearColor(0x000000, 1);
+      renderer.setRenderTarget(frame); renderer.clear(); renderer.render(lit, eye);
+      renderer.setRenderTarget(glow); renderer.clear(); renderer.render(pass, eye);
+      const at = x => { const px = new Uint8Array(4); renderer.readRenderTargetPixels(glow, x, 32, 1, 1, px); return [...px.slice(0, 3)]; };
+      const out = [at(10), at(32), at(53)];
+      renderer.setRenderTarget(was); renderer.setClearColor(clear, alpha); frame.dispose(); glow.dispose();
+      return out;
+    });
+    const near = (got, want) => got.every((v, k) => Math.abs(v - want[k]) < 3);
+    assert.deepEqual(seen[0], [0, 0, 0]);
+    assert.ok(near(seen[1], [255, 208, 160]) && near(seen[2], [128, 192, 255]), JSON.stringify(seen));
+  });
+
   test('the app draws on high unless the computer chose otherwise, and a choice is kept', async () => {
     assert.equal(await page.evaluate(() => quality()), 'high');
     assert.equal(await page.isVisible('#qualityField'), true);
@@ -169,6 +194,18 @@ describe('the app with no site', () => {
     assert.ok(Math.abs(await page.evaluate(() => appSky.clock.now().getTime() - Date.now())) < 1000);
   });
 
+  test('another copy of the settings -- an account\'s, arriving later -- shows its own lamps, headlight and sky in the app\'s fields', async () => {
+    // (review, 2026-12-14) they kept the old copy's: the next touch of a sky field saved them back over the account's
+    await page.waitForFunction(() => !document.querySelector('#skyField').classList.contains('hidden'));
+    const seen = await page.evaluate(() => {
+      replaceSettings({ ...settings, lamps: 'off', headlight: 'on', sky: { mode: 'at', local: '2026-06-21T22:30' } }, {});
+      return [$('#lamps').value, $('#headlight').value, $('#skyMode').value, $('#skyDate').value, $('#skyTime').value, appSky.clock.now().getTime() !== Date.now()];
+    });
+    assert.deepEqual(seen, ['off', 'on', 'at', '2026-06-21', '22:30', true]);
+    await page.evaluate(() => replaceSettings({ ...settings, lamps: 'auto', headlight: 'auto', sky: { mode: 'now' } }, {}));
+    assert.deepEqual(await page.evaluate(() => [$('#lamps').value, $('#headlight').value, $('#skyMode').value]), ['auto', 'auto', 'now']);
+  });
+
   test('the app rides together only with a site whose protocol overlaps its own, else names the side behind', async () => {
     const said = await page.evaluate(() => [
       protocolBehind({ oldest: PROTOCOL.oldest, current: PROTOCOL.current }),
@@ -194,18 +231,6 @@ describe('a ride under way and the menu', () => {
 
   before(async () => {
     app = await electron.launch({
-  test('another copy of the settings -- an account\'s, arriving later -- shows its own lamps, headlight and sky in the app\'s fields', async () => {
-    // (review, 2026-12-14) they kept the old copy's: the next touch of a sky field saved them back over the account's
-    await page.waitForFunction(() => !document.querySelector('#skyField').classList.contains('hidden'));
-    const seen = await page.evaluate(() => {
-      replaceSettings({ ...settings, lamps: 'off', headlight: 'on', sky: { mode: 'at', local: '2026-06-21T22:30' } }, {});
-      return [$('#lamps').value, $('#headlight').value, $('#skyMode').value, $('#skyDate').value, $('#skyTime').value, appSky.clock.now().getTime() !== Date.now()];
-    });
-    assert.deepEqual(seen, ['off', 'on', 'at', '2026-06-21', '22:30', true]);
-    await page.evaluate(() => replaceSettings({ ...settings, lamps: 'auto', headlight: 'auto', sky: { mode: 'now' } }, {}));
-    assert.deepEqual(await page.evaluate(() => [$('#lamps').value, $('#headlight').value, $('#skyMode').value]), ['auto', 'auto', 'now']);
-  });
-
       args: [path.resolve(here, '..'), ...(process.platform === 'linux' ? ['--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] : [])],
       // the question a menu choice asks while a ride is under way, answered "keep riding"
       env: { ...process.env, VIRTUAL_RIDE_SITE: 'http://127.0.0.1:9', VIRTUAL_RIDE_USER_DATA: mkdtempSync(path.join(tmpdir(), 'virtual-ride-')), VIRTUAL_RIDE_ANSWERS: '1' },
