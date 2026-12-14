@@ -38,6 +38,20 @@ class RideFileTests(MemberClientMixin, TestCase):
         with self.assertNumQueries(3):
             self.anna.get(f"{API}/rides")
 
+    def test_the_desktop_app_s_token_reads_its_member_s_file_and_no_other_s(self):
+        from tests.test_virtual_ride_app_tokens import BACK, INSTALLATION, _pkce
+        from trainer import app_tokens
+
+        verifier, challenge = _pkce()
+        code = app_tokens.issue_code(self.user, redirect_uri=BACK, challenge=challenge, installation=INSTALLATION)
+        token, _kept = app_tokens.exchange(code, verifier, BACK, INSTALLATION)
+        ride = self.saved(track=_track())
+        another = VirtualRide.objects.create(user=_user("boris"), route="center", duration_s=60, distance_m=400)
+        tracks.keep(another, _track(), [])
+        app = Client(HTTP_AUTHORIZATION=f"Bearer {token}")
+        self.assertEqual(app.get(f"{API}/rides/{ride.pk}/file").status_code, 200)
+        self.assertEqual(app.get(f"{API}/rides/{another.pk}/file").status_code, 404)
+
     def test_a_ride_with_rr_intervals_comes_as_a_fit_file(self):
         ride = self.saved(track=_track(), rr=[800, 810, 790])
         answer = self.anna.get(f"{API}/rides/{ride.pk}/file")
