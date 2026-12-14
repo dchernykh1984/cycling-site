@@ -4,297 +4,393 @@
 
 **Created**: 2026-12-14
 
-**Status**: Draft. A specification only: nothing is built until the maintainer says so (2026-12-14: "for now we
-only discuss and think it through").
+**Status**: Draft. A specification only. The maintainer, 2026-12-14: "we only analyse, clarify and write the
+specification now; then a plan, and only then the building. Do not go on to building without my direct word."
 
 **Input**: Issue [#447](https://github.com/dchernykh1984/cycling-site/issues/447) with its comments of 2026-11-06,
-2026-12-07 and 2026-12-14, and the maintainer's request of 2026-12-14: a rider's phone sends its track in chunks
-whenever it can, and every chunk must reach the site though the link is very slow and unstable for most of a race
-(a phone's satellite link, where there is no ground network); gates are set on a map, each with the direction it
-is passed in, since a course may run out and back along one road; the crossings count as coming from a timing
-device of their own, like the timing programs' `device_id`; every timing source has a priority the user sets, a
-smaller number the more trusted -- a light beam above chips, chips above tracks; timing by tracks is switched on
-for an event on its page, not given to every event with a token; counting must not load the site; where everyone
-is shows on the event's map, which gets a full-screen button.
+2026-12-07 and 2026-12-14, the maintainer's request of 2026-12-14 and their answers of the same day to the
+questions it raised.
 
-**This specification is the site's part.** Its companions: the phone app that records and sends the track (a
-repository of its own, not made yet), and FinishProtocolGenerator's use of the sources' priorities (its own
-repository's specification).
+**This specification is the site's part.** Its companions: the rider's phone app that records and sends the track
+(a repository of its own, not made yet), FinishProtocolGenerator's use of the sources' priorities and its delay
+(its repository's `specs/002-source-priorities/`), and the timing programs' own priority setting (their
+repositories).
 
 ## The maintainer's scenarios (2026-12-14)
 
-They are examples of use, not the feature's limits; each must work.
+Examples of use, not the feature's limits; each must work.
 
-1. **A brevet judged with the least means**, and where everyone rides shown as it happens.
+1. **A brevet judged with the fewest people**: nobody stands at control points and nobody counts results by
+   hand; riders run the app, and where everyone rides is seen online.
 2. **A race of several days**: the organizers watch over the riders' safety and protocols are made on the way.
 3. **A backup for an ordinary race's timing**: riders are offered to run the app; where a chip failed or a judge
-   missed a rider at a control point, the result is completed from the track, and says the mark came from a track.
+   missed a rider at a control point, the result has the track's mark, and says it came from a track.
 4. **An experimental start**: the finish is judged by a judge alone; riders who ran the app get their control
    point times, the others read "unknown" there.
+
+## Decisions taken (the maintainer's answers, 2026-12-14)
+
+- **The phone app only sends**: positions, the track and a call for help. It knows nothing of gates. The site
+  counts the crossings.
+- **Only raw data.** Where no data came, nothing is filled in or supposed; what is needed beyond that will be
+  seen after the first events.
+- **Before the start and after the finish** a rider may pass a gate. The gate's direction is one guard; the
+  protocol generator's checks -- crossings too many, before the group's start, closer than the least lap -- are
+  the other, and stay where they are. The site writes every crossing it finds.
+- **Gates are of three kinds**: a line passed either way, a line passed one way, and "was within N metres". A
+  line passed either way is one timing point, or two -- one for each direction, each with its own number: of
+  two such gates on an out-and-back road one is control points 1 and 4, the other 2 and 3.
+- **A gate may give the starts of groups.** An event has as many gates as it needs: its groups may start at
+  different places (children ride a children's course).
+- **Priorities.** Every source's priority is set by the organizer or judge, a smaller number the more trusted,
+  each with a default: the tracks' on the event's page on the site, every other source's in the program that
+  makes its marks. Equal priorities work as today. Which source is trusted more is the user's to say -- chips may
+  be poor and positioning exact.
+- **Who sees where the riders are** is the event's setting, one of: everyone; those who may edit the event;
+  the event's riders and their mentors; those who opened a link with a secret key, as an invite-only event is
+  opened -- once opened, seen from then on.
+- **What a rider's mark on the map says** is the organizer's choice among the fields the registration took.
+- **A rider's track file is uploaded by those who may edit the event** -- an administrator, the event's owner --
+  for one of its riders, from the list of the registered. A rider uploads none: an unchecked file may hold
+  anything, a drive by car to another country. A file that differs much from the track held for the same time
+  (the app's track in one city, the file in another) is refused with a question -- the old track will be
+  replaced, are you sure? --; one that does not overlap the track held, or runs beside it, only adds to it.
+- **A rider silent for long** is marked on the map with an exclamation mark and how long nothing has come.
+- **A rider's call for help** comes from a button in the app.
+- **Tracks are kept without a limit**, as the virtual rides' tracks are.
+- **Riders without an account** ride with the tracker too.
+- **With a thin link** the newest position goes first, then the track from its earliest missing piece on; until
+  the track reaches a position, the map shows the positions received as points.
+- **Its own page of settings**: once timing by tracks is on, the event has a page for all of it. For an event of
+  several days and for adventure races the event assistant asks the organizer whether they want it, and
+  switches it on if so; the organizer sets the rest by hand.
+- **No protocol is made by the site**: FinishProtocolGenerator makes it, as today; with no data yet it makes an
+  empty one.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A rider's track reaches the site whole over a bad link (Priority: P1)
 
-A rider registered for an event rides with the app. The app sends the track in small numbered pieces whenever a
-link appears; the site keeps each piece once, answers which pieces it holds, and takes them in any order and any
-number of times. The newest position travels with every request, so the map and the organizers do not wait for
-the history to arrive.
+A rider of an event rides with the app. The app sends the track in small numbered pieces whenever a link
+appears; the site keeps each piece once, answers which pieces it holds, and takes them in any order and any
+number of times. The newest position travels with every request.
 
-**Why this priority**: Everything else is built from the tracks; a track with a hole judges nobody.
+**Why this priority**: Everything else is built from the tracks.
 
 **Independent Test**: Send a track's pieces out of order, some twice, some after a day's silence, cutting requests
 in the middle: the site ends with the whole track once, and at every moment names the pieces it lacks.
 
 **Acceptance Scenarios**:
 
-1. **Given** an event with timing by tracks on and a registered rider, **When** the app sends piece 7 before
+1. **Given** an event with timing by tracks on and one of its riders, **When** the app sends piece 7 before
    piece 3, **Then** both are kept and the answer says pieces 1-2 and 4-6 are missing.
 2. **Given** a piece the site holds, **When** it arrives again, **Then** nothing changes and the answer is the
    same as the first time.
 3. **Given** a request cut by the link half-way, **Then** nothing of that piece is kept, and its next sending
    succeeds.
-4. **Given** a rider not registered for the event, an event with timing by tracks off, or a moment outside the
-   event's days, **Then** the site takes no piece and says why.
-5. **Given** a track marked finished by the app with N pieces, **Then** the site says whether it holds all N.
+4. **Given** someone who is not a rider of the event, an event with timing by tracks off, or a moment outside
+   the event's days, **Then** the site takes no piece and says why.
+5. **Given** the newest position sent ahead of the track, **Then** the map has it at once, and the track's
+   pieces fill the way to it as they come.
 
 ---
 
 ### User Story 2 - The organizer switches timing by tracks on and sets the gates (Priority: P1)
 
-On the event's page the organizer switches timing by tracks on (off by default, for every event), opens the map
-with the route's track and sets gates: where each stands, the direction it is passed in, its name, and which
-timing point of the protocol it is -- the finish line or a control point.
+On the event's page the organizer switches timing by tracks on (off by default, for every event) and gets its
+page of settings: the map with the route's track, where the gates are set -- each one's kind, place, name, the
+timing points it stands for, the groups it serves, whether it starts groups --, the tracks' priority, who sees
+the riders, what a rider's mark says.
 
 **Why this priority**: Without gates a track is only a line on a map.
 
-**Independent Test**: On an event of one's own switch it on, set a start gate, two control gates on an
-out-and-back road (one each way at the same place) and a finish gate; another organizer's event offers none of it.
+**Independent Test**: On an event of one's own switch it on; set a start gate for the adults and another for
+the children, two either-way gates on an out-and-back road numbered 1/4 and 2/3, a "within 50 m" gate at a
+cafe, and a finish gate; another organizer's event offers none of it.
 
 **Acceptance Scenarios**:
 
-1. **Given** an event with its upload token, **When** its organizer switches timing by tracks on, **Then** the
-   page offers the gates' map; **Given** it is off, **Then** no rider's app is offered the event and no piece is
-   taken.
-2. **Given** two gates at one place with opposite directions, **When** a rider passes there out and later back,
-   **Then** each pass crosses its own gate and neither crosses the other's.
-3. **Given** a gate moved or its direction changed, **Then** the crossings of the event's tracks are counted
-   again from the tracks.
-4. **Given** the same through the API with the organizer's token, **Then** the gates are read, made, changed and
-   removed as on the page.
+1. **Given** an event, **When** one who may edit it switches timing by tracks on, **Then** its settings page
+   opens; **Given** it is off, **Then** no piece is taken for the event.
+2. **Given** a one-way gate, **When** a rider passes it against its direction, **Then** no crossing.
+3. **Given** an either-way gate numbered 1 one way and 4 the other, **When** a rider passes it out and later
+   back, **Then** the first pass is point 1's crossing and the second point 4's.
+4. **Given** a "within N metres" gate, **When** a rider's track comes within N metres of it, **Then** one
+   crossing, at the first position within reach.
+5. **Given** a gate serving some groups only, **Then** a rider of another group passing it has no crossing.
+6. **Given** the same through the API by one who may edit the event, **Then** the settings and the gates are
+   read and changed as on the page.
 
 ---
 
-### User Story 3 - The site turns tracks into the crossings a protocol is made from (Priority: P1)
+### User Story 3 - The site turns tracks into the marks a protocol is made from (Priority: P1)
 
-As pieces arrive, the site finds where a track crosses a gate in the gate's direction and when, and writes the
-crossing into the event's timing streams as one more timing device, in the timing programs' own format:
-FinishProtocolGenerator reads it as it reads a chronometer, and makes the protocols as it does today.
+As pieces arrive the site finds where and when a track passes a gate and writes the crossing into the event's
+timing streams as a timing device of its own, in the timing programs' format, with the tracks' priority:
+FinishProtocolGenerator reads it as it reads a chronometer.
 
 **Why this priority**: It is what makes the tracks a judge.
 
-**Independent Test**: A track that passes the start gate, a control gate and the finish gate gives three marks
-of the rider's bib in the event's streams -- the finish line's and the control point's -- at the moments the
-track passed them; the same pieces sent again give no fourth.
+**Independent Test**: A track that passes a start gate, a control gate and the finish gate gives three marks of
+the rider's bib in the event's streams at the moments the track passed them; the same pieces sent again give no
+fourth.
 
 **Acceptance Scenarios**:
 
-1. **Given** a rider with a bib the start list gave, **When** their track crosses a gate, **Then** the mark is
+1. **Given** a rider with a bib the start list gave, **When** their track passes a gate, **Then** the mark is
    in the stream of the gate's point, of the online judge's device, within a minute of the piece's arrival.
 2. **Given** a rider with no bib yet, **Then** their crossings are kept and written once the bib is given.
-3. **Given** a track passing a gate against its direction, or along it without crossing, **Then** no mark.
-4. **Given** a hole in the track over a gate, **Then** the crossing is marked as estimated, and one whose hole
-   is longer than the event's limit gives no time.
-5. **Given** the event loses its upload token, **Then** nothing is written while it has none.
+3. **Given** a rider passing gates before their start and after their finish, **Then** those crossings are
+   written like any other: the protocol generator's checks deal with them.
+4. **Given** no track of a rider, **Then** nothing is written for them and nothing supposed.
+5. **Given** the event has no upload token, **Then** nothing is written while it has none.
 
 ---
 
 ### User Story 4 - Where everyone rides, on the event's map (Priority: P2)
 
-The event's map shows the riders the reader may see: each at their last known place, named, with how long ago
-that was. A button opens the map over the whole screen. A rider out of reach stays where they were last heard
-from, the age growing.
+The event's map shows, to those the event's setting lets see them, each rider at their last known place with
+the fields the organizer chose and how long ago that was; a rider silent for long carries an exclamation mark
+with that time. A button opens the map over the whole screen.
 
 **Why this priority**: The broadcast and the safety watch need it; the judging does not.
 
-**Independent Test**: With three riders sending, the map shows three marks that move; one stops sending and its
-age grows; the full-screen button fills the screen on a phone and gives it back.
+**Independent Test**: With three riders sending, the map shows three marks that move; one stops sending, its
+age grows and past the event's limit it gets its exclamation mark; the full-screen button fills a phone's
+screen and gives it back; a reader the setting does not let in sees the event's map as today.
 
 **Acceptance Scenarios**:
 
-1. **Given** riders sending, **When** a reader allowed to see them opens the event, **Then** the map shows
-   them and moves them without a reload.
-2. **Given** a reader not allowed to see positions, **Then** the map is the event's map as today.
-3. **Given** a phone 360 px wide, **Then** the button is big enough to tap and the full-screen map keeps its
+1. **Given** each of the four settings of who sees the riders, **Then** exactly those readers see them.
+2. **Given** a secret link opened once by a signed-in reader, **Then** that reader sees the riders from then
+   on; **Given** the key replaced, **Then** the old link opens nothing.
+3. **Given** a rider silent longer than the event's limit, **Then** their mark carries the exclamation mark
+   and "nothing for N minutes".
+4. **Given** a phone 360 px wide, **Then** the full-screen button is big enough to tap and the map keeps its
    controls inside the screen.
 
 ---
 
-### User Story 5 - The organizer says which timing source to trust first (Priority: P2)
+### User Story 5 - A rider calls for help (Priority: P2)
 
-The event's timing page lists the devices that sent data -- chronometers, the virtual race, the online judge --
-and the organizer gives each a priority, a smaller number the more trusted; the online judge's is the largest
-until changed. The streams the protocol generator reads carry each device's priority, so that of two marks of
-one rider close together the generator keeps the more trusted.
+A rider presses the app's help button. The site keeps the call with the rider's newest position and shows it to
+those who may edit the event until one of them marks it answered.
 
-**Why this priority**: The backup scenario needs it; a race judged by tracks alone does not.
+**Why this priority**: On a ride of days in wild places it may be the only word a rider can send.
 
-**Independent Test**: Give a chronometer 1 and the online judge 9: the streams' answer names both numbers with
-their devices; a device never set has the default of its kind.
+**Independent Test**: A call sent for a rider shows on the organizer's page and on their map at the rider's
+place, first in the list, until marked answered; a reader who is no organizer sees none of it.
 
 **Acceptance Scenarios**:
 
-1. **Given** devices that sent data, **Then** the page lists each with when it last sent and its priority.
-2. **Given** a priority changed, **Then** the next reading of the streams gives the new number.
-3. **Given** a program that does not know priorities, **Then** it reads the streams as today.
+1. **Given** a call for help, **Then** every one who may edit the event sees it, with the rider, the place and
+   the time, above everything else on the tracks' page.
+2. **Given** the call sent twice by a link that repeats, **Then** it is one call.
+3. **Given** an organizer marks it answered, **Then** it stays in the event's record with who answered and when.
 
 ---
 
-### User Story 6 - The organizer sees who is silent and whose track has holes (Priority: P2)
+### User Story 6 - The organizer uploads a rider's track file (Priority: P2)
 
-A page for the organizer lists every rider with the app: when their last piece came, how old their last position
-is, the pieces missing, the phone's battery when the app tells it.
+One who may edit the event uploads a file for a rider from the list of the registered: the track of a phone
+that drowned, taken off its storage, or of a bike computer. The site adds it to what it holds of that rider.
+
+**Why this priority**: The last way for a track the app could not send.
+
+**Independent Test**: For a rider with no track a file gives their crossings as pieces would; a file for the
+same hours in another city is refused until confirmed, and then replaces the track.
+
+**Acceptance Scenarios**:
+
+1. **Given** a rider with no track, **Then** the file is their track.
+2. **Given** a file that does not overlap the track held in time, or runs beside it, **Then** it adds what the
+   track lacks and replaces nothing.
+3. **Given** a file far from the track held at the same moments, **Then** the site refuses it and asks; on a
+   yes the file replaces the track for the time it covers.
+4. **Given** a rider, or anyone who may not edit the event, **Then** no upload is offered or taken.
+
+---
+
+### User Story 7 - The organizer sees who is silent and whose track has holes (Priority: P2)
+
+The tracks' page lists every rider with the app: when their last piece came, how old their last position is,
+the pieces missing, the phone's battery when the app tells it; the silent first.
 
 **Why this priority**: On a ride of days it is the safety watch; at a finish it says whose result is not whole.
 
 **Independent Test**: One rider sending, one silent for an hour, one with a missing piece: the list says so for
-each, the silent first.
+each.
 
 **Acceptance Scenarios**:
 
-1. **Given** a rider silent longer than the event's limit, **Then** the list marks them.
-2. **Given** a track with missing pieces after its rider finished, **Then** the list says the result is not whole.
+1. **Given** a rider silent longer than the event's limit, **Then** the list marks them, as the map does.
+2. **Given** a track with missing pieces, **Then** the list says which stretch of time is not there.
 
 ---
 
-### User Story 7 - A track file given by hand when the app could not send (Priority: P3)
+### User Story 8 - The event assistant offers timing by tracks (Priority: P3)
 
-A rider, or the organizer for them, uploads the ride's file after the finish -- the app's own export or a bike
-computer's -- and it counts as that rider's track.
+Making an event of several days, or an adventure race, with the assistant, the organizer is asked whether they
+want timing by tracks; on a yes the assistant switches it on and says where its settings are.
 
-**Why this priority**: A second way for the same data; needed only where the first failed.
+**Why this priority**: It is how an organizer learns the option is there; everything works without it.
 
-**Independent Test**: Upload a file for a rider with no track: their crossings appear as from pieces.
+**Independent Test**: An event of three days made with the assistant gets the question; a one-day road race
+does not.
 
 **Acceptance Scenarios**:
 
-1. **Given** a file in a format the site reads for route tracks, **Then** it is taken as the rider's track.
-2. **Given** a rider with pieces already, **Then** the file fills the time the pieces lack and replaces none.
+1. **Given** an event of several days, **When** the assistant has its dates, **Then** it asks once.
+2. **Given** a yes, **Then** timing by tracks is on for the event and the assistant names its page.
 
 ### Edge Cases
 
 - Two phones send for one rider at once.
-- A phone's clock is wrong; its positions carry satellite time and its own.
-- A track jumps a kilometre in a second (a bad fix), or the app reports a mocked position.
-- A rider stands on a gate, or rides to and fro across it: one crossing, by the gate's own pause.
-- A lap race: one gate crossed many times, each a mark, the pause between them the gate's.
-- A gate drawn where the route passes twice in the same direction (a figure of eight).
-- The event's bibs change after crossings were written.
-- The disk is nearly full: the site refuses pieces with a reason rather than lose another event's files.
+- A phone's clock is wrong; its positions carry the satellites' time and its own.
+- A bad fix throws a track a kilometre off for a second; the app reports a mocked position.
+- A rider stands on a gate, or rides to and fro across it: by the gate's least pause between crossings.
+- A lap race: one gate crossed many times, each a mark.
+- A gate drawn where the route passes twice in the same direction.
+- A hole in a track over a gate.
+- The event's bibs or groups change after crossings were written.
+- A group with one rider sending, or none: its start from a gate.
+- The disk is nearly full.
 - The event is deleted or hidden while riders send.
-- A rider withdraws their consent to be shown mid-ride.
-- A rider rides on after their finish, back through the gates: no mark of it may reach the protocol.
+- A rider without an account; a mentor's several riders, each with a phone.
+- A phone that died for hours and came back: its pieces from before and after.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-**The switch**
+**The switch and its page**
 
-- **FR-001**: Timing by tracks MUST be off for every event until its organizer, or an administrator, switches it
-  on for that event; an event with an upload token has none of it by that alone.
-- **FR-002**: The site MUST take tracks only for an event with it on, only from a rider registered for the event
-  and not rejected, and only within the event's days and a margin before and after them.
+- **FR-001**: Timing by tracks MUST be off for every event until one who may edit it switches it on; an event
+  with an upload token has none of it by that alone.
+- **FR-002**: An event with it on MUST have a page of its settings for those who may edit it, and the same
+  through the API: the gates, the tracks' priority, who sees the riders, a mark's fields, the limit of a
+  rider's silence, the margin round the event's days.
+- **FR-003**: The site MUST take tracks only for an event with it on, only for a rider registered for it and
+  not rejected, and only within the event's days and the margin.
+- **FR-004**: The event assistant MUST ask an organizer making an event of several days, or of a kind the
+  site's data marks as ridden far from help, whether they want timing by tracks, and switch it on at a yes.
 
 **Tracks**
 
-- **FR-003**: A track MUST be taken in numbered pieces, each kept once: a piece sent again changes nothing, and
+- **FR-005**: A track MUST be taken in numbered pieces, each kept once: a piece sent again changes nothing, and
   pieces arrive in any order.
-- **FR-004**: Every answer MUST name the pieces the site holds and lacks for that track, so a sender resumes from
-  any state.
-- **FR-005**: A piece MUST be either kept whole and for good before the site answers that it has it, or not kept.
-- **FR-006**: A piece MUST be small enough to pass a very slow link in one short request; the site MUST refuse a
+- **FR-006**: Every answer MUST name the pieces the site holds and lacks for that track.
+- **FR-007**: A piece MUST be either kept whole and for good before the site answers that it has it, or not kept.
+- **FR-008**: A piece MUST be small enough to pass a very slow link in one short request; the site MUST refuse a
   larger one with a reason.
-- **FR-007**: Every request MUST be able to carry the rider's newest position apart from the piece it sends.
-- **FR-008**: A position MUST carry its time by satellite, where the phone has it, its accuracy, and whether the
-  phone reported it as mocked.
-- **FR-009**: A rider MUST be able to see, through the API, what the site holds of their track.
-- **FR-010**: A track file uploaded by hand MUST count as its rider's track, in the formats the site reads for
-  route tracks.
+- **FR-009**: Every request MUST be able to carry the rider's newest position apart from the piece it sends, and
+  the site MUST show it at once.
+- **FR-010**: A position MUST carry its time by the satellites, where the phone has it, its accuracy, and
+  whether the phone reported it as mocked.
+- **FR-011**: A rider without an account MUST be able to ride with the tracker; how a phone is tied to the rider
+  it tracks is [NEEDS CLARIFICATION: by signing in to the site, which a rider without an account cannot, or by
+  a code or link for one registration that the rider, their mentor or the organizer takes on the site and the
+  phone opens once? Assumed: a code for one registration, good for sending that rider's track of that event and
+  for nothing else -- it serves a borrowed phone and a child alike].
+- **FR-012**: Tracks MUST be kept without a limit of time, and removed with their rider's account.
+- **FR-013**: The site MUST refuse pieces, with a reason, rather than fill the disk it shares with the events'
+  other files, and tell the administrators before that.
+
+**A track file**
+
+- **FR-014**: One who may edit the event MUST be able to upload a track file for one of its riders, from the
+  list of the registered and through the API, in the formats the site reads for route tracks; nobody else may.
+- **FR-015**: A file that does not overlap the track held in time, or runs beside it where they overlap, MUST
+  only add to the track.
+- **FR-016**: A file far from the track held at the same moments MUST be refused with the question whether to
+  replace the track for that time, and replace it only at a yes.
 
 **Gates**
 
-- **FR-011**: The organizer MUST be able to set, change and remove an event's gates on its map and through the
-  API: a line of two points, the direction it is passed in, a name in each language, the timing point it stands
-  for, and the least pause between two crossings by one rider.
-- **FR-012**: A gate MUST count only a pass in its direction; two gates at one place with opposite directions
-  MUST tell out from back.
-- **FR-013**: A gate MAY be a circle -- "was within N metres" -- for a control point off the road.
-- **FR-014**: A start gate's crossing MUST be usable as a rider's own start, for an event started at will.
+- **FR-017**: A gate MUST be one of: a line passed either way, a line passed one way, a circle "within N
+  metres".
+- **FR-018**: A gate MUST carry a name in each language, the timing point it stands for -- the finish line or a
+  control point's number --, the groups it serves (all by default) and the least pause between two crossings by
+  one rider.
+- **FR-019**: A line passed either way MUST be one timing point, or two -- a number for each direction.
+- **FR-020**: A gate MAY give the starts of the groups it serves; an event MAY have several such gates.
+- **FR-021**: A group's start from a gate MUST be [NEEDS CLARIFICATION: the maintainer's thought is the moment
+  by which a set share of the group's riders with the app have passed it, the share a setting, and asks for a
+  better rule. Proposed: the first crossing of the first burst -- a stretch of W seconds in which at least P
+  per cent of the group's riders with the app passed the gate --, so a rider warming up through it starts no
+  group and the start is the first rider's, not the P-th; W and P the gate's settings; a start a judge's
+  device gives with a smaller priority number stands above it, as for any mark].
+- **FR-022**: Gates MUST be set, changed and removed on the event's map by those who may edit the event, and
+  through the API.
 
 **Crossings**
 
-- **FR-015**: The site MUST find each crossing's time between the two positions either side of the gate.
-- **FR-016**: A crossing MUST say how sure it is: exact, or estimated across a hole in the track; a hole longer
-  than the event's limit gives no time.
-- **FR-017**: Crossings MUST be written into the event's timing streams as a timing device of their own, in the
-  timing programs' format, the finish gate as the finish line and the others as control points -- only while the
-  event has its upload token, which never leaves the site.
-- **FR-018**: A crossing MUST be written once: pieces sent again, a recount, or two phones of one rider add none.
-- **FR-019**: A crossing of a rider without a bib MUST wait for the bib and be written when it is given.
-- **FR-020**: A change of gates, of bibs or of a track MUST count the event's crossings again from the tracks;
-  the tracks stay the source, the crossings what is read from them.
-- **FR-033**: A rider's crossings after their ride is over -- the app said so, or the laps of their start line
-  are done at the finish gate -- MUST NOT be written: a rider riding home through a gate adds no lap.
+- **FR-023**: The site MUST find each crossing's moment between the two positions either side of a line, and
+  for a circle at the first position within it.
+- **FR-024**: Crossings MUST be written into the event's timing streams as a timing device of their own, in the
+  timing programs' format -- the finish gate as the finish line, the others as control points, a start gate's
+  group starts as group starts -- only while the event has its upload token, which never leaves the site.
+- **FR-025**: Every crossing the tracks show MUST be written, those before a rider's start and after their
+  finish too; a crossing MUST be written once, whatever is sent again or counted again.
+- **FR-026**: A crossing of a rider without a bib MUST wait for the bib and be written when it is given.
+- **FR-027**: Nothing MUST be written that the tracks do not show: no crossing supposed, none filled in.
+- **FR-028**: A change of gates, of bibs, of groups or of a track MUST count the event's crossings again from
+  the tracks; the tracks stay the source, the crossings what is read from them.
 
-**Sources' priorities**
+**Priorities**
 
-- **FR-021**: The organizer MUST be able to give each timing device of an event a priority, a smaller number the
-  more trusted, and a name of their own to tell it from the others -- a device names itself by an id nobody
-  reads --, on the event's timing page and through the API.
-- **FR-022**: The streams' answers MUST carry each device's priority; a program that ignores it MUST read them
+- **FR-029**: The tracks' priority MUST be a setting of the event, a smaller number the more trusted, with a
+  default.
+- **FR-030**: A timing program's upload MUST be able to say its own priority, and the site MUST keep it with
+  that device's stream; an upload that says none has the default.
+- **FR-031**: The streams' answers MUST carry each device's priority; a program that ignores it MUST read them
   as before.
-- **FR-023**: The online judge's device MUST have the largest priority number until the organizer changes it.
 
 **Load**
 
-- **FR-024**: A piece's arrival MUST cost the site only the work of that piece's positions against the event's
+- **FR-032**: A piece's arrival MUST cost the site only the work of that piece's positions against the event's
   gates; a recount of an event MUST run in the background, one event at a time, and yield to the site's pages.
-- **FR-025**: The site MUST refuse pieces, with a reason, rather than fill the disk it shares with the events'
-  other files.
 
-**The map**
+**The map and the watch**
 
-- **FR-026**: The event's map MUST show the riders the reader may see at their last known places, each with a
-  name and how long ago it was, and move them without a reload.
-- **FR-027**: The event's map MUST have a button that opens it over the whole screen and gives the screen back.
-- **FR-028**: The organizer MUST see, on a page and through the API, every rider with the app: the last piece's
-  time, the last position's age, the missing pieces, the battery when told; riders silent longer than the
-  event's limit marked.
+- **FR-033**: Who sees the riders' positions, tracks and gates MUST be the event's setting, one of: everyone;
+  those who may edit the event; the event's riders and their mentors, with those who may edit it; those who
+  opened a link with a secret key while signed in, from then on. Those who may edit the event always see them.
+- **FR-034**: The secret key MUST be replaceable, the old link then opening nothing.
+- **FR-035**: A rider's mark MUST show the fields the organizer chose among those the event's registration
+  takes, and how long ago the position was.
+- **FR-036**: The map MUST move the marks without a reload, and draw a rider's track from the pieces held, the
+  positions ahead of it as points.
+- **FR-037**: A rider silent longer than the event's limit MUST carry an exclamation mark on the map and in the
+  organizer's list, with how long nothing has come.
+- **FR-038**: The event's map MUST have a button that opens it over the whole screen and gives the screen back.
+- **FR-039**: Those who may edit the event MUST see, on the tracks' page and through the API, every rider with
+  the app: the last piece's time, the last position's age, the stretches of time missing, the battery when told.
+- **FR-040**: Answers that carry positions MUST go only to those the setting lets see them and be kept by no
+  cache between.
 
-**People**
+**A call for help**
 
-- **FR-029**: A rider MUST agree to be tracked and shown before the first piece is taken, in words that say who
-  will see them; withdrawing it stops the showing at once.
-- **FR-030**: Who sees the riders' positions MUST be [NEEDS CLARIFICATION: everyone, the event's riders and
-  organizers, or the organizers alone -- or the organizer's choice for the event? Assumed: the organizer's
-  choice, the riders and organizers by default].
-- **FR-031**: Tracks MUST be kept [NEEDS CLARIFICATION: for how long after the event, and is a thinned track
-  kept after that? Assumed: 30 days whole, then removed], and removed with their rider's account.
-- **FR-032**: Priorities MUST belong to [NEEDS CLARIFICATION: a device, or a kind of source -- by hand, light
-  beam, chips, tracks -- which the timing programs would then have to name with every mark? Assumed: a device].
+- **FR-041**: The site MUST take a rider's call for help with their newest position, once however often it is
+  sent, and show it to those who may edit the event, and to nobody else, until one of them marks it answered;
+  the record of it stays.
+- **FR-042**: Those who may edit the event MUST learn of a call by [NEEDS CLARIFICATION: the tracks' page and
+  the map alone, which somebody must be watching, or a message as well -- an e-mail, a messenger's? Assumed:
+  the page and the map, and an e-mail to those who may edit the event].
 
 ### Key Entities
 
-- **Timing by tracks of an event**: whether it is on, the margin round the event's days, the limits of a hole
-  and of a rider's silence, who sees positions.
-- **Track**: one rider's ride in one event from one phone or file; its pieces, whether its app called it
-  finished, its newest position.
+- **Timing by tracks of an event**: on or off, the tracks' priority, who sees the riders, the secret key, a
+  mark's fields, the limit of a rider's silence, the margin round the event's days.
+- **Track**: one rider's ride in one event; its pieces from a phone, its stretches from a file, its newest
+  position.
 - **Piece**: a numbered run of positions of a track.
 - **Position**: a place, its time, its accuracy, whether mocked.
-- **Gate**: a line or a circle on the event's map, its direction, its names, its timing point, its pause.
-- **Crossing**: a rider, a gate, a moment, how sure; read from the tracks, written to the timing streams.
-- **Device's priority**: a timing device of the event and its number.
+- **Gate**: its kind, its place, its names, its timing point or two, its groups, its least pause, whether it
+  starts groups.
+- **Crossing**: a rider, a gate, a direction, a moment; read from the tracks, written to the timing streams.
+- **Call for help**: a rider, a place, a moment, who answered and when.
+- **A phone's tie to a rider**: which registration a phone sends for.
 
 ## Success Criteria *(mandatory)*
 
@@ -305,34 +401,36 @@ computer's -- and it counts as that rider's track.
 - **SC-002**: The same pieces sent a hundred times leave the same track and the same crossings as sent once.
 - **SC-003**: For a track with a position a second at 36 km/h, a crossing's time is within one second of the
   moment the rider's positions pass the gate's line.
-- **SC-004**: An out-and-back course with two gates at one place gives every rider one crossing of each, in the
-  right order, and none of the other direction's.
+- **SC-004**: On an out-and-back course with two either-way gates numbered 1/4 and 2/3, every rider has the four
+  control points in order.
 - **SC-005**: A crossing is in the event's timing streams within a minute of its piece's arrival, with 300
   riders sending.
 - **SC-006**: With 300 riders sending and 300 readers on the map, the site's other pages answer as fast as with
   nobody sending, within a tenth.
-- **SC-007**: A reader finds the full-screen button and a rider on the map within ten seconds on a phone.
-- **SC-008**: An organizer names every rider silent for more than the limit without leaving the page.
+- **SC-007**: A reader the event's setting keeps out learns nothing of where a rider is from any page or answer
+  of the site that this feature adds.
+- **SC-008**: A call for help is before an organizer who has the tracks' page open within a minute of reaching
+  the site.
+- **SC-009**: An organizer names every rider silent for more than the limit without leaving the page.
 
 ## Assumptions
 
-Each stands until the maintainer answers its question (asked 2026-12-14).
+Each stands until the maintainer confirms it (asked 2026-12-14).
 
-- The site counts the crossings (the issue's comment of 2026-12-07), not a program on a judge's computer as the
-  issue's first text has it for a first stage.
-- Protocols are still made by FinishProtocolGenerator on someone's computer; the site makes none itself. A
-  brevet's positions show without it, its protocol does not.
-- One timing device stands for the online judge of an event, whatever the number of gates and phones.
-- A mass start's time comes from a judge, as today; a start gate gives each rider's own start only where the
-  event is started at will.
-- An event of several days has one set of gates; a gate may be given the days it counts on.
-- A crossing across a hole is counted and marked estimated; the limit of the hole is the event's setting.
-- The window in which two sources' marks are one crossing is the generator's to set; the site only carries the
-  priorities.
-- A rider signs the app in through the site, as the desktop app does, and rides as themselves; riders without an
-  account are out of this specification.
-- Positions shown to readers carry the rider's name and bib.
-- The phone's satellite link is an example of a bad link, not a thing the site knows: the site is built for any
-  slow and unstable link (constitution, principle VI).
-- Mocked positions are told to the organizer, not refused: the app runs on the rider's own phone, and a prize
-  worth cheating for needs other means of checking (the issue, 2026-12-07).
+- **A hole in a track**: the maintainer's word is that holes are not reckoned with for now. Taken as: two
+  positions either side of a gate make a crossing however far apart in time, with no sign of it.
+- **Readers see the riders late**: beside the delay the maintainer asks of the protocol generator, the map
+  shows positions to all but those who may edit the event with a delay the event sets (none by default).
+- **A rider who stands still** -- a night's camp -- is hidden from all but those who may edit the event when the
+  event's setting says so: a delay does not hide a rider who has not moved.
+- **Before the start and after the finish** a track is shown only to those who may edit the event: a rider who
+  started the app at home is not shown there.
+- **A mark's fields** are chosen among the name, the bib, the group, the team and the city; contact details and
+  the date of birth are not offered.
+- **The default of who sees the riders** is those who may edit the event.
+- **The positions' interval** is one the app is built with, the same the whole ride.
+- **One timing device** stands for the online judge of an event, whatever the number of gates and phones.
+- **The window** in which two sources' marks are one crossing is the protocol generator's to set.
+- **The phone's satellite link** is an example of a bad link, not a thing the site knows: the site is built for
+  any slow and unstable link (constitution, principle VI).
+- **Mocked positions** are told to the organizer, not refused (the issue, 2026-12-07).
