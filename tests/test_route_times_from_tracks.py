@@ -107,10 +107,17 @@ class BestLapTests(TestCase):
         jumped = [[p[0], *p[1:4], p[4] + (400 if i >= 50 else 0), *p[5:]] for i, p in enumerate(_laps([8]))]
         self.assertIsNone(best_lap(jumped, 1004, 1010))
 
-    def test_a_lap_ended_past_the_ride_s_own_distance_is_not_the_ride_s(self):
-        # a race of one lap, 1010 m, its track going on through a faster lap of its cool-down
-        self.assertAlmostEqual(best_lap(_laps([8, 10]), 1004, 1010, within_m=1020), 125.5, delta=0.15)
-        self.assertIsNone(best_lap(_laps([8, 10]), 1004, 1010, within_m=900))
+    def test_a_race_saved_at_its_line_has_its_last_lap_timed_to_the_line_its_track_ends_before(self):
+        """(the maintainer's race of four laps, 2026-12-05) its track ended 8 m before the line, and its fourth lap,
+        the fastest, counted for nothing."""
+        short = [p for p in _laps([8, 10]) if p[4] < 2014]  # two laps of 1010 m, the track ending before 2014 m
+        self.assertAlmostEqual(best_lap(short, 1004, 1010), 125.5, delta=0.15)  # no race's end known: the first
+        self.assertAlmostEqual(best_lap(short, 1004, 1010, ends_m=2010), 100.4, delta=0.15)
+        # a race that ended elsewhere, a track that ends further back than a second's ride, or on a pause: not timed
+        self.assertAlmostEqual(best_lap(short, 1004, 1010, ends_m=2100), 125.5, delta=0.15)
+        self.assertAlmostEqual(best_lap(short[:-8], 1004, 1010, ends_m=2010), 125.5, delta=0.15)
+        paused = [*short[:-1], [short[-1][0] + 60, *short[-1][1:]]]
+        self.assertAlmostEqual(best_lap(paused, 1004, 1010, ends_m=2010), 125.5, delta=0.15)
 
     def test_a_track_begun_some_way_on_has_no_first_lap_from_its_start_and_its_later_laps_count(self):
         """A race come back to in another browser 90 m on: its track begins there, and a first lap timed from that
@@ -188,12 +195,25 @@ class CommandTests(TestCase):
         self.assertEqual(times[frozen.pk], 425.5)
         self.assertAlmostEqual(times[further.pk], 100.4, delta=0.15)
 
-    def test_a_race_s_cool_down_lap_is_not_its_time_on_the_route(self):
-        """Its track goes on past the line: a lap of the cool-down, faster or not, is no race's."""
-        race = self.ride(kind="race", route_time_s=126.2, seconds=126, distance_m=1010, track=False)
-        tracks.keep(race, _laps([8, 10]), [])
-        self.assertIn("0 rides given", self.run_it())
-        self.assertEqual(VirtualRide.objects.get(pk=race.pk).route_time_s, 126.2)
+    def test_a_race_s_cool_down_lap_counts_and_a_race_saved_at_its_line_has_its_last_lap(self):
+        """(the maintainer, 2026-12-14) every lap really ridden counts: its track goes on past the line through its
+        cool-down; and one saved at the line, its track a point short of it, has its last lap all the same."""
+        cooled = self.ride(kind="race", route_time_s=126.2, seconds=126, distance_m=1010, track=False)
+        tracks.keep(cooled, _laps([8, 10]), [])
+        # a race that rode no whole lap of the route -- a finish of its own at 500 m -- and a lap in its cool-down,
+        # longer than the race itself
+        own = self.ride(kind="race", seconds=63, distance_m=500, finish_m=500, track=False)
+        tracks.keep(own, _laps([8]), [])
+        at_line = self.ride(kind="race", route_time_s=126.2, seconds=227, distance_m=2010, track=False)
+        tracks.keep(at_line, [p for p in _laps([8, 10]) if p[4] < 2014], [])
+        left = self.ride(kind="race", route_time_s=126.2, seconds=227, distance_m=2010, finish_m=1000, track=False)
+        tracks.keep(left, [p for p in _laps([8, 10]) if p[4] < 2014], [])  # left there: no line passed at its end
+        self.assertIn("3 rides given", self.run_it())
+        times = {r.pk: r.route_time_s for r in VirtualRide.objects.all()}
+        self.assertAlmostEqual(times[cooled.pk], 100.4, delta=0.15)
+        self.assertAlmostEqual(times[own.pk], 125.5, delta=0.15)
+        self.assertAlmostEqual(times[at_line.pk], 100.4, delta=0.15)
+        self.assertEqual(times[left.pk], 126.2)
 
     def test_lengths_in_another_shape_stop_the_command_before_it_sets_anything(self):
         ride = self.ride()
