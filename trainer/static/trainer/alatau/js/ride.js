@@ -50,8 +50,9 @@ function startRider(r) {
   return r;
 }
 // The ride's time on its route for its result, t its whole time: null for a ride that never covered the route from
-// its start; a race that ends on the route's own finish has its own time to the tenth
-const routeTimeOf = t => (me.stats.routeT == null ? null : Math.round((Math.abs(me.stats.routeT - t) < .2 ? t : Math.min(me.stats.routeT, t)) * 10) / 10);
+// its start; a race that ends on the route's own finish has its own time to the tenth. A race's may be longer than
+// the race: a lap of its cool-down, where the race itself rode no whole lap of the route (a finish of its own)
+const routeTimeOf = t => (me.stats.routeT == null ? null : Math.round((Math.abs(me.stats.routeT - t) < .2 ? t : me.stats.routeT) * 10) / 10);
 const MAX_TRACK = 6 * 3600; // the site keeps six hours of a ride's track, a point a second
 const MAX_RR = 6 * 3600 * 220 / 60; // and six hours of RR intervals at 220 beats a minute (api: _MAX_RR)
 // the strap's RR intervals since the last frame (readInput gives them while "Write HRV" is on): those of a heart at 27
@@ -215,16 +216,18 @@ function stepRide(dt, inp, t, left = 0) {
         // the lap whose start is timed (routeLap, from routeFrom): none of a ride begun further on until it passes
         // the line, the first of one begun at the line -- from its own start, above
         const timed = R.routeLap ?? (world.onceFromM ? -1 : 0);
-        // that lap's end passed in this step: the lap's time, the ride's on its route if its best
+        // that lap's end passed in this step: the lap's time, the ride's on its route if its best -- a lap ridden,
+        // none with a second of demo mode in it (the maintainer, 2026-12-14: every lap really ridden counts, a
+        // race's cool-down's too, no demo mode's)
         if (ended >= 0 && end > was && timed === ended) {
           const took = raceT - (R.routeFrom || 0) - (now - end) / pace;
-          if (R.routeT == null || took < R.routeT) R.routeT = took;
+          if (R.demoT === (R.routeDemo || 0) && (R.routeT == null || took < R.routeT)) R.routeT = took;
           R.routeLap = -1;
         }
         // a lap's line passed in this step, at speed: the lap's start (a first lap from the ride's own start at the
         // line is timed from the start itself, above)
         const begun = Math.floor(now / L);
-        if (now >= 0 && begun * L > was && (begun > 0 || world.onceFromM > 0)) { R.routeFrom = raceT - (now - begun * L) / pace; R.routeLap = begun; }
+        if (now >= 0 && begun * L > was && (begun > 0 || world.onceFromM > 0)) { R.routeFrom = raceT - (now - begun * L) / pace; R.routeLap = begun; R.routeDemo = R.demoT; }
       }
       if (rideMode === 'race') raceCrossings(s0, me.s, dt, left);
       controlPasses(s0, me.s, dt);

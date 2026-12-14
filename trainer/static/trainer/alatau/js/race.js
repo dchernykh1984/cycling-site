@@ -278,6 +278,8 @@ function saveRace(wait = 0) {
   // its list as at its line -- the others may have saved and left since --, who is still on the way as now
   const { ride, list, place, sx, logAtLine } = world.result, t = ride.time, humans = list.filter(x => x.human).length, field = list.length > 1;
   me.cooling = false; phase = 'done'; world.coolSayAt = 0; $('#coolBanner').classList.add('hidden'); // saved from the pause too
+  // its time on its route as it stands now: a lap of its cool-down counts as any lap ridden (the maintainer, 2026-12-14)
+  ride.routeTime = routeTimeOf(t);
   if ($('#toast').textContent === tr('race.coolDown')) { toastT = 0; $('#toast').classList.remove('show'); } // reminded of nothing now
   const rec = Records.add(ride, (me.powerLog || []).slice(0, logAtLine)), pb = rec.prev && rec.prev.time;
   // a ride together has no winner: its riders finish, with no place
