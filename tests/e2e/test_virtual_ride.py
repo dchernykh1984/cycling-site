@@ -2405,7 +2405,7 @@ def test_a_city_s_button_lists_its_routes_and_picks_the_first_of_them(page: Page
 @pytest.mark.parametrize("width", [360, 320])
 def test_a_city_s_button_is_big_enough_to_tap_on_a_phone(page: Page, live_server, width: int):
     """A slim pill, tapped across 44 px: its zone reaches past its frame, and the rows keep apart so two zones
-    never meet (the interface rules, 9). Each city's is measured, the ones coming soon too."""
+    never meet (the interface rules, 9). Each city's is measured."""
     page.set_viewport_size({"width": width, "height": 740})
     _trainer_in_its_menu(page, live_server)
     cities = page.locator("#cities .city")
