@@ -110,6 +110,7 @@ refused -- and, for one that differs, the overlap and the median distance.
 | forward | bool | true: from the left of a->b to its right; a circle's is always true |
 | at | datetime (ms) | unique with track, gate, forward |
 | counted | bool | false when within the gate's pause of an earlier counted one of the same direction |
+| mocked | bool | either position it was found between was called mocked by the phone |
 
 ## GroupStart
 

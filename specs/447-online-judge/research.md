@@ -29,7 +29,10 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   personal API token on the phone -- it opens the whole account.
 - **Note**: a code shown on a screen can be photographed within its five minutes; what it gives is the right
   to send positions as that rider. The rider's keys are listed in the cabinet and on the event's page and can
-  be taken back.
+  be taken back; a key ends by itself a week after its event.
+- **Not yet known**: whether a tap on the site's own page, and the sign-in's return, reach the app through the
+  link alone on the Android versions the app runs on (7.0 and later). The first task of slice 2 is to try it
+  on phones; the fallback is in the contract.
 
 ## R3. How a track is kept
 
@@ -266,7 +269,12 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   cached in the process), and one transaction: the `Piece` row, the crossings found and the mark of the timing
   points changed. Streams, stays, windows and recounts are the background thread's (R14). No request waits on
   it.
-- **To measure before the first event**: the append's sync time on Render's disk under 300 phones (a script in
+- **A slow body**: the site has four threads, and a request whose body trickles in over a thin link holds one
+  while it does. A minute's piece is about half a kilobyte and travels in one or two packets; the app is to
+  keep to that size on a thin link, the 16 KB being a ceiling for a good one. Whether the proxy in front of the
+  site hands a request on only when its body is whole is not known and is to be measured.
+- **To measure before the first event**: the append's sync time on Render's disk under 300 phones, and how
+  many of the four threads 300 phones on a link of a few kilobits a second keep busy (scripts in
   quickstart.md).
 
 ## R18. The switch on the event's form, and the assistant's question

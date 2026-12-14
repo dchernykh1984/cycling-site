@@ -5,6 +5,8 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 
 ## 1. A track over a bad link (US1; slices 2-3)
 
+- First, on real phones of the lowest and the newest Android the app runs on: the button on the event's page,
+  the scanned code and the app's own sign-in each end with the app holding a key (slice 2's first task).
 - A test sender (`tests/tracking_sender.py`, written with slice 3) plays a recorded ride against the local site
   through a link that drops requests at random and cuts bodies in the middle.
 - Send ten hours of a ride with the pieces shuffled, a third of them twice, some after a pause.
@@ -62,7 +64,8 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 - 300 test senders at a piece a minute each and 300 readers polling the map, on a copy of production data: the
   site's home page and an event's page answer within a tenth of their time with nobody sending; a crossing is
   in the streams within a minute.
-- On the production disk, before the first event: the time of one piece's append with its sync.
+- On the production disk, before the first event: the time of one piece's append with its sync; and, with the
+  senders throttled to a few kilobits a second, how many of the site's four threads they keep busy.
 
 ## 8. In the field (before the first event)
 
