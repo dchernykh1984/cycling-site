@@ -14,10 +14,11 @@ from typing import Annotated, Any
 from django.conf import settings as site_settings
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone, translation
+from django.utils.cache import patch_cache_control
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 from ninja import Field, Path, Query, Router, Schema, Status
@@ -1341,6 +1342,22 @@ def starred_segments(request):
 def strava_segment(request, segment_id: int = Path(..., ge=1, le=2**53)):
     connection = _segments_connection(request.auth)
     return _from_strava(lambda: strava.segment(connection, segment_id))
+
+
+@router.get("/rides/{ride_id}/file", auth=virtual_ride_auth, summary="One of my rides as a file")
+def ride_as_file(request, ride_id: int):
+    """The ride as the file Strava and intervals.icu get of it (the maintainer, 2026-12-14: the cabinet's rows link
+    to the services, and to the file itself too): a FIT when it carries the rider's RR intervals or the gears, else a
+    TCX. 404 for another member's ride, and for one without a track -- ridden in demo mode, or saved without one."""
+    ride = get_object_or_404(VirtualRide, pk=ride_id, user=request.auth)
+    kept = tracks.of(ride)
+    if kept is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, _("This ride has no track: no file of it can be made"))
+    name, body, kind = strava.ride_file(ride, *kept, gzipped=False)
+    response = HttpResponse(body, content_type=kind)
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    patch_cache_control(response, private=True, no_store=True)  # the member's own ride
+    return response
 
 
 @router.get("/rides", response=list[RideOut], auth=virtual_ride_auth, summary="My rides, newest first")

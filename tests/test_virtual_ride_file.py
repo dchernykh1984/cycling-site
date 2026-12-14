@@ -1,0 +1,49 @@
+"""A ride's file from the cabinet (the maintainer, 2026-12-14): the rows link to the services, and to the file itself
+too -- the one Strava and intervals.icu get, a FIT with the rider's RR intervals or the gears, else a TCX."""
+
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from tests.test_virtual_ride_api import API, MemberClientMixin, _ride, _user
+from tests.test_virtual_ride_strava import _track
+from trainer import strava, tracks
+from trainer.models import VirtualRide
+
+
+class RideFileTests(MemberClientMixin, TestCase):
+    def setUp(self):
+        self.user = _user("anna")
+        self.anna = self.member(self.user)
+
+    def saved(self, **overrides) -> VirtualRide:
+        response = self.post(self.anna, "/rides", _ride(**overrides))
+        return VirtualRide.objects.get(pk=response.json()["ride"]["id"])
+
+    def test_a_member_downloads_their_ride_as_the_file_the_services_get(self):
+        ride = self.saved(track=_track())
+        answer = self.anna.get(f"{API}/rides/{ride.pk}/file")
+        self.assertEqual(answer.status_code, 200)
+        name, body, kind = strava.ride_file(ride, *tracks.of(ride), gzipped=False)
+        self.assertEqual((name, answer["Content-Type"]), (f"virtual-ride-{ride.pk}.tcx", kind))
+        self.assertEqual(answer["Content-Disposition"], f'attachment; filename="{name}"')
+        self.assertEqual(answer.content, body)
+        self.assertIn("no-store", answer["Cache-Control"])  # the member's own ride: kept by no cache between
+
+    def test_a_ride_with_rr_intervals_comes_as_a_fit_file(self):
+        ride = self.saved(track=_track(), rr=[800, 810, 790])
+        answer = self.anna.get(f"{API}/rides/{ride.pk}/file")
+        self.assertEqual(answer["Content-Disposition"], f'attachment; filename="virtual-ride-{ride.pk}.fit"')
+        self.assertEqual(answer.content[8:12], b".FIT")
+
+    def test_no_file_of_another_member_s_ride_of_a_ride_without_a_track_or_for_a_visitor(self):
+        ride, trackless = self.saved(track=_track()), self.saved()
+        other = self.member(_user("boris"))
+        self.assertEqual(other.get(f"{API}/rides/{ride.pk}/file").status_code, 404)
+        self.assertEqual(self.anna.get(f"{API}/rides/{trackless.pk}/file").status_code, 404)
+        self.assertEqual(Client().get(f"{API}/rides/{ride.pk}/file").status_code, 401)
+
+    def test_the_cabinet_links_the_file_of_a_ride_that_has_one_on_its_card_and_on_the_page_of_all_rides(self):
+        ride, trackless = self.saved(track=_track()), self.saved()
+        for page in (self.anna.get(reverse("account_profile")), self.anna.get(reverse("account_virtual_rides"))):
+            self.assertContains(page, f'href="/api/v1/virtual-ride/rides/{ride.pk}/file"')
+            self.assertNotContains(page, f"/rides/{trackless.pk}/file")

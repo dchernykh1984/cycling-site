@@ -5609,6 +5609,14 @@ msgstr "Ведёт сайт: всё, что администратор, плюс
 msgid "View on intervals.icu"
 msgstr "Открыть в intervals.icu"
 
+#: accounts/templates/accounts/_virtual_ride.html:6
+msgid "Download file"
+msgstr "Скачать файл"
+
+#: api/endpoints/virtual_ride.py:1355
+msgid "This ride has no track: no file of it can be made"
+msgstr "У этого заезда нет трека: файл из него не собрать"
+
 #: accounts/templates/accounts/profile.html:328
 msgid "Strava is connected."
 msgstr "Strava подключена."

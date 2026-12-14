@@ -223,10 +223,10 @@ def duration_label(seconds: float) -> str:
 
 def history(user):
     """Every ride of the member's, newest first -- by id among rides of one moment, so a page of them never repeats one
-    -- with what a list of them names: its services' links and its race's event."""
+    -- with what a list of them names: its services' links, its track and its race's event."""
     return (
         VirtualRide.objects.filter(user=user)
-        .select_related("strava", "intervals", "group__competition")
+        .select_related("strava", "intervals", "track", "group__competition")
         .order_by("-finished_at", "-pk")
     )
 
@@ -268,8 +268,10 @@ def named(rides, query: str):
 
 
 def labelled(rides):
-    """``rides`` with the time and the kilometres a list of them shows."""
+    """``rides`` with the time and the kilometres a list of them shows, and whether a file of the ride can be had
+    (its track kept)."""
     for ride in rides:
+        ride.has_file = hasattr(ride, "track")
         ride.time_label = duration_label(ride.duration_s)
         ride.distance_km = round(ride.distance_m / 1000, 1)
         ride.start_km = round(ride.start_m / 1000, 1)

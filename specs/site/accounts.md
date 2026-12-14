@@ -201,7 +201,10 @@ once; confirming the address unlocks everything that writes.
    started at ([site shell](site-shell.md), `tests/test_virtual_ride_kinds.py`, `tests/test_virtual_ride_api.py`). The card
    lists the latest five; past them "All rides" opens every ride on a page of its own
    (`/<lang>/accounts/profile/virtual-rides/`), twenty a page, newest first, each row as the card draws it (the
-   maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). Its "Route" field
+   maintainer, 2026-12-08; `tests/test_virtual_ride_api.py`, `tests/e2e/test_virtual_ride.py`). A row of a ride
+   whose track is kept ends with "Download file" beside its services' links (the maintainer, 2026-12-14): the file
+   Strava and intervals.icu get of it, from `GET /api/v1/virtual-ride/rides/{id}/file`; a ride in demo mode or saved
+   without a track has none (`tests/test_virtual_ride_file.py`). Its "Route" field
    finds a ride by the name it was saved with (its route's id when it has none) and its route's names in every
    language of the maps (`trainer.records.route_names`), in either script, every word typed found in them ("med"
    finds Medeu written in Cyrillic); demo rides are left out until "Show demo rides" is ticked, which sends the form,
