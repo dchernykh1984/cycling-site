@@ -49,6 +49,9 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   be written (R6) are saved. A crash before the commit leaves a record no row names: the phone, not seeing the
   piece in `held`, sends it again, the file holds it twice and the reader goes by the rows. A crash after the
   commit has lost nothing.
+- **A new key for the same phone and entry** takes the older one's place: the site takes the older key back when
+  it gives the new one, and `TrackSource.key` names the newest; calls are the source's, so `/tracker/state`
+  answers those made with either.
 - **What `held` is**: read from the `Piece` rows of the asking source; nothing keeps it a second time. A piece
   refused for good -- unreadable, or another of its number held -- has a row too, marked so and
   with no place in the file, so the phone is told not to send it again and the track can still be whole.
@@ -208,7 +211,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   - **the rider's finish** is as many counted crossings of their finish gate after their start as their
     category has laps (one where it names none). **Their start** is their group's start where the site knows
     one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at the
-    tracks' priority, of the device of the smallest priority number, as the protocol generator chooses it (a line
+    tracks' priority, of the device of the smallest priority number -- two devices of that number: the first line in
+    the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a line
     the site cannot place in time is not used) --, else their first counted crossing of a start gate of their
     group: a start at will, as the generator's Custom Start takes the earliest mark. Where the finish gate is
     itself a start gate of the group, a crossing of it within the gate's pause after the start is the rider
@@ -327,7 +331,8 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   up to 600 positions: a ten-hour gap is 60 requests, sent in about a minute. A key, not an address: the phones of
   one event may all come through one operator's address. A request carrying a call for help is counted but never
   refused.
-- **The disk**: the site's one rule for it, `cycling_site.storage.has_room` -- the media disk keeps
+- **The disk**: the site's one rule for it, `cycling_site.storage.has_room`, asked for a rider's file too (its
+  upload refused with the reason where it says no), and -- the media disk keeps
   `MEDIA_DISK_RESERVE_MB` free, 500 by default --, asked before a piece is appended; where it says no the piece is
   answered `later` with `disk_full` and the exchange's other parts are taken (FR-013). The administrators are told
   through the site's alarms when the room left for tracks falls under a tenth of the disk.
