@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { GRIPS, armWay, fist, handFrame, unit } from '../page/hands.js';
+import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
+import { GRIPS, armWay, fist, handFrame, makeHands, unit } from '../page/hands.js';
 import { BIKES } from '../page/riders.js';
 
 const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
@@ -53,5 +54,28 @@ test('a hand\'s frame is square: along the bar, the back of the hand, the finger
     const { x, y, z } = handFrame(seat);
     for (const [a, b] of [[x, y], [y, z], [x, z]]) assert.ok(Math.abs(dot(a, b)) < 1e-9, seat);
     for (const v of [x, y, z]) assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-9, seat);
+  }
+});
+
+test('a hand faces out: every triangle is turned the way its surface is, the back of a flat bar\'s glove too', () => {
+  // (review, 2026-12-15) a ball stretched along a left-handed set of axes kept its normals out and turned its
+  // triangles in: the side toward the eyes culled, the inside of the far side drawn dark
+  const colours = { glove: 0x222222, skin: 0xd9a066, strap: 0xff6600, arm: 0xd9a066 };
+  for (const seat of Object.keys(GRIPS)) {
+    const both = makeHands(THREE, seat, [0.2, 0, -0.4], colours), right = both.children[0];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    for (const mesh of right.children) {
+      const at = mesh.geometry.attributes.position, normal = mesh.geometry.attributes.normal;
+      let wrong = 0;
+      for (let i = 0; i < at.count; i += 3) {
+        a.fromBufferAttribute(at, i); b.fromBufferAttribute(at, i + 1); c.fromBufferAttribute(at, i + 2);
+        const face = b.sub(a).cross(c.sub(a));
+        if (face.length() < 1e-12) continue; // a ball's pole: no face to speak of
+        n.fromBufferAttribute(normal, i).add(c.fromBufferAttribute(normal, i + 1)).add(a.fromBufferAttribute(normal, i + 2));
+        if (face.dot(n) < 0) wrong++;
+      }
+      assert.equal(wrong, 0, `${seat} ${mesh.name}`);
+    }
+    both.userData.made.forEach(m => m.dispose());
   }
 });

@@ -52,14 +52,16 @@ export function fist(r, wrist, arm) {
     limb('skin', end, round(x, at, deg), f * 0.93, f * 0.86);
   });
   // the back of the hand: from the knuckles to the wrist, smooth, a little arched; the palm under it against the bar
-  const knuckleLine = lerp(knuckles[0], knuckles[3], 0.5), along = unit(knuckles[0].map((v, k) => v - knuckles[3][k]));
-  const length = unit(wrist.map((v, k) => v - knuckleLine[k])), side = unit(cross(along, length));
-  const back = side[1] < 0 ? side.map(v => -v) : side; // the back of the hand's side: +y
-  const lump = (at, a, b, c) => pieces.push({ part: 'glove', at, axes: [along.map(v => v * a), back.map(v => v * b), length.map(v => v * c)] });
+  // its axes square and right-handed -- across it, its back's way (+y made square to its length), its length --: from
+  // the knuckles' row they fell flat where the wrist lies on along the bar (a hood's, a drop's), a rod in place of a
+  // hand's back, and a left-handed set turned a ball inside out (review, 2026-12-15)
+  const knuckleLine = lerp(knuckles[0], knuckles[3], 0.5), length = unit(wrist.map((v, k) => v - knuckleLine[k]));
+  const back = unit([0, 1, 0].map((v, k) => v - length[1] * length[k])), across = cross(back, length);
+  const lump = (at, a, b, c) => pieces.push({ part: 'glove', at, axes: [across.map(v => v * a), back.map(v => v * b), length.map(v => v * c)] });
   lump(toward(lerp(knuckleLine, wrist, 0.45), back, -0.004), 0.047, 0.017, 0.052);
   lump(toward(lerp(knuckleLine, wrist, 0.5), back, -0.019), 0.043, 0.016, 0.047);
   // the knuckles under the glove's padding, a shade lighter, as a cycling glove's back has it
-  knuckles.forEach((k, i) => { const s = i === 3 ? 0.9 : 1; pieces.push({ part: 'pad', at: toward(k, back, -0.001), axes: [along.map(v => v * 0.0112 * s), back.map(v => v * 0.0072 * s), length.map(v => v * 0.0095 * s)] }); });
+  knuckles.forEach((k, i) => { const s = i === 3 ? 0.9 : 1; pieces.push({ part: 'pad', at: toward(k, back, -0.001), axes: [across.map(v => v * 0.0112 * s), back.map(v => v * 0.0072 * s), length.map(v => v * 0.0095 * s)] }); });
   // the thumb from the palm's index side round under the bar, its last joint bare
   // its root on the palm's side of the bar, never in it: a long wrist (a hood's) would bring it round into the bar
   const thumbRoot = outOf(lerp(wrist, round(0.036, r + 0.008, -92), 0.62), r + 0.018);
@@ -71,7 +73,7 @@ export function fist(r, wrist, arm) {
   limb('skin', round(0.041, r + 0.0108, -176), round(0.035, r + 0.0098, -218), 0.0096, 0.0086);
   // the cuff at the wrist, and its tab on the back of the hand, a flat patch in the kit's colour
   limb('glove', toward(wrist, arm, -0.01), toward(wrist, arm, 0.032), 0.024, 0.025); // snug, as a glove's cuff is
-  pieces.push({ part: 'strap', at: toward(lerp(wrist, knuckleLine, 0.3), back, 0.0205), axes: [along.map(v => v * 0.026), back.map(v => v * 0.0035), length.map(v => v * 0.016)] });
+  pieces.push({ part: 'strap', at: toward(lerp(wrist, knuckleLine, 0.3), back, 0.0205), axes: [across.map(v => v * 0.026), back.map(v => v * 0.0035), length.map(v => v * 0.016)] });
   // the forearm, narrow at the wrist, on out of the frame
   limb('arm', toward(wrist, arm, 0.028), toward(wrist, arm, ARM_M), 0.0225, 0.042);
   return pieces;
