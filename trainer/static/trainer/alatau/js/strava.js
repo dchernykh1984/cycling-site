@@ -81,3 +81,47 @@ function intervalsShow(rideId, s) {
     .catch(e => { if (intervalsFor === rideId) intervalsShow(rideId, { status: 'failed', error: e.message }); }); };
   el.append(t('intervals.failed', { msg: s.error }) + ' ', b);
 }
+
+/* ---------------- the ride as a file: for anyone, a guest too, whose ride goes nowhere else ---------------- */
+// (the maintainer, 2026-12-14) "Save to a file" beside the services' words in a ride's results. The page builds the
+// file itself from the ride's track -- a TCX, as the site builds one for the services (trainer/strava.py tcx: a lap of
+// trackpoints with position, height, power, cadence, pulse) -- so it is there with no account and no network. Offered
+// for a ride that has a track and was not ridden in demo mode: the site gives a file of no other either.
+const TCX_NS = 'http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2', TPX_NS = 'http://www.garmin.com/xmlschemas/ActivityExtension/v2';
+// points as the ride's track keeps them ([t_s, lat, lon, ele_m, distance_m, speed_ms, power_w, cadence_rpm, hr_bpm]),
+// endMs when the last of them was ridden, maxSpeedKmh the ride's top speed
+function rideTcx(points, endMs, maxSpeedKmh) {
+  const last = points[points.length - 1], start = endMs - last[0] * 1000, r1 = v => Math.round(v * 10) / 10;
+  const stamp = s => new Date(start + s * 1000).toISOString().replace(/\.\d+Z$/, 'Z');
+  const turning = points.some(p => p[7] > 0); // a stop is a cadence of 0 in a ride whose cranks were read
+  const track = points.map(([s, lat, lon, ele, dist, v, P, cad, hr]) => '<Trackpoint><Time>' + stamp(s) + '</Time><Position><LatitudeDegrees>' + lat.toFixed(6)
+    + '</LatitudeDegrees><LongitudeDegrees>' + lon.toFixed(6) + '</LongitudeDegrees></Position><AltitudeMeters>' + r1(ele) + '</AltitudeMeters><DistanceMeters>' + r1(dist)
+    + '</DistanceMeters>' + (hr ? '<HeartRateBpm><Value>' + Math.round(hr) + '</Value></HeartRateBpm>' : '') + (cad || turning ? '<Cadence>' + Math.min(254, Math.round(cad)) + '</Cadence>' : '')
+    + '<Extensions><TPX xmlns="' + TPX_NS + '"><Speed>' + v.toFixed(2) + '</Speed><Watts>' + Math.round(P) + '</Watts></TPX></Extensions></Trackpoint>').join('');
+  // a kilojoule of work on the pedals is about a kilocalorie burnt
+  const kcal = Math.min(65535, Math.round(points.reduce((sum, p) => sum + p[6], 0) / 1000));
+  return '<?xml version="1.0" encoding="UTF-8"?><TrainingCenterDatabase xmlns="' + TCX_NS + '"><Activities><Activity Sport="Biking"><Id>' + stamp(0) + '</Id><Lap StartTime="' + stamp(0)
+    + '"><TotalTimeSeconds>' + r1(last[0]) + '</TotalTimeSeconds><DistanceMeters>' + r1(last[4]) + '</DistanceMeters><MaximumSpeed>' + (maxSpeedKmh / 3.6).toFixed(2) + '</MaximumSpeed><Calories>' + kcal
+    + '</Calories><Intensity>Active</Intensity><TriggerMethod>Manual</TriggerMethod><Track>' + track + '</Track></Lap></Activity></Activities></TrainingCenterDatabase>';
+}
+// the ride whose results are open: its track as it was saved, when it ended, its top speed and its route
+let rideFile = null;
+function rideFileOffer(ride) {
+  const points = !ride.demo && me && me.track && me.track.length > 1 ? trackToSave() : null;
+  rideFile = points && { points, end: Date.now(), maxSpeed: ride.maxSpeed || 0, route: ride.route };
+  $('#resFile').classList.toggle('hidden', !points);
+}
+// the file's name: the route and when the ride began, by the rider's own clock
+function rideFileName(route, startMs) {
+  const at = new Date(startMs), two = n => String(n).padStart(2, '0');
+  return 'virtual-ride-' + route + '-' + at.getFullYear() + two(at.getMonth() + 1) + two(at.getDate()) + '-' + two(at.getHours()) + two(at.getMinutes()) + '.tcx';
+}
+function rideFileSave() {
+  if (!rideFile) return;
+  const { points, end, maxSpeed, route } = rideFile, a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([rideTcx(points, end, maxSpeed)], { type: 'application/vnd.garmin.tcx+xml' }));
+  a.download = rideFileName(route, end - points[points.length - 1][0] * 1000);
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); // once the browser has it
+}
+$('#btnRideFile').onclick = rideFileSave;

@@ -416,6 +416,7 @@ const TEXT_KK = {
     "res.onTheWay": "жолда, ≈ ",
     "res.again": "Тағы бір рет",
     "res.menu": "Мәзірге",
+    "res.file": "Файлға сақтау",
     "route.meta": "{d} км, биіктік {g} м",
     "route.osm": "OSM үйлері",
     "route.record": "рекорд {t}",

@@ -95,6 +95,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   unseen, `lib/devices.js` `foundQuietly`), started with a gesture the app gives. No Bluetooth hardware is in
   reach of the tests: a change there is tried by the maintainer on a real meter.
 - Ubuntu 24.04's AppArmor stops Electron's sandbox: the launcher offers a profile; CI lifts the restriction.
+- "Save to a file" in a ride's results (the maintainer, 2026-12-14) is the page's own: a TCX built from the ride's
+  track and handed over as a download. The app sets no `will-download` handler, so the system's own "save as" window
+  opens; a smoke test that presses it sets the save path first, or it waits on that window for ever.
 - In a working tree the app draws with `desktop/packs/build/` only until it has fetched the published packs into
   user data, a few seconds into a ride: a model built locally and not yet published is gone from then on. To look
   at a local build, start the app with `VIRTUAL_RIDE_PACKS` pointing at an address that answers nothing.
