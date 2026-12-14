@@ -321,7 +321,8 @@ does not.
 - **FR-003**: The site MUST take tracks only for an event with it on, only for a rider registered for it and
   not rejected, and only within the event's days and the margin.
 - **FR-004**: The event assistant MUST ask an organizer making an event of several days, or of a kind the
-  site's data marks as ridden far from help, whether they want timing by tracks, and switch it on at a yes.
+  site's data marks for it, whether they want timing by tracks, and tick its box on the event's form at a yes;
+  the form has that box for everyone, the same switch as the event's page.
 
 **Tracks**
 
@@ -427,7 +428,8 @@ does not.
 **A call for help**
 
 - **FR-041**: The site MUST take a rider's call for help with their newest position, once however often it is
-  sent, and keep it until one who may edit the event marks it answered; the record of it stays.
+  sent, and keep it open until one who may edit the event marks it answered or its rider calls it off; the
+  record of it stays.
 - **FR-042**: A call for help MUST show as a banner on the site's pages to those who may edit the event, and on
   the map as an exclamation mark at the rider, with the words that a call for help came, to everyone who sees
   the rider; a reader who sees the map late MUST be told that the place is not where the rider is now and

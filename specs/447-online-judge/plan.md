@@ -15,8 +15,8 @@ protocols. The event's map shows where the riders are to those the event lets se
 who may edit the event.
 
 The approach: a new Django app, `tracking`, beside the existing ones. Tracks are kept as append-only files on
-the private media disk with one row a track in the database (the pieces held as ranges); crossings and group
-starts are rows read from the tracks and mirrored into the timing streams the way `trainer/race.py` mirrors a
+the private media disk with a row a track and a row a piece in the database (the file's index); crossings and
+group starts are rows read from the tracks and mirrored into the timing streams the way `trainer/race.py` mirrors a
 virtual race; one rule module answers who sees what and how late; a background thread of the site's own process
 does the recounts, as `trainer/sending.py` does the sending. Decisions and their reasons are in
 [research.md](research.md), the entities in [data-model.md](data-model.md), the exchanges in
@@ -96,7 +96,8 @@ specs/447-online-judge/
 
 ```text
 tracking/                       new app
-  models.py                     EventTracking, Gate, Track, Crossing, GroupStart, HelpCall, TrackerKey, TrackingInvite
+  models.py                     EventTracking, Gate, StreamChange, Track, TrackSource, Piece, Crossing,
+                                GroupStart, HelpCall, TrackerKey, TrackerCode, TrackingInvite
   store.py                      a track's file: append a piece, read positions, sizes, disk reserve
   pieces.py                     a piece's format: decode, check, ranges held
   geometry.py                   line and circle crossings, distances, stays
@@ -117,10 +118,13 @@ api/endpoints/event_tracking.py the organizer's and the reader's operations
 api/endpoints/timings.py        + priority (optional in, always out)
 protocols/models.py             + priority on the timing streams
 calendar_app/tracks.py          + readers that keep the positions' times
-assistant/                      + the question for events of several days
+calendar_app/forms.py, models.py + the form's "Timing by tracks" box; Discipline.suggests_tracking
+assistant/skills/event/         + the question for events of several days and of the marked disciplines
 tests/test_tracking_*.py, tests/e2e/test_tracking_*.py
-specs/site/                     protocols.md, events.md, api.md, operations.md updated; tracking.md new
-.claude/skills, .agents/skills  a skill for timing by tracks (both copies)
+specs/site/                     protocols.md, events.md, api.md, operations.md, assistant.md, accounts.md,
+                                registrations.md updated; tracking.md new
+.claude/skills, .agents/skills  a skill for timing by tracks; the protocols skill's part on the timing
+                                exchange (both copies of each)
 ```
 
 **Structure Decision**: one new app holds the feature; the existing apps change only where the feature joins

@@ -87,7 +87,8 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 ## R6. From crossings to the timing streams
 
 - **Decision**: a request that adds or removes a counted crossing only marks the event's timing points as
-  changed, in its own transaction. The background thread (R14) writes the marked points' lines anew from the
+  changed -- a `StreamChange` row a point, in the piece's own transaction (R3) --; a mark made while the
+  thread writes outlives that writing. The background thread (R14) writes the marked points' lines anew from the
   rows, in time order, under the stream's lock, every few seconds -- well inside the minute of SC-005 --, by the
   helpers `trainer/race.py` uses (`clock`, `_replace`, moved to `protocols/streams.py` for both). The device is
   `online-judge`; its streams carry the event's tracks' priority. Lines are `bib#time#nextLap#`; the site writes
@@ -99,6 +100,9 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 - **Weighed**: writing the stream inside the piece's request -- a stream of thousands of lines rewritten for
   one crossing, in a request of a slow link; appending a line a crossing -- cannot remove a line when a gate
   moves.
+- **A change of the tracks' priority** is written to the online judge's streams with a `client_revision`
+  raised, lines unchanged, so the protocol generator sees it. An upload by the event's token naming the device
+  `online-judge` is refused: the id is the site's own.
 - **The bib**: from `IssuedBib` (state active) of the rider's registration; crossings of a rider without one
   wait as rows. A change of the event's bibs marks its points as changed once its transaction commits -- one
   mark, not a signal a row.
@@ -191,13 +195,18 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 
 ## R12. Calls for help
 
-- **Decision**: a `HelpCall` row made once for the phone's own id of the call.
-  - **The banner**: every page of one who may edit an event with timing by tracks on carries a small script
-    that asks `GET /api/v1/tracking/help/open` when the page loads and every 30 seconds while it is seen, so a
-    call reaches a page already open (SC-008); other members' pages carry nothing.
+- **Decision**: a `HelpCall` row made once for the phone's own id of the call, taken whenever the key is good
+  (the contract), with the place the same exchange tells.
+  - **Open** is a call neither answered by an editor nor called off by its rider. A call called off stays in
+    the event's list, marked so; the banner and the map's mark go when it is called off or answered.
+  - **The banner**: every page of one who may edit an event that has timing by tracks on, or had it and is not
+    a week past its last day, carries a small script that asks `GET /api/v1/tracking/help/open` when the page
+    loads and every 30 seconds while it is seen, so a call reaches a page already open (SC-008) -- also when
+    timing by tracks was switched off before the call came. Other members' pages carry nothing.
   - **The e-mail**: to the event's organizer -- its author, the one the site knows the event by --, in their
-    language, once a call, through the site's mail. The site has no other named organizers of an event;
-    administrators see the banner.
+    language, once a call. The background thread (R14) sends it, not the phone's request, and tries again
+    until it is sent (`mailed_at`). The site has no other named organizers of an event; administrators see the
+    banner.
   - **The map's mark** through R10 like any mark.
 - **Why**: the maintainer's answers (second and third rounds).
 
@@ -259,6 +268,19 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   it.
 - **To measure before the first event**: the append's sync time on Render's disk under 300 phones (a script in
   quickstart.md).
+
+## R18. The switch on the event's form, and the assistant's question
+
+- **The assistant as it is** only fills the event's form (`assistant/conversations.py`: its answer's `set`); the
+  form's own button saves, and while an event is being added no event exists yet.
+- **Decision**: the event's form gets one more box, "Timing by tracks", beside "Registration" -- the same
+  switch as the event's page has. Saving the form makes or changes the event's `EventTracking` row. The
+  assistant asks about it and ticks the box, as it fills any other field; the organizer then finds the settings
+  page from the event.
+- **When it asks**: for an event whose last day is after its first, and for one of a discipline marked
+  `suggests_tracking` -- a new box on `Discipline`, set by the administrators in the site's data (the
+  maintainer names adventure races); no sport is written into code (constitution VI).
+- **Files**: the event skills of the assistant (`assistant/skills/event/`), `specs/site/assistant.md`.
 
 ## Open for the field tests (not blocking the plan)
 

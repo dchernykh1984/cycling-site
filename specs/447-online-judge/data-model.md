@@ -18,10 +18,21 @@ One row an event that ever had it on.
 | mark_fields | list of choices: name, bib, group, team, city | bib by default (FR-035) |
 | delay_s | int >= 0 | readers' delay, 0 by default (FR-043) |
 | delay_moving_only | bool | FR-044 |
-| silent_after_s | int | when a rider is marked silent (FR-037) |
+| silent_after_s | int | when a rider is marked silent (FR-037); 1800 by default |
 | margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
-| recount_asked_at | datetime, null | the recount's queue (R14) |
-| streams_changed | JSON list of timing points | what the background thread is to write (R6) |
+| recount_asked_at | datetime, null | the recount's queue (R14): cleared by the thread only if unchanged since it began |
+
+## StreamChange -- a timing point whose lines are to be written
+
+| Field | Type | Rule |
+| --- | --- | --- |
+| tracking | FK EventTracking | |
+| point | int, null | the timing point; null for the groups' starts; unique with tracking |
+| asked_at | datetime | set anew by every request that changes a crossing of the point |
+
+A request inserts the row or moves its `asked_at` on; the thread writes the point's lines and removes the row
+only if `asked_at` is what it read. No mark is lost to two requests at once, or to one arriving while the
+thread writes (R6).
 
 ## Gate
 
@@ -49,8 +60,8 @@ one event do not share a timing point for the same group.
 | Field | Type | Rule |
 | --- | --- | --- |
 | tracking | FK EventTracking | |
-| registration | FK CompetitionRegistration | unique with tracking |
-| user | FK User, cascade | the rider; the track and its file go with the account (FR-012) |
+| registration | FK CompetitionRegistration, cascade | unique with tracking |
+| user | FK User, cascade | the rider; the track and its file go with the account (FR-012), though the registration stays |
 | ahead | JSON list, 200 at most | the newest positions told that no piece covers yet (place, moment, accuracy, battery, mocked); the last is the newest |
 | newest_at | datetime | for the silent mark and the watch list |
 | bytes | int | the file's size, for the disk's rule |
@@ -80,11 +91,13 @@ refused -- and, for one that differs, the overlap and the median distance.
 
 | Field | Type | Rule |
 | --- | --- | --- |
+| track | FK Track, cascade | for the index by moment |
 | source | FK TrackSource | |
 | seq | int >= 1 | unique with source |
 | offset, length, checksum | ints | where the record lies in the file |
 | count | int | positions in it |
 | t_first, t_last | datetime (ms) | indexed with the track, for "where at a moment" |
+| mocked | int | how many of its positions the phone called mocked |
 | first, last | JSON | the first and last positions |
 | after_break | bool | its first position comes after a break |
 
@@ -123,8 +136,9 @@ refused -- and, for one that differs, the overlap and the median distance.
 
 | Field | Type | Rule |
 | --- | --- | --- |
-| user | FK User | |
-| registration | FK CompetitionRegistration | the entry it sends for; its event is the key's event |
+| user | FK User, cascade | |
+| registration | FK CompetitionRegistration, cascade | the entry it sends for; its event is the key's event |
+| expires_at | datetime | a week after the event's last day and margin; no key outlives its event |
 | digest | text, unique | the secret's hash; the secret is shown to the phone once |
 | installation | text | the phone's own id |
 | created_at, used_at, revoked_at | datetimes | |
@@ -143,7 +157,10 @@ A key sends only for its registration. Codes for keys: `TrackerCode` -- user, re
 ## Changes to existing models
 
 - `protocols.GroupTimesUpload`, `FinishTimesUpload`, `RemotePointUpload`: `priority` small int, 50 by default.
-- Nothing else changes shape. `Competition` is not touched: the switch is `EventTracking.enabled`.
+- `calendar_app.Discipline`: `suggests_tracking` bool, off by default -- the kinds of event the assistant
+  offers timing by tracks for (R18).
+- `Competition` is not touched: the switch is `EventTracking.enabled`, set from the event's page, its form and
+  the API.
 
 ## Derived, not kept as facts
 
