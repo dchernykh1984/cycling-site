@@ -442,13 +442,14 @@ opens on a list of the three and Guest, and each picks their own.
   bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind of bike the page
   does not say, ride the road bike. In first person the bars before the eyes are that bike's own -- a drop bar, a time
   trial's base bar and extensions, a flat bar --, standing higher than the page's drop bar and tipped toward the eyes,
-  so that the bar itself shows above the route's profile at the screen's foot, and held by the rider's hands in
-  cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's horns --
-  where that bike is held: on the hoods, in the drops, on the grips, at the extensions' tips; each wrist straight as a
-  hand's goes, the forearm coming in from the frame's lower corner. A drop bar is drawn from 30 % of its model's
-  mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14).
-  A figure pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg
-  working in one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
+  so that the bar itself shows above the route's profile at the screen's foot -- in the drops higher still, as a
+  rider's head is lower there, or the hands in them stood under the profile (2026-12-15) --, and held by the rider's
+  hands in cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's
+  horns -- where that bike is held: on the hoods, in the drops, on the grips, at the extensions' tips; each wrist
+  straight as a hand's goes, the forearm coming in from the frame's lower corner. A drop bar is drawn from 30 % of its
+  model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure pedals as
+  a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working in one
+  plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and
   patches everywhere, cracks and ash on burnt land, the wind's ripples on sand -- matte: the land takes none of the
   sheen the creatures have.
