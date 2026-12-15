@@ -448,8 +448,10 @@ opens on a list of the three and Guest, and each picks their own.
   time trial's lower, its base bar and pads by the profile, the computer half behind it; lower still as a wider lens
   of the photo mode would show the whole stem (the maintainer, 2026-12-15) --, and held by the rider's hands in
   cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's horns --
-  where that bike is held: a drop bar in its drops -- on the hoods they looked poor (the maintainer, 2026-12-15) --, a
-  flat bar on its grips, a time trial's at the extensions' tips with the forearms lying on its pads, not under them,
+  where that bike is held: a drop bar in its drops -- on the hoods they looked poor (the maintainer, 2026-12-15) --,
+  toward their hooks along the tube, the bar's ends out behind the fingers -- nearer the ends the hands held the bar
+  by its very ends (2026-12-15) --, a flat bar on its grips, a time trial's at the extensions' tips with the forearms
+  lying on its pads, not under them,
   the elbows on the pads' backs and the arms bent only past them -- bent on the pads, they looked broken; each wrist
   straight as a hand's goes, the forearm coming in from the frame's lower corner. The computer stands over the stem on
   one mount, as the maintainer's own: on the stem's faceplate, up under the computer, not in the air (2026-12-15). Its
