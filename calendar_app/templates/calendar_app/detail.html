@@ -399,6 +399,11 @@
         <a href="{% url 'protocol_sections' competition.pk %}">{% trans "Protocol sections" %}</a>:
         {% trans "headings of their own on this page, each with a number to enter in the protocol generator." %}
       </div>
+      <div class="small mt-2 tracking-settings-link">
+        {% comment %}Issue #447: the reverse one-to-one is empty for an event that never had it on, which reads as off.{% endcomment %}
+        <a href="{% url 'tracking_settings' competition.pk %}">{% trans "Timing by tracks" %}</a>:
+        {% if competition.tracking.enabled %}{% trans "on" context "timing by tracks" %}{% else %}{% trans "off" context "timing by tracks" %}{% endif %}
+      </div>
     </div>
     {% endif %}
 

@@ -7088,3 +7088,82 @@ msgstr[1] "%(counter)s ұпай"
 #: api/endpoints/virtual_ride.py
 msgid "Not one of the site's languages"
 msgstr "Бұл сайт тілдерінің бірі емес"
+
+msgid "Timing by tracks"
+msgstr "Трек бойынша хронометраж"
+
+msgctxt "timing by tracks"
+msgid "on"
+msgstr "қосулы"
+
+msgctxt "timing by tracks"
+msgid "off"
+msgstr "өшірулі"
+
+msgid "The riders' phones send their tracks, and the site counts the crossings of the event's gates as one more timing device for the protocol generator."
+msgstr "Қатысушылардың телефондары тректерін жібереді, ал сайт іс-шара қақпаларынан өтуді хаттама генераторы үшін тағы бір хронометраж құрылғысы ретінде есептейді."
+
+msgid "1 to 99, the smaller the more trusted; a chronometer that names none is 50."
+msgstr "1-ден 99-ға дейін: неғұрлым аз болса, соғұрлым сенімдірек; басымдығын көрсетпеген хронометр — 50."
+
+msgid "Readers see the riders this much later; 0 for none. Those who may edit the event see now."
+msgstr "Көрермендер қатысушыларды осындай кідіріспен көреді; 0 — кідіріссіз. Іс-шараны өңдей алатындар бірден көреді."
+
+msgid "Readers see a rider who stopped only once the delay has passed his stop."
+msgstr "Тоқтаған қатысушыны көрермендер оның тоқтауынан бері кідіріс өткенде ғана көреді."
+
+msgid "A rider whose phone sends nothing this long is marked silent for you."
+msgstr "Телефоны осынша уақыт ештеңе жібермеген қатысушы сіз үшін үнсіз деп белгіленеді."
+
+msgid "Tracks are taken in the event's days and this many hours round them."
+msgstr "Тректер іс-шара күндерінде және олардың алдында мен соңында осынша сағат ішінде қабылданады."
+
+msgid "A delay by movement needs a delay of at least %(minutes)d minutes."
+msgstr "Қозғалыс бойынша кідіріс үшін кемінде %(minutes)d минут кідіріс керек."
+
+msgctxt "who sees the riders"
+msgid "Everyone"
+msgstr "Барлығы"
+
+msgid "Only those who may edit the event"
+msgstr "Тек іс-шараны өңдей алатындар"
+
+msgid "The event's riders and their mentors"
+msgstr "Іс-шара қатысушылары және олардың тәлімгерлері"
+
+msgid "Those who came by the event's secret link"
+msgstr "Іс-шараның құпия сілтемесі арқылы келгендер"
+
+msgctxt "a rider's mark"
+msgid "Group"
+msgstr "Топ"
+
+msgid "Priority of the tracks' marks"
+msgstr "Трек белгілерінің басымдығы"
+
+msgid "Who sees the riders on the map"
+msgstr "Қатысушыларды картада кім көреді"
+
+msgid "A rider's mark on the map shows"
+msgstr "Картадағы қатысушы белгісінде көрсетіледі"
+
+msgid "Delay for readers, seconds"
+msgstr "Көрермендерге кідіріс, секунд"
+
+msgid "Delay by movement"
+msgstr "Қозғалыс бойынша кідіріс"
+
+msgid "A rider is silent after, seconds"
+msgstr "Қатысушы үнсіз саналатын уақыт, секунд"
+
+msgid "Hours before the first day and after the last"
+msgstr "Бірінші күнге дейінгі және соңғы күннен кейінгі сағаттар"
+
+msgid "Riders record their ride with the tracker app on their phones. The site keeps their tracks and writes where they cross the event's gates into the timing streams, as one more device the protocol generator reads."
+msgstr "Қатысушылар жарысты телефондағы трекер қосымшасымен жазады. Сайт олардың тректерін сақтайды және іс-шара қақпаларынан қай жерде өткенін хронометраж ағындарына хаттама генераторы оқитын тағы бір құрылғы ретінде жазады."
+
+msgid "The riders on the event's map"
+msgstr "Іс-шара картасындағы қатысушылар"
+
+msgid "Save settings"
+msgstr "Баптауларды сақтау"

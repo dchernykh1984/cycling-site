@@ -11,6 +11,8 @@ from typing import ClassVar
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 
 from protocols.models import PRIORITY_LEAST_TRUSTED, PRIORITY_MOST_TRUSTED
 
@@ -29,20 +31,20 @@ MARGIN_DEFAULT_H = 24
 class Audience(models.TextChoices):
     """Who sees the riders on the event's map (FR-033)."""
 
-    EVERYONE = "everyone", "Everyone"
-    EDITORS = "editors", "Those who may edit the event"
-    RIDERS = "riders", "The event's riders and their mentors"
-    LINK = "link", "Those who came by the secret link"
+    EVERYONE = "everyone", pgettext_lazy("who sees the riders", "Everyone")
+    EDITORS = "editors", _("Only those who may edit the event")
+    RIDERS = "riders", _("The event's riders and their mentors")
+    LINK = "link", _("Those who came by the event's secret link")
 
 
 class MarkField(models.TextChoices):
     """What a rider's mark on the map says (FR-035)."""
 
-    NAME = "name", "Name"
-    BIB = "bib", "Bib"
-    GROUP = "group", "Group"
-    TEAM = "team", "Team"
-    CITY = "city", "City"
+    NAME = "name", _("Name")
+    BIB = "bib", _("Bib")
+    GROUP = "group", pgettext_lazy("a rider's mark", "Group")
+    TEAM = "team", _("Team")
+    CITY = "city", _("City")
 
 
 def default_mark_fields() -> list[str]:
@@ -55,22 +57,33 @@ class EventTracking(models.Model):
     objects: ClassVar[models.Manager[EventTracking]]
 
     competition = models.OneToOneField("calendar_app.Competition", on_delete=models.CASCADE, related_name="tracking")
-    enabled = models.BooleanField(default=False)
+    enabled = models.BooleanField(_("Timing by tracks"), default=False)
     priority = models.PositiveSmallIntegerField(
+        _("Priority of the tracks' marks"),
         default=TRACKS_PRIORITY_DEFAULT,
         validators=[MinValueValidator(PRIORITY_MOST_TRUSTED), MaxValueValidator(PRIORITY_LEAST_TRUSTED)],
     )
-    audience = models.CharField(max_length=16, choices=Audience.choices, default=Audience.EDITORS)
+    audience = models.CharField(
+        _("Who sees the riders on the map"), max_length=16, choices=Audience.choices, default=Audience.EDITORS
+    )
     # the secret link's key; replaced, with key_version raised, to shut out those who came by the old one (FR-034)
     key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     key_version = models.PositiveIntegerField(default=1)
-    mark_fields = models.JSONField(default=default_mark_fields)
-    delay_s = models.PositiveIntegerField(default=0, validators=[MaxValueValidator(DELAY_MAX_S)])
-    delay_moving_only = models.BooleanField(default=False)
-    silent_after_s = models.PositiveIntegerField(
-        default=SILENT_DEFAULT_S, validators=[MinValueValidator(SILENT_MIN_S), MaxValueValidator(SILENT_MAX_S)]
+    mark_fields = models.JSONField(_("A rider's mark on the map shows"), default=default_mark_fields)
+    delay_s = models.PositiveIntegerField(
+        _("Delay for readers, seconds"), default=0, validators=[MaxValueValidator(DELAY_MAX_S)]
     )
-    margin_h = models.PositiveSmallIntegerField(default=MARGIN_DEFAULT_H, validators=[MaxValueValidator(MARGIN_MAX_H)])
+    delay_moving_only = models.BooleanField(_("Delay by movement"), default=False)
+    silent_after_s = models.PositiveIntegerField(
+        _("A rider is silent after, seconds"),
+        default=SILENT_DEFAULT_S,
+        validators=[MinValueValidator(SILENT_MIN_S), MaxValueValidator(SILENT_MAX_S)],
+    )
+    margin_h = models.PositiveSmallIntegerField(
+        _("Hours before the first day and after the last"),
+        default=MARGIN_DEFAULT_H,
+        validators=[MaxValueValidator(MARGIN_MAX_H)],
+    )
 
     def __str__(self) -> str:
         return f"{self.competition_id}: {'on' if self.enabled else 'off'}"
