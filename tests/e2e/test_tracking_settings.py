@@ -127,3 +127,22 @@ def test_the_watch_reads_and_takes_a_tap_in_this_skin(page: Page, live_server, o
     assert not small, small
     assert not shortfalls, shortfalls
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_on_a_phone_the_organizer_ticks_timing_by_tracks_in_the_event_form(
+    page: Page, live_server, organizer, approved_competition, lang
+):
+    """R18: the event form's box, beside the registration's, switches timing by tracks on as the settings page does."""
+    inject_session(page, live_server, organizer)
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/{lang}/calendar/{approved_competition.pk}/edit/")
+    page.wait_for_load_state("load")
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+    page.locator("label[for='timing_by_tracks']").click()
+    expect(page.locator("#timing_by_tracks")).to_be_checked()
+    page.locator("form button[type=submit].btn-primary").press("Enter")
+    page.wait_for_load_state("load")
+    expect(page.locator(".tracking-settings-link")).to_be_visible()
+    assert EventTracking.objects.get(competition=approved_competition).enabled

@@ -7526,3 +7526,6 @@ msgstr "Заменить трек на его время"
 
 msgid "Drop the file"
 msgstr "Удалить файл"
+
+msgid "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved."
+msgstr "Телефоны участников засекают время по их трекам. Ворота и то, кто видит участников, настраиваются на странице мероприятия после сохранения."

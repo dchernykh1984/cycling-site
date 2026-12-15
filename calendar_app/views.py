@@ -1577,9 +1577,22 @@ def _competition_initial(comp) -> dict:
     }
 
 
+def _save_tracking(comp, reg_form) -> None:
+    """The form's "Timing by tracks" box made the event's switch (issue #447, R18): a row is made only when it is
+    ticked, or changed where one exists."""
+    from tracking.models import EventTracking
+
+    on = bool(reg_form.cleaned_data.get("timing_by_tracks"))
+    if on or EventTracking.objects.filter(competition=comp).exists():
+        EventTracking.objects.update_or_create(competition=comp, defaults={"enabled": on})
+
+
 def _registration_initial(comp) -> dict:
     """The registration settings of an existing competition, as form initial data."""
+    from tracking.models import EventTracking
+
     return {
+        "timing_by_tracks": EventTracking.objects.filter(competition=comp, enabled=True).exists(),
         "registration_enabled": comp.registration_enabled,
         **{name: getattr(comp, name) for name in REGISTRATION_SETTINGS},
         # As the organizer typed it: the wall-clock at the event's place (issue #344).
@@ -2238,6 +2251,7 @@ class SubmitCompetitionView(ParticipantRequiredMixin, View):
                     comp.event_types.set(cd.get("event_types") or [])
                     if is_organizer:
                         _save_categories(comp, reg_form, True)
+                        _save_tracking(comp, reg_form)
                     # its own rows before its ride: following the ride, its days reach a row past the ride's day
                     _save_schedule(schedule_formset, comp)
                     not_held = _apply_draft(_posted_draft(request), comp, request.user, is_organizer)
@@ -2371,6 +2385,8 @@ class EditCompetitionView(View):
                     _save_schedule(schedule_formset, comp)
                     races_before = _race_count(comp) if schedule_formset.held else None
                     _save_categories(comp, reg_form, is_org)
+                    if is_org:
+                        _save_tracking(comp, reg_form)
                     rows_changed = schedule_formset.is_bound and schedule_formset.has_changed()
                     races_changed = races_before is not None and _race_count(comp) != races_before
                     if comp.location_id != placed_at or (schedule_formset.held and (rows_changed or races_changed)):

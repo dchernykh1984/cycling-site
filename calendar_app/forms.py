@@ -380,6 +380,8 @@ def birth_bound(value, by_date: bool, *, last: bool) -> datetime.date:
 
 class RegistrationSettingsForm(forms.Form):
     registration_enabled = forms.BooleanField(required=False)
+    # timing by tracks (issue #447, R18): the same switch as the event's page has
+    timing_by_tracks = forms.BooleanField(required=False)
     registration_mode = forms.ChoiceField(
         choices=Competition.RegistrationMode.choices,
         required=False,

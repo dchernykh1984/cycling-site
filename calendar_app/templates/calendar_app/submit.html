@@ -234,6 +234,8 @@ copy keeps stand under their fields, each to be removed or replaced.{% endcommen
           {% include "calendar_app/_registration_fields.html" with reg_form=reg_form mode_locked=False categories_json=categories_json|default:"[]" %}
         </div>
       </div>
+
+      {% include "tracking/_form_box.html" with reg_form=reg_form %}
       {% endif %}
 
       {% comment %}The button says what happens to the event: an organizer's is published as it is saved,

@@ -68,6 +68,10 @@ are. A field set to "" (or [] for a list) is emptied. The fields:
   the schedule's rows; the starts of an event's virtual rides are not among them and cannot be changed.
 - "fixed", when the form names it: the fields that follow the event's virtual rides -- its days, the line
   under its link --, which cannot be changed here: leave them out of "set", and say so if the user asks.
+- "timing_by_tracks": true or false -- the form's "Timing by tracks" box: the riders' phones time the event by their
+  tracks. For an event of several days, or of a discipline the list marks "offers timing by tracks", ask once whether
+  they want it, unless the form has it ticked; tick it only at a yes, and say that its gates and who sees the riders
+  are set on the event's page once the event is saved.
 
 The form as it stands comes with each message of the user's: trust it over the
 conversation, since they may have changed it by hand. A file they attach is already in the form.
@@ -127,7 +131,11 @@ def taxonomy() -> str:
     in_order = Prefetch("disciplines", queryset=Discipline.objects.order_by("order", "pk"))
     for category in DisciplineCategory.objects.order_by("order", "pk").prefetch_related(in_order):
         lines.append(_names(category))
-        lines += [f"  {discipline.pk}: {_names(discipline)}" for discipline in category.disciplines.all()]
+        lines += [
+            f"  {discipline.pk}: {_names(discipline)}"
+            + (" (offers timing by tracks)" if discipline.suggests_tracking else "")
+            for discipline in category.disciplines.all()
+        ]
     return "\n".join(lines)
 
 
@@ -247,6 +255,7 @@ def describe_form(raw: dict, competition=None, images: list[str] | None = None, 
         for name in FILE_FIELDS
     }
     form["registration_on_the_site"] = raw.get("registration_enabled") is True
+    form["timing_by_tracks"] = raw.get("timing_by_tracks") is True
     return form
 
 
