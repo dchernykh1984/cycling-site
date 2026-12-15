@@ -179,7 +179,7 @@ export function startRiders() {
   const THREE = window.THREE;
   if (quality() !== 'high' || typeof window.makeRider !== 'function') return { on: () => false };
   let ready = null, clone = null, fetched = null;
-  const asked = {}, models = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageThumb = window.kitThumb;
+  const asked = {}, models = {}, grips = {}, pageMake = window.makeRider, pagePose = window.poseRider, pageBib = window.setBib, pageRemove = window.removeRiderModel, pageChar = window.setPlayerChar, pageThumb = window.kitThumb;
   let thumb = false, failed = false;
   Promise.all([import('./vendor/three-addons/0.187.0/loaders/GLTFLoader.js'), import('./vendor/three-addons/0.187.0/utils/SkeletonUtils.js')]).then(([gltf, skeletons]) => {
     clone = skeletons.clone;
@@ -365,7 +365,8 @@ export function startRiders() {
     own.matrixAutoUpdate = false; own.matrix.copy(eyes()).multiply(bar.matrixWorld);
     own.name = 'own bar'; own.renderOrder = 5;
     dropCockpit();
-    const held = gripOn(seat, surfaceOf(out, bar.geometry.index ? bar.geometry.index.array : out.map((_, i) => i)), marks);
+    // where the hands hold this bar, once a bar and seat: its surface takes some 25 ms to lay out
+    const held = grips[`${file} ${seat}`] ||= gripOn(seat, surfaceOf(out, bar.geometry.index ? bar.geometry.index.array : out.map((_, i) => i)), marks);
     const hands = ownHands(ch, seat, bothHands(beforeEyes(held.at, clamp), out, clamp), handFrame(seat, turned(held.along))), deck = new THREE.Group();
     // the page's computer with them, on its mount; the page's own drop bar, round gloves and computer out of sight
     const computer = bars.children.filter(o => o.name === 'computer').map(o => Object.assign(o.clone(), { visible: true })), under = new THREE.Box3();
