@@ -96,9 +96,8 @@ class EventTracking(models.Model):
 
     def replace_key(self) -> None:
         """A new secret link: those who came by the old one see the riders no more (FR-034)."""
-        self.key = uuid.uuid4()
-        self.key_version += 1
-        self.save(update_fields=["key", "key_version"])
+        EventTracking.objects.filter(pk=self.pk).update(key=uuid.uuid4(), key_version=models.F("key_version") + 1)
+        self.refresh_from_db(fields=["key", "key_version"])
 
     def window(self) -> tuple[datetime.datetime, datetime.datetime]:
         """When tracks are taken (FR-003): from the first day's start to the last day's end in the event's zone, and
