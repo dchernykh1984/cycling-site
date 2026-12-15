@@ -1,0 +1,113 @@
+"""The online judge's timing streams (issue #447, research R6, contracts/timing-streams.md): its counted crossings
+written as one more device, at the event's tracks' priority, only while the site writes the event's timing."""
+
+import datetime
+from unittest import mock
+
+from django.test import TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from api.tests import ApiTestMixin, _competition, _registration, _user
+from event_photos.models import IssuedBib
+from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
+from tracking import crossings, streams
+from tracking.models import Crossing, EventTracking, Gate, GateKind, StreamChange, Track, TrackSource
+
+
+class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
+    def setUp(self):
+        self.author = _user("org", role=User.Role.ORGANIZER)
+        self.comp = _competition(submitted_by=self.author, date_start=timezone.localdate())
+        self.tracking = EventTracking.objects.create(competition=self.comp, enabled=True)
+        self.finish = Gate.objects.create(
+            tracking=self.tracking, kind=GateKind.CIRCLE, lat=43, lon=76, radius_m=20, point=0
+        )
+        self.cp = Gate.objects.create(
+            tracking=self.tracking, kind=GateKind.CIRCLE, lat=44, lon=76, radius_m=20, point=2
+        )
+        self.noon = timezone.now().replace(microsecond=0)
+
+    def _rider(self, name, bib):
+        entry = _registration(self.comp, user=_user(name))
+        if bib:
+            IssuedBib.objects.create(registration=entry, competition=self.comp, bib=bib, state=IssuedBib.State.ACTIVE)
+        track = Track.objects.create(tracking=self.tracking, registration=entry, user=entry.user)
+        source = TrackSource.objects.create(track=track, source=name[:12])
+        return track, source
+
+    def _crossed(self, rider, gate, seconds):
+        track, source = rider
+        Crossing.objects.create(
+            track=track, source=source, gate=gate, at=self.noon + datetime.timedelta(seconds=seconds), counted=True
+        )
+        crossings.mark_changed(self.tracking, gate.points())
+
+    def _finish_items(self):
+        return FinishTimesUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE)
+
+    def test_the_counted_crossings_are_written_in_time_order_with_their_bibs(self):
+        first, second = self._rider("ann", "7"), self._rider("bob", "12")
+        self._crossed(second, self.finish, 30)
+        self._crossed(first, self.finish, 10)
+        self._crossed(first, self.cp, 20)
+        self.assertEqual(streams.write_marked(self.tracking), 2)
+        row = self._finish_items()
+        self.assertEqual([line.split("#")[0] for line in row.items], ["7", "12"])
+        self.assertTrue(all(line.endswith("#nextLap#") for line in row.items))
+        self.assertEqual(row.priority, 90)
+        cp = RemotePointUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE, point_number=2)
+        self.assertEqual(len(cp.items), 1)
+        self.assertFalse(StreamChange.objects.exists())
+
+    def test_a_rider_without_a_bib_has_no_line_yet(self):
+        self._crossed(self._rider("ann", ""), self.finish, 10)
+        streams.write_marked(self.tracking)
+        self.assertEqual(self._finish_items().items, [])
+
+    def test_the_marks_wait_while_the_site_may_not_write_the_events_timing(self):
+        self._crossed(self._rider("ann", "7"), self.finish, 10)
+        type(self.comp).objects.filter(pk=self.comp.pk).update(upload_token=None)
+        self.tracking.refresh_from_db()
+        self.assertEqual(streams.write_marked(self.tracking), 0)
+        self.assertTrue(StreamChange.objects.exists())
+        self.tracking.enabled = False
+        self.assertEqual(streams.write_marked(self.tracking), 0)
+
+    def test_a_mark_moved_while_writing_outlives_the_writing(self):
+        self._crossed(self._rider("ann", "7"), self.finish, 10)
+
+        def write_and_move(tracking, point):
+            StreamChange.objects.update(asked_at=timezone.now() + datetime.timedelta(seconds=1))
+
+        with mock.patch("tracking.streams.write_point", side_effect=write_and_move):
+            streams.write_marked(self.tracking)
+        self.assertTrue(StreamChange.objects.exists())
+
+    def test_a_new_priority_rewrites_the_streams_with_a_raised_revision(self):
+        self._crossed(self._rider("ann", "7"), self.finish, 10)
+        streams.write_marked(self.tracking)
+        before = self._finish_items()
+        resp = self.client.put(
+            f"/api/v1/competitions/{self.comp.pk}/tracking/",
+            {"priority": 70},
+            content_type="application/json",
+            **self.auth(self.author),
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.tracking.refresh_from_db()
+        streams.write_marked(self.tracking)
+        after = self._finish_items()
+        self.assertEqual((after.priority, after.items), (70, before.items))
+        self.assertGreater(after.client_revision, before.client_revision)
+        answer = self.get(f"/api/v1/finish-times/?competition_token={self.comp.upload_token}").json()
+        self.assertEqual([(d["device_id"], d["priority"]) for d in answer["devices"]], [(ONLINE_JUDGE_DEVICE, 70)])
+
+    def test_a_new_margin_counts_the_tracks_again(self):
+        self.client.put(
+            f"/api/v1/competitions/{self.comp.pk}/tracking/",
+            {"margin_h": 6},
+            content_type="application/json",
+            **self.auth(self.author),
+        )
+        self.assertIsNotNone(EventTracking.objects.get().recount_asked_at)
