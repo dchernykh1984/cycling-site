@@ -7,7 +7,9 @@ from datetime import datetime
 from http import HTTPStatus
 
 from django.db import transaction
+from django.forms.models import model_to_dict
 from django.http import HttpResponse
+from django.utils import timezone
 from ninja import Router, Schema
 from ninja.errors import HttpError
 from pydantic import Field
@@ -17,8 +19,8 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
 from tracking import keys
-from tracking.forms import TrackingSettingsForm, settings_of
-from tracking.models import EventTracking, TrackerKey
+from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, settings_of
+from tracking.models import EventTracking, Gate, TrackerKey
 
 router = Router(tags=["tracking"])
 member_router = Router(tags=["tracking"])
@@ -156,4 +158,166 @@ def revoke_key(request, key_id: int):
     if key is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     keys.revoke(key)
+    return HTTPStatus.NO_CONTENT, None
+
+
+# -- Gates (editor) ----------------------------------------------------------------------------------------------------
+
+
+class GateNames(Schema):
+    ru: str = Field("", max_length=100)
+    kk: str = Field("", max_length=100)
+    en: str = Field("", max_length=100)
+
+
+class GateOut(Schema):
+    id: int
+    kind: str
+    a: list[float] | None
+    b: list[float] | None
+    centre: list[float] | None
+    radius_m: int | None
+    name: GateNames
+    point: int | None
+    point_back: int | None
+    categories: list[int]
+    pause_s: int
+    is_start: bool
+    starts_groups: bool
+    burst_s: int
+    burst_percent: int
+    order: int
+
+
+class GateIn(Schema):
+    """A gate; for a change, only what it names."""
+
+    kind: str | None = Field(None, max_length=16)
+    a: list[float] | None = Field(None, min_length=2, max_length=2)
+    b: list[float] | None = Field(None, min_length=2, max_length=2)
+    centre: list[float] | None = Field(None, min_length=2, max_length=2)
+    radius_m: int | None = None
+    name: GateNames | None = None
+    point: int | None = None
+    point_back: int | None = None
+    categories: list[int] | None = None
+    pause_s: int | None = None
+    is_start: bool | None = None
+    starts_groups: bool | None = None
+    burst_s: int | None = None
+    burst_percent: int | None = None
+    order: int | None = None
+
+
+def _pair(lat, lon) -> list[float] | None:
+    return None if lat is None or lon is None else [lat, lon]
+
+
+def _gate_out(gate: Gate) -> dict:
+    names = model_to_dict(gate, fields=["name_ru", "name_kk", "name_en"])
+    return {
+        "id": gate.pk,
+        "kind": gate.kind,
+        "a": _pair(gate.a_lat, gate.a_lon),
+        "b": _pair(gate.b_lat, gate.b_lon),
+        "centre": _pair(gate.lat, gate.lon),
+        "radius_m": gate.radius_m,
+        "name": {code: names[f"name_{code}"] or "" for code in ("ru", "kk", "en")},
+        "point": gate.point,
+        "point_back": gate.point_back,
+        "categories": sorted(c.pk for c in gate.categories.all()),
+        "pause_s": gate.pause_s,
+        "is_start": gate.is_start,
+        "starts_groups": gate.starts_groups,
+        "burst_s": gate.burst_s,
+        "burst_percent": gate.burst_percent,
+        "order": gate.order,
+    }
+
+
+def _gate_data(gate: Gate, given: dict) -> dict:
+    """The gate's form data: what it holds, with what a payload names (``exclude_unset``) on top."""
+    data = model_to_dict(gate, fields=GATE_FIELDS)  # a new gate's: the model's defaults
+    data["categories"] = [c.pk for c in gate.categories.all()] if gate.pk else []
+    given = dict(given)
+    for pair, lat, lon in (("a", "a_lat", "a_lon"), ("b", "b_lat", "b_lon"), ("centre", "lat", "lon")):
+        if pair in given:
+            data[lat], data[lon] = given.pop(pair) or (None, None)
+    if given.get("name") is not None:
+        names = given.pop("name")
+        data |= {f"name_{code}": names.get(code, "") for code in ("ru", "kk", "en")}
+    given.pop("name", None)
+    return {k: v for k, v in (data | given).items() if v is not None}
+
+
+def _save_gate(competition: Competition, gate: Gate, payload: GateIn) -> Gate:
+    with transaction.atomic():
+        Competition.objects.select_for_update().get(pk=competition.pk)
+        tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+        before = _gate_data(gate, {}) if gate.pk else None
+        form = GateForm(_gate_data(gate, payload.dict(exclude_unset=True)), instance=gate, tracking=tracking)
+        if not form.is_valid():
+            raise HttpError(
+                HTTPStatus.UNPROCESSABLE_ENTITY,
+                "; ".join(f"{field}: {' '.join(str(e) for e in errors)}" for field, errors in form.errors.items()),
+            )
+        gate = form.save(commit=False)
+        gate.tracking = tracking
+        gate.save()
+        form.save_m2m()
+        after = _gate_data(gate, {})
+        if before is None or any(before.get(k) != after.get(k) for k in (set(before) | set(after)) - GATE_WORDS):
+            _ask_recount(tracking)
+    return gate
+
+
+def _ask_recount(tracking: EventTracking) -> None:
+    """A gate added, removed or moved: every track is counted again (R14)."""
+    EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=timezone.now())
+
+
+def _event_gate(request, competition_id: int, gate_id: int) -> tuple[Competition, Gate]:
+    competition = _edited_event(request.auth, competition_id)
+    gate = Gate.objects.filter(pk=gate_id, tracking__competition=competition).first()
+    if gate is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return competition, gate
+
+
+@router.get("/{competition_id}/tracking/gates", response=list[GateOut], auth=member_auth, summary="An event's gates")
+def list_gates(request, competition_id: int, response: HttpResponse):
+    response["Cache-Control"] = "no-store"
+    competition = _edited_event(request.auth, competition_id)
+    gates = Gate.objects.filter(tracking__competition=competition).prefetch_related("categories")
+    return [_gate_out(gate) for gate in gates]
+
+
+@router.post(
+    "/{competition_id}/tracking/gates",
+    response={HTTPStatus.CREATED: GateOut},
+    auth=member_auth,
+    summary="Add a gate",
+)
+def add_gate(request, competition_id: int, payload: GateIn):
+    competition = _edited_event(request.auth, competition_id)
+    return HTTPStatus.CREATED, _gate_out(_save_gate(competition, Gate(), payload))
+
+
+@router.patch("/{competition_id}/tracking/gates/{gate_id}", response=GateOut, auth=member_auth, summary="Change a gate")
+def change_gate(request, competition_id: int, gate_id: int, payload: GateIn):
+    competition, gate = _event_gate(request, competition_id, gate_id)
+    return _gate_out(_save_gate(competition, gate, payload))
+
+
+@router.delete(
+    "/{competition_id}/tracking/gates/{gate_id}",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Remove a gate",
+)
+def remove_gate(request, competition_id: int, gate_id: int):
+    _competition, gate = _event_gate(request, competition_id, gate_id)
+    tracking = gate.tracking
+    gate.delete()
+    _ask_recount(tracking)
     return HTTPStatus.NO_CONTENT, None

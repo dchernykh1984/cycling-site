@@ -85,6 +85,9 @@ class EventTracking(models.Model):
         default=MARGIN_DEFAULT_H,
         validators=[MaxValueValidator(MARGIN_MAX_H)],
     )
+    # the recount's queue (R14): set by a change that moves what counts, cleared by the thread only if unchanged
+    # since it began
+    recount_asked_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.competition_id}: {'on' if self.enabled else 'off'}"
@@ -240,3 +243,67 @@ class Piece(models.Model):
 
     def __str__(self) -> str:
         return f"{self.source_id}#{self.seq} {self.state}"
+
+
+#: A gate's bounds (data-model.md): a circle's radius, the least pause between one rider's crossings, the burst.
+RADIUS_MIN_M = 5
+RADIUS_MAX_M = 5000
+PAUSE_MIN_S = 10
+PAUSE_MAX_S = 3600
+PAUSE_DEFAULT_S = 60
+BURST_MAX_S = 3600
+#: W and P of FR-021 until the organizer sets them: the spec names none.
+BURST_DEFAULT_S = 60
+BURST_DEFAULT_PERCENT = 50
+
+
+class GateKind(models.TextChoices):
+    LINE_EITHER = "line_either", _("A line passed either way")
+    LINE_ONE_WAY = "line_one_way", _("A line passed one way")
+    CIRCLE = "circle", _("A circle")
+
+
+class Gate(models.Model):
+    """A place on the event's map where the tracks are timed (FR-017 - FR-019): a line or a circle, its timing point
+    -- 0 the finish line, n a control point --, the groups it serves (none for all)."""
+
+    objects: ClassVar[models.Manager[Gate]]
+
+    tracking = models.ForeignKey(EventTracking, on_delete=models.CASCADE, related_name="gates")
+    kind = models.CharField(max_length=16, choices=GateKind.choices)
+    # a line's ends; a one-way line is passed from the left of a->b to its right
+    a_lat = models.FloatField(null=True, blank=True)
+    a_lon = models.FloatField(null=True, blank=True)
+    b_lat = models.FloatField(null=True, blank=True)
+    b_lon = models.FloatField(null=True, blank=True)
+    # a circle
+    lat = models.FloatField(null=True, blank=True)
+    lon = models.FloatField(null=True, blank=True)
+    radius_m = models.PositiveIntegerField(null=True, blank=True)
+    name = models.CharField(max_length=100, blank=True)
+    # the timing point; None for a gate that only starts groups
+    point = models.PositiveIntegerField(null=True, blank=True)
+    # a line passed either way as two points: the number of its b->a direction (FR-019)
+    point_back = models.PositiveIntegerField(null=True, blank=True)
+    categories = models.ManyToManyField("registrations.RegistrationCategory", blank=True, related_name="gates")
+    pause_s = models.PositiveIntegerField(
+        default=PAUSE_DEFAULT_S, validators=[MinValueValidator(PAUSE_MIN_S), MaxValueValidator(PAUSE_MAX_S)]
+    )
+    is_start = models.BooleanField(default=False)
+    starts_groups = models.BooleanField(default=False)
+    burst_s = models.PositiveIntegerField(
+        default=BURST_DEFAULT_S, validators=[MinValueValidator(1), MaxValueValidator(BURST_MAX_S)]
+    )
+    burst_percent = models.PositiveSmallIntegerField(
+        default=BURST_DEFAULT_PERCENT, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
+    order = models.IntegerField(default=0)
+
+    class Meta:
+        ordering = ("order", "pk")
+
+    def __str__(self) -> str:
+        return f"{self.tracking_id}: {self.kind} {self.point}"
+
+    def points(self) -> set[int]:
+        return {p for p in (self.point, self.point_back) if p is not None}

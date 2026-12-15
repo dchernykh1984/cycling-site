@@ -7246,3 +7246,36 @@ msgstr "Сайт осы трекпен бос емес: ол қайта жібе
 
 msgid "This part of the track is outside the event's days."
 msgstr "Тректің бұл бөлігі іс-шара күндерінен тыс."
+
+msgid "A line passed either way"
+msgstr "Екі жаққа өтетін сызық"
+
+msgid "A line passed one way"
+msgstr "Бір жаққа өтетін сызық"
+
+msgid "A circle"
+msgstr "Шеңбер"
+
+msgid "A line needs both its ends."
+msgstr "Сызықтың екі ұшы да болуы керек."
+
+msgid "A circle needs its centre and its radius."
+msgstr "Шеңбердің центрі мен радиусы болуы керек."
+
+msgid "A circle's radius is 5 to 5000 metres."
+msgstr "Шеңбердің радиусы — 5-тен 5000 метрге дейін."
+
+msgid "Only a line passed either way times its way back."
+msgstr "Кері бағытты тек екі жаққа өтетін сызық белгілейді."
+
+msgid "Only a start gate gives its groups their starts."
+msgstr "Топтарға старт уақытын тек старт қақпасы береді."
+
+msgid "A gate without a timing point only gives its groups their starts."
+msgstr "Хронометраж нүктесі жоқ қақпа топтарға тек старт уақытын береді."
+
+msgid "Another gate times this point for the same group."
+msgstr "Бұл нүктені сол топ үшін басқа қақпа белгілейді."
+
+msgid "Another gate gives the same group its start."
+msgstr "Сол топқа старт уақытын басқа қақпа береді."

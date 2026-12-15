@@ -7265,3 +7265,36 @@ msgstr "Сайт занят этим треком: он будет отправ�
 
 msgid "This part of the track is outside the event's days."
 msgstr "Эта часть трека — вне дней мероприятия."
+
+msgid "A line passed either way"
+msgstr "Линия в обе стороны"
+
+msgid "A line passed one way"
+msgstr "Линия в одну сторону"
+
+msgid "A circle"
+msgstr "Круг"
+
+msgid "A line needs both its ends."
+msgstr "У линии должны быть оба конца."
+
+msgid "A circle needs its centre and its radius."
+msgstr "У круга должны быть центр и радиус."
+
+msgid "A circle's radius is 5 to 5000 metres."
+msgstr "Радиус круга — от 5 до 5000 метров."
+
+msgid "Only a line passed either way times its way back."
+msgstr "Обратное направление засекает только линия в обе стороны."
+
+msgid "Only a start gate gives its groups their starts."
+msgstr "Старты группам даёт только стартовые ворота."
+
+msgid "A gate without a timing point only gives its groups their starts."
+msgstr "Ворота без точки хронометража только дают старты группам."
+
+msgid "Another gate times this point for the same group."
+msgstr "Эту точку для той же группы уже засекают другие ворота."
+
+msgid "Another gate gives the same group its start."
+msgstr "Той же группе старт уже дают другие ворота."
