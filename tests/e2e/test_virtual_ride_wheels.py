@@ -105,13 +105,17 @@ def test_settings_kept_before_are_read_from_their_circumference(page: Page, live
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_bike_type_brings_its_wheel_from_the_list(page: Page, live_server):
+def test_choosing_a_bike_type_leaves_the_wheel_and_the_bike_s_weight_as_they_were(page: Page, live_server):
+    """The maintainer, 2026-12-15: a bike's type set the wheel and the weight to its own, the rider's lost."""
     _trainer_in_its_menu(page, live_server)
     _choose(page, "#circ", "mm")
+    _choose(page, "#wheelMm", "2150")
+    _choose(page, "#bikeKg", "10.4")
     _choose(page, "#bikeType", "mtb")
-    expect(page.locator("#circ")).to_have_value("29\u00d72.1")
-    expect(page.locator("#wheelMmF")).to_be_hidden()
-    assert page.evaluate("settings.circ") == 2288
+    expect(page.locator("#circ")).to_have_value("mm")
+    expect(page.locator("#wheelMm")).to_have_value("2150")
+    expect(page.locator("#bikeKg")).to_have_value("10.4")
+    assert page.evaluate("[settings.bikeType, settings.circ, settings.bikeKg]") == ["mtb", 2150, 10.4]
 
 
 @pytest.mark.django_db(transaction=True)
