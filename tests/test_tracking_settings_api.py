@@ -1,0 +1,69 @@
+"""An event's timing-by-tracks settings through the API (issue #447, FR-001, FR-002; event-tracking-api.md)."""
+
+from django.test import TestCase
+
+from accounts.models import User
+from api.tests import ApiTestMixin, _competition, _user
+from tracking.models import EventTracking
+
+
+class TrackingSettingsApiTest(TestCase, ApiTestMixin):
+    def setUp(self):
+        self.author = _user("author", role=User.Role.ORGANIZER)
+        self.comp = _competition(submitted_by=self.author)
+        self.url = f"/api/v1/competitions/{self.comp.pk}/tracking/"
+
+    def put(self, data, user):
+        return self.client.put(self.url, data, content_type="application/json", **self.auth(user))
+
+    def test_its_editor_reads_the_defaults_and_no_row_is_made(self):
+        resp = self.get(self.url, user=self.author)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["enabled"], False)
+        self.assertEqual(resp.json()["priority"], 90)
+        self.assertFalse(EventTracking.objects.exists())
+
+    def test_one_who_may_not_edit_the_event_finds_nothing(self):
+        stranger = _user("stranger")
+        self.assertEqual(self.get(self.url, user=stranger).status_code, 404)
+        self.assertEqual(self.put({"enabled": True}, stranger).status_code, 404)
+        self.assertEqual(self.client.get(self.url).status_code, 401)
+        self.comp.is_deleted = True
+        self.comp.save(update_fields=["is_deleted"])
+        self.assertEqual(self.get(self.url, user=self.author).status_code, 404)
+
+    def test_an_admin_edits_any_event(self):
+        admin = _user("admin", role=User.Role.ADMIN)
+        self.assertEqual(self.put({"enabled": True}, admin).status_code, 200)
+
+    def test_a_put_changes_what_it_names_and_keeps_the_rest(self):
+        self.assertEqual(self.put({"enabled": True, "priority": 70}, self.author).status_code, 200)
+        resp = self.put({"silent_after_s": 600}, self.author)
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual((data["enabled"], data["priority"], data["silent_after_s"]), (True, 70, 600))
+        self.assertEqual(EventTracking.objects.get().priority, 70)
+
+    def test_a_marks_fields_come_in_their_own_order_each_once(self):
+        resp = self.put({"mark_fields": ["team", "name", "team"]}, self.author)
+        self.assertEqual(resp.json()["mark_fields"], ["name", "team"])
+
+    def test_settings_out_of_their_bounds_are_refused(self):
+        for bad in (
+            {"priority": 0},
+            {"priority": 100},
+            {"audience": "friends"},
+            {"mark_fields": ["phone"]},
+            {"delay_s": 86401},
+            {"silent_after_s": 59},
+            {"margin_h": 73},
+            {"delay_s": 299, "delay_moving_only": True},
+        ):
+            with self.subTest(bad=bad):
+                self.assertEqual(self.put(bad, self.author).status_code, 422)
+        self.assertFalse(EventTracking.objects.exists())
+
+    def test_a_delay_by_movement_needs_a_stays_length(self):
+        resp = self.put({"delay_s": 300, "delay_moving_only": True}, self.author)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.put({"delay_s": 120}, self.author).status_code, 422)

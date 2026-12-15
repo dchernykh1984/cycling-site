@@ -70,6 +70,7 @@ def _register_routers() -> None:
     from api.endpoints.disciplines import event_types_router
     from api.endpoints.disciplines import router as disciplines_router
     from api.endpoints.event_photos import router as event_photos_router
+    from api.endpoints.event_tracking import router as event_tracking_router
     from api.endpoints.gallery import router as gallery_router
     from api.endpoints.home import router as home_router
     from api.endpoints.live_stats import router as live_stats_router
@@ -95,6 +96,7 @@ def _register_routers() -> None:
     from assistant.api import router as assistant_router
 
     api.add_router("/competitions/", competitions_router)
+    api.add_router("/competitions/", event_tracking_router)
     api.add_router("/news/", news_router)
     api.add_router("/knowledge/", knowledge_router)
     api.add_router("/locations/", locations_router)
