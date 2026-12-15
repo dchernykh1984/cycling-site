@@ -37,24 +37,24 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 4 -- gates, crossings, the online judge's streams, recount (US2, US3; FR-017-020, FR-022-029; R5, R6, R14)
 
-- [ ] T010 `Gate` and its checks (a line's ends, a circle's radius, `point_back` only for a line passed either way,
+- [x] T010 `Gate` and its checks (a line's ends, a circle's radius, `point_back` only for a line passed either way,
   no timing point shared by two gates for one group, no category given starts by two gates), `GET`/`POST`/`PATCH`/
   `DELETE .../tracking/gates` (event-tracking-api.md); a gate's change asks a recount; tests.
-- [ ] T011 `tracking/geometry.py`: a step between two positions crossing a line (its direction) or entering a circle,
+- [x] T011 `tracking/geometry.py`: a step between two positions crossing a line (its direction) or entering a circle,
   at the moment between them; tests.
-- [ ] T012 `Crossing`, `StreamChange`; `tracking/crossings.py`: a held piece's crossings inside it and across its
+- [x] T012 `Crossing`, `StreamChange`; `tracking/crossings.py`: a held piece's crossings inside it and across its
   seams with the same source's neighbours once both are held, never across a break or a hole (R5); passings by the
   gate's pause and the one that counts by the sources' ranks; the points marked changed in the piece's transaction
   (R6); tests.
-- [ ] T013 `protocols/streams.py`: `clock`, the stream's replace and the writing rule, moved from `trainer/race.py`
+- [x] T013 `protocols/streams.py`: `clock`, the stream's replace and the writing rule, moved from `trainer/race.py`
   for both; `tracking/streams.py`: a marked point's lines from its counted crossings and the riders' bibs, the
   device `online-judge` at the event's tracks' priority, a change of the priority written with a raised revision;
   tests.
-- [ ] T014 `tracking/recount.py`: the background thread beside `trainer/sending.py`'s (`gunicorn.conf.py`) writing
+- [x] T014 `tracking/recount.py`: the background thread beside `trainer/sending.py`'s (`gunicorn.conf.py`) writing
   the marked points every few seconds and counting tracks again where asked (`POST .../tracking/recount`, a gate's
   change, the event's days, margin or place); the marks a bib change, a deleted entry or account and a category
   change leave; tests.
-- [ ] T015 the gates on the settings page's map (`static/tracking/gates-editor.js`, Leaflet as `route_track.js`);
+- [x] T015 the gates on the settings page's map (`static/tracking/gates-editor.js`, Leaflet as `route_track.js`);
   Playwright at 360 px.
 
 ## Slice 5 -- groups' starts from gates (FR-020, FR-021; R7)
