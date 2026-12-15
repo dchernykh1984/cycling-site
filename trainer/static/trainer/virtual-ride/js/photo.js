@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Фоторежим ---------------- */
-function stampText() { const d = new Date(), p = n => String(n).padStart(2, '0'); return { a: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), b: 'ALATAU CAM ' + (world ? world.route.name.toUpperCase() : '') }; }
+function stampText() { const d = new Date(), p = n => String(n).padStart(2, '0'); return { a: d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()), b: 'CAM ' + (world ? world.route.name.toUpperCase() : '') }; }
 function updateStamp() { const s = stampText(); $('#stamp').innerHTML = '<span class="rec">● REC</span> ' + s.a + '<br>' + s.b; }
 function syncPhotoUI() {
   const set = (id, out, v, f) => { $(id).value = v; $(out).textContent = f(v); };

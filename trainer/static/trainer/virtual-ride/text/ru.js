@@ -1,7 +1,7 @@
 // The trainer's words in Russian, the page's default: t() says a key another language lacks in Russian.
 const TEXT_RU = {
-    "title": "Алатау — виртуальные заезды по Алматы",
-    "brand": "Алатау",
+    "title": "Виртуальные заезды",
+    "brand": "Виртуальные заезды",
     "loading": "Строим трассу…",
     "loadingRoute": "Строим трассу «{route}»…",
     "a11y.view3d": "Трёхмерный вид маршрута",
