@@ -7198,3 +7198,43 @@ msgstr "Где вы едете, увидят участники мероприя
 
 msgid "Those the organizer gave the event's secret link will see where you ride."
 msgstr "Где вы едете, увидят те, кому организатор дал секретную ссылку мероприятия."
+
+msgid "Ride with the tracker"
+msgstr "Ехать с трекером"
+
+msgid "The tracker app"
+msgstr "Приложение-трекер"
+
+msgid "This sign-in was not begun by the tracker app."
+msgstr "Этот вход начат не из приложения-трекера."
+
+msgid "Record your ride with the tracker app: the organizers time it by your track."
+msgstr "Запишите заезд приложением-трекером: организаторы засекут время по вашему треку."
+
+msgctxt "a rider's registration"
+msgid "Entry"
+msgstr "Заявка"
+
+msgid "On the phone you will ride with: the tracker app opens, tied to this entry. The button works once, for five minutes."
+msgstr "На телефоне, с которым поедете: откроется приложение-трекер, привязанное к этой заявке. Кнопка работает один раз, пять минут."
+
+msgid "Open the tracker app"
+msgstr "Открыть приложение-трекер"
+
+msgid "Another phone"
+msgstr "Другой телефон"
+
+msgid "Open this address on the phone that will ride, within five minutes."
+msgstr "Откройте этот адрес на телефоне, с которым поедете, в течение пяти минут."
+
+msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
+msgstr "Эта ссылка — для приложения-трекера на телефоне с Android. Если вы видите эту страницу, телефон не передал ссылку приложению или приложение на нём не установлено."
+
+msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event's page again."
+msgstr "Если ничего не открылось, установите на этот телефон приложение-трекер и снова нажмите «Ехать с трекером» на странице мероприятия."
+
+msgid "Which entry will the app send for?"
+msgstr "Для какой заявки приложение будет отправлять трек?"
+
+msgid "You have no entries in events with timing by tracks. Register for such an event, then sign in from the app again."
+msgstr "У вас нет заявок на мероприятия с хронометражем по трекам. Зарегистрируйтесь на такое мероприятие и снова войдите из приложения."

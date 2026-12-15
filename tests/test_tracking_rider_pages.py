@@ -1,0 +1,102 @@
+"""The rider's way into the tracker app (issue #447, FR-011, research R2): the event page's button, the app's own
+sign-in, the link's landing and the app's assetlinks.json."""
+
+import json
+import re
+
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import override
+
+from accounts.models import User
+from api.tests import _competition, _registration, _user
+from tracking.models import EventTracking, TrackerCode, TrackerKey
+from trainer.app_tokens import s256
+
+PHONE = "0123456789abcdef0123456789abcdef"
+VERIFIER = "v" * 43
+CODE_IN_LINK = re.compile(r"/tracker/open/\?code=([A-Za-z0-9_\-]+)")
+
+
+class RiderPagesTest(TestCase):
+    def setUp(self):
+        self.rider = _user("rider")
+        self.comp = _competition(submitted_by=_user("org", role=User.Role.ORGANIZER), date_start=timezone.localdate())
+        self.tracking = EventTracking.objects.create(competition=self.comp, enabled=True)
+        self.entry = _registration(self.comp, user=self.rider)
+        with override("en"):
+            self.detail = reverse("competition_detail", args=[self.comp.pk])
+            self.ride = reverse("tracking_ride", args=[self.comp.pk])
+            self.sign_in = reverse("tracker_sign_in")
+            self.landing = reverse("tracker_open")
+
+    def test_the_event_page_offers_the_tracker_to_a_rider_whose_entry_may_send(self):
+        self.client.force_login(self.rider)
+        self.assertContains(self.client.get(self.detail), self.ride)
+        self.tracking.enabled = False
+        self.tracking.save(update_fields=["enabled"])
+        self.assertNotContains(self.client.get(self.detail), self.ride)
+
+    def test_nobody_else_sees_the_button(self):
+        self.client.force_login(_user("reader"))
+        self.assertNotContains(self.client.get(self.detail), self.ride)
+        self.entry.is_rejected = True
+        self.entry.save(update_fields=["is_rejected"])
+        self.client.force_login(self.rider)
+        self.assertNotContains(self.client.get(self.detail), self.ride)
+
+    def test_the_button_hands_a_code_over_privately(self):
+        self.client.force_login(self.rider)
+        resp = self.client.post(self.ride, {"entry": self.entry.pk})
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("no-store", resp["Cache-Control"])
+        self.assertEqual((resp["Referrer-Policy"], resp["X-Robots-Tag"]), ("no-referrer", "noindex"))
+        code = CODE_IN_LINK.search(resp.content.decode()).group(1)
+        self.assertEqual(TrackerCode.objects.get().challenge, "")
+        resp = self.client.post("/api/v1/tracker/keys", {"code": code, "installation": PHONE}, "application/json")
+        self.assertEqual(resp.status_code, 200)
+
+    @override_settings(TRACKER_APP_PACKAGE="team.example.tracker")
+    def test_with_the_apps_package_set_the_button_opens_it_by_an_intent(self):
+        self.client.force_login(self.rider)
+        page = self.client.post(self.ride, {"entry": self.entry.pk}).content.decode()
+        self.assertIn('href="intent://testserver/en/tracker/open/?code=', page)
+        self.assertIn("package=team.example.tracker;S.browser_fallback_url=http%3A%2F%2Ftestserver", page)
+
+    def test_an_entry_that_may_not_send_gets_no_code(self):
+        other = _registration(self.comp, user=_user("other"))
+        self.client.force_login(self.rider)
+        self.assertEqual(self.client.post(self.ride, {"entry": other.pk}).status_code, 403)
+        self.assertFalse(TrackerCode.objects.exists())
+
+    def test_the_apps_sign_in_gives_a_code_its_verifier_opens(self):
+        query = f"?challenge={s256(VERIFIER)}&installation={PHONE}"
+        self.assertEqual(self.client.get(self.sign_in + query).status_code, 302)  # to sign in first
+        self.client.force_login(self.rider)
+        self.assertEqual(self.client.get(self.sign_in + "?challenge=x&installation=" + PHONE).status_code, 400)
+        self.assertContains(self.client.get(self.sign_in + query), f'value="{self.entry.pk}"')
+        page = self.client.post(self.sign_in + query, {"entry": self.entry.pk}).content.decode()
+        code = CODE_IN_LINK.search(page).group(1)
+        body = {"code": code, "installation": PHONE, "verifier": VERIFIER}
+        self.assertEqual(self.client.post("/api/v1/tracker/keys", body, "application/json").status_code, 200)
+        self.assertEqual(TrackerKey.objects.get().registration, self.entry)
+
+    def test_the_links_landing_says_what_to_do_and_keeps_the_code_private(self):
+        resp = self.client.get(self.landing + "?code=abc")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Referrer-Policy"], "no-referrer")
+        self.assertContains(resp, "/tracker/open/?code=abc")
+
+
+class AssetLinksTest(TestCase):
+    def test_nothing_is_claimed_without_the_apps_settings(self):
+        self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)
+
+    @override_settings(TRACKER_APP_PACKAGE="team.example.tracker", TRACKER_APP_CERT_SHA256=["AB:CD"])
+    def test_the_site_names_its_tracker_app(self):
+        data = json.loads(self.client.get("/.well-known/assetlinks.json").content)
+        target = data[0]["target"]
+        self.assertEqual(
+            (target["package_name"], target["sha256_cert_fingerprints"]), ("team.example.tracker", ["AB:CD"])
+        )

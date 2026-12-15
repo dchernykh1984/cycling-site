@@ -28,6 +28,7 @@ from cycling_site.sitemaps import (
     WagtailPagesSitemap,
 )
 from search import views as search_views
+from tracking import views as tracking_views
 
 
 def favicon_redirect(request):
@@ -181,6 +182,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("apple-touch-icon.png", touch_icon_redirect, name="apple_touch_icon"),
     path("apple-touch-icon-precomposed.png", touch_icon_redirect, name="apple_touch_icon_precomposed"),
     path("robots.txt", robots_txt, name="robots_txt"),
+    path(".well-known/assetlinks.json", tracking_views.assetlinks, name="assetlinks"),
     re_path(
         r"^(?P<key>[A-Za-z0-9\-]{8,128})\.txt$",
         indexnow_key_file,
@@ -222,6 +224,7 @@ urlpatterns += i18n_patterns(
     path("news/", include("news.urls")),
     path("calendar/", include("event_photos.urls")),
     path("calendar/", include("tracking.urls")),
+    path("tracker/", include("tracking.tracker_urls")),
     path("calendar/", include("calendar_app.urls")),
     path("gallery/", include("gallery.urls")),
     path("virtual-ride/", include("trainer.urls")),
