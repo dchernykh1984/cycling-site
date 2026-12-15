@@ -10,9 +10,10 @@ from django.db import transaction
 from django.db.models import Q
 
 from event_photos.models import IssuedBib
-from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
-from protocols.streams import clock, replace, stream, writes
+from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesUpload, RemotePointUpload
+from protocols.streams import clock, group_name, replace, stream, writes
 
+from . import starts
 from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange
 
 
@@ -40,17 +41,30 @@ def lines(tracking: EventTracking, point: int) -> list[str]:
     return [f"{bibs[entry]}#{clock(at, zone)}#nextLap#" for entry, at in rows if entry in bibs]
 
 
+def _online_judge(model, tracking: EventTracking, **key):
+    """The online judge's stream locked for writing, at the event's tracks' priority; a changed priority alone is
+    written with a raised revision, so the protocol generator reads it."""
+    row = stream(model, tracking.competition, ONLINE_JUDGE_DEVICE, **key)
+    if row.priority != tracking.priority:
+        row.priority = tracking.priority
+        row.client_revision += 1
+        row.save(update_fields=["priority", "client_revision", "updated_at"])
+    return row
+
+
 def write_point(tracking: EventTracking, point: int) -> None:
-    """One point's stream of the online judge, at the event's tracks' priority; a changed priority alone is written
-    with a raised revision, so the protocol generator reads it."""
+    """One point's stream of the online judge."""
     model, key = _model(point)
     with transaction.atomic():
-        row = stream(model, tracking.competition, ONLINE_JUDGE_DEVICE, **key)
-        if row.priority != tracking.priority:
-            row.priority = tracking.priority
-            row.client_revision += 1
-            row.save(update_fields=["priority", "client_revision", "updated_at"])
-        replace(row, lines(tracking, point))
+        replace(_online_judge(model, tracking, **key), lines(tracking, point))
+
+
+def write_starts(tracking: EventTracking) -> None:
+    """The groups' starts the start gates give, worked out anew and written as ``group#time#`` (R7)."""
+    zone = tracking.competition.timezone
+    with transaction.atomic():
+        row = _online_judge(GroupTimesUpload, tracking)
+        replace(row, [f"{group_name(start.category)}#{clock(start.at, zone)}#" for start in starts.keep(tracking)])
 
 
 def write_marked(tracking: EventTracking) -> int:
@@ -59,16 +73,28 @@ def write_marked(tracking: EventTracking) -> int:
     if not (tracking.enabled and writes(tracking.competition)):
         return 0
     written = 0
-    for change in StreamChange.objects.filter(tracking=tracking).exclude(point=GROUP_STARTS_POINT):
-        write_point(tracking, change.point)
+    for change in StreamChange.objects.filter(tracking=tracking):
+        if change.point == GROUP_STARTS_POINT:
+            write_starts(tracking)
+        else:
+            write_point(tracking, change.point)
         StreamChange.objects.filter(pk=change.pk, asked_at=change.asked_at).delete()
         written += 1
     return written
 
 
 def all_points(tracking: EventTracking) -> set[int]:
-    """Every point the online judge times or has written: its gates' and its streams'."""
-    points = {p for gate in Gate.objects.filter(tracking=tracking) for p in gate.points()}
+    """Every point the online judge times or has written -- its gates' and its streams' --, and the groups' starts
+    where a gate gives them."""
+    gates = list(Gate.objects.filter(tracking=tracking))
+    points = {p for gate in gates for p in gate.points()}
+    if (
+        any(gate.starts_groups for gate in gates)
+        or GroupTimesUpload.objects.filter(
+            competition_id=tracking.competition_id, device_id=ONLINE_JUDGE_DEVICE
+        ).exists()
+    ):
+        points.add(GROUP_STARTS_POINT)
     if FinishTimesUpload.objects.filter(competition_id=tracking.competition_id, device_id=ONLINE_JUDGE_DEVICE).exists():
         points.add(0)
     points |= set(

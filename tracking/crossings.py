@@ -15,7 +15,18 @@ from dataclasses import dataclass
 from django.utils import timezone
 
 from . import geometry, pieces
-from .models import Crossing, EventTracking, Gate, GateKind, Piece, PieceState, StreamChange, Track, TrackSource
+from .models import (
+    GROUP_STARTS_POINT,
+    Crossing,
+    EventTracking,
+    Gate,
+    GateKind,
+    Piece,
+    PieceState,
+    StreamChange,
+    Track,
+    TrackSource,
+)
 
 
 @dataclass(frozen=True)
@@ -125,7 +136,10 @@ def count_passings(track: Track, gate: Gate) -> set[int]:
     for row in changed:
         row.counted = row.pk in counts
     Crossing.objects.bulk_update(changed, ["counted"])
-    return {p for row in changed if (p := point_of(gate, row.forward)) is not None}
+    points = {p for row in changed if (p := point_of(gate, row.forward)) is not None}
+    if changed and gate.starts_groups:
+        points.add(GROUP_STARTS_POINT)
+    return points
 
 
 def mark_changed(tracking: EventTracking, points) -> None:

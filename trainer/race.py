@@ -146,8 +146,7 @@ def categories(competition: Competition) -> list[RegistrationCategory]:
 
 def group_of(member) -> str:
     """The rider's group as the start list and the group times name it: their category, else one group for all."""
-    category = member.registration.category if member.registration else None
-    return _one_line(category.name) if category else "1"
+    return streams.group_name(member.registration.category if member.registration else None)
 
 
 def laps_of(member) -> int:
@@ -196,8 +195,7 @@ def start_offset_s(race, member) -> int:
 # -- Lines ------------------------------------------------------------------
 
 
-def _one_line(text: str) -> str:
-    return " ".join(str(text).replace("#", " ").split())
+_one_line = streams.one_line
 
 
 def _delay(seconds: int) -> str:

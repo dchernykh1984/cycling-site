@@ -20,7 +20,7 @@ from trainer import alarms
 
 from . import crossings, store, streams
 from .crossings import Point
-from .models import Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
+from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
 from .pieces import positions
 
 logger = logging.getLogger(__name__)
@@ -153,11 +153,12 @@ def recount_track(track: Track) -> None:
                 crossings.count_passings(locked, gate)
             after = {(c.gate_id, c.forward, c.at, c.counted) for c in Crossing.objects.filter(track=locked)}
             gates = {g.pk: g for g in Gate.objects.filter(tracking_id=locked.tracking_id)}
+            moved = {(gate_id, forward) for gate_id, forward, _at, _counted in before ^ after if gate_id in gates}
             changed = {
-                point
-                for gate_id, forward, _at, _counted in before ^ after
-                if gate_id in gates and (point := crossings.point_of(gates[gate_id], forward)) is not None
+                p for gate_id, forward in moved if (p := crossings.point_of(gates[gate_id], forward)) is not None
             }
+            if any(gates[gate_id].starts_groups for gate_id, _forward in moved):
+                changed.add(GROUP_STARTS_POINT)
             crossings.mark_changed(locked.tracking, changed)
             Track.objects.filter(pk=locked.pk, recount_asked_at=asked).update(recount_asked_at=None)
             return
