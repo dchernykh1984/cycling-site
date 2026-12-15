@@ -18,7 +18,9 @@ from calendar_app.models import Competition
 from calendar_app.visibility import is_public
 from event_photos.bindings import recompute as recompute_bindings
 from event_photos.models import IssuedBib
+from protocols import streams
 from protocols.models import FinishTimesUpload, GroupTimesUpload, RemotePointUpload, StartListUpload
+from protocols.streams import clock
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.models import GroupRide, GroupRideMember
 
@@ -27,7 +29,6 @@ MAX_POINTS = 20
 #: A crossing may come this much after it happened (a page catching up) and no later than now plus this
 CLOCK_SLACK = timedelta(seconds=5)
 DAYS_APART = timedelta(days=2)  # how far one place's day can be from another's: zones from UTC-12 to UTC+14
-_EPOCH = datetime(1970, 1, 1).date()
 
 
 class NoBibError(Exception):
@@ -84,8 +85,7 @@ def registered_for(user, event_ids) -> set[int]:
 
 def writing(race) -> bool:
     """Whether the race writes timing: tied to an event that is live and keeps its upload token."""
-    event = race.competition
-    return bool(event and event.upload_token and not event.is_deleted and event.status == Competition.Status.APPROVED)
+    return race.competition is not None and streams.writes(race.competition)
 
 
 # -- Bibs, groups and starts ------------------------------------------------
@@ -200,13 +200,6 @@ def _one_line(text: str) -> str:
     return " ".join(str(text).replace("#", " ").split())
 
 
-def clock(when: datetime, zone) -> str:
-    """'D H:M:S.mmm' as the chronometer writes a moment: D the days since 1970 at the event's place."""
-    local = timezone.localtime(when, zone)
-    days = (local.date() - _EPOCH).days
-    return f"{days} {local.hour}:{local.minute}:{local.second}.{local.microsecond // 1000:03d}"
-
-
 def _delay(seconds: int) -> str:
     return f"{seconds // 3600}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
 
@@ -225,17 +218,7 @@ def start_line(race, member) -> str:
 
 
 def _stream(model, race, **key):
-    row, _created = model.objects.select_for_update().get_or_create(
-        competition=race.competition, device_id=device_id(race), **key
-    )
-    return row
-
-
-def _replace(row, items: list[str]) -> None:
-    if row.items != items:
-        row.items = items
-        row.client_revision += 1
-        row.save(update_fields=["items", "client_revision", "updated_at"])
+    return streams.stream(model, race.competition, device_id(race), **key)
 
 
 def last_start(race, riders) -> datetime:
@@ -261,14 +244,14 @@ def write_start(race) -> None:
         if race.competition is None or not writing(race):
             return
         zone = race.competition.timezone
-        _replace(_stream(StartListUpload, race), [start_line(race, m) for m in riders])
+        streams.replace(_stream(StartListUpload, race), [start_line(race, m) for m in riders])
         starts: dict[str, datetime] = {}
         for m in riders:
             group = group_of(m)
             if group not in starts:
                 offset = 0 if race.mode == race.Mode.ITT else start_offset_s(race, m)
                 starts[group] = race.start_at + timedelta(seconds=offset)
-        _replace(_stream(GroupTimesUpload, race), [f"{g}#{clock(t, zone)}#" for g, t in starts.items()])
+        streams.replace(_stream(GroupTimesUpload, race), [f"{g}#{clock(t, zone)}#" for g, t in starts.items()])
     recompute_bindings(race.competition)
 
 
@@ -294,5 +277,5 @@ def record_crossing(race, member, point: int, at: datetime, last: bool) -> bool:
             return True
         if sum(item.startswith(f"{member.bib}#") for item in row.items) >= laps_of(member):
             return False
-        _replace(row, [*row.items, line])
+        streams.replace(row, [*row.items, line])
     return True
