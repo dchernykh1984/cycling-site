@@ -1,0 +1,99 @@
+"""A piece of a track on the wire (issue #447, research R4, contracts/tracker-api.md).
+
+Columns of scaled whole numbers, each value but the first its difference from the one before: time and the phone's
+clock in milliseconds since 1970 (UTC), latitude and longitude in millionths of a degree, accuracy in metres, speed in
+tenths of a metre a second, battery in per cent (-1 where the phone has none), flags (bit 0 mocked, bit 1 after a
+break). At most 600 positions.
+"""
+
+import hashlib
+import json
+from dataclasses import dataclass
+from typing import TypeIs
+
+MAX_POSITIONS = 600
+COLUMNS = ("t", "clock", "lat", "lon", "acc", "speed", "battery", "flags")
+FLAG_MOCKED = 1
+FLAG_AFTER_BREAK = 2
+LAT_MAX = 90_000_000
+LON_MAX = 180_000_000
+
+
+class MalformedError(ValueError):
+    """The site cannot read the piece: it is refused for good."""
+
+
+@dataclass(frozen=True)
+class Position:
+    t: int
+    clock: int
+    lat: int
+    lon: int
+    acc: int
+    speed: int
+    battery: int
+    flags: int
+
+    @property
+    def mocked(self) -> bool:
+        return bool(self.flags & FLAG_MOCKED)
+
+    def brief(self) -> dict:
+        """The position as a track's row keeps one: its first, last or newest."""
+        return {"t": self.t, "lat": self.lat, "lon": self.lon, "acc": self.acc, "battery": self.battery}
+
+
+def is_whole(value: object) -> TypeIs[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def canonical(piece: dict) -> bytes:
+    """The piece as kept and summed: the same content always gives the same bytes."""
+    return json.dumps(piece, sort_keys=True, separators=(",", ":")).encode()
+
+
+def checksum(piece: dict) -> str:
+    return hashlib.sha256(canonical(piece)).hexdigest()
+
+
+def number(piece) -> tuple[str, int]:
+    """The piece's source and number, which a refusal is kept under; MalformedError when they cannot be read."""
+    if not isinstance(piece, dict):
+        raise MalformedError("not an object")
+    source, seq = piece.get("source"), piece.get("seq")
+    if not isinstance(source, str) or not source or len(source) > 32 or not is_whole(seq) or seq < 1:
+        raise MalformedError("source or seq")
+    return source, seq
+
+
+def positions(piece: dict) -> list[Position]:
+    """The piece's positions, each value summed from its differences; MalformedError for anything the contract does not
+    allow -- a column missing or of another length, a value not a whole number, a place off the globe."""
+    count = piece.get("count")
+    if not is_whole(count) or not 1 <= count <= MAX_POSITIONS:
+        raise MalformedError("count")
+    columns = []
+    for name in COLUMNS:
+        column = piece.get(name)
+        if not isinstance(column, list) or len(column) != count or not all(is_whole(v) for v in column):
+            raise MalformedError(name)
+        summed, total = [], 0
+        for value in column:
+            total += value
+            summed.append(total)
+        columns.append(summed)
+    found = [Position(*values) for values in zip(*columns, strict=True)]
+    if any(abs(p.lat) > LAT_MAX or abs(p.lon) > LON_MAX or p.t <= 0 for p in found):
+        raise MalformedError("place or time")
+    return found
+
+
+def ranges(numbers) -> list[list[int]]:
+    """Numbers as the answer names them: [[1, 7], [9, 12]]."""
+    out: list[list[int]] = []
+    for n in sorted(set(numbers)):
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return out

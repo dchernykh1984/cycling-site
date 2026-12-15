@@ -577,6 +577,9 @@ PRIVATE_MEDIA_PREFIX = "private/"
 # The virtual rides' tracks, packed, a file a ride (trainer.tracks): empty, under MEDIA_ROOT's private part -- the
 # persistent disk, which grows more easily than the database (the maintainer, 2026-12-05). Tests point it elsewhere.
 RIDE_TRACKS_DIR = env("RIDE_TRACKS_DIR", default="")
+# The riders' phone tracks of timing by tracks (tracking.store, issue #447): an append-only file a track, under
+# MEDIA_ROOT's private part unless set. Tests point it elsewhere.
+TRACKS_DIR = env("TRACKS_DIR", default="")
 # How long a "not me" may still be undone.
 PHOTO_DECISION_UNDO_SECONDS = env.int("PHOTO_DECISION_UNDO_SECONDS", default=10)
 # A start-list line with this many stages or more is not expanded into stage bibs.
