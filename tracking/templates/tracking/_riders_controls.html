@@ -1,0 +1,11 @@
+{% load i18n %}
+{% comment %}Issue #447: under the event's map, when the asker may see its riders -- how late the map is, and full
+screen.{% endcomment %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4 tracking-riders-controls">
+  <button type="button" class="btn btn-outline-primary btn-sm" id="tracking-full-screen" aria-pressed="false"
+          data-enter="{% trans 'Full screen' %}" data-leave="{% trans 'Leave full screen' %}">{% trans "Full screen" %}</button>
+  <span class="small" id="tracking-riders-note" data-finished="{% trans 'finished' context 'a rider' %}"
+        data-stopped="{% trans 'stopped' context 'a rider' %}" data-silent="{% trans 'silent, minutes' %}">
+    {% if riders.late_min %}{% blocktrans count minutes=riders.late_min %}The map shows the riders {{ minutes }} minute late.{% plural %}The map shows the riders {{ minutes }} minutes late.{% endblocktrans %}{% else %}{% trans "The map shows the riders as they ride." %}{% endif %}
+  </span>
+</div>

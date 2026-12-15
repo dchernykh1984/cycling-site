@@ -1,0 +1,77 @@
+"""E2E for the riders on the event's map (issue #447, research R11): on a phone, a reader the event lets see its riders
+finds their marks with their words, opens a rider's track with a tap, and takes the map full screen and back; nothing
+scrolls sideways and the controls take a tap; in every skin the words under the map read."""
+
+import datetime
+
+import pytest
+from django.utils import timezone
+from playwright.sync_api import Page, expect
+
+from accounts.models import User
+from registrations.models import CompetitionRegistration
+from tests.e2e.contrast import is_large, legibility
+from tests.e2e.test_skin_contrast import NO_FADES, _in_state
+from tracking.models import Audience, EventTracking, LinePoint, ShownLevel, ShownMarks, Track
+
+
+@pytest.fixture
+def ridden(approved_competition):
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True, audience=Audience.EVERYONE)
+    rider = User.objects.create_user(username="e2e_map_rider", email="e2e_map_rider@test.local", password="pw12345!")
+    entry = CompetitionRegistration.objects.create(
+        competition=approved_competition,
+        user=rider,
+        first_name="Ivan",
+        last_name="Petrov",
+        birth_date=datetime.date(1990, 6, 15),
+        gender="M",
+    )
+    track = Track.objects.create(tracking=tracking, registration=entry, user=rider)
+    now = timezone.now()
+    for i in range(5):
+        LinePoint.objects.create(
+            track=track, moment=now - datetime.timedelta(minutes=5 - i), lat=43.2 + i * 0.002, lon=76.9
+        )
+    ShownMarks.objects.create(
+        tracking=tracking,
+        level=ShownLevel.READER,
+        built_at=now,
+        riders=[{"registration": entry.pk, "fields": {"bib": "77"}, "lat": 43.208, "lon": 76.9, "finished": False}],
+        shown_at={str(entry.pk): int(now.timestamp() * 1000)},
+    )
+    return approved_competition
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(page: Page, live_server, ridden, lang):
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
+    tooltip = page.locator(".leaflet-tooltip", has_text="77")
+    expect(tooltip).to_be_visible()
+    lines_before = page.locator("#competition-map path.leaflet-interactive").count()
+    page.locator("#competition-map path.leaflet-interactive").first.dispatch_event("click")
+    expect(page.locator("#competition-map path.leaflet-interactive")).not_to_have_count(lines_before)
+    button = page.locator("#tracking-full-screen")
+    box = button.bounding_box()
+    assert box and min(round(box["height"], 1), round(box["width"], 1)) >= 44, box
+    button.press("Enter")
+    expect(button).to_have_attribute("aria-pressed", "true")
+    button.press("Enter")
+    expect(button).to_have_attribute("aria-pressed", "false")
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_words_under_the_map_read_in_this_skin(page: Page, live_server, ridden):
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    page.add_style_tag(content=NO_FADES)
+    shortfalls = []
+    for control in page.locator(".tracking-riders-controls .btn, .tracking-riders-controls .small").all():
+        for state in ("rest", "hover", "focus"):
+            _in_state(page, control, state)
+            value = legibility(control)
+            if value < (3 if is_large(control) else 4.5):
+                shortfalls.append(f"{control.inner_text()!r} ({state}): {value:.2f}")
+    assert not shortfalls, shortfalls

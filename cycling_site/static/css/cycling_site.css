@@ -1036,6 +1036,15 @@ main .article-body h3 {
 }
 /* The gates' map on the timing-by-tracks settings page (issue #447): the event map's own height. */
 #gates-map { height: 320px; border-radius: 0.375rem; }
+/* The event map in full screen where the browser has no Fullscreen API for it (an iPhone): fixed over the page. */
+.competition-map-fixed { position: fixed; inset: 0; z-index: 1050; }
+.competition-map-fixed, .competition-map-frame:fullscreen {
+    display: flex; flex-direction: column; background: var(--bs-body-bg); padding: 0 0.5rem;
+}
+.competition-map-fixed #competition-map, .competition-map-frame:fullscreen #competition-map {
+    flex: 1 1 auto; height: auto !important; border-radius: 0 !important;
+}
+.tracking-riders-controls .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
 .service-account-pick,
 .virtual-rides-demo {
     display: flex;
