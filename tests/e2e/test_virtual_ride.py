@@ -2534,24 +2534,27 @@ def test_the_music_s_volume_is_kept_with_the_member_s_settings(page: Page, live_
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize("width", [320, 360, 1280])
+@pytest.mark.parametrize("lang", ["kk", "ru"])
 def test_the_music_s_volume_sits_in_the_top_bar_s_corner_named_and_big_enough_to_tap(
-    page: Page, live_server, width: int
+    page: Page, live_server, lang: str
 ):
     """The slider is the top bar's rightmost control -- on a phone above My records, which leaves it no room beside --
-    named in the page's language, and it and My records each answer a tap across 44 px: neither covers the other,
-    in Kazakh, the longest."""
-    page.set_viewport_size({"width": width, "height": 740})
-    _trainer_in_its_menu(page, live_server, "kk")
-    volume = page.get_by_role("slider", name=page.evaluate("TEXT.kk['music.menuName']"), exact=True)
-    records = page.locator("#btnRecords")
-    for control in (volume, records):
-        wide, high = control.evaluate(_REACH)
-        assert wide >= 44 and high >= 44, (control, wide, high)
-    v, r = volume.bounding_box(), records.bounding_box()
-    assert v is not None and r is not None
-    assert v["x"] + v["width"] >= r["x"] + r["width"] - 0.5 and v["y"] <= r["y"] + 0.5, (v, r)
-    assert page.locator(".topbar").evaluate("bar => bar.scrollWidth <= bar.clientWidth")
+    named in the page's language, and it and My records each answer a tap across 44 px: neither covers the other, and
+    the bar scrolls nowhere beside the heading -- in Kazakh, whose "My records" is the longest, and in Russian, whose
+    heading's word is (the maintainer, 2026-12-15: "Virtual rides")."""
+    page.set_viewport_size({"width": 320, "height": 740})
+    _trainer_in_its_menu(page, live_server, lang)
+    for width in (320, 360, 412, 1280):
+        page.set_viewport_size({"width": width, "height": 740})
+        volume = page.get_by_role("slider", name=page.evaluate(f"TEXT.{lang}['music.menuName']"), exact=True)
+        records = page.locator("#btnRecords")
+        for control in (volume, records):
+            wide, high = control.evaluate(_REACH)
+            assert wide >= 44 and high >= 44, (width, control, wide, high)
+        v, r = volume.bounding_box(), records.bounding_box()
+        assert v is not None and r is not None
+        assert v["x"] + v["width"] >= r["x"] + r["width"] - 0.5 and v["y"] <= r["y"] + 0.5, (width, v, r)
+        assert page.locator(".topbar").evaluate("bar => bar.scrollWidth <= bar.clientWidth"), width
 
 
 _RIDE_SOUNDING = "() => { const m = document.querySelector('#rideMusic'); return !m.paused && m.currentTime > 0; }"
