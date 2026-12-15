@@ -3140,12 +3140,18 @@ def test_a_remembered_route_no_map_has_any_more_gives_way_to_the_first(page: Pag
 def test_what_the_page_kept_under_its_old_name_moves_to_its_new_one(page: Page, live_server):
     # (the maintainer, 2026-12-15) the page's keys began with 'alatau:' until it took its general name: a member's
     # settings, devices and route move over once, and a key already under the new name keeps its own value (the old
-    # route, another, is dropped; 2200 mm is no wheel's default)
+    # route, another, is dropped; 2200 mm is no wheel's default). A key the storage has no room for -- a ride to
+    # resume, here -- stays where it was for a later visit, and the others move all the same.
     page.add_init_script(
-        "localStorage.setItem('alatau:settings', JSON.stringify({ circ: 2200 }));"
+        "localStorage.setItem('alatau:resume', JSON.stringify({ gid: 9 }));"
+        " localStorage.setItem('alatau:settings', JSON.stringify({ circ: 2200 }));"
         " localStorage.setItem('alatau:devices', JSON.stringify([{ id: 'hr-1', name: 'HRM Pro' }]));"
         " localStorage.setItem('alatau:route', JSON.stringify('oldtown'));"
         " localStorage.setItem('virtual-ride:route', JSON.stringify('center'));"
+        " const set = Storage.prototype.setItem;"
+        " Storage.prototype.setItem = function (k, v) {"
+        "   if (k === 'virtual-ride:resume') throw new DOMException('full', 'QuotaExceededError');"
+        "   return set.call(this, k, v); };"
     )
     _trainer_in_its_menu(page, live_server)
     got = page.evaluate(
@@ -3153,9 +3159,16 @@ def test_what_the_page_kept_under_its_old_name_moves_to_its_new_one(page: Page, 
             circ: settings.circ, route: routeSel,
             devices: JSON.parse(localStorage.getItem('virtual-ride:devices')),
             old: Object.keys(localStorage).filter(k => k.startsWith('alatau:')),
+            resume: localStorage.getItem('alatau:resume'),
         })"""
     )
-    assert got == {"circ": 2200, "route": "center", "devices": [{"id": "hr-1", "name": "HRM Pro"}], "old": []}, got
+    assert got == {
+        "circ": 2200,
+        "route": "center",
+        "devices": [{"id": "hr-1", "name": "HRM Pro"}],
+        "old": ["alatau:resume"],
+        "resume": '{"gid":9}',
+    }, got
 
 
 @pytest.mark.django_db(transaction=True)
