@@ -122,6 +122,14 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   how far they stray over a turn (`SEAT strays`, centimetres: 0.4 for the man, 0.6 for the woman) -- and each leg in one plane, the knee never thrown out
   (`KNEE_OUT`). Knees set wide made the figure wag its behind: look at a rebuilt figure from straight behind and
   straight in front at several moments of the turn, the man's and the woman's, before keeping it.
+- A figure's hands are the first person's gloves (`hands.js`), closed round its bike's own bar where its seat holds it
+  and riding on the hand's bone; the figure's own open hands are taken away (the maintainer, 2026-12-15: fingers spread
+  beside the bar). The glove goes on the bar's axis as the bar's surface shows it -- a straight tube's mesh has corners
+  at its ends only, and a time trial's tip mark sits on its extension's turned-up end --, and the build fails if the
+  bar does not run through the fist. A figure fits one bar: two kinds of bike share one only where their bars are the
+  same (a test holds it), as a mountain bike's and a hybrid's are not. Look at a rebuilt figure in the app, close up:
+  Blender's own glTF import moves a part that rides on a bone -- the gloves stood 10 cm off the bar there and on it in
+  the app.
 - A look or a behaviour the maintainer describes is written here and in the spec with the code that makes it, in the
   same pull request: a rule kept in the js alone is lost at the next rework.
 
