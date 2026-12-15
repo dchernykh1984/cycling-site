@@ -146,9 +146,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 
 ## Not built yet
 
-- Calls for help (the exchange's `help` part),
-  gates, the riders' map and who sees it (the secret link and its `POST /link`), calls for help, a rider's track file,
-  the event form's box and the assistant's question: slices 3-8 of `specs/447-online-judge/plan.md`.
+- The riders' map and who sees it (the secret link and its `POST /link`), the organizer's watch list, calls for help
+  (the exchange's `help` part), a rider's track file, the event form's box and the assistant's question: slices 6-8
+  of `specs/447-online-judge/plan.md`.
 - A code to scan for another phone: the page shows the link as text.
 
 ## Local assumptions
