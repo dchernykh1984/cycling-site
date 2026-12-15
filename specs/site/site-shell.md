@@ -39,100 +39,96 @@ home page, Map, Knowledge Base) is addressed under its own language's prefix
 (`cycling_site/page_mixins.OwnLanguageUrlMixin`), not under the default language's.
 
 **Virtual ride** (`trainer/`, `/<lang>/virtual-ride/`) frames an indoor-trainer page,
-`trainer/static/trainer/virtual-ride.html`, in an iframe that may use Web Bluetooth, WebUSB (an ANT+ stick), the screen wake
-lock and full screen. "Open full screen" puts that frame on the whole screen, as a protocol's button does, and
-Escape brings the page back; where a frame cannot go full screen (an iPhone) the link opens the same page on its
-own (`trainer/static/trainer/virtual-ride.js`, `tests/e2e/test_virtual_ride.py`). Wagtail's userbar, drawn on the
-site's other pages for a member who may open its admin, is left off this one in every skin: its button sat over
-the trainer's pause button in the frame's corner (`tests/test_virtual_ride.py`). The page is a static file that
-loads its own files from `trainer/static/trainer/virtual-ride/`, in the order it lists them: `virtual-ride.css`, its
-words (`text/<lang>.js`), its maps (`maps/`, below), its rider catalogue (`data/`) and its code, a file
-per part of it (`js/`: the physics, the ride, the scene, the riders, the devices, the HUD, the site's API and the
+`trainer/static/trainer/virtual-ride.html`, in an iframe that may use Web Bluetooth, WebUSB (an ANT+ stick), the screen
+wake lock and full screen. "Open full screen" puts that frame on the whole screen, as a protocol's button does, and
+Escape brings the page back; where a frame cannot go full screen (an iPhone) the link opens the same page on its own
+(`trainer/static/trainer/virtual-ride.js`, `tests/e2e/test_virtual_ride.py`). Wagtail's userbar, drawn on the site's
+other pages for a member who may open its admin, is left off this one in every skin: its button sat over the trainer's
+pause button in the frame's corner (`tests/test_virtual_ride.py`). The page is a static file that loads its own files
+from `trainer/static/trainer/virtual-ride/`. Its name -- its files', its title and menu heading ("Virtual rides") and
+the keys it keeps in the browser (`virtual-ride:...`) -- is the ride's, no place's (the maintainer, 2026-12-15): until
+then it was "Alatau", one range of mountains, said of every map, and what a member kept under `alatau:` moves to the new
+keys once, nothing lost (`js/helpers.js`, `tests/e2e/test_virtual_ride.py`). It loads them in the order it lists them:
+`virtual-ride.css`, its words (`text/<lang>.js`), its maps (`maps/`, below), its rider catalogue (`data/`) and its code,
+a file per part of it (`js/`: the physics, the ride, the scene, the riders, the devices, the HUD, the site's API and the
 rest). three.js 0.187.0 comes from the site itself (`trainer/static/trainer/vendor/three/0.187.0/`), as a module
-(`js/boot.js` makes it the global `THREE`) the page's other files run after, deferred; it draws as r128 did -- no
-colour management, linear output, lights times pi (issue #618). It needs WebGL2 and a browser from 2023 on (Safari
-16.4): an older one is told it is too old, one without WebGL2 what it lacks, and only one whose three.js did not come
-to check its network (`js/start.js`, `tests/e2e/test_virtual_ride.py`). The ride is stepped apart from its drawing: the physics (`js/physics.js` -- the speed from
-power or gear, the riders' drag, the bots, what a smart trainer is set to) and the ride's state and
-step (`js/ride.js` -- the countdown, the rider, the bots, laps, sights, the finish, a plan's steps)
-neither read the page nor draw, and nothing else steps the physics. Each frame the ride takes its
-step, the trainer is told the grade -- scaled by the setup page's difficulty, which the page says the legs feel and
-the speed never does: that comes from the route's own grade and the power -- and the rider's own drag (the
-rolling resistance of their bike
-and CdA x air density from their height, weight and bike, the numbers the ride moves them by, less
-the share a wake ahead takes), and the scene and the HUD are drawn from the ride's state; what
-happened in the step reaches the page through `rideHooks`. Without a power source -- a smart trainer or a power
-meter -- the power comes from a wheel or cadence sensor by the trainer type the setup page names (fluid, magnetic,
-rollers; a smart one counts as fluid), and the page says the type matters only then. Each reading -- the power,
-the cadence, the pulse and the wheel's speed -- comes from the devices that send it (`Sensors.reading`, the
-maintainer, 2026-12-03): in the member's order, the first that sends it leading and the next taking over once it
-drops out or falls silent (3 s; a pulse of 0 is a strap off the chest), or as the average of all that send it,
-chosen for each reading apart and kept with the member's settings (`settings.sources`). The devices section's
-block "Readings" (once "Where the readings come from") shows every reading a device in the list gives, one device's
-too, while the device is listed -- connected, or reconnecting after a dropout -- until the member removes it with
-Disconnect (the maintainer, 2026-12-08): its way, what its figures show -- now, or their mean
-over the last 3, 10 or 30 s (`settings.avg`, in force while a device in the list gives the reading and kept for its
-return; shown only, the ride goes by the reading itself, on its plate and its
-devices' figures under it alike, a workout's colours against the figure shown) --, and in order the devices with up
-and down buttons; a new device goes after those ordered. A reading the member has not set is taken
-as before: from the first device connected, the power from a smart trainer first and the cadence from the first device
-that turns -- only now a device that dropped out or fell silent is passed over.
-Each device's own readings show under its name in the list and in the block. In a ride every reading has a plate of
-its own -- the power large, the cadence and the pulse beside it -- with the reading it takes large and, where two or
-more devices give it, each device's own under it in the member's order, named as shortly as tells it from the others
-("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never changes under the eye;
-pedals or a cadence sensor that stop turning while they still send -- their power, the same count of turns -- read a
-cadence of 0, here and in the list and the block (the maintainer, 2026-12-05: the devices' own readings, a small grey
-line beside the power, went unseen in a ride). On every screen the plates share the column's width -- the power's
-the widest where there is room, the three equal on the narrowest phones, a phone held sideways under 800 px and a
-column from 641 to 800 px -- a unit under its figure, a figure too wide for its plate drawn smaller -- a sprint's
-1200 or 2400 W as large as 243 on a computer (the maintainer, 2026-12-05: one layout for all). Nothing on them moves
-unless the rider did something -- connected or let go of a device, turned the screen, began a ride: a plate's width is
-the screen's, never its figures'; a device's value keeps the room of three figures (the power's devices four), so a
-name cut short stays as it is cut; in Kazakh, on those narrowest plates, the pulse's unit keeps two lines, its zone's
-words taking two there. The pulse's RR intervals are the leading strap's own. A trainer
-reconnecting no longer leaves the power at 0 while a power meter sends it. The demo's power runs to
-5 kW on a progressive slider, its steps finer near nothing than near the top. The air's density is the International
-Standard Atmosphere's at the height of the road under each rider. A rider close behind another, the
-rider and the bots alike, rides in the best wake ahead: the share of the air drag saved follows
-on-site measurements of riders pedalling (Spoelstra et al. 2020: 45 % in line 0.7 m behind the
-wheel, 1.3 points more for each 10 cm closer, 3.9 points less for each 10 cm aside), and the same
-slopes further out, so it is gone 4.2 m back or 1.2-1.4 m aside, scaled by whom the rider hides behind -- the
-square root of the drag areas ahead and behind, within 0.8 to 1.2: a model, the measurements saying only that a
-bigger rider ahead shelters more (37 % behind a small rider on a TT bike, 53 % behind a big one on an MTB); a smart
-trainer is told a change of that drag within the second. A cadence sensor alone rides by the physics, from the trainer's
-power curve, unless the rider chose the gear's speed; a step of the own plan by gears rides at its
-gear's speed whatever the choice.
-A signed-in member's settings on the page -- body, bike, trainer, mode, plan -- are kept with their account
-too, so every device they sign in on shows the same. The account stamps each copy by the site's clock,
-never a device's: a browser's change, sent a moment and a half after it, replaces the account's copy
-only if that is the copy the browser had, and otherwise the later copy comes to the browser. Settings a
-browser never changed are never sent, so a fresh browser's defaults cannot replace what the member chose
-elsewhere, and settings an old browser kept before the account did go only to an account still empty
-(`tests/e2e/test_virtual_ride.py`). Nothing of one member's goes to the next in a browser they share (the
-maintainer, 2026-11-29): the account's copy takes the browser's place whole -- a setting it lacks is the default, never
-what another member left -- a member who has never ridden starts from the defaults and sends nothing until they change
-something, and a guest after a member signed out starts from the defaults too. A change not sent yet goes to the account
-as the page closes, a member signing out or going elsewhere. Bluetooth devices and the auto-connect box stay with
-the browser, each rider's apart -- a member's under their id, a guest's under none -- and come once the site says who
-rides; those kept before they were each rider's go with the member whose settings the browser kept. A member's
-devices also go with their account, among its settings (`settings.devices`; the maintainer, 2026-12-13): a Bluetooth
-device by its name -- a browser's id for it is that browser's own --, an ANT+ sensor whole. One the account names
-and a browser does not know is listed there as remembered, and Connect asks the browser's chooser for it by its name
-(the desktop app's own chooser takes it at once); connected or forgotten in one browser, the account's list follows,
-and what another browser knew by the name alone goes with it. An account that keeps none takes the ones the
-member's browser keeps; a guest's go nowhere. The records a
-browser kept for a member are let go for a guest or another member (`tests/e2e/test_virtual_ride.py`).
-Every device once connected is remembered in the browser, by the id the browser gives it for the site
-and its name, newest first, at most eight; one not connected now is listed with Connect and Forget.
-Connect opens it again without the chooser where the browser lists the site's devices
-(`navigator.bluetooth.getDevices`, in Chrome behind `chrome://flags/#enable-web-bluetooth-new-permissions-backend`),
-and elsewhere opens the chooser with that device alone in it. With "Connect automatically" on, the
-page opens every remembered device it may as it starts and tries each until it wakes; where the
-browser does not allow it, the box says which flag turns it on. A remembered device not connected -- one the page
-keeps trying and cannot reach, one it waits for, but none the member disconnected on this visit -- is searched for
-with "Find devices", wherever the member is (the maintainer, 2026-12-04: the trainer came in as the page opened, the
-strap put on and the pedals turned afterwards never did):
+(`js/boot.js` makes it the global `THREE`) the page's other files run after, deferred; it draws as r128 did -- no colour
+management, linear output, lights times pi (issue #618). It needs WebGL2 and a browser from 2023 on (Safari 16.4): an
+older one is told it is too old, one without WebGL2 what it lacks, and only one whose three.js did not come to check its
+network (`js/start.js`, `tests/e2e/test_virtual_ride.py`). The ride is stepped apart from its drawing: the physics
+(`js/physics.js` -- the speed from power or gear, the riders' drag, the bots, what a smart trainer is set to) and the
+ride's state and step (`js/ride.js` -- the countdown, the rider, the bots, laps, sights, the finish, a plan's steps)
+neither read the page nor draw, and nothing else steps the physics. Each frame the ride takes its step, the trainer is
+told the grade -- scaled by the setup page's difficulty, which the page says the legs feel and the speed never does:
+that comes from the route's own grade and the power -- and the rider's own drag (the rolling resistance of their bike
+and CdA x air density from their height, weight and bike, the numbers the ride moves them by, less the share a wake
+ahead takes), and the scene and the HUD are drawn from the ride's state; what happened in the step reaches the page
+through `rideHooks`. Without a power source -- a smart trainer or a power meter -- the power comes from a wheel or
+cadence sensor by the trainer type the setup page names (fluid, magnetic, rollers; a smart one counts as fluid), and the
+page says the type matters only then. Each reading -- the power, the cadence, the pulse and the wheel's speed -- comes
+from the devices that send it (`Sensors.reading`, the maintainer, 2026-12-03): in the member's order, the first that
+sends it leading and the next taking over once it drops out or falls silent (3 s; a pulse of 0 is a strap off the
+chest), or as the average of all that send it, chosen for each reading apart and kept with the member's settings
+(`settings.sources`). The devices section's block "Readings" (once "Where the readings come from") shows every reading a
+device in the list gives, one device's too, while the device is listed -- connected, or reconnecting after a dropout --
+until the member removes it with Disconnect (the maintainer, 2026-12-08): its way, what its figures show -- now, or
+their mean over the last 3, 10 or 30 s (`settings.avg`, in force while a device in the list gives the reading and kept
+for its return; shown only, the ride goes by the reading itself, on its plate and its devices' figures under it alike, a
+workout's colours against the figure shown) --, and in order the devices with up and down buttons; a new device goes
+after those ordered. A reading the member has not set is taken as before: from the first device connected, the power
+from a smart trainer first and the cadence from the first device that turns -- only now a device that dropped out or
+fell silent is passed over. Each device's own readings show under its name in the list and in the block. In a ride every
+reading has a plate of its own -- the power large, the cadence and the pulse beside it -- with the reading it takes
+large and, where two or more devices give it, each device's own under it in the member's order, named as shortly as
+tells it from the others ("KICKR", "Assioma"); a device fallen silent keeps its place with a dash, so the order never
+changes under the eye; pedals or a cadence sensor that stop turning while they still send -- their power, the same count
+of turns -- read a cadence of 0, here and in the list and the block (the maintainer, 2026-12-05: the devices' own
+readings, a small grey line beside the power, went unseen in a ride). On every screen the plates share the column's
+width -- the power's the widest where there is room, the three equal on the narrowest phones, a phone held sideways
+under 800 px and a column from 641 to 800 px -- a unit under its figure, a figure too wide for its plate drawn smaller
+-- a sprint's 1200 or 2400 W as large as 243 on a computer (the maintainer, 2026-12-05: one layout for all). Nothing on
+them moves unless the rider did something -- connected or let go of a device, turned the screen, began a ride: a plate's
+width is the screen's, never its figures'; a device's value keeps the room of three figures (the power's devices four),
+so a name cut short stays as it is cut; in Kazakh, on those narrowest plates, the pulse's unit keeps two lines, its
+zone's words taking two there. The pulse's RR intervals are the leading strap's own. A trainer reconnecting no longer
+leaves the power at 0 while a power meter sends it. The demo's power runs to 5 kW on a progressive slider, its steps
+finer near nothing than near the top. The air's density is the International Standard Atmosphere's at the height of the
+road under each rider. A rider close behind another, the rider and the bots alike, rides in the best wake ahead: the
+share of the air drag saved follows on-site measurements of riders pedalling (Spoelstra et al. 2020: 45 % in line 0.7 m
+behind the wheel, 1.3 points more for each 10 cm closer, 3.9 points less for each 10 cm aside), and the same slopes
+further out, so it is gone 4.2 m back or 1.2-1.4 m aside, scaled by whom the rider hides behind -- the square root of
+the drag areas ahead and behind, within 0.8 to 1.2: a model, the measurements saying only that a bigger rider ahead
+shelters more (37 % behind a small rider on a TT bike, 53 % behind a big one on an MTB); a smart trainer is told a
+change of that drag within the second. A cadence sensor alone rides by the physics, from the trainer's power curve,
+unless the rider chose the gear's speed; a step of the own plan by gears rides at its gear's speed whatever the choice.
+A signed-in member's settings on the page -- body, bike, trainer, mode, plan -- are kept with their account too, so
+every device they sign in on shows the same. The account stamps each copy by the site's clock, never a device's: a
+browser's change, sent a moment and a half after it, replaces the account's copy only if that is the copy the browser
+had, and otherwise the later copy comes to the browser. Settings a browser never changed are never sent, so a fresh
+browser's defaults cannot replace what the member chose elsewhere, and settings an old browser kept before the account
+did go only to an account still empty (`tests/e2e/test_virtual_ride.py`). Nothing of one member's goes to the next in a
+browser they share (the maintainer, 2026-11-29): the account's copy takes the browser's place whole -- a setting it
+lacks is the default, never what another member left -- a member who has never ridden starts from the defaults and sends
+nothing until they change something, and a guest after a member signed out starts from the defaults too. A change not
+sent yet goes to the account as the page closes, a member signing out or going elsewhere. Bluetooth devices and the
+auto-connect box stay with the browser, each rider's apart -- a member's under their id, a guest's under none -- and
+come once the site says who rides; those kept before they were each rider's go with the member whose settings the
+browser kept. A member's devices also go with their account, among its settings (`settings.devices`; the maintainer,
+2026-12-13): a Bluetooth device by its name -- a browser's id for it is that browser's own --, an ANT+ sensor whole. One
+the account names and a browser does not know is listed there as remembered, and Connect asks the browser's chooser for
+it by its name (the desktop app's own chooser takes it at once); connected or forgotten in one browser, the account's
+list follows, and what another browser knew by the name alone goes with it. An account that keeps none takes the ones
+the member's browser keeps; a guest's go nowhere. The records a browser kept for a member are let go for a guest or
+another member (`tests/e2e/test_virtual_ride.py`). Every device once connected is remembered in the browser, by the id
+the browser gives it for the site and its name, newest first, at most eight; one not connected now is listed with
+Connect and Forget. Connect opens it again without the chooser where the browser lists the site's devices
+(`navigator.bluetooth.getDevices`, in Chrome behind `chrome://flags/#enable-web-bluetooth-new-permissions-backend`), and
+elsewhere opens the chooser with that device alone in it. With "Connect automatically" on, the page opens every
+remembered device it may as it starts and tries each until it wakes; where the browser does not allow it, the box says
+which flag turns it on. A remembered device not connected -- one the page keeps trying and cannot reach, one it waits
+for, but none the member disconnected on this visit -- is searched for with "Find devices", wherever the member is (the
+maintainer, 2026-12-04: the trainer came in as the page opened, the strap put on and the pedals turned afterwards never
+did):
 - under the devices in the menu as they are listed, every remembered device not connected, saying which devices it
   waits for and how the search finds them, the words a warning once a device the page keeps trying has had 8 s to come
   in by itself -- nothing below moves when they do; the box goes once every device it names is in, as the list above
@@ -1049,9 +1045,7 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
 - The virtual ride page carries its own maps (`trainer/static/trainer/virtual-ride/maps/`, a folder per
   city or region; Almaty and the Almaty Region have routes so far) and the kits its rider may wear, UBT's the default
   (`data/`). A new map comes with a new revision of the page -- its folder and a line in it; the site
-  stores only the route key and name the page sends. Three of the page's words still name Almaty: its title and its
-  loading line ("title", "loading" in `text/<lang>.js`) and the site page's description (`trainer/views.py`);
-  NEEDS CLARIFICATION: their wording once a second map has routes.
+  stores only the route key and name the page sends.
 - The fallback page description names countries and sports ("cycling, running, cross-country skiing
   -- in Kazakhstan, Kyrgyzstan, Russia and beyond", `base.html`), and the navbar falls back to
   "Cycling" and the footer to "Cycling events" when the site content has no title.

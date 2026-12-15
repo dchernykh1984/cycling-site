@@ -126,6 +126,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 
 ## Traps
 
+- The page, its files and the keys it keeps in the browser are named for the ride, `virtual-ride`, no place's (the
+  maintainer, 2026-12-15): it was `alatau` until then. What a member kept under `alatau:` -- settings, devices,
+  records, a ride to resume -- moves to `virtual-ride:` once (`js/helpers.js`); `main.js` reads Guest's settings
+  under the new key. A key renamed without such a move loses every rider's settings.
 - three.js is a module (`js/boot.js`); the page's scripts are `defer`red after it. An addon's `from 'three'` is rewritten
   to the vendored path (no import map), so it shares the page's three.js.
 - Only a light glows on high (the maintainer, 2026-12-14: white blots where the lamps and the headlight lit the road's

@@ -10,7 +10,7 @@
     <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
     <!-- the sun low in a saddle of the range, clear of the rider -->
     <circle cx="335" cy="590" r="78" fill="#ffe3a3"/>
-    <!-- the Alatau: a far range and a near one, snow on the tops -->
+    <!-- mountains: a far range and a near one, snow on the tops -->
     <path d="M100 640 L230 470 L330 560 L450 400 L560 540 L660 450 L790 590 L924 500 L924 700 L100 700 Z" fill="#30508f"/>
     <path d="M450 400 L492 452 L470 446 L452 470 L432 444 L414 448 Z M660 450 L694 487 L674 482 L660 500 L642 480 L628 486 Z M230 470 L262 512 L244 506 L230 526 L214 504 L200 510 Z" fill="#f4f7fb"/>
     <path d="M100 700 L260 560 L380 650 L520 520 L680 660 L800 580 L924 670 L924 760 L100 760 Z" fill="#1d3466"/>
