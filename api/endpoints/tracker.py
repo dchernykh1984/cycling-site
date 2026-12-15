@@ -121,6 +121,8 @@ def exchange_(request, response: HttpResponse):
     tracking = key.registration.competition.tracking
     with translation.override(_language(request)):
         answer = {}
+        if "help" in body:  # first: a call is heard whatever becomes of the rest
+            answer["help"] = exchange.take_help(key, tracking, body["help"], body.get("now"))
         if "now" in body:
             exchange.take_now(key, tracking, body["now"])
         if "piece" in body:
@@ -135,4 +137,9 @@ def state(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     key = _sending_key(request)
     with translation.override(_language(request)):
-        return {"event": _event(key.registration)} | exchange.holding(key, key.registration.competition.tracking)
+        tracking = key.registration.competition.tracking
+        return (
+            {"event": _event(key.registration)}
+            | exchange.holding(key, tracking)
+            | {"help": exchange.calls(key, tracking)}
+        )

@@ -18,7 +18,7 @@ from calendar_app.models import Competition
 from cycling_site.storage import has_room
 
 from . import analysis, crossings, line, pieces, store
-from .models import EventTracking, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
+from .models import EventTracking, HelpCall, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 #: How many of the newest positions a track keeps ahead of its pieces.
 AHEAD_MAX = 200
@@ -282,3 +282,47 @@ def holding(key: TrackerKey, tracking: EventTracking) -> dict:
 
 def _overlaps(row: Mapping[str, Any], start: datetime.datetime, end: datetime.datetime) -> bool:
     return row["t_first"] is not None and row["t_first"] <= end and row["t_last"] >= start
+
+
+def take_help(key: TrackerKey, tracking: EventTracking, call, now) -> dict | None:
+    """A call for help, or its calling off (R12): taken whenever the key is good -- timing by tracks off, outside the
+    days, the event closed --, once for its own id, with the place the same exchange tells, else the newest known."""
+    if not isinstance(call, dict):
+        return None
+    call_id, at = call.get("id"), call.get("t")
+    if not isinstance(call_id, str) or not 1 <= len(call_id) <= 64 or not pieces.is_whole(at):
+        return None
+    with transaction.atomic():
+        track = _track(key, tracking)
+        source = _source(track, key)
+        lat = lon = None
+        if isinstance(now, dict) and pieces.is_whole(now.get("lat")) and pieces.is_whole(now.get("lon")):
+            lat, lon = now["lat"] / 1e6, now["lon"] / 1e6
+        elif track.ahead:
+            lat, lon = track.ahead[-1]["lat"] / 1e6, track.ahead[-1]["lon"] / 1e6
+        found, _ = HelpCall.objects.get_or_create(
+            track=track,
+            call_id=call_id,
+            defaults={"key": key, "source": source, "at": _moment(at), "lat": lat, "lon": lon},
+        )
+        if call.get("called_off") is True and found.called_off_at is None:
+            found.called_off_at = timezone.now()
+            found.save(update_fields=["called_off_at"])
+    return _call(found)
+
+
+def _call(found: HelpCall) -> dict:
+    return {
+        "id": found.call_id,
+        "received": True,
+        "called_off": found.called_off_at is not None,
+        "answered": found.answered_at is not None,
+    }
+
+
+def calls(key: TrackerKey, tracking: EventTracking) -> list[dict]:
+    """The phone's calls, whichever of its keys made them: ``/tracker/state`` gives them."""
+    track = Track.objects.filter(tracking=tracking, registration=key.registration).first()
+    if track is None:
+        return []
+    return [_call(c) for c in HelpCall.objects.filter(track=track, source__source=key.installation[:12])]

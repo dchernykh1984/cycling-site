@@ -468,3 +468,40 @@ class ShownMarks(models.Model):
 
     def __str__(self) -> str:
         return f"{self.tracking_id}: {self.level}"
+
+
+class HelpCall(models.Model):
+    """A rider's call for help (R12, FR-041): made once for the phone's own id of the call, with the place the same
+    exchange tells; open until an editor answers it or its rider calls it off, and kept either way."""
+
+    objects: ClassVar[models.Manager[HelpCall]]
+
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="calls")
+    key = models.ForeignKey(TrackerKey, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # the phone it came from: /tracker/state answers the source's calls, whichever of its keys
+    source = models.ForeignKey(TrackSource, on_delete=models.CASCADE, related_name="calls")
+    call_id = models.CharField(max_length=64)
+    at = models.DateTimeField()
+    lat = models.FloatField(null=True, blank=True)
+    lon = models.FloatField(null=True, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    called_off_at = models.DateTimeField(null=True, blank=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+    answered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # the e-mail to the event's organizer went (FR-046), or there was no one to send it to
+    mailed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["track", "call_id"], name="tracking_help_call_unique")
+        ]
+        ordering = ("-at",)
+
+    def __str__(self) -> str:
+        return f"{self.track_id}: {self.call_id}"
+
+    @property
+    def open(self) -> bool:
+        return self.called_off_at is None and self.answered_at is None
