@@ -53,10 +53,12 @@ def indexed_event(settings, monkeypatch):
 
 
 def _follow(page: Page, target) -> None:
-    """Click what opens another page and wait until that page has loaded, its stylesheets too. WebKit
-    lays a page out before they arrive, and on a slow runner the next check would read the old page."""
+    """Work what opens another page and wait until that page has loaded, its stylesheets too. WebKit
+    lays a page out before they arrive, and on a slow runner the next check would read the old page.
+    By the keyboard, not a click: a mark sends the page back to its photo's anchor (#photo-<id>), where
+    WebKit scrolls smoothly after the load, and a click aimed meanwhile landed beside the next button."""
     with page.expect_navigation():
-        target.click()
+        target.press("Enter")
 
 
 @pytest.mark.django_db(transaction=True)
