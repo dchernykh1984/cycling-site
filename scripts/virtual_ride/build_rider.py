@@ -775,6 +775,7 @@ def fist_mesh(name, pieces, place, materials):
 def mirrored(obj, middle, name):
     """the left hand: the right's mirror through the bar's middle, its faces turned to face out again"""
     copy = bpy.data.objects.new(name, obj.data.copy())
+    copy.data.name = name
     bpy.context.scene.collection.objects.link(copy)
     bm = bmesh.new()
     bm.from_mesh(copy.data)
