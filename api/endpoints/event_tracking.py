@@ -20,9 +20,19 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
 from tracking import crossings, keys, line, watch
+from tracking import help as help_calls
 from tracking.access import NOTHING, Level, View, view
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
-from tracking.models import GROUP_STARTS_POINT, EventTracking, Gate, ShownLevel, ShownMarks, Track, TrackerKey
+from tracking.models import (
+    GROUP_STARTS_POINT,
+    EventTracking,
+    Gate,
+    HelpCall,
+    ShownLevel,
+    ShownMarks,
+    Track,
+    TrackerKey,
+)
 from tracking.views import link_of
 
 router = Router(tags=["tracking"])
@@ -477,3 +487,35 @@ def revoke_rider_key(request, competition_id: int, key_id: int):
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
     keys.revoke(key)
     return HTTPStatus.NO_CONTENT, None
+
+
+# -- Calls for help (R12) ----------------------------------------------------------------------------------------------
+
+
+@router.get("/{competition_id}/tracking/help", auth=member_auth, summary="The event's calls for help, open first")
+def event_calls(request, competition_id: int, response: HttpResponse):
+    response["Cache-Control"] = "no-store"
+    competition = _edited_event(request.auth, competition_id)
+    tracking = EventTracking.objects.filter(competition=competition).first()
+    return help_calls.of_event(tracking) if tracking is not None else []
+
+
+@router.post(
+    "/{competition_id}/tracking/help/{call_id}/answer",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Mark a call for help answered",
+)
+def answer_call(request, competition_id: int, call_id: int):
+    competition = _edited_event(request.auth, competition_id)
+    call = HelpCall.objects.filter(pk=call_id, track__tracking__competition=competition).first()
+    if call is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    help_calls.answer(call, request.auth)
+    return HTTPStatus.NO_CONTENT, None
+
+
+@member_router.get("/help/open", auth=member_auth, summary="The open calls for help of the events the asker may edit")
+def open_calls(request, response: HttpResponse):
+    response["Cache-Control"] = "no-store"
+    return help_calls.open_for(request.auth)

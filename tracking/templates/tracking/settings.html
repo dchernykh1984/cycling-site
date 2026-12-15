@@ -45,6 +45,29 @@
   </section>
   {% endif %}
 
+  {% if calls %}
+  <section class="mb-4" id="tracking-help" aria-labelledby="tracking-help-title">
+    <h2 class="h5" id="tracking-help-title">{% trans "Calls for help" %}</h2>
+    <ul class="list-unstyled small mb-0">
+      {% for call in calls %}
+      <li class="border-top py-2 tracking-help-call">
+        <div><strong>{{ call.name }}</strong>{% if call.bib %} &middot; {{ call.bib }}{% endif %}</div>
+        <div>
+          {% if call.lat is not None %}{{ call.lat|floatformat:5 }}, {{ call.lon|floatformat:5 }}{% for link in call.links %} &middot; <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>{% endfor %}{% else %}{% trans "no place told" %}{% endif %}
+          {% if call.called_off_at %} &middot; {% trans "called off by the rider" %}{% elif call.answered_at %} &middot; {% blocktrans with name=call.answered_by %}answered by {{ name }}{% endblocktrans %}{% endif %}
+        </div>
+        {% if not call.called_off_at and not call.answered_at %}
+        <form method="post" action="{% url 'tracking_help_answer' competition.pk call.id %}" class="mt-1">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-primary">{% trans "Mark answered" %}</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   {% if watch %}
   <section class="mb-4" id="tracking-watch" aria-labelledby="tracking-watch-title">
     <h2 class="h5" id="tracking-watch-title">{% trans "Riders" %} <span class="badge bg-secondary">{{ watch|length }}</span></h2>

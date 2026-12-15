@@ -116,3 +116,6 @@ all their events, or to let others go on repeating them; either button ends it.{
     </div>
 </div>
 {% endif %}
+{% comment %}Issue #447: the calls-for-help banner of timing by tracks rides with this one -- every base template,
+the skins' too, includes it at the top of the page's main part.{% endcomment %}
+{% if tracking_help_banner %}{% include "tracking/_help_banner.html" %}{% endif %}

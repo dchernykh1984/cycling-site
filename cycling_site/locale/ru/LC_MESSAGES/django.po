@@ -7458,3 +7458,21 @@ msgid_plural "%(holes)s holes"
 msgstr[0] "%(holes)s дыра"
 msgstr[1] "%(holes)s дыры"
 msgstr[2] "%(holes)s дыр"
+
+msgid "A call for help"
+msgstr "Вызов помощи"
+
+msgid "Calls for help"
+msgstr "Вызовы помощи"
+
+msgid "no place told"
+msgstr "место не передано"
+
+msgid "called off by the rider"
+msgstr "отменён участником"
+
+msgid "answered by %(name)s"
+msgstr "ответил(а) %(name)s"
+
+msgid "Mark answered"
+msgstr "Отметить, что ответили"

@@ -1,0 +1,8 @@
+{% load i18n static %}
+{% comment %}Issue #447, R12: the open calls for help of the events this member may edit, asked when the page loads
+and every 30 seconds while it is seen, so a call reaches a page already open.{% endcomment %}
+<div class="alert alert-danger tracking-help-banner" id="tracking-help-banner" role="alert" hidden
+     data-api="/api/v1/tracking/help/open" data-title="{% trans 'A call for help' %}"
+     data-settings="{% url 'tracking_settings' 0 %}">
+</div>
+<script src="{% static 'tracking/tracking-help.js' %}" defer></script>
