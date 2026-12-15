@@ -191,6 +191,8 @@ class Track(models.Model):
     shown_from = models.DateTimeField(null=True, blank=True)
     shown_to = models.DateTimeField(null=True, blank=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    # an editor took the rider out of what readers are given -- one who left the course and rides home (R10)
+    hidden_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [
@@ -439,3 +441,30 @@ class LinePoint(models.Model):
 
     def __str__(self) -> str:
         return f"{self.track_id} {self.moment}"
+
+
+class ShownLevel(models.TextChoices):
+    EDITOR = "editor"
+    READER = "reader"
+
+
+class ShownMarks(models.Model):
+    """What a level of reader is given of an event's riders, built by the thread (R10): a reader's poll reads it."""
+
+    objects: ClassVar[models.Manager[ShownMarks]]
+
+    tracking = models.ForeignKey(EventTracking, on_delete=models.CASCADE, related_name="shown")
+    level = models.CharField(max_length=8, choices=ShownLevel.choices)
+    built_at = models.DateTimeField()
+    # every rider that level is given, as GET /positions gives them
+    riders = models.JSONField(default=list)
+    # each rider's shown moment for that level, by registration, never served: GET /tracks cuts the line at it
+    shown_at = models.JSONField(default=dict)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["tracking", "level"], name="tracking_shown_unique")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tracking_id}: {self.level}"

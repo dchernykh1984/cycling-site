@@ -1,0 +1,105 @@
+"""What each reader is given of an event's riders (issue #447, research R10, SC-007, SC-010): editors everything at
+once, any other reader only riders whose window has opened by their shown moment, late by the event's delay, and
+never a moment more than that."""
+
+import time
+import uuid
+
+from django.utils import timezone
+
+from api.endpoints import event_tracking
+from api.tests import ApiTestMixin
+from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
+from tracking import recount
+from tracking.models import Audience, Gate, GateKind, Track
+
+DELAY_S = 600
+
+
+class ShownTest(TrackedRiderCase, ApiTestMixin):
+    def setUp(self):
+        super().setUp()
+        Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=(LINE_LAT - 2000) / 1e6,
+            lon=LON / 1e6,
+            radius_m=50,
+            is_start=True,
+        )
+        self.tracking.audience = Audience.EVERYONE
+        self.tracking.save(update_fields=["audience"])
+        self.author = self.comp.submitted_by
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        # half an hour ago near the start, moving north a position a minute up to now
+        rows = [(-1800 + 60 * i, LINE_LAT - 2500 + 300 * i, 0) for i in range(31)]
+        self._send(_piece(1, rows))
+        self.now_ms = int(timezone.now().timestamp() * 1000)
+
+    def _build(self):
+        recount.run_once()
+        recount.run_once()
+        event_tracking._kept.clear()  # the process's copy of the marks, a few seconds old
+
+    def _positions(self, user=None):
+        resp = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions", user=user)
+        if resp.status_code == 200:  # an answer that carries positions is kept by no cache
+            self.assertEqual(resp["Cache-Control"], "no-store")
+        return resp
+
+    def _delay(self, seconds, moving_only=False):
+        self.tracking.delay_s, self.tracking.delay_moving_only = seconds, moving_only
+        self.tracking.save(update_fields=["delay_s", "delay_moving_only"])
+
+    def test_its_editor_sees_every_rider_now(self):
+        self._delay(DELAY_S)
+        self._build()
+        data = self._positions(self.author).json()
+        self.assertEqual(data["late_s"], 0)
+        rider = data["riders"][0]
+        self.assertGreater(rider["at"], self.now_ms - 120_000)
+        self.assertIn("silent_s", rider)
+
+    def test_a_reader_sees_the_rider_late_by_the_delay_and_not_how_long_silent(self):
+        self._delay(DELAY_S)
+        self._build()
+        data = self._positions().json()
+        self.assertEqual(data["late_s"], DELAY_S)
+        rider = data["riders"][0]
+        self.assertLessEqual(rider["at"], int(time.time() * 1000) - DELAY_S * 1000)
+        self.assertNotIn("silent_s", rider)
+        self.assertEqual(rider["fields"], {"bib": ""})
+
+    def test_by_movement_a_reader_is_told_no_moment(self):
+        self._delay(DELAY_S, moving_only=True)
+        self._build()
+        rider = self._positions().json()["riders"][0]
+        self.assertNotIn("at", rider)
+
+    def test_a_hidden_rider_and_one_with_no_start_gate_are_not_given_to_readers(self):
+        Track.objects.update(hidden_at=timezone.now())
+        self._build()
+        self.assertEqual(self._positions().json()["riders"], [])
+        self.assertEqual(len(self._positions(self.author).json()["riders"]), 1)
+        Track.objects.update(hidden_at=None)
+        Gate.objects.filter(is_start=True).delete()
+        Track.objects.update(shown_from=None, analysed_to=None)
+        self._build()
+        self.assertEqual(self._positions().json()["riders"], [])
+
+    def test_where_the_event_shows_no_one_its_riders_are_404(self):
+        self.tracking.audience = Audience.EDITORS
+        self.tracking.save(update_fields=["audience"])
+        self.assertEqual(self._positions().status_code, 404)
+
+    def test_a_readers_track_is_cut_at_their_shown_moment(self):
+        self._delay(DELAY_S)
+        self._build()
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}"
+        line = self.get(url).json()["line"]
+        cut = int(time.time() * 1000) - DELAY_S * 1000
+        self.assertTrue(line and all(point[2] <= cut for point in line))
+        full = self.get(url, user=self.author).json()["line"]
+        self.assertGreater(len(full), len(line))
+        self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/999999").status_code, 404)

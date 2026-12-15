@@ -1,0 +1,206 @@
+"""What a reader is shown of an event's riders (issue #447, research R10), built by the background thread for each
+level of reader and saved as ``ShownMarks``: a reader's poll only reads what was built, and the browser never holds
+what the reader may not see.
+
+Editors are given every rider with a track, where they are now. Any other reader is given a rider only once their
+shown moment -- now less the event's delay, or with "movement only" the moment their moving time was the delay less
+than it is at the end of what is analysed -- has reached the rider's window, each where they were at that moment;
+never a rider whose entry is deleted or whom an editor hid.
+"""
+
+import datetime
+
+from django.utils import timezone
+
+from event_photos.models import IssuedBib
+
+from .models import (
+    EventTracking,
+    LinePoint,
+    MarkField,
+    Piece,
+    PieceState,
+    ShownLevel,
+    ShownMarks,
+    Track,
+)
+
+
+def _ms(moment: datetime.datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+def _moment(ms: int) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(ms / 1000, tz=datetime.UTC)
+
+
+def _movement(track: Track, since: datetime.datetime, until: datetime.datetime) -> list[tuple[int, int]]:
+    """The stretches of movement between two moments: covered by held positions and outside the stays; unknown time
+    is not movement."""
+    covered: list[list[int]] = []
+    for first, last in (
+        Piece.objects.filter(track=track, state=PieceState.HELD, t_last__gte=since, t_first__lte=until)
+        .order_by("t_first")
+        .values_list("t_first", "t_last")
+    ):
+        if first is None or last is None:
+            continue
+        a, b = max(_ms(first), _ms(since)), min(_ms(last), _ms(until))
+        if covered and a <= covered[-1][1]:
+            covered[-1][1] = max(covered[-1][1], b)
+        elif a <= b:
+            covered.append([a, b])
+    out = []
+    for a, b in covered:
+        pieces = [(a, b)]
+        for stay_from, stay_to, _lat, _lon in track.stays:
+            pieces = [part for x, y in pieces for part in _without(x, y, stay_from, stay_to)]
+        out += pieces
+    return out
+
+
+def _without(a: int, b: int, cut_from: int, cut_to: int) -> list[tuple[int, int]]:
+    if cut_to <= a or cut_from >= b:
+        return [(a, b)]
+    return [part for part in ((a, cut_from), (cut_to, b)) if part[1] > part[0]]
+
+
+def shown_moment(track: Track, tracking: EventTracking, now: datetime.datetime) -> datetime.datetime | None:
+    """A reader's moment of the rider: now less the delay, or by movement; None while it has not reached the window."""
+    if track.shown_from is None:
+        return None
+    if not tracking.delay_moving_only:
+        moment = now - datetime.timedelta(seconds=tracking.delay_s)
+    else:
+        end = track.analysed_to or track.shown_from
+        moving = _movement(track, track.shown_from, end)
+        target = sum(b - a for a, b in moving) - tracking.delay_s * 1000
+        if target < 0:
+            return None
+        moment = track.shown_from
+        for a, b in moving:
+            if target <= b - a:
+                moment = _moment(a + target)
+                break
+            target -= b - a
+    return moment if moment >= track.shown_from else None
+
+
+def _where(track: Track, until: datetime.datetime | None, ahead_too: bool) -> dict | None:
+    """The rider's last position at or before ``until`` (now when None): of the line, the pieces' ends and, where
+    allowed, the positions ahead of the track."""
+    found: list[tuple[int, float, float]] = []
+    points = LinePoint.objects.filter(track=track)
+    if until is not None:
+        points = points.filter(moment__lte=until)
+    last = points.order_by("-moment").first()
+    if last is not None:
+        found.append((_ms(last.moment), last.lat, last.lon))
+    pieces = Piece.objects.filter(track=track, state=PieceState.HELD, last__isnull=False)
+    if until is not None:
+        pieces = pieces.filter(t_last__lte=until)
+    newest = pieces.order_by("-t_last").first()
+    if newest is not None and newest.last:
+        found.append((newest.last["t"], newest.last["lat"] / 1e6, newest.last["lon"] / 1e6))
+    if ahead_too:
+        limit = _ms(until) if until is not None else None
+        found += [(p["t"], p["lat"] / 1e6, p["lon"] / 1e6) for p in track.ahead if limit is None or p["t"] <= limit]
+    if not found:
+        return None
+    t, lat, lon = max(found)
+    return {"t": t, "lat": lat, "lon": lon}
+
+
+def _fields(track: Track, tracking: EventTracking, bibs: dict[int, str]) -> dict:
+    entry = track.registration
+    if entry is None:
+        return {}
+    values = {
+        MarkField.NAME: entry.display_name,
+        MarkField.BIB: bibs.get(entry.pk, ""),
+        MarkField.GROUP: entry.category.name if entry.category is not None else "",
+        MarkField.TEAM: entry.team.name if entry.team is not None else "",
+        MarkField.CITY: entry.city,
+    }
+    return {name: values[MarkField(name)] for name in tracking.mark_fields}
+
+
+def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None:
+    """Both levels' marks of the event, saved for its readers' polls."""
+    now = now or timezone.now()
+    tracks = list(
+        Track.objects.filter(tracking=tracking, registration__isnull=False).select_related(
+            "registration__category", "registration__team"
+        )
+    )
+    bibs = dict(
+        IssuedBib.objects.filter(
+            registration_id__in=[t.registration_id for t in tracks], state=IssuedBib.State.ACTIVE
+        ).values_list("registration_id", "bib")
+    )
+    editors, readers, shown_at = [], [], {}
+    for track in tracks:
+        fields = _fields(track, tracking, bibs)
+        here = _where(track, None, ahead_too=True)
+        if here is not None:
+            silent = int((now - track.newest_at).total_seconds()) if track.newest_at else None
+            editors.append(
+                {
+                    "registration": track.registration_id,
+                    "fields": fields,
+                    "lat": here["lat"],
+                    "lon": here["lon"],
+                    "at": here["t"],
+                    "silent_s": silent,
+                    "finished": track.finished_at is not None,
+                }
+            )
+        rider = _for_reader(track, tracking, now, fields)
+        if rider is not None:
+            readers.append(rider)
+            shown_at[str(track.registration_id)] = rider.pop("_moment")
+    for level, riders, moments in ((ShownLevel.EDITOR, editors, {}), (ShownLevel.READER, readers, shown_at)):
+        ShownMarks.objects.update_or_create(
+            tracking=tracking, level=level, defaults={"built_at": now, "riders": riders, "shown_at": moments}
+        )
+
+
+def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict) -> dict | None:
+    if track.hidden_at is not None:
+        return None
+    moment = shown_moment(track, tracking, now)
+    if moment is None:
+        return None
+    finish = track.finished_at
+    finished = finish is not None and now - datetime.timedelta(seconds=tracking.delay_s) >= finish
+    until: datetime.datetime = moment
+    if finish is not None and finished:
+        until = finish  # the finish line is no secret, and nothing after it is shown
+    elif track.shown_to is not None:
+        until = min(moment, track.shown_to)
+    here = _where(track, until, ahead_too=not tracking.delay_moving_only)
+    if here is None:
+        return None
+    rider = {
+        "registration": track.registration_id,
+        "fields": fields,
+        "lat": here["lat"],
+        "lon": here["lon"],
+        "finished": finished,
+        "stopped": track.shown_to is not None and moment >= track.shown_to and not finished,
+        "_moment": _ms(until),
+    }
+    if not tracking.delay_moving_only:
+        rider["at"] = here["t"]
+    if not tracking.delay_s and track.newest_at is not None:
+        rider["silent_s"] = int((now - track.newest_at).total_seconds())
+    return rider
+
+
+def events_to_build():
+    """The events whose readers' marks may change: timing by tracks on, inside their days, margin and delay."""
+    now = timezone.now()
+    for tracking in EventTracking.objects.filter(enabled=True).select_related("competition"):
+        start, end = tracking.window()
+        if start <= now <= end + datetime.timedelta(seconds=tracking.delay_s):
+            yield tracking

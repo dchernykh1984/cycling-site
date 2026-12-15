@@ -3,7 +3,8 @@ under ``/api/v1/competitions/{id}/tracking/``; and a member's own phones' keys, 
 404 for an event the asker may not edit, or not see.
 """
 
-from datetime import datetime
+import time
+from datetime import UTC, datetime
 from http import HTTPStatus
 
 from django.db import transaction
@@ -14,13 +15,14 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 from pydantic import Field
 
-from api.auth import member_auth
+from api.auth import OptionalApiTokenAuth, member_auth
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
-from tracking import crossings, keys
+from tracking import crossings, keys, line
+from tracking.access import NOTHING, Level, View, view
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
-from tracking.models import GROUP_STARTS_POINT, EventTracking, Gate, Track, TrackerKey
+from tracking.models import GROUP_STARTS_POINT, EventTracking, Gate, ShownLevel, ShownMarks, Track, TrackerKey
 from tracking.views import link_of
 
 router = Router(tags=["tracking"])
@@ -336,3 +338,84 @@ def remove_gate(request, competition_id: int, gate_id: int):
         gate.delete()
     _ask_recount(tracking)
     return HTTPStatus.NO_CONTENT, None
+
+
+# -- The riders, for those the event lets see them (R9, R10) -----------------------------------------------------------
+
+#: A reader's poll: the member's token or session, else a visitor not signed in where the event lets everyone see.
+reader_auth = [*member_auth, OptionalApiTokenAuth()]
+#: How long a process keeps the marks it read: any number of readers poll, one row is read a few times a minute.
+SHOWN_KEPT_S = 5.0
+_kept: dict[tuple[int, str], tuple[float, ShownMarks | None]] = {}
+
+
+def _seen_event(user, competition_id: int) -> tuple[Competition, View]:
+    competition = Competition.objects.filter(pk=competition_id).first()
+    seen = view(user, competition) if competition is not None else NOTHING
+    if competition is None or seen.level == Level.NONE:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return competition, seen
+
+
+def _marks(competition: Competition, seen: View) -> ShownMarks | None:
+    level = ShownLevel.EDITOR if seen.level == Level.EDITOR else ShownLevel.READER
+    key = (competition.pk, level)
+    now = time.monotonic()
+    kept = _kept.get(key)
+    if kept is None or kept[0] < now:
+        row = ShownMarks.objects.filter(tracking__competition=competition, level=level).first()
+        _kept[key] = kept = (now + SHOWN_KEPT_S, row)
+    return kept[1]
+
+
+@router.get("/{competition_id}/tracking/positions", auth=reader_auth, summary="Where the event's riders are")
+def positions(request, competition_id: int, response: HttpResponse):
+    """Each rider the asker may see, where they are now (an editor) or at their shown moment (a reader), as the
+    background thread last built it (R10)."""
+    response["Cache-Control"] = "no-store"
+    competition, seen = _seen_event(request.auth, competition_id)
+    marks = _marks(competition, seen)
+    return {
+        "as_of": int(marks.built_at.timestamp() * 1000) if marks else None,
+        "late_s": seen.delay_s,
+        "moving_only": seen.moving_only,
+        "riders": marks.riders if marks else [],
+    }
+
+
+@router.get("/{competition_id}/tracking/tracks/{registration}", auth=reader_auth, summary="A rider's track as held")
+def track(request, competition_id: int, registration: int, response: HttpResponse):
+    """The rider's thinned line, the positions ahead of it, and where no line is drawn; for a reader cut to their
+    window and shown moment, without moments where ``positions`` gives none; 404 for a rider not given there."""
+    response["Cache-Control"] = "no-store"
+    competition, seen = _seen_event(request.auth, competition_id)
+    found = Track.objects.filter(tracking__competition=competition, registration_id=registration).first()
+    if found is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    if seen.level == Level.EDITOR:
+        return _line_out(found, None, None, ahead_until=None, moments=True)
+    marks = _marks(competition, seen)
+    until_ms = (marks.shown_at if marks else {}).get(str(registration))
+    if until_ms is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    until = datetime.fromtimestamp(until_ms / 1000, tz=UTC)
+    ahead = None if seen.moving_only else until_ms
+    return _line_out(found, found.shown_from, until, ahead_until=ahead, moments=not seen.moving_only)
+
+
+def _line_out(found: Track, since, until, *, ahead_until: int | None, moments: bool) -> dict:
+    def point(lat, lon, at):
+        return [lat, lon, at] if moments else [lat, lon]
+
+    rows = list(line.visible(found, until=until, since=since))
+    if until is None:
+        ahead = found.ahead  # an editor: every position told, now
+    elif ahead_until is None:
+        ahead = []  # by movement: nothing ahead of the track, which would say where the rider is now
+    else:
+        ahead = [p for p in found.ahead if p["t"] <= ahead_until]
+    return {
+        "line": [point(r.lat, r.lon, int(r.moment.timestamp() * 1000)) for r in rows],
+        "points": [point(p["lat"] / 1e6, p["lon"] / 1e6, p["t"]) for p in ahead],
+        "breaks": [i for i, r in enumerate(rows) if r.after_gap],
+    }
