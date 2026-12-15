@@ -56,7 +56,7 @@ $('#btnRecClose').onclick = () => $('#recM').classList.add('hidden');
   records.addEventListener('click', e => { if (e.target === records && began === records) records.classList.add('hidden'); });
 }
 $('#btnRecReset').onclick = e => { const b = e.currentTarget; if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = t('records.resetSure'); return; } Records.reset(); renderRecords(); renderMenu(); };
-['#circ', '#wheelRoad', '#wheelRim', '#wheelInch', '#wheelMm', '#trainer', '#cadSpeed', '#bikeType', '#bikeKg', '#height', '#mass', '#bots', '#level', '#difficulty', '#hrmax', '#view'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderStartSum(); if (id === '#bikeType') { const bt = bikeType(); settings.bikeKg = bt.kg; wheelOfBike(bt.circ); $('#bikeKg').value = bt.kg; saveSettings(); }
+['#circ', '#wheelRoad', '#wheelRim', '#wheelInch', '#wheelMm', '#trainer', '#cadSpeed', '#bikeType', '#bikeKg', '#height', '#mass', '#bots', '#level', '#difficulty', '#hrmax', '#view'].forEach(id => $(id).addEventListener('change', () => { readSettings(); renderStartSum();
     if (id === '#bikeType' || id === '#circ' || id.startsWith('#wheel')) renderWheel();
     if (id === '#bikeKg') $('#bikeKg').value = settings.bikeKg;
     if (id === '#height' || id === '#mass' || id === '#bikeType' || id === '#bikeKg') { if (id === '#height' || id === '#mass') $(id).value = id === '#height' ? settings.height : settings.mass; renderBodyHint(); setPlayerChar(settings.char); setPreview(settings.char); renderStartSum(); } if (id === '#view' && phase === 'menu') setView(settings.view, true); updateModeUI(); }));

@@ -96,8 +96,3 @@ function readWheel() {
   if (w.by === WHEEL_BY.MM && was.by !== WHEEL_BY.MM) w.mm = settings.circ || w.mm;
   settings.wheel = w; settings.circ = wheelCirc(w);
 }
-// a bike type's own wheel, from the list
-function wheelOfBike(mm) {
-  const listed = WHEEL_LIST.find(x => x.mm === mm) || WHEEL_ROAD[1];
-  settings.wheel = Object.assign(wheelChoice(), { by: WHEEL_BY.LIST, tyre: listed.tyre }); settings.circ = listed.mm;
-}

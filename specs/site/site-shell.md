@@ -535,7 +535,8 @@ circumference, said under the menu, is Garmin's chart where it has the tyre (the
 Circumference"); between two of its rows, the line between them; past its last row, that row plus 2 pi a millimetre of
 the tyre's height; on a rim it has no row for, pi times the rim's bead seat diameter plus twice the tyre's height. A
 setting kept before, its circumference alone, opens on the tyre of the list it names, else as a circumference of the
-rider's own; a bike type brings its wheel from the list (`tests/e2e/test_virtual_ride_wheels.py`). A figure's pedals turn at its cadence; one riding with power and
+rider's own; choosing a bike type changes neither the wheel nor the bike's weight -- it set both to its own, and a
+rider's own were lost (the maintainer, 2026-12-15; `tests/e2e/test_virtual_ride_wheels.py`). A figure's pedals turn at its cadence; one riding with power and
 no cadence -- a trainer or a power meter without it, a speed sensor alone, another member's who sends none -- turns
 them at an even 85 rpm, drawn only: no cadence is recorded, shown or sent for it (`tests/e2e/test_virtual_ride.py`).
 Each figure, bike and all, is drawn at its rider's height -- the model is a rider of 178 cm -- the member's own in the

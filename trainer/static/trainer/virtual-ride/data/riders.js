@@ -48,11 +48,11 @@ const RIDER_KITS = [...Object.keys(KITS), ...CHARS.map(c => c.id)];
 const FIGURE = { FEMALE: 'female', MALE: 'male' };
 // Популярные типы велосипедов: типичный вес, сопротивление качению (шины), посадка (аэродинамика), типичное колесо
 const BIKE_TYPES = {
-  road: { name: L({ ru: "Шоссейный", kk: "Шоссейлік", en: "Road" }), kg: 8.5, crr: .0045, aero: 1.0, circ: 2105, tire: .021 },
-  aero: { name: L({ ru: "Аэро-шоссейный", kk: "Аэро шоссейлік", en: "Aero road" }), kg: 8.0, crr: .0042, aero: .94, circ: 2105, tire: .021 },
-  tt: { name: L({ ru: "Разделочный (ТТ)", kk: "TT (жеке старт)", en: "Time trial (TT)" }), kg: 9.0, crr: .0042, aero: .8, circ: 2105, tire: .02 },
-  gravel: { name: L({ ru: "Гравийный", kk: "Гравел", en: "Gravel" }), kg: 9.8, crr: .0058, aero: 1.06, circ: 2200, tire: .03 },
-  hybrid: { name: L({ ru: "Гибрид / городской", kk: "Гибрид / қалалық", en: "Hybrid / city" }), kg: 13, crr: .0065, aero: 1.22, circ: 2136, tire: .028 },
-  mtb: { name: L({ ru: "Горный хардтейл", kk: "Тау хардтейлі", en: "Mountain hardtail" }), kg: 12.5, crr: .0085, aero: 1.18, circ: 2288, tire: .042 },
-  fs: { name: L({ ru: "Горный двухподвес", kk: "Екі амортизаторлы тау велосипеді", en: "Full-suspension mountain" }), kg: 14.5, crr: .009, aero: 1.2, circ: 2288, tire: .045 }
+  road: { name: L({ ru: "Шоссейный", kk: "Шоссейлік", en: "Road" }), kg: 8.5, crr: .0045, aero: 1.0, tire: .021 },
+  aero: { name: L({ ru: "Аэро-шоссейный", kk: "Аэро шоссейлік", en: "Aero road" }), kg: 8.0, crr: .0042, aero: .94, tire: .021 },
+  tt: { name: L({ ru: "Разделочный (ТТ)", kk: "TT (жеке старт)", en: "Time trial (TT)" }), kg: 9.0, crr: .0042, aero: .8, tire: .02 },
+  gravel: { name: L({ ru: "Гравийный", kk: "Гравел", en: "Gravel" }), kg: 9.8, crr: .0058, aero: 1.06, tire: .03 },
+  hybrid: { name: L({ ru: "Гибрид / городской", kk: "Гибрид / қалалық", en: "Hybrid / city" }), kg: 13, crr: .0065, aero: 1.22, tire: .028 },
+  mtb: { name: L({ ru: "Горный хардтейл", kk: "Тау хардтейлі", en: "Mountain hardtail" }), kg: 12.5, crr: .0085, aero: 1.18, tire: .042 },
+  fs: { name: L({ ru: "Горный двухподвес", kk: "Екі амортизаторлы тау велосипеді", en: "Full-suspension mountain" }), kg: 14.5, crr: .009, aero: 1.2, tire: .045 }
 };
