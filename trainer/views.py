@@ -50,7 +50,7 @@ def virtual_ride(request):
         "trainer/virtual_ride.html",
         {
             "meta_title": _("Virtual ride"),
-            "meta_description": _("Ride Almaty's routes on an indoor trainer."),
+            "meta_description": _("Ride virtual routes on an indoor trainer."),
             "trainer_query": urlencode(query),
             "releases_url": settings.DESKTOP_RELEASES_URL,
         },

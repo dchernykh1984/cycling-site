@@ -3615,8 +3615,8 @@ msgstr "Виртуальный заезд"
 msgid "Open full screen"
 msgstr "Открыть на весь экран"
 
-msgid "Ride Almaty's routes on an indoor trainer."
-msgstr "Маршруты Алматы на велотренажёре."
+msgid "Ride virtual routes on an indoor trainer."
+msgstr "Виртуальные маршруты на велотренажёре."
 
 msgid "My race photos"
 msgstr "Мои фото со стартов"
