@@ -9,7 +9,7 @@ const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
 // how far a point is from the bar's axis (x, through 0, in the hand's own frame)
 const fromAxis = p => Math.hypot(p[1], p[2]);
 
-test('every seat a bike asks has a way its hands hold the bar in first person -- a hood\'s in the drops', () => {
+test('every seat a bike asks has a way its hands hold the bar in first person -- drops-high\'s in the drops', () => {
   for (const [kind, [, seat]] of Object.entries(BIKES)) assert.ok(GRIPS[OWN_SEAT[seat] || seat], `${kind}: ${seat}`);
 });
 
