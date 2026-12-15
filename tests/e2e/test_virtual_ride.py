@@ -2544,7 +2544,7 @@ def test_the_music_s_volume_sits_in_the_top_bar_s_corner_named_and_big_enough_to
     heading's word is (the maintainer, 2026-12-15: "Virtual rides")."""
     page.set_viewport_size({"width": 320, "height": 740})
     _trainer_in_its_menu(page, live_server, lang)
-    for width in (320, 360, 412, 1280):
+    for width in (320, 342, 360, 412, 1280):
         page.set_viewport_size({"width": width, "height": 740})
         volume = page.get_by_role("slider", name=page.evaluate(f"TEXT.{lang}['music.menuName']"), exact=True)
         records = page.locator("#btnRecords")
