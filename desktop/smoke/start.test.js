@@ -134,13 +134,13 @@ describe('the app with no site', () => {
       const deck = appRiders.deck(), named = name => deck.children.filter(o => o.name === name).length;
       let skin = 0; deck.traverse(o => { if (o.isMesh && o.name === 'skin') skin++; });
       return {
-        deck: [named('own bar'), named('own hands')],
+        deck: [named('own bar'), named('own hands'), named('mount')],
         page: bars.children.filter(o => ['bar', 'hand', 'computer', 'tyre'].includes(o.name)).every(o => !o.visible),
         computer: deck.children.filter(o => o.name === 'computer' && o.visible).length, skin,
         barTop: reachOnScreen('own bar'), profileTop: profileTop(), height: innerHeight,
       };
     });
-    assert.deepEqual(seen.deck, [1, 1]);
+    assert.deepEqual(seen.deck, [1, 1, 1]); // the bar, the hands, the computer's mount
     assert.equal(seen.page, true); // the page's drop bar, round gloves, computer and tyre out of sight
     assert.ok(seen.computer >= 1 && seen.skin >= 2, JSON.stringify(seen)); // its computer on the bike's stem, both hands' bare fingers
     assert.ok(seen.barTop < seen.profileTop, JSON.stringify(seen)); // the bar itself above the route's profile, in sight
