@@ -57,7 +57,7 @@ export const BARS_LIFT_M = 0.09, BARS_TILT = 0.3;
 // and raised or lowered for a seat (the maintainer, 2026-12-15): the bar and a short piece of its stem in sight, the
 // hands where the seat holds it -- in the drops a little higher, their hands under the route's profile otherwise; a
 // time trial's lower, its base bar and pads by the profile -- standing high, its arms filled half the frame
-export const SEAT_RAISE_M = { drops: 0.02, aero: -0.11 };
+export const SEAT_RAISE_M = { drops: 0.02, aero: -0.13 };
 // and lowered as the lens widens past the ride's own (js/render.js LOOKS.clean, 72 degrees): a wider one, the photo
 // mode's, showed the whole stem under the bar (the maintainer, 2026-12-15); by the tangent of half its angle
 export const REST_FOV = 72, LENS_LOWER_M = 0.118;
