@@ -7230,7 +7230,7 @@ msgstr "Откройте этот адрес на телефоне, с кото�
 msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
 msgstr "Эта ссылка — для приложения-трекера на телефоне с Android. Если вы видите эту страницу, телефон не передал ссылку приложению или приложение на нём не установлено."
 
-msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event's page again."
+msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event page again."
 msgstr "Если ничего не открылось, установите на этот телефон приложение-трекер и снова нажмите «Ехать с трекером» на странице мероприятия."
 
 msgid "Which entry will the app send for?"
@@ -7298,3 +7298,83 @@ msgstr "Эту точку для той же группы уже засекаю�
 
 msgid "Another gate gives the same group its start."
 msgstr "Той же группе старт уже дают другие ворота."
+
+msgid "Gates"
+msgstr "Ворота"
+
+msgid "Where the tracks are timed: 0 is the finish line, 1 and on the control points. The start list must name its groups as the event categories are named."
+msgstr "Где засекаются треки: 0 — финишная линия, 1 и дальше — контрольные пункты. Стартовый протокол должен называть группы так же, как названы категории мероприятия."
+
+msgctxt "a gate"
+msgid "Change"
+msgstr "Изменить"
+
+msgctxt "a timing point"
+msgid "point"
+msgstr "точка"
+
+msgid "Delete this gate? The tracks will be counted again."
+msgstr "Удалить эти ворота? Треки будут пересчитаны."
+
+msgid "No gates yet."
+msgstr "Ворот пока нет."
+
+msgid "New gate"
+msgstr "Новые ворота"
+
+msgid "Change the gate"
+msgstr "Изменить ворота"
+
+msgctxt "a gate"
+msgid "Kind"
+msgstr "Вид"
+
+msgid "Tap the map at the first end of the line."
+msgstr "Коснитесь карты в первом конце линии."
+
+msgid "Tap the map at the other end of the line: it is passed from its left to its right."
+msgstr "Коснитесь карты в другом конце линии: её проходят слева направо."
+
+msgid "Tap the map at the centre of the circle."
+msgstr "Коснитесь карты в центре круга."
+
+msgid "Its place is set; tap the map to set it again."
+msgstr "Место задано; коснитесь карты, чтобы задать заново."
+
+msgid "Timing point"
+msgstr "Точка хронометража"
+
+msgid "Point of the way back"
+msgstr "Точка обратного направления"
+
+msgid "Radius, metres"
+msgstr "Радиус, метры"
+
+msgid "Least pause, seconds"
+msgstr "Наименьшая пауза, секунды"
+
+msgctxt "a gate"
+msgid "Name"
+msgstr "Название"
+
+msgid "Groups it serves (none: every group)"
+msgstr "Группы, которые оно обслуживает (ни одной — все группы)"
+
+msgid "Its groups start here"
+msgstr "Здесь стартуют его группы"
+
+msgid "It gives its groups their starts"
+msgstr "Даёт своим группам время старта"
+
+msgid "Burst, seconds"
+msgstr "Пачка, секунды"
+
+msgid "Of the group, per cent"
+msgstr "Доля группы, процентов"
+
+msgid "Save the gate"
+msgstr "Сохранить ворота"
+
+msgctxt "a form"
+msgid "Clear"
+msgstr "Очистить"

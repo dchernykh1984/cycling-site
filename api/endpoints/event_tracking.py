@@ -19,7 +19,7 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
 from tracking import crossings, keys
-from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, settings_of
+from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
 from tracking.models import EventTracking, Gate, Track, TrackerKey
 
 router = Router(tags=["tracking"])
@@ -232,32 +232,6 @@ class GateIn(Schema):
     order: int | None = None
 
 
-def _pair(lat, lon) -> list[float] | None:
-    return None if lat is None or lon is None else [lat, lon]
-
-
-def _gate_out(gate: Gate) -> dict:
-    names = model_to_dict(gate, fields=["name_ru", "name_kk", "name_en"])
-    return {
-        "id": gate.pk,
-        "kind": gate.kind,
-        "a": _pair(gate.a_lat, gate.a_lon),
-        "b": _pair(gate.b_lat, gate.b_lon),
-        "centre": _pair(gate.lat, gate.lon),
-        "radius_m": gate.radius_m,
-        "name": {code: names[f"name_{code}"] or "" for code in ("ru", "kk", "en")},
-        "point": gate.point,
-        "point_back": gate.point_back,
-        "categories": sorted(c.pk for c in gate.categories.all()),
-        "pause_s": gate.pause_s,
-        "is_start": gate.is_start,
-        "starts_groups": gate.starts_groups,
-        "burst_s": gate.burst_s,
-        "burst_percent": gate.burst_percent,
-        "order": gate.order,
-    }
-
-
 def _gate_data(gate: Gate, given: dict) -> dict:
     """The gate's form data: what it holds, with what a payload names (``exclude_unset``) on top."""
     data = model_to_dict(gate, fields=GATE_FIELDS)  # a new gate's: the model's defaults
@@ -312,7 +286,7 @@ def list_gates(request, competition_id: int, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     competition = _edited_event(request.auth, competition_id)
     gates = Gate.objects.filter(tracking__competition=competition).prefetch_related("categories")
-    return [_gate_out(gate) for gate in gates]
+    return [gate_dict(gate) for gate in gates]
 
 
 @router.post(
@@ -323,13 +297,13 @@ def list_gates(request, competition_id: int, response: HttpResponse):
 )
 def add_gate(request, competition_id: int, payload: GateIn):
     competition = _edited_event(request.auth, competition_id)
-    return HTTPStatus.CREATED, _gate_out(_save_gate(competition, Gate(), payload))
+    return HTTPStatus.CREATED, gate_dict(_save_gate(competition, Gate(), payload))
 
 
 @router.patch("/{competition_id}/tracking/gates/{gate_id}", response=GateOut, auth=member_auth, summary="Change a gate")
 def change_gate(request, competition_id: int, gate_id: int, payload: GateIn):
     competition, gate = _event_gate(request, competition_id, gate_id)
-    return _gate_out(_save_gate(competition, gate, payload))
+    return gate_dict(_save_gate(competition, gate, payload))
 
 
 @router.delete(

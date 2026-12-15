@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{{ meta_title }}{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+{% endblock %}
 
 {% block content %}
 <section class="tracking-settings">
@@ -14,7 +18,7 @@
   <h1 class="h3 mb-2">{% trans "Timing by tracks" %}</h1>
   <p class="mb-4">{% trans "Riders record their ride with the tracker app on their phones. The site keeps their tracks and writes where they cross the event's gates into the timing streams, as one more device the protocol generator reads." %}</p>
 
-  <form method="post" class="mb-4">
+  <form method="post" class="mb-4" id="tracking-settings-form">
     {% csrf_token %}
     {% include "tracking/_check.html" with field=form.enabled %}
     {% include "tracking/_number.html" with field=form.priority %}
@@ -27,5 +31,75 @@
     {% include "tracking/_check.html" with field=form.delay_moving_only %}
     <button type="submit" class="btn btn-primary">{% trans "Save settings" %}</button>
   </form>
+
+  <section class="tracking-gates mt-5" aria-labelledby="gates-title">
+    <h2 class="h5" id="gates-title">{% trans "Gates" %}</h2>
+    <p class="small">{% trans "Where the tracks are timed: 0 is the finish line, 1 and on the control points. The start list must name its groups as the event categories are named." %}</p>
+    <div id="gates-map" class="mb-3"></div>
+    <ul class="list-unstyled mb-4" id="gates-list" data-change="{% trans 'Change' context 'a gate' %}" data-delete="{% trans 'Delete' %}"
+        data-point="{% trans 'point' context 'a timing point' %}" data-confirm="{% trans 'Delete this gate? The tracks will be counted again.' %}"
+        data-none="{% trans 'No gates yet.' %}"></ul>
+    <form id="gate-form" class="mb-4" novalidate>
+      <h3 class="h6" id="gate-form-title" data-new="{% trans 'New gate' %}" data-change="{% trans 'Change the gate' %}">{% trans "New gate" %}</h3>
+      <div class="mb-3">
+        <label class="form-label" for="gate-kind">{% trans "Kind" context "a gate" %}</label>
+        <select class="form-select" id="gate-kind" name="kind">
+          {% for value, label in gate_kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <p class="small mb-2" id="gate-pick-hint" role="status"
+         data-line-a="{% trans 'Tap the map at the first end of the line.' %}"
+         data-line-b="{% trans 'Tap the map at the other end of the line: it is passed from its left to its right.' %}"
+         data-centre="{% trans 'Tap the map at the centre of the circle.' %}"
+         data-done="{% trans 'Its place is set; tap the map to set it again.' %}"></p>
+      <div class="row g-2">
+        <div class="col-6 mb-3"><label class="form-label" for="gate-point">{% trans "Timing point" %}</label>
+          <input class="form-control" id="gate-point" name="point" type="number" min="0" inputmode="numeric"></div>
+        <div class="col-6 mb-3 gate-for-line-either"><label class="form-label" for="gate-point-back">{% trans "Point of the way back" %}</label>
+          <input class="form-control" id="gate-point-back" name="point_back" type="number" min="0" inputmode="numeric"></div>
+        <div class="col-6 mb-3 gate-for-circle"><label class="form-label" for="gate-radius">{% trans "Radius, metres" %}</label>
+          <input class="form-control" id="gate-radius" name="radius_m" type="number" min="5" max="5000" inputmode="numeric"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="gate-pause">{% trans "Least pause, seconds" %}</label>
+          <input class="form-control" id="gate-pause" name="pause_s" type="number" min="10" max="3600" value="60" inputmode="numeric"></div>
+      </div>
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 mb-1">{% trans "Name" context "a gate" %}</legend>
+        <input class="form-control mb-2" name="name_ru" aria-label="{% trans 'Name' context 'a gate' %} (ru)" placeholder="ru" maxlength="100">
+        <input class="form-control mb-2" name="name_kk" aria-label="{% trans 'Name' context 'a gate' %} (kk)" placeholder="kk" maxlength="100">
+        <input class="form-control" name="name_en" aria-label="{% trans 'Name' context 'a gate' %} (en)" placeholder="en" maxlength="100">
+      </fieldset>
+      {% if categories %}
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 mb-1">{% trans "Groups it serves (none: every group)" %}</legend>
+        {% for category in categories %}
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="categories" value="{{ category.pk }}" id="gate-category-{{ category.pk }}">
+          <label class="form-check-label" for="gate-category-{{ category.pk }}">{{ category.name }}</label></div>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="is_start" id="gate-is-start">
+        <label class="form-check-label" for="gate-is-start">{% trans "Its groups start here" %}</label></div>
+      <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="starts_groups" id="gate-starts-groups">
+        <label class="form-check-label" for="gate-starts-groups">{% trans "It gives its groups their starts" %}</label></div>
+      <div class="row g-2">
+        <div class="col-6 mb-3"><label class="form-label" for="gate-burst-s">{% trans "Burst, seconds" %}</label>
+          <input class="form-control" id="gate-burst-s" name="burst_s" type="number" min="1" max="3600" value="60" inputmode="numeric"></div>
+        <div class="col-6 mb-3"><label class="form-label" for="gate-burst-percent">{% trans "Of the group, per cent" %}</label>
+          <input class="form-control" id="gate-burst-percent" name="burst_percent" type="number" min="1" max="100" value="50" inputmode="numeric"></div>
+      </div>
+      <div class="text-danger small mb-2" id="gate-error" role="alert"></div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">{% trans "Save the gate" %}</button>
+        <button type="reset" class="btn btn-outline-primary">{% trans "Clear" context "a form" %}</button>
+      </div>
+    </form>
+  </section>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+{% include "_map_layers.html" %}
+{{ gates_data|json_script:"tracking-gates-data" }}
+<script src="{% static 'tracking/gates-editor.js' %}"></script>
 {% endblock %}

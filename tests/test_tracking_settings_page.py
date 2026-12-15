@@ -6,7 +6,7 @@ from django.utils.translation import override
 
 from accounts.models import User
 from api.tests import _competition, _user
-from tracking.models import EventTracking
+from tracking.models import EventTracking, Gate, GateKind
 
 
 class TrackingSettingsPageTest(TestCase):
@@ -25,6 +25,15 @@ class TrackingSettingsPageTest(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'name="enabled"')
         self.assertFalse(EventTracking.objects.exists())
+
+    def test_the_page_carries_the_events_gates_for_its_map(self):
+        tracking = EventTracking.objects.create(competition=self.comp)
+        Gate.objects.create(tracking=tracking, kind=GateKind.CIRCLE, lat=43, lon=76, radius_m=30, point=0)
+        self.client.force_login(self.author)
+        resp = self.client.get(self.url)
+        self.assertContains(resp, 'id="tracking-gates-data"')
+        self.assertContains(resp, f"/api/v1/competitions/{self.comp.pk}/tracking/gates")
+        self.assertContains(resp, '"radius_m": 30')
 
     def test_saving_switches_it_on_and_keeps_the_settings(self):
         self.client.force_login(self.author)
