@@ -420,7 +420,6 @@ const TEXT_KK = {
     "res.menu": "Мәзірге",
     "res.file": "Файлға сақтау",
     "route.meta": "{d} км, биіктік {g} м",
-    "route.osm": "OSM үйлері",
     "route.record": "рекорд {t}",
     "route.sights": " Жолда: {list}.",
     "photo.title": "Фоторежим",

@@ -5,7 +5,7 @@ function unproj(x, z, O) { const R = 6371000; return { lat: O.lat - z / R * 180 
 function proj(lat, lon, O) { const R = 6371000; return { x: (lon - O.lon) * Math.PI / 180 * R * Math.cos(O.lat * Math.PI / 180), z: -(lat - O.lat) * Math.PI / 180 * R }; }
 
 function buildTrack(r) {
-  const src = r.osm ? r.osm.path : r.pts; // если загружен файл OSM — точная ось настоящих улиц
+  const src = r.pts;
   const O = r.origin || mapOf(r).origin; // the route's metres: its own origin's, else its map's; its sights and riders share them
   const v = src.map(p => { const q = proj(p[0], p[1], O); return new THREE.Vector3(q.x, p[2], q.z); });
   // every route a loop, ridden round or there and back (the maintainer, 2026-12-05: no route from one place to another)
@@ -57,7 +57,7 @@ function buildTrack(r) {
   // a point's fourth value is the rider's line: metres right of the road's middle, the source track's way through
   // a corner it took by the apex (js/maps.js)
   let line = null;
-  if (!r.osm && src.every(p => p.length > 3)) {
+  if (src.every(p => p.length > 3)) {
     line = new Float32Array(N);
     for (let i = 0, k = 0; i < N; i++) {
       while (k + 1 < src.length && ptS[k + 1] <= D[i]) k++;
