@@ -140,7 +140,9 @@ export function holdOn(seat, surface, marks = {}) {
   const right = surface.filter(p => p[0] < middle), bottom = spanOf(right, 1)[0], low = right.filter(p => p[1] < bottom + 0.02);
   const drop = mean(low)[0], z = spanOf(low, 2)[0] + DROP_HOLD_M;
   const slice = right.filter(p => Math.abs(p[0] - drop) < 0.04 && Math.abs(p[2] - z) < 0.005), floor = spanOf(slice, 1)[0];
-  return { at: mean(slice.filter(p => p[1] < floor + 0.032)), along };
+  // a drop shorter than that, or a hole in its mesh: its lowest stretch, on the bar still -- not a place of no numbers,
+  // where the hands vanished (review, 2026-12-15)
+  return { at: mean(slice.length ? slice.filter(p => p[1] < floor + 0.032) : low), along };
 }
 // a hold set on the bar itself: the middle of the bar's surface a little behind it and a little before it, the bar's
 // way from the one to the other -- a time trial's tip is marked on its extension's turned-up end, and a glove set by

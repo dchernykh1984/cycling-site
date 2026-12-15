@@ -313,6 +313,14 @@ test('in the drops a hand holds the tube toward its hook, along it, the bar\'s e
   }
 });
 
+test('a drop too short for its hold, or a hole in its mesh there, still has its hands on the bar (review, 2026-12-15)', () => {
+  const { points, index } = barsOf(looksOf('road')[0]), surface = surfaceOf(points, index), whole = gripOn('drops', surface).at;
+  // the surface where the hand holds taken away: a slab of the bar across the drop there
+  const holed = surface.filter(p => Math.abs(p[2] - whole[2]) > 0.012), { at } = gripOn('drops', holed);
+  assert.ok(at.every(Number.isFinite), `${at}`);
+  assert.ok(holed.some(p => Math.hypot(...p.map((v, k) => v - at[k])) < 0.03), `${at}: on the bar`);
+});
+
 test('on a time trial bike the forearms lie on its pads, not under them (the maintainer, 2026-12-15)', () => {
   const clamp = clampOf(barsOf(looksOf('road')[0]).points), { points, marks } = barsOf(looksOf('tt')[0]), tip = marks.tip;
   // the pad on the tip's side: the bar's highest stretch outboard of the extension, well behind the tip
