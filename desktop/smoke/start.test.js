@@ -105,7 +105,6 @@ describe('the app with no site', () => {
     await page.waitForFunction(() => appRiders.on(), null, { timeout: 120000 });
     await page.selectOption('#bikeType', 'mtb');
     await page.waitForFunction(() => appRiders.bars() === 'bike_mtb', null, { timeout: 120000 });
-    const { BARS_LIFT_M } = await page.evaluate(() => import('./../../app/riders.js').then(m => ({ BARS_LIFT_M: m.BARS_LIFT_M })));
     // how high a thing of the deck reaches on the screen, in the page's pixels: its highest point in sight; and the
     // top of the route's profile at the screen's foot, the ride's HUD shown a moment to measure it
     await page.evaluate(() => {
@@ -144,14 +143,15 @@ describe('the app with no site', () => {
     assert.equal(seen.page, true); // the page's drop bar, round gloves, computer and tyre out of sight
     assert.ok(seen.computer >= 1 && seen.skin >= 2, JSON.stringify(seen)); // its computer on the bike's stem, both hands' bare fingers
     assert.ok(seen.barTop < seen.profileTop, JSON.stringify(seen)); // the bar itself above the route's profile, in sight
-    // lifted on top of the page's place, which the page sets at each resize
+    // lifted on top of the page's place, which the page sets at each resize, as far as the lens of the moment asks
     const before = await page.evaluate(async () => {
+      const { liftFor } = await import('./../../app/riders.js');
       onResize(); const y = bars.position.y;
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-      return [y, bars.position.y];
+      return [y, bars.position.y, liftFor(camera.fov)];
     });
-    assert.ok(Math.abs(before[1] - before[0] - BARS_LIFT_M) < 1e-9, JSON.stringify(before));
-    // every seat's hands well in sight above the route's profile: in the drops they once stood under it, a bare bar
+    assert.ok(Math.abs(before[1] - before[0] - before[2]) < 1e-9, JSON.stringify(before));
+    // every seat's hands in sight above the route's profile: in the drops they once stood under it, a bare bar
     // seen (2026-12-15); the bike changed, one deck
     for (const [kind, file] of [['mtb', 'bike_mtb'], ['aero', 'bike_aero'], ['tt', 'bike_tt'], ['road', 'bike']]) {
       await page.selectOption('#bikeType', kind);
@@ -160,7 +160,7 @@ describe('the app with no site', () => {
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         return { hands: reachOnScreen('own hands'), decks: bars.children.filter(o => o.name === 'own deck').length };
       });
-      assert.ok(sight.hands < seen.profileTop - 0.06 * seen.height && sight.decks === 1, `${kind}: ${JSON.stringify(sight)}, ${JSON.stringify(seen)}`);
+      assert.ok(sight.hands < seen.profileTop - 0.045 * seen.height && sight.decks === 1, `${kind}: ${JSON.stringify(sight)}, ${JSON.stringify(seen)}`);
     }
   });
 

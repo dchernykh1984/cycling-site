@@ -53,10 +53,14 @@ export const BARS = 'bars', BARS_NEAR = 'barsNear'; // the riders' bars, and the
 // rider's do, and saw along the forearms, which hid the backs of the hands; tipped, they are seen from above, as a
 // rider sees their own
 export const BARS_LIFT_M = 0.09, BARS_TILT = 0.3;
-// and raised further for a seat whose hands hold the bar low: in the drops a rider's head is lower, the bar higher
-// before the eyes; not raised, the hands in the drops stood under the route's profile, a bare bar on screen
-// (2026-12-15)
-export const SEAT_RAISE_M = { drops: 0.07 };
+// and raised or lowered for a seat (the maintainer, 2026-12-15): the bar and a short piece of its stem in sight, the
+// hands where the seat holds it -- in the drops a little higher, their hands under the route's profile otherwise; a
+// time trial's lower, its base bar standing high with the forearms over it
+export const SEAT_RAISE_M = { drops: 0.02, aero: -0.05 };
+// and lowered as the lens widens past the ride's own (js/render.js LOOKS.clean, 72 degrees): a wider one, the photo
+// mode's, showed the whole stem under the bar (the maintainer, 2026-12-15); by the tangent of half its angle
+export const REST_FOV = 72, LENS_LOWER_M = 0.118;
+export const liftFor = fov => BARS_LIFT_M - LENS_LOWER_M * (Math.tan(fov * Math.PI / 360) - Math.tan(REST_FOV * Math.PI / 360));
 // the seat first person holds the bar in, for the seat a bike asks (BIKES) where it is another: a drop bar in its
 // drops -- hands on the hoods looked poor before the eyes (the maintainer, 2026-12-15); the figure seen from outside
 // keeps its hoods
@@ -317,11 +321,11 @@ export function startRiders() {
     dropCockpit();
     bars.children.forEach(o => { if (PAGE_BARS.includes(o.name)) o.visible = true; });
   };
-  // the bars lifted while the bike's own stand there: on top of the place the page gives them, which it sets anew at
-  // every resize of the window
+  // the bars lifted while the bike's own stand there (liftFor the lens of the moment): on top of the place the page
+  // gives them, which it sets anew at every resize of the window
   const lift = on => {
     if (liftedY === null || bars.position.y !== liftedY) pageY = bars.position.y;
-    bars.position.y = pageY + (on ? BARS_LIFT_M : 0); liftedY = bars.position.y;
+    bars.position.y = pageY + (on ? liftFor(camera.fov) : 0); liftedY = bars.position.y;
   };
   appHooks.frame.push(() => {
     if (!ready || typeof playerAvatar === 'undefined' || !playerAvatar || !playerAvatar.ch || typeof bars === 'undefined') return;
