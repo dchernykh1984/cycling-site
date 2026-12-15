@@ -1,14 +1,16 @@
 # Site Specification: Timing by tracks
 
-**Status**: Being built -- slices 1-2 of `specs/447-online-judge/plan.md` work today; the rest is listed under
+**Status**: Being built -- slices 1-3 of `specs/447-online-judge/plan.md` work today; the rest is listed under
 "Not built yet"
 **Verified against**: branch `447-online-judge` on 2026-12-15
 **Code**: `tracking/` (`models.py`, `forms.py`, `keys.py`, `access.py`, `views.py`, `urls.py`, `tracker_urls.py`,
-templates), `tracking/templatetags/tracking_tags.py`, `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
+`pieces.py`, `store.py`, `exchange.py`, templates), `tracking/templatetags/tracking_tags.py`,
+`api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
 `api/auth.py` (`TrackerKeyAuth`), `protocols/models.py` (each timing stream's `priority`)
 **Tests**: `tests/test_tracking_models.py`, `tests/test_tracking_settings_api.py`,
 `tests/test_tracking_settings_page.py`, `tests/test_tracking_keys_api.py`, `tests/test_tracking_rider_pages.py`,
 `tests/test_profile_sections.py` ("Tracker phones"), `api/tests.py` (`TimingsPriorityApiTest`),
+`tests/test_tracking_pieces.py`, `tests/test_tracking_exchange.py`,
 `tests/e2e/test_tracking_settings.py`, `tests/e2e/test_tracking_ride.py`
 **Related**: [events](events.md), [protocols](protocols.md), [api](api.md), [accounts](accounts.md);
 `specs/447-online-judge/` (the decisions)
@@ -59,6 +61,26 @@ set it, and ties a rider's phone to their entry with a key of its own.
 
 Every page carrying a code is `no-store`, sends no referrer and asks not to be indexed.
 
+### Story 3 -- A rider's track reaches the site whole over a bad link (P1)
+
+1. **Given** a phone with its key, **Then** `POST /api/v1/tracker/exchange` (JSON, gzipped or not, 16 KB at most as
+   sent and 64 KB unpacked, `v` 1; else 400) takes each part by itself: the newest position, a piece of the track,
+   the word that the recording is over. A key's requests are limited in the process's memory, 30 at once and one
+   more every two seconds (429), a request carrying a call for help never refused. A rejected entry is 403.
+2. **Given** a piece -- up to 600 positions as columns of differences (`tracking/pieces.py`) --, **Then** it is
+   `kept` once it is written whole and synced at the end of its track's append-only file on the private disk
+   (`TRACKS_DIR`; `tracking/store.py`) and its row saved; the same piece again changes nothing. It is `refused` for
+   good when the site cannot read it (`malformed`, also a source not its key's) or another piece holds its number
+   (`conflict`); `later` while timing by tracks is off (`tracking_off`), the event is deleted, hidden or not
+   approved (`event_closed`), the disk would cut into its reserve (`disk_full`), the track is being written past
+   three seconds (`busy`), or every position is outside the event's days and margin (`outside_days`: kept waiting
+   and taken once the event's dates take it in). Positions outside them are not used, `dropped` counting them.
+3. **Given** any exchange, **Then** the answer gives the ranges of the phone's pieces held, refused for good and
+   waiting, whether the recording is over and whole -- every piece up to its word settled --, when the event's days
+   and margin end and the site's time; `GET /api/v1/tracker/state` gives the same with the event as it is now.
+4. **Given** the newest position inside the event's days and margin while timing by tracks is on, **Then** it is
+   kept on the track, the newest 200 that no piece covers yet.
+
 ## Functional Requirements
 
 - **FR-TRK-001**: Timing by tracks is off for every event until one who may edit it switches it on.
@@ -73,10 +95,17 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
   its version, a mark's fields, the readers' delay and whether by movement, when a rider is silent, the margin.
 - **TrackerKey**: member, entry, the secret's hash, the phone's installation id, when made, last used, taken back.
 - **TrackerCode**: member, entry, the code's hash, the PKCE challenge (empty for the page's), when made.
+- **Track**: event's tracking, entry (kept null when deleted), rider, the newest positions ahead of the pieces, the
+  newest moment, the file's size; one an entry.
+- **TrackSource**: track, the phone's source (its installation id's first 12 digits), kind, its newest key, rank,
+  how many pieces it said it has.
+- **Piece**: track, source, number, held / refused / waiting and why, where its record lies, its checksum and length
+  as sent, how many positions, its first and last moments and positions, how many mocked, after a break.
 
 ## Not built yet
 
-- Tracks (pieces in, ranges out), gates and crossings, the online judge's streams and recount, groups' starts from
+- Calls for help (the exchange's `help` part), gates and crossings, the online judge's streams and recount, groups'
+  starts from
   gates, the riders' map and who sees it (the secret link and its `POST /link`), calls for help, a rider's track file,
   the event form's box and the assistant's question: slices 3-8 of `specs/447-online-judge/plan.md`.
 - A code to scan for another phone: the page shows the link as text.
