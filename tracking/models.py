@@ -88,6 +88,8 @@ class EventTracking(models.Model):
     # the recount's queue (R14): set by a change that moves what counts, cleared by the thread only if unchanged
     # since it began
     recount_asked_at = models.DateTimeField(null=True, blank=True)
+    # what readers are shown, to be built again however long the event is over: a rider hidden or shown, an entry gone
+    shown_asked_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"{self.competition_id}: {'on' if self.enabled else 'off'}"

@@ -10,6 +10,7 @@ never a rider whose entry is deleted or whom an editor hid.
 
 import datetime
 
+from django.db.models import Q
 from django.utils import timezone
 
 from event_photos.models import IssuedBib
@@ -126,9 +127,16 @@ def _fields(track: Track, tracking: EventTracking, bibs: dict[int, str]) -> dict
     return {name: values[MarkField(name)] for name in tracking.mark_fields}
 
 
+def ask(competition_id: int) -> None:
+    """The event's marks to be built again by the thread, also once its days are over: a rider an editor hid or showed
+    again, an entry deleted -- the marks built last are otherwise kept for good."""
+    EventTracking.objects.filter(competition_id=competition_id).update(shown_asked_at=timezone.now())
+
+
 def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None:
     """Both levels' marks of the event, saved for its readers' polls."""
-    now = now or timezone.now()
+    began = timezone.now()
+    now = now or began
     tracks = list(
         Track.objects.filter(tracking=tracking, registration__isnull=False).select_related(
             "registration__category", "registration__team"
@@ -171,6 +179,8 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
         ShownMarks.objects.update_or_create(
             tracking=tracking, level=level, defaults={"built_at": now, "riders": riders, "shown_at": moments}
         )
+    # an ask that came while this was built is built again next round
+    EventTracking.objects.filter(pk=tracking.pk, shown_asked_at__lte=began).update(shown_asked_at=None)
 
 
 def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict) -> dict | None:
@@ -206,9 +216,11 @@ def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, f
 
 
 def events_to_build():
-    """The events whose readers' marks may change: timing by tracks on, inside their days, margin and delay."""
+    """The events whose readers' marks may change: timing by tracks on, inside their days, margin and delay; and any
+    event asked to be built again."""
     now = timezone.now()
-    for tracking in EventTracking.objects.filter(enabled=True).select_related("competition"):
+    asked = Q(shown_asked_at__isnull=False)
+    for tracking in EventTracking.objects.filter(Q(enabled=True) | asked).select_related("competition"):
         start, end = tracking.window()
-        if start <= now <= end + datetime.timedelta(seconds=tracking.delay_s):
+        if tracking.shown_asked_at is not None or start <= now <= end + datetime.timedelta(seconds=tracking.delay_s):
             yield tracking

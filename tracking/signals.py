@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from registrations.models import CompetitionRegistration, RegistrationCategory
 
-from . import analysis, crossings, streams
+from . import analysis, crossings, shown, streams
 from .models import GROUP_STARTS_POINT, EventTracking, Track
 
 
@@ -38,8 +38,9 @@ def group_times_changed(competition_id: int) -> None:
 
 @receiver(post_delete, sender=CompetitionRegistration, dispatch_uid="tracking_entry_deleted")
 def entry_deleted(sender, instance, **kwargs):
-    """Its track stays with its rider (R3) but writes no line any more."""
+    """Its track stays with its rider (R3) but writes no line any more, and readers are given the rider no more."""
     mark_event(instance.competition_id)
+    shown.ask(instance.competition_id)
 
 
 @receiver(post_delete, sender=Track, dispatch_uid="tracking_track_deleted")

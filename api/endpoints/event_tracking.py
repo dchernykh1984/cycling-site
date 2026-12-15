@@ -21,7 +21,7 @@ from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from cycling_site.storage import has_room
 from registrations.models import CompetitionRegistration
-from tracking import crossings, files, keys, line, watch
+from tracking import crossings, files, keys, line, shown, watch
 from tracking import help as help_calls
 from tracking.access import NOTHING, Level, View, view
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
@@ -465,6 +465,7 @@ def _edited_track(request, competition_id: int, registration: int) -> Track:
 def hide_rider(request, competition_id: int, registration: int):
     """For a rider who left the course and rides home with the app on: mark and track alike (R10)."""
     Track.objects.filter(pk=_edited_track(request, competition_id, registration).pk).update(hidden_at=timezone.now())
+    shown.ask(competition_id)
     return HTTPStatus.NO_CONTENT, None
 
 
@@ -476,6 +477,7 @@ def hide_rider(request, competition_id: int, registration: int):
 )
 def show_rider(request, competition_id: int, registration: int):
     Track.objects.filter(pk=_edited_track(request, competition_id, registration).pk).update(hidden_at=None)
+    shown.ask(competition_id)
     return HTTPStatus.NO_CONTENT, None
 
 

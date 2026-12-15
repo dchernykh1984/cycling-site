@@ -23,7 +23,7 @@ from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
 
-from . import access, files, keys, watch
+from . import access, files, keys, shown, watch
 from . import help as calls
 from .forms import TrackingSettingsForm, gate_dict
 from .models import EventTracking, FileState, Gate, GateKind, HelpCall, SourceKind, Track, TrackerKey, TrackSource
@@ -231,6 +231,7 @@ def watch_hide(request, pk: int, registration: int):
     competition = _edited(request, pk)
     hidden = timezone.now() if request.POST.get("action") == "hide" else None
     Track.objects.filter(tracking__competition=competition, registration_id=registration).update(hidden_at=hidden)
+    shown.ask(competition.pk)
     return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
 
 
