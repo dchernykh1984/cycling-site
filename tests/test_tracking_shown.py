@@ -2,6 +2,7 @@
 once, any other reader only riders whose window has opened by their shown moment, late by the event's delay, and
 never a moment more than that."""
 
+import datetime
 import time
 import uuid
 
@@ -9,6 +10,7 @@ from django.utils import timezone
 
 from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
+from calendar_app.models import Competition
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
 from tracking import recount
 from tracking.models import Audience, Gate, GateKind, HelpCall, Track
@@ -85,6 +87,30 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         Track.objects.update(hidden_at=None)
         Gate.objects.filter(is_start=True).delete()
         Track.objects.update(shown_from=None, analysed_to=None)
+        self._build()
+        self.assertEqual(self._positions().json()["riders"], [])
+
+    def _days_over(self):
+        """Readers were given the rider; then the event's days, margin and delay are long over."""
+        self._build()
+        self.assertEqual(len(self._positions().json()["riders"]), 1)
+        days_ago = timezone.localdate() - datetime.timedelta(days=10)
+        Competition.objects.filter(pk=self.comp.pk).update(date_start=days_ago, date_end=days_ago)
+
+    def test_a_rider_hidden_after_the_event_is_given_to_readers_no_more_nor_their_track(self):
+        self._days_over()
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}"
+        self.assertEqual(self.post(f"{url}/hide", {}, user=self.author).status_code, 204)
+        self._build()
+        self.assertEqual(self._positions().json()["riders"], [])
+        self.assertEqual(self.get(url).status_code, 404)
+        self.assertEqual(self.delete(f"{url}/hide", user=self.author).status_code, 204)
+        self._build()
+        self.assertEqual(len(self._positions().json()["riders"]), 1)
+
+    def test_a_rider_whose_entry_is_deleted_after_the_event_is_given_to_readers_no_more(self):
+        self._days_over()
+        self.entry.delete()
         self._build()
         self.assertEqual(self._positions().json()["riders"], [])
 
