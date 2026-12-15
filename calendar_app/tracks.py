@@ -17,12 +17,15 @@ simply no track.
 
 from __future__ import annotations
 
+import datetime
 import io
 import json
 import math
+import mmap
 import re
 import zipfile
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any, Literal
 
 from defusedxml.ElementTree import iterparse
@@ -443,3 +446,126 @@ def route_track(competition) -> dict | None:
     except IntegrityError:
         pass  # a visit at the same moment kept it first
     return geometry
+
+
+# -- Positions with their times, for timing by tracks (issue #447, R13) ----------------------------------------------
+#
+# A rider's file is read whole, every position kept with its moment -- the map's limits and thinning are not its --,
+# streamed from the file on the disk, so a file of 50 MB never sits whole in memory: GPX and TCX by iterparse on the
+# file itself, FIT through a memory map. A position without a moment is left out: it cannot time a gate.
+
+TIMED_KINDS = frozenset({"gpx", "tcx", "fit"})
+#: The FIT epoch, 1989-12-31 00:00 UTC, in seconds since 1970.
+_FIT_EPOCH = 631_065_600
+_FIT_TIMESTAMP = 253
+
+
+def _iso_ms(text: str | None) -> int | None:
+    """An XML time as milliseconds since 1970, or None."""
+    if not text:
+        return None
+    try:
+        moment = datetime.datetime.fromisoformat(text.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=datetime.UTC)
+    return int(moment.timestamp() * 1000)
+
+
+def _timed_xml(path, point_tag: str, lat_of, time_tag: str) -> Iterator[tuple[int, float, float]]:
+    lat = lng = when = None
+    for event, element in iterparse(path, events=("start", "end")):
+        name = _local(element.tag)
+        if event == "start":
+            if name == point_tag:
+                lat, lng, when = lat_of(element)
+            continue
+        if name == time_tag:
+            when = _iso_ms(element.text)
+        elif name == "LatitudeDegrees":
+            lat = element.text
+        elif name == "LongitudeDegrees":
+            lng = element.text
+        elif name == point_tag:
+            found = _point(lat, lng)
+            if found is not None and when is not None:
+                yield when, found[0], found[1]
+            element.clear()
+
+
+def _gpx_start(element):
+    return element.get("lat"), element.get("lon"), None
+
+
+def _tcx_start(element):
+    return None, None, None
+
+
+def _timed_fit(path) -> Iterator[tuple[int, float, float]]:
+    with Path(path).open("rb") as file, mmap.mmap(file.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        header = data[0]
+        end = min(len(data), header + int.from_bytes(data[4:8], "little"))
+        definitions: dict[int, _FitDefinition] = {}
+        position, last = header, None
+        try:
+            while position < end:
+                record = data[position]
+                position += 1
+                if record & 0x80:  # a compressed timestamp: five bits on from the last full one
+                    if last is not None:
+                        offset = record & 0x1F
+                        last = (last & ~0x1F) + offset + (0x20 if offset < (last & 0x1F) else 0)
+                    position, found = _fit_timed_data(data, position, definitions[(record >> 5) & 0x03], last)
+                elif record & 0x40:
+                    position, definitions[record & 0x0F] = _fit_definition(
+                        data,  # type: ignore[arg-type]  # a memory map reads as bytes do
+                        position,
+                        bool(record & 0x20),
+                    )
+                    continue
+                else:
+                    position, found = _fit_timed_data(data, position, definitions[record & 0x0F], last)
+                if found is not None:
+                    last = found[0]
+                    if found[1] is not None:
+                        yield (found[0] + _FIT_EPOCH) * 1000, found[1], found[2]
+        except (IndexError, KeyError):
+            return  # a file cut short keeps the positions read up to the cut
+
+
+def _fit_timed_data(data, position: int, definition: _FitDefinition, last):
+    """A data message's moment and, for a record with a position, its place."""
+    order, message, fields, developer_bytes = definition
+    when, lat, lng = last, None, None
+    stamped = False
+    for number, size in fields:
+        if number == _FIT_TIMESTAMP and size == 4:
+            when = int.from_bytes(data[position : position + 4], order)
+            stamped = True
+        elif message == _FIT_RECORD and number in (0, 1) and size == 4:
+            value = int.from_bytes(data[position : position + 4], order, signed=True)
+            if value != _FIT_NO_VALUE:
+                if number == 0:
+                    lat = value * _SEMICIRCLE
+                else:
+                    lng = value * _SEMICIRCLE
+        position += size
+    position += developer_bytes
+    if when is None:
+        return position, None
+    place = _point(lat, lng) if message == _FIT_RECORD and lat is not None and lng is not None else None
+    if place is None:
+        return position, (when, None, None) if stamped else None
+    return position, (when, place[0], place[1])
+
+
+def timed_points(path, kind: str) -> Iterator[tuple[int, float, float]]:
+    """A rider's file's positions with their moments, in the file's order: (milliseconds since 1970, lat, lng)."""
+    if kind == "gpx":
+        return _timed_xml(path, "trkpt", _gpx_start, "time")
+    if kind == "tcx":
+        return _timed_xml(path, "Trackpoint", _tcx_start, "Time")
+    if kind == "fit":
+        return _timed_fit(path)
+    raise ValueError(f"no times in a {kind} file")
