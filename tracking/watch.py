@@ -11,7 +11,7 @@ from django.utils import timezone
 from event_photos.models import IssuedBib
 from registrations.models import CompetitionRegistration
 
-from . import pieces
+from . import exchange
 from .models import EventTracking, HelpCall, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 
@@ -34,13 +34,6 @@ def missing(track: Track) -> list[list[int]]:
     return sorted(found)
 
 
-def _whole(source: TrackSource) -> bool:
-    if source.finished_pieces is None:
-        return False
-    settled = set(Piece.objects.filter(source=source).exclude(state=PieceState.WAITING).values_list("seq", flat=True))
-    return pieces.all_settled(settled, source.finished_pieces)
-
-
 def _battery(track: Track) -> int | None:
     if track.ahead and isinstance(track.ahead[-1].get("battery"), int):
         return track.ahead[-1]["battery"]
@@ -51,6 +44,7 @@ def _battery(track: Track) -> int | None:
 
 def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now) -> dict:
     sources = list(TrackSource.objects.filter(track=track)) if track is not None else []
+    phones = [s for s in sources if s.kind == SourceKind.PHONE]
     pieces = Piece.objects.filter(track=track) if track is not None else Piece.objects.none()
     keys = TrackerKey.objects.filter(registration=entry, revoked_at__isnull=True) if entry is not None else []
     newest = track.newest_at if track is not None else None
@@ -74,7 +68,7 @@ def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now) -
             for key in keys
         ],
         "finished": track is not None and track.finished_at is not None,
-        "whole": bool(sources) and all(_whole(s) for s in sources),
+        "whole": bool(phones) and all(exchange.whole(s, tracking) for s in phones),
         "help": track is not None
         and HelpCall.objects.filter(track=track, called_off_at__isnull=True, answered_at__isnull=True).exists(),
         "hidden": track is not None and track.hidden_at is not None,
