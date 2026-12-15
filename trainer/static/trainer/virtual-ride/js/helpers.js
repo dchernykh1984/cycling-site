@@ -2,19 +2,21 @@
 /* ---------------- Хранилище браузера, шум для рельефа, запись времени ---------------- */
 // The page's keys in the browser's storage begin with its name. Until 2026-12-15 they began with 'alatau:', the name of
 // one range of mountains it then rode: a member's settings, devices, records and a ride to resume move to the new
-// names once, on the first visit after, a key already under its new name keeping its own value. A key that cannot be
-// written for want of room stays where it was, and moves at a later visit.
+// names once, on the first visit after, a key already under its new name keeping its own value. Each moves on its own:
+// its old copy goes first, which makes room for the new one even in a full storage; one that still cannot be written
+// goes back where it was, and moves at a later visit, the others moving now. One another tab moved meanwhile is gone.
 const STORE_PREFIX = 'virtual-ride:', OLD_STORE_PREFIX = 'alatau:';
 (function moveOldKeys() {
-  try {
-    const old = [];
-    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(OLD_STORE_PREFIX)) old.push(k); }
-    for (const k of old) {
-      const to = STORE_PREFIX + k.slice(OLD_STORE_PREFIX.length);
-      if (localStorage.getItem(to) == null) localStorage.setItem(to, localStorage.getItem(k));
+  const old = [];
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(OLD_STORE_PREFIX)) old.push(k); } } catch (e) { return; }
+  for (const k of old) {
+    try {
+      const v = localStorage.getItem(k), to = STORE_PREFIX + k.slice(OLD_STORE_PREFIX.length);
       localStorage.removeItem(k);
-    }
-  } catch (e) {}
+      if (v == null || localStorage.getItem(to) != null) continue;
+      try { localStorage.setItem(to, v); } catch (e) { localStorage.setItem(k, v); }
+    } catch (e) {}
+  }
 })();
 const store = {
   get(k, d) { try { const v = localStorage.getItem(STORE_PREFIX + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
