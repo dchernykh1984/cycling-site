@@ -1,12 +1,14 @@
 # Site Specification: Timing by tracks
 
-**Status**: Being built -- slices 1-6 of `specs/447-online-judge/plan.md` work today; the rest is listed under
+**Status**: Being built -- slices 1-7 of `specs/447-online-judge/plan.md` work today; the rest is listed under
 "Not built yet"
 **Verified against**: branch `447-online-judge` on 2026-12-15
 **Code**: `tracking/` (`models.py`, `forms.py`, `keys.py`, `access.py`, `views.py`, `urls.py`, `tracker_urls.py`,
 `pieces.py`, `store.py`, `exchange.py`, `geometry.py`, `crossings.py`, `streams.py`, `starts.py`, `recount.py`,
-`signals.py`, `line.py`, `analysis.py`, `shown.py`, `watch.py`,
+`signals.py`, `line.py`, `analysis.py`, `shown.py`, `watch.py`, `help.py`, `context_processors.py`,
 `translation.py`, templates), `tracking/static/tracking/gates-editor.js`, `tracking/static/tracking/tracking-map.js`,
+`tracking/static/tracking/tracking-help.js`, `cycling_site/templates/_moderation_banner.html` (the calls' banner),
+`locations/maps.py` (`point_links`),
 `calendar_app/templates/calendar_app/detail.html` (the riders on the event's map), `tracking/templatetags/tracking_tags.py`,
 `protocols/streams.py`, `event_photos/bindings.py` (a change of bibs marks the points), `gunicorn.conf.py`,
 `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
@@ -18,7 +20,8 @@
 `tests/test_tracking_geometry.py`, `tests/test_tracking_crossings.py`, `tests/test_tracking_streams.py`,
 `tests/test_tracking_recount.py`, `tests/test_tracking_starts.py`, `tests/test_tracking_access.py`,
 `tests/test_tracking_line.py`, `tests/test_tracking_analysis.py`, `tests/test_tracking_shown.py`,
-`tests/test_tracking_watch.py`, `tests/e2e/test_tracking_map.py`,
+`tests/test_tracking_watch.py`, `tests/test_tracking_help.py`, `tests/e2e/test_tracking_map.py`,
+`tests/e2e/test_tracking_help.py`,
 `tests/e2e/test_tracking_settings.py`, `tests/e2e/test_tracking_ride.py`
 **Related**: [events](events.md), [protocols](protocols.md), [api](api.md), [accounts](accounts.md);
 `specs/447-online-judge/` (the decisions)
@@ -150,6 +153,23 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    a rider is hidden from readers and shown again (`POST`/`DELETE .../tracking/tracks/{registration}/hide`) and a
    rider's phone key taken back (`DELETE .../tracking/keys/{key}`).
 
+### Story 6 -- A rider calls for help (P2)
+
+1. **Given** a phone with a good key, **Then** the exchange's `help` part is taken first, once for the call's own id,
+   whatever becomes of the rest -- timing by tracks off, outside the days, the event deleted, hidden or sent back to
+   review, past the key's allowance --, with the place the same exchange tells, else the newest known; its rider may
+   call it off; `GET /tracker/state` gives the phone's calls. A rejected entry is heard nothing of (403).
+2. **Given** one who may edit an event whose keys can still bring a call (until a week after its last day and
+   margin), **Then** every page carries a banner (`_moderation_banner.html`, so every skin) that asks `GET
+   /api/v1/tracking/help/open` when it loads and every 30 seconds while it is seen, each open call opening its
+   event's settings page, where the calls are listed open first with the place in the site's map services
+   (`MAP_LINK_SERVICES`) and marked answered (`GET .../tracking/help`, `POST .../tracking/help/{call}/answer`).
+3. **Given** an open call, **Then** the rider's mark says so in words to everyone who sees the rider, a late map saying
+   the place shown is not where the rider is now and to tell the organizers; the watch marks it.
+4. **Given** a call, **Then** the thread mails the event's author once, in their language, with the rider, the place
+   and the time, trying again until it goes; an event with no author has no one to mail, and the call stays on the
+   administrators' banner.
+
 ## Functional Requirements
 
 - **FR-TRK-001**: Timing by tracks is off for every event until one who may edit it switches it on.
@@ -178,11 +198,13 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - **TrackingInvite**: event's tracking, member, the key's version they came by.
 - **LinePoint**: track, moment, place, after a break or hole.
 - **ShownMarks**: event's tracking, level (editor or reader), when built, the riders given, each rider's shown moment.
+- **HelpCall**: track, key, phone, the phone's id of the call, when pressed, place, received, called off, answered and
+  by whom, mailed.
 
 ## Not built yet
 
-- Calls for help (the exchange's `help` part), a rider's track file, the event form's box and the assistant's
-  question: slices 7-8 of `specs/447-online-judge/plan.md`.
+- A rider's track file, the event form's box and the assistant's question: slice 8 of
+  `specs/447-online-judge/plan.md`.
 - A code to scan for another phone: the page shows the link as text.
 
 ## Local assumptions
