@@ -350,5 +350,5 @@ export function startRiders() {
       catch (e) { screenFailed = true; console.error('riders: the computer\'s screen could not be drawn, it stays as it is', e); }
     }
   });
-  return { on: () => !!ready, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null) };
+  return { on: () => !!ready, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null), screen: () => (screen ? screen.shown() : '') };
 }
