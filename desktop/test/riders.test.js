@@ -212,4 +212,7 @@ test('on a time trial bike the forearms lie on its pads, not under them (the mai
   const put = p => [0, 1, 2].map(k => at[k] + frame.x[k] * p[0] + frame.y[k] * p[1] + frame.z[k] * p[2]), a = put(arm.a), b = put(arm.b);
   const t = (z - a[2]) / (b[2] - a[2]), under = a[1] + (b[1] - a[1]) * t - (arm.r + (arm.r2 - arm.r) * t);
   assert.ok(Math.abs(under - height) < 0.012, `the forearm's underside ${under.toFixed(3)} against the pad's top ${height.toFixed(3)}`);
+  // the elbow on the pad's back, the arm bent only past it: bent on the pad, the arms looked broken (the maintainer)
+  const back = Math.max(...points.filter(p => Math.sign(p[0]) === Math.sign(tip[0]) && Math.abs(p[0]) > Math.abs(tip[0]) + 0.015 && p[1] > top - 0.03).map(p => beforeEyes(p, clamp)[2]));
+  assert.ok(b[2] > back - 0.01, `the elbow at ${b[2].toFixed(3)}, the pad's back at ${back.toFixed(3)}`);
 });
