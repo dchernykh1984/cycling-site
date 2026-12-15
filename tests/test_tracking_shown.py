@@ -11,7 +11,7 @@ from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
 from tracking import recount
-from tracking.models import Audience, Gate, GateKind, Track
+from tracking.models import Audience, Gate, GateKind, HelpCall, Track
 
 DELAY_S = 600
 
@@ -103,3 +103,18 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         full = self.get(url, user=self.author).json()["line"]
         self.assertGreater(len(full), len(line))
         self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/999999").status_code, 404)
+
+    def test_a_riders_open_call_is_on_their_mark_for_everyone_who_sees_them(self):
+        track = Track.objects.get()
+        call = HelpCall.objects.create(
+            track=track, source=track.sources.first(), call_id="c1", at=timezone.now(), lat=43.0, lon=76.0
+        )
+        self._build()
+        self.assertTrue(self._positions(self.author).json()["riders"][0]["help"])
+        self.assertTrue(self._positions().json()["riders"][0]["help"])
+        watched = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/riders", user=self.author).json()
+        self.assertTrue(watched[0]["help"])
+        call.answered_at = timezone.now()
+        call.save(update_fields=["answered_at"])
+        self._build()
+        self.assertFalse(self._positions().json()["riders"][0]["help"])

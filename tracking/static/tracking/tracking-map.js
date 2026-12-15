@@ -19,6 +19,9 @@
 
   function label(rider) {
     var words = Object.keys(rider.fields).map(function (k) { return rider.fields[k]; }).filter(Boolean).join(' ');
+    if (rider.help) {
+      words = '! ' + note.dataset.help + ': ' + words + (data.late_min ? ' \u2014 ' + note.dataset.helpLate : '');
+    }
     if (rider.finished) { words += ' — ' + note.dataset.finished; }
     else if (rider.stopped) { words += ' — ' + note.dataset.stopped; }
     if (typeof rider.silent_s === 'number' && rider.silent_s >= 300) {
@@ -49,7 +52,9 @@
     marks.clearLayers();
     var bounds = [];
     answer.riders.forEach(function (rider) {
-      var mark = L.circleMarker([rider.lat, rider.lon], { radius: 9, color: colour, weight: 3, fillOpacity: 0.6 });
+      var mark = L.circleMarker([rider.lat, rider.lon], {
+        radius: rider.help ? 14 : 9, color: colour, weight: rider.help ? 5 : 3, fillOpacity: 0.6,
+      });
       mark.bindTooltip(label(rider), { permanent: true, direction: 'right' });
       mark.on('click', function () { open(rider.registration); });
       mark.addTo(marks);

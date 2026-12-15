@@ -7455,3 +7455,6 @@ msgstr "жауап берген: %(name)s"
 
 msgid "Mark answered"
 msgstr "Жауап берілді деп белгілеу"
+
+msgid "the place shown is late, not where the rider is now: tell the organizers"
+msgstr "көрсетілген орын кешігіп тұр, қатысушы қазір онда емес: ұйымдастырушыларға хабарлаңыз"

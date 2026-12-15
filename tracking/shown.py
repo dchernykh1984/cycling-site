@@ -16,6 +16,7 @@ from event_photos.models import IssuedBib
 
 from .models import (
     EventTracking,
+    HelpCall,
     LinePoint,
     MarkField,
     Piece,
@@ -138,6 +139,11 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
             registration_id__in=[t.registration_id for t in tracks], state=IssuedBib.State.ACTIVE
         ).values_list("registration_id", "bib")
     )
+    calling = set(
+        HelpCall.objects.filter(track__in=tracks, called_off_at__isnull=True, answered_at__isnull=True).values_list(
+            "track_id", flat=True
+        )
+    )
     editors, readers, shown_at = [], [], {}
     for track in tracks:
         fields = _fields(track, tracking, bibs)
@@ -153,10 +159,12 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
                     "at": here["t"],
                     "silent_s": silent,
                     "finished": track.finished_at is not None,
+                    "help": track.pk in calling,
                 }
             )
         rider = _for_reader(track, tracking, now, fields)
         if rider is not None:
+            rider["help"] = track.pk in calling  # to everyone who sees the rider (FR-042)
             readers.append(rider)
             shown_at[str(track.registration_id)] = rider.pop("_moment")
     for level, riders, moments in ((ShownLevel.EDITOR, editors, {}), (ShownLevel.READER, readers, shown_at)):

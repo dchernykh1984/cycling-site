@@ -7476,3 +7476,6 @@ msgstr "ответил(а) %(name)s"
 
 msgid "Mark answered"
 msgstr "Отметить, что ответили"
+
+msgid "the place shown is late, not where the rider is now: tell the organizers"
+msgstr "показанное место запаздывает, участник сейчас не там: сообщите организаторам"

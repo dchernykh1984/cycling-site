@@ -75,3 +75,17 @@ def test_the_words_under_the_map_read_in_this_skin(page: Page, live_server, ridd
             if value < (3 if is_large(control) else 4.5):
                 shortfalls.append(f"{control.inner_text()!r} ({state}): {value:.2f}")
     assert not shortfalls, shortfalls
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_rider_calling_for_help_says_so_and_that_a_late_map_is_late(page: Page, live_server, ridden):
+    tracking = EventTracking.objects.get(competition=ridden)
+    tracking.delay_s = 600
+    tracking.save(update_fields=["delay_s"])
+    marks = ShownMarks.objects.get()
+    marks.riders = [rider | {"help": True} for rider in marks.riders]
+    marks.save(update_fields=["riders"])
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    tooltip = page.locator(".leaflet-tooltip", has_text="77")
+    expect(tooltip).to_contain_text("A call for help")
+    expect(tooltip).to_contain_text("tell the organizers")
