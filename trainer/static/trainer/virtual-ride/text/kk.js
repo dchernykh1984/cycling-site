@@ -1,7 +1,7 @@
 // The trainer's words in Kazakh; t() says a key missing here in Russian.
 const TEXT_KK = {
-    "title": "Алатау — Алматы бойынша виртуалды заездтер",
-    "brand": "Алатау",
+    "title": "Виртуалды заездтер",
+    "brand": "Виртуалды заездтер",
     "loading": "Трассаны салып жатырмыз…",
     "loadingRoute": "«{route}» трассасын салып жатырмыз…",
     "a11y.view3d": "Маршруттың үш өлшемді көрінісі",

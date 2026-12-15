@@ -1,7 +1,7 @@
 // The trainer's words in English; t() says a key missing here in Russian.
 const TEXT_EN = {
-    "title": "Alatau — virtual rides around Almaty",
-    "brand": "Alatau",
+    "title": "Virtual rides",
+    "brand": "Virtual rides",
     "loading": "Building the route…",
     "loadingRoute": "Building the route: {route}…",
     "a11y.view3d": "3D view of the route",
