@@ -3,8 +3,10 @@
 import json
 import re
 from collections import Counter
+from pathlib import Path
 from urllib.parse import parse_qs
 
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -168,3 +170,20 @@ class VirtualRideNavigationTests(TestCase):
             admin.save(update_fields=["theme"])
             self.assertContains(self.client.get(reverse("calendar")), "w-userbar", msg_prefix=skin)
             self.assertNotContains(self.client.get(reverse("virtual_ride")), "w-userbar", msg_prefix=skin)
+
+
+class VirtualRideNameTests(TestCase):
+    """(the maintainer, 2026-12-15) The ride was named after one range of mountains, alatau: it rides every map."""
+
+    def test_no_file_of_the_ride_or_its_app_is_named_after_a_place(self):
+        desktop = Path(settings.BASE_DIR) / "desktop"
+        for base in (trainer_page.PAGE.parent, desktop):
+            for path in base.rglob("*"):
+                if "node_modules" not in path.parts:
+                    self.assertNotIn("alatau", path.name.lower(), path)
+
+    def test_the_old_name_stays_only_where_what_was_kept_under_it_moves_or_goes(self):
+        # the browser's keys move to the new name (js/helpers.js), the city file's old database is dropped (js/start.js)
+        code = trainer_page.PAGE.parent / "virtual-ride" / "js"
+        saying = sorted(path.name for path in code.glob("*.js") if "alatau" in path.read_text(encoding="utf-8").lower())
+        self.assertEqual(saying, ["helpers.js", "start.js"])
