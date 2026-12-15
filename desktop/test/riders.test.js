@@ -253,7 +253,7 @@ test('in first person the bars are the chosen bike\'s, clamped where the page ha
   const clamp = clampOf(barsOf(looksOf('road')[0]).points);
   const held = {};
   for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
-    const { points, marks } = barsOf(file), seat = OWN_SEAT[bikeSeat] || bikeSeat;
+    const { points } = barsOf(file), seat = OWN_SEAT[bikeSeat] || bikeSeat;
     clampOf(points).forEach((v, k) => assert.ok(Math.abs(v - clamp[k]) < (k ? 0.001 : 0.005), `${kind}: its clamp ${clampOf(points)}`));
     const hand = heldOn(file, seat).at;
     held[kind] = beforeEyes(hand, clamp);
