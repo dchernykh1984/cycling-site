@@ -7107,3 +7107,82 @@ msgstr[2] "%(counter)s баллов"
 #: api/endpoints/virtual_ride.py
 msgid "Not one of the site's languages"
 msgstr "Это не один из языков сайта"
+
+msgid "Timing by tracks"
+msgstr "Хронометраж по трекам"
+
+msgctxt "timing by tracks"
+msgid "on"
+msgstr "включён"
+
+msgctxt "timing by tracks"
+msgid "off"
+msgstr "выключен"
+
+msgid "The riders' phones send their tracks, and the site counts the crossings of the event's gates as one more timing device for the protocol generator."
+msgstr "Телефоны участников отправляют треки, а сайт засчитывает пересечения ворот мероприятия как ещё одно устройство хронометража для генератора протоколов."
+
+msgid "1 to 99, the smaller the more trusted; a chronometer that names none is 50."
+msgstr "От 1 до 99: чем меньше, тем больше доверия; хронометр, не указавший приоритет, — 50."
+
+msgid "Readers see the riders this much later; 0 for none. Those who may edit the event see now."
+msgstr "Зрители видят участников с такой задержкой; 0 — без задержки. Те, кто может редактировать мероприятие, видят сразу."
+
+msgid "Readers see a rider who stopped only once the delay has passed his stop."
+msgstr "Остановившегося участника зрители видят, только когда с его остановки прошла задержка."
+
+msgid "A rider whose phone sends nothing this long is marked silent for you."
+msgstr "Участник, чей телефон столько времени ничего не присылает, отмечается для вас как молчащий."
+
+msgid "Tracks are taken in the event's days and this many hours round them."
+msgstr "Треки принимаются в дни мероприятия и столько часов до и после них."
+
+msgid "A delay by movement needs a delay of at least %(minutes)d minutes."
+msgstr "Для задержки по движению нужна задержка не меньше %(minutes)d минут."
+
+msgctxt "who sees the riders"
+msgid "Everyone"
+msgstr "Все"
+
+msgid "Only those who may edit the event"
+msgstr "Только те, кто может редактировать мероприятие"
+
+msgid "The event's riders and their mentors"
+msgstr "Участники мероприятия и их наставники"
+
+msgid "Those who came by the event's secret link"
+msgstr "Пришедшие по секретной ссылке мероприятия"
+
+msgctxt "a rider's mark"
+msgid "Group"
+msgstr "Группа"
+
+msgid "Priority of the tracks' marks"
+msgstr "Приоритет отметок по трекам"
+
+msgid "Who sees the riders on the map"
+msgstr "Кто видит участников на карте"
+
+msgid "A rider's mark on the map shows"
+msgstr "Метка участника на карте показывает"
+
+msgid "Delay for readers, seconds"
+msgstr "Задержка для зрителей, секунды"
+
+msgid "Delay by movement"
+msgstr "Задержка по движению"
+
+msgid "A rider is silent after, seconds"
+msgstr "Участник считается молчащим через, секунд"
+
+msgid "Hours before the first day and after the last"
+msgstr "Часов до первого дня и после последнего"
+
+msgid "Riders record their ride with the tracker app on their phones. The site keeps their tracks and writes where they cross the event's gates into the timing streams, as one more device the protocol generator reads."
+msgstr "Участники записывают заезд приложением-трекером на телефоне. Сайт хранит их треки и записывает, где они пересекли ворота мероприятия, в потоки хронометража — как ещё одно устройство, которое читает генератор протоколов."
+
+msgid "The riders on the event's map"
+msgstr "Участники на карте мероприятия"
+
+msgid "Save settings"
+msgstr "Сохранить настройки"

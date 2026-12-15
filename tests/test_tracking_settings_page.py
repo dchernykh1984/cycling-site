@@ -1,0 +1,62 @@
+"""The event's timing-by-tracks settings page (issue #447, FR-001, FR-002)."""
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils.translation import override
+
+from accounts.models import User
+from api.tests import _competition, _user
+from tracking.models import EventTracking
+
+
+class TrackingSettingsPageTest(TestCase):
+    def setUp(self):
+        self.author = _user("author", role=User.Role.ORGANIZER)
+        self.comp = _competition(submitted_by=self.author)
+        with override("en"):
+            self.url = reverse("tracking_settings", args=[self.comp.pk])
+            self.detail = reverse("competition_detail", args=[self.comp.pk])
+
+    def test_only_one_who_may_edit_the_event_opens_it(self):
+        self.client.force_login(_user("stranger"))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.client.force_login(self.author)
+        resp = self.client.get(self.url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'name="enabled"')
+        self.assertFalse(EventTracking.objects.exists())
+
+    def test_saving_switches_it_on_and_keeps_the_settings(self):
+        self.client.force_login(self.author)
+        data = {
+            "enabled": "on",
+            "priority": "70",
+            "audience": "riders",
+            "mark_fields": ["name", "bib"],
+            "delay_s": "600",
+            "delay_moving_only": "on",
+            "silent_after_s": "900",
+            "margin_h": "12",
+        }
+        self.assertRedirects(self.client.post(self.url, data), self.url)
+        tracking = EventTracking.objects.get(competition=self.comp)
+        self.assertTrue(tracking.enabled)
+        self.assertEqual((tracking.priority, tracking.audience, tracking.mark_fields), (70, "riders", ["name", "bib"]))
+        self.assertEqual((tracking.delay_s, tracking.silent_after_s, tracking.margin_h), (600, 900, 12))
+
+    def test_a_setting_out_of_bounds_is_said_and_nothing_saved(self):
+        self.client.force_login(self.author)
+        resp = self.client.post(
+            self.url,
+            {"priority": "100", "audience": "editors", "delay_s": "0", "silent_after_s": "1800", "margin_h": "24"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "text-danger")
+        self.assertFalse(EventTracking.objects.exists())
+
+    def test_the_event_page_says_whether_it_is_on_to_its_editor(self):
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(self.detail), self.url)
+        stranger = _user("reader")
+        self.client.force_login(stranger)
+        self.assertNotContains(self.client.get(self.detail), self.url)
