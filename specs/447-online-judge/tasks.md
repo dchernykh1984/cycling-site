@@ -10,12 +10,12 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 1 -- priority on the timing streams (FR-030, FR-031; R8; contracts/timing-streams.md)
 
-- [ ] T001 `protocols/models.py` + migration: `priority` (small int, 1..99, 50 by default) on the three timing
+- [x] T001 `protocols/models.py` + migration: `priority` (small int, 1..99, 50 by default) on the three timing
   streams; tests.
-- [ ] T002 `api/endpoints/timings.py`: `priority` optional in the three uploads (1..99, else 422), 50 when an upload
+- [x] T002 `api/endpoints/timings.py`: `priority` optional in the three uploads (1..99, else 422), 50 when an upload
   names none; a newer revision carries it, a same-revision re-send changes nothing; every answer's device carries
   it; the device id `online-judge` refused with 400; tests in `api/tests.py`.
-- [ ] T003 `specs/site/protocols.md` (and `api.md` where it lists the exchange), the protocols skill's part on the
+- [x] T003 `specs/site/protocols.md` (and `api.md` where it lists the exchange), the protocols skill's part on the
   timing exchange in `.claude/skills` and `.agents/skills`: the field, its default, the reserved id.
 
 ## Slice 2 -- the switch, its settings page and API, the phone's key (US2 part; FR-001-003, FR-011; R1, R2)
