@@ -78,7 +78,13 @@ def map_links(location: Location | None, name: str = "") -> list[MapLink]:
     point = start_point(location)
     if point is None:
         return []
-    fields = {"lat": _coord(point[0]), "lng": _coord(point[1]), "zoom": _ZOOM}
+    return point_links(point[0], point[1], name)
+
+
+def point_links(lat, lng, name: str = "") -> list[MapLink]:
+    """Every "open in ..." link for a point, in the order the deployment lists the services: a rider's place when
+    they call for help (issue #447) as an event's start."""
+    fields = {"lat": _coord(Decimal(str(lat))), "lng": _coord(Decimal(str(lng))), "zoom": _ZOOM}
     caption = name.strip() if name else ""
     links = []
     for key in offered_services():

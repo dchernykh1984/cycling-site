@@ -7437,3 +7437,21 @@ msgid "%(holes)s hole"
 msgid_plural "%(holes)s holes"
 msgstr[0] "%(holes)s саңылау"
 msgstr[1] "%(holes)s саңылау"
+
+msgid "A call for help"
+msgstr "Көмекке шақыру"
+
+msgid "Calls for help"
+msgstr "Көмекке шақырулар"
+
+msgid "no place told"
+msgstr "орны берілмеді"
+
+msgid "called off by the rider"
+msgstr "қатысушы тоқтатты"
+
+msgid "answered by %(name)s"
+msgstr "жауап берген: %(name)s"
+
+msgid "Mark answered"
+msgstr "Жауап берілді деп белгілеу"

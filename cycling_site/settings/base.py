@@ -248,6 +248,7 @@ TEMPLATES = [
                 "cycling_site.context_processors.repeat_notices",
                 "cycling_site.context_processors.setup_hint",
                 "cycling_site.context_processors.sign_in_link",
+                "tracking.context_processors.help_banner",
                 "cycling_site.context_processors.skins",
                 "cycling_site.context_processors.search_verification",
                 "cycling_site.context_processors.calendar_link",

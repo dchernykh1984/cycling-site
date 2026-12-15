@@ -18,13 +18,14 @@ from django.views.decorators.http import require_POST
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
-from locations.maps import start_point
+from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
 
 from . import access, keys, watch
+from . import help as calls
 from .forms import TrackingSettingsForm, gate_dict
-from .models import EventTracking, Gate, GateKind, Track, TrackerKey
+from .models import EventTracking, Gate, GateKind, HelpCall, Track, TrackerKey
 
 
 def settings_page(request, pk: int):
@@ -58,6 +59,7 @@ def settings_page(request, pk: int):
             "gate_kinds": GateKind.choices,
             "link": link_of(request, tracking) if tracking.pk else "",
             "watch": _watch_rows(tracking),
+            "calls": _calls_with_links(tracking),
         },
     )
 
@@ -244,4 +246,23 @@ def _watch_rows(tracking: EventTracking) -> list[dict]:
     rows = watch.riders(tracking) if tracking.pk else []
     for row in rows:
         row["silent_min"] = row["silent_s"] // 60 if row["silent_s"] is not None else None
+    return rows
+
+
+@login_required
+@require_POST
+def help_answer(request, pk: int, call_id: int):
+    """The settings page's "Mark answered" by a call for help (R12)."""
+    competition = _edited(request, pk)
+    call = HelpCall.objects.filter(pk=call_id, track__tracking__competition=competition).first()
+    if call is not None:
+        calls.answer(call, request.user)
+    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-help")
+
+
+def _calls_with_links(tracking: EventTracking) -> list[dict]:
+    """The event's calls as the page shows them: each place with the map services the deployment offers."""
+    rows = calls.of_event(tracking) if tracking.pk else []
+    for row in rows:
+        row["links"] = point_links(row["lat"], row["lon"], row["name"]) if row["lat"] is not None else []
     return rows

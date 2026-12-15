@@ -2,14 +2,21 @@
 with the place the same exchange tells, called off by its rider, given back in the phone's state."""
 
 import json
+import uuid
 
+from django.test import override_settings
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
+from api.tests import _user
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking.models import HelpCall
 
 
-class HelpTest(TrackedRiderCase):
+class _Calls:
+    """The exchange of a call, for both sets of tests."""
+
     def _exchange(self, body):
         return self.client.post(
             "/api/v1/tracker/exchange",
@@ -25,6 +32,8 @@ class HelpTest(TrackedRiderCase):
             "now": {"t": now_ms, "lat": LINE_LAT, "lon": LON},
         }
 
+
+class HelpTest(_Calls, TrackedRiderCase):
     def test_a_call_is_taken_once_with_the_place_its_exchange_tells(self):
         first = self._exchange(self._call()).json()
         self.assertEqual(first["help"], {"id": "c0ffee01", "received": True, "called_off": False, "answered": False})
@@ -63,3 +72,62 @@ class HelpTest(TrackedRiderCase):
     def test_a_call_that_cannot_be_read_is_not_taken(self):
         self.assertIsNone(self._exchange({"help": {"id": "", "t": 1}}).json()["help"])
         self.assertFalse(HelpCall.objects.exists())
+
+
+class HelpForEditorsTest(_Calls, TrackedRiderCase):
+    """The calls as the event's editor gets them: the list, the answer, the banner (R12)."""
+
+    def setUp(self):
+        super().setUp()
+        self.author = self.comp.submitted_by
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        self._exchange(self._call())
+        self.base = f"/api/v1/competitions/{self.comp.pk}/tracking/help"
+
+    def _get(self, url, user):
+        return self.client.get(url, HTTP_AUTHORIZATION=f"Bearer {user.api_token}")
+
+    def test_its_editor_lists_the_calls_and_marks_one_answered(self):
+        calls = self._get(self.base, self.author).json()
+        self.assertEqual([c["name"] for c in calls], ["Petrov Ivan"])
+        resp = self.client.post(
+            f"{self.base}/{calls[0]['id']}/answer", HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}"
+        )
+        self.assertEqual(resp.status_code, 204)
+        self.assertEqual(HelpCall.objects.get().answered_by, self.author)
+        stranger = _user("stranger")
+        self.assertEqual(self._get(self.base, stranger).status_code, 404)
+
+    def test_the_banner_asks_for_the_open_calls_of_the_events_one_may_edit(self):
+        self.assertEqual(len(self._get("/api/v1/tracking/help/open", self.author).json()), 1)
+        self.assertEqual(self._get("/api/v1/tracking/help/open", self.rider_with_token()).json(), [])
+        with override("en"):
+            page = reverse("calendar")
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(page), 'id="tracking-help-banner"')
+        self.client.force_login(self.rider)
+        self.assertNotContains(self.client.get(page), 'id="tracking-help-banner"')
+        HelpCall.objects.update(answered_at=timezone.now())
+        self.assertEqual(self._get("/api/v1/tracking/help/open", self.author).json(), [])
+
+    def test_the_settings_page_shows_the_call_and_marks_it_answered(self):
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+            answer = reverse("tracking_help_answer", args=[self.comp.pk, HelpCall.objects.get().pk])
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(page), 'id="tracking-help"')
+        self.client.post(answer)
+        self.assertFalse(HelpCall.objects.get().open)
+
+    @override_settings(MAP_LINK_SERVICES=["osm"])
+    def test_a_calls_place_opens_in_the_map_services_the_site_offers(self):
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(page), "openstreetmap.org")
+
+    def rider_with_token(self):
+        self.rider.api_token = uuid.uuid4()
+        self.rider.save(update_fields=["api_token"])
+        return self.rider

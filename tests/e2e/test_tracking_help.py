@@ -1,0 +1,71 @@
+"""E2E for the calls-for-help banner (issue #447, R12, FR-042): one who may edit the event finds the open call at the
+top of a page and opens it; in every skin the banner reads."""
+
+import datetime
+
+import pytest
+from django.utils import timezone
+from playwright.sync_api import Page, expect
+
+from accounts.models import User
+from registrations.models import CompetitionRegistration
+from tests.e2e.conftest import inject_session
+from tests.e2e.contrast import is_large, legibility
+from tests.e2e.test_skin_contrast import NO_FADES, _in_state
+from tracking.models import EventTracking, HelpCall, Track, TrackSource
+
+
+@pytest.fixture
+def called(organizer):
+    from calendar_app.models import Competition
+
+    comp = Competition.objects.create(
+        title_ru="E2E Brevet",
+        title_en="E2E Brevet",
+        date_start=timezone.localdate(),
+        submitted_by=organizer,
+        status=Competition.Status.APPROVED,
+    )
+    tracking = EventTracking.objects.create(competition=comp, enabled=True)
+    rider = User.objects.create_user(username="e2e_caller", email="e2e_caller@test.local", password="pw12345!")
+    entry = CompetitionRegistration.objects.create(
+        competition=comp,
+        user=rider,
+        first_name="Ivan",
+        last_name="Petrov",
+        birth_date=datetime.date(1990, 6, 15),
+        gender="M",
+    )
+    track = Track.objects.create(tracking=tracking, registration=entry, user=rider)
+    source = TrackSource.objects.create(track=track, source="abcdef012345")
+    HelpCall.objects.create(track=track, source=source, call_id="c1", at=timezone.now(), lat=43.2, lon=76.9)
+    return comp
+
+
+@pytest.mark.django_db(transaction=True)
+def test_its_editor_finds_the_call_at_the_top_of_a_page_and_opens_it(page: Page, live_server, organizer, called):
+    inject_session(page, live_server, organizer)
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/en/calendar/")
+    banner = page.locator("#tracking-help-banner")
+    expect(banner).to_be_visible()
+    expect(banner).to_contain_text("Petrov Ivan")
+    banner.locator("a").first.press("Enter")
+    expect(page.locator("#tracking-help")).to_be_visible()
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_banner_reads_in_this_skin(page: Page, live_server, organizer, called):
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/")
+    expect(page.locator("#tracking-help-banner a").first).to_be_visible()
+    page.add_style_tag(content=NO_FADES)
+    shortfalls = []
+    for control in page.locator("#tracking-help-banner a").all():
+        for state in ("rest", "hover", "focus"):
+            _in_state(page, control, state)
+            value = legibility(control)
+            if value < (3 if is_large(control) else 4.5):
+                shortfalls.append(f"{control.inner_text()!r} ({state}): {value:.2f}")
+    assert not shortfalls, shortfalls
