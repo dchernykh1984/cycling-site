@@ -225,6 +225,8 @@ class ExchangeTest(TestCase):
         exchange.allowance._buckets.clear()
         self.assertEqual([self._send({}).status_code for _ in range(3)], [200, 200, 429])
         self.assertEqual(self._send({"help": {"id": "c0ffee01", "t": self.now}}).status_code, 200)
+        # an empty or broken call is no call: refused past the allowance as any other request
+        self.assertEqual([self._send({"help": h}).status_code for h in (None, {}, {"id": "x"})], [429, 429, 429])
 
     def test_the_state_says_the_event_and_what_is_held(self):
         self._send({"piece": _piece(1, self._moments())})

@@ -8,7 +8,7 @@ import threading
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeIs
 
 from django.db import OperationalError, connection, transaction
 from django.utils import timezone
@@ -294,14 +294,20 @@ def _overlaps(row: Mapping[str, Any], start: datetime.datetime, end: datetime.da
     return row["t_first"] is not None and row["t_first"] <= end and row["t_last"] >= start
 
 
+def is_call(call: object) -> TypeIs[dict]:
+    """A call for help the site can take: its own id and the moment it was pressed."""
+    if not isinstance(call, dict):
+        return False
+    call_id = call.get("id")
+    return isinstance(call_id, str) and 1 <= len(call_id) <= 64 and pieces.is_moment(call.get("t"))
+
+
 def take_help(key: TrackerKey, tracking: EventTracking, call, now) -> dict | None:
     """A call for help, or its calling off (R12): taken whenever the key is good -- timing by tracks off, outside the
     days, the event closed --, once for its own id, with the place the same exchange tells, else the newest known."""
-    if not isinstance(call, dict):
+    if not is_call(call):
         return None
-    call_id, at = call.get("id"), call.get("t")
-    if not isinstance(call_id, str) or not 1 <= len(call_id) <= 64 or not pieces.is_moment(at):
-        return None
+    call_id, at = call["id"], call["t"]
     with transaction.atomic():
         track = _track(key, tracking)
         source = _source(track, key)
