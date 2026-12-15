@@ -164,6 +164,17 @@ test('each figure was seated on its bike\'s bars as they are now: a bar changed 
   }
 });
 
+test('each figure\'s fist closed where the app\'s rule holds its bar: a rule changed without its figures rebuilt leaves them holding the bar another way than the eyes do (review, 2026-12-15)', () => {
+  const seated = JSON.parse(readFileSync(new URL('../page/models/figures.json', import.meta.url), 'utf8'));
+  for (const [kind, [bikeFile, seat]] of Object.entries(BIKES)) {
+    const { points, index, marks } = barsOf(bikeFile, BARS), { at } = gripOn(OWN_SEAT[seat] || seat, surfaceOf(points, index), marks, true);
+    for (const female of [false, true]) {
+      const file = figureFile(female, seat), off = Math.hypot(...at.map((v, k) => v - seated[file].hold[k]));
+      assert.ok(off < 0.005, `${file} on ${bikeFile} (${kind}): its fist ${(100 * off).toFixed(1)} cm from where the rule holds the bar -- rebuild it (build_rider.py)`);
+    }
+  }
+});
+
 test('either glove of every figure closes round its own bike\'s bar as the app loads them: the bar runs through the fist (the maintainer, 2026-12-15)', async () => {
   // the app's addons import three.js from where app:// serves it; under node, from the vendored copy these tests use
   const three = new URL('../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js', import.meta.url).href;
@@ -286,6 +297,8 @@ test('in the drops a hand holds the tube toward its hook, along it, the bar\'s e
     // the tube goes on behind the hand past its little finger (3.7 cm from its middle) by 2.5 cm and more
     const behind = Math.min(...offs.filter(o => Math.hypot(...o.off) < 0.035).map(o => o.on));
     assert.ok(behind < -0.062, `${kind}: the bar ends ${(-100 * behind).toFixed(1)} cm behind the hand's middle`);
+    // and the hand no further up than the hook's foot: the index finger on the drop, not on the hook rising before it
+    assert.ok(behind > -0.095, `${kind}: the bar ends ${(-100 * behind).toFixed(1)} cm behind the hand's middle: up the hook`);
     // and runs through the fist: round its middle on every side but a gap, within its fingers
     const sides = new Set(offs.filter(o => Math.abs(o.on) < 0.01 && Math.hypot(...o.off) < GRIPS[seat].r + 0.006).map(o => Math.floor((Math.atan2(dot(o.off, z), dot(o.off, y)) + Math.PI) / (Math.PI / 4)) % 8));
     assert.ok(sides.size >= 6, `${kind}: the bar round the fist on ${sides.size} sides of 8`);

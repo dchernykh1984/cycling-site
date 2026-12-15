@@ -131,7 +131,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   its extension's turned-up end. First person keeps a time trial's own frame (`GRIPS.aero.fixed`): turned up the
   bend, its forearm went under the pad. The build fails if the bar does not run through either fist. A figure fits
   one bar: two kinds of bike share one only where their bars are the same (a test holds it), as a mountain bike's and
-  a hybrid's are not. Look at a rebuilt figure in the app, close up:
+  a hybrid's are not. `desktop/page/models/figures.json` notes, for each figure, the bike, its bars' box and where its
+  fist closed, and the tests hold them against the bikes and the rule: a change to either asks the figures rebuilt.
+  Look at a rebuilt figure in the app, close up:
   Blender's own glTF import moves a part that rides on a bone -- the gloves stood 10 cm off the bar there and on it in
   the app.
 - A look or a behaviour the maintainer describes is written here and in the spec with the code that makes it, in the

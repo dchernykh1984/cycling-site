@@ -158,10 +158,11 @@ export function onBar(surface, { at, along }) {
   }
   return { at, along };
 }
-// where first person's right hand holds this bar: on the bar's own way, but where its grip is held as set (GRIPS fixed)
-export function gripOn(seat, surface, marks = {}) {
+// where the right hand holds this bar: on the bar's own way -- in first person but where its grip is held as set
+// (GRIPS fixed); a figure's follows every bar, its forearm its own (`follow`)
+export function gripOn(seat, surface, marks = {}, follow = !GRIPS[seat]?.fixed) {
   const hold = holdOn(seat, surface, marks);
-  return GRIPS[seat]?.fixed ? hold : onBar(surface, hold);
+  return follow ? onBar(surface, hold) : hold;
 }
 // both hands before the eyes, [right, left], from one of them (gripOn, before the eyes) and the bar's points: the other
 // its mirror through this bar's middle -- the bars differ by millimetres, and a hand mirrored through another middle
