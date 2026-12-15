@@ -7,4 +7,6 @@ urlpatterns = [
     path("<int:pk>/tracking/ride/", views.ride, name="tracking_ride"),
     path("<int:pk>/tracking/link/", views.new_link, name="tracking_new_link"),
     path("<int:pk>/tracking/open/<uuid:key>/", views.invite, name="tracking_invite"),
+    path("<int:pk>/tracking/watch/<int:registration>/hide/", views.watch_hide, name="tracking_watch_hide"),
+    path("<int:pk>/tracking/watch/keys/<int:key_id>/revoke/", views.watch_revoke, name="tracking_watch_revoke"),
 ]

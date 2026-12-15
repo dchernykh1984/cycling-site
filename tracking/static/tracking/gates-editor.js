@@ -71,7 +71,7 @@
       words.textContent = label(gate);
       row.appendChild(words);
       row.appendChild(button(list.dataset.change, 'btn-outline-primary', function () { edit(gate); }));
-      row.appendChild(button(list.dataset.delete, 'btn-outline-danger', function () { remove(gate); }));
+      row.appendChild(button(list.dataset.delete, 'btn-outline-primary', function () { remove(gate); }));
       list.appendChild(row);
     });
   }

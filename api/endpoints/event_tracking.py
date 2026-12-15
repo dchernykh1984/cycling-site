@@ -19,7 +19,7 @@ from api.auth import OptionalApiTokenAuth, member_auth
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
-from tracking import crossings, keys, line
+from tracking import crossings, keys, line, watch
 from tracking.access import NOTHING, Level, View, view
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
 from tracking.models import GROUP_STARTS_POINT, EventTracking, Gate, ShownLevel, ShownMarks, Track, TrackerKey
@@ -419,3 +419,61 @@ def _line_out(found: Track, since, until, *, ahead_until: int | None, moments: b
         "points": [point(p["lat"] / 1e6, p["lon"] / 1e6, p["t"]) for p in ahead],
         "breaks": [i for i, r in enumerate(rows) if r.after_gap],
     }
+
+
+# -- The watch (editor) ------------------------------------------------------------------------------------------------
+
+
+@router.get("/{competition_id}/tracking/riders", auth=member_auth, summary="The event's riders as their editor watches")
+def watch_riders(request, competition_id: int, response: HttpResponse):
+    """Every entry with a key or a track, and every track whose entry is gone; the silent first (US7)."""
+    response["Cache-Control"] = "no-store"
+    competition = _edited_event(request.auth, competition_id)
+    tracking = EventTracking.objects.filter(competition=competition).first()
+    return watch.riders(tracking) if tracking is not None else []
+
+
+def _edited_track(request, competition_id: int, registration: int) -> Track:
+    competition = _edited_event(request.auth, competition_id)
+    found = Track.objects.filter(tracking__competition=competition, registration_id=registration).first()
+    if found is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return found
+
+
+@router.post(
+    "/{competition_id}/tracking/tracks/{registration}/hide",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Take a rider out of what readers are given",
+)
+def hide_rider(request, competition_id: int, registration: int):
+    """For a rider who left the course and rides home with the app on: mark and track alike (R10)."""
+    Track.objects.filter(pk=_edited_track(request, competition_id, registration).pk).update(hidden_at=timezone.now())
+    return HTTPStatus.NO_CONTENT, None
+
+
+@router.delete(
+    "/{competition_id}/tracking/tracks/{registration}/hide",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Put a rider back into what readers are given",
+)
+def show_rider(request, competition_id: int, registration: int):
+    Track.objects.filter(pk=_edited_track(request, competition_id, registration).pk).update(hidden_at=None)
+    return HTTPStatus.NO_CONTENT, None
+
+
+@router.delete(
+    "/{competition_id}/tracking/keys/{key_id}",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Take a rider's phone key back",
+)
+def revoke_rider_key(request, competition_id: int, key_id: int):
+    competition = _edited_event(request.auth, competition_id)
+    key = TrackerKey.objects.filter(pk=key_id, registration__competition=competition, revoked_at__isnull=True).first()
+    if key is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    keys.revoke(key)
+    return HTTPStatus.NO_CONTENT, None

@@ -7419,3 +7419,42 @@ msgid_plural "The map shows the riders %(minutes)s minutes late."
 msgstr[0] "Карта показывает участников с опозданием на %(minutes)s минуту."
 msgstr[1] "Карта показывает участников с опозданием на %(minutes)s минуты."
 msgstr[2] "Карта показывает участников с опозданием на %(minutes)s минут."
+
+msgid "Riders"
+msgstr "Участники"
+
+msgid "entry deleted"
+msgstr "заявка удалена"
+
+msgid "last heard %(minutes)s min ago"
+msgstr "последний сигнал %(minutes)s мин назад"
+
+msgid "nothing heard yet"
+msgstr "сигналов ещё не было"
+
+msgid "battery %(battery)s%%"
+msgstr "заряд %(battery)s%%"
+
+msgid "%(mocked)s positions called mocked"
+msgstr "подменённых позиций: %(mocked)s"
+
+msgid "recording whole"
+msgstr "запись полная"
+
+msgid "hidden from readers"
+msgstr "скрыт от зрителей"
+
+msgid "Show to readers"
+msgstr "Показать зрителям"
+
+msgid "Hide from readers"
+msgstr "Скрыть от зрителей"
+
+msgid "Revoke phone %(phone)s"
+msgstr "Отозвать телефон %(phone)s"
+
+msgid "%(holes)s hole"
+msgid_plural "%(holes)s holes"
+msgstr[0] "%(holes)s дыра"
+msgstr[1] "%(holes)s дыры"
+msgstr[2] "%(holes)s дыр"

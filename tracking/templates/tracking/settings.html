@@ -45,6 +45,46 @@
   </section>
   {% endif %}
 
+  {% if watch %}
+  <section class="mb-4" id="tracking-watch" aria-labelledby="tracking-watch-title">
+    <h2 class="h5" id="tracking-watch-title">{% trans "Riders" %} <span class="badge bg-secondary">{{ watch|length }}</span></h2>
+    <ul class="list-unstyled small mb-0">
+      {% for rider in watch %}
+      <li class="border-top py-2 tracking-watch-rider">
+        <div><strong>{{ rider.name }}</strong>{% if rider.bib %} &middot; {{ rider.bib }}{% endif %}{% if rider.group %} &middot; {{ rider.group }}{% endif %}</div>
+        <div>
+          {% if rider.registration is None %}{% trans "entry deleted" %} &middot; {% endif %}
+          {% if rider.silent_min is not None %}{% blocktrans with minutes=rider.silent_min %}last heard {{ minutes }} min ago{% endblocktrans %}{% else %}{% trans "nothing heard yet" %}{% endif %}
+          {% if rider.battery is not None %} &middot; {% blocktrans with battery=rider.battery %}battery {{ battery }}%{% endblocktrans %}{% endif %}
+          {% if rider.missing %} &middot; {% blocktrans count holes=rider.missing|length %}{{ holes }} hole{% plural %}{{ holes }} holes{% endblocktrans %}{% endif %}
+          {% if rider.mocked %} &middot; {% blocktrans with mocked=rider.mocked %}{{ mocked }} positions called mocked{% endblocktrans %}{% endif %}
+          {% if rider.finished %} &middot; {% trans "finished" context "a rider" %}{% endif %}
+          {% if rider.whole %} &middot; {% trans "recording whole" %}{% endif %}
+          {% if rider.hidden %} &middot; {% trans "hidden from readers" %}{% endif %}
+        </div>
+        {% if rider.registration is not None %}
+        <div class="d-flex flex-wrap gap-2 mt-1">
+          {% if rider.track %}
+          <form method="post" action="{% url 'tracking_watch_hide' competition.pk rider.registration %}" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="{% if rider.hidden %}show{% else %}hide{% endif %}">
+            <button type="submit" class="btn btn-sm btn-outline-primary">{% if rider.hidden %}{% trans "Show to readers" %}{% else %}{% trans "Hide from readers" %}{% endif %}</button>
+          </form>
+          {% endif %}
+          {% for phone in rider.phones %}
+          <form method="post" action="{% url 'tracking_watch_revoke' competition.pk phone.key %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-primary">{% blocktrans with phone=phone.source|slice:":4" %}Revoke phone {{ phone }}{% endblocktrans %}</button>
+          </form>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
   <section class="tracking-gates mt-5" aria-labelledby="gates-title">
     <h2 class="h5" id="gates-title">{% trans "Gates" %}</h2>
     <p class="small">{% trans "Where the tracks are timed: 0 is the finish line, 1 and on the control points. The start list must name its groups as the event categories are named." %}</p>
