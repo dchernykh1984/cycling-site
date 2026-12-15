@@ -7,10 +7,10 @@ from django.db.models.signals import post_delete, post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
 
-from registrations.models import CompetitionRegistration
+from registrations.models import CompetitionRegistration, RegistrationCategory
 
 from . import crossings, streams
-from .models import EventTracking, Track
+from .models import GROUP_STARTS_POINT, EventTracking, Track
 
 
 def mark_event(competition_id: int) -> None:
@@ -52,3 +52,27 @@ def category_after(sender, instance, created, **kwargs):
         return
     if Track.objects.filter(registration=instance).update(recount_asked_at=timezone.now()):
         mark_event(instance.competition_id)
+
+
+@receiver(pre_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_before")
+def category_name_before(sender, instance, **kwargs):
+    if instance.pk:
+        instance._tracking_name_was = (
+            RegistrationCategory.objects.filter(pk=instance.pk).values_list("name", flat=True).first()
+        )
+
+
+@receiver(post_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_after")
+def category_name_after(sender, instance, created, **kwargs):
+    """A category renamed: its name is in its group's start line (R7)."""
+    was = instance.__dict__.pop("_tracking_name_was", instance.name)
+    if created or was == instance.name:
+        return
+    competition_id = instance.competition_id
+
+    def mark():
+        tracking = EventTracking.objects.filter(competition_id=competition_id).first()
+        if tracking is not None:
+            crossings.mark_changed(tracking, {GROUP_STARTS_POINT})
+
+    transaction.on_commit(mark)

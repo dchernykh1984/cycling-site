@@ -20,7 +20,7 @@ from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
 from tracking import crossings, keys
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
-from tracking.models import EventTracking, Gate, Track, TrackerKey
+from tracking.models import GROUP_STARTS_POINT, EventTracking, Gate, Track, TrackerKey
 
 router = Router(tags=["tracking"])
 member_router = Router(tags=["tracking"])
@@ -265,6 +265,9 @@ def _save_gate(competition: Competition, gate: Gate, payload: GateIn) -> Gate:
         after = _gate_data(gate, {})
         if before is None or any(before.get(k) != after.get(k) for k in (set(before) | set(after)) - GATE_WORDS):
             _ask_recount(tracking)
+        if gate.starts_groups or (before or {}).get("starts_groups"):
+            # its burst, its categories or whether it gives starts: the groups' starts worked out again (R7)
+            crossings.mark_changed(tracking, {GROUP_STARTS_POINT})
     return gate
 
 
@@ -316,7 +319,8 @@ def remove_gate(request, competition_id: int, gate_id: int):
     _competition, gate = _event_gate(request, competition_id, gate_id)
     tracking = gate.tracking
     with transaction.atomic():
-        crossings.mark_changed(tracking, gate.points())  # its crossings go with it: its points lose their lines
+        # its crossings go with it: its points lose their lines, and the groups it started their starts
+        crossings.mark_changed(tracking, gate.points() | ({GROUP_STARTS_POINT} if gate.starts_groups else set()))
         gate.delete()
     _ask_recount(tracking)
     return HTTPStatus.NO_CONTENT, None

@@ -36,3 +36,13 @@ def replace(row, items: list[str]) -> None:
         row.items = items
         row.client_revision += 1
         row.save(update_fields=["items", "client_revision", "updated_at"])
+
+
+def one_line(text: str) -> str:
+    """A value as a stream's field holds it: on one line, without the fields' separator."""
+    return " ".join(str(text).replace("#", " ").split())
+
+
+def group_name(category) -> str:
+    """A rider's group as the start list and the group times name it: their category, else one group for all."""
+    return one_line(category.name) if category is not None else "1"

@@ -1,0 +1,112 @@
+"""Groups' starts read from a start gate (issue #447, research R7, FR-020, FR-021): the first crossing of the first
+burst of the group's riders, written in the online judge's group times."""
+
+import datetime
+import uuid
+
+from django.test import TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from api.tests import ApiTestMixin, _competition, _registration, _user
+from protocols.models import ONLINE_JUDGE_DEVICE, GroupTimesUpload
+from registrations.models import RegistrationCategory
+from tracking import streams
+from tracking.models import (
+    GROUP_STARTS_POINT,
+    Crossing,
+    EventTracking,
+    Gate,
+    GateKind,
+    StreamChange,
+    Track,
+    TrackSource,
+)
+from tracking.starts import burst_start
+
+T0 = datetime.datetime(2027, 7, 1, 8, 0, tzinfo=datetime.UTC)
+
+
+def _at(seconds):
+    return T0 + datetime.timedelta(seconds=seconds)
+
+
+def test_a_burst_is_the_first_stretch_holding_enough_of_the_group_each_rider_once():
+    # rider 1 warms up through the gate twice; riders 1-3 of 4 then pass within a minute
+    passes = [(_at(0), 1), (_at(200), 1), (_at(600), 1), (_at(610), 2), (_at(640), 3), (_at(900), 4)]
+    assert burst_start(passes, riders=4, window_s=60, percent=50) == _at(600)
+    assert burst_start(passes[:3], riders=4, window_s=60, percent=50) is None  # one rider alone is no burst
+
+
+class GroupStartsTest(TestCase, ApiTestMixin):
+    def setUp(self):
+        self.author = _user("org", role=User.Role.ORGANIZER)
+        self.comp = _competition(submitted_by=self.author, date_start=timezone.localdate())
+        self.tracking = EventTracking.objects.create(competition=self.comp, enabled=True)
+        self.gate = Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=43,
+            lon=76,
+            radius_m=30,
+            is_start=True,
+            starts_groups=True,
+            burst_s=60,
+            burst_percent=50,
+        )
+        self.noon = timezone.now().replace(microsecond=0)
+
+    def _rider(self, name, category, *passes):
+        entry = _registration(self.comp, user=_user(name), category=category)
+        track = Track.objects.create(tracking=self.tracking, registration=entry, user=entry.user)
+        source = TrackSource.objects.create(track=track, source=name[:12])
+        for seconds in passes:
+            Crossing.objects.create(
+                track=track,
+                source=source,
+                gate=self.gate,
+                at=self.noon + datetime.timedelta(seconds=seconds),
+                counted=True,
+            )
+
+    def _lines(self):
+        StreamChange.objects.update_or_create(
+            tracking=self.tracking, point=GROUP_STARTS_POINT, defaults={"asked_at": timezone.now()}
+        )
+        streams.write_marked(self.tracking)
+        return GroupTimesUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE).items
+
+    def test_each_category_gets_its_start_in_time_order(self):
+        men = RegistrationCategory.objects.create(competition=self.comp, name="Men")
+        women = RegistrationCategory.objects.create(competition=self.comp, name="Women #1")
+        self._rider("a", men, 300)
+        self._rider("b", men, 310)
+        self._rider("c", women, 100)
+        self._rider("d", women, 900)
+        lines = self._lines()
+        self.assertEqual([line.split("#")[0] for line in lines], ["Women 1", "Men"])
+        self.assertEqual(GroupTimesUpload.objects.get(device_id=ONLINE_JUDGE_DEVICE).priority, 90)
+
+    def test_an_event_without_categories_has_one_group(self):
+        self._rider("a", None, 100)
+        self._rider("b", None, 120)
+        self.assertEqual([line.split("#")[0] for line in self._lines()], ["1"])
+
+    def test_a_category_renamed_marks_the_starts(self):
+        men = RegistrationCategory.objects.create(competition=self.comp, name="Men")
+        self._rider("a", men, 100)
+        self._lines()
+        with self.captureOnCommitCallbacks(execute=True):
+            men.name = "Elite"
+            men.save()
+        self.assertTrue(StreamChange.objects.filter(point=GROUP_STARTS_POINT).exists())
+        streams.write_marked(self.tracking)
+        line = GroupTimesUpload.objects.get(device_id=ONLINE_JUDGE_DEVICE).items[0]
+        self.assertTrue(line.startswith("Elite#"))
+
+    def test_a_start_gates_burst_changed_marks_the_starts(self):
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/gates/{self.gate.pk}"
+        self.assertEqual(self.patch(url, {"burst_percent": 80}, user=self.author).status_code, 200)
+        self.assertTrue(StreamChange.objects.filter(point=GROUP_STARTS_POINT).exists())

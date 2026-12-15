@@ -358,3 +358,27 @@ class StreamChange(models.Model):
 
     def __str__(self) -> str:
         return f"{self.tracking_id}: {self.point}"
+
+
+class GroupStart(models.Model):
+    """A group's start read from a start gate (R7): the first crossing of the first burst of its riders."""
+
+    objects: ClassVar[models.Manager[GroupStart]]
+
+    gate = models.ForeignKey(Gate, on_delete=models.CASCADE, related_name="group_starts")
+    # None for an event without categories: one group for all
+    category = models.ForeignKey(
+        "registrations.RegistrationCategory", null=True, blank=True, on_delete=models.CASCADE, related_name="+"
+    )
+    at = models.DateTimeField()
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["gate", "category"], name="tracking_group_start_unique"),
+            models.UniqueConstraint(
+                fields=["gate"], condition=models.Q(category__isnull=True), name="tracking_group_start_one_group"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.gate_id}: {self.category_id} {self.at}"

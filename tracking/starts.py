@@ -1,0 +1,81 @@
+"""A group's start read from a start gate (issue #447, research R7, FR-020, FR-021).
+
+For each category a gate that gives starts serves: among the counted crossings of that gate by the category's riders
+who have a track, in time order, the first stretch of W seconds in which at least P per cent of them passed it; the
+start is that stretch's first crossing. A rider warming up through the gate starts no group. Worked out by the
+background thread when a start gate's crossings or settings changed, never in a request, where two riders' pieces
+would race on one start; written as ``group#time#`` in the online judge's group-times stream.
+"""
+
+import datetime
+import math
+from collections import Counter
+
+from registrations.models import RegistrationCategory
+
+from .models import Crossing, EventTracking, Gate, GroupStart, Track
+
+
+def burst_start(passes: list[tuple[datetime.datetime, int]], riders: int, window_s: int, percent: int):
+    """The first moment from which ``window_s`` seconds hold at least ``percent`` of ``riders`` passing, each rider
+    once; None while no such stretch is held. ``passes`` are (moment, rider) in time order."""
+    need = max(1, math.ceil(riders * percent / 100))
+    window = datetime.timedelta(seconds=window_s)
+    inside: Counter = Counter()
+    last = 0
+    for first, (start, _rider) in enumerate(passes):
+        while last < len(passes) and passes[last][0] - start <= window:
+            inside[passes[last][1]] += 1
+            last += 1
+        if len(inside) >= need:
+            return start
+        inside[passes[first][1]] -= 1
+        if not inside[passes[first][1]]:
+            del inside[passes[first][1]]
+    return None
+
+
+def _groups(tracking: EventTracking, gate: Gate) -> list[RegistrationCategory | None]:
+    """The groups the gate starts: its categories, every category of the event, or the one group of an event
+    without categories."""
+    served: list[RegistrationCategory | None] = list(gate.categories.filter(is_deleted=False))
+    if not served:
+        served = list(RegistrationCategory.objects.filter(competition_id=tracking.competition_id, is_deleted=False))
+    return served or [None]
+
+
+def work_out(tracking: EventTracking) -> dict[tuple[int, int | None], datetime.datetime]:
+    """Every group's start the event's start gates give, by (gate, category)."""
+    found = {}
+    for gate in Gate.objects.filter(tracking=tracking, is_start=True, starts_groups=True).prefetch_related(
+        "categories"
+    ):
+        for category in _groups(tracking, gate):
+            tracks = Track.objects.filter(
+                tracking=tracking, registration__isnull=False, registration__is_rejected=False
+            )
+            if category is not None:
+                tracks = tracks.filter(registration__category=category)
+            riders = tracks.count()
+            if not riders:
+                continue
+            passes = list(
+                Crossing.objects.filter(gate=gate, counted=True, track__in=tracks)
+                .order_by("at", "pk")
+                .values_list("at", "track_id")
+            )
+            at = burst_start(passes, riders, gate.burst_s, gate.burst_percent)
+            if at is not None:
+                found[(gate.pk, category.pk if category is not None else None)] = at
+    return found
+
+
+def keep(tracking: EventTracking) -> list[GroupStart]:
+    """The event's GroupStart rows made what ``work_out`` gives; returns them in time order."""
+    found = work_out(tracking)
+    for start in GroupStart.objects.filter(gate__tracking=tracking):
+        if (start.gate_id, start.category_id) not in found:
+            start.delete()
+    for (gate_id, category_id), at in found.items():
+        GroupStart.objects.update_or_create(gate_id=gate_id, category_id=category_id, defaults={"at": at})
+    return list(GroupStart.objects.filter(gate__tracking=tracking).select_related("category").order_by("at", "pk"))
