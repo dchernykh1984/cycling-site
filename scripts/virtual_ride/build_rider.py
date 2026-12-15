@@ -683,7 +683,7 @@ def right_grip(bike, grip):
     code = (
         "let s = ''; process.stdin.on('data', d => { s += d; }).on('end', () => Promise.all([import(process.argv[1]),"
         " import(process.argv[2])]).then(([r, h]) => { const { grip, surface, marks } = JSON.parse(s);"
-        " const held = r.onBar(surface, r.holdOn(grip, surface, marks));"
+        " const held = r.gripOn(grip, surface, marks, true);"
         " const frame = h.handFrame(grip, r.turned(held.along));"
         " console.log(JSON.stringify({ at: held.at, frame, pieces: h.handPieces(grip, frame) })); }))"
     )
@@ -695,6 +695,7 @@ def right_grip(bike, grip):
     sent = json.dumps({"grip": grip, "surface": gltf(bike["bar_surface"]), "marks": marks})
     got = node_run(code, (PAGE / "riders.js").as_uri(), (PAGE / "hands.js").as_uri(), sent=sent)
     centre, axes = Vector((got["at"][0], -got["at"][2], got["at"][1])), [to_bike(got["frame"][k]) for k in "xyz"]
+    bike["held"] = got["at"]
     # the bar runs through either fist -- the left the right's mirror through the bar's middle, which a bar not even
     # about its middle would put beside it --: its surface round the fist's middle on all sides but a gap
     flip = Vector((-1, 1, 1))
@@ -963,18 +964,23 @@ def build(key, who):
         export_skins=True,
         export_materials="EXPORT",
     )
-    seated(name, bar_pts)
+    seated(name, bar_pts, bike["held"])
 
 
-def seated(name, bar_pts):
-    """notes the bike a figure was seated on and its bars' box then, in glTF's frame (y up, the front +z), to the
-    millimetre: a figure left as it was when its bike's bars change, or seated on another bike, holds the air -- the
-    test holds the notes against the bikes (desktop/test/riders.test.js)"""
+def seated(name, bar_pts, held):
+    """notes the bike a figure was seated on, its bars' box then and where its right fist closed on them, in glTF's
+    frame (y up, the front +z), to the millimetre: a figure left as it was when its bike's bars or the rule of where a
+    hand holds change, or seated on another bike, holds the air -- or the bar another way than before the eyes -- and
+    the test holds the notes against the bikes and the rule (desktop/test/riders.test.js)"""
     path = Path(OUT) / "figures.json"
     notes = json.loads(path.read_text()) if path.exists() else {}
     lo, hi = bar_pts.min(axis=0), bar_pts.max(axis=0)
     box = [[lo[0], lo[2], -hi[1]], [hi[0], hi[2], -lo[1]]]
-    notes[name] = {"bike": Path(BIKE).stem, "bars": [[round(float(v), 3) for v in corner] for corner in box]}
+    notes[name] = {
+        "bike": Path(BIKE).stem,
+        "bars": [[round(float(v), 3) for v in corner] for corner in box],
+        "hold": [round(float(v), 3) for v in held],
+    }
     path.write_text(
         "{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(notes.items())) + "\n}\n"
     )
