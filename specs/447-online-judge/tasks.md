@@ -80,14 +80,14 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 7 -- calls for help (US5; FR-041-042, FR-046; R12)
 
-- [ ] T023 `HelpCall`; a call taken in the exchange once for its own id whenever the key is good -- timing by tracks
+- [x] T023 `HelpCall`; a call taken in the exchange once for its own id whenever the key is good -- timing by tracks
   off, outside the days, the event closed --, called off by its rider; `/tracker/state` gives the phone's calls; tests.
-- [ ] T024 the calls for an event's editor: `GET .../tracking/help`, `POST .../tracking/help/{call}/answer`, on the
+- [x] T024 the calls for an event's editor: `GET .../tracking/help`, `POST .../tracking/help/{call}/answer`, on the
   settings page; the banner on every page of one who may edit an event whose keys can still bring a call, asking
   `GET /api/v1/tracking/help/open` every 30 s; tests, Playwright.
-- [ ] T025 the call on the map: the rider's mark with its words for everyone who sees the rider, a late reader told
+- [x] T025 the call on the map: the rider's mark with its words for everyone who sees the rider, a late reader told
   the place is not where the rider is now; in the watch; tests.
-- [ ] T026 the e-mail to the event's author in their language, once a call, sent by the thread until it goes; tests.
+- [x] T026 the e-mail to the event's author in their language, once a call, sent by the thread until it goes; tests.
 
 ## Slice 8 -- a rider's track file; the assistant's question (US6, US8; FR-004, FR-014-016; R13, R18)
 
