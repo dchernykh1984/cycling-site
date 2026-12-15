@@ -46,7 +46,7 @@ KINDS = {
     "aero": {"rim": 0.05},
     "tt": {"rim": 0.08, "disc": True, "bars": "aero"},
     "gravel": {"tyre": (1.55, 1.25)},
-    "hybrid": {"tyre": (1.4, 1.15), "bars": ("flat", 0.7, 0.0)},  # near a mountain bike's: one seated figure holds both
+    "hybrid": {"tyre": (1.4, 1.15), "bars": ("flat", 0.7, 0.0)},  # each flat bar its own seated figure (build_rider.py)
     "mtb": {"tyre": (2.2, 1.7), "bars": ("flat", 0.74, 0.025), "fork": True},
     "fs": {"tyre": (2.3, 1.8), "bars": ("flat", 0.76, 0.03), "fork": True, "shock": True},
 }
