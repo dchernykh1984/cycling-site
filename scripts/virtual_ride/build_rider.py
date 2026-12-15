@@ -624,7 +624,7 @@ def seat(rig, who, bike):
         rig.point("foreArm" + side, wrist)
         rig.point("foreArm_rotate" + side, wrist)
         rig.point("hand" + side, wrist + (wrist - elbow).normalized() * 0.08)  # on along the forearm, the glove on it
-        # on pads the forearm, its elbow on the pad, ends inside the glove: the man's by 3 cm, the woman's by 1.5
+        # on pads the forearm, its elbow on the pad, ends inside the glove: the man's by 3 cm, the woman's by 1.2
         print("WRIST from its cuff", side, f"{100 * (rig.head('hand' + side) - wrists[side]).length:.1f} cm")
 
 
