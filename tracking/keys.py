@@ -5,6 +5,7 @@ challenge, S256), and lives five minutes, as the desktop app's (``trainer.app_to
 """
 
 import datetime
+import enum
 import hmac
 import re
 import secrets
@@ -12,6 +13,7 @@ import secrets
 from django.db import transaction
 from django.utils import timezone
 
+from registrations.models import CompetitionRegistration
 from trainer.app_tokens import APP_CODE_LIFETIME, VERIFIER, digest, s256
 
 from .models import EventTracking, TrackerCode, TrackerKey
@@ -23,6 +25,44 @@ KEY_AFTER_EVENT = datetime.timedelta(days=7)
 KEY_USE_EVERY = datetime.timedelta(minutes=15)
 #: The phone's own id: 32 lowercase hex digits.
 INSTALLATION = re.compile(r"[0-9a-f]{32}")
+
+
+class Refusal(enum.Enum):
+    """Why an entry gets no code."""
+
+    NOT_OWN = enum.auto()  # not the member's own entry, or its event is not open to them
+    REJECTED = enum.auto()
+    OFF = enum.auto()  # the event has timing by tracks off
+    OVER = enum.auto()  # its keys would end at once
+
+
+def refusal(user, entry: CompetitionRegistration) -> Refusal | None:
+    """Whether a member may have a code for an entry (FR-003, FR-011): their own, not rejected, in an event they may
+    open that has timing by tracks on and is not over."""
+    from calendar_app.visibility import can_open
+
+    if entry.user_id != user.pk or not can_open(user, entry.competition):
+        return Refusal.NOT_OWN
+    if entry.is_rejected:
+        return Refusal.REJECTED
+    tracking = EventTracking.objects.filter(competition_id=entry.competition_id, enabled=True).first()
+    if tracking is None:
+        return Refusal.OFF
+    if timezone.now() > ends_at(tracking):
+        return Refusal.OVER
+    return None
+
+
+def sending_entries(user, competition=None) -> list[CompetitionRegistration]:
+    """The member's entries that may have a code -- in one event, or in every event with timing by tracks on."""
+    if not user.is_authenticated:
+        return []
+    entries = CompetitionRegistration.objects.filter(
+        user=user, is_rejected=False, competition__tracking__enabled=True, competition__is_deleted=False
+    ).select_related("competition")
+    if competition is not None:
+        entries = entries.filter(competition=competition)
+    return [entry for entry in entries.order_by("competition__date_start", "pk") if refusal(user, entry) is None]
 
 
 def issue_code(user, registration, challenge: str = "") -> str:

@@ -600,6 +600,11 @@ ORGANIZATION_NAME = env("ORGANIZATION_NAME", default="")
 # The club's short name where a line names it -- the invitation a ride takes to Strava and intervals.icu
 # (trainer/invitation.py). Empty falls back to ORGANIZATION_NAME, then to the Wagtail site name.
 ORGANIZATION_SHORT_NAME = env("ORGANIZATION_SHORT_NAME", default="")
+# The riders' tracker app (issue #447, research R2): its Android package and the SHA-256 fingerprints of its signing
+# certificates, comma separated ("AB:CD:..."). /.well-known/assetlinks.json names them so the site's links to the
+# tracker open that app and no other; empty, the file is not served and the links open in the browser.
+TRACKER_APP_PACKAGE = env("TRACKER_APP_PACKAGE", default="")
+TRACKER_APP_CERT_SHA256 = env.list("TRACKER_APP_CERT_SHA256", default=[])
 ORGANIZATION_AREA = env("ORGANIZATION_AREA", default="")
 ORGANIZATION_SAME_AS = env.list("ORGANIZATION_SAME_AS", default=[])
 

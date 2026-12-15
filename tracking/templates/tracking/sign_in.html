@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+<section class="tracker-sign-in">
+  <h1 class="h3 mb-2">{% trans "Ride with the tracker" %}</h1>
+  {% if entries %}
+  <form method="post">
+    {% csrf_token %}
+    <fieldset class="mb-3">
+      <legend class="form-label fs-6 mb-1">{% trans "Which entry will the app send for?" %}</legend>
+      {% for entry in entries %}
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="entry" id="entry-{{ entry.pk }}" value="{{ entry.pk }}" required{% if forloop.first %} checked{% endif %}>
+        <label class="form-check-label" for="entry-{{ entry.pk }}">{{ entry.competition.title }} &mdash; {{ entry.display_name }}</label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">{% trans "Continue" %}</button>
+  </form>
+  {% else %}
+  <p>{% trans "You have no entries in events with timing by tracks. Register for such an event, then sign in from the app again." %}</p>
+  {% endif %}
+</section>
+{% endblock %}

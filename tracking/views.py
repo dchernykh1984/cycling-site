@@ -1,13 +1,24 @@
-"""Timing by tracks: the event's settings page, for those who may edit the event (issue #447, FR-002)."""
+"""Timing by tracks (issue #447): the event's settings page, and the rider's way into the tracker app."""
 
+from urllib.parse import quote, urlencode
+
+from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
+from registrations.models import CompetitionRegistration
+from trainer.app_tokens import CHALLENGE
 
+from . import keys
 from .forms import TrackingSettingsForm
 from .models import EventTracking
 
@@ -30,3 +41,88 @@ def settings_page(request, pk: int):
         "tracking/settings.html",
         {"competition": competition, "form": form, "meta_title": gettext("Timing by tracks")},
     )
+
+
+def assetlinks(request):
+    """Android's Digital Asset Links for the tracker app: the site's tracker links open it (R2)."""
+    if not (settings.TRACKER_APP_PACKAGE and settings.TRACKER_APP_CERT_SHA256):
+        raise Http404
+    statement = {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": settings.TRACKER_APP_PACKAGE,
+            "sha256_cert_fingerprints": settings.TRACKER_APP_CERT_SHA256,
+        },
+    }
+    return JsonResponse([statement], safe=False)
+
+
+# -- The rider's way into the app (R2, FR-011) -------------------------------------------------------------------------
+
+
+def _private(response):
+    """A page carrying a code: kept by no cache, named to no other site, listed by no search engine."""
+    response["Referrer-Policy"] = "no-referrer"
+    response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+def _links(request, code: str) -> dict:
+    """The tracker's link for a code, and the way to hand it to the app on an explicit tap: an Android intent address
+    naming the app, with the link itself where the app is not installed (contracts/tracker-api.md)."""
+    path = reverse("tracker_open") + "?" + urlencode({"code": code})
+    link = request.build_absolute_uri(path)
+    app = link
+    if settings.TRACKER_APP_PACKAGE:
+        app = (
+            f"intent://{request.get_host()}{path}#Intent;scheme=https;package={settings.TRACKER_APP_PACKAGE};"
+            f"S.browser_fallback_url={quote(link, safe='')};end"
+        )
+    return {"link": link, "app_link": app}
+
+
+def _entry(request, entries: list[CompetitionRegistration]) -> CompetitionRegistration | None:
+    chosen = request.POST.get("entry", "")
+    return next((entry for entry in entries if str(entry.pk) == chosen), None)
+
+
+@never_cache
+@login_required
+@require_POST
+def ride(request, pk: int):
+    """The event page's "Ride with the tracker": a code for the member's chosen entry, handed to the app."""
+    competition = get_object_or_404(Competition, pk=pk)
+    entry = _entry(request, keys.sending_entries(request.user, competition))
+    if entry is None:
+        raise PermissionDenied
+    code = keys.issue_code(request.user, entry)
+    context = {"entry": entry, "another_phone": True, "meta_title": gettext("Ride with the tracker")}
+    return _private(render(request, "tracking/hand_over.html", context | _links(request, code)))
+
+
+@never_cache
+@login_required
+def sign_in(request):
+    """The app's own sign-in (R2): the member chooses one of their entries, and the app gets its code by PKCE."""
+    challenge = request.GET.get("challenge", "")
+    installation = request.GET.get("installation", "")
+    if not CHALLENGE.fullmatch(challenge) or not keys.INSTALLATION.fullmatch(installation):
+        return HttpResponseBadRequest(gettext("This sign-in was not begun by the tracker app."))
+    entries = keys.sending_entries(request.user)
+    title = gettext("Ride with the tracker")
+    if request.method == "POST":
+        entry = _entry(request, entries)
+        if entry is not None:
+            code = keys.issue_code(request.user, entry, challenge=challenge)
+            context = {"entry": entry, "another_phone": False, "meta_title": title}
+            return _private(render(request, "tracking/hand_over.html", context | _links(request, code)))
+    return _private(render(request, "tracking/sign_in.html", {"entries": entries, "meta_title": title}))
+
+
+@never_cache
+def tracker_open(request):
+    """Where the tracker's link lands when the app did not take it: what to do, and the app's way once more."""
+    code = request.GET.get("code", "")
+    context = {"meta_title": gettext("The tracker app")} | (_links(request, code) if code else {})
+    return _private(render(request, "tracking/open.html", context))

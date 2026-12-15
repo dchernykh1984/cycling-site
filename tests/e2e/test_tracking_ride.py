@@ -1,0 +1,75 @@
+"""E2E for the rider's way into the tracker app (issue #447, FR-011): on a phone, in every language, a rider with an
+entry taps "Ride with the tracker" on the event's page and gets the page that hands the code to the app; nothing
+scrolls sideways and its button takes a tap; in every skin it reads."""
+
+import datetime
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from accounts.models import User
+from registrations.models import CompetitionRegistration
+from tests.e2e.conftest import inject_session
+from tests.e2e.contrast import is_large, legibility
+from tests.e2e.test_skin_contrast import NO_FADES, _in_state
+from tracking.models import EventTracking, TrackerCode
+
+
+@pytest.fixture
+def rider(approved_competition):
+    user = User.objects.create_user(username="e2e_rider", email="e2e_rider@test.local", password="testpass123!")
+    EventTracking.objects.create(competition=approved_competition, enabled=True)
+    CompetitionRegistration.objects.create(
+        competition=approved_competition,
+        user=user,
+        first_name="Ivan",
+        last_name="Petrov",
+        birth_date=datetime.date(1990, 6, 15),
+        gender="M",
+    )
+    return user
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_on_a_phone_a_rider_opens_the_tracker_from_the_events_page(
+    page: Page, live_server, rider, approved_competition, lang
+):
+    inject_session(page, live_server, rider)
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/{lang}/calendar/{approved_competition.pk}/")
+    # Pressed from the keyboard: a click aimed while the page still scrolls lands wherever the scroll left it
+    page.locator(".ride-with-tracker .btn").press("Enter")
+    expect(page.locator(".tracker-hand-over .btn")).to_be_visible()
+    page.wait_for_load_state("load")
+    assert TrackerCode.objects.count() == 1
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
+    box = page.locator(".tracker-hand-over .btn").bounding_box()
+    assert box and min(round(box["height"], 1), round(box["width"], 1)) >= 44, box
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_trackers_pages_read_in_this_skin(page: Page, live_server, rider, approved_competition):
+    """Their buttons and their quiet lines stay 4.5:1 (3:1 large) at rest, under the pointer and in focus."""
+    inject_session(page, live_server, rider)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/")
+    selectors = ".ride-with-tracker .btn, .ride-with-tracker .small"
+    shortfalls = _shortfalls(page, selectors)
+    page.locator(".ride-with-tracker .btn").press("Enter")
+    expect(page.locator(".tracker-hand-over .btn")).to_be_visible()
+    shortfalls += _shortfalls(page, ".tracker-hand-over .btn, .tracker-hand-over .small")
+    page.goto(f"{live_server.url}/en/tracker/open/?code=x")
+    shortfalls += _shortfalls(page, ".tracker-open .btn, .tracker-open .small")
+    assert not shortfalls, shortfalls
+
+
+def _shortfalls(page: Page, selectors: str) -> list[str]:
+    page.add_style_tag(content=NO_FADES)
+    found = []
+    for control in page.locator(selectors).all():
+        for state in ("rest", "hover", "focus"):
+            _in_state(page, control, state)
+            value = legibility(control)
+            if value < (3 if is_large(control) else 4.5):
+                found.append(f"{control.inner_text()!r} ({state}): {value:.2f}")
+    return found

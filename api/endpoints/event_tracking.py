@@ -8,13 +8,12 @@ from http import HTTPStatus
 
 from django.db import transaction
 from django.http import HttpResponse
-from django.utils import timezone
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
 from api.auth import member_auth
 from calendar_app.models import Competition
-from calendar_app.visibility import can_manage_or_own, can_open
+from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
 from tracking import keys
 from tracking.forms import TrackingSettingsForm, settings_of
@@ -110,22 +109,24 @@ class KeyOut(Schema):
 )
 def make_code(request, competition_id: int, payload: CodeIn, response: HttpResponse):
     response["Cache-Control"] = "no-store"
-    competition = Competition.objects.filter(pk=competition_id).first()
-    if competition is None or not can_open(request.auth, competition):
-        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    entry = CompetitionRegistration.objects.filter(
-        pk=payload.registration, competition=competition, user=request.auth
-    ).first()
-    if entry is None:
-        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
-    if entry.is_rejected:
-        raise HttpError(HTTPStatus.FORBIDDEN, "The entry is rejected")
-    tracking = EventTracking.objects.filter(competition=competition, enabled=True).first()
-    if tracking is None:
-        raise HttpError(HTTPStatus.CONFLICT, "Timing by tracks is off for this event")
-    if timezone.now() > keys.ends_at(tracking):
-        raise HttpError(HTTPStatus.CONFLICT, "The event is over")
+    entry = (
+        CompetitionRegistration.objects.select_related("competition")
+        .filter(pk=payload.registration, competition_id=competition_id)
+        .first()
+    )
+    refused = keys.Refusal.NOT_OWN if entry is None else keys.refusal(request.auth, entry)
+    if refused is not None:
+        status, reason = _REFUSALS[refused]
+        raise HttpError(status, reason)
     return {"code": keys.issue_code(request.auth, entry)}
+
+
+_REFUSALS = {
+    keys.Refusal.NOT_OWN: (HTTPStatus.NOT_FOUND, "Not found"),
+    keys.Refusal.REJECTED: (HTTPStatus.FORBIDDEN, "The entry is rejected"),
+    keys.Refusal.OFF: (HTTPStatus.CONFLICT, "Timing by tracks is off for this event"),
+    keys.Refusal.OVER: (HTTPStatus.CONFLICT, "The event is over"),
+}
 
 
 def _own_keys(user):

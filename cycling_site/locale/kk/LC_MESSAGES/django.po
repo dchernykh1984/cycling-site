@@ -7179,3 +7179,43 @@ msgstr "Қай жерде келе жатқаныңызды іс-шара қат
 
 msgid "Those the organizer gave the event's secret link will see where you ride."
 msgstr "Қай жерде келе жатқаныңызды ұйымдастырушы іс-шараның құпия сілтемесін берген адамдар көреді."
+
+msgid "Ride with the tracker"
+msgstr "Трекермен жүру"
+
+msgid "The tracker app"
+msgstr "Трекер қосымшасы"
+
+msgid "This sign-in was not begun by the tracker app."
+msgstr "Бұл кіру трекер қосымшасынан басталмаған."
+
+msgid "Record your ride with the tracker app: the organizers time it by your track."
+msgstr "Жарысты трекер қосымшасымен жазыңыз: ұйымдастырушылар уақытты сіздің трегіңіз бойынша белгілейді."
+
+msgctxt "a rider's registration"
+msgid "Entry"
+msgstr "Өтінім"
+
+msgid "On the phone you will ride with: the tracker app opens, tied to this entry. The button works once, for five minutes."
+msgstr "Жарысқа алып шығатын телефонда: осы өтінімге байланған трекер қосымшасы ашылады. Түйме бір рет, бес минут ішінде жұмыс істейді."
+
+msgid "Open the tracker app"
+msgstr "Трекер қосымшасын ашу"
+
+msgid "Another phone"
+msgstr "Басқа телефон"
+
+msgid "Open this address on the phone that will ride, within five minutes."
+msgstr "Бұл мекенжайды жарысқа алып шығатын телефонда бес минут ішінде ашыңыз."
+
+msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
+msgstr "Бұл сілтеме Android телефонындағы трекер қосымшасына арналған. Бұл бетті көріп тұрсаңыз, телефон сілтемені қосымшаға бермеді немесе қосымша онда орнатылмаған."
+
+msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event's page again."
+msgstr "Ештеңе ашылмаса, осы телефонға трекер қосымшасын орнатып, іс-шара бетінде «Трекермен жүру» түймесін қайта басыңыз."
+
+msgid "Which entry will the app send for?"
+msgstr "Қосымша қай өтінім үшін трек жібереді?"
+
+msgid "You have no entries in events with timing by tracks. Register for such an event, then sign in from the app again."
+msgstr "Сізде трек бойынша хронометражы бар іс-шараларға өтінім жоқ. Осындай іс-шараға тіркеліп, қосымшадан қайта кіріңіз."

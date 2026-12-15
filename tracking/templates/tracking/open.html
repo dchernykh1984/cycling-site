@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{{ meta_title }}{% endblock %}
+
+{% block content %}
+<section class="tracker-open">
+  <h1 class="h3 mb-2">{% trans "The tracker app" %}</h1>
+  <p class="mb-3">{% trans "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it." %}</p>
+  {% if app_link %}
+  <a class="btn btn-primary mb-3" href="{{ app_link }}">{% trans "Open the tracker app" %}</a>
+  {% endif %}
+  <p class="small">{% trans "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event's page again." %}</p>
+</section>
+{% endblock %}
