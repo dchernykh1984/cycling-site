@@ -113,7 +113,8 @@ def ends_at(tracking: EventTracking) -> datetime.datetime:
 
 
 def find(secret: str) -> TrackerKey | None:
-    """A key still good: not taken back, its member active, its event not deleted and not over a week ago."""
+    """A key still good: not taken back, its member active, its event not over a week ago. An event deleted, hidden
+    or sent back to review still takes the calls; its pieces wait (the contract)."""
     key = (
         TrackerKey.objects.select_related("user", "registration__competition__tracking")
         .filter(digest=digest(secret or ""), revoked_at__isnull=True)
@@ -126,7 +127,7 @@ def find(secret: str) -> TrackerKey | None:
         tracking = event.tracking
     except EventTracking.DoesNotExist:
         return None
-    if event.is_deleted or timezone.now() > ends_at(tracking):
+    if timezone.now() > ends_at(tracking):
         return None
     return key
 
