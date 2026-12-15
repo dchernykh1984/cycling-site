@@ -94,7 +94,10 @@ For whoever builds or reviews a slice. Commands are the site's usual ones
 - A time trial on a loop, StartProtocolMaker's start list (`0 00:29:00.000`) uploaded after the ride began: each
   rider's own start delay counts, and no rider is finished at their own start; the list sent again with one rider's
   delay changed sets back that rider's track alone. Every phone stopped with a delay of an hour: readers still reach
-  the riders' finishes as the hour passes, and a rider silent past the limit gets the mark. The event's last day moved a day later after a phone's `whole`: the waiting
+  the riders' finishes as the hour passes, and a rider silent past the limit gets the mark on the editors' map and watch list, never in a delayed reader's
+  answer; a start-list line of three laps for a category of none: the rider is finished at the third pass; P of a
+  start gate raised: the group's start moves in the streams; a chronometer's group line in a zone's summer: placed
+  by the zone's standard time. The event's last day moved a day later after a phone's `whole`: the waiting
   pieces make `whole` false, the phone sends them within a day, and their crossings are counted.
 
 ## 8. The assistant (FR-004)

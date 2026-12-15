@@ -119,7 +119,9 @@ api/endpoints/event_tracking.py the organizer's and the reader's operations
 api/endpoints/timings.py        + priority (optional in, always out); the device id `online-judge` refused; a
                                 group-times upload marks its groups' tracks for the analysis to be set back (R14)
 protocols/models.py             + priority on the timing streams
-protocols/streams.py            new: `clock`, `_replace` and the writing rule, moved from trainer/race.py for both
+protocols/streams.py            new: `clock`, `_replace` and the writing rule, moved from trainer/race.py for both;
+                                the set-back of the tracks a start list or group times changed, for every writer
+                                (the uploads and the virtual race's `write_start`; R10, R14)
 trainer/race.py                 uses protocols/streams.py
 gunicorn.conf.py                + the tracking thread started beside trainer/sending.py's
 cycling_site/settings/base.py   + TRACKS_DIR; the app's package and signing certificate for assetlinks.json

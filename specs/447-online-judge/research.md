@@ -149,7 +149,8 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   category's riders who have a track, in time order, the first stretch of W seconds that holds at least P per
   cent of them; the start is that stretch's first crossing. Kept as a `GroupStart` row and written as
   `group#time#` in the online judge's group-times stream. Worked out by the background thread (R14) when the
-  crossings of a start gate changed -- the groups' starts have a `StreamChange` of their own --, never in a
+  crossings of a start gate changed, or the gate's `burst_s`, `burst_percent`, `starts_groups`, `is_start` or
+  categories changed, or a gate giving starts was deleted -- for the categories it served before and after -- the groups' starts have a `StreamChange` of their own --, never in a
   request, where two riders' pieces would race on one start. It can move earlier while early pieces are still
   arriving, and the protocol generator reads the latest.
 - **One start gate gives a category its start**: two gates that give starts may not serve one category.
@@ -211,20 +212,24 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   - it closes at the first of: the rider's finish; the word of every phone of the rider that its recording
     ended (a phone that sends a piece after that word takes the word back); the end of the event's days and
     margin;
-  - **the rider's finish** is as many counted crossings of their finish gate after their start as their category has
-    laps (one where it names none). **Their start** is their group's start plus their own start delay from the
+  - **the rider's finish** is as many counted crossings of their finish gate after their start as their laps: their
+    start-list line's (field 3, read as the generator reads it: a whole number, else 1), else their category's (one
+    where it names none). **Their start** is their group's start plus their own start delay from the
     event's start list (a time trial's), as the generator takes it (`calculator.py`: the group's start and
     `start_delay`): the start list's lines as the generator merges them, devices in id order, a rider's first line
-    found by their `r<registration>` reference, else by their bib, its time shift (field 9 counted from 0, as the generator and
-    `event_photos/bindings.py` count; `D HH:MM:SS.mmm` as StartProtocolMaker writes it, `H:MM:SS` as `trainer/race.py`
+    found by their `r<registration>` reference, else by their bib, its time shift (field 9 counted from 0, as the
+    generator and `event_photos/bindings.py` count; `D HH:MM:SS.mmm` as StartProtocolMaker writes it, `H:MM:SS` as `trainer/race.py`
     does -- read as the generator's `parse_time_string` reads it: an optional day, then `H:M` with optional seconds
     and fraction, a bare `0` for none) read by the start list's parser in `event_photos/bindings.py`, which reads the
     bibs and references today; a start-list upload sets back only the tracks of the riders whose start it changed --
-    their line's time shift, group or bib, or the line added or removed --, compared with the lists held before (R14) -- the group's start where the site
-    knows one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at
+    their line's time shift, laps, group or bib, or the line added or removed --, compared with the lists held before
+    (R14) -- the group's start where the site knows one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at
     the tracks' priority, of the device of the smallest priority number -- two devices of that number: the first
     line in the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a
-    line the site cannot place in time is not used) --, else their first counted crossing of a start gate of their
+    line the site cannot place in time is not used; another device's line is read as the event's zone's standard
+    time -- its offset without the summer hour --, as the generator reads a chronometer's mark (its R7), the online
+    judge's and a virtual race's own lines as the event's wall time, as `clock` writes them; a chronometer whose
+    summer box is ticked is an hour late in summer, here as in the generator) --, else their first counted crossing of a start gate of their
     group: a start at will, as the generator's Custom Start takes the earliest mark. Where the finish gate is itself
     a start gate of the group, a crossing of it within the gate's pause after the start is the rider rolling over
     the line, not a lap -- by its time, not by being the first: a front-row rider already past the line at the gun

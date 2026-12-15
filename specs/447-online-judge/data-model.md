@@ -29,7 +29,7 @@ One row an event that ever had it on.
 | --- | --- | --- |
 | tracking | FK EventTracking | |
 | point | int | the timing point; -1 for the groups' starts; unique with tracking |
-| asked_at | datetime | set anew by every request that changes a crossing of the point, and by every change R6 and R14 name: a gate's point numbers (the points before and after), the event's place and so its zone, the tracks' priority (every point, written with a raised revision), the event's bibs, an entry or an account deleted, a rider moved to another category (the points of the gates serving either, and -1), a category renamed (-1) |
+| asked_at | datetime | set anew by every request that changes a crossing of the point, and by every change R6 and R14 name: a gate's point numbers (the points before and after), the event's place and so its zone, the tracks' priority (every point, written with a raised revision), the event's bibs, an entry or an account deleted, a rider moved to another category (the points of the gates serving either, and -1), a category renamed (-1), a start gate's `burst_s`, `burst_percent`, `starts_groups`, `is_start` or categories changed or a gate giving starts deleted (-1) |
 
 A request inserts the row or moves its `asked_at` on; the thread writes the point's lines and removes the row
 only if `asked_at` is what it read. No mark is lost to two requests at once, or to one arriving while the
