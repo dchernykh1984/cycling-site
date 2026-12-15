@@ -117,7 +117,12 @@ def _source(track: Track, key: TrackerKey) -> TrackSource:
     found = TrackSource.objects.filter(track=track, source=name).first()
     if found is None:
         rank = TrackSource.objects.filter(track=track, kind=SourceKind.PHONE).count()
-        return TrackSource.objects.create(track=track, source=name, kind=SourceKind.PHONE, key=key, rank=rank)
+        # a call for help takes no lock: another request of the phone's first contact may make the row meanwhile
+        found, made = TrackSource.objects.get_or_create(
+            track=track, source=name, defaults={"kind": SourceKind.PHONE, "key": key, "rank": rank}
+        )
+        if made:
+            return found
     if found.key_id != key.pk:
         found.key = key
         found.save(update_fields=["key"])

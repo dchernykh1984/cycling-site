@@ -5,17 +5,19 @@ import datetime
 import gzip
 import itertools
 import json
+import threading
+import time
 from unittest import mock
 
-from django.db import OperationalError
-from django.test import TestCase
+from django.db import OperationalError, connections, transaction
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from accounts.models import User
 from api.tests import _competition, _registration, _user
 from calendar_app.models import Competition
 from tracking import exchange, keys, store
-from tracking.models import EventTracking, HelpCall, Piece, Track
+from tracking.models import EventTracking, HelpCall, Piece, SourceKind, Track, TrackSource
 
 PHONE = "0123456789abcdef0123456789abcdef"
 SOURCE = PHONE[:12]
@@ -233,3 +235,33 @@ class ExchangeTest(TestCase):
         resp = self.client.get("/api/v1/tracker/state", HTTP_AUTHORIZATION=f"Bearer {self.secret}")
         data = resp.json()
         self.assertEqual((data["event"]["id"], data["held"], data["whole"]), (self.comp.pk, [[1, 1]], False))
+
+
+class FirstContactRaceTest(TransactionTestCase):
+    def test_a_call_for_help_racing_another_request_of_the_phones_first_contact_is_still_taken(self):
+        comp = _competition(submitted_by=_user("org", role=User.Role.ORGANIZER), date_start=timezone.localdate())
+        tracking = EventTracking.objects.create(competition=comp, enabled=True)
+        rider = _user("rider")
+        entry = _registration(comp, user=rider)
+        _secret, key = keys.exchange(keys.issue_code(rider, entry), PHONE)
+        track = Track.objects.create(tracking=tracking, registration=entry, user=rider)
+        made = threading.Event()
+
+        def other_request():
+            try:
+                with transaction.atomic():
+                    TrackSource.objects.create(track=track, source=SOURCE, kind=SourceKind.PHONE, key=key, rank=0)
+                    made.set()
+                    time.sleep(0.5)  # the call's lookup misses this row, and its insert waits on it
+            finally:
+                connections.close_all()
+
+        thread = threading.Thread(target=other_request)
+        thread.start()
+        try:
+            self.assertTrue(made.wait(5))
+            answer = exchange.take_help(key, tracking, {"id": "c0ffee01", "t": _ms(timezone.now())}, None)
+        finally:
+            thread.join(10)
+        self.assertTrue(answer and answer["received"])
+        self.assertEqual(TrackSource.objects.count(), 1)
