@@ -201,7 +201,9 @@ def test_a_repeat_whose_ride_is_gone_leaves_the_form_as_it_was_and_says_so(page:
     organizer = _member("e2e_vr_repeat", User.Role.ORGANIZER)
     event, race = _ride_event(organizer)
     race.delete()  # its page still names it
-    page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))")
+    page.add_init_script(
+        "localStorage.setItem('virtual-ride:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))"
+    )
     trainer = _open_repeat(page, live_server, organizer, event)
     said = trainer.evaluate("title => t('mp.repeatGone', { title })", TITLE)
     expect(trainer.locator("#mpRepeat")).to_have_text(said)
@@ -242,7 +244,9 @@ def _open_gather(page: Page, live_server, member: User, typed: dict) -> Frame:
 @pytest.mark.django_db(transaction=True)
 def test_a_gather_form_handed_over_by_the_desktop_app_is_filled_to_gather_here(page: Page, live_server):
     organizer = _member("e2e_vr_gather", User.Role.ORGANIZER)
-    page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))")
+    page.add_init_script(
+        "localStorage.setItem('virtual-ride:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))"
+    )
     typed = {
         "route": "center",
         "kind": "race",
@@ -298,7 +302,9 @@ def test_a_gather_link_s_fields_of_the_wrong_kind_are_left_out_and_the_trainer_k
 @pytest.mark.django_db(transaction=True)
 def test_a_gather_form_on_a_route_the_site_does_not_have_fills_nothing_and_says_so(page: Page, live_server):
     member = _member("e2e_vr_gather_gone", User.Role.PARTICIPANT)
-    page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))")
+    page.add_init_script(
+        "localStorage.setItem('virtual-ride:settings', JSON.stringify({ mode: 'free', route: 'oldtown' }))"
+    )
     trainer = _open_gather(
         page, live_server, member, {"route": "nowhere", "kind": "ride", "start_at": "2031-05-20T19:30:00+05:00"}
     )

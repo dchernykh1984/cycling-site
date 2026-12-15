@@ -162,7 +162,7 @@ function awayModel(m, on) {
 // it -- its track, power, heart rate and stats carry on, so it goes to Strava as one ride with a pause; a race over at its
 // line, its result there with them, its rider cooling down. The heart's RR intervals go first when the browser's storage
 // is full; then the ride is not kept, and another device starts it anew.
-const KEEP_RIDE_MS = 10000, RESUME_KEY = 'alatau:resume';
+const KEEP_RIDE_MS = 10000, RESUME_KEY = STORE_PREFIX + 'resume';
 let keptRideAt = 0;
 function mpKeepRide() {
   if (!groupRide || phase !== 'race' || !me || Date.now() - keptRideAt < KEEP_RIDE_MS) return;

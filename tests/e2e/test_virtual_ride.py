@@ -2026,7 +2026,7 @@ def test_the_physics_becomes_the_cadence_default_once_and_a_choice_after_it_is_k
     page: Page, live_server, stored, chosen
 ):
     # the gear's speed was the default, so a rider's stored settings carry it whether they chose it or not
-    page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(stored))})")
+    page.add_init_script(f"localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(stored))})")
     _trainer_in_its_menu(page, live_server)
     assert page.evaluate("[settings.cadSpeed, $('#cadSpeed').value]") == [chosen, chosen]
 
@@ -2682,7 +2682,7 @@ def test_the_view_chosen_last_in_a_ride_is_the_one_the_setup_page_and_the_next_r
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.click("#btnView")  # first person to its steady one
     page.click("#btnView")  # and on to the near camera
-    kept = "[viewMode, settings.view, JSON.parse(localStorage.getItem('alatau:settings')).view]"
+    kept = "[viewMode, settings.view, JSON.parse(localStorage.getItem('virtual-ride:settings')).view]"
     assert page.evaluate(kept) == ["near", "near", "near"]
     # back on the setup page its select says so, and another setting changed there keeps it (review, 2026-12-04: the
     # page reads the select whole, and one left on first person set the view back)
@@ -3126,11 +3126,33 @@ def test_a_plan_to_ride_draws_what_each_step_asks_for_under_it(page: Page, live_
 
 @pytest.mark.django_db(transaction=True)
 def test_a_remembered_route_no_map_has_any_more_gives_way_to_the_first(page: Page, live_server):
-    page.add_init_script("localStorage.setItem('alatau:route', JSON.stringify('gone'))")
+    page.add_init_script("localStorage.setItem('virtual-ride:route', JSON.stringify('gone'))")
     _trainer_in_its_menu(page, live_server)
     assert page.evaluate("routeSel") == "center"
     page.evaluate("startRace()")
     page.wait_for_function("phase === 'countdown'", polling=100)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_what_the_page_kept_under_its_old_name_moves_to_its_new_one(page: Page, live_server):
+    # (the maintainer, 2026-12-15) the page's keys began with 'alatau:' until it took its general name: a member's
+    # settings, devices and route move over once, and a key already under the new name keeps its own value (the old
+    # route, another, is dropped; 2200 mm is no wheel's default)
+    page.add_init_script(
+        "localStorage.setItem('alatau:settings', JSON.stringify({ circ: 2200 }));"
+        " localStorage.setItem('alatau:devices', JSON.stringify([{ id: 'hr-1', name: 'HRM Pro' }]));"
+        " localStorage.setItem('alatau:route', JSON.stringify('oldtown'));"
+        " localStorage.setItem('virtual-ride:route', JSON.stringify('center'));"
+    )
+    _trainer_in_its_menu(page, live_server)
+    got = page.evaluate(
+        """() => ({
+            circ: settings.circ, route: routeSel,
+            devices: JSON.parse(localStorage.getItem('virtual-ride:devices')),
+            old: Object.keys(localStorage).filter(k => k.startsWith('alatau:')),
+        })"""
+    )
+    assert got == {"circ": 2200, "route": "center", "devices": [{"id": "hr-1", "name": "HRM Pro"}], "old": []}, got
 
 
 @pytest.mark.django_db(transaction=True)
@@ -3389,7 +3411,7 @@ def _bluetooth(reopens: bool, stored: dict | None = None, found: bool = True, re
     and the rider closes the chooser. `refuses` "link": the monitor never takes a connection; "services": it takes
     one and shows none of its services; "chooser": the browser opens no chooser for the site."""
     preset = "".join(
-        f"localStorage.setItem('alatau:{k}', {json.dumps(json.dumps(v))});" for k, v in (stored or {}).items()
+        f"localStorage.setItem('virtual-ride:{k}', {json.dumps(json.dumps(v))});" for k, v in (stored or {}).items()
     )
     return (
         """(() => {
@@ -3438,7 +3460,9 @@ def test_a_connected_device_is_listed_again_when_the_page_opens_next_time(page: 
     page.wait_for_function("Sensors.known", polling=100)
     page.click("#btnConnect")
     expect(page.locator("#devList li")).to_have_count(1)
-    assert json.loads(page.evaluate("localStorage.getItem('alatau:devices')")) == [{"id": "hr-1", "name": "HRM Pro"}]
+    assert json.loads(page.evaluate("localStorage.getItem('virtual-ride:devices')")) == [
+        {"id": "hr-1", "name": "HRM Pro"}
+    ]
     page.reload()
     page.evaluate("drawFrame(16)")
     # the devices come once the site says whose they are
@@ -3455,7 +3479,9 @@ def test_connect_opens_the_chooser_with_the_remembered_device_alone(page: Page, 
     expect(page.locator("#devList li small")).to_have_text("connected")
     assert page.evaluate("chooserAsked.map(o => o.filters)") == [[{"name": "HRM Pro"}]]
     # the browser gave it another id: one entry for it still, under the new id
-    assert json.loads(page.evaluate("localStorage.getItem('alatau:devices')")) == [{"id": "hr-1", "name": "HRM Pro"}]
+    assert json.loads(page.evaluate("localStorage.getItem('virtual-ride:devices')")) == [
+        {"id": "hr-1", "name": "HRM Pro"}
+    ]
 
 
 @pytest.mark.django_db(transaction=True)
@@ -3983,7 +4009,7 @@ def test_forget_drops_a_remembered_device_here_and_in_the_browser(page: Page, li
     _trainer_in_its_menu(page, live_server)
     page.locator("#devList li").get_by_role("button", name="Forget: Bluetooth: HRM Pro", exact=True).click()
     expect(page.locator("#devList li")).to_have_count(0)
-    assert page.evaluate("localStorage.getItem('alatau:devices')") == "[]"
+    assert page.evaluate("localStorage.getItem('virtual-ride:devices')") == "[]"
     page.wait_for_function("hrm.forgotten === true")
 
 
@@ -3996,7 +4022,7 @@ def _member_on_the_trainer(page: Page, live_server, stored: dict | None = None) 
     if stored is not None:
         page.add_init_script(
             "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
-            f" localStorage.setItem('alatau:settings', {json.dumps(json.dumps(stored))}); }}"
+            f" localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(stored))}); }}"
         )
     inject_session(page, live_server, member)
     page.goto(f"{live_server.url}/en/accounts/profile/")
@@ -4221,7 +4247,7 @@ def test_folds_an_account_keeps_as_anything_but_a_list_fold_nothing(page: Page, 
 def test_a_group_s_link_opens_the_folded_friends_section_for_that_visit_alone(page: Page, live_server):
     page.add_init_script(
         "if (!sessionStorage.getItem('preset')) { sessionStorage.setItem('preset', '1');"
-        " localStorage.setItem('alatau:settings', JSON.stringify({ folded: ['friends'] })); }"
+        " localStorage.setItem('virtual-ride:settings', JSON.stringify({ folded: ['friends'] })); }"
     )
     _trainer_in_its_menu(page, live_server, query="&group=7")
     # a guest is asked there to sign in to join what the link named
@@ -4259,8 +4285,8 @@ def test_a_guest_sees_neither_settings_nor_records_a_member_left_in_the_browser(
         "history": [{"date": "2026-11-01", "route": "sokol", "dist": 10000, "time": 1200}],
     }
     page.add_init_script(
-        f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))});"
-        f" localStorage.setItem('alatau:records', {json.dumps(json.dumps(records))});"
+        f"localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(kept))});"
+        f" localStorage.setItem('virtual-ride:records', {json.dumps(json.dumps(records))});"
     )
     _trainer_in_its_menu(page, live_server)
     page.wait_for_function("Records.rider === null", polling=100)
@@ -4289,7 +4315,7 @@ def test_a_guest_s_totals_leave_demo_rides_out_as_a_member_s_do(page: Page, live
 
 def _devices_of(page: Page, kept: dict) -> None:
     page.add_init_script(
-        "".join(f"localStorage.setItem('alatau:{k}', {json.dumps(json.dumps(v))});" for k, v in kept.items())
+        "".join(f"localStorage.setItem('virtual-ride:{k}', {json.dumps(json.dumps(v))});" for k, v in kept.items())
     )
 
 
@@ -4337,7 +4363,7 @@ def test_the_account_s_devices_are_listed_in_a_browser_that_never_knew_them_one_
     page.locator("#devList li", has_text="HRM Pro").get_by_role("button", name="Connect").click()
     expect(page.locator("#devList li", has_text="HRM Pro").locator("small")).to_have_text("connected")
     assert page.evaluate("chooserAsked.at(-1).filters") == [{"name": "HRM Pro"}]
-    kept = json.loads(page.evaluate("localStorage.getItem('alatau:devices:' + Records.rider)"))
+    kept = json.loads(page.evaluate("localStorage.getItem('virtual-ride:devices:' + Records.rider)"))
     assert kept == [{"id": "hr-1", "name": "HRM Pro"}, {"id": "account:KICKR 1234", "name": "KICKR 1234"}], kept
     # forgotten here, a device leaves the account's list: another browser forgets it too
     page.locator("#devList li", has_text="KICKR 1234").get_by_role("button", name="Forget").click()
@@ -4393,15 +4419,15 @@ def test_devices_kept_before_they_were_each_rider_s_go_with_the_member_whose_set
     member = _member_on_the_trainer(page, live_server)
     page.add_init_script(
         "if (!sessionStorage.getItem('legacy')) { sessionStorage.setItem('legacy', '1');"
-        f" localStorage.setItem('alatau:settings', JSON.stringify({{ owner: {member.pk}, synced: 5 }}));"
-        """ localStorage.setItem('alatau:devices', '[{"id": "hr-1", "name": "HRM Pro"}]');"""
-        " localStorage.setItem('alatau:btAuto', 'true'); }"
+        f" localStorage.setItem('virtual-ride:settings', JSON.stringify({{ owner: {member.pk}, synced: 5 }}));"
+        """ localStorage.setItem('virtual-ride:devices', '[{"id": "hr-1", "name": "HRM Pro"}]');"""
+        " localStorage.setItem('virtual-ride:btAuto', 'true'); }"
     )
     page.add_init_script(_bluetooth(reopens=True))
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#devList li small")).to_have_text("connected")
-    mine = page.evaluate("localStorage.getItem('alatau:devices:' + Records.rider)")
-    assert (json.loads(page.evaluate("localStorage.getItem('alatau:devices')")), json.loads(mine)) == (
+    mine = page.evaluate("localStorage.getItem('virtual-ride:devices:' + Records.rider)")
+    assert (json.loads(page.evaluate("localStorage.getItem('virtual-ride:devices')")), json.loads(mine)) == (
         [],
         [{"id": "hr-1", "name": "HRM Pro"}],
     )
@@ -4419,7 +4445,7 @@ def test_a_browser_without_bluetooth_or_usb_for_sites_offers_no_auto_connect(pag
 @pytest.mark.parametrize("lang", ["ru", "kk", "en"])
 def test_a_device_s_long_name_never_pushes_the_setup_sideways_on_a_narrow_phone(page: Page, live_server, lang):
     devices = [{"id": "a", "name": "Wahoo KICKR CORE 5D91XXXXLONG"}, {"id": "b", "name": ""}]
-    page.add_init_script(f"localStorage.setItem('alatau:devices', {json.dumps(json.dumps(devices))})")
+    page.add_init_script(f"localStorage.setItem('virtual-ride:devices', {json.dumps(json.dumps(devices))})")
     page.set_viewport_size(_PHONE_FRAME)
     _trainer_in_its_menu(page, live_server, lang)
     wide, room, sticking_out = page.evaluate(_SIDEWAYS)

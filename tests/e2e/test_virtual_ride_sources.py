@@ -609,7 +609,7 @@ def test_a_reading_is_shown_now_or_as_its_mean_over_the_seconds_chosen_and_the_c
     expect(shown).to_have_accessible_name(page.evaluate("t('src.shown') + ': ' + t('role.power')"))
     shown.select_option("10")
     assert page.evaluate("settings.avg") == {"power": 10}
-    assert page.evaluate("JSON.parse(localStorage.getItem('alatau:settings')).avg") == {"power": 10}  # kept
+    assert page.evaluate("JSON.parse(localStorage.getItem('virtual-ride:settings')).avg") == {"power": 10}  # kept
     # the figures of the last ten seconds: 100 W for five, 300 W for five -- 200 shown, the cadence as it is
     seen = page.evaluate(
         """() => { const t0 = performance.now() + 60000; Shown.past.clear();

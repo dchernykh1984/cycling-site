@@ -19,7 +19,7 @@ _UNDER_WAY = """resume => {
         start_m: 0, finish_m: null, controls: [], resume_m: resume }];
 }"""
 # what this browser kept of race 9 at 3000 m: 300 s ridden, two track points, two seconds of power
-_KEPT = """gid => localStorage.setItem('alatau:resume', JSON.stringify({ gid, uid: 1, s: 3000, lap: 0,
+_KEPT = """gid => localStorage.setItem('virtual-ride:resume', JSON.stringify({ gid, uid: 1, s: 3000, lap: 0,
     stats: { dist: 2980, gain: 40, sumP: 60000, sumCad: 0, nCad: 0, maxV: 12, t: 300, sumHR: 0, nHR: 0, maxHR: 0,
              real: true, demoT: 0 },
     track: [[1, 43.2, 76.9, 800, 1, 5, 200, 85, 0], [2, 43.2, 76.9, 800, 6, 5, 200, 85, 0]], powerLog: [200, 210],
@@ -96,14 +96,14 @@ def test_the_ride_is_kept_as_it_is_ridden_and_forgotten_once_saved(page: Page, l
     _back_in(page)
     kept = page.evaluate(
         "() => { me.s += 100; keptRideAt = 0; mpKeepRide();"
-        " const k = JSON.parse(localStorage.getItem('alatau:resume')); return [k.gid, k.uid, k.s === me.s]; }"
+        " const k = JSON.parse(localStorage.getItem('virtual-ride:resume')); return [k.gid, k.uid, k.s === me.s]; }"
     )
     assert kept == [9, 1, True]
     page.evaluate(
         "() => { Records.synced = true; Site.post = async () => { throw new Error('offline'); };"
         " Records.push({ route: 'center', group: true, time: 100, dist: 3 }, []); }"
     )
-    assert page.evaluate("localStorage.getItem('alatau:resume')") is None
+    assert page.evaluate("localStorage.getItem('virtual-ride:resume')") is None
 
 
 # the race of _UNDER_WAY over 1000 m past its start, its rider back 2 km past that line; `kept` what this browser kept:
@@ -111,7 +111,7 @@ def test_the_ride_is_kept_as_it_is_ridden_and_forgotten_once_saved(page: Page, l
 _OVER_AND_BACK = """kept => {
     Object.assign(MP.groups[0], { finish_m: 1000, resume_finished_s: 150 });
     Site.post = () => new Promise(() => {}); Site.get = () => new Promise(() => {});
-    if (kept) localStorage.setItem('alatau:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000, lap: 0,
+    if (kept) localStorage.setItem('virtual-ride:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000, lap: 0,
         stats: { dist: 2980, gain: 40, sumP: 60000, sumCad: 0, nCad: 0, maxV: 12, t: 300, sumHR: 0, nHR: 0, maxHR: 0,
                  real: true, demoT: 0 },
         track: [], powerLog: [200, 210], rr: [], finishT: 140.5,
@@ -135,7 +135,7 @@ def test_a_rider_back_in_their_cool_down_carries_on_from_the_race_s_result(page:
     assert back == ["race", True, time, True, time], back
     assert page.evaluate("Records.data.history.length") == 0
     page.evaluate("() => { keptRideAt = 0; mpKeepRide(); }")  # kept on with its result
-    assert page.evaluate("JSON.parse(localStorage.getItem('alatau:resume')).result.ride.time") == time
+    assert page.evaluate("JSON.parse(localStorage.getItem('virtual-ride:resume')).result.ride.time") == time
     page.click("#btnPause")
     expect(page.locator("#pauseHint")).to_have_text(page.evaluate("t('pause.cool')"))
     page.click("#btnFinish")

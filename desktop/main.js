@@ -424,7 +424,7 @@ async function offerGuestSetup(got, words) {
   const win = BrowserWindow.getAllWindows().find(w => w.webContents.session === session.fromPartition(partitionOf(GUEST)));
   if (!win) return;
   let settings = null;
-  try { settings = JSON.parse(await win.webContents.executeJavaScript("localStorage.getItem('alatau:settings')")); } catch { settings = null; }
+  try { settings = JSON.parse(await win.webContents.executeJavaScript("localStorage.getItem('virtual-ride:settings')")); } catch { settings = null; }
   if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = null;
   const devices = prefs.get(GUEST, 'devices') || [], own = prefs.get(String(got.user_id), 'devices') || [];
   if (!settings && (!devices.length || own.length)) return;

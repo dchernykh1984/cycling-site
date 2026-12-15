@@ -158,7 +158,7 @@ def test_the_live_segments_box_opens_its_fields_keeps_them_and_asks_for_strava_s
     expect(link).to_have_attribute("href", re.compile(r"^/en/virtual-ride/strava/connect/\?segments=1&next="))
     page.locator('#segFields input[data-seg="power"]').check()
     page.locator('#segFields input[data-seg="profile"]').uncheck()
-    kept = json.loads(page.evaluate("localStorage.getItem('alatau:settings')"))["segments"]
+    kept = json.loads(page.evaluate("localStorage.getItem('virtual-ride:settings')"))["segments"]
     assert kept["on"] and kept["fields"]["power"] and not kept["fields"]["profile"], kept
     # off again, its fields fold away and stay as chosen
     page.locator("#segOn").uncheck()

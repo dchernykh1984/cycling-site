@@ -1,8 +1,24 @@
 'use strict';
 /* ---------------- Хранилище браузера, шум для рельефа, запись времени ---------------- */
+// The page's keys in the browser's storage begin with its name. Until 2026-12-15 they began with 'alatau:', the name of
+// one range of mountains it then rode: a member's settings, devices, records and a ride to resume move to the new
+// names once, on the first visit after, a key already under its new name keeping its own value. A key that cannot be
+// written for want of room stays where it was, and moves at a later visit.
+const STORE_PREFIX = 'virtual-ride:', OLD_STORE_PREFIX = 'alatau:';
+(function moveOldKeys() {
+  try {
+    const old = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(OLD_STORE_PREFIX)) old.push(k); }
+    for (const k of old) {
+      const to = STORE_PREFIX + k.slice(OLD_STORE_PREFIX.length);
+      if (localStorage.getItem(to) == null) localStorage.setItem(to, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    }
+  } catch (e) {}
+})();
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('alatau:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('alatau:' + k, JSON.stringify(v)); } catch (e) {} }
+  get(k, d) { try { const v = localStorage.getItem(STORE_PREFIX + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(STORE_PREFIX + k, JSON.stringify(v)); } catch (e) {} }
 };
 // three.js drawing as r128 did (issue #618): no colour management (js/boot.js), linear output, and lights times PI,
 // the factor r155 took out of its shaders

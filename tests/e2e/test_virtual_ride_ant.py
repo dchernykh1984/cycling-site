@@ -231,7 +231,7 @@ def test_a_strap_connected_in_the_chooser_gives_the_ride_its_pulse_and_rr_and_is
     _hear(page, 120, STRAP, _beat(5, 4500, 0, 64, page=0))
     page.wait_for_function("Sensors.hr() === 64", polling=_POLL)
     assert page.evaluate("Sensors.takeRR()") == [1000, 800]
-    assert json.loads(page.evaluate("localStorage.getItem('alatau:antDevices')")) == [
+    assert json.loads(page.evaluate("localStorage.getItem('virtual-ride:antDevices')")) == [
         {"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}
     ]
     # in the devices' list as any device is, closing the chooser keeps it and the stick
@@ -326,8 +326,8 @@ def test_remembered_sensors_connect_with_the_page_through_a_stick_the_browser_le
     page.add_init_script(_STICK)
     page.add_init_script(
         f"""fakeStick.granted = true;
-        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
-        localStorage.setItem('alatau:btAuto', 'true');"""
+        localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('virtual-ride:btAuto', 'true');"""
     )
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#devList li b")).to_have_text(f"ANT+: {STRAP}")
@@ -342,7 +342,7 @@ def test_remembered_sensors_connect_with_the_page_through_a_stick_the_browser_le
 def test_a_remembered_sensor_off_is_listed_with_its_kind_to_connect_or_forget(page: Page, live_server):
     saved = [{"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP}, {"id": "ant:5:1", "type": 5, "number": 1}]
     page.add_init_script(_STICK)
-    page.add_init_script(f"localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))})")
+    page.add_init_script(f"localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))})")
     _trainer_in_its_menu(page, live_server)
     # a kind the page does not read is dropped as the page reads what it kept
     row = page.locator("#devList li.saved")
@@ -359,7 +359,7 @@ def test_a_remembered_sensor_off_is_listed_with_its_kind_to_connect_or_forget(pa
     page.wait_for_function("fakeStick.claimed === false", polling=_POLL)
     page.locator("#devList li.saved button").nth(1).click()  # Forget
     expect(page.locator("#devList li")).to_have_count(0)
-    assert json.loads(page.evaluate("localStorage.getItem('alatau:antDevices')")) == []
+    assert json.loads(page.evaluate("localStorage.getItem('virtual-ride:antDevices')")) == []
 
 
 @pytest.mark.django_db(transaction=True)
@@ -533,7 +533,7 @@ def test_ticking_connect_automatically_with_only_ant_sensors_shows_no_bluetooth_
         "Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice() {} }, configurable: true })"
     )
     page.add_init_script(
-        f"fakeStick.granted = true; localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))})"
+        f"fakeStick.granted = true; localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))})"
     )
     _trainer_in_its_menu(page, live_server)
     page.check("#btAuto")
@@ -566,8 +566,8 @@ def test_remembered_sensors_connect_through_a_stick_plugged_in_after_the_page_op
     page.add_init_script(_STICK)
     page.add_init_script(
         f"""fakeStick.granted = true; fakeStick.plugged = false;
-        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
-        localStorage.setItem('alatau:btAuto', 'true');"""
+        localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('virtual-ride:btAuto', 'true');"""
     )
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#devList li small")).to_have_text(page.evaluate("t('dev.notConnected')"))
@@ -586,8 +586,8 @@ def test_a_remembered_sensor_not_heard_yet_is_not_in_the_chooser_until_it_is(pag
     page.add_init_script(_STICK)
     page.add_init_script(
         f"""fakeStick.granted = true;
-        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
-        localStorage.setItem('alatau:btAuto', 'true');"""
+        localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('virtual-ride:btAuto', 'true');"""
     )
     _trainer_in_its_menu(page, live_server)
     _opened(page)
@@ -622,8 +622,8 @@ def test_a_remembered_meter_not_heard_leaves_the_ride_s_mode_as_it_was(page: Pag
     page.add_init_script(_STICK)
     page.add_init_script(
         f"""fakeStick.granted = true;
-        localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))});
-        localStorage.setItem('alatau:btAuto', 'true');"""
+        localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))});
+        localStorage.setItem('virtual-ride:btAuto', 'true');"""
     )
     _trainer_in_its_menu(page, live_server)
     _opened(page)
@@ -669,7 +669,7 @@ def test_a_sensor_that_says_its_maker_is_named_by_it_and_remembered_so(page: Pag
     page.locator("#antList li button").first.click()
     page.click("#btnAntClose")
     expect(page.locator("#devList li b")).to_have_text(f"ANT+: Garmin {STRAP}")
-    assert json.loads(page.evaluate("localStorage.getItem('alatau:antDevices')")) == [
+    assert json.loads(page.evaluate("localStorage.getItem('virtual-ride:antDevices')")) == [
         {"id": f"ant:120:{STRAP}", "type": 120, "number": STRAP, "maker": 1}
     ]
     page.locator("#devList li button").click()  # Disconnect: remembered under the same name
@@ -684,10 +684,10 @@ def test_what_is_connected_before_the_site_says_who_rides_goes_with_the_rider_it
     _trainer_in_its_menu(page, live_server)
     before, after = page.evaluate(
         """() => {
-            const keys = ks => ks.map(k => localStorage.getItem('alatau:' + k));
+            const keys = ks => ks.map(k => localStorage.getItem('virtual-ride:' + k));
             // the page as it is before the site's answer: no rider known yet
             Sensors.known = false; Sensors.rider = null; Sensors.saved = []; Ant.saved = [];
-            ['devices', 'antDevices', 'btAuto'].forEach(k => localStorage.removeItem('alatau:' + k));
+            ['devices', 'antDevices', 'btAuto'].forEach(k => localStorage.removeItem('virtual-ride:' + k));
             Sensors.remember({ dev: { id: 'bt-1', name: 'HRM Pro' } });
             const strap = new AntDev(120, 541169);
             Ant.connect(strap); Sensors.devs = Sensors.devs.filter(d => d !== strap);
@@ -735,7 +735,7 @@ def test_connect_automatically_ticked_before_the_site_says_who_rides_is_judged_o
         "Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice() {} }, configurable: true })"
     )
     page.add_init_script(
-        f"fakeStick.granted = true; localStorage.setItem('alatau:antDevices', {json.dumps(json.dumps(saved))})"
+        f"fakeStick.granted = true; localStorage.setItem('virtual-ride:antDevices', {json.dumps(json.dumps(saved))})"
     )
     _trainer_in_its_menu(page, live_server)
     page.evaluate("Sensors.known = false; Sensors.saved = []; Ant.saved = []; btHint(''); Sensors.setAuto(true)")
