@@ -15,7 +15,8 @@ export function secondLine({ mode, power, hr, cad, seconds }) {
 
 const SCREEN = '#9fb8a8', INK = '#14191b', W = 180, H = 280; // the page's screen's colour (js/render.js makeBars)
 
-// a screen drawn on a canvas: { material, draw(speed, [what, value]) }, drawn anew only when a number has changed
+// a screen drawn on a canvas: { material, draw(speed, [what, value]), shown() -- what it shows, 'speed|what|value' },
+// drawn anew only when a number has changed
 export function makeScreen(THREE, font) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d'), map = new THREE.CanvasTexture(canvas), material = new THREE.MeshBasicMaterial({ map });
@@ -36,5 +37,5 @@ export function makeScreen(THREE, font) {
     line(value, units[what](), 234, 72);
     map.needsUpdate = true;
   };
-  return { material, draw };
+  return { material, draw, shown: () => shown };
 }
