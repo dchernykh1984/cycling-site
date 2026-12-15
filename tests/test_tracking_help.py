@@ -3,7 +3,9 @@ with the place the same exchange tells, called off by its rider, given back in t
 
 import json
 import uuid
+from unittest import mock
 
+from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -11,6 +13,7 @@ from django.utils.translation import override
 
 from api.tests import _user
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
+from tracking import help as help_calls
 from tracking.models import HelpCall
 
 
@@ -131,3 +134,34 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         self.rider.api_token = uuid.uuid4()
         self.rider.save(update_fields=["api_token"])
         return self.rider
+
+
+class HelpMailTest(_Calls, TrackedRiderCase):
+    """The call's e-mail to the event's author, in their language, once (FR-046)."""
+
+    def test_the_author_is_mailed_once_in_their_language_with_the_rider_and_place(self):
+        author = self.comp.submitted_by
+        author.preferred_language = "en"
+        author.save(update_fields=["preferred_language"])
+        self._exchange(self._call())
+        self.assertEqual(help_calls.mail_calls(), 1)
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, [author.email])
+        self.assertIn("Petrov Ivan", message.subject)
+        self.assertIn(f"{LINE_LAT / 1e6}", message.body)
+        self.assertEqual(help_calls.mail_calls(), 0)  # once
+
+    def test_with_no_author_nothing_is_sent_and_nothing_tried_again(self):
+        type(self.comp).objects.filter(pk=self.comp.pk).update(submitted_by=None)
+        self._exchange(self._call())
+        self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertEqual(mail.outbox, [])
+        self.assertIsNotNone(HelpCall.objects.get().mailed_at)
+
+    def test_a_mail_that_does_not_go_is_tried_again(self):
+        self._exchange(self._call())
+        with mock.patch("tracking.help.send_mail", side_effect=OSError("down")):
+            self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertIsNone(HelpCall.objects.get().mailed_at)
+        self.assertEqual(help_calls.mail_calls(), 1)
