@@ -1,10 +1,14 @@
 """The settings of timing by tracks, checked in one place for the event's page and the API (FR-002)."""
 
+from typing import cast
+
 from django import forms
 from django.forms.models import model_to_dict
 from django.utils.translation import gettext_lazy as _
 
-from .models import STAY_LEAST_S, EventTracking, MarkField
+from registrations.models import RegistrationCategory
+
+from .models import RADIUS_MAX_M, RADIUS_MIN_M, STAY_LEAST_S, EventTracking, Gate, GateKind, MarkField
 
 SETTINGS_FIELDS = [
     "enabled",
@@ -69,3 +73,82 @@ class TrackingSettingsForm(forms.ModelForm):
 def settings_of(tracking: EventTracking) -> dict:
     """The settings as the API gives them."""
     return model_to_dict(tracking, fields=SETTINGS_FIELDS)
+
+
+GATE_FIELDS = [
+    "kind",
+    "a_lat",
+    "a_lon",
+    "b_lat",
+    "b_lon",
+    "lat",
+    "lon",
+    "radius_m",
+    "name_ru",
+    "name_kk",
+    "name_en",
+    "point",
+    "point_back",
+    "categories",
+    "pause_s",
+    "is_start",
+    "starts_groups",
+    "burst_s",
+    "burst_percent",
+    "order",
+]
+#: What a gate's change may touch without counting the tracks again: its words and its place on the page.
+GATE_WORDS = {"name_ru", "name_kk", "name_en", "order"}
+
+
+def _overlap(first: set, second: set) -> bool:
+    """Whether two gates serve a group in common: none named is every group."""
+    return not first or not second or bool(first & second)
+
+
+class GateForm(forms.ModelForm):
+    """A gate's checks (data-model.md): a line has both ends, a circle a radius; a line passed either way alone has a
+    second point; no timing point shared by two gates for one group; no category given starts by two gates."""
+
+    class Meta:
+        model = Gate
+        fields = GATE_FIELDS
+
+    def __init__(self, *args, tracking: EventTracking, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tracking = tracking
+        categories = cast(forms.ModelMultipleChoiceField, self.fields["categories"])
+        categories.queryset = RegistrationCategory.objects.filter(competition_id=tracking.competition_id)
+
+    def clean(self):
+        data = super().clean()
+        kind = data.get("kind")
+        line = kind in (GateKind.LINE_EITHER, GateKind.LINE_ONE_WAY)
+        if line and None in (data.get("a_lat"), data.get("a_lon"), data.get("b_lat"), data.get("b_lon")):
+            self.add_error("kind", _("A line needs both its ends."))
+        if kind == GateKind.CIRCLE and (None in (data.get("lat"), data.get("lon")) or not data.get("radius_m")):
+            self.add_error("kind", _("A circle needs its centre and its radius."))
+        radius = data.get("radius_m")
+        if kind == GateKind.CIRCLE and radius and not RADIUS_MIN_M <= radius <= RADIUS_MAX_M:
+            self.add_error("radius_m", _("A circle's radius is 5 to 5000 metres."))
+        if data.get("point_back") is not None and kind != GateKind.LINE_EITHER:
+            self.add_error("point_back", _("Only a line passed either way times its way back."))
+        if data.get("starts_groups") and not data.get("is_start"):
+            self.add_error("starts_groups", _("Only a start gate gives its groups their starts."))
+        if data.get("point") is None and not data.get("starts_groups"):
+            self.add_error("point", _("A gate without a timing point only gives its groups their starts."))
+        self._against_other_gates(data)
+        return data
+
+    def _against_other_gates(self, data) -> None:
+        mine = {c.pk for c in data.get("categories") or []}
+        points = {p for p in (data.get("point"), data.get("point_back")) if p is not None}
+        others = Gate.objects.filter(tracking=self.tracking).exclude(pk=self.instance.pk).prefetch_related("categories")
+        for other in others:
+            theirs = {c.pk for c in other.categories.all()}
+            if not _overlap(mine, theirs):
+                continue
+            if points & other.points():
+                self.add_error("point", _("Another gate times this point for the same group."))
+            if data.get("starts_groups") and other.starts_groups:
+                self.add_error("starts_groups", _("Another gate gives the same group its start."))
