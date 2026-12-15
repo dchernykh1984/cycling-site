@@ -343,7 +343,7 @@ export function startRiders() {
       try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
     }
     lift(!!shownBars && !barsFailed);
-    if (cockpit && screen) { // the computer's numbers, the HUD's own
+    if (cockpit && screen && !photo) { // the computer's numbers, the HUD's own -- a photo keeps those of its moment, the ride frozen
       const text = id => document.querySelector(id).textContent;
       screen.draw(text('#vSpeed'), secondLine({ mode: Sensors.mode(), power: text('#vPower'), hr: Sensors.reading('hr') != null ? text('#vHR') : null, cad: Sensors.crank() != null ? text('#vCad') : null, seconds: raceT }));
     }
