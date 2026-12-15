@@ -701,19 +701,27 @@ def right_grip(bike, grip, frame):
             f"{math.degrees(x.angle(axes[0])):.0f} deg",
         )
         axes, centre = [x, y, x.cross(y)], centre + (ahead + back) / 2
-    # the bar runs through the fist: its surface round the fist's middle on all sides but a gap, within the fingers
-    rel = bike["bar_surface"] - np.array(centre)
-    ring = rel[(np.abs(rel @ np.array(axes[0])) < 0.01) & (np.linalg.norm(rel, axis=1) < frame["grip"]["r"] + 0.006)]
-    sides = {
-        int((math.atan2(p @ np.array(axes[2]), p @ np.array(axes[1])) + math.pi) / (math.pi / 4)) % 8 for p in ring
-    }
-    if len(sides) < 6:
-        raise RuntimeError(f"{grip}: the bar round the fist's middle on {len(sides)} sides of 8")
+    # the bar runs through either fist -- the left the right's mirror through the bar's middle, which a bar not even
+    # about its middle would put beside it --: its surface round the fist's middle on all sides but a gap
+    flip = Vector((-1, 1, 1))
+    left = Vector((2 * middle - centre.x, centre.y, centre.z)), [a * flip for a in axes]
+    for side, (at, way) in (("right", (centre, axes)), ("left", left)):
+        if (sides := round_bar(bike["bar_surface"], at, way, frame["grip"]["r"])) < 6:
+            raise RuntimeError(f"{grip}: the bar round the {side} fist's middle on {sides} sides of 8")
 
     def place(p):
         return centre + axes[0] * p[0] + axes[1] * p[1] + axes[2] * p[2]
 
     return place, place(frame["grip"]["wrist"]), middle
+
+
+def round_bar(surface, at, axes, r):
+    """on how many sides of 8 a bar's surface lies round a fist's middle, within its fingers' reach"""
+    rel = surface - np.array(at)
+    ring = rel[(np.abs(rel @ np.array(axes[0])) < 0.01) & (np.linalg.norm(rel, axis=1) < r + 0.006)]
+    return len(
+        {int((math.atan2(p @ np.array(axes[2]), p @ np.array(axes[1])) + math.pi) / (math.pi / 4)) % 8 for p in ring}
+    )
 
 
 def fist_mesh(name, pieces, place, materials):
