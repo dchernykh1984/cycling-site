@@ -7186,3 +7186,15 @@ msgstr "Участники на карте мероприятия"
 
 msgid "Save settings"
 msgstr "Сохранить настройки"
+
+msgid "Everyone who opens the event's page will see where you ride."
+msgstr "Где вы едете, увидит каждый, кто откроет страницу мероприятия."
+
+msgid "Only the event's organizers will see where you ride."
+msgstr "Где вы едете, увидят только организаторы мероприятия."
+
+msgid "The event's riders and their mentors will see where you ride."
+msgstr "Где вы едете, увидят участники мероприятия и их наставники."
+
+msgid "Those the organizer gave the event's secret link will see where you ride."
+msgstr "Где вы едете, увидят те, кому организатор дал секретную ссылку мероприятия."

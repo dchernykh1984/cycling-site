@@ -62,6 +62,23 @@ class AppTokenAuth(HttpBearer):
 virtual_ride_auth = [AppTokenAuth(), *member_auth]
 
 
+class TrackerKeyAuth(HttpBearer):
+    """A phone's key (tracking.models.TrackerKey, issue #447): the tracker's operations alone -- only they name it --
+    for one entry of one event. The request then carries ``tracker_key``; ``request.user`` is its member."""
+
+    def authenticate(self, request, token):
+        from audit.middleware import set_current_user
+        from tracking import keys
+
+        found = keys.find(token)
+        if found is None:
+            return None
+        keys.touch(found)
+        request.user, request.tracker_key = found.user, found
+        set_current_user(found.user)
+        return found
+
+
 class OptionalApiTokenAuth(ApiTokenAuth):
     """Like ApiTokenAuth but allows requests with no Authorization header.
 

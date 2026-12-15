@@ -7167,3 +7167,15 @@ msgstr "Іс-шара картасындағы қатысушылар"
 
 msgid "Save settings"
 msgstr "Баптауларды сақтау"
+
+msgid "Everyone who opens the event's page will see where you ride."
+msgstr "Қай жерде келе жатқаныңызды іс-шара бетін ашқан әркім көреді."
+
+msgid "Only the event's organizers will see where you ride."
+msgstr "Қай жерде келе жатқаныңызды тек іс-шара ұйымдастырушылары көреді."
+
+msgid "The event's riders and their mentors will see where you ride."
+msgstr "Қай жерде келе жатқаныңызды іс-шара қатысушылары және олардың тәлімгерлері көреді."
+
+msgid "Those the organizer gave the event's secret link will see where you ride."
+msgstr "Қай жерде келе жатқаныңызды ұйымдастырушы іс-шараның құпия сілтемесін берген адамдар көреді."

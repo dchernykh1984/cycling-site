@@ -5,6 +5,7 @@ specs/447-online-judge/data-model.md. Times are UTC.
 
 from __future__ import annotations
 
+import datetime
 import uuid
 from typing import ClassVar
 
@@ -87,6 +88,18 @@ class EventTracking(models.Model):
 
     def __str__(self) -> str:
         return f"{self.competition_id}: {'on' if self.enabled else 'off'}"
+
+    def window(self) -> tuple[datetime.datetime, datetime.datetime]:
+        """When tracks are taken (FR-003): from the first day's start to the last day's end in the event's zone, and
+        the margin round them; worked out from the event's dates on each use, so a postponed event moves it."""
+        event = self.competition
+        zone = event.timezone
+        margin = datetime.timedelta(hours=self.margin_h)
+        first = datetime.datetime.combine(event.date_start, datetime.time(), tzinfo=zone)
+        after_last = datetime.datetime.combine(
+            (event.date_end or event.date_start) + datetime.timedelta(days=1), datetime.time(), tzinfo=zone
+        )
+        return (first - margin).astimezone(datetime.UTC), (after_last + margin).astimezone(datetime.UTC)
 
 
 class TrackerKey(models.Model):
