@@ -1,46 +1,5 @@
 'use strict';
-/* ---------------- Настоящие здания и улицы из OpenStreetMap (файл alatau_osm.json) ---------------- */
-// Хранилище в браузере (IndexedDB): файл бывает в несколько мегабайт, localStorage столько не вмещает
-const IDB = {
-  db: null,
-  open() { return new Promise((res, rej) => { try { const r = indexedDB.open('alatau', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); },
-  async op(mode, fn) { const db = this.db || await this.open(); return new Promise((res, rej) => { const st = db.transaction('kv', mode).objectStore('kv'), rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); },
-  get(k) { return this.op('readonly', s => s.get(k)); }, set(k, v) { return this.op('readwrite', s => s.put(v, k)); }, del(k) { return this.op('readwrite', s => s.delete(k)); }
-};
-let OSM = null;
-function validOSM(d) { return d && d.v === 1 && d.routes && typeof d.routes === 'object'; }
-function applyOSM(d) {
-  OSM = validOSM(d) ? d : null;
-  ROUTES.forEach(r => { const x = OSM && OSM.routes[r.id]; r.osm = x && Array.isArray(x.path) && x.path.length > 3 ? x : null; });
-  renderOSMStatus();
-}
-function osmCount() { return OSM ? Object.values(OSM.routes).reduce((a, r) => a + ((r.buildings && r.buildings.length) || 0), 0) : 0; }
-function renderOSMStatus() {
-  const el = $('#osmStatus'); if (!el) return;
-  if (OSM) {
-    const ids = ROUTES.filter(r => r.osm).map(r => r.name);
-    el.textContent = 'Загружено ' + osmCount().toLocaleString('ru-RU') + ' зданий из OpenStreetMap. Улицы выровнены на маршрутах: ' + ids.join(', ') + '.';
-    $('#osmClear').classList.remove('hidden');
-  } else {
-    el.textContent = 'Сейчас дома вдоль маршрутов сгенерированы. Загрузите файл alatau_osm.json из скрипта выгрузки, и появятся настоящие здания Алматы и точная геометрия улиц.';
-    $('#osmClear').classList.add('hidden');
-  }
-}
-async function loadOSM() {
-  try { const t = await Promise.race([IDB.get('osm'), new Promise(r => setTimeout(() => r(null), 2500))]); if (t) applyOSM(JSON.parse(t)); else renderOSMStatus(); }
-  catch (e) { renderOSMStatus(); }
-}
-async function importOSMFile(file) {
-  const el = $('#osmStatus');
-  try {
-    el.textContent = 'Читаю файл…'; const text = await file.text(); const d = JSON.parse(text);
-    if (!validOSM(d)) { el.textContent = 'Это не тот файл: нужен alatau_osm.json, который создаёт скрипт выгрузки.'; return; }
-    try { await IDB.set('osm', text); } catch (e) {}
-    applyOSM(d); rebuildMenuWorld();
-  } catch (e) { el.textContent = 'Не удалось прочитать файл: ' + e.message; }
-}
-function rebuildMenuWorld() { showLoading(true); setTimeout(() => { world = null; renderMenu(); startMenu(); cam.init = false; cam.cinit = false; showLoading(false); }, 30); }
-
+/* ---------------- Настоящие здания из OpenStreetMap (map.js маршрута) ---------------- */
 // Подготовка зданий: метры, центр, радиус и сетка для быстрых проверок
 function prepOSM(arr, colours) {
   const list = [], g = new Map(), cell = 40;
