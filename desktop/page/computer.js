@@ -3,10 +3,11 @@
 // else the pulse from a strap, else the cadence from a sensor, else the ride's time in minutes. Its numbers are the
 // HUD's own, as the member chose to see them (js/hud.js updateHUD); the web keeps the page's blank screen.
 
-// the second line for what the ride has: [what it is, its value]. A wheel's or a cadence sensor's power is worked out,
-// not measured: the pulse goes before it
+// the second line for what the ride has: [what it is, its value] -- the demo's power said as the demo's, as the HUD
+// says it (js/input.js). A wheel's or a cadence sensor's power is worked out, not measured: the pulse goes before it
 export function secondLine({ mode, power, hr, cad, seconds }) {
-  if (mode === 'power' || mode === 'demo') return ['power', power];
+  if (mode === 'power') return ['power', power];
+  if (mode === 'demo') return ['demo', power];
   if (hr != null) return ['hr', hr];
   if (cad != null) return ['cadence', cad];
   return ['minutes', Math.floor(seconds / 60)];
@@ -19,7 +20,7 @@ export function makeScreen(THREE, font) {
   const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d'), map = new THREE.CanvasTexture(canvas), material = new THREE.MeshBasicMaterial({ map });
   let shown = '';
-  const units = { power: () => t('u.w'), hr: () => t('u.bpm'), cadence: () => t('u.rpm'), minutes: () => t('u.min') };
+  const units = { power: () => t('u.w'), demo: () => t('u.wDemo'), hr: () => t('u.bpm'), cadence: () => t('u.rpm'), minutes: () => t('u.min') };
   const line = (value, unit, top, size) => {
     g.font = `700 ${size}px ${font}`; g.fillText(String(value), W / 2, top);
     g.font = `500 ${Math.round(size * 0.3)}px ${font}`; g.fillText(unit, W / 2, top + size * 0.36);
