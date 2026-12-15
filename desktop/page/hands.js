@@ -1,7 +1,7 @@
 // The rider's hands in the app's first person (the maintainer, 2026-12-14: round gloves read as a drop bar's horns,
 // and the figure's own hands, made to be seen from a few metres, are mittens before the eyes): a hand in a cycling
-// glove with its fingers cut short, closed round the bar the bike is held by -- a flat bar's grip, a road bike's hood,
-// its drop, a time trial's tip -- the back of the glove smooth with its strap, the fingers' last joints bare, the
+// glove with its fingers cut short, closed round the bar the bike is held by -- a flat bar's grip, a drop bar's drop,
+// a time trial's tip -- the back of the glove smooth with its strap, the fingers' last joints bare, the
 // forearm narrowing to the wrist and coming in from the frame's lower corner, as a rider sees their own hands. The web
 // and the lower presets keep the page's round gloves (js/render.js makeBars).
 
@@ -32,7 +32,7 @@ const outOf = (p, least) => { const d = Math.hypot(p[1], p[2]); return d >= leas
 // knuckles), skin (what it leaves bare), strap (its tab on the back of the hand), arm (the forearm, skin or a long
 // sleeve); the cuff's limb is marked cuff.
 // r: the bar's radius where the hand holds it; wrist: where the wrist is (a flat bar's grip runs across the arm, a
-// hood or a drop along it); arm: the forearm's way from the wrist, a unit vector
+// drop along it); arm: the forearm's way from the wrist, a unit vector
 export function fist(r, wrist, arm) {
   const pieces = [], limb = (part, a, b, ra, rb = ra) => pieces[pieces.push({ part, a, b, r: ra, r2: rb }) - 1];
   const knuckles = FINGERS.map(([x]) => round(x, r + KNUCKLES_AT, KNUCKLES_DEG));
@@ -53,7 +53,7 @@ export function fist(r, wrist, arm) {
   });
   // the back of the hand: from the knuckles to the wrist, smooth, a little arched; the palm under it against the bar
   // its axes square and right-handed -- across it, its back's way (+y made square to its length), its length --: from
-  // the knuckles' row they fell flat where the wrist lies on along the bar (a hood's, a drop's), a rod in place of a
+  // the knuckles' row they fell flat where the wrist lies on along the bar (a drop's, a time trial's tip), a rod in place of a
   // hand's back, and a left-handed set turned a ball inside out (review, 2026-12-15)
   const knuckleLine = lerp(knuckles[0], knuckles[3], 0.5), length = unit(wrist.map((v, k) => v - knuckleLine[k]));
   const back = unit([0, 1, 0].map((v, k) => v - length[1] * length[k])), across = cross(back, length);
@@ -63,7 +63,7 @@ export function fist(r, wrist, arm) {
   // the knuckles under the glove's padding, a shade lighter, as a cycling glove's back has it
   knuckles.forEach((k, i) => { const s = i === 3 ? 0.9 : 1; pieces.push({ part: 'pad', at: toward(k, back, -0.001), axes: [across.map(v => v * 0.0112 * s), back.map(v => v * 0.0072 * s), length.map(v => v * 0.0095 * s)] }); });
   // the thumb from the palm's index side round under the bar, its last joint bare
-  // its root on the palm's side of the bar, never in it: a long wrist (a hood's) would bring it round into the bar
+  // its root on the palm's side of the bar, never in it: a long wrist (a drop's) would bring it round into the bar
   const thumbRoot = outOf(lerp(wrist, round(0.036, r + 0.008, -92), 0.62), r + 0.018);
   // its ball round the bar's side on the way to the first joint, not across the bar
   const ball = outOf(lerp(thumbRoot, round(0.045, r + 0.0125, -130), 0.5), r + 0.0155);
@@ -82,10 +82,10 @@ export function fist(r, wrist, arm) {
 // How a right hand holds each kind of bar, in the frame before the eyes (riders.js beforeEyes: x right, y up, z toward
 // the eyes): along the bar toward the index finger's end, the back of the hand, how far under the place it is held
 // (riders.js handOn) the bar's middle is, the bar's radius there (scripts/virtual_ride/build_bike.py), where the wrist
-// is in the hand's own frame -- a flat bar's grip runs across the arm, a hood or a drop along it
+// is in the hand's own frame -- a flat bar's grip runs across the arm, a drop along it. No hood: hands on the hoods
+// looked poor before the eyes, and a drop bar is held in its drops there (riders.js OWN_SEAT; the maintainer, 2026-12-15)
 export const GRIPS = {
   flat: { along: [-1, 0, 0], back: [0, 1, 0], under: 0.02, r: 0.017, wrist: [0.004, 0.047, -0.086] },
-  hoods: { along: [0, -0.22, -1], back: [0.42, 1, 0], under: 0.024, r: 0.017, wrist: [-0.084, 0.044, -0.01] },
   drops: { along: [0, 0.12, -1], back: [0.65, 1, 0], under: 0.03, r: 0.013, wrist: [-0.084, 0.04, -0.01] },
   aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01] },
 };
@@ -103,7 +103,7 @@ export function armWay({ x, y, z, grip }) {
 // the right hand's frame for a seat: x along the bar, y the back of the hand, z the fingers' way, each a unit vector,
 // y made square to x
 export function handFrame(seat) {
-  const grip = GRIPS[seat] || GRIPS.hoods, x = unit(grip.along);
+  const grip = GRIPS[seat] || GRIPS.drops, x = unit(grip.along);
   const y = unit(grip.back.map((v, k) => v - dot(grip.back, x) * x[k]));
   return { x, y, z: cross(x, y), grip };
 }

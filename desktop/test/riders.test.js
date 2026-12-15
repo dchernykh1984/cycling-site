@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { armWay, fist, handFrame } from '../page/hands.js';
-import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BIKES, BIKE_PARTS, LIMB_TURN, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BIKES, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, clampOf, crankAt, figureFile, handOn, looksOf, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -140,21 +140,22 @@ test('in first person a forearm leaves the frame past the eyes, at the widest le
   // the eyes before the bars: the page's place for them (js/render.js onResize, (0, -0.36, -0.5) from the camera),
   // lifted BARS_LIFT_M, the deck tipped BARS_TILT about the bars' middle; the camera's near plane 0.15 m before it
   const clamp = clampOf(barsOf(looksOf('road')[0]).points), cos = Math.cos(BARS_TILT), sin = Math.sin(BARS_TILT);
-  for (const [kind, [file, seat]] of Object.entries(BIKES)) {
+  for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
+    const seat = OWN_SEAT[bikeSeat] || bikeSeat;
     const { points, marks } = barsOf(file), right = beforeEyes(handOn(seat, points, marks), clamp).map((v, k) => (k ? v : -v));
     const frame = handFrame(seat), out = armWay(frame), arm = fist(frame.grip.r, frame.grip.wrist, [frame.x, frame.y, frame.z].map(a => a.reduce((sum, v, k) => sum + v * out[k], 0))).find(p => p.part === 'arm');
     const end = [0, 1, 2].map(k => right[k] - frame.y[k] * frame.grip.under + frame.x[k] * arm.b[0] + frame.y[k] * arm.b[1] + frame.z[k] * arm.b[2]);
-    const camZ = -0.5 + end[1] * sin + end[2] * cos; // the deck's tip turns y into z
+    const camZ = -0.5 + end[1] * sin + end[2] * cos; // the deck's tip turns y into z (its raise moves y alone)
     assert.ok(camZ > -0.15, `${kind}: the forearm ends ${(-camZ).toFixed(2)} m before the eyes`);
   }
 });
 
-test('in first person the bars are the chosen bike\'s, clamped where the page has its bar\'s middle, held as its rider holds them', () => {
+test('in first person the bars are the chosen bike\'s, clamped where the page has its bar\'s middle, held as its rider holds them, a drop bar in its drops', () => {
   // every bike keeps the road bike's stem: one clamp for them all
   const clamp = clampOf(barsOf(looksOf('road')[0]).points);
   const held = {};
-  for (const [kind, [file, seat]] of Object.entries(BIKES)) {
-    const { points, marks } = barsOf(file);
+  for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
+    const { points, marks } = barsOf(file), seat = OWN_SEAT[bikeSeat] || bikeSeat;
     clampOf(points).forEach((v, k) => assert.ok(Math.abs(v - clamp[k]) < 0.001, `${kind}: its clamp ${clampOf(points)}`));
     held[kind] = beforeEyes(handOn(seat, points, marks), clamp);
     // a hand on the bar: within a hand's breadth of one of its points (a tube's points are at its ends alone)
@@ -164,9 +165,9 @@ test('in first person the bars are the chosen bike\'s, clamped where the page ha
   // the clamp at the bars' middle, the bike's front away from the eyes (-z), its left to the left (-x)
   assert.deepEqual(beforeEyes(clamp, clamp).map(v => Math.abs(v)), [0, 0, 0]);
   assert.deepEqual(beforeEyes([0.1, clamp[1] + 0.2, clamp[2] + 0.3], clamp).map(v => +v.toFixed(3)), [-0.1, 0.2, -0.3]);
-  // a road bike on its hoods, an aero one in its drops -- lower and further back; a flat bar held wider than a drop
-  // bar; a time trial's hands out ahead of them all, near the middle
-  assert.ok(held.aero[1] < held.road[1] - 0.08 && held.aero[2] > held.road[2], JSON.stringify(held));
+  // a drop bar in its drops, under its top (the maintainer, 2026-12-15: the hoods looked poor); a flat bar held wider
+  // than a drop bar; a time trial's hands out ahead of them all, near the middle
+  for (const drops of ['road', 'gravel', 'aero']) assert.ok(held[drops][1] < -0.06, `${drops}: ${held[drops]}`);
   for (const flat of ['hybrid', 'mtb', 'fs']) assert.ok(Math.abs(held[flat][0]) > Math.abs(held.road[0]) + 0.05, flat);
   assert.ok(Object.entries(held).every(([kind, at]) => kind === 'tt' || at[2] > held.tt[2] + 0.1) && Math.abs(held.tt[0]) < 0.1, JSON.stringify(held));
   assert.deepEqual(held.gravel, held.road); // drawn over the road bike's bar
