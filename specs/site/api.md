@@ -12,10 +12,12 @@ token --, `schemas.py`), `api/endpoints/`; django-ninja, served at `/api/v1/`
 `tests/test_route_track_api.py`, `tests/test_stats.py`, `tests/test_virtual_members.py`,
 `tests/test_registrations_api.py`, `tests/test_api_version.py`, `tests/test_upload_on_pick.py`,
 `tests/test_news_hero_cleanup.py` (a news item's cover), `tests/test_cabinet_sections.py` (the cabinet's folds),
-`tests/test_quick_repeat.py` (repeating an event), `tests/e2e/test_api_to_front.py`
+`tests/test_quick_repeat.py` (repeating an event), `tests/e2e/test_api_to_front.py`,
+`tests/test_tracking_settings_api.py`, `tests/test_tracking_keys_api.py`
 **Related**: [events](events.md), [locations](locations.md), [news and knowledge](news-and-knowledge.md),
 [protocols](protocols.md), [registrations](registrations.md), [events agents](events-agents.md),
-[gallery](gallery.md)
+[gallery](gallery.md), [tracking](tracking.md) (timing by tracks: `/competitions/{id}/tracking/`,
+`/tracking/keys`, `/tracker/`)
 
 ## Overview
 
