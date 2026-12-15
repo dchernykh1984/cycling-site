@@ -20,6 +20,8 @@ FLAG_MOCKED = 1
 FLAG_AFTER_BREAK = 2
 LAT_MAX = 90_000_000
 LON_MAX = 180_000_000
+#: The last millisecond a moment can be read as (9999-12-31 23:59:59.999 UTC); a later one is not a moment.
+MAX_MS = 253_402_300_799_999
 
 
 class MalformedError(ValueError):
@@ -56,6 +58,16 @@ class Position:
 
 def is_whole(value: object) -> TypeIs[int]:
     return isinstance(value, int) and not isinstance(value, bool)
+
+
+def is_moment(value: object) -> TypeIs[int]:
+    """Milliseconds since 1970 that a moment can be read from."""
+    return is_whole(value) and 0 < value <= MAX_MS
+
+
+def is_place(lat: object, lon: object) -> bool:
+    """Millionths of a degree on the globe."""
+    return is_whole(lat) and is_whole(lon) and abs(lat) <= LAT_MAX and abs(lon) <= LON_MAX
 
 
 def canonical(piece: dict) -> bytes:
@@ -99,7 +111,7 @@ def positions(piece: dict) -> list[Position]:
             summed.append(total)
         columns.append(summed)
     found = [Position(*values) for values in zip(*columns, strict=True)]
-    if any(abs(p.lat) > LAT_MAX or abs(p.lon) > LON_MAX or p.t <= 0 for p in found):
+    if any(not is_place(p.lat, p.lon) or not is_moment(p.t) for p in found):
         raise MalformedError("place or time")
     return found
 

@@ -136,9 +136,7 @@ def take_now(key: TrackerKey, tracking: EventTracking, now: dict) -> None:
     if not tracking.enabled or not isinstance(now, dict):
         return
     t, lat, lon = now.get("t"), now.get("lat"), now.get("lon")
-    if not (pieces.is_whole(t) and pieces.is_whole(lat) and pieces.is_whole(lon)):
-        return
-    if abs(lat) > pieces.LAT_MAX or abs(lon) > pieces.LON_MAX:
+    if not pieces.is_moment(t) or not pieces.is_place(lat, lon):
         return
     start, end = tracking.window()
     moment = _moment(t)
@@ -302,13 +300,13 @@ def take_help(key: TrackerKey, tracking: EventTracking, call, now) -> dict | Non
     if not isinstance(call, dict):
         return None
     call_id, at = call.get("id"), call.get("t")
-    if not isinstance(call_id, str) or not 1 <= len(call_id) <= 64 or not pieces.is_whole(at):
+    if not isinstance(call_id, str) or not 1 <= len(call_id) <= 64 or not pieces.is_moment(at):
         return None
     with transaction.atomic():
         track = _track(key, tracking)
         source = _source(track, key)
         lat = lon = None
-        if isinstance(now, dict) and pieces.is_whole(now.get("lat")) and pieces.is_whole(now.get("lon")):
+        if isinstance(now, dict) and pieces.is_place(now.get("lat"), now.get("lon")):
             lat, lon = now["lat"] / 1e6, now["lon"] / 1e6
         elif track.ahead:
             lat, lon = track.ahead[-1]["lat"] / 1e6, track.ahead[-1]["lon"] / 1e6
