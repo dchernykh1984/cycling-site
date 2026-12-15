@@ -1,0 +1,92 @@
+"""Timing by tracks' background rounds (issue #447, research R6, R14): the marked streams written, tracks counted again
+where a gate, a rider's category or the event's bibs changed, and what an entry deleted leaves out."""
+
+import uuid
+
+from api.tests import ApiTestMixin
+from event_photos.bindings import recompute as recompute_bibs
+from event_photos.models import IssuedBib
+from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload
+from registrations.models import RegistrationCategory
+from tests.test_tracking_crossings import LINE_LAT, LON, NORTH, SOUTH, TrackedRiderCase, _piece
+from tracking import recount
+from tracking.models import Crossing, EventTracking, StreamChange, Track
+
+
+class RecountTest(TrackedRiderCase, ApiTestMixin):
+    def setUp(self):
+        super().setUp()
+        IssuedBib.objects.create(registration=self.entry, competition=self.comp, bib="7", state=IssuedBib.State.ACTIVE)
+        self.author = self.comp.submitted_by
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+
+    def _lines(self):
+        row = FinishTimesUpload.objects.filter(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE).first()
+        return row.items if row else None
+
+    def test_a_round_writes_the_marked_points(self):
+        self._send(_piece(1, SOUTH + NORTH))
+        recount.run_once()
+        self.assertEqual([line.split("#")[0] for line in self._lines()], ["7"])
+
+    def test_a_gate_moved_counts_the_tracks_again(self):
+        self._send(_piece(1, SOUTH + NORTH))
+        recount.run_once()
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/gates/{self.gate.pk}"
+        far = {"a": [(LINE_LAT + 5000) / 1e6, (LON - 500) / 1e6], "b": [(LINE_LAT + 5000) / 1e6, (LON + 500) / 1e6]}
+        self.client.patch(url, far, content_type="application/json", **self._auth())
+        self.assertEqual(self._recount(), "waiting")
+        recount.run_once()
+        self.assertFalse(Crossing.objects.exists())
+        recount.run_once()
+        self.assertEqual(self._lines(), [])
+        self.assertEqual(self._recount(), "idle")
+
+    def test_a_rider_moved_to_a_category_the_gate_does_not_serve_leaves_its_lines(self):
+        men, women = (RegistrationCategory.objects.create(competition=self.comp, name=n) for n in ("Men", "Women"))
+        self.gate.categories.set([men])
+        self.entry.category = men
+        self.entry.save()
+        self._send(_piece(1, SOUTH + NORTH))
+        recount.run_once()
+        self.assertEqual(len(self._lines()), 1)
+        self.entry.category = women
+        self.entry.save()
+        self.assertIsNotNone(Track.objects.get().recount_asked_at)
+        recount.run_once()
+        recount.run_once()
+        self.assertEqual(self._lines(), [])
+
+    def test_an_entry_deleted_leaves_its_track_and_takes_its_lines(self):
+        self._send(_piece(1, SOUTH + NORTH))
+        recount.run_once()
+        with self.captureOnCommitCallbacks(execute=True):  # the mark is made once the deletion commits
+            self.entry.delete()
+        recount.run_once()
+        self.assertEqual(self._lines(), [])
+        self.assertTrue(Track.objects.filter(registration__isnull=True).exists())
+
+    def test_the_events_bibs_changed_mark_its_points(self):
+        self._send(_piece(1, SOUTH + NORTH))
+        StreamChange.objects.all().delete()
+        with self.captureOnCommitCallbacks(execute=True):
+            recompute_bibs(self.comp)
+        self.assertEqual(list(StreamChange.objects.values_list("point", flat=True)), [0])
+
+    def test_its_editor_asks_a_recount(self):
+        resp = self.client.post(
+            f"/api/v1/competitions/{self.comp.pk}/tracking/recount", content_type="application/json", **self._auth()
+        )
+        self.assertEqual((resp.status_code, resp.json()["recount"]), (202, "waiting"))
+        self._send(_piece(1, SOUTH + NORTH))
+        recount.run_once()
+        self.assertEqual(self._recount(), "idle")
+        self.assertIsNone(EventTracking.objects.get().recount_asked_at)
+
+    def _auth(self):
+        return self.auth(self.author)
+
+    def _recount(self):
+        resp = self.client.get(f"/api/v1/competitions/{self.comp.pk}/tracking/", **self._auth())
+        return resp.json()["recount"]

@@ -204,6 +204,10 @@ def recompute(competition) -> list[str]:
             )
         IssuedBibEvent.objects.bulk_create(events)
         _keep_diagnostics(StartListDiagnostics, competition, result.warnings)
+        # the online judge writes its riders by their bibs (issue #447, R6): one mark for the change, not one a bib
+        from tracking.signals import mark_event
+
+        mark_event(competition.pk)
     return result.warnings
 
 

@@ -514,6 +514,9 @@ INTEGRATIONS_ENCRYPTION_KEY = env("INTEGRATIONS_ENCRYPTION_KEY", default="")
 # a quarter of an hour's and a day's -- rides wait for that limit to start anew, the rest kept for signing in with
 # Strava and the live segments.
 SERVICES_SEND_EVERY_S = env.int("SERVICES_SEND_EVERY_S", default=600)
+# How often timing by tracks' background thread writes the marked streams and counts tracks again (tracking.recount,
+# issue #447): a crossing reaches the timing streams well inside a minute (SC-005).
+TRACKING_ROUND_EVERY_S = env.int("TRACKING_ROUND_EVERY_S", default=5)
 SERVICES_SEND_RETRIES = env.int("SERVICES_SEND_RETRIES", default=3)
 STRAVA_LIMIT_SHARE = env.float("STRAVA_LIMIT_SHARE", default=0.5)
 

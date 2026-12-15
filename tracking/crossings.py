@@ -135,13 +135,20 @@ def mark_changed(tracking: EventTracking, points) -> None:
         StreamChange.objects.update_or_create(tracking=tracking, point=point, defaults={"asked_at": now})
 
 
+def serving(track: Track) -> list[Gate]:
+    """The event's gates that time the track's rider: those of their category, or of every category."""
+    category = track.registration.category_id if track.registration is not None else None
+    gates = Gate.objects.filter(tracking_id=track.tracking_id).prefetch_related("categories")
+    return [g for g in gates if not g.categories.all() or category in {c.pk for c in g.categories.all()}]
+
+
 def _neighbour(source: TrackSource, seq: int) -> Piece | None:
     return Piece.objects.filter(source=source, seq=seq, state=PieceState.HELD).first()
 
 
 def on_held(track: Track, source: TrackSource, row: Piece, positions: list[pieces.Position]) -> None:
     """A piece just held, in its own transaction under the track's lock: its crossings found and counted."""
-    gates = list(Gate.objects.filter(tracking_id=track.tracking_id))
+    gates = serving(track)
     if not gates:
         return
     before = _neighbour(source, row.seq - 1)

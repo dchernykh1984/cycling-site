@@ -47,7 +47,9 @@ SOUTH = [(0, LINE_LAT - 200, 0), (1, LINE_LAT - 100, 0)]
 NORTH = [(2, LINE_LAT + 100, 0), (3, LINE_LAT + 200, 0)]
 
 
-class CrossingsTest(TestCase):
+class TrackedRiderCase(TestCase):
+    """An event with timing by tracks on, a finish line across its road, a rider with two phones."""
+
     def setUp(self):
         self.comp = _competition(submitted_by=_user("org", role=User.Role.ORGANIZER), date_start=timezone.localdate())
         self.tracking = EventTracking.objects.create(competition=self.comp, enabled=True)
@@ -79,6 +81,8 @@ class CrossingsTest(TestCase):
     def _counted(self):
         return list(Crossing.objects.filter(counted=True).values_list("forward", flat=True))
 
+
+class CrossingsTest(TrackedRiderCase):
     def test_a_piece_across_the_line_crosses_it_once_and_marks_its_point(self):
         self._send(_piece(1, SOUTH + NORTH))
         crossing = Crossing.objects.get()
