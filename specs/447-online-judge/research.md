@@ -282,15 +282,15 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 
 ## R13. A rider's track file
 
-- **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that have it --
-  GPX, TCX, FIT -- and the app's own file (the tracker app's `contracts/ride-file.md`): UTF-8, a first line `#
-  ride-track v1 event=<id> source=<id>`, then a line a position -- the satellites' time in milliseconds since 1970
-  (UTC), latitude and longitude in millionths of a degree, accuracy in metres, speed in tenths of a metre a second,
-  battery in per cent, flags (bit 0 mocked, bit 1 after a break), each followed by `#` --, a line not whole or
-  beginning with `#` skipped, a field after the seventh ignored; KML and GeoJSON carry no times and are refused with
-  the reason. The route readers' own limits (10 MB, thinned to a few metres) are the map's and do not apply: a rider's
-  file is taken up to 50 MB, every position kept -- the readers' cap of points read (`_MAX_POINTS_READ`) is the
-  map's and is lifted for it.
+- **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that have it
+  -- GPX, TCX, FIT -- and the app's own file (the tracker app's `contracts/ride-file.md`): UTF-8, a first line `#
+  ride-track v1 event=<id> entry=<id> source=<id>` -- `key=value` words, a key the site does not know ignored --,
+  then a line a position -- the satellites' time in milliseconds since 1970 (UTC), latitude and longitude in
+  millionths of a degree, accuracy in metres, speed in tenths of a metre a second, battery in per cent, flags (bit 0
+  mocked, bit 1 after a break), each followed by `#` --, a line not whole or beginning with `#` skipped, a field
+  after the seventh ignored; KML and GeoJSON carry no times and are refused with the reason. The route readers' own
+  limits (10 MB, thinned to a few metres) are the map's and do not apply: a rider's file is taken up to 50 MB, every
+  position kept -- the readers' cap of points read (`_MAX_POINTS_READ`) is the map's and is lifted for it.
 - **Read in the background**: the upload's request only stores the file and answers `reading`; the background thread
   (R14) reads it and compares it with the track held outside the track's lock, in slices between its rounds -- the
   readers for a rider's file stream it (GPX and TCX by `iterparse` on the file itself, FIT by the site's own `_fit`
