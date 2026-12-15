@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from registrations.models import CompetitionRegistration, RegistrationCategory
 
-from . import crossings, streams
+from . import analysis, crossings, streams
 from .models import GROUP_STARTS_POINT, EventTracking, Track
 
 
@@ -22,6 +22,18 @@ def mark_event(competition_id: int) -> None:
             crossings.mark_changed(tracking, streams.all_points(tracking))
 
     transaction.on_commit(mark)
+
+
+def start_list_changed(competition_id: int) -> None:
+    """The event's start list or bibs changed: its points written again, its tracks' starts and finishes worked
+    out again (R6, R14), once the change has committed."""
+    mark_event(competition_id)
+    transaction.on_commit(lambda: analysis.set_back(Track.objects.filter(tracking__competition_id=competition_id)))
+
+
+def group_times_changed(competition_id: int) -> None:
+    """A group's start moved in a timing program's stream: the event's tracks' starts worked out again (R14)."""
+    transaction.on_commit(lambda: analysis.set_back(Track.objects.filter(tracking__competition_id=competition_id)))
 
 
 @receiver(post_delete, sender=CompetitionRegistration, dispatch_uid="tracking_entry_deleted")

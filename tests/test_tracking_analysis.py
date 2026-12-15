@@ -1,0 +1,138 @@
+"""What the thread works out of a track for the maps (issue #447, research R10, R14): stays, the window, the rider's
+start and finish, and the set-backs."""
+
+import datetime
+import zoneinfo
+
+import pytest
+from django.utils import timezone
+
+from event_photos.bindings import parse_line, shift_seconds
+from event_photos.models import IssuedBib
+from protocols.models import GroupTimesUpload, StartListUpload
+from registrations.models import RegistrationCategory
+from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
+from tracking import analysis, recount
+from tracking.analysis import _line_moment, stays_step
+from tracking.crossings import Point
+from tracking.models import Gate, GateKind, Track
+
+
+def _still(seconds, lat=43.0):
+    return [Point(1_000_000 + 1000 * s, lat, 76.0, 0) for s in seconds]
+
+
+def test_a_stay_is_five_minutes_within_100_metres():
+    stays, _candidate = stays_step([], None, _still(range(0, 400, 10)))
+    assert stays == [[1_000_000, 1_000_000 + 390_000, 43_000_000, 76_000_000]]
+    moving = [Point(1_000_000 + 1000 * s, 43.0 + s * 0.0001, 76.0, 0) for s in range(0, 400, 10)]
+    assert stays_step([], None, moving)[0] == []
+
+
+def test_a_stay_is_carried_on_from_where_it_was_left():
+    stays, candidate = stays_step([], None, _still(range(0, 200, 10)))
+    assert stays == []
+    stays, candidate = stays_step(stays, candidate, _still(range(200, 400, 10)))
+    assert len(stays) == 1 and stays[0][1] == 1_000_000 + 390_000
+
+
+def test_a_start_delay_and_laps_as_the_generator_reads_them():
+    assert shift_seconds("0 0:01:30.000") == 90
+    assert shift_seconds("1:30") == 5400
+    assert shift_seconds("0") == 0 and shift_seconds("soon") == 0
+    line = parse_line("7#Petrov Ivan#Men#3#1#1990#Team#City##0:00:30#r12#", max_stages=1)[0]
+    assert (line.group, line.laps, line.shift_s, line.refs) == ("Men", 3, 30, (12,))
+    assert parse_line("7#Petrov#Men#x#1#", max_stages=1)[0].laps == 1
+
+
+def test_a_group_line_is_wall_time_for_the_sites_devices_and_standard_time_for_others():
+    berlin = zoneinfo.ZoneInfo("Europe/Berlin")
+    day = (datetime.date(2027, 7, 1) - datetime.date(1970, 1, 1)).days
+    wall = _line_moment(f"{day} 10:00:00.000", berlin, wall=True)
+    standard = _line_moment(f"{day} 10:00:00.000", berlin, wall=False)
+    assert wall == datetime.datetime(2027, 7, 1, 8, 0, tzinfo=datetime.UTC)  # summer: UTC+2
+    assert standard == datetime.datetime(2027, 7, 1, 9, 0, tzinfo=datetime.UTC)  # the zone's standard UTC+1
+
+
+class AnalysisTest(TrackedRiderCase):
+    def setUp(self):
+        super().setUp()
+        # a start circle 222 m south of the finish line
+        self.start = Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=(LINE_LAT - 2000) / 1e6,
+            lon=LON / 1e6,
+            radius_m=50,
+            is_start=True,
+        )
+
+    def _ride(self):
+        """From 333 m south of the line into the start circle, north over the finish line, back after its pause."""
+        rows = [
+            (0, LINE_LAT - 3000, 0),
+            (10, LINE_LAT - 2100, 0),
+            (20, LINE_LAT - 1000, 0),
+            (30, LINE_LAT + 500, 0),
+            (100, LINE_LAT + 500, 0),
+            (110, LINE_LAT - 500, 0),
+        ]
+        self._send(_piece(1, rows))
+
+    def test_the_window_opens_near_the_start_and_closes_at_the_finish(self):
+        self._ride()
+        recount.run_once()
+        track = Track.objects.get()
+        self.assertIsNotNone(track.shown_from)
+        self.assertIsNotNone(track.finished_at)  # one lap: the first crossing after the start
+        self.assertEqual(track.shown_to, track.finished_at)
+        self.assertIsNotNone(track.analysed_to)
+
+    def test_a_categorys_laps_count_the_crossings_to_the_finish(self):
+        two = RegistrationCategory.objects.create(competition=self.comp, name="Long", laps=2)
+        self.entry.category = two
+        self.entry.save()
+        self._ride()
+        recount.run_once()
+        recount.run_once()
+        track = Track.objects.get()
+        first = track.crossings.filter(gate=self.gate, counted=True).order_by("at")
+        self.assertEqual(track.finished_at, list(first)[1].at)
+
+    def test_the_group_start_comes_from_the_most_trusted_stream_with_the_riders_delay(self):
+        IssuedBib.objects.create(registration=self.entry, competition=self.comp, bib="7", state=IssuedBib.State.ACTIVE)
+        day = (timezone.localdate() - datetime.date(1970, 1, 1)).days
+        GroupTimesUpload.objects.create(
+            competition=self.comp, device_id="chrono", items=[f"1#{day} 6:00:00.000#"], priority=10
+        )
+        GroupTimesUpload.objects.create(
+            competition=self.comp, device_id="backup", items=[f"1#{day} 7:00:00.000#"], priority=20
+        )
+        StartListUpload.objects.create(
+            competition=self.comp, device_id="spm", items=[f"7#Petrov#1#1#1#1990####0:01:00#r{self.entry.pk}#"]
+        )
+        track = Track.objects.create(tracking=self.tracking, registration=self.entry, user=self.rider)
+        start = analysis.start_of(track)
+        zone = self.comp.timezone
+        local = start.astimezone(zone)
+        standard = (local.utcoffset() or datetime.timedelta()) - (local.dst() or datetime.timedelta())
+        self.assertEqual((start + standard).time(), datetime.time(6, 1))
+
+    def test_a_set_back_meanwhile_wins_over_the_analysis(self):
+        self._ride()
+        track = Track.objects.get()
+        analysis.set_back(Track.objects.filter(pk=track.pk))
+        self.assertFalse(analysis.analyse(track))  # it read the version before the set-back
+        self.assertTrue(analysis.analyse(Track.objects.get()))
+
+    def test_a_piece_behind_the_analysis_sets_it_back(self):
+        self._send(_piece(2, [(200, LINE_LAT - 3000, 0), (210, LINE_LAT - 3100, 0)]))
+        recount.run_once()
+        self.assertIsNotNone(Track.objects.get().analysed_to)
+        self._ride()  # piece 1, behind
+        self.assertIsNone(Track.objects.get().analysed_to)
+
+
+@pytest.mark.parametrize("text", ["", "x 10:00", "10:00:00", "1 ten:00:00"])
+def test_a_group_line_that_cannot_be_placed_in_time_is_not_used(text):
+    assert _line_moment(text, zoneinfo.ZoneInfo("UTC"), wall=True) is None

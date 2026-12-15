@@ -1,0 +1,256 @@
+"""What the background thread works out of a track for the maps (issue #447, research R10, R14): its stays, its window,
+the rider's start and finish. Worked out as its positions come, from where it was left (``analysed_to``); every
+set-back raises ``analysis_version`` and clears it, and the thread writes what it worked out only if the version is
+still the one it read -- a set-back meanwhile wins, and the track is worked again from what is then held.
+"""
+
+import datetime
+import math
+import zoneinfo
+
+from django.db.models import F, Max
+
+from event_photos.bindings import parse_line
+from event_photos.models import IssuedBib
+from protocols.models import ONLINE_JUDGE_DEVICE, GroupTimesUpload, StartListUpload
+from protocols.streams import group_name, one_line
+
+from . import crossings, line
+from .crossings import Point
+from .models import STAY_LEAST_S, Crossing, Gate, GateKind, Piece, PieceState, Track, TrackSource
+
+#: A stay: a stretch of at least STAY_LEAST_S in which every position lies within this of the stretch's first.
+STAY_RADIUS_M = 100.0
+#: The reader's window opens at the rider's first position this near a start gate of their group.
+START_NEAR_M = 500.0
+_EARTH_M = 6_371_000.0
+_EPOCH = datetime.date(1970, 1, 1)
+#: The devices whose group lines are the event's wall time, as ``clock`` writes them; another device's are read as
+#: its zone's standard time, as the protocol generator reads a chronometer's (R10).
+_WALL_DEVICES = (ONLINE_JUDGE_DEVICE, "virtual-race-")
+
+
+def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
+    (lat1, lon1), (lat2, lon2) = a, b
+    x = math.radians(lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
+    return math.hypot(x, math.radians(lat2 - lat1)) * _EARTH_M
+
+
+def _ms(moment: datetime.datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+def _moment(ms: int) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(ms / 1000, tz=datetime.UTC)
+
+
+# -- Stays -------------------------------------------------------------------------------------------------------------
+
+
+def stays_step(stays: list, candidate: dict | None, points: list[Point]) -> tuple[list, dict | None]:
+    """The stays carried on over the next positions: a stretch from a position on, while every next one lies within
+    STAY_RADIUS_M of it; once it is STAY_LEAST_S long it is a stay, lengthened as it goes on. A break ends it."""
+    stays = [list(s) for s in stays]
+    for point in points:
+        if (
+            candidate is None
+            or point.after_break
+            or metres((candidate["lat"], candidate["lon"]), point.place) > STAY_RADIUS_M
+        ):
+            candidate = {"from": point.t, "lat": point.lat, "lon": point.lon, "last": point.t}
+            continue
+        candidate["last"] = point.t
+        if candidate["last"] - candidate["from"] >= STAY_LEAST_S * 1000:
+            if stays and stays[-1][0] == candidate["from"]:
+                stays[-1][1] = candidate["last"]
+            else:
+                stays.append(
+                    [candidate["from"], candidate["last"], round(candidate["lat"] * 1e6), round(candidate["lon"] * 1e6)]
+                )
+    return stays, candidate
+
+
+# -- The rider's group, start and finish -------------------------------------------------------------------------------
+
+
+def _gates_of(track: Track) -> list[Gate]:
+    return crossings.serving(track)
+
+
+def _start_list_line(track: Track):
+    """The rider's first line of the event's start list as the generator merges it -- devices in id order --, found
+    by their ``r<registration>`` reference, else by their bib."""
+    entry = track.registration
+    if entry is None:
+        return None
+    bibs = set(IssuedBib.objects.filter(registration=entry, state=IssuedBib.State.ACTIVE).values_list("bib", flat=True))
+    by_bib = None
+    for upload in StartListUpload.objects.filter(competition_id=entry.competition_id).order_by("device_id"):
+        for item in upload.items:
+            parsed, _warning = parse_line(item, max_stages=1)
+            if entry.pk in parsed.refs:
+                return parsed
+            if by_bib is None and bibs & set(parsed.bibs):
+                by_bib = parsed
+    return by_bib
+
+
+def laps_of(track: Track) -> int:
+    """The rider's laps: their start-list line's, else their category's, else one."""
+    found = _start_list_line(track)
+    if found is not None:
+        return found.laps
+    category = track.registration.category if track.registration is not None else None
+    return category.laps if category is not None and category.laps else 1
+
+
+def _line_moment(text: str, zone, wall: bool) -> datetime.datetime | None:
+    """A stream's ``D H:M:S.mmm`` as a moment: the event's wall time for the site's own devices, its zone's standard
+    time for another's, as the generator reads a chronometer's mark."""
+    try:
+        day, clock = text.strip().split(" ", 1)
+        hours, minutes, seconds = clock.split(":")
+        local = datetime.datetime.combine(
+            _EPOCH + datetime.timedelta(days=int(day)), datetime.time()
+        ) + datetime.timedelta(hours=int(hours), minutes=int(minutes), seconds=float(seconds))
+    except ValueError:
+        return None
+    if wall:
+        return local.replace(tzinfo=zone).astimezone(datetime.UTC)
+    probe = local.replace(tzinfo=zone)
+    standard = (probe.utcoffset() or datetime.timedelta()) - (probe.dst() or datetime.timedelta())
+    return (local - standard).replace(tzinfo=datetime.UTC)
+
+
+def group_start(track: Track) -> datetime.datetime | None:
+    """The rider's group's start where the site knows one: its line in the event's group-times streams, of the
+    device of the smallest priority number, the first in the streams' order where two share it."""
+    entry = track.registration
+    if entry is None:
+        return None
+    group = group_name(entry.category)
+    rows = list(GroupTimesUpload.objects.filter(competition_id=entry.competition_id).order_by("device_id"))
+    if not rows:
+        return None
+    best = min(row.priority for row in rows)
+    zone = entry.competition.timezone or zoneinfo.ZoneInfo("UTC")
+    for row in rows:
+        if row.priority != best:
+            continue
+        wall = row.device_id.startswith(_WALL_DEVICES)
+        for item in row.items:
+            fields = item.split("#")
+            if len(fields) > 1 and one_line(fields[0]) == group:
+                moment = _line_moment(fields[1], zone, wall)
+                if moment is not None:
+                    return moment
+    return None
+
+
+def start_of(track: Track) -> datetime.datetime | None:
+    """The rider's start: their group's start and their own start delay, else their first counted crossing of a
+    start gate of their group -- a start at will."""
+    start = group_start(track)
+    if start is not None:
+        found = _start_list_line(track)
+        return start + datetime.timedelta(seconds=found.shift_s if found is not None else 0)
+    first = (
+        Crossing.objects.filter(track=track, counted=True, gate__in=[g for g in _gates_of(track) if g.is_start])
+        .order_by("at")
+        .first()
+    )
+    return first.at if first is not None else None
+
+
+def finish_of(track: Track) -> datetime.datetime | None:
+    """The rider's finish: as many counted crossings of their finish line after their start as their laps. A crossing
+    within the pause after the start, where the finish gate is a start gate too, is the rider rolling over the line."""
+    start = start_of(track)
+    if start is None:
+        return None
+    finishes = [g for g in _gates_of(track) if g.point == 0]
+    passes = []
+    for row in Crossing.objects.filter(track=track, counted=True, gate__in=finishes, at__gt=start).order_by("at"):
+        if row.gate.point_back is not None and not row.forward:
+            continue  # the way back of a line passed either way times another point
+        if row.gate.is_start and row.at - start <= datetime.timedelta(seconds=row.gate.pause_s):
+            continue
+        passes.append(row.at)
+    laps = laps_of(track)
+    return passes[laps - 1] if len(passes) >= laps else None
+
+
+# -- The window --------------------------------------------------------------------------------------------------------
+
+
+def _near_start(gates: list[Gate], point: Point) -> bool:
+    for gate in gates:
+        if gate.kind == GateKind.CIRCLE and gate.lat is not None and gate.lon is not None:
+            centre = (gate.lat, gate.lon)
+        elif None not in (gate.a_lat, gate.a_lon, gate.b_lat, gate.b_lon):
+            centre = ((gate.a_lat + gate.b_lat) / 2, (gate.a_lon + gate.b_lon) / 2)  # type: ignore[operator]
+        else:
+            continue
+        if metres(centre, point.place) <= START_NEAR_M:
+            return True
+    return False
+
+
+def _recording_end(track: Track) -> datetime.datetime | None:
+    """Where every phone of the rider said its recording ended, with all its pieces settled: the last moment held."""
+    phones = list(TrackSource.objects.filter(track=track))
+    if not phones or any(p.finished_pieces is None for p in phones):
+        return None
+    return Piece.objects.filter(track=track, state=PieceState.HELD).aggregate(last=Max("t_last"))["last"]
+
+
+def analyse(track: Track) -> bool:
+    """The track's stays and window worked on from where they were left; False when a set-back came meanwhile."""
+    version = track.analysis_version
+    runs = line.best_runs(track, since=track.analysed_to)
+    points = [p for _piece, pts in runs for p in pts if track.analysed_to is None or p.t > _ms(track.analysed_to)]
+    stays, candidate = stays_step(track.stays, track.stay_candidate, points)
+    shown_from = track.shown_from
+    if shown_from is None:
+        starts = [g for g in _gates_of(track) if g.is_start]
+        opening = next((p for p in points if starts and _near_start(starts, p)), None)
+        shown_from = _moment(opening.t) if opening is not None else None
+    finished = finish_of(track)
+    ends = [m for m in (finished, _recording_end(track), track.tracking.window()[1]) if m is not None]
+    analysed_to = _moment(points[-1].t) if points else track.analysed_to
+    return bool(
+        Track.objects.filter(pk=track.pk, analysis_version=version).update(
+            stays=stays,
+            stay_candidate=candidate,
+            shown_from=shown_from,
+            shown_to=min(ends) if shown_from is not None else None,
+            finished_at=finished,
+            analysed_to=analysed_to,
+        )
+    )
+
+
+def set_back(tracks) -> int:
+    """The tracks' analysis worked again from their beginning (R14): a gate, a rider's category, the event's days,
+    margin or place, a group's start, laps or the start list changed, or a piece came behind it."""
+    return tracks.update(
+        analysed_to=None,
+        stays=[],
+        stay_candidate=None,
+        shown_from=None,
+        shown_to=None,
+        finished_at=None,
+        analysis_version=F("analysis_version") + 1,
+    )
+
+
+def to_analyse(tracking_ids=None):
+    """The tracks with something new: never analysed, or held positions past where the analysis was left."""
+    tracks = Track.objects.annotate(newest=Max("pieces__t_last", filter=None)).filter(tracking__enabled=True)
+    if tracking_ids is not None:
+        tracks = tracks.filter(tracking_id__in=tracking_ids)
+    return (
+        tracks.filter(newest__isnull=False)
+        .exclude(analysed_to__gte=F("newest"))
+        .select_related("tracking__competition", "registration__category")
+    )
