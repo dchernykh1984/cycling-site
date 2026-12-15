@@ -1,0 +1,12 @@
+{% load i18n %}
+{% comment %}Issue #447, R18: the event form's "Timing by tracks", drawn as the registration's switch beside it is.{% endcomment %}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center gap-2">
+    <div class="form-check mb-0">
+      <input class="form-check-input" type="checkbox" name="timing_by_tracks" id="timing_by_tracks" aria-describedby="timing_by_tracks_hint"
+             {% if reg_form.timing_by_tracks.value %}checked{% endif %}>
+      <label class="form-check-label fw-semibold" for="timing_by_tracks">{% trans "Timing by tracks" %}</label>
+    </div>
+  </div>
+  <div class="card-body small" id="timing_by_tracks_hint">{% trans "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved." %}</div>
+</div>

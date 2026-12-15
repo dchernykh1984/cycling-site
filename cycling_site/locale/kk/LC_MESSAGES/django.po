@@ -7505,3 +7505,6 @@ msgstr "Оның уақытына тректі ауыстыру"
 
 msgid "Drop the file"
 msgstr "Файлды жою"
+
+msgid "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved."
+msgstr "Қатысушылардың телефондары уақытты олардың тректері бойынша белгілейді. Қақпалар мен қатысушыларды кім көретіні сақталғаннан кейін іс-шара бетінде бапталады."

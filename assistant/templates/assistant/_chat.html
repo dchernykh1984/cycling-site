@@ -160,6 +160,8 @@ inside a form is not HTML.
     });
     var registration = document.getElementById('reg_enabled');
     data.registration_enabled = !!(registration && registration.checked);
+    var tracking = document.getElementById('timing_by_tracks');  // issue #447: an organizer's form alone has it
+    data.timing_by_tracks = !!(tracking && tracking.checked);
     // the event's own schedule rows, as its script reads them (calendar_app/_schedule_js.html, issue #614)
     if (cfg.schedule && window.eventSchedule) data.schedule = window.eventSchedule.read();
     // what the form shows fixed -- an event held in virtual rides takes its days and its link's line from them (#614)
@@ -195,6 +197,9 @@ inside a form is not HTML.
         if (window.eventLocation) window.eventLocation.propose(v.city, { ru: v.name_ru, kk: v.name_kk, en: v.name_en }, v.lat, v.lng);
       } else if (name === 'schedule') {
         if (window.eventSchedule) window.eventSchedule.fill(v);
+      } else if (name === 'timing_by_tracks') {
+        var box = document.getElementById('timing_by_tracks');
+        if (box && !box.disabled) { box.checked = !!v; box.dispatchEvent(new Event('change', { bubbles: true })); }
       } else {
         setValue('id_' + name, v);
       }

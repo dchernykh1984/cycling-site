@@ -261,6 +261,12 @@ class _Checker:
             known = set(model.objects.filter(pk__in=asked).values_list("pk", flat=True))
             self.out.set[name] = self.out.form[form_name] = [pk for pk in asked if pk in known]
 
+    def tracking(self, answer: dict) -> None:
+        """The form's "Timing by tracks" box (issue #447, R18): ticked or not, nothing else."""
+        value = answer.get("timing_by_tracks")
+        if isinstance(value, bool):
+            self.out.set["timing_by_tracks"] = self.out.form["timing_by_tracks"] = value
+
     def links(self, answer: dict) -> None:
         for name in URL_FIELDS:
             value = answer.get(name)
@@ -449,6 +455,7 @@ def check(
         checker.texts_in_three_languages(answer, TEXT_FIELDS)
         checker.dates(answer)
         checker.ids(answer)
+        checker.tracking(answer)
         checker.links(answer)
         checker.place(answer)
         checker.schedule(answer)

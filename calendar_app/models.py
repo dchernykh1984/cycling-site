@@ -70,6 +70,8 @@ class Discipline(models.Model):
         related_name="disciplines",
     )
     order = models.PositiveIntegerField(default=0)
+    # the kinds of event the assistant offers timing by tracks for (issue #447, R18): the site's data, never code
+    suggests_tracking = models.BooleanField(default=False)
 
     class Meta:
         ordering: ClassVar[list] = ["category__order", "order"]

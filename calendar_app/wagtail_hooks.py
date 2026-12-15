@@ -62,6 +62,7 @@ class DisciplineViewSet(SnippetViewSet):
         FieldPanel("name_kk"),
         FieldPanel("name_en"),
         FieldPanel("order"),
+        FieldPanel("suggests_tracking"),
     ]
 
 
