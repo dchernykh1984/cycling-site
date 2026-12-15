@@ -92,6 +92,12 @@ class EventTracking(models.Model):
     def __str__(self) -> str:
         return f"{self.competition_id}: {'on' if self.enabled else 'off'}"
 
+    def replace_key(self) -> None:
+        """A new secret link: those who came by the old one see the riders no more (FR-034)."""
+        self.key = uuid.uuid4()
+        self.key_version += 1
+        self.save(update_fields=["key", "key_version"])
+
     def window(self) -> tuple[datetime.datetime, datetime.datetime]:
         """When tracks are taken (FR-003): from the first day's start to the last day's end in the event's zone, and
         the margin round them; worked out from the event's dates on each use, so a postponed event moves it."""
@@ -382,3 +388,21 @@ class GroupStart(models.Model):
 
     def __str__(self) -> str:
         return f"{self.gate_id}: {self.category_id} {self.at}"
+
+
+class TrackingInvite(models.Model):
+    """A reader let in by the event's secret link: counts only while its key version is the event's (FR-034)."""
+
+    objects: ClassVar[models.Manager[TrackingInvite]]
+
+    tracking = models.ForeignKey(EventTracking, on_delete=models.CASCADE, related_name="invites")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    key_version = models.PositiveIntegerField()
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["tracking", "user"], name="tracking_invite_unique")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tracking_id}: {self.user_id}"

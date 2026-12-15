@@ -7359,3 +7359,18 @@ msgstr "Қақпаны сақтау"
 msgctxt "a form"
 msgid "Clear"
 msgstr "Тазалау"
+
+msgid "Secret link"
+msgstr "Құпия сілтеме"
+
+msgid "Those who open it signed in see the riders when the event lets those who came by its secret link see them."
+msgstr "Оны жүйеге кіріп ашқандар, егер іс-шара құпия сілтеме арқылы келгендерге көрсетсе, қатысушыларды көреді."
+
+msgid "The event is by invitation: the link lets in only those it already lets in."
+msgstr "Іс-шара шақыру бойынша: сілтеме тек оған бұрыннан кіре алатындарды кіргізеді."
+
+msgid "Replace the link? The old one will open nothing, and those who came by it will see the riders no more."
+msgstr "Сілтемені ауыстыру керек пе? Ескісі ашылмайды, ол арқылы келгендер қатысушыларды енді көрмейді."
+
+msgid "Replace the link"
+msgstr "Сілтемені ауыстыру"

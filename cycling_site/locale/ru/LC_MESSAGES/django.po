@@ -7378,3 +7378,18 @@ msgstr "Сохранить ворота"
 msgctxt "a form"
 msgid "Clear"
 msgstr "Очистить"
+
+msgid "Secret link"
+msgstr "Секретная ссылка"
+
+msgid "Those who open it signed in see the riders when the event lets those who came by its secret link see them."
+msgstr "Открывшие её после входа видят участников, если мероприятие показывает их пришедшим по секретной ссылке."
+
+msgid "The event is by invitation: the link lets in only those it already lets in."
+msgstr "Мероприятие по приглашению: ссылка впускает только тех, кого оно уже впускает."
+
+msgid "Replace the link? The old one will open nothing, and those who came by it will see the riders no more."
+msgstr "Заменить ссылку? Старая перестанет открываться, и пришедшие по ней больше не увидят участников."
+
+msgid "Replace the link"
+msgstr "Заменить ссылку"
