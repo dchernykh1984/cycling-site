@@ -61,6 +61,22 @@ export const SEAT_RAISE_M = { drops: 0.07 };
 // drops -- hands on the hoods looked poor before the eyes (the maintainer, 2026-12-15); the figure seen from outside
 // keeps its hoods
 export const OWN_SEAT = { hoods: 'drops' };
+// a bar's radius at its clamp, metres (31.8 mm across)
+export const BAR_R = 0.0159;
+// The computer's mount before the eyes, out in front of the bar as a rider's is (the maintainer, 2026-12-15: the page's
+// computer, lifted with the deck's tip, stood in the air): a band round the bar on either side of the stem, a bridge
+// before the stem and a tongue under the computer. `under`: the computer's box in the deck, whose middle the bar's axis
+// runs through (clampOf), along x
+export function makeMount(THREE, material, under) {
+  const g = new THREE.Group(), add = (geometry, x, y, z, turn = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.z = turn; m.renderOrder = 5; g.add(m); };
+  const thick = 0.006, y = under.min.y - thick / 2, band = BAR_R + 0.0025, front = -0.03;
+  for (const side of [-1, 1]) add(new THREE.CylinderGeometry(band, band, 0.012, 20), side * 0.028, 0, 0, Math.PI / 2);
+  add(new THREE.BoxGeometry(0.068, thick, -front - 0.014), 0, y, (front - 0.014) / 2);
+  const reach = (under.min.z + under.max.z) / 2 - 0.01; // a little past the computer's middle
+  add(new THREE.BoxGeometry(0.024, thick, front - reach), 0, y, (front + reach) / 2);
+  g.name = 'mount';
+  return g;
+}
 // the page's bars' parts the first person's own stand in for (js/render.js makeBars)
 export const PAGE_BARS = ['bar', 'hand', 'computer', 'tyre'];
 // the clamp among a bar's points [[x, y, z], ...] in the bike's frame: over the stem, a little under its top, at its
@@ -239,11 +255,11 @@ export function startRiders() {
   };
   // the bars before the eyes, as the rider's own bike is (BARS): its file's bar in the page's bars in place of the
   // page's drop bar, held by the rider's own hands (hands.js) in place of the page's round gloves, with a copy of
-  // the page's computer, the whole lifted BARS_LIFT_M (and SEAT_RAISE_M) and tipped
+  // the page's computer on a mount (makeMount), the whole lifted BARS_LIFT_M (and SEAT_RAISE_M) and tipped
   // BARS_TILT; the page's drop bar, round gloves, computer and tyre out of sight. Until the first bike's file has
   // come, the page's bars; after a change of bike, the last one's until the new one's has come. Bars that cannot be
   // put there -- a file built anew otherwise -- leave the page's, said once.
-  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null;
+  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null, mount = null;
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
     const scene = models[file].scene, bar = scene.getObjectByName(BARS_NEAR) || scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
@@ -276,9 +292,10 @@ export function startRiders() {
     own.name = 'own bar'; own.renderOrder = 5;
     dropCockpit();
     const hand = beforeEyes(handOn(seat, out, marks), clamp), hands = ownHands(ch, seat, hand), deck = new THREE.Group();
-    // the page's computer with them, on their stem; the page's own drop bar, round gloves and computer out of sight
-    const computer = bars.children.filter(o => o.name === 'computer');
-    deck.add(own, hands, ...computer.map(o => Object.assign(o.clone(), { visible: true })));
+    // the page's computer with them, on its mount; the page's own drop bar, round gloves and computer out of sight
+    const computer = bars.children.filter(o => o.name === 'computer').map(o => Object.assign(o.clone(), { visible: true })), under = new THREE.Box3();
+    computer.forEach(o => { o.updateMatrix(); o.geometry.computeBoundingBox(); under.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)); });
+    deck.add(own, hands, ...computer, mount ||= makeMount(THREE, barMaterial, under));
     deck.rotation.x = BARS_TILT; deck.position.y = SEAT_RAISE_M[seat] || 0; deck.name = 'own deck';
     bars.add(deck);
     cockpit = { hands, deck };
