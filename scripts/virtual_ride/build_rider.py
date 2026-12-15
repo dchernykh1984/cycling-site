@@ -2,6 +2,8 @@
 
 blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview] [seat]
 
+with node on the PATH: the hands are desktop/page/hands.js's.
+
 A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
 (build_bike.py), their hands gloves closed round its drops (desktop/page/hands.js's, as before the eyes: node runs it),
 their feet turning its pedals through one turn of the cranks, and dressed:
@@ -21,6 +23,7 @@ whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
 
 import json
 import math
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -660,8 +663,14 @@ def fist_of(grip):
         "import(process.argv[1]).then(m => console.log(JSON.stringify({ pieces: m.handPieces(process.argv[2]),"
         " frame: m.handFrame(process.argv[2]) })))"
     )
-    argv = ["node", "-e", code, HANDS_JS.as_uri(), grip]
-    out = subprocess.run(argv, capture_output=True, text=True, check=True)  # noqa: S603 -- fixed argv, no shell
+    node = shutil.which("node")
+    if node is None:
+        raise RuntimeError("node is not on the PATH: the gloves are desktop/page/hands.js's")
+    out = subprocess.run(  # noqa: S603 -- fixed argv, no shell
+        [node, "-e", code, HANDS_JS.as_uri(), grip], capture_output=True, text=True, check=False
+    )
+    if out.returncode:
+        raise RuntimeError(f"hands.js: {out.stderr.strip()}")
     return json.loads(out.stdout)
 
 
