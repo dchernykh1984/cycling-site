@@ -3,7 +3,7 @@
 blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview] [seat]
 
 A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
-(build_bike.py), their hands on its hoods, their feet turning its pedals through one turn of the cranks, and dressed:
+(build_bike.py), their hands in its drops, their feet turning its pedals through one turn of the cranks, and dressed:
 each part of the body a material of its own (jersey, sleeve, forearm, glove, thigh, shin, shoe, skin) laid out as
 the page's kit pictures are (js/riders.js: jerseyTex, sleeveTex, legTex, shinTex) -- a limb's beginning at its front,
 which the app turns to the back (desktop/page/riders.js LIMB_TURN) --, with a helmet, glasses and, hers, a
@@ -11,9 +11,10 @@ ponytail. Run in Blender 5.3 after build_bike.py. Written as rider_m.glb and rid
 the turn of the cranks their one animation, "ride": at its start the right foot is at the top, as the page's poseRider
 has it at phase 0.
 
-With a seat, how a rider sits by the kind of bike (the maintainer, 2026-12-13; SEATS): "drops" as above, "hoods" with
-the hands on the brake hoods and the back less low, "flat" upright with the hands on a flat bar's grips, "aero" laid
-out on a time trial's bars -- the forearms on their pads, the hands on the tips. Given the bike of that kind
+With a seat, how a rider sits by the kind of bike (the maintainer, 2026-12-13; SEATS): "drops" as above, "drops-high"
+in the drops with the back less low, as on the hoods (2026-12-15), "flat" upright with the hands on a flat bar's
+grips, "aero" laid out on a time trial's bars -- the forearms on their pads, the hands on the tips. Given the bike of
+that kind
 (build_bike.py's bike_<kind>.glb), whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
 """
 
@@ -29,12 +30,14 @@ ARGS = sys.argv[sys.argv.index("--") + 1 :]
 FIGURES, BIKE, OUT = ARGS[0], ARGS[1], ARGS[2]
 PREVIEW = ARGS[3] if len(ARGS) > 3 and ARGS[3] != "-" else None
 SEAT = ARGS[4] if len(ARGS) > 4 else "drops"
-# a seat: where the hands hold (the bike's measure), how far the torso leans at the least -- degrees over the
-# figure's own, the drops' being the riders' -- how far of their length the arms reach, how wide the hands are set
-# (None: the figure's), and whether the elbows rest on pads
+# a seat: where the hands hold (the bike's measure), where the torso leans as if to (the same, unless said: "torso"),
+# how far it leans at the least -- degrees over the figure's own, the drops' being the riders' -- how far of their
+# length the arms reach, how wide the hands are set (None: the figure's), and whether the elbows rest on pads.
+# "drops-high", a road or gravel bike's: the torso as a rider on the hoods holds it, the arms turned down at the
+# shoulders to the drops -- the riders held the hoods while the eyes held the drops (the maintainer, 2026-12-15)
 SEATS = {
     "drops": {"hold": "drops", "lean": 0, "reach": 0.93, "hands": None, "pads": False},
-    "hoods": {"hold": "hoods", "lean": -9, "reach": 0.95, "hands": None, "pads": False},
+    "drops-high": {"hold": "drops", "torso": "hoods", "lean": -9, "reach": 0.95, "hands": None, "pads": False},
     "flat": {"hold": "grip", "lean": -24, "reach": 0.93, "hands": "grip", "pads": False},
     "aero": {"hold": "tip", "lean": 14, "reach": 1.0, "hands": "tip", "pads": True},
 }
@@ -497,7 +500,7 @@ def saddle_lift(rig, who, bike):
 
 def seat(rig, who, bike):
     """sits the figure on the bike: its saddle as high as its legs ask, its hips over it, its torso leant to the bars,
-    its hands on the hoods"""
+    its hands where its seat holds them"""
     arm = rig.arm
     tall = max(p[2] for p in world_points(bike["body"])) - min(p[2] for p in world_points(bike["body"]))
     arm.scale = arm.scale * (who["tall"] / tall)
@@ -546,12 +549,13 @@ def seat(rig, who, bike):
         rig.update()
 
     sit()
-    # leant further, a little, while the arms, a little bent, do not reach the hoods; the head held up by as much
-    hold = bike[how["hold"]]
+    # leant further, a little, while the arms, a little bent, do not reach where the torso leans to; the head held up
+    # by as much
+    hold, lean_to = bike[how["hold"]], bike[how.get("torso", how["hold"])]
     wide = who["hands"] if how["hands"] is None else abs(bike[how["hands"]].x)
     pad = bike.get("pad")
     for _ in range(16):
-        shoulder, wrist = rig.head("upperArm.L"), Vector((wide, hold.y, hold.z))
+        shoulder, wrist = rig.head("upperArm.L"), Vector((wide, lean_to.y, lean_to.z))
         upper_arm = (rig.head("foreArm.L") - shoulder).length
         # on pads the upper arm alone must reach: from the shoulder down to the elbow's rest
         if how["pads"]:

@@ -32,13 +32,15 @@ export const SADDLE = 'saddle';
 export const LIMB_TURN = 0.5; // how far round a limb its picture is turned on the model (see dressed)
 const KIT_SCALE = 2; // the kit's pictures as fine as kits.js paints them
 // The bike and the seat by the kind of bike a rider chose (the page's BIKE_TYPES; the maintainer, 2026-12-13: a bike
-// for each type, the rider seated for it): [the bike's file, the seat]. A road bike's rider holds the hoods, an aero
-// road bike's the drops, a time trial's lies on its bars, a flat bar's sits up. One who chose none -- every other
-// rider of a ride, whose bike the page does not say -- rides the road bike.
+// for each type, the rider seated for it): [the bike's file, the seat]. A road or gravel bike's rider holds the drops,
+// the back as high as on the hoods ("drops-high": the riders held the hoods while the eyes held the drops, the
+// maintainer, 2026-12-15), an aero road bike's the drops with the back lower, a time trial's lies on its bars, a flat
+// bar's sits up. One who chose none -- every other rider of a ride, whose bike the page does not say -- rides the road
+// bike.
 // The third: how far its tyres stand taller than the road bike's, metres -- the bike and its rider lifted by as much,
 // or a fat tyre ran sunk in the road (scripts/virtual_ride/build_bike.py KINDS: a tenth of the wheel by its tyre's share).
 export const BIKES = {
-  road: ['bike', 'hoods', 0], aero: ['bike_aero', 'drops', 0], tt: ['bike_tt', 'aero', 0], gravel: ['bike_gravel', 'hoods', 0.0085],
+  road: ['bike', 'drops-high', 0], aero: ['bike_aero', 'drops', 0], tt: ['bike_tt', 'aero', 0], gravel: ['bike_gravel', 'drops-high', 0.0085],
   hybrid: ['bike_hybrid', 'flat', 0.005], mtb: ['bike_mtb', 'flat', 0.024], fs: ['bike_fs', 'flat', 0.027],
 };
 export const looksOf = kind => BIKES[kind] || BIKES.road;
@@ -62,10 +64,10 @@ export const SEAT_RAISE_M = { drops: 0.02, aero: -0.13 };
 // mode's, showed the whole stem under the bar (the maintainer, 2026-12-15); by the tangent of half its angle
 export const REST_FOV = 72, LENS_LOWER_M = 0.118;
 export const liftFor = fov => BARS_LIFT_M - LENS_LOWER_M * (Math.tan(fov * Math.PI / 360) - Math.tan(REST_FOV * Math.PI / 360));
-// the seat first person holds the bar in, for the seat a bike asks (BIKES) where it is another: a drop bar in its
-// drops -- hands on the hoods looked poor before the eyes (the maintainer, 2026-12-15); the figure seen from outside
-// keeps its hoods
-export const OWN_SEAT = { hoods: 'drops' };
+// the seat first person holds the bar in, for the seat a bike asks (BIKES) where it is another: a road or gravel bike's
+// in the drops as the aero road bike's are (GRIPS.drops) -- hands on the hoods looked poor before the eyes (the
+// maintainer, 2026-12-15)
+export const OWN_SEAT = { 'drops-high': 'drops' };
 // a bar's radius at its clamp, metres (31.8 mm across)
 export const BAR_R = 0.0159;
 // the computer that much higher than the page has it, over the bar as the maintainer's own stands
