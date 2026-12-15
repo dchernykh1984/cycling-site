@@ -39,13 +39,13 @@ home page, Map, Knowledge Base) is addressed under its own language's prefix
 (`cycling_site/page_mixins.OwnLanguageUrlMixin`), not under the default language's.
 
 **Virtual ride** (`trainer/`, `/<lang>/virtual-ride/`) frames an indoor-trainer page,
-`trainer/static/trainer/alatau.html`, in an iframe that may use Web Bluetooth, WebUSB (an ANT+ stick), the screen wake
+`trainer/static/trainer/virtual-ride.html`, in an iframe that may use Web Bluetooth, WebUSB (an ANT+ stick), the screen wake
 lock and full screen. "Open full screen" puts that frame on the whole screen, as a protocol's button does, and
 Escape brings the page back; where a frame cannot go full screen (an iPhone) the link opens the same page on its
 own (`trainer/static/trainer/virtual-ride.js`, `tests/e2e/test_virtual_ride.py`). Wagtail's userbar, drawn on the
 site's other pages for a member who may open its admin, is left off this one in every skin: its button sat over
 the trainer's pause button in the frame's corner (`tests/test_virtual_ride.py`). The page is a static file that
-loads its own files from `trainer/static/trainer/alatau/`, in the order it lists them: `alatau.css`, its
+loads its own files from `trainer/static/trainer/virtual-ride/`, in the order it lists them: `virtual-ride.css`, its
 words (`text/<lang>.js`), its maps (`maps/`, below), its rider catalogue (`data/`) and its code, a file
 per part of it (`js/`: the physics, the ride, the scene, the riders, the devices, the HUD, the site's API and the
 rest). three.js 0.187.0 comes from the site itself (`trainer/static/trainer/vendor/three/0.187.0/`), as a module
@@ -1046,7 +1046,7 @@ Where the code still assumes a place, a brand or a sport (constitution, principl
   `home/forms.py`, `locations/forms.py`, `api/schemas.py` and their templates), and helpers loop over
   a literal `("ru", "kk", "en")` (`api/endpoints/content.py`, `locations/models.py`,
   `cycling_site/skins.py`). A fourth language would need changes in each.
-- The virtual ride page carries its own maps (`trainer/static/trainer/alatau/maps/`, a folder per
+- The virtual ride page carries its own maps (`trainer/static/trainer/virtual-ride/maps/`, a folder per
   city or region; Almaty and the Almaty Region have routes so far) and the kits its rider may wear, UBT's the default
   (`data/`). A new map comes with a new revision of the page -- its folder and a line in it; the site
   stores only the route key and name the page sends. Three of the page's words still name Almaty: its title and its

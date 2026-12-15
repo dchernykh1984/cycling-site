@@ -51,11 +51,11 @@ word, not by a migration. Without a schedule or a ride, everything stays as it i
   several races: `GroupRide.competition` (`related_name="virtual_races"`) is not unique.
   `trainer/discord.py` finds an event's Discord room the same way -- `virtual_ride`, then its races
   -- and takes a closed room's line out of the event's description. A copy takes no ride.
-- The page's calendar box (`sendEventDraft`, `trainer/static/trainer/alatau/js/group-ride.js`) sends
+- The page's calendar box (`sendEventDraft`, `trainer/static/trainer/virtual-ride/js/group-ride.js`) sends
   the event's draft (`SubmitDraftView`, `calendar_app/draft.py`): the date, which the view sets again
   from `start_at` at the venue's zone; the line under the link and the description in each language,
   from `ev.racePreview` / `ev.ridePreview` and `ev.raceText` / `ev.rideText`
-  (`trainer/static/trainer/alatau/text/*.js`), both naming the start on the host's clock with its
+  (`trainer/static/trainer/virtual-ride/text/*.js`), both naming the start on the host's clock with its
   offset, the description's "Start" item linking to the ride (`?group=<id>`); and the picture's lines
   -- the route, `picture_when` on the same clock, the title, the route's length and climb -- which
   `calendar_app.ride_picture.draw` draws once into `preview_image` -- as `ride-<event id>.jpg`, and

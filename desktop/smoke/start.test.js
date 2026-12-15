@@ -35,7 +35,7 @@ describe('the app with no site', () => {
       address: location.href, three: THREE.REVISION, app: window.desktop.app,
       drawing: !!renderer && renderer.getContext() instanceof WebGL2RenderingContext,
     }));
-    assert.match(seen.address, /^app:\/\/trainer\/alatau\.html\?lang=(ru|kk|en)$/);
+    assert.match(seen.address, /^app:\/\/trainer\/virtual-ride\.html\?lang=(ru|kk|en)$/);
     assert.deepEqual([seen.three, seen.app, seen.drawing], ['187', true, true]);
     // the trainer's devices: Web Bluetooth there on every system (on Linux behind Chromium's experimental switch)
     assert.equal(await page.evaluate(() => typeof (navigator.bluetooth && navigator.bluetooth.requestDevice)), 'function');
@@ -272,7 +272,7 @@ describe('the app with no site', () => {
     await page.evaluate(() => { location.href = 'https://evil.example/'; });
     await page.waitForTimeout(500);
     assert.equal(opened, true);
-    assert.match(page.url(), /^app:\/\/trainer\/alatau\.html/);
+    assert.match(page.url(), /^app:\/\/trainer\/virtual-ride\.html/);
     assert.equal(app.windows().length, 1);
   });
 });

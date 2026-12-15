@@ -223,10 +223,10 @@ class SavedRidesTests(MemberClientMixin, TestCase):
         self.assertEqual(self.client_a.get(f"{API}/records").json()["routes"][0]["duration_s"], 1100)
 
     def test_the_page_keeps_the_site_s_limit_of_the_wind_a_route_s_time_counts_in(self):
-        page = (Path(records.__file__).parent / "static/trainer/alatau/js/records.js").read_text(encoding="utf-8")
+        page = (Path(records.__file__).parent / "static/trainer/virtual-ride/js/records.js").read_text(encoding="utf-8")
         self.assertIn(f"const ROUTE_TIME_WIND_MS = {records.ROUTE_TIME_WIND_MS};", page)
         for lang in ("ru", "kk", "en"):
-            words = (Path(records.__file__).parent / f"static/trainer/alatau/text/{lang}.js").read_text(
+            words = (Path(records.__file__).parent / f"static/trainer/virtual-ride/text/{lang}.js").read_text(
                 encoding="utf-8"
             )
             hint = next(line for line in words.splitlines() if '"wind.hint"' in line)

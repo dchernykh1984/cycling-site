@@ -25,7 +25,7 @@
     `repeated_from_ids`, `GET` and `PATCH /api/v1/cabinet/repeats`, `GET /api/v1/cabinet/repeat-notices` and
     `POST /api/v1/cabinet/repeat-notices/{copy_id}`, with tests.
 12. [x] An event tied to a virtual ride: every door leads to the virtual ride page, which fills its gather
-    form from the ride (`trainer/static/trainer/alatau/js/group-ride.js` and its texts), and the draft's
+    form from the ride (`trainer/static/trainer/virtual-ride/js/group-ride.js` and its texts), and the draft's
     `repeat` makes the copy by the rules (`SubmitDraftView`, `calendar_app/draft.py`); the API's 409.
 13. [x] The terms of use and the privacy policy: each paragraph in ru, kk and en, and each page's date.
 14. [x] Every new word in Russian and Kazakh (the `translations` skill).

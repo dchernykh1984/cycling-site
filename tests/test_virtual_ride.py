@@ -26,7 +26,7 @@ class VirtualRideTests(TestCase):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200, lang)
             self.assertContains(response, '<iframe class="virtual-ride-frame"')
-            self.assertContains(response, "trainer/alatau.html")
+            self.assertContains(response, "trainer/virtual-ride.html")
             self.assertContains(response, title)
 
     def test_the_trainer_is_told_the_language_of_the_page(self):
@@ -34,14 +34,14 @@ class VirtualRideTests(TestCase):
             with translation_override(lang):
                 url = reverse("virtual_ride")
             # the frame and the full-screen link both open the trainer in the reader's language
-            self.assertContains(self.client.get(url), f"trainer/alatau.html?lang={lang}", count=2)
+            self.assertContains(self.client.get(url), f"trainer/virtual-ride.html?lang={lang}", count=2)
 
     def test_a_link_to_a_group_race_reaches_the_trainer(self):
         with translation_override("kk"):
             url = reverse("virtual_ride")
-        self.assertContains(self.client.get(url, {"group": "12"}), "alatau.html?lang=kk&amp;group=12", count=2)
+        self.assertContains(self.client.get(url, {"group": "12"}), "virtual-ride.html?lang=kk&amp;group=12", count=2)
         for junk in ("abc", "12x", "\u00b2", "1" * 13):
-            self.assertContains(self.client.get(url, {"group": junk}), 'alatau.html?lang=kk"', count=2)
+            self.assertContains(self.client.get(url, {"group": junk}), 'virtual-ride.html?lang=kk"', count=2)
 
     def test_a_gather_form_the_desktop_app_hands_over_reaches_the_trainer(self):
         # what the member typed in the app's gather form, to gather here with the site's session (issue #618)
@@ -84,7 +84,7 @@ class VirtualRideTests(TestCase):
 
     def test_the_three_js_the_page_imports_ships_with_the_site(self):
         # js/boot.js imports three.js by its path, and the module its core: neither is in the page's list of files
-        boot = trainer_page.PAGE.parent / "alatau" / "js" / "boot.js"
+        boot = trainer_page.PAGE.parent / "virtual-ride" / "js" / "boot.js"
         module = (
             boot.parent / re.search(r"^import \* as THREE from '([^']+)';$", boot.read_text(encoding="utf-8"), re.M)[1]
         )

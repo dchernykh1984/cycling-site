@@ -96,7 +96,7 @@ let ticker = null;
 // came and every hidden ride stood -- and made again on the next hide when it failed (review, 2026-12-05)
 function makeTicker() {
   try {
-    ticker = new Worker('alatau/js/ticker-worker.js');
+    ticker = new Worker('virtual-ride/js/ticker-worker.js');
     ticker.onmessage = hiddenTick;
     ticker.onerror = () => { ticker = null; };
   } catch (e) { ticker = null; }

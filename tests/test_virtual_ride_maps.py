@@ -27,9 +27,9 @@ from trainer.models import VirtualRide
 RIDDEN = {"center", "medeu", "oldtown", "kyrbaltabay-tuganbay"}  # the last live since 2026-11-26
 # What world.js draws along a route
 SCENERIES = {"city", "gorge", "steppe", "racetrack"}
-OBJECTS = trainer_page.PAGE.parent / "alatau" / "objects"
+OBJECTS = trainer_page.PAGE.parent / "virtual-ride" / "objects"
 # The kids' map's plants and animals (js/fairy.js), the ways its animals move and what one does as the rider comes
-FAIRY = trainer_page.PAGE.parent / "alatau" / "fairy"
+FAIRY = trainer_page.PAGE.parent / "virtual-ride" / "fairy"
 MOVES = {"stand", "sleep", "walk", "hop", "circle", "swim", "fly", "flutter"}
 REACTIONS = {"look", "wave", "flee", "takeoff", "cross"}
 # The empty steppe its routes lie in (scripts/virtual_ride/fairyland.py): no road, track or place on OpenStreetMap
@@ -83,7 +83,7 @@ class MapsTests(SimpleTestCase):
                         self.assertTrue(all(isinstance(text, str) and text.strip() for text in word.values()))
 
     def test_the_maps_load_after_their_registry_and_before_the_route_is_picked(self):
-        files, code = trainer_page.local_files(), trainer_page.PAGE.parent / "alatau" / "js"
+        files, code = trainer_page.local_files(), trainer_page.PAGE.parent / "virtual-ride" / "js"
         listed = [files.index(path) for path in files if path.parent.parent == trainer_page.MAPS]
         # addMap is js/maps.js's; js/race.js picks the route out of ROUTES as it loads
         self.assertLess(files.index(code / "maps.js"), min(listed))
@@ -557,7 +557,7 @@ class ObjectsTests(SimpleTestCase):
         files = trainer_page.local_files()
         listed = [path for path in files if path.parent == OBJECTS]
         self.assertEqual(sorted(path.name for path in listed), sorted(path.name for path in OBJECTS.glob("*.js")))
-        registry = files.index(trainer_page.PAGE.parent / "alatau/js/landmarks.js")
+        registry = files.index(trainer_page.PAGE.parent / "virtual-ride/js/landmarks.js")
         self.assertTrue(all(files.index(path) > registry for path in listed))
 
     def test_an_object_file_adds_the_one_object_it_is_named_after(self):
@@ -676,7 +676,7 @@ class KidsMapTests(SimpleTestCase):
         files = trainer_page.local_files()
         listed = [path for path in files if path.parent == FAIRY]
         self.assertEqual(sorted(path.name for path in listed), sorted(path.name for path in FAIRY.glob("*.js")))
-        registry = files.index(trainer_page.PAGE.parent / "alatau/js/fairy.js")
+        registry = files.index(trainer_page.PAGE.parent / "virtual-ride/js/fairy.js")
         self.assertTrue(all(files.index(path) > registry for path in listed))
 
     def test_a_kids_route_is_a_loop_of_10_to_15_km_in_the_empty_steppe(self):

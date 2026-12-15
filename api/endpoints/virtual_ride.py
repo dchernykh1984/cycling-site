@@ -1,6 +1,6 @@
 """Virtual ride: a member's saved rides and records, group races, and riding together.
 
-The trainer page (trainer/static/trainer/alatau.html) calls these from the member's browser with
+The trainer page (trainer/static/trainer/virtual-ride.html) calls these from the member's browser with
 their session; API clients use the personal Bearer token like everywhere else in /api/v1/.
 """
 
@@ -579,7 +579,7 @@ class PresenceIn(Schema):
     lane_m: float = Field(2, ge=0, le=15)
     finished_s: float | None = Field(None, ge=0, le=24 * 3600)
     cda: float = Field(0.32, ge=0.1, le=1.2)  # the rider's drag area, m2: the wake they leave depends on it
-    # the rider's height, cm, within the page's own field (alatau.html #height): the others draw them at it
+    # the rider's height, cm, within the page's own field (virtual-ride.html #height): the others draw them at it
     height_cm: int = Field(178, ge=70, le=220)
     # the kit the rider wears (the page's own ids: a team's, "ubt" among them, or a bot's), and the figure a member
     # whose profile names no gender chose: the others draw them so

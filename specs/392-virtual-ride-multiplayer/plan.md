@@ -4,7 +4,7 @@
 
 ## Summary
 
-The trainer page (`trainer/static/trainer/alatau.html`) stays one self-contained file in the site's
+The trainer page (`trainer/static/trainer/virtual-ride.html`) stays one self-contained file in the site's
 frame and talks to `/api/v1/virtual-ride/` with the member's session. The site stores rides, group
 races and who is on the page (`trainer` app); records are computed (`trainer/records.py`), riding
 together is polling (`trainer/live.py`, no socket server), Strava is an adapter over `requests`

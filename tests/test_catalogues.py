@@ -96,7 +96,7 @@ def _word(*codes: int) -> str:
 def test_russian_says_how_far_was_ridden_with_no_proekhano():
     # "proekhano" grates on the maintainer's ear (2026-12-02): the site's Russian and the trainer's say "proideno"
     stem = _word(0x043F, 0x0440, 0x043E, 0x0435, 0x0445, 0x0430, 0x043D)  # "proekhan", any of its endings
-    trainer = Path(settings.BASE_DIR, "trainer/static/trainer/alatau/text/ru.js").read_text(encoding="utf-8")
+    trainer = Path(settings.BASE_DIR, "trainer/static/trainer/virtual-ride/text/ru.js").read_text(encoding="utf-8")
     assert [msgid for msgid, msgstr in _entries("ru") if stem in msgstr.lower()] == []
     assert stem not in trainer.lower()
 

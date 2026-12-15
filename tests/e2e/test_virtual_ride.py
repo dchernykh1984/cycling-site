@@ -405,7 +405,7 @@ def test_every_route_runs_on_without_turning_back_or_knotting(page: Page, live_s
     # a route's points come from a map's streets: a spur ridden out and back, or two points on top of each other,
     # would make the rider turn round or twitch where the street goes straight on -- but where a route turns back on
     # its road (its points carry the rider's own line there, short of their lane), from edge to edge
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildTrack === 'function'")
     faults = page.evaluate(
         """() => ROUTES.flatMap(r => {
@@ -440,9 +440,9 @@ def test_every_object_file_loads_and_adds_its_object(page: Page, live_server):
     # left the map, and no test saw it -- every file loads and adds the object it is named after
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof OBJECTS !== 'undefined' && typeof buildWorld === 'function'")
-    files = sorted(path.stem for path in (trainer_page.PAGE.parent / "alatau" / "objects").glob("*.js"))
+    files = sorted(path.stem for path in (trainer_page.PAGE.parent / "virtual-ride" / "objects").glob("*.js"))
     assert sorted(page.evaluate("Object.keys(OBJECTS)")) == files
     assert not [e for e in errors if "SyntaxError" in e or "already been declared" in e], errors
 
@@ -451,7 +451,7 @@ def test_every_object_file_loads_and_adds_its_object(page: Page, live_server):
 def test_every_route_s_grade_rises_and_falls_without_steps(page: Page, live_server):
     # a route's points lie 4 m apart all along it, and its grade changes by under a point and a half in 10 m: spaced
     # by its map's points, from centimetres to twenty metres apart, it jumped by up to ten points in a few metres
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildTrack === 'function'")
     faults = page.evaluate(
         """() => ROUTES.flatMap(r => {
@@ -484,7 +484,7 @@ def test_a_rider_turns_through_every_corner_smoothly(page: Page, live_server):
     # lane jumped back at each point of a corner and the rider swung round in four or five jerks. A turn back on the
     # road -- the route reversing within 8 m either side -- turns as tight as its road is wide (the Cosmostation's 7 m,
     # 13.5 degrees on the track's 4 m samples): there only its turning's growth is held
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
     faults = page.evaluate(
         """() => ROUTES.flatMap(r => {
@@ -541,7 +541,7 @@ def test_a_sight_on_a_road_ridden_both_ways_is_told_on_the_side_it_is_passed(pag
     left at the end of the Cosmostation's lap, where they pass it on the right: on Granfondo, crossing the mountains'
     way, it is told on the mountains' side; on the Cosmostation, 44 m past its start, on the way back alone, on the
     right -- at the start the rider is by it already."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
     told = page.evaluate(
         """() => ['granfondo', 'kosmostantsiya'].map(id => {
@@ -558,7 +558,7 @@ def test_a_sight_on_a_road_ridden_both_ways_is_told_on_the_side_it_is_passed(pag
 def test_a_sight_is_told_of_where_it_is_in_view_and_not_in_a_tunnel_s_cutting(page: Page, live_server):
     """Nurly Tau was told of on the Central loop and Granfondo while their riders were down Al-Farabi's tunnel,
     whose walls hid it: a sight is told of before such a cutting, ahead of it to one side."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
     seen = page.evaluate(
         """() => ['center', 'granfondo'].map(id => {
@@ -575,7 +575,7 @@ def test_a_sight_is_told_of_where_it_is_in_view_and_not_in_a_tunnel_s_cutting(pa
 def test_every_tree_house_and_sight_stands_in_the_ground(page: Page, live_server):
     # the ground as drawn is flat between the terrain's vertices, tens of metres apart: set on the shape those vertices
     # sample rather than on the ground itself, a tree or a house hangs in the air where the ground dips under it
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     faults = page.evaluate(
         """() => {
@@ -654,7 +654,7 @@ def test_no_tree_is_buried_in_a_road_s_bank(page: Page, live_server):
     """(the maintainer, 2026-12-03) Trees planted on the land where a road's bank lay over it stood in the bank: up to
     26 m deep on the Cosmostation's serpentines, up to 2 m by the city's roads. One there stands on the bank, its trunk
     a little way into it as into the land."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     buried = page.evaluate(
         """() => {
@@ -684,7 +684,7 @@ def test_no_tree_is_buried_in_a_road_s_bank(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_no_tree_stands_on_a_road_or_its_shoulder(page: Page, live_server):
     # measured to the route itself: its coarse points are 32 m apart, and a bend between two of them looked far away
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     close = page.evaluate(
         """() => {
@@ -711,7 +711,7 @@ def test_no_tree_stands_on_a_road_or_its_shoulder(page: Page, live_server):
 @pytest.mark.django_db(transaction=True)
 def test_a_road_ridden_out_and_back_is_drawn_once_and_finishes_at_its_start(page: Page, live_server):
     # the way back runs on the road the way out drew: drawn again at the same height, the two would flicker
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     found = page.evaluate(
         """() => {
@@ -765,7 +765,7 @@ def test_where_a_frame_cannot_go_full_screen_the_trainer_opens_on_a_page_of_its_
     page.goto(f"{live_server.url}/en/virtual-ride/")
     with page.context.expect_page() as opened:
         page.get_by_role("link", name="Open full screen").click()
-    assert "/static/trainer/alatau.html?" in opened.value.url
+    assert "/static/trainer/virtual-ride.html?" in opened.value.url
     assert page.evaluate("document.fullscreenElement") is None
 
 
@@ -910,7 +910,7 @@ def test_a_map_far_from_the_others_is_laid_out_from_its_own_origin(page: Page):
     degrees being shorter."""
     trainer_page.blank_page_with_three(page)
     for name in _MAP_ALONE:
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     laid = page.evaluate(
         """() => {
             const named = { ru: 'n', kk: 'n', en: 'n' };
@@ -934,7 +934,7 @@ def test_a_route_passes_the_sights_of_its_own_map_only(page: Page):
     """Two maps may list one sight, each for its own routes: on either route it stands once, not twice."""
     trainer_page.blank_page_with_three(page)
     for name in _MAP_ALONE:
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     passed = page.evaluate(
         """() => {
             const named = n => ({ ru: n, kk: n, en: n }), origin = { lat: 51.16, lon: 71.43 };
@@ -1142,7 +1142,7 @@ def test_a_ride_s_intervals_icu_result_links_it_or_offers_another_try(page: Page
 
 def test_every_button_of_the_setup_page_is_big_enough_to_tap_on_a_phone(page: Page, live_server):
     page.set_viewport_size({"width": 360, "height": 740})
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=kk")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=kk")
     # the words are in place before the 3D starts, and the buttons with them: a browser that cannot
     # draw 3D (a headless Firefox on CI) has them too
     expect(page.locator("#btnStart")).to_have_text(page.evaluate("TEXT.kk.start"))
@@ -1155,7 +1155,7 @@ def test_every_button_of_the_setup_page_is_big_enough_to_tap_on_a_phone(page: Pa
 
 def test_the_web_draws_as_it_always_has_with_no_choice_of_graphics(page: Page, live_server):
     # the graphics presets are the desktop app's (issue #618): the web stays on low, and offers no choice
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof quality === 'function'")
     assert page.evaluate("quality()") == "low"
     expect(page.locator("#qualityField")).to_be_hidden()
@@ -1172,7 +1172,7 @@ def test_a_device_without_3d_is_told_so_and_the_page_raises_nothing_more(page: P
             HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
                 return /webgl/.test(kind) ? null : get.call(this, kind, ...rest); }; })()"""
     )
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     # three.js draws with WebGL2 alone: the page names what the browser lacks
     expect(page.locator("#loading")).to_have_text(page.evaluate("TEXT.en['boot.noWebGL2']"))
     page.wait_for_timeout(1500)  # the fonts arrive after the failed start
@@ -1189,7 +1189,7 @@ def test_a_browser_too_old_for_three_js_is_told_so_and_one_that_lost_it_to_check
     if old:
         page.add_init_script("delete HTMLScriptElement.supports")
     page.route("**/vendor/three/**", lambda route: route.abort())
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     told = "TEXT.en['boot.oldBrowser']" if old else "TEXT.en[webgl2() ? 'boot.noThree' : 'boot.noWebGL2']"
     expect(page.locator("#loading")).to_have_text(page.evaluate(told))
 
@@ -1214,7 +1214,11 @@ def test_the_trainer_asks_the_site_only_what_a_ride_needs(page: Page, live_serve
     asked, sent = [], []
 
     def note(request):
-        if "alatau" in request.frame.url and request.url.startswith(live_server.url) and "/static/" not in request.url:
+        if (
+            "/static/trainer/virtual-ride" in request.frame.url
+            and request.url.startswith(live_server.url)
+            and "/static/" not in request.url
+        ):
             asked.append(f"{request.method} {request.url.removeprefix(live_server.url)}")
             if request.post_data:
                 sent.append(json.loads(request.post_data))
@@ -1241,7 +1245,7 @@ def _ride_alone(page: Page) -> list[str]:
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_content("<!doctype html><title>ride</title>")
     for name in _RIDE_ALONE:
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     page.evaluate(
         """() => {
             const L = 20000, origin = { lat: 0, lon: 0 };
@@ -1440,7 +1444,7 @@ def test_whom_a_rider_hides_behind_changes_the_wake(page: Page):
 def _trainer_answering(page: Page) -> None:
     """A smart trainer that takes every command, answered as FTMS answers; what it is sent is in `sent`."""
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     page.evaluate(
         """() => {
             globalThis.settings = { difficulty: 50 }; globalThis.sent = [];
@@ -1517,7 +1521,7 @@ def test_a_smart_trainer_is_told_the_lighter_drag_of_a_wake_at_once(page: Page):
 def test_a_cadence_sensor_alone_rides_by_the_physics_unless_the_gears_speed_is_chosen(page: Page):
     """Races and free rides take the physics by default; a step of the own plan by gears keeps the gear's speed."""
     errors = _ride_alone(page)
-    page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / "js" / "input.js")
+    page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / "js" / "input.js")
     direct = page.evaluate(
         """() => {
             const none = () => null;
@@ -1539,7 +1543,7 @@ def test_a_cadence_sensor_alone_rides_by_the_physics_unless_the_gears_speed_is_c
 def test_a_smart_trainer_that_answers_each_command_is_given_the_grade(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     written = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1585,7 +1589,7 @@ def test_a_smart_trainer_that_answers_each_command_is_given_the_grade(page: Page
 def test_a_smart_trainer_that_takes_back_control_is_asked_once_then_left_alone(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     asked = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1614,7 +1618,7 @@ def test_a_smart_trainer_that_never_answers_is_driven_all_the_same(page: Page):
     page.clock.install()
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     page.evaluate(
         """() => {
             globalThis.settings = { difficulty: 100 };
@@ -1650,7 +1654,7 @@ def test_a_smart_trainer_that_never_answers_is_driven_all_the_same(page: Page):
 def test_a_trainer_that_does_not_ride_the_route_says_why(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     troubles = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1679,7 +1683,7 @@ def test_a_trainer_that_does_not_ride_the_route_says_why(page: Page):
 def test_a_bike_that_only_sends_its_data_is_not_said_to_be_off_the_route(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     state = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1704,7 +1708,7 @@ def test_a_bike_that_only_sends_its_data_is_not_said_to_be_off_the_route(page: P
 def test_a_trainer_whose_control_point_is_missed_on_a_reconnect_is_still_warned(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     troubles = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1739,7 +1743,7 @@ def test_a_trainer_whose_control_point_is_missed_on_a_reconnect_is_still_warned(
 def test_a_refusal_is_the_connection_s_that_made_it(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     troubles = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1777,7 +1781,7 @@ def test_a_refusal_is_the_connection_s_that_made_it(page: Page):
 def test_a_trainer_that_holds_a_workout_s_power_is_not_said_to_be_off_the_route(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     troubles = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -1921,7 +1925,7 @@ def test_a_trainer_whose_refusals_come_and_go_is_said_once_a_ride(page: Page, li
 def test_a_grade_sent_before_the_trainer_reconnected_is_not_counted_as_on_it(page: Page):
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=trainer_page.PAGE.parent / "alatau" / name)
+        page.add_script_tag(path=trainer_page.PAGE.parent / "virtual-ride" / name)
     sent = page.evaluate(
         """async () => {
             globalThis.settings = { difficulty: 100 };
@@ -2000,7 +2004,7 @@ _SIDEWAYS = """() => {
 
 def _trainer_in_its_menu(page: Page, live_server, lang: str = "en", query: str = "") -> None:
     page.add_init_script(_FRAMES)
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}{query}")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang={lang}{query}")
     # the page's clock is the test's: the real one runs on through the test's own waits, no sleep of the system
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
@@ -2105,7 +2109,7 @@ def test_the_far_relief_is_left_out_over_the_scenery_s_own_ground(page: Page, li
 def test_a_detail_grid_of_the_relief_gives_way_to_the_grid_under_it_without_a_step(page: Page, live_server):
     """Medeu's fine grid ended inside four city sceneries in a step of up to 34 m: across every detail grid's edge
     the land now goes on within a metre."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof reliefAt === 'function'")
     worst = page.evaluate(
         """() => {
@@ -3328,7 +3332,7 @@ def test_on_a_tablet_the_hud_s_blocks_keep_apart_in_a_cadence_plan(page: Page, l
 @pytest.mark.django_db(transaction=True)
 def test_the_hud_does_not_animate_for_a_reader_who_asked_for_less_motion(page: Page, live_server):
     page.emulate_media(reduced_motion="reduce")
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     durations = page.evaluate(
         "['#grade', '#vProg'].map(s => getComputedStyle(document.querySelector(s)).transitionDuration)"
     )
@@ -3339,7 +3343,7 @@ def test_the_hud_does_not_animate_for_a_reader_who_asked_for_less_motion(page: P
 def test_a_cadence_plan_s_time_to_the_end_is_not_cut_off_on_a_phone_held_sideways(page: Page, live_server):
     page.set_viewport_size({"width": 844, "height": 390})
     page.add_init_script(_FRAMES)
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=kk")  # the longest words
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=kk")  # the longest words
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so no ride starts in it")
@@ -3364,7 +3368,7 @@ def _luminance(rgb: str) -> float:
 @pytest.mark.parametrize("state", ["act-ok", "act-near", "act-off"])
 @pytest.mark.django_db(transaction=True)
 def test_the_cadence_against_the_target_reads_over_a_light_sky(page: Page, live_server, state):
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     colour, weight, size = page.evaluate(
         """state => { const cad = document.querySelector('#vCad'); cad.className = state;
             const c = getComputedStyle(cad); return [c.color, c.fontWeight, parseFloat(c.fontSize)]; }""",

@@ -1,7 +1,7 @@
 // The routes' shapes (issue #618, FR-DSK-016): every route built with the trainer page's own shape code (js/track.js)
 // and the vendored three.js, its ridden line sampled every SAMPLE_M, rounded and hashed with its length, its start line
 // and its finish's place -- a fingerprint -- and a shape version that moves only when that fingerprint does. Written to
-// trainer/static/trainer/alatau/data/route-shapes.js, a global the page and the site both read; a route gone stays in it,
+// trainer/static/trainer/virtual-ride/data/route-shapes.js, a global the page and the site both read; a route gone stays in it,
 // removed, so its version is never used again. Rerun on the same files, it writes the same file.
 //   node scripts/virtual_ride/route_shapes.mjs [--check]     (--check: say whether the file is up to date, write nothing)
 import { createHash } from 'node:crypto';
@@ -13,9 +13,9 @@ import vm from 'node:vm';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../trainer/static/trainer');
-const OUT = path.join(ROOT, 'alatau/data/route-shapes.js');
+const OUT = path.join(ROOT, 'virtual-ride/data/route-shapes.js');
 const SAMPLE_M = 5, ROUND_M = 0.1;
-const SHARED = ['alatau/text/ru.js', 'alatau/text/kk.js', 'alatau/text/en.js', 'alatau/js/page.js', 'alatau/js/i18n.js', 'alatau/js/maps.js'];
+const SHARED = ['virtual-ride/text/ru.js', 'virtual-ride/text/kk.js', 'virtual-ride/text/en.js', 'virtual-ride/js/page.js', 'virtual-ride/js/i18n.js', 'virtual-ride/js/maps.js'];
 
 // the page's scripts in a context of their own: what they touch of a browser, stubbed
 function pageContext() {
@@ -30,9 +30,9 @@ function pageContext() {
   context.window = context;
   const run = file => vm.runInContext(readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
   SHARED.forEach(run);
-  const maps = readFileSync(path.join(ROOT, 'alatau.html'), 'utf8').match(/alatau\/maps\/[a-z0-9-]+\/map\.js/g) || [];
+  const maps = readFileSync(path.join(ROOT, 'virtual-ride.html'), 'utf8').match(/virtual-ride\/maps\/[a-z0-9-]+\/map\.js/g) || [];
   maps.forEach(run);
-  run('alatau/js/track.js');
+  run('virtual-ride/js/track.js');
   return context;
 }
 

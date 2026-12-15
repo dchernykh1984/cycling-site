@@ -25,7 +25,7 @@ PEAK_FIELDS = ("peak_5s_w", "peak_1m_w", "peak_5m_w", "peak_20m_w")
 # the longest search for a route's name the page of all rides and the API take
 QUERY_MAX = 100
 # the trainer page's maps, a folder each: its map.js hands addMap() the map's data, its routes' names among it
-MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "alatau" / "maps"
+MAPS = Path(__file__).resolve().parent / "static" / "trainer" / "virtual-ride" / "maps"
 
 
 # The strongest wind a ride's time on its route counts in, m/s (the maintainer, 2026-12-13). Every route is a loop, and

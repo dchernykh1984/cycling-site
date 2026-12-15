@@ -178,5 +178,5 @@ class TwoTabsTests(TransactionTestCase):
 class TrainerLinkTests(SimpleTestCase):
     def test_the_trainer_links_the_virtual_rides_section_by_its_key(self):
         # the trainer's own script cannot read the enum: a key renamed fails here, not a link landing at the page's top
-        script = pathlib.Path(settings.BASE_DIR, "trainer/static/trainer/alatau/js/records.js").read_text()
+        script = pathlib.Path(settings.BASE_DIR, "trainer/static/trainer/virtual-ride/js/records.js").read_text()
         self.assertIn(f"'#{Section.VIRTUAL_RIDES.value}'", script)

@@ -18,7 +18,7 @@ _SCENE = """() => {
 
 
 def _page(page: Page, live_server) -> None:
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(_SCENE)
 
@@ -1032,7 +1032,7 @@ def test_a_kids_route_starts_and_finishes_under_an_old_portal_its_words_in_runes
     # the maintainer's daughter, 2026-12-06: an old abandoned portal, "start" and "finish" in runes on it; its pillars
     # end under the lintel -- through it, their tops hid its words' ends -- and stand off the road; and it is drawn in
     # a few calls, its stone one mesh -- a mesh a block, it took 16-18 (review, 2026-12-06)
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang={lang}")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang={lang}")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(_SCENE)
     seen = page.evaluate(

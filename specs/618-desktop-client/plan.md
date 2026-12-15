@@ -79,14 +79,14 @@ M1 Pro.
 ## Loading three.js without a build
 
 three.js no longer ships a classic-script build.
-- `alatau.html` gets an import map and one module, `js/boot.js`.
+- `virtual-ride.html` gets an import map and one module, `js/boot.js`.
 - A classic script before them checks `HTMLScriptElement.supports('importmap')` and WebGL2; without either (Safari
   before 16.4, a browser without WebGL2) it shows what the browser lacks instead of a blank page.
 - `boot.js` imports three.js, exposes it as `window.THREE`, then runs the page's classic scripts in their order.
   Today's `<script>` list stays in the HTML, marked to run after three.js. The web imports the core only; the app's
   boot imports the addons too (`THREE_ADDONS`), so the web downloads nothing it does not use.
-- The app loads `alatau.html` itself over `app://` -- no second start page, and the relative paths
-  (`new Worker('alatau/js/ticker-worker.js')`) keep working. `boot.js` adds the app's own scripts and the addons
+- The app loads `virtual-ride.html` itself over `app://` -- no second start page, and the relative paths
+  (`new Worker('virtual-ride/js/ticker-worker.js')`) keep working. `boot.js` adds the app's own scripts and the addons
   when `window.desktop` exists.
 - Compatibility with r128's look:
   - `THREE.ColorManagement.enabled = false` and `outputColorSpace = LinearSRGBColorSpace` (r128 drew linear);
@@ -214,7 +214,7 @@ three.js no longer ships a classic-script build.
     and a site ride together when the ranges overlap -- so a compatible app released during the day still rides with
     others before the night deploy;
   - route shapes (FR-DSK-016):
-    - a script (node, run in CI and by a test) writes `alatau/data/route-shapes.js`, a global loaded by `<script src>`
+    - a script (node, run in CI and by a test) writes `virtual-ride/data/route-shapes.js`, a global loaded by `<script src>`
       (hashed like the map files, so a page holds its own deploy's shapes); the site parses the same file;
     - the shape code (`proj`, the curve and its spacing, smoothing, `sampleAt`, `trackAlong`, `gradeAt`, and the
       course's own `buildCourse`, `lineBack` and `COURSE_S0` -- a finish before the line moves a race) moves out of

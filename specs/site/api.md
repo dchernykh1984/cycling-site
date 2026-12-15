@@ -244,7 +244,7 @@ and protocols with the event's upload token. The API has no language prefix.
    member goes through `/<lang>/virtual-ride/app/open/`, which checks the browser's session is that member's),
    `protocol`, `{oldest, current}` of the schemas a ride together runs on, pinned at their version
    (`trainer/protocol.py`), and `shapes`, each route's shape version and fingerprint
-   (`alatau/data/route-shapes.js`). `POST /groups` refuses a route the site has not (409) and keeps the shape it was
+   (`virtual-ride/data/route-shapes.js`). `POST /groups` refuses a route the site has not (409) and keeps the shape it was
    gathered on: its host alone reads `route_changed` when the route changed since. `POST /groups/{id}/enter`, which a
    page awaits before its ride starts, takes the page's `shape_v`, `shape_fp`, `protocol_oldest` and
    `protocol_current` (all optional, a call without them admitted as before); under a lock on the ride, a race compares

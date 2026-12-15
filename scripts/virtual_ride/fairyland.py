@@ -29,7 +29,14 @@ from pathlib import Path
 from typing import Any
 
 MAP = (
-    Path(__file__).resolve().parents[2] / "trainer" / "static" / "trainer" / "alatau" / "maps" / "fairyland" / "map.js"
+    Path(__file__).resolve().parents[2]
+    / "trainer"
+    / "static"
+    / "trainer"
+    / "virtual-ride"
+    / "maps"
+    / "fairyland"
+    / "map.js"
 )
 R = 6371000.0  # the page's own Earth (js/track.js proj)
 STEP_M = 12.0  # between a route's points: the page draws its curve through them, a sample every 4 m

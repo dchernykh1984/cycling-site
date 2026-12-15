@@ -10,13 +10,13 @@ from playwright.sync_api import Page, expect
 from tests import trainer_page
 from tests.e2e.test_virtual_ride import _FRAMES, _ride_alone, _trainer_in_its_menu
 
-_ALATAU = trainer_page.PAGE.parent / "alatau"
+_FILES = trainer_page.PAGE.parent / "virtual-ride"
 
 
 def _with_bluetooth(page: Page) -> list[str]:
     errors = _ride_alone(page)
     for name in ("js/i18n.js", "js/bluetooth.js"):
-        page.add_script_tag(path=_ALATAU / name)
+        page.add_script_tag(path=_FILES / name)
     page.evaluate(
         """() => {
             globalThis.settings = { difficulty: 100 };
@@ -153,7 +153,7 @@ def _plan_screen(page: Page, connected: bool = True, workout_fails: bool = False
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.set_content(_PLAN_SCREEN)
     for name in ("text/ru.js", "text/kk.js", "text/en.js", "js/page.js", "js/i18n.js", "js/helpers.js"):
-        page.add_script_tag(path=_ALATAU / name)
+        page.add_script_tag(path=_FILES / name)
     page.evaluate(
         """({ connected, list, workout, fails }) => {
             globalThis.asked = [];
@@ -170,7 +170,7 @@ def _plan_screen(page: Page, connected: bool = True, workout_fails: bool = False
         }""",
         {"connected": connected, "list": _LIST, "workout": _WORKOUT, "fails": workout_fails},
     )
-    page.add_script_tag(path=_ALATAU / "js" / "workouts.js")
+    page.add_script_tag(path=_FILES / "js" / "workouts.js")
     page.evaluate("() => loadIcuWorkouts()")
     return errors
 
@@ -364,7 +364,7 @@ def test_a_trainer_that_refuses_to_hold_a_power_is_ridden_by_the_grade(page: Pag
 def _menu_in_kazakh(page: Page, live_server, size) -> None:
     page.set_viewport_size({"width": size[0], "height": size[1]})
     page.add_init_script(_FRAMES)
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=kk")  # the longest words
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=kk")  # the longest words
     page.evaluate("() => { asleepS = Infinity; drawFrame(16); }")  # the page's clock is the test's
     if not page.evaluate("typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so the page does not start in it")

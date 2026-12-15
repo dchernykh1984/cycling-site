@@ -12,7 +12,7 @@ from cycling_site.storage import StaticFilesStorage
 from tests import trainer_page
 
 SKIN_TEMPLATE = '<img src="{% static \'skins/orange/img/logo.png\' %}" alt="">\n'
-PAGE_WITH_DATA = '<a data-href="ride/7" href="alatau/alatau.css">x</a><img data-src="photo.jpg" alt="">\n'
+PAGE_WITH_DATA = '<a data-href="ride/7" href="virtual-ride/virtual-ride.css">x</a><img data-src="photo.jpg" alt="">\n'
 
 
 class TrainerPageHashedLinksTests(SimpleTestCase):
@@ -31,7 +31,7 @@ class TrainerPageHashedLinksTests(SimpleTestCase):
         for _name, _hashed, processed in cls.storage.post_process({name: (cls.storage, name) for name in names}):
             if isinstance(processed, Exception):
                 raise processed
-        cls.page = cls.storage.open(cls.storage.stored_name("trainer/alatau.html")).read().decode()
+        cls.page = cls.storage.open(cls.storage.stored_name("trainer/virtual-ride.html")).read().decode()
 
     @classmethod
     def tearDownClass(cls):
@@ -39,7 +39,7 @@ class TrainerPageHashedLinksTests(SimpleTestCase):
         super().tearDownClass()
 
     def test_the_page_links_the_hashed_versions_of_its_own_files(self):
-        links = re.findall(r'(?:src|href)="(alatau/[^"]+)"', self.page)
+        links = re.findall(r'(?:src|href)="(virtual-ride/[^"]+)"', self.page)
         self.assertEqual(len(links), len(trainer_page.local_files()) + 2)  # and the menu's and the ride's music
         for link in links:
             # the very file the page was built with: a changed script renames itself and the page
@@ -58,4 +58,6 @@ class TrainerPageHashedLinksTests(SimpleTestCase):
         page = self.storage.open(self.storage.stored_name("trainer/with-data.html")).read().decode()
         self.assertIn('data-href="ride/7"', page)
         self.assertIn('data-src="photo.jpg"', page)
-        self.assertIn(f'href="{self.storage.stored_name("trainer/alatau/alatau.css").removeprefix("trainer/")}"', page)
+        self.assertIn(
+            f'href="{self.storage.stored_name("trainer/virtual-ride/virtual-ride.css").removeprefix("trainer/")}"', page
+        )

@@ -119,7 +119,7 @@ export function slabsOf(wide, bottom, top, turn = 0) {
   }
   return { position, uv, normal, index, wide, bottom, top };
 }
-// A kids' map's trees that are real ones (trainer/static/trainer/alatau/fairy/plants.js: a fir of three cones, a dark
+// A kids' map's trees that are real ones (trainer/static/trainer/virtual-ride/fairy/plants.js: a fir of three cones, a dark
 // forest's, an oak of five balls): which baked trees stand for each, how tall and how wide at most in the plant's own
 // metres, and the colour they lean to -- a dark forest's fir all but black
 export const KIDS = {

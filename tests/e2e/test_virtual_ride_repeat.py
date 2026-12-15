@@ -81,7 +81,7 @@ def _open_repeat(page: Page, live_server, member: User, event: Competition) -> F
     inject_session(page, live_server, member)
     page.goto(live_server.url + in_language(reverse("competition_repeat", args=[event.pk]), "en"))
     assert f"/en/virtual-ride/?repeat={event.pk}&" in page.url, page.url
-    trainer = page.frame(url=re.compile(r"alatau\.html"))
+    trainer = page.frame(url=re.compile(r"virtual-ride\.html"))
     if trainer is None or not trainer.evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so the trainer stops before its menu")
     return trainer
@@ -233,7 +233,7 @@ def _open_gather(page: Page, live_server, member: User, typed: dict) -> Frame:
     the app's gather form, in its address."""
     inject_session(page, live_server, member)
     page.goto(live_server.url + in_language(reverse("virtual_ride"), "en") + "?gather=" + quote(json.dumps(typed)))
-    trainer = page.frame(url=re.compile(r"alatau\.html"))
+    trainer = page.frame(url=re.compile(r"virtual-ride\.html"))
     if trainer is None or not trainer.evaluate("() => typeof phase !== 'undefined' && phase === 'menu'"):
         pytest.skip("this browser cannot draw 3D, so the trainer stops before its menu")
     return trainer

@@ -29,7 +29,7 @@ GATHER_MAX_LENGTH = 4000  # trainer/protocol.py GATHER
 
 @ensure_csrf_cookie
 def virtual_ride(request):
-    """The virtual ride: the trainer page (static/trainer/alatau.html and its alatau/ files) in a frame.
+    """The virtual ride: the trainer page (static/trainer/virtual-ride.html and its virtual-ride/ files) in a frame.
 
     The framed page saves rides and rides together through /api/v1/virtual-ride/ with the member's
     session, so it needs the CSRF cookie to send along -- set here even if nothing else on the page
