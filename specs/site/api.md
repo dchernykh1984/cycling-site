@@ -316,6 +316,13 @@ and protocols with the event's upload token. The API has no language prefix.
    older revision, or a different snapshot at the same revision, is refused with 409; an identical
    re-send or a newer revision replaces the stored one, and the stored revision is echoed back so a
    device that lost its state can resume.
+2a. **Given** a group-times, finish-times or remote-points upload names its `priority` (1-99, the
+   smaller the more trusted), **Then** the site keeps it with that device's stream, 50 when it names
+   none and 422 outside the range; a newer revision carries it, even with the same lines, and a
+   same-revision re-send changes none. Every answer gives each device's `priority`; `items`, every
+   device's lines joined, stays as it was, so a program that knows no priorities reads as before
+   (#447, FR-030/031). The device id `online-judge` is the site's own: an upload naming it is refused
+   with 400.
 3. **Given** start lists from several devices, **Then** each is the list of the riders registered
    at that device -- a registration point at the start, with its own `device_id` -- and
    `GET /start-list/` gives every device's list and all of them joined in device order, which the

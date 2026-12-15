@@ -57,6 +57,14 @@ starts and every crossing in the chronometer's format, `nextLap` and the last la
 point. The site writes them itself and only while the event has its upload token, which never leaves the server;
 FinishProtocolGenerator's "Get data from site" reads them with that token as it reads a chronometer's.
 
+## Each device's priority (specs/447-online-judge)
+
+A group-times, finish-times or remote-points upload may name its `priority`, 1-99, the smaller the more trusted;
+none is 50 (`protocols.models.PRIORITY_DEFAULT`). It lives on the device's stream, a newer revision carries it, and
+every answer gives it per device; `items` stays every device's lines joined. FinishProtocolGenerator keeps, of a
+crossing timed by several devices, the most trusted one's marks. The device id `online-judge` is reserved for the
+site's own judge (`ONLINE_JUDGE_DEVICE`) and refused in an upload.
+
 ## It is somebody else's HTML on our domain
 
 So it is served under a deliberately narrow policy (`protocols/views.py`): `default-src 'none'`,
