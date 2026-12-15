@@ -16,10 +16,10 @@ One row an event that ever had it on.
 | key | random text, unique | the secret link's key |
 | key_version | int | raised when the key is replaced (FR-034) |
 | mark_fields | list of choices: name, bib, group, team, city | bib by default (FR-035) |
-| delay_s | int >= 0 | readers' delay, 0 by default (FR-043) |
+| delay_s | int 0-86400 | readers' delay, 0 by default (FR-043) |
 | delay_moving_only | bool | FR-044; only with `delay_s` of 300 or more, a stay's least length (R10) |
-| silent_after_s | int | when a rider is marked silent (FR-037); 1800 by default |
-| margin_h | int | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
+| silent_after_s | int 60-86400 | when a rider is marked silent (FR-037); 1800 by default |
+| margin_h | int 0-72 | hours before the first day and after the last in which pieces are taken (FR-003); 24 by default |
 | recount_asked_at | datetime, null | the recount's queue (R14): cleared by the thread only if unchanged since it began |
 | recount_started_at | datetime, null | set by the thread as a recount begins, cleared as it ends: "waiting" is asked and not begun, "running" begun |
 
@@ -29,7 +29,7 @@ One row an event that ever had it on.
 | --- | --- | --- |
 | tracking | FK EventTracking | |
 | point | int | the timing point; -1 for the groups' starts; unique with tracking |
-| asked_at | datetime | set anew by every request that changes a crossing of the point, and by a change of a gate's point numbers (the points before and after), of the event's place and so its zone, or of the tracks' priority (every point, written with a raised revision) |
+| asked_at | datetime | set anew by every request that changes a crossing of the point, and by every change R6 and R14 name: a gate's point numbers (the points before and after), the event's place and so its zone, the tracks' priority (every point, written with a raised revision), the event's bibs, an entry or an account deleted, a rider moved to another category (the points of the gates serving either, and -1), a category renamed (-1) |
 
 A request inserts the row or moves its `asked_at` on; the thread writes the point's lines and removes the row
 only if `asked_at` is what it read. No mark is lost to two requests at once, or to one arriving while the
@@ -47,10 +47,10 @@ thread writes (R6).
 | point | int >= 0, null | the timing point: 0 the finish line, n a control point; null for a gate that only starts groups |
 | point_back | int >= 0, null | a line passed either way as two points: the number of the b->a direction (FR-019) |
 | categories | many-to-many RegistrationCategory, none for all | the groups it serves (FR-018, R7) |
-| pause_s | int | the least pause between two crossings by one rider, in either direction (R5); 60 by default, at least 10 |
+| pause_s | int 10-3600 | the least pause between two crossings by one rider, in either direction (R5); 60 by default |
 | is_start | bool | where its groups start: it opens the reader's window (R10) |
 | starts_groups | bool | it gives its groups' starts to the timing streams (FR-020); only for a start gate |
-| burst_s, burst_percent | int, int | W and P of FR-021 |
+| burst_s, burst_percent | int 1-3600, int 1-100 | W and P of FR-021 |
 | order | int | the order on the settings page |
 
 Checks: a line has both ends, a circle a radius of 5 to 5000 m; `point_back` only for `line_either`; two gates of
@@ -71,6 +71,7 @@ one event do not share a timing point for the same group; two gates that give st
 | stays | JSON list of [from, to, lat, lon] | stretches without movement (R10) |
 | analysed_to | datetime, null | up to where the stays and the window are worked out (R10); set back by R14, advanced by the thread with a compare-and-set on `analysis_version` |
 | analysis_version | int | raised by every set-back of the analysis (R14) |
+| recount_asked_at | datetime, null | a recount of this track alone (a rider moved to another category, R14): cleared by the thread only if unchanged since it began |
 
 The file: `<TRACKS_DIR>/<event id>/<track id>.log`, framed records (R3), removed with the row. The row is the
 lock (`FOR NO KEY UPDATE`) of everything that changes the track.

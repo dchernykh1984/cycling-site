@@ -15,8 +15,10 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   length.
 - `POST /link` -- a new key: the old link opens nothing and those who came by it see the riders no more
   (FR-034).
-- `POST /recount` -- ask for the crossings to be counted again (it also happens by itself after a change of
-  gates, bibs, groups, tracks, or the event's days or margin, whose positions now in or out are counted again).
+- `POST /recount` -- ask for the crossings to be counted again. It also happens by itself: for the whole event
+  after a change of a gate (but its names and order), of the event's days, margin or place, whose positions now in
+  or out are counted again; for one track after its rider moved to another category. A change of bibs, a group's
+  start, a category's laps or the start list rewrites the streams or what readers are shown without one (R6, R14).
 
 ## Gates (editor; readers who see the riders may read)
 
@@ -66,7 +68,8 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
   result: "reading" }`; it is read in the background, and `GET /riders` then gives for it `added`, `refused`
   with the reason, or `differs` with `overlap_s` and `median_m`. `POST /tracks/{registration}/file/{file}/replace`
   is the organizer's yes for one that differs (FR-016); `DELETE .../file/{file}` drops it. Formats: GPX, TCX,
-  FIT, the app's own file; others are refused with the reason.
+  FIT, the app's own file; others are refused with the reason. An app's file whose header names another event or
+  entry is refused, `another_ride`.
 - `DELETE /keys/{key}` -- take a phone's key back.
 - `POST /tracks/{registration}/hide`, `DELETE /tracks/{registration}/hide` -- take that rider out of what
   readers are given, mark and track alike, and put them back: for a rider who left the course and rides home
