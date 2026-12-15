@@ -20,9 +20,10 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 2 -- the switch, its settings page and API, the phone's key (US2 part; FR-001-003, FR-011; R1, R2)
 
-- [ ] T004 `tracking/` app: `EventTracking`, `TrackerKey`, `TrackerCode` (data-model), admin, migrations.
-- [ ] T005 the switch on the event's page and form ("Timing by tracks"), the settings page and its API
-  (contracts/event-tracking-api.md), who may change it (`accounts/roles.py`).
+- [x] T004 `tracking/` app: `EventTracking`, `TrackerKey`, `TrackerCode` (data-model), admin, migrations.
+- [x] T005 the switch and the settings on a page of its own, linked from the event page's timing-token block, and
+  through the API (contracts/event-tracking-api.md); its editor is `can_manage_or_own`. The secret link and its
+  `POST /link` come with slice 6, `recount` with slice 4, the form's box with slice 8 (FR-004).
 - [ ] T006 the phone's key (R2): the code, its exchange, sign-in for the tracker, revoking, the cabinet's list;
   `TrackerKeyAuth`; `/.well-known/assetlinks.json` from settings.
 - [ ] T007 translations (ru/kk/en), `specs/site/` (tracking.md new, events.md, accounts.md, api.md).
@@ -61,7 +62,8 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 - [ ] T015 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
   asking; API; tests.
-- [ ] T016 `Discipline.suggests_tracking`, the assistant's question (`assistant/skills/event/`, prompt, fields).
+- [ ] T016 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
+  the assistant's question (`assistant/skills/event/`, prompt, fields).
 
 ## Done when
 
