@@ -86,7 +86,7 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing
   the figures with models lost the glow once (2026-12-13): a model that stands in for a figure keeps what the figure
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
-- In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `handOn`):
+- In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `gripOn`):
   its file's `barsNear` node (else `bars`), put where the page's drop bar has its middle by the stem's clamp -- every
   bike keeps the road bike's stem --, in an `own deck` with the page's computer on a mount out in front of the bar
   (`makeMount`, one on the stem's faceplate as the maintainer's own; lifted with the deck's tip, the computer stood in
@@ -129,8 +129,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   end -- nearer, the hands held the bar's very ends (the maintainer, 2026-12-15) --, then onto the bar's axis as the
   bar's surface shows it -- a straight tube's mesh has corners at its ends only, and a time trial's tip mark sits on
   its extension's turned-up end. First person keeps a time trial's own frame (`GRIPS.aero.fixed`): turned up the
-  bend, its forearm went under the pad. The build fails if the bar does not run through either fist. A figure fits one bar: two kinds of bike share one only where their bars are the
-  same (a test holds it), as a mountain bike's and a hybrid's are not. Look at a rebuilt figure in the app, close up:
+  bend, its forearm went under the pad. The build fails if the bar does not run through either fist. A figure fits
+  one bar: two kinds of bike share one only where their bars are the same (a test holds it), as a mountain bike's and
+  a hybrid's are not. Look at a rebuilt figure in the app, close up:
   Blender's own glTF import moves a part that rides on a bone -- the gloves stood 10 cm off the bar there and on it in
   the app.
 - A look or a behaviour the maintainer describes is written here and in the spec with the code that makes it, in the
