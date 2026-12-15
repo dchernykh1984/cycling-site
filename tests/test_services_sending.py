@@ -707,9 +707,10 @@ class BackgroundThreadTests(TestCase):
 
     def test_gunicorn_starts_it_as_its_worker_begins(self):
         config = runpy.run_path(str(Path(__file__).resolve().parent.parent / "gunicorn.conf.py"))
-        with mock.patch("trainer.sending.start") as start:
+        with mock.patch("trainer.sending.start") as start, mock.patch("tracking.recount.start") as tracks:
             config["post_worker_init"](None)
         start.assert_called_once()
+        tracks.assert_called_once()  # timing by tracks' own thread (issue #447), never a real one in a test
         self.assertEqual(config["threads"], 4)
 
 
