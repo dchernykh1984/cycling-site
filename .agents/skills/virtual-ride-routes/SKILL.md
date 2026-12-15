@@ -304,9 +304,10 @@ Each was found by the maintainer riding a route; the engine or a tool now avoids
   `test_no_river_s_edge_hangs_over_its_land` finds a new case.
 - **A bridge read as a block.** On the Central loop's descent down Seyfullin Avenue, a road bridge over the route
   and its two footbridges, set in the cutting's walls, read from the saddle as one block across the road (the
-  maintainer, 2026-12-15): they were taken out of its `over`, and a rebuilt loop leaves them out
-  (`test_nothing_stands_over_the_central_loop_s_descent`). Look at every `over` on the approach, from the saddle and
-  from behind: a thin deck with its parapets reads as a bridge, one sitting in walls as a wall.
+  maintainer, 2026-12-15): they were taken out of its `over`. `surroundings.py` puts every OSM bridge across a route
+  into `over`, so a rebuilt loop brings them back: take them out again --
+  `test_nothing_stands_over_the_central_loop_s_descent` fails until then. Look at every `over` on the approach, from
+  the saddle and from behind: a thin deck with its parapets reads as a bridge, one sitting in walls as a wall.
 
 ## Checks before calling a route done
 
