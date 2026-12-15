@@ -7225,3 +7225,24 @@ msgstr "Трекері бар телефондар"
 
 msgid "That phone no longer sends your tracks."
 msgstr "Бұл телефон енді сіздің тректеріңізді жібермейді."
+
+msgid "The site cannot read this part of the track."
+msgstr "Сайт тректің бұл бөлігін оқи алмайды."
+
+msgid "The site holds another part of the track under this number."
+msgstr "Сайтта осы нөмірмен тректің басқа бөлігі бар."
+
+msgid "Timing by tracks is off for this event."
+msgstr "Бұл іс-шара үшін трек бойынша хронометраж өшірулі."
+
+msgid "The event is not open now."
+msgstr "Іс-шара қазір жабық."
+
+msgid "The site's disk is nearly full: the track will be sent later."
+msgstr "Сайттың дискі толуға жақын: трек кейінірек жіберіледі."
+
+msgid "The site is busy with this track: it will be sent again."
+msgstr "Сайт осы трекпен бос емес: ол қайта жіберіледі."
+
+msgid "This part of the track is outside the event's days."
+msgstr "Тректің бұл бөлігі іс-шара күндерінен тыс."

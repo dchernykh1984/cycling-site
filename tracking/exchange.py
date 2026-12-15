@@ -1,0 +1,280 @@
+"""One exchange of a phone with the site (issue #447, contracts/tracker-api.md): the newest position, a piece, the
+word that the recording is over. Each part is taken by itself; the answer says what became of the piece and what the
+site holds of the phone's pieces.
+"""
+
+import datetime
+import threading
+import time
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from django.db import OperationalError, connection, transaction
+from django.utils import timezone
+from django.utils.translation import gettext
+
+from calendar_app.models import Competition
+from cycling_site.storage import has_room
+
+from . import pieces, store
+from .models import EventTracking, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
+
+#: How many of the newest positions a track keeps ahead of its pieces.
+AHEAD_MAX = 200
+#: How long a request waits for a track another one is writing before it answers ``later``, ``busy``.
+LOCK_WAIT = "3s"
+
+
+class Result:
+    KEPT = "kept"
+    REFUSED = "refused"
+    LATER = "later"
+
+
+class Code:
+    MALFORMED = "malformed"
+    CONFLICT = "conflict"
+    TRACKING_OFF = "tracking_off"
+    EVENT_CLOSED = "event_closed"
+    DISK_FULL = "disk_full"
+    BUSY = "busy"
+    OUTSIDE_DAYS = "outside_days"
+
+
+def _reason(code: str) -> str:
+    return {
+        Code.MALFORMED: gettext("The site cannot read this part of the track."),
+        Code.CONFLICT: gettext("The site holds another part of the track under this number."),
+        Code.TRACKING_OFF: gettext("Timing by tracks is off for this event."),
+        Code.EVENT_CLOSED: gettext("The event is not open now."),
+        Code.DISK_FULL: gettext("The site's disk is nearly full: the track will be sent later."),
+        Code.BUSY: gettext("The site is busy with this track: it will be sent again."),
+        Code.OUTSIDE_DAYS: gettext("This part of the track is outside the event's days."),
+    }.get(code, "")
+
+
+# -- The key's allowance (R15) -----------------------------------------------------------------------------------------
+
+
+@dataclass
+class _Bucket:
+    tokens: float
+    at: float
+
+
+class Allowance:
+    """Requests a key may make: 30 at once, one more every two seconds, kept in the process's memory. A key, not an
+    address: an event's phones may all come through one operator's address."""
+
+    BURST = 30
+    EVERY_S = 2.0
+
+    def __init__(self):
+        self._buckets: dict[int, _Bucket] = {}
+        self._lock = threading.Lock()
+
+    def take(self, key_id: int) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            bucket = self._buckets.setdefault(key_id, _Bucket(self.BURST, now))
+            bucket.tokens = min(self.BURST, bucket.tokens + (now - bucket.at) / self.EVERY_S)
+            bucket.at = now
+            if bucket.tokens < 1:
+                return False
+            bucket.tokens -= 1
+            return True
+
+
+allowance = Allowance()
+
+
+# -- The exchange ------------------------------------------------------------------------------------------------------
+
+
+def _moment(ms: int) -> datetime.datetime:
+    return datetime.datetime.fromtimestamp(ms / 1000, tz=datetime.UTC)
+
+
+def _ms(moment: datetime.datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+def _open(event: Competition) -> bool:
+    return not event.is_deleted and not event.is_hidden and event.status == Competition.Status.APPROVED
+
+
+def _track(key: TrackerKey, tracking: EventTracking) -> Track:
+    track, _ = Track.objects.get_or_create(
+        tracking=tracking, registration=key.registration, defaults={"user": key.user}
+    )
+    return track
+
+
+def _source(track: Track, key: TrackerKey) -> TrackSource:
+    """The phone's source in the track; the first phone seen is the first in rank, the newest key named."""
+    name = key.installation[:12]
+    found = TrackSource.objects.filter(track=track, source=name).first()
+    if found is None:
+        rank = TrackSource.objects.filter(track=track, kind=SourceKind.PHONE).count()
+        return TrackSource.objects.create(track=track, source=name, kind=SourceKind.PHONE, key=key, rank=rank)
+    if found.key_id != key.pk:
+        found.key = key
+        found.save(update_fields=["key"])
+    return found
+
+
+def _locked(track: Track) -> Track:
+    """The track's row locked for writing, or OperationalError after LOCK_WAIT."""
+    with connection.cursor() as cursor:
+        cursor.execute(f"SET LOCAL lock_timeout = '{LOCK_WAIT}'")
+    return Track.objects.select_for_update(no_key=True).get(pk=track.pk)
+
+
+def take_now(key: TrackerKey, tracking: EventTracking, now: dict) -> None:
+    """The newest position: kept, a few ahead of the pieces, only inside the window and with timing by tracks on."""
+    if not tracking.enabled or not isinstance(now, dict):
+        return
+    t, lat, lon = now.get("t"), now.get("lat"), now.get("lon")
+    if not (pieces.is_whole(t) and pieces.is_whole(lat) and pieces.is_whole(lon)):
+        return
+    if abs(lat) > pieces.LAT_MAX or abs(lon) > pieces.LON_MAX:
+        return
+    start, end = tracking.window()
+    moment = _moment(t)
+    if not start <= moment <= end:
+        return
+    position = {"t": t, "lat": lat, "lon": lon}
+    for name in ("acc", "battery"):
+        if pieces.is_whole(now.get(name)):
+            position[name] = now[name]
+    position["mock"] = bool(now.get("mock"))
+    try:
+        with transaction.atomic():
+            track = _locked(_track(key, tracking))
+            track.ahead = [*track.ahead, position][-AHEAD_MAX:]
+            if track.newest_at is None or moment > track.newest_at:
+                track.newest_at = moment
+            track.save(update_fields=["ahead", "newest_at"])
+    except OperationalError:
+        return  # the track is being written: the phone tells a newer position in its next exchange
+
+
+def _answer(result: str, code: str = "", dropped: int = 0) -> dict:
+    return {"result": result, "code": code, "dropped": dropped, "reason": _reason(code)}
+
+
+def take_piece(key: TrackerKey, tracking: EventTracking, piece) -> dict:
+    """What becomes of a piece (FR-005 - FR-010): kept, refused for good, or later."""
+    event = tracking.competition
+    if not tracking.enabled:
+        return _answer(Result.LATER, Code.TRACKING_OFF)
+    if not _open(event):
+        return _answer(Result.LATER, Code.EVENT_CLOSED)
+    try:
+        source_name, seq = pieces.number(piece)
+    except pieces.MalformedError:
+        return _answer(Result.REFUSED, Code.MALFORMED)
+    if source_name != key.installation[:12]:
+        return _answer(Result.REFUSED, Code.MALFORMED)
+    try:
+        with transaction.atomic():
+            track = _locked(_track(key, tracking))
+            return _take_locked(key, tracking, track, piece, seq)
+    except OperationalError:
+        return _answer(Result.LATER, Code.BUSY)
+
+
+def _take_locked(key: TrackerKey, tracking: EventTracking, track: Track, piece: dict, seq: int) -> dict:
+    source = _source(track, key)
+    sum_ = pieces.checksum(piece)
+    length = len(pieces.canonical(piece))
+    held = Piece.objects.filter(source=source, seq=seq).first()
+    if held is not None and (held.checksum != sum_ or held.length != length):
+        return _answer(Result.REFUSED, Code.CONFLICT)
+    if held is not None and held.state == PieceState.REFUSED:
+        return _answer(Result.REFUSED, held.code)
+    try:
+        found = pieces.positions(piece)
+    except pieces.MalformedError:
+        Piece.objects.create(
+            track=track,
+            source=source,
+            seq=seq,
+            state=PieceState.REFUSED,
+            code=Code.MALFORMED,
+            checksum=sum_,
+            length=length,
+        )
+        return _answer(Result.REFUSED, Code.MALFORMED)
+    start, end = tracking.window()
+    dropped = sum(1 for p in found if not start <= _moment(p.t) <= end)
+    if held is not None and held.state == PieceState.HELD:
+        return _answer(Result.KEPT, dropped=dropped)
+    if source.finished_pieces is not None and seq > source.finished_pieces:
+        source.finished_pieces = None  # a piece past the word takes it back: the recording goes on
+        source.save(update_fields=["finished_pieces"])
+    row = held or Piece(track=track, source=source, seq=seq, checksum=sum_, length=length)
+    row.count = len(found)
+    row.t_first, row.t_last = _moment(found[0].t), _moment(found[-1].t)
+    row.first, row.last = found[0].brief(), found[-1].brief()
+    row.mocked = sum(1 for p in found if p.mocked)
+    row.after_break = bool(found[0].flags & pieces.FLAG_AFTER_BREAK)
+    if dropped == len(found):
+        row.state, row.code = PieceState.WAITING, Code.OUTSIDE_DAYS
+        row.save()
+        return _answer(Result.LATER, Code.OUTSIDE_DAYS)
+    data = store.record(source.source, seq, piece)
+    if not has_room(len(data)):
+        return _answer(Result.LATER, Code.DISK_FULL)
+    row.offset = store.append(track, data)
+    row.state, row.code = PieceState.HELD, ""
+    row.save()
+    first, last = found[0].t, found[-1].t
+    track.ahead = [p for p in track.ahead if not first <= p.get("t", 0) <= last]
+    track.bytes += len(data)
+    track.save(update_fields=["ahead", "bytes"])
+    return _answer(Result.KEPT, dropped=dropped)
+
+
+def take_finished(key: TrackerKey, tracking: EventTracking, finished) -> None:
+    """The rider ended the recording: the source has that many pieces."""
+    count = finished.get("pieces") if isinstance(finished, dict) else None
+    if not pieces.is_whole(count) or count < 0:
+        return
+    try:
+        with transaction.atomic():
+            track = _locked(_track(key, tracking))
+            source = _source(track, key)
+            source.finished_pieces = count
+            source.save(update_fields=["finished_pieces"])
+    except OperationalError:
+        return  # the answer says not finished, and the phone says it again
+
+
+def holding(key: TrackerKey, tracking: EventTracking) -> dict:
+    """What the site holds of the key's source: in every answer."""
+    track = Track.objects.filter(tracking=tracking, registration=key.registration).first()
+    source = TrackSource.objects.filter(track=track, source=key.installation[:12]).first() if track else None
+    rows = list(Piece.objects.filter(source=source).values("seq", "state", "t_first", "t_last")) if source else []
+    start, end = tracking.window()
+    by_state = {state: [r["seq"] for r in rows if r["state"] == state] for state in PieceState.values}
+    settled = set(by_state[PieceState.HELD]) | set(by_state[PieceState.REFUSED])
+    # a waiting piece is settled while every position of it stays outside the event's days as they are now
+    settled |= {r["seq"] for r in rows if r["state"] == PieceState.WAITING and not _overlaps(r, start, end)}
+    told = source.finished_pieces if source is not None else None
+    finished = told is not None
+    whole = told is not None and settled >= set(range(1, told + 1))
+    return {
+        "held": pieces.ranges(by_state[PieceState.HELD]),
+        "refused": pieces.ranges(by_state[PieceState.REFUSED]),
+        "waiting": pieces.ranges(by_state[PieceState.WAITING]),
+        "finished": finished,
+        "whole": whole,
+        "ends_at": _ms(tracking.window()[1]),
+        "server_time": _ms(timezone.now()),
+    }
+
+
+def _overlaps(row: Mapping[str, Any], start: datetime.datetime, end: datetime.datetime) -> bool:
+    return row["t_first"] is not None and row["t_first"] <= end and row["t_last"] >= start

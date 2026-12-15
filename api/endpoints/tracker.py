@@ -3,6 +3,8 @@
 Every answer is ``Cache-Control: no-store``; times are milliseconds since 1970, UTC.
 """
 
+import json
+import zlib
 from http import HTTPStatus
 
 from django.http import HttpResponse
@@ -12,10 +14,15 @@ from ninja.errors import HttpError
 
 from api.auth import TrackerKeyAuth
 from event_photos.actions import registration_bibs
-from tracking import keys
+from tracking import exchange, keys
 from tracking.access import who_sees_words
 
 router = Router(tags=["tracker"])
+
+#: A request's body as sent, and once unpacked (Content-Encoding: gzip); the exchange's version.
+MAX_BODY = 16 * 1024
+MAX_UNPACKED = 64 * 1024
+VERSION = 1
 
 
 class KeyIn(Schema):
@@ -55,7 +62,7 @@ def get_key(request, payload: KeyIn, response: HttpResponse):
     if made is None:
         raise HttpError(HTTPStatus.BAD_REQUEST, "The code is not known, used or too old")
     secret, key = made
-    with translation.override(translation.get_language_from_request(request)):
+    with translation.override(_language(request)):
         return {"key": secret, "event": _event(key.registration), "rider": _rider(key.registration)}
 
 
@@ -65,3 +72,66 @@ def give_key_back(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     keys.revoke(request.tracker_key)
     return HTTPStatus.NO_CONTENT, None
+
+
+def _language(request) -> str:
+    return translation.get_language_from_request(request)
+
+
+def _body(request) -> dict:
+    """The exchange's body, or 400: too large, unreadable, of a version the site does not know."""
+    if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_BODY or len(request.body) > MAX_BODY:
+        raise HttpError(HTTPStatus.BAD_REQUEST, "The request is too large")
+    raw = request.body
+    if request.headers.get("Content-Encoding", "").lower() == "gzip":
+        unpacker = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        try:
+            raw = unpacker.decompress(raw, MAX_UNPACKED + 1)
+        except zlib.error as exc:
+            raise HttpError(HTTPStatus.BAD_REQUEST, "The request cannot be unpacked") from exc
+        if len(raw) > MAX_UNPACKED or unpacker.unconsumed_tail:
+            raise HttpError(HTTPStatus.BAD_REQUEST, "The request is too large unpacked")
+    try:
+        body = json.loads(raw)
+    except ValueError as exc:
+        raise HttpError(HTTPStatus.BAD_REQUEST, "The request is not JSON") from exc
+    if not isinstance(body, dict) or body.get("v") != VERSION:
+        raise HttpError(HTTPStatus.BAD_REQUEST, "The site does not know this version")
+    return body
+
+
+def _sending_key(request):
+    key = request.tracker_key
+    if key.registration.is_rejected:
+        raise HttpError(HTTPStatus.FORBIDDEN, "The entry is rejected")
+    return key
+
+
+@router.post("/exchange", auth=TrackerKeyAuth(), summary="The newest position, a piece of the track, its end")
+def exchange_(request, response: HttpResponse):
+    """Each part is taken by itself (contracts/tracker-api.md); the answer says what became of the piece and what the
+    site holds of the phone's pieces."""
+    response["Cache-Control"] = "no-store"
+    body = _body(request)
+    key = _sending_key(request)
+    # a request carrying a call for help is counted, never refused
+    if not exchange.allowance.take(key.pk) and "help" not in body:
+        raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, "Too many requests")
+    tracking = key.registration.competition.tracking
+    with translation.override(_language(request)):
+        answer = {}
+        if "now" in body:
+            exchange.take_now(key, tracking, body["now"])
+        if "piece" in body:
+            answer["piece"] = exchange.take_piece(key, tracking, body["piece"])
+        if "finished" in body:
+            exchange.take_finished(key, tracking, body["finished"])
+        return answer | exchange.holding(key, tracking)
+
+
+@router.get("/state", auth=TrackerKeyAuth(), summary="The event as it is now and what the site holds of the phone")
+def state(request, response: HttpResponse):
+    response["Cache-Control"] = "no-store"
+    key = _sending_key(request)
+    with translation.override(_language(request)):
+        return {"event": _event(key.registration)} | exchange.holding(key, key.registration.competition.tracking)
