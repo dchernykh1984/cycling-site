@@ -12,7 +12,8 @@ const tooOld = () => !(window.HTMLScriptElement && HTMLScriptElement.supports &&
     Records.load(); initGL(); makeMaterials(); fillSettings(); renderMenu(); initPreview(); renderChars(); setPreview(settings.char); renderPlanEditor();
     if (!Sensors.supported()) btHint(isIOS() ? t('bt.iosBoot') : t('bt.noneBoot'), true);
     renderDevs(); // the devices come once the site says whose they are (Records.known)
-    applyOSM(null); try { IDB.del('osm').catch(() => {}); } catch (e) {} // загрузка карты города отключена
+    // the city file the page once took (its loader long gone) was kept in a database under the page's old name: gone
+    try { indexedDB.deleteDatabase('alatau'); } catch (e) {}
     startMenu(); showLoading(false); Records.connect().then(mpInit); requestAnimationFrame(t => { last = t; frame(t); });
     if (window.desktop) window.desktop.onFocus(() => Records.refreshMe());
   } catch (e) { console.error(e); $('#loading').textContent = webgl2() ? t('boot.failed', { msg: e.message }) : t('boot.noWebGL2'); }
