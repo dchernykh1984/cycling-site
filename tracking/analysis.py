@@ -17,7 +17,7 @@ from protocols.streams import group_name, one_line
 
 from . import crossings, line
 from .crossings import Point
-from .models import STAY_LEAST_S, Crossing, Gate, GateKind, Piece, PieceState, Track, TrackSource
+from .models import STAY_LEAST_S, Crossing, Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
 
 #: A stay: a stretch of at least STAY_LEAST_S in which every position lies within this of the stretch's first.
 STAY_RADIUS_M = 100.0
@@ -197,8 +197,9 @@ def _near_start(gates: list[Gate], point: Point) -> bool:
 
 
 def _recording_end(track: Track) -> datetime.datetime | None:
-    """Where every phone of the rider said its recording ended, with all its pieces settled: the last moment held."""
-    phones = list(TrackSource.objects.filter(track=track))
+    """Where every phone of the rider said its recording ended: the last moment held so far, moved on by a late piece.
+    A rider's file says nothing of it."""
+    phones = list(TrackSource.objects.filter(track=track, kind=SourceKind.PHONE))
     if not phones or any(p.finished_pieces is None for p in phones):
         return None
     return Piece.objects.filter(track=track, state=PieceState.HELD).aggregate(last=Max("t_last"))["last"]
