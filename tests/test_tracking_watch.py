@@ -1,15 +1,17 @@
 """The organizer's watch of an event's riders (issue #447, US7, event-tracking-api.md "The watch"): the silent first,
 holes, phones and batteries; hiding a rider from readers; an editor taking a phone's key back."""
 
+import datetime
 import uuid
 
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import override
 
 from api.tests import ApiTestMixin, _registration, _user
 from tests.test_tracking_crossings import LINE_LAT, PHONE, TrackedRiderCase, _piece
-from tracking import keys
-from tracking.models import Track, TrackerKey
+from tracking import exchange, keys
+from tracking.models import Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 
 class WatchTest(TrackedRiderCase, ApiTestMixin):
@@ -32,6 +34,23 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         self.assertEqual(rider["battery"], 70)
         self.assertEqual({p["source"] for p in rider["phones"]}, {PHONE[:12], "fedcba987654"})
         self.assertEqual([r["registration"] for r in rows][1:], [keyed.pk])
+
+    def test_the_watch_calls_a_recording_whole_as_the_phone_is_told_and_a_riders_file_does_not_undo_it(self):
+        source = TrackSource.objects.get()
+        Piece.objects.create(  # piece 2, waiting: every position of it a year before the event's days
+            track=source.track,
+            source=source,
+            seq=2,
+            state=PieceState.WAITING,
+            t_first=timezone.now() - datetime.timedelta(days=365),
+            t_last=timezone.now() - datetime.timedelta(days=365),
+        )
+        TrackSource.objects.filter(pk=source.pk).update(finished_pieces=3)
+        TrackSource.objects.create(track=source.track, source="file-1", kind=SourceKind.FILE, rank=1000)
+        key = TrackerKey.objects.get(installation=PHONE)
+        self.assertTrue(exchange.holding(key, key.registration.competition.tracking)["whole"])
+        rows = self.get(f"{self.base}/riders", user=self.author).json()
+        self.assertTrue(rows[0]["whole"])
 
     def test_a_deleted_entrys_track_is_watched_read_only(self):
         self.entry.delete()

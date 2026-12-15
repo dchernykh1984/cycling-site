@@ -6,7 +6,7 @@ site holds of the phone's pieces.
 import datetime
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -264,23 +264,32 @@ def holding(key: TrackerKey, tracking: EventTracking) -> dict:
     track = Track.objects.filter(tracking=tracking, registration=key.registration).first()
     source = TrackSource.objects.filter(track=track, source=key.installation[:12]).first() if track else None
     rows = list(Piece.objects.filter(source=source).values("seq", "state", "t_first", "t_last")) if source else []
-    start, end = tracking.window()
     by_state = {state: [r["seq"] for r in rows if r["state"] == state] for state in PieceState.values}
-    settled = set(by_state[PieceState.HELD]) | set(by_state[PieceState.REFUSED])
-    # a waiting piece is settled while every position of it stays outside the event's days as they are now
-    settled |= {r["seq"] for r in rows if r["state"] == PieceState.WAITING and not _overlaps(r, start, end)}
-    told = source.finished_pieces if source is not None else None
-    finished = told is not None
-    whole = told is not None and pieces.all_settled(settled, told)
     return {
         "held": pieces.ranges(by_state[PieceState.HELD]),
         "refused": pieces.ranges(by_state[PieceState.REFUSED]),
         "waiting": pieces.ranges(by_state[PieceState.WAITING]),
-        "finished": finished,
-        "whole": whole,
+        "finished": source is not None and source.finished_pieces is not None,
+        "whole": source is not None and _whole(source, tracking, rows),
         "ends_at": _ms(tracking.window()[1]),
         "server_time": _ms(timezone.now()),
     }
+
+
+def whole(source: TrackSource, tracking: EventTracking) -> bool:
+    """The phone said its recording ended, and every piece up to its word is held, refused for good, or waiting while
+    every position of it stays outside the event's days as they are now -- the phone's answer and the watch alike."""
+    return _whole(
+        source, tracking, list(Piece.objects.filter(source=source).values("seq", "state", "t_first", "t_last"))
+    )
+
+
+def _whole(source: TrackSource, tracking: EventTracking, rows: Sequence[Mapping[str, Any]]) -> bool:
+    if source.finished_pieces is None:
+        return False
+    start, end = tracking.window()
+    settled = {r["seq"] for r in rows if r["state"] != PieceState.WAITING or not _overlaps(r, start, end)}
+    return pieces.all_settled(settled, source.finished_pieces)
 
 
 def _overlaps(row: Mapping[str, Any], start: datetime.datetime, end: datetime.datetime) -> bool:
