@@ -4,7 +4,7 @@
 "Not built yet"
 **Verified against**: branch `447-online-judge` on 2026-12-15
 **Code**: `tracking/` (`models.py`, `forms.py`, `keys.py`, `access.py`, `views.py`, `urls.py`, `tracker_urls.py`,
-`templatetags/tracking_tags.py`, templates), `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
+templates), `tracking/templatetags/tracking_tags.py`, `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
 `api/auth.py` (`TrackerKeyAuth`), `protocols/models.py` (each timing stream's `priority`)
 **Tests**: `tests/test_tracking_models.py`, `tests/test_tracking_settings_api.py`,
 `tests/test_tracking_settings_page.py`, `tests/test_tracking_keys_api.py`, `tests/test_tracking_rider_pages.py`,
@@ -88,3 +88,10 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 ## API gaps
 
 - None for what is built: the settings, the member's code, keys and taking them back have their operations.
+
+## Open Questions
+
+- A code to scan for another phone needs a QR encoder the site does not have: a new dependency, the maintainer's
+  choice.
+- Whether a tap on the site's own page hands the tracker's link to the app on the Android versions it runs on is to
+  be tried on phones; until then the pages hand it over by an intent address.
