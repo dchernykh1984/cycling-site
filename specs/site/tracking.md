@@ -1,10 +1,11 @@
 # Site Specification: Timing by tracks
 
-**Status**: Being built -- slices 1-4 of `specs/447-online-judge/plan.md` work today; the rest is listed under
+**Status**: Being built -- slices 1-5 of `specs/447-online-judge/plan.md` work today; the rest is listed under
 "Not built yet"
 **Verified against**: branch `447-online-judge` on 2026-12-15
 **Code**: `tracking/` (`models.py`, `forms.py`, `keys.py`, `access.py`, `views.py`, `urls.py`, `tracker_urls.py`,
-`pieces.py`, `store.py`, `exchange.py`, `geometry.py`, `crossings.py`, `streams.py`, `recount.py`, `signals.py`,
+`pieces.py`, `store.py`, `exchange.py`, `geometry.py`, `crossings.py`, `streams.py`, `starts.py`, `recount.py`,
+`signals.py`,
 `translation.py`, templates), `tracking/static/tracking/gates-editor.js`, `tracking/templatetags/tracking_tags.py`,
 `protocols/streams.py`, `event_photos/bindings.py` (a change of bibs marks the points), `gunicorn.conf.py`,
 `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
@@ -14,7 +15,7 @@
 `tests/test_profile_sections.py` ("Tracker phones"), `api/tests.py` (`TimingsPriorityApiTest`),
 `tests/test_tracking_pieces.py`, `tests/test_tracking_exchange.py`, `tests/test_tracking_gates_api.py`,
 `tests/test_tracking_geometry.py`, `tests/test_tracking_crossings.py`, `tests/test_tracking_streams.py`,
-`tests/test_tracking_recount.py`,
+`tests/test_tracking_recount.py`, `tests/test_tracking_starts.py`,
 `tests/e2e/test_tracking_settings.py`, `tests/e2e/test_tracking_ride.py`
 **Related**: [events](events.md), [protocols](protocols.md), [api](api.md), [accounts](accounts.md);
 `specs/447-online-judge/` (the decisions)
@@ -110,6 +111,12 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    the event is counted again from what it holds, a few seconds a round; a rider moved to another category has their
    track counted again; the event's bibs changed, an entry or an account deleted mark every point. The settings say
    `recount`: `waiting` until it is done, then `idle`.
+5. **Given** a start gate that gives its groups their starts, **Then** each group it serves -- its categories, else
+   every category, else the one group `1` of an event without them -- starts at the first crossing of the first
+   stretch of the gate's burst seconds in which at least its share of the group's riders with a track passed it, each
+   rider once; the starts are written by the thread as `group#time#` lines of the online judge's group-times stream,
+   again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, or a
+   category is renamed.
 
 ## Functional Requirements
 
@@ -134,11 +141,12 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - **Gate**: kind, a line's ends or a circle's centre and radius, names in three languages, timing point and its way
   back's, categories, least pause, start, gives starts, burst's seconds and share, order.
 - **Crossing**: track, phone, gate, direction, moment, whether it counts, whether a mocked position made it.
-- **StreamChange**: a timing point of an event to be written, and when that was asked.
+- **StreamChange**: a timing point of an event to be written (-1 its groups' starts), and when that was asked.
+- **GroupStart**: start gate, category (none for an event without categories), moment.
 
 ## Not built yet
 
-- Calls for help (the exchange's `help` part), groups' starts from
+- Calls for help (the exchange's `help` part),
   gates, the riders' map and who sees it (the secret link and its `POST /link`), calls for help, a rider's track file,
   the event form's box and the assistant's question: slices 3-8 of `specs/447-online-judge/plan.md`.
 - A code to scan for another phone: the page shows the link as text.

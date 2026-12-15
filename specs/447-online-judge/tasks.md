@@ -59,7 +59,7 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 5 -- groups' starts from gates (FR-020, FR-021; R7)
 
-- [ ] T016 `GroupStart`, `tracking/starts.py` (the burst), its lines in the group-times stream; tests.
+- [x] T016 `GroupStart`, `tracking/starts.py` (the burst), its lines in the group-times stream; tests.
 
 ## Slice 6 -- the riders' map (US4, US7; FR-033-040, FR-043-045; R9, R10, R11, R17)
 
