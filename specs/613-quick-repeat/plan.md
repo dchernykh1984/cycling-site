@@ -75,7 +75,7 @@ privacy policy
 - **IV (languages)**: the new words in the three catalogues; the text in the page's language, its
   months and weekdays from Django's catalogues as the calendar's list of days writes them
   (`calendar_date_words`), so Russian and Kazakh forms come out as they do there. The virtual ride
-  page's new line goes into that page's own three texts (`trainer/static/trainer/alatau/text/`).
+  page's new line goes into that page's own three texts (`trainer/static/trainer/virtual-ride/text/`).
 - **V (small changes)**: one commit per change; the `specs/site/` files below are updated in the same
   pull request.
 - **VI (anywhere)**: nothing about a club, a city, a sport or a day of the week is written into the
@@ -219,7 +219,7 @@ privacy policy
     such an event every door -- the list's row, "Repeat" under its title, `?repeat=` and `?clone=`
     -- leads to `/<lang>/virtual-ride/?repeat=<event>&ride=<ride>&start=<time>`, the start being the
     copy's day (decision 2) at the ride's wall-clock at the event's place. The page
-    (`trainer/static/trainer/alatau/js/group-ride.js`) reads the ride
+    (`trainer/static/trainer/virtual-ride/js/group-ride.js`) reads the ride
     (`GET /api/v1/virtual-ride/groups/{id}`), fills the gather form with its route, kind, mode, wind,
     start and finish, checkpoints, gaps and ghosts, sets the start, and ticks "Add it to the calendar
     as an event"; the Discord box stays as the member left it. "Gather" posts `/groups` under its own
@@ -366,8 +366,8 @@ The reminder of the rule keeps its answer in `User.dismissed_hints`, which exist
     (the two settings and the reminder of the rule), `api.md` (Story 1, item 2: the endpoint, the
     fields and the filter; the cabinet's settings), `operations.md` (`REPEATS_PARTICIPANT_DAILY`); in
     `events.md`, Story 1, scenario 6 also names the draft's `repeat`.
-11. `trainer/static/trainer/alatau/js/group-ride.js` and its words in
-    `trainer/static/trainer/alatau/text/`: the gather form filled for a repeat, with a line naming the
+11. `trainer/static/trainer/virtual-ride/js/group-ride.js` and its words in
+    `trainer/static/trainer/virtual-ride/text/`: the gather form filled for a repeat, with a line naming the
     event repeated (decision 14).
 12. `home/templates/home/terms_page.html` and `home/templates/home/privacy_page.html`: decision 15.
 
@@ -521,8 +521,8 @@ calendar_app/draft.py                         the draft's repeat
 accounts/models.py, migrations/               the member's two settings
 accounts/views.py, templates/accounts/profile_edit.html  the settings on the profile's form
 cycling_site/settings/base.py                 REPEATS_PARTICIPANT_DAILY
-trainer/static/trainer/alatau/js/group-ride.js  the gather form filled for a repeat
-trainer/static/trainer/alatau/text/           its words
+trainer/static/trainer/virtual-ride/js/group-ride.js  the gather form filled for a repeat
+trainer/static/trainer/virtual-ride/text/           its words
 home/templates/home/terms_page.html           the paragraph and the date
 home/templates/home/privacy_page.html         the paragraph and the date
 calendar_app/urls.py                          <int:pk>/repeat/, <int:pk>/repeat-notice/, repeat-rule/

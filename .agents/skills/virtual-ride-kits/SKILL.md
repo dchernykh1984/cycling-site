@@ -5,7 +5,7 @@ description: A team's kit for the virtual ride's riders - drawn from the team's 
 
 # Virtual ride kits
 
-The kits a rider wears in the virtual ride are `KITS` in `trainer/static/trainer/alatau/data/riders.js`. The jersey
+The kits a rider wears in the virtual ride are `KITS` in `trainer/static/trainer/virtual-ride/data/riders.js`. The jersey
 is painted by `jerseyTex` in `js/riders.js`, the sleeves by `sleeveTex`, the shorts by `legTex` and the socks by
 `shinTex`. The teams' kits come first, in the maintainer's order; a new one goes where the maintainer says (Almaty
 BroTeam after Dakam, 2026-12-03). Each kit is offered on a woman's figure and a man's.

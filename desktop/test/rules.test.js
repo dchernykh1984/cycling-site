@@ -24,8 +24,8 @@ test('the bridge calls the virtual ride API and nothing else', () => {
 });
 
 test('the window loads the app\'s own page only', () => {
-  assert.equal(isOwnPage('app://trainer/alatau.html?lang=kk'), true);
-  assert.equal(isOwnPage('app://trainer/alatau/js/boot.js'), false);
+  assert.equal(isOwnPage('app://trainer/virtual-ride.html?lang=kk'), true);
+  assert.equal(isOwnPage('app://trainer/virtual-ride/js/boot.js'), false);
   assert.equal(isOwnPage('https://universalbicycle.team/ru/'), false);
 });
 
@@ -34,7 +34,7 @@ test('a link goes to the system browser: the site\'s pages and a few hosts', () 
   assert.equal(externalFor('https://universalbicycle.team/kk/calendar/', SITE), 'https://universalbicycle.team/kk/calendar/');
   assert.equal(externalFor('https://www.strava.com/activities/1', SITE), 'https://www.strava.com/activities/1');
   assert.equal(externalFor('https://discord.gg/abc', SITE), 'https://discord.gg/abc');
-  for (const address of ['app://trainer/alatau.html', 'http://universalbicycle.team/', 'https://evil.example/',
+  for (const address of ['app://trainer/virtual-ride.html', 'http://universalbicycle.team/', 'https://evil.example/',
     'https://universalbicycle.team.evil.example/', 'file:///etc/passwd', 'javascript:alert(1)', 'not an address'])
     assert.equal(externalFor(address, SITE), null, address);
 });

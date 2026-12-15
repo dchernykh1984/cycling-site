@@ -290,7 +290,7 @@ function language() {
   const chosen = prefs.get(who(), 'lang');
   return LANGUAGES.includes(chosen) ? chosen : systemLanguage(app.getPreferredSystemLanguages());
 }
-function pageAddress() { return `app://${HOST}/alatau.html?lang=${language()}`; }
+function pageAddress() { return `app://${HOST}/virtual-ride.html?lang=${language()}`; }
 
 // The menu: the language, the view; on a Mac the application's and the editing menus a Mac app has
 function setMenu() {

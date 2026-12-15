@@ -34,7 +34,7 @@ QUALITY = 86
 #: How long a line of the picture may be, as a draft brings it.
 MAX_LINE = 120
 _ROUTE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
-_MAPS = Path(settings.BASE_DIR) / "trainer" / "static" / "trainer" / "alatau" / "maps"
+_MAPS = Path(settings.BASE_DIR) / "trainer" / "static" / "trainer" / "virtual-ride" / "maps"
 _FACE = re.compile(r"@font-face\s*\{(?P<body>[^}]*)\}")
 
 

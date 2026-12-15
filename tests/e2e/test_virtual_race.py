@@ -36,7 +36,7 @@ def test_a_time_trial_has_no_wake_and_categories_draft_each_other_only_when_the_
 
 def _routes(page: Page, live_server) -> None:
     """The trainer's page with its maps: the courses are built without drawing them."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildCourse === 'function'")
 
 
@@ -275,7 +275,7 @@ def test_a_link_to_a_ride_switches_a_workout_to_its_mode_once_and_leaves_a_mode_
     """A ride's link switches a workout to a free ride the first time it is listed; a member who then picked a workout
     again was flipped back by the next poll."""
     page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'plan' }))")
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en&group=7")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en&group=7")
     page.wait_for_function("typeof mpFollowLink === 'function' && typeof LINKED !== 'undefined'")
     modes = page.evaluate(
         """() => {

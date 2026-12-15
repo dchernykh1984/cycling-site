@@ -39,7 +39,7 @@ class ProtocolTests(TestCase):
         )
 
     def test_the_page_speaks_the_site_s_range(self):
-        code = (trainer_page.PAGE.parent / "alatau" / "js" / "protocol.js").read_text(encoding="utf-8")
+        code = (trainer_page.PAGE.parent / "virtual-ride" / "js" / "protocol.js").read_text(encoding="utf-8")
         found = re.search(r"const PROTOCOL = \{ oldest: (\d+), current: (\d+) \};", code)
         self.assertEqual((int(found[1]), int(found[2])), (protocol.OLDEST, protocol.CURRENT))
         self.assertLessEqual(protocol.OLDEST, protocol.CURRENT)

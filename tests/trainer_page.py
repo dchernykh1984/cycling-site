@@ -7,8 +7,8 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
-PAGE = Path(settings.BASE_DIR) / "trainer" / "static" / "trainer" / "alatau.html"
-MAPS = PAGE.parent / "alatau" / "maps"
+PAGE = Path(settings.BASE_DIR) / "trainer" / "static" / "trainer" / "virtual-ride.html"
+MAPS = PAGE.parent / "virtual-ride" / "maps"
 # The page's folder under an address of its own, for a test that loads some of its files on a blank page
 ADDRESS = "https://trainer.test"
 
@@ -88,5 +88,5 @@ def blank_page_with_three(page) -> None:
 
     page.route(f"{ADDRESS}/**", serve)
     page.goto(f"{ADDRESS}/")
-    page.add_script_tag(url=f"{ADDRESS}/alatau/js/boot.js", type="module")
+    page.add_script_tag(url=f"{ADDRESS}/virtual-ride/js/boot.js", type="module")
     page.wait_for_function("window.THREE")

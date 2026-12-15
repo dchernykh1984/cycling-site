@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Maps: a city or a region each, in a folder of its own (maps/<id>/map.js) ---------------- */
-// A map's file calls addMap with its data, and the page loads that file: alatau.html lists the maps in the
+// A map's file calls addMap with its data, and the page loads that file: virtual-ride.html lists the maps in the
 // order the menu shows them. The data is JSON -- keys in double quotes, no trailing commas, no comments inside --
 // which the site's tests read too. Names are { ru, kk, en }, points [latitude, longitude, height in metres]; the scene
 // is laid out in metres east and south of the map's origin, a point among its routes. A map with mountains
@@ -66,7 +66,7 @@
 // route without biomes is built as it always was.
 // A map's sky ("sky": { cumulus: { n, base: [lowest, highest metres over the sea], towers, byRoad }, altocumulus: { n,
 // h: [metres] }, cirrus: { n, h } }): its clouds as real ones are, at their levels, the same on every ride (js/clouds.js).
-// A new map: a folder like maps/almaty/ and its line in alatau.html; a new kind of sight: its object's file in
+// A new map: a folder like maps/almaty/ and its line in virtual-ride.html; a new kind of sight: its object's file in
 // objects/ and its line (js/landmarks.js).
 const CITIES = [], ROUTES = [], LANDMARKS = [];
 function addMap(map) {

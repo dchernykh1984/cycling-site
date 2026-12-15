@@ -102,7 +102,7 @@ test('a rider rides the bike of the kind chosen, seated for it; one whose kind i
   assert.equal(figureFile(true, 'drops'), 'rider_f');
   assert.equal(figureFile(false, 'flat'), 'rider_m_flat');
   // each of the page's kinds of bike has its own (data/riders.js BIKE_TYPES)
-  const page = readFileSync(new URL('../../trainer/static/trainer/alatau/data/riders.js', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../trainer/static/trainer/virtual-ride/data/riders.js', import.meta.url), 'utf8');
   const kinds = [...page.slice(page.indexOf('const BIKE_TYPES = {')).split('};')[0].matchAll(/^\s+(\w+): \{ name:/gm)].map(m => m[1]);
   assert.ok(kinds.length >= 7);
   for (const kind of kinds) assert.ok(BIKES[kind], kind);

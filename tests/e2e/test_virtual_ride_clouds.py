@@ -20,7 +20,7 @@ _ALMATY = "['almaty', 'almaty-region']"
 
 
 def _page(page: Page, live_server) -> None:
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     page.evaluate(_SCENE)
 

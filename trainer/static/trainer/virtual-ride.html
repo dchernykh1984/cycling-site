@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="alatau/alatau.css">
+<link rel="stylesheet" href="virtual-ride/virtual-ride.css">
 </head>
 <body>
 <canvas id="gl" data-t-label="a11y.view3d"></canvas>
@@ -22,9 +22,9 @@
       <!-- the menu's music, its volume in the corner: drawn as the ride's in the pause, each named for its place so the
            two are told apart (the maintainer, 2026-12-03) -->
       <label class="vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span data-t="music.menu"></span><input type="range" id="musicVol" min="0" max="100" step="5" value="0" data-t-label="music.menuName"></label>
-      <audio id="music" src="alatau/data/menu-music.mp3" loop preload="none"></audio>
+      <audio id="music" src="virtual-ride/data/menu-music.mp3" loop preload="none"></audio>
       <!-- a ride's music: the menu's song for now, a playlist of its own later (the maintainer, 2026-12-03) -->
-      <audio id="rideMusic" src="alatau/data/menu-music.mp3" loop preload="none"></audio>
+      <audio id="rideMusic" src="virtual-ride/data/menu-music.mp3" loop preload="none"></audio>
     </div>
   </header>
   <div class="setup"><div class="setup-in">
@@ -449,93 +449,93 @@
 
 <!-- three.js, served by the site: js/boot.js makes it the global THREE. The scripts below are deferred, so they run
      after it, in this order: while it loads, each file uses only what the files above it declared. -->
-<script type="module" src="alatau/js/boot.js"></script>
-<script defer src="alatau/text/ru.js"></script>
-<script defer src="alatau/text/kk.js"></script>
-<script defer src="alatau/text/en.js"></script>
-<script defer src="alatau/js/page.js"></script>
-<script defer src="alatau/js/i18n.js"></script>
-<script defer src="alatau/js/helpers.js"></script>
-<script defer src="alatau/js/maps.js"></script>
-<!-- Maps: a folder of alatau/maps/ each, a line here each, in the order the menu shows them -->
-<script defer src="alatau/maps/almaty/map.js"></script>
-<script defer src="alatau/maps/almaty-region/map.js"></script>
-<script defer src="alatau/maps/fairyland/map.js"></script>
-<script defer src="alatau/js/track.js"></script>
-<script defer src="alatau/js/bluetooth.js"></script>
-<script defer src="alatau/js/ant.js"></script>
-<script defer src="alatau/js/physics.js"></script>
-<script defer src="alatau/js/ride.js"></script>
-<script defer src="alatau/js/render.js"></script>
-<script defer src="alatau/js/riders.js"></script>
-<script defer src="alatau/js/world.js"></script>
-<script defer src="alatau/js/surroundings.js"></script>
-<script defer src="alatau/js/osm.js"></script>
-<script defer src="alatau/js/landmarks.js"></script>
-<script defer src="alatau/js/clouds.js"></script>
+<script type="module" src="virtual-ride/js/boot.js"></script>
+<script defer src="virtual-ride/text/ru.js"></script>
+<script defer src="virtual-ride/text/kk.js"></script>
+<script defer src="virtual-ride/text/en.js"></script>
+<script defer src="virtual-ride/js/page.js"></script>
+<script defer src="virtual-ride/js/i18n.js"></script>
+<script defer src="virtual-ride/js/helpers.js"></script>
+<script defer src="virtual-ride/js/maps.js"></script>
+<!-- Maps: a folder of virtual-ride/maps/ each, a line here each, in the order the menu shows them -->
+<script defer src="virtual-ride/maps/almaty/map.js"></script>
+<script defer src="virtual-ride/maps/almaty-region/map.js"></script>
+<script defer src="virtual-ride/maps/fairyland/map.js"></script>
+<script defer src="virtual-ride/js/track.js"></script>
+<script defer src="virtual-ride/js/bluetooth.js"></script>
+<script defer src="virtual-ride/js/ant.js"></script>
+<script defer src="virtual-ride/js/physics.js"></script>
+<script defer src="virtual-ride/js/ride.js"></script>
+<script defer src="virtual-ride/js/render.js"></script>
+<script defer src="virtual-ride/js/riders.js"></script>
+<script defer src="virtual-ride/js/world.js"></script>
+<script defer src="virtual-ride/js/surroundings.js"></script>
+<script defer src="virtual-ride/js/osm.js"></script>
+<script defer src="virtual-ride/js/landmarks.js"></script>
+<script defer src="virtual-ride/js/clouds.js"></script>
 <!-- The kids' maps (maps/fairyland): their biomes, plants and animals, and the stars over their roads -->
-<script defer src="alatau/js/fairy.js"></script>
-<script defer src="alatau/fairy/plants.js"></script>
-<script defer src="alatau/fairy/animals.js"></script>
-<!-- Objects the maps' sights are built from: a file of alatau/objects/ each, named after its object -->
-<script defer src="alatau/objects/arena.js"></script>
-<script defer src="alatau/objects/bazaar.js"></script>
-<script defer src="alatau/objects/building.js"></script>
-<script defer src="alatau/objects/busstop.js"></script>
-<script defer src="alatau/objects/cablecar.js"></script>
-<script defer src="alatau/objects/catcher.js"></script>
-<script defer src="alatau/objects/cathedral.js"></script>
-<script defer src="alatau/objects/checkdam.js"></script>
-<script defer src="alatau/objects/dam.js"></script>
-<script defer src="alatau/objects/fuel.js"></script>
-<script defer src="alatau/objects/gate.js"></script>
-<script defer src="alatau/objects/glass.js"></script>
-<script defer src="alatau/objects/hotel.js"></script>
-<script defer src="alatau/objects/lake.js"></script>
-<script defer src="alatau/objects/mast.js"></script>
-<script defer src="alatau/objects/monument.js"></script>
-<script defer src="alatau/objects/mosaic.js"></script>
-<script defer src="alatau/objects/mosque.js"></script>
-<script defer src="alatau/objects/opera.js"></script>
-<script defer src="alatau/objects/palace.js"></script>
-<script defer src="alatau/objects/pipe.js"></script>
-<script defer src="alatau/objects/place.js"></script>
-<script defer src="alatau/objects/rink.js"></script>
-<script defer src="alatau/objects/sign.js"></script>
-<script defer src="alatau/objects/signpost.js"></script>
-<script defer src="alatau/objects/skijump.js"></script>
-<script defer src="alatau/objects/tollgate.js"></script>
-<script defer src="alatau/objects/towers.js"></script>
-<script defer src="alatau/objects/tvtower.js"></script>
-<script defer src="alatau/objects/viewpoint.js"></script>
-<script defer src="alatau/objects/visitorcentre.js"></script>
-<script defer src="alatau/objects/volcano.js"></script>
-<script defer src="alatau/objects/wheel.js"></script>
-<script defer src="alatau/data/riders.js"></script>
-<script defer src="alatau/js/race.js"></script>
-<script defer src="alatau/js/kits.js"></script>
-<script defer src="alatau/js/wheels.js"></script>
-<script defer src="alatau/js/input.js"></script>
-<script defer src="alatau/js/camera.js"></script>
-<script defer src="alatau/js/hud.js"></script>
-<script defer src="alatau/js/tags.js"></script>
-<script defer src="alatau/js/pack.js"></script>
-<script defer src="alatau/js/loop.js"></script>
-<script defer src="alatau/js/records.js"></script>
-<script defer src="alatau/js/gears.js"></script>
-<script defer src="alatau/js/workout.js"></script>
-<script defer src="alatau/js/protocol.js"></script>
-<script defer src="alatau/data/route-shapes.js"></script>
-<script defer src="alatau/js/site.js"></script>
-<script defer src="alatau/js/strava.js"></script>
-<script defer src="alatau/js/segments.js"></script>
-<script defer src="alatau/js/workouts.js"></script>
-<script defer src="alatau/js/site-records.js"></script>
-<script defer src="alatau/js/group-ride.js"></script>
-<script defer src="alatau/js/photo.js"></script>
-<script defer src="alatau/js/start-at.js"></script>
-<script defer src="alatau/js/menu.js"></script>
-<script defer src="alatau/js/events.js"></script>
-<script defer src="alatau/js/start.js"></script>
+<script defer src="virtual-ride/js/fairy.js"></script>
+<script defer src="virtual-ride/fairy/plants.js"></script>
+<script defer src="virtual-ride/fairy/animals.js"></script>
+<!-- Objects the maps' sights are built from: a file of virtual-ride/objects/ each, named after its object -->
+<script defer src="virtual-ride/objects/arena.js"></script>
+<script defer src="virtual-ride/objects/bazaar.js"></script>
+<script defer src="virtual-ride/objects/building.js"></script>
+<script defer src="virtual-ride/objects/busstop.js"></script>
+<script defer src="virtual-ride/objects/cablecar.js"></script>
+<script defer src="virtual-ride/objects/catcher.js"></script>
+<script defer src="virtual-ride/objects/cathedral.js"></script>
+<script defer src="virtual-ride/objects/checkdam.js"></script>
+<script defer src="virtual-ride/objects/dam.js"></script>
+<script defer src="virtual-ride/objects/fuel.js"></script>
+<script defer src="virtual-ride/objects/gate.js"></script>
+<script defer src="virtual-ride/objects/glass.js"></script>
+<script defer src="virtual-ride/objects/hotel.js"></script>
+<script defer src="virtual-ride/objects/lake.js"></script>
+<script defer src="virtual-ride/objects/mast.js"></script>
+<script defer src="virtual-ride/objects/monument.js"></script>
+<script defer src="virtual-ride/objects/mosaic.js"></script>
+<script defer src="virtual-ride/objects/mosque.js"></script>
+<script defer src="virtual-ride/objects/opera.js"></script>
+<script defer src="virtual-ride/objects/palace.js"></script>
+<script defer src="virtual-ride/objects/pipe.js"></script>
+<script defer src="virtual-ride/objects/place.js"></script>
+<script defer src="virtual-ride/objects/rink.js"></script>
+<script defer src="virtual-ride/objects/sign.js"></script>
+<script defer src="virtual-ride/objects/signpost.js"></script>
+<script defer src="virtual-ride/objects/skijump.js"></script>
+<script defer src="virtual-ride/objects/tollgate.js"></script>
+<script defer src="virtual-ride/objects/towers.js"></script>
+<script defer src="virtual-ride/objects/tvtower.js"></script>
+<script defer src="virtual-ride/objects/viewpoint.js"></script>
+<script defer src="virtual-ride/objects/visitorcentre.js"></script>
+<script defer src="virtual-ride/objects/volcano.js"></script>
+<script defer src="virtual-ride/objects/wheel.js"></script>
+<script defer src="virtual-ride/data/riders.js"></script>
+<script defer src="virtual-ride/js/race.js"></script>
+<script defer src="virtual-ride/js/kits.js"></script>
+<script defer src="virtual-ride/js/wheels.js"></script>
+<script defer src="virtual-ride/js/input.js"></script>
+<script defer src="virtual-ride/js/camera.js"></script>
+<script defer src="virtual-ride/js/hud.js"></script>
+<script defer src="virtual-ride/js/tags.js"></script>
+<script defer src="virtual-ride/js/pack.js"></script>
+<script defer src="virtual-ride/js/loop.js"></script>
+<script defer src="virtual-ride/js/records.js"></script>
+<script defer src="virtual-ride/js/gears.js"></script>
+<script defer src="virtual-ride/js/workout.js"></script>
+<script defer src="virtual-ride/js/protocol.js"></script>
+<script defer src="virtual-ride/data/route-shapes.js"></script>
+<script defer src="virtual-ride/js/site.js"></script>
+<script defer src="virtual-ride/js/strava.js"></script>
+<script defer src="virtual-ride/js/segments.js"></script>
+<script defer src="virtual-ride/js/workouts.js"></script>
+<script defer src="virtual-ride/js/site-records.js"></script>
+<script defer src="virtual-ride/js/group-ride.js"></script>
+<script defer src="virtual-ride/js/photo.js"></script>
+<script defer src="virtual-ride/js/start-at.js"></script>
+<script defer src="virtual-ride/js/menu.js"></script>
+<script defer src="virtual-ride/js/events.js"></script>
+<script defer src="virtual-ride/js/start.js"></script>
 </body>
 </html>

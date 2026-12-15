@@ -29,7 +29,7 @@ export const METHODS = new Set(['GET', 'POST', 'PATCH', 'PUT', 'DELETE']);
 
 // The app's own page, which the window may load (and reload)
 export function isOwnPage(address) {
-  return isOwn(address) && new URL(address).pathname === '/alatau.html';
+  return isOwn(address) && new URL(address).pathname === '/virtual-ride.html';
 }
 
 // Hosts a page's link may open in the system browser besides the site: a ride's activity, a race's voice room

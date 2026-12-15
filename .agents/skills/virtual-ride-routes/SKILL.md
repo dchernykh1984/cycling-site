@@ -7,7 +7,7 @@ description: Building a route for the virtual ride as the real place is - the ro
 
 The maintainer rides these routes on a smart trainer and knows the real places: a route is finished when
 riding it looks like riding there. These are their requirements (2026-11-26) and what was added to them.
-The data format is in `trainer/static/trainer/alatau/js/maps.js`; the scene is drawn by `js/world.js`.
+The data format is in `trainer/static/trainer/virtual-ride/js/maps.js`; the scene is drawn by `js/world.js`.
 
 **Every route is a loop** (`"loop": true`): ridden round, or out and back along its road, turned round on it at both
 ends (`turn_on_road.py`). No route from one place to another is added -- the page no longer knows that kind, and

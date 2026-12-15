@@ -20,8 +20,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-MAPS = Path(__file__).resolve().parents[2] / "trainer" / "static" / "trainer" / "alatau" / "maps"
-PAGE = "http://127.0.0.1:8000/static/trainer/alatau.html?lang=en"
+MAPS = Path(__file__).resolve().parents[2] / "trainer" / "static" / "trainer" / "virtual-ride" / "maps"
+PAGE = "http://127.0.0.1:8000/static/trainer/virtual-ride.html?lang=en"
 
 # On the page: each route's passes of each sight of its map. A pass is where the road comes closest, within NEAR_M;
 # one further than CLOSEST_PLUS_M beyond the sight's closest is the road's other side of a hairpin, not a pass; two

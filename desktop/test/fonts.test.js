@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { locate, withOwnFonts } from '../lib/serve.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const PAGE = readFileSync(path.resolve(here, '../../trainer/static/trainer/alatau.html'), 'utf8');
+const PAGE = readFileSync(path.resolve(here, '../../trainer/static/trainer/virtual-ride.html'), 'utf8');
 const CSS = readFileSync(path.resolve(here, '../fonts/fonts.css'), 'utf8');
 
 test('the page in the app asks Google for no font: it links the app\'s own', () => {
@@ -32,6 +32,6 @@ test('a font is found in the app\'s fonts, and nothing beside them', () => {
   assert.equal(locate(roots, 'app://trainer/app/sky.js'), path.join('/app/page', 'sky.js'));
   assert.equal(locate(roots, 'app://trainer/app/..%2f..%2fmain.js'), null);
   assert.equal(locate(roots, 'app://trainer/app-fonts/fonts.css'), path.join('/app/fonts', 'fonts.css'));
-  assert.equal(locate(roots, 'app://trainer/alatau.html'), path.join('/bundle/trainer', 'alatau.html'));
+  assert.equal(locate(roots, 'app://trainer/virtual-ride.html'), path.join('/bundle/trainer', 'virtual-ride.html'));
   assert.equal(locate(roots, 'app://trainer/app-fonts/..%2fmain.js'), null);
 });

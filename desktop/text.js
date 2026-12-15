@@ -1,5 +1,5 @@
 // The app's own words -- its menu, its questions -- in the page's three languages (the page's words are its own
-// catalogues, trainer/static/trainer/alatau/text/)
+// catalogues, trainer/static/trainer/virtual-ride/text/)
 export const TEXT = {
   ru: { language: 'Язык', view: 'Вид', reload: 'Обновить', fullscreen: 'Во весь экран', quit: 'Выход',
     account: 'Аккаунт', guest: 'Гость', signIn: 'Войти через сайт…', signOut: 'Выйти на этом компьютере',

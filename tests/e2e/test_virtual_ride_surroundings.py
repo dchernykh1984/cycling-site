@@ -28,7 +28,7 @@ SCENES = """(check) => {
 def _faults(page: Page, live_server, check: str) -> list[str]:
     """What the check finds wrong on every route; the check marks a route it found something to check on with
     "seen:", and some route has to be one -- a check that finds nothing anywhere checks nothing."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     found = page.evaluate(SCENES, check)
     assert any(line.startswith("seen:") for line in found), "no route has what this checks"
@@ -270,7 +270,7 @@ _BRIDGES = """({ over, roads, ends }) => {
 
 
 def _bridges(page: Page, live_server, **made) -> list[float]:
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     return page.evaluate(_BRIDGES, made)
 
@@ -443,7 +443,7 @@ def test_a_barrier_between_a_dual_carriageway_s_halves_stands_off_both(page: Pag
 def test_a_road_ridden_out_and_back_keeps_its_shoulders(page: Page, live_server):
     # its way back on the same road was taken for a neighbour 7 m inside it: no gravel shoulder along the whole of
     # the Cosmostation or Kyrbaltabay, and no fill under a road on a slope
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof roomBeside === 'function'")
     faults = page.evaluate(
         """() => ROUTES.filter(r => r.id === 'kosmostantsiya' || r.id === 'kyrbaltabay-tuganbay').map(r => {
@@ -459,7 +459,7 @@ def test_a_road_ridden_out_and_back_keeps_its_shoulders(page: Page, live_server)
 def test_a_guardrail_stands_on_a_post_every_4_m(page: Page, live_server):
     # posts were put where the metre the rail began at counted even: one beginning on an odd metre stood on none --
     # 400 m of rail over a drop on each side, begun a metre apart
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof addRails === 'function'")
     counts = page.evaluate(
         """() => {
@@ -484,7 +484,7 @@ def test_a_hairpin_s_chevrons_stand_as_the_traffic_rules_place_them(page: Page, 
     R 52289-2019 places them (5.2.36, 5.1.5, 5.1.7): for the riders coming each way, on the curve's outside, at least
     four, at most 20 m apart, 1.5 to 2.0 m up, their nearest edge 0.5 to 2.5 m off the road, their fronts to those
     riders and their arrows the way they turn -- not two on one post as a cross."""
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof addRails === 'function'")
     sets = page.evaluate(
         """() => {
@@ -551,7 +551,7 @@ def test_a_hairpin_s_chevrons_stand_as_the_traffic_rules_place_them(page: Page, 
 def test_a_road_going_on_ahead_goes_down_only_where_the_route_crosses_over_it(page: Page, live_server):
     # Granfondo's Al-Farabi goes on into its tunnel under the frontage roads' crossing; Medeu's road on past its
     # finish, which the route's nearest point runs on along, went down a cutting 6.5 m deep with it
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof onwardUnder === 'function'")
     dips = page.evaluate(
         """() => Object.fromEntries(ROUTES.filter(r => (r.roads || []).some(x => x.onward)).map(r => {
@@ -569,7 +569,7 @@ def test_a_road_going_on_ahead_goes_down_only_where_the_route_crosses_over_it(pa
 @pytest.mark.django_db(transaction=True)
 def test_a_stretch_on_a_narrower_road_is_drawn_as_wide_as_that_road(page: Page, live_server):
     # Granfondo's frontage roads, two lanes, were drawn as wide as Al-Farabi's three
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildTrack === 'function'")
     halves = page.evaluate(
         """() => { const r = ROUTES.find(x => x.id === 'granfondo'), T = buildTrack(r), [i0, i1] = r.narrow[0];
@@ -729,7 +729,7 @@ _COSMOSTATION = """(check) => {
 
 
 def _cosmostation(page: Page, live_server, check: str):
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     return page.evaluate(_COSMOSTATION, check)
 
@@ -1513,7 +1513,7 @@ def test_the_medeu_road_s_bus_stops_above_the_royal_tulip_stand_beside_its_road_
 def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_server):
     # (the maintainer, 2026-12-08) a sight on a road ridden there and back was built for each pass: the Royal Tulip
     # stood twice, a sign once facing each way, a checkpoint had a booth on each side of the road
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     found = page.evaluate(
         """() => {
@@ -1547,7 +1547,7 @@ def test_every_sight_is_built_once_though_passed_both_ways(page: Page, live_serv
 def test_a_checkpoint_built_from_its_way_back_keeps_its_booth_on_its_side(page: Page, live_server):
     # (review, 2026-12-08) a sight nearer the start than it is told ahead is built from its way back: a checkpoint so
     # built took that way's side and stood its booth across the road from where its first pass has it
-    page.goto(f"{live_server.url}/static/trainer/alatau.html?lang=en")
+    page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en")
     page.wait_for_function("typeof ROUTES !== 'undefined' && typeof buildWorld === 'function'")
     gap = page.evaluate(
         """() => {

@@ -22,7 +22,7 @@ const GATHER = (q => {
   };
 })(new URLSearchParams(location.search));
 // the address of a group race: the site's page that frames the trainer, which also hands a newcomer
-// the cookie the page needs to join -- never the trainer page (alatau.html) on its own
+// the cookie the page needs to join -- never the trainer page (virtual-ride.html) on its own
 function groupLink(id) {
   const page = Records.me && Records.me.page_url;
   let base = page ? siteAddress() + langPath(page) + '?' : location.origin + location.pathname + '?lang=' + LANG + '&';

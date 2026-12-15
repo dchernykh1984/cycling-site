@@ -32,7 +32,7 @@ class ShapesFileTests(SimpleTestCase):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
 
     def test_a_route_s_version_only_rises_against_main(self):
-        path = "trainer/static/trainer/alatau/data/route-shapes.js"
+        path = "trainer/static/trainer/virtual-ride/data/route-shapes.js"
         main = subprocess.run(["git", "show", f"origin/main:{path}"], cwd=ROOT, capture_output=True, text=True)
         if main.returncode != 0:
             raise SkipTest("main has no shapes file yet, or this checkout has no origin/main")

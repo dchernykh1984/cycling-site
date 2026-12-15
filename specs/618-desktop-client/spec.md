@@ -11,7 +11,7 @@ released when its code changes.
 The questions and every answer are kept outside the repository with the working notes; this is what they decided.
 
 - **Electron, sharing the web trainer's own files.** The desktop app is an Electron shell that loads the same
-  files the site's virtual ride page loads (`trainer/static/trainer/alatau/`): the start page, the maps, the objects on
+  files the site's virtual ride page loads (`trainer/static/trainer/virtual-ride/`): the start page, the maps, the objects on
   a route, the physics, the group ride protocol, the texts, the devices. Nothing is copied or ported. Plain
   JavaScript, as today -- no TypeScript, no build step for the shared code.
 - **One map, one file.** Both apps read the same `maps/<id>/map.js`. The map gains *semantic* attributes (a tree's
@@ -321,7 +321,7 @@ opens on a list of the three and Guest, and each picks their own.
   - "Sign out on this computer" MUST revoke the token through the API -- offline, at the next connection --, delete it
     and the account's storage, after asking what to do with that account's unsent rides.
 - **FR-DSK-016**: Every route MUST have a shape: a fingerprint and a shape version, kept in one generated file
-  (`alatau/data/route-shapes.js`, a global loaded by `<script src>` like the map files, so a page always holds the
+  (`virtual-ride/data/route-shapes.js`, a global loaded by `<script src>` like the map files, so a page always holds the
   shapes of its own deploy; the site parses the same file) that a test pins.
   - The fingerprint is a hash of the ridden shape itself: the node generator builds each route with the shared
     shape code (projection, curve, spacing, smoothing, gradient -- a file of its own, apart from the drawing) and
