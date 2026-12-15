@@ -153,6 +153,17 @@ class ExchangeTest(TestCase):
         data = self._send({"piece": _piece(4, self._moments(start=self.now + 30_000))}).json()
         self.assertEqual((data["finished"], data["whole"]), (False, False))  # the recording goes on
 
+    def test_a_recordings_word_past_what_is_kept_is_ignored_and_a_huge_one_is_counted_not_spelled_out(self):
+        self._send({"piece": _piece(1, self._moments())})
+        past = 2**31  # one past the database's column: a save would fail the whole exchange
+        data = self._send({"finished": {"pieces": past}})
+        self.assertEqual((data.status_code, data.json()["finished"]), (200, False))
+        late = self._send({"piece": _piece(past, self._moments(start=self.now + 10_000))}).json()["piece"]
+        self.assertEqual((late["result"], late["code"]), ("refused", "malformed"))
+        # two thousand million pieces told: the answer counts what is held, never builds every number up to it
+        data = self._send({"finished": {"pieces": 2_000_000_000}}).json()
+        self.assertEqual((data["finished"], data["whole"]), (True, False))
+
     def test_the_newest_position_is_kept_inside_the_days_until_a_piece_covers_it(self):
         now = {"t": self.now + 1000, "clock": self.now, "lat": 43_238_900, "lon": 76_945_600, "acc": 6, "battery": 70}
         self._send({"now": now})
