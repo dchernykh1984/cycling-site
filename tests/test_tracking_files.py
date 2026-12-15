@@ -93,6 +93,20 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         self._rounds()
         self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "another_ride"))
 
+    def test_the_apps_file_keeps_only_lines_a_phones_piece_could_hold(self):
+        base = int(timezone.now().timestamp() * 1000)
+        lines = [
+            f"{base}#{LINE_LAT - 200}#{LON}#5#80#70#0#",
+            "253402300800000#43238900#76945600#5#80#70#0#",  # the year 10000
+            f"{base + 1000}#900000001#{LON}#5#80#70#0#",  # off the globe
+            f"{base + 2000}#{LINE_LAT + 200}#{LON}#5#80#70#0#",
+        ]
+        header = f"# ride-track v1 event={self.comp.pk} entry={self.entry.pk}\n"
+        self._upload("ride.track", (header + "\n".join(lines) + "\n").encode())
+        self._rounds()
+        self.assertEqual(self._file().file_state, FileState.ADDED)
+        self.assertEqual(Piece.objects.get(source=self._file()).count, 2)
+
     def test_a_file_far_from_the_track_held_waits_for_the_organizers_yes_and_then_replaces(self):
         self._send(_piece(1, [(s, lat, 0) for s, lat in CROSSING]))  # the phone crosses
         far = [(s, lat + 30_000) for s, lat in CROSSING]  # 3 km north, never at the line

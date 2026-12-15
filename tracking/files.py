@@ -104,7 +104,8 @@ def _app_points(path: Path, track: Track):
                 t, lat, lon, acc, speed, battery, flags = (int(v) for v in fields[:7])
             except ValueError:
                 continue
-            yield pieces.Position(t, t, lat, lon, acc, speed, battery, flags)
+            if pieces.is_moment(t) and pieces.is_place(lat, lon):  # what a phone's piece may hold, no more
+                yield pieces.Position(t, t, lat, lon, acc, speed, battery, flags)
 
 
 def positions_of(source: TrackSource) -> list[pieces.Position]:
