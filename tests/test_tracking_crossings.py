@@ -70,6 +70,7 @@ class TrackedRiderCase(TestCase):
             self.secrets[phone] = secret
 
     def _send(self, piece, phone=PHONE):
+        piece = piece | {"source": phone[:12]}
         resp = self.client.post(
             "/api/v1/tracker/exchange",
             json.dumps({"v": 1, "piece": piece}),
