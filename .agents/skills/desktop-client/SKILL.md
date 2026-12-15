@@ -88,21 +88,23 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
 - In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `handOn`):
   its file's `barsNear` node (else `bars`), put where the page's drop bar has its middle by the stem's clamp -- every
-  bike keeps the road bike's stem --, in an `own deck` with the page's computer, lifted `BARS_LIFT_M` over the page's
-  place and tipped `BARS_TILT` toward the eyes; the page's drop bar, round gloves, computer and tyre hidden
-  (`PAGE_BARS`). The eyes before the bars stand far lower over them than a rider's do (the frame is a camera's, not a
-  person's): untipped, they saw along the forearms and the bar fell under the route's profile, the round gloves all
-  that showed -- read as a drop bar's horns. `SEAT_RAISE_M` raises them further for the drops, as a rider's head is
-  lower there: not raised, the hands in the drops stood under the profile, a bare bar seen (2026-12-15); the smoke
-  test finds every seat's hands in sight.
-- The hands are `hands.js`, a cycling glove's, built round each bar (`GRIPS`: grip, hood, drop, tip). Look at real
-  photos of a rider's own hands before changing them, and keep them as hands go: the forearm on from the back of the
-  hand, the wrist bent no more than a wrist bends (`armWay`, a test holds it under 35 degrees) -- a forearm sent
-  straight down broke the wrist square, one sent along a hood's line rose to the eyes. The figure's own hands, made
-  for a few metres off, are mittens up close: not for first person. A stretched ball's axes are square and
-  right-handed: a left-handed set turned the back of a flat bar's glove inside out, dark, and axes taken from the
-  knuckles' row fell flat where the wrist lies along the bar (a hood's), a rod for a hand's back (2026-12-15; a test
-  checks every triangle faces out).
+  bike keeps the road bike's stem --, in an `own deck` with the page's computer on a mount out in front of the bar
+  (`makeMount`: lifted with the deck's tip, the computer stood in the air), lifted `BARS_LIFT_M` over the page's place
+  and tipped `BARS_TILT` toward the eyes; the page's drop bar, round gloves, computer and tyre hidden (`PAGE_BARS`).
+  The eyes before the bars stand far lower over them than a rider's do (the frame is a camera's, not a person's):
+  untipped, they saw along the forearms and the bar fell under the route's profile, the round gloves all that showed
+  -- read as a drop bar's horns. `SEAT_RAISE_M` raises them further for the drops, as a rider's head is lower there:
+  not raised, the hands in the drops stood under the profile, a bare bar seen (2026-12-15); the smoke test finds every
+  seat's hands in sight.
+- The hands are `hands.js`, a cycling glove's, built round each bar (`GRIPS`: grip, drop, tip). A drop bar is held in
+  its drops there (`OWN_SEAT`; the maintainer, 2026-12-15: hands on the hoods looked poor), the figure seen from
+  outside keeping its hoods. Look at real photos of a rider's own hands before changing them, and keep them as hands
+  go: the forearm on from the back of the hand, the wrist bent no more than a wrist bends (`armWay`, a test holds it
+  under 35 degrees) -- a forearm sent straight down broke the wrist square, one sent along a hood's line rose to the
+  eyes. The figure's own hands, made for a few metres off, are mittens up close: not for first person. A stretched
+  ball's axes are square and right-handed: a left-handed set turned the back of a flat bar's glove inside out, dark,
+  and axes taken from the knuckles' row fell flat where the wrist lies along the bar (a hood's), a rod for a hand's
+  back (2026-12-15; a test checks every triangle faces out).
 - A model seen up close is built with its mesh kept for it: the drop bar was thinned to 4 % (`build_bike.py` `KEEP`)
   and was all holes before the eyes; 30 % is whole. So a bike carries its bars twice: `bars` at 4 % for every
   rider near, `barsNear` at 30 % for the eyes alone (`real()` drops it from the riders' copies). A bike rebuilt
