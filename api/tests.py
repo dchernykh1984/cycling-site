@@ -3787,6 +3787,63 @@ class TimingsApiTest(TestCase, ApiTestMixin):
 # ---------------------------------------------------------------------------
 
 
+class TimingsPriorityApiTest(TestCase, ApiTestMixin):
+    """Each device's priority in the timing exchange, and the online judge's reserved id (#447, FR-030/031)."""
+
+    def setUp(self):
+        self.comp = Competition.objects.create(
+            title_ru="Race",
+            date_start=date(2026, 7, 1),
+            status=Competition.Status.APPROVED,
+        )
+        self.token = str(self.comp.upload_token)
+
+    def _post(self, url, extra, revision, **kwargs):
+        data = {"competition_token": self.token, "device_id": "dev-a", "items": ["1#0 0:0:1#"]}
+        data.update(extra, client_revision=revision, **kwargs)
+        return self.post(url, data)
+
+    def _devices(self, url):
+        data = self.get(f"{url}?competition_token={self.token}").json()
+        return data["points"][0]["devices"] if "points" in data else data["devices"]
+
+    def test_each_devices_priority_is_kept_and_answered(self):
+        for url, _model, extra in _TIMING_STREAMS:
+            with self.subTest(url=url):
+                self.assertEqual(self._post(url, extra, 1, priority=10).status_code, 200)
+                self.assertEqual(self._post(url, extra, 1, device_id="dev-b").status_code, 200)
+                devices = self._devices(url)
+                self.assertEqual([(d["device_id"], d["priority"]) for d in devices], [("dev-a", 10), ("dev-b", 50)])
+
+    def test_a_newer_revision_carries_a_priority_alone(self):
+        for url, model, extra in _TIMING_STREAMS:
+            with self.subTest(url=url):
+                self._post(url, extra, 1, priority=30)
+                self.assertEqual(self._post(url, extra, 2, priority=20).status_code, 200)
+                self.assertEqual(model.objects.get(competition=self.comp, device_id="dev-a").priority, 20)
+
+    def test_a_same_revision_resend_changes_no_priority(self):
+        for url, model, extra in _TIMING_STREAMS:
+            with self.subTest(url=url):
+                self._post(url, extra, 1, priority=30)
+                self.assertEqual(self._post(url, extra, 1, priority=20).status_code, 200)
+                self.assertEqual(model.objects.get(competition=self.comp, device_id="dev-a").priority, 30)
+
+    def test_a_priority_out_of_range_is_refused(self):
+        for url, model, extra in _TIMING_STREAMS:
+            for priority in (0, 100):
+                with self.subTest(url=url, priority=priority):
+                    self.assertEqual(self._post(url, extra, 1, priority=priority).status_code, 422)
+            self.assertFalse(model.objects.filter(competition=self.comp).exists())
+
+    def test_no_program_may_upload_as_the_online_judge(self):
+        for url, model, extra in _TIMING_STREAMS:
+            for device in ("online-judge", " online-judge "):
+                with self.subTest(url=url, device=device):
+                    self.assertEqual(self._post(url, extra, 1, device_id=device).status_code, 400)
+            self.assertFalse(model.objects.filter(competition=self.comp).exists())
+
+
 class LiveStatsApiTest(TestCase, ApiTestMixin):
     def setUp(self):
         self.comp = _competition()
