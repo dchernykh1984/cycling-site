@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
-import { GRIPS, armWay, fist, handFrame, makeHands, unit } from '../page/hands.js';
-import { BIKES, OWN_SEAT } from '../page/riders.js';
+import { GRIPS, armWay, handFrame, handPieces, makeHands, unit } from '../page/hands.js';
+import { BARS_TILT, BIKES, OWN_SEAT } from '../page/riders.js';
 
 const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
 // how far a point is from the bar's axis (x, through 0, in the hand's own frame)
@@ -14,7 +14,7 @@ test('every seat a bike asks has a way its hands hold the bar in first person --
 });
 
 // a seat's hand as fist() builds it, the arm's way turned into the hand's frame as makeHands turns it
-const built = seat => { const frame = handFrame(seat), out = armWay(frame); return fist(frame.grip.r, frame.grip.wrist, [frame.x, frame.y, frame.z].map(axis => dot(axis, out))); };
+const built = handPieces;
 const along = (p, t) => p.a.map((v, k) => v + (p.b[k] - v) * t);
 
 test('a hand closes round its bar: its fingers lie on it, none through it anywhere along them, and go round under it', () => {
@@ -43,9 +43,10 @@ test('the forearm goes on from the hand as a wrist bends, not square to it (the 
     const arm = pieces.find(p => p.part === 'arm'), hand = unit(cuff.a.map((v, k) => v - knuckles[k])), forearm = unit(arm.b.map((v, k) => v - arm.a[k]));
     const bend = Math.acos(dot(hand, forearm)) * 180 / Math.PI;
     assert.ok(bend < 35, `${seat}: the wrist bent ${bend.toFixed(0)} degrees`);
-    // before the eyes: toward them, down out of the frame, the right arm to the right
-    const way = armWay(handFrame(seat));
-    assert.ok(way[2] > 0.5 && way[1] < 0 && way[0] > 0, `${seat}: ${way}`);
+    // before the eyes: toward them, the right arm to the right, and down out of the frame once the deck is tipped
+    // toward the eyes (BARS_TILT) -- a time trial's along its pad, a little up before the tip
+    const way = armWay(handFrame(seat)), down = way[1] * Math.cos(BARS_TILT) - way[2] * Math.sin(BARS_TILT);
+    assert.ok(way[2] > 0.5 && down < 0 && way[0] > 0, `${seat}: ${way}`);
   }
 });
 

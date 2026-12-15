@@ -32,8 +32,9 @@ const outOf = (p, least) => { const d = Math.hypot(p[1], p[2]); return d >= leas
 // knuckles), skin (what it leaves bare), strap (its tab on the back of the hand), arm (the forearm, skin or a long
 // sleeve); the cuff's limb is marked cuff.
 // r: the bar's radius where the hand holds it; wrist: where the wrist is (a flat bar's grip runs across the arm, a
-// drop along it); arm: the forearm's way from the wrist, a unit vector
-export function fist(r, wrist, arm) {
+// drop along it); arm: the forearm's way from the wrist, a unit vector; upper: where the elbow is, { at: metres from
+// the wrist, way: the upper arm's, a unit vector }, or none -- the forearm then on out of the frame
+export function fist(r, wrist, arm, upper = null) {
   const pieces = [], limb = (part, a, b, ra, rb = ra) => pieces[pieces.push({ part, a, b, r: ra, r2: rb }) - 1];
   const knuckles = FINGERS.map(([x]) => round(x, r + KNUCKLES_AT, KNUCKLES_DEG));
   FINGERS.forEach(([x, f, , second, last], i) => {
@@ -75,7 +76,11 @@ export function fist(r, wrist, arm) {
   limb('glove', toward(wrist, arm, -0.01), toward(wrist, arm, 0.032), 0.024, 0.025).cuff = true; // snug, as a glove's cuff is
   pieces.push({ part: 'strap', at: toward(lerp(wrist, knuckleLine, 0.3), back, 0.0205), axes: [across.map(v => v * 0.026), back.map(v => v * 0.0035), length.map(v => v * 0.016)] });
   // the forearm, narrow at the wrist, on out of the frame
-  limb('arm', toward(wrist, arm, 0.028), toward(wrist, arm, ARM_M), 0.0225, 0.042);
+  if (!upper) { limb('arm', toward(wrist, arm, 0.028), toward(wrist, arm, ARM_M), 0.0225, 0.042); return pieces; }
+  // to the elbow, and the upper arm from it on out of the frame
+  const elbow = toward(wrist, arm, upper.at);
+  limb('arm', toward(wrist, arm, 0.028), elbow, 0.0225, 0.034);
+  limb('arm', elbow, toward(elbow, upper.way, ARM_M), 0.035, 0.048);
   return pieces;
 }
 
@@ -87,18 +92,22 @@ export function fist(r, wrist, arm) {
 export const GRIPS = {
   flat: { along: [-1, 0, 0], back: [0, 1, 0], under: 0.02, r: 0.017, wrist: [0.004, 0.047, -0.086] },
   drops: { along: [0, 0.12, -1], back: [0.65, 1, 0], under: 0.03, r: 0.013, wrist: [-0.084, 0.04, -0.01] },
-  aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01] },
+  aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01], turn: [0.06, 0.44, 0], elbow: 0.27, upper: [0.2, -0.23, 0.95] },
 };
 // The forearm goes on from the hand as a wrist lets it (the maintainer, 2026-12-14: a wrist bent square to the arm,
 // as none bends): along the back of the hand, from the knuckles through the wrist, turned out by the elbows' spread
-// and a little down -- before the eyes, the right arm's
+// and a little down -- before the eyes, the right arm's. A grip's own `turn` in its place: a time trial's forearm lies
+// on its pad, which stands as high as the tips (bike_tt), so it rises a little to it, the wrist bent down to the tip --
+// turned down, the arms went under the pads (the maintainer, 2026-12-15). Its elbow on the pad's back, `elbow` metres
+// from the wrist, the upper arm from it down out of the frame (`upper`, before the eyes): on straight, the forearm
+// came up to the eyes and filled the frame
 export const ARM_TURN = [0.3, -0.4, 0];
 // the forearm's way for a hand's frame and grip, before the eyes: on from the knuckles' row through the wrist, turned
-// by ARM_TURN
+// by ARM_TURN or the grip's own turn
 export function armWay({ x, y, z, grip }) {
   const knuckle = round(0, grip.r + KNUCKLES_AT, KNUCKLES_DEG), line = unit(grip.wrist.map((v, k) => v - knuckle[k]));
   const before = [0, 1, 2].map(k => x[k] * line[0] + y[k] * line[1] + z[k] * line[2]);
-  return unit(before.map((v, k) => v + ARM_TURN[k]));
+  return unit(before.map((v, k) => v + (grip.turn || ARM_TURN)[k]));
 }
 // the right hand's frame for a seat: x along the bar, y the back of the hand, z the fingers' way, each a unit vector,
 // y made square to x
@@ -106,6 +115,13 @@ export function handFrame(seat) {
   const grip = GRIPS[seat] || GRIPS.drops, x = unit(grip.along);
   const y = unit(grip.back.map((v, k) => v - dot(grip.back, x) * x[k]));
   return { x, y, z: cross(x, y), grip };
+}
+
+// a seat's right hand as fist() builds it: the arm's ways turned into the hand's own frame -- its axes are square to
+// each other, so its rows turn them back
+export function handPieces(seat) {
+  const frame = handFrame(seat), { x, y, z, grip } = frame, own = v => [x, y, z].map(axis => dot(axis, v));
+  return fist(grip.r, grip.wrist, own(armWay(frame)), grip.upper ? { at: grip.elbow, way: own(unit(grip.upper)) } : null);
 }
 
 // shapes of points and normals as one, the same kind (non-indexed)
@@ -125,9 +141,7 @@ function joined(THREE, list) {
 // `left` -- a bar's model stands a centimetre off its stem, so the left is no mirror of the right through the stem --,
 // in the kit's colours -- glove, skin, strap (the kit's own), arm (skin or a long sleeve) -- as three.js shapes
 export function makeHands(THREE, seat, right, colours, left = [-right[0], right[1], right[2]]) {
-  const frame = handFrame(seat), { x, y, z, grip } = frame, out = armWay(frame);
-  // the arm's way in the hand's own frame: the frame's axes are square to each other, so its rows turn it back
-  const pieces = fist(grip.r, grip.wrist, [x, y, z].map(axis => dot(axis, out)));
+  const { x, y, z, grip } = handFrame(seat), pieces = handPieces(seat);
   // a glove's fabric with a sheen that shows its shape, even a black one; its padding a shade lighter
   const colour = { ...colours, pad: new THREE.Color(colours.glove).lerp(new THREE.Color(0x9aa0a6), 0.28) };
   const made = Object.fromEntries(['glove', 'pad', 'skin', 'strap', 'arm'].map(part => [part, new THREE.MeshStandardMaterial({ color: colour[part], roughness: part === 'skin' || part === 'arm' ? 0.62 : 0.5, metalness: 0 })]));

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
-import { armWay, fist, handFrame } from '../page/hands.js';
+import { handFrame, handPieces } from '../page/hands.js';
 import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BAR_R, BIKES, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, handOn, looksOf, makeMount, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
@@ -145,7 +145,7 @@ test('in first person a forearm leaves the frame past the eyes, at the widest le
   for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
     const seat = OWN_SEAT[bikeSeat] || bikeSeat;
     const { points, marks } = barsOf(file), right = beforeEyes(handOn(seat, points, marks), clamp).map((v, k) => (k ? v : -v));
-    const frame = handFrame(seat), out = armWay(frame), arm = fist(frame.grip.r, frame.grip.wrist, [frame.x, frame.y, frame.z].map(a => a.reduce((sum, v, k) => sum + v * out[k], 0))).find(p => p.part === 'arm');
+    const frame = handFrame(seat), arm = handPieces(seat).filter(p => p.part === 'arm').at(-1); // the arm's last limb
     const end = [0, 1, 2].map(k => right[k] - frame.y[k] * frame.grip.under + frame.x[k] * arm.b[0] + frame.y[k] * arm.b[1] + frame.z[k] * arm.b[2]);
     const camZ = -0.5 + end[1] * sin + end[2] * cos; // the deck's tip turns y into z (its raise moves y alone)
     assert.ok(camZ > -0.15, `${kind}: the forearm ends ${(-camZ).toFixed(2)} m before the eyes`);
@@ -198,4 +198,18 @@ test('in first person each hand holds its own side of the bar as far in from its
     assert.ok(right[0] > 0 && left[0] < 0, `${kind}: ${right} ${left}`);
     assert.ok(Math.abs((Math.max(...xs) - right[0]) - (left[0] - Math.min(...xs))) < 1e-9, `${kind}: ${right} ${left}`);
   }
+});
+
+test('on a time trial bike the forearms lie on its pads, not under them (the maintainer, 2026-12-15)', () => {
+  const clamp = clampOf(barsOf(looksOf('road')[0]).points), { points, marks } = barsOf(looksOf('tt')[0]), tip = marks.tip;
+  // the pad on the tip's side: the bar's highest stretch outboard of the extension, well behind the tip
+  const pad = points.filter(p => Math.sign(p[0]) === Math.sign(tip[0]) && Math.abs(p[0]) > Math.abs(tip[0]) + 0.015 && p[2] < tip[2] - 0.2 && p[2] > clamp[2] && p[1] > tip[1] - 0.05);
+  const top = Math.max(...pad.map(p => p[1])), z = beforeEyes(pad.find(p => p[1] === top), clamp)[2], height = top - clamp[1];
+  // that hand as built, mirrored as makeHands mirrors it, and its forearm where it passes over the pad
+  const hand = beforeEyes(handOn('aero', points, marks), clamp), mirror = Math.sign(hand[0]) > 0 ? 1 : -1;
+  const frame = handFrame('aero'), at = [hand[0] * mirror, hand[1], hand[2]].map((v, k) => v - frame.y[k] * frame.grip.under);
+  const arm = handPieces('aero').find(p => p.part === 'arm'); // the forearm
+  const put = p => [0, 1, 2].map(k => at[k] + frame.x[k] * p[0] + frame.y[k] * p[1] + frame.z[k] * p[2]), a = put(arm.a), b = put(arm.b);
+  const t = (z - a[2]) / (b[2] - a[2]), under = a[1] + (b[1] - a[1]) * t - (arm.r + (arm.r2 - arm.r) * t);
+  assert.ok(Math.abs(under - height) < 0.012, `the forearm's underside ${under.toFixed(3)} against the pad's top ${height.toFixed(3)}`);
 });
