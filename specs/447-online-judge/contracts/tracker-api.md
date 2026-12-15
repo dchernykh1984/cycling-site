@@ -71,8 +71,9 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
   before. `flags` bit 0: mocked; bit 1: this position comes after a break in the recording -- the only sign of a
   break. `source` is the first 12 of the installation id's 32 hex digits -- the key's own, checked: another is
   `malformed` --; `seq` counts that source's pieces from 1 in this track. At most 600 positions.
-- `finished`: the rider ended the recording; the track has that many pieces of this source. A piece of a
-  higher number sent later takes the word back: the recording goes on.
+- `finished`: the rider ended the recording; the track has that many pieces of this source -- 0 for a ride that
+  recorded none, which is whole at once. A piece of a higher number sent later takes the word back: the recording
+  goes on.
 - `help`: a call for help, or its calling off, by the phone's own id of the call.
 
 Answer:
