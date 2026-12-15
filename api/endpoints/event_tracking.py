@@ -10,6 +10,7 @@ from django.db import transaction
 from django.http import HttpResponse
 from ninja import Router, Schema
 from ninja.errors import HttpError
+from pydantic import Field
 
 from api.auth import member_auth
 from calendar_app.models import Competition
@@ -39,7 +40,7 @@ class TrackingIn(Schema):
 
     enabled: bool | None = None
     priority: int | None = None
-    audience: str | None = None
+    audience: str | None = Field(None, max_length=16)
     mark_fields: list[str] | None = None
     delay_s: int | None = None
     delay_moving_only: bool | None = None

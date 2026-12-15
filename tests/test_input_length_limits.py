@@ -38,6 +38,7 @@ from news.models import NewsArticle, NewsArticleComment
 from protocols.models import ProtocolSection
 from ratings.models import AgeGroup, RatingGroup
 from registrations.models import CompetitionRegistration, RegistrationCategory, Team
+from tracking.models import EventTracking, TrackerKey
 from trainer.models import AppCode, GroupRide, LiveRider, VirtualRide
 
 FORM_MODULES = (
@@ -143,6 +144,11 @@ SCHEMA_TARGETS = {
     # A box on or off is a flag; nothing lands in a text column (issue #471).
     # The intervals.icu key is bounded at 200 and kept sealed in a text column, never as given.
     "api.endpoints.virtual_ride.IntervalsConnectIn": None,
+    # Timing by tracks (issue #447): an event's settings, bounded by their form; a member's code names an entry by
+    # its number; a phone's key keeps only its installation id, the code and the verifier hashed or compared.
+    "api.endpoints.event_tracking.TrackingIn": EventTracking,
+    "api.endpoints.event_tracking.CodeIn": None,
+    "api.endpoints.tracker.KeyIn": TrackerKey,
     "api.endpoints.locations.LocationPatchIn": Location,
     "api.endpoints.virtual_members.VirtualMemberPatchIn": VirtualMember,
     "api.endpoints.registrations.EntryPatchIn": CompetitionRegistration,

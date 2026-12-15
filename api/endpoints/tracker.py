@@ -11,6 +11,7 @@ from django.http import HttpResponse
 from django.utils import translation
 from ninja import Router, Schema
 from ninja.errors import HttpError
+from pydantic import Field
 
 from api.auth import TrackerKeyAuth
 from event_photos.actions import registration_bibs
@@ -26,9 +27,9 @@ VERSION = 1
 
 
 class KeyIn(Schema):
-    code: str
-    installation: str
-    verifier: str = ""
+    code: str = Field(max_length=128)
+    installation: str = Field(max_length=32)
+    verifier: str = Field("", max_length=128)
 
 
 def _ms(moment) -> int:
