@@ -94,7 +94,7 @@ test('a rider\'s colours dress the model as they dress the page\'s figure', () =
 
 test('a rider rides the bike of the kind chosen, seated for it; one whose kind is not said, the road bike in its drops', () => {
   assert.deepEqual(looksOf('tt'), ['bike_tt', 'aero', 0]);
-  assert.deepEqual(looksOf('mtb').slice(0, 2), ['bike_mtb', 'flat']);
+  assert.deepEqual(looksOf('mtb').slice(0, 2), ['bike_mtb', 'flat-mtb']);
   assert.deepEqual(looksOf(), ['bike', 'drops-high', 0]);
   // a fat tyre stands taller: its bike lifted by a few centimetres, a road bike's by none
   assert.ok(looksOf('mtb')[2] > 0.015 && looksOf('mtb')[2] < 0.04 && looksOf('fs')[2] >= looksOf('mtb')[2]);
@@ -112,6 +112,24 @@ test('a rider rides the bike of the kind chosen, seated for it; one whose kind i
 });
 
 // a bike's bars as its file has them, in the bike's frame: their points, and the places it marks for the hands
+test('a figure is seated on its own bars: two kinds of bike share one only where their bars are the same, its hands gloves closed round them on its hands\' bones (the maintainer, 2026-12-15)', () => {
+  const bySeat = {};
+  for (const [file, seat] of Object.values(BIKES)) (bySeat[seat] ||= new Set()).add(file);
+  for (const [seat, files] of Object.entries(bySeat)) {
+    const [first, ...others] = [...files].map(file => barsOf(file, BARS).points);
+    // the flat bars stand up to 3 cm apart: a figure seated on one held the air over the others' grips
+    for (const other of others) assert.deepEqual(other, first, `${seat}: one figure for bars that differ`);
+  }
+  // the figure's own open hands are gone: a glove closed round the bar (hands.js, as before the eyes) rides on each hand
+  for (const seat of Object.keys(bySeat)) for (const female of [false, true]) {
+    const file = figureFile(female, seat), { nodes } = holds(file);
+    for (const side of ['R', 'L']) {
+      const glove = nodes.findIndex(n => n.name === `glove${side}`), on = nodes.find(n => (n.children || []).includes(glove));
+      assert.ok(glove >= 0 && on && on.name.startsWith(`hand.${side}`), `${file}: its glove ${side} on ${on && on.name}`);
+    }
+  }
+});
+
 const barsOf = (file, name = BARS_NEAR) => {
   const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
   const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === name), points = [];

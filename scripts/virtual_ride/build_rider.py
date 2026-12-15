@@ -3,7 +3,8 @@
 blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview] [seat]
 
 A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
-(build_bike.py), their hands in its drops, their feet turning its pedals through one turn of the cranks, and dressed:
+(build_bike.py), their hands gloves closed round its drops (desktop/page/hands.js's, as before the eyes: node runs it),
+their feet turning its pedals through one turn of the cranks, and dressed:
 each part of the body a material of its own (jersey, sleeve, forearm, glove, thigh, shin, shoe, skin) laid out as
 the page's kit pictures are (js/riders.js: jerseyTex, sleeveTex, legTex, shinTex) -- a limb's beginning at its front,
 which the app turns to the back (desktop/page/riders.js LIMB_TURN) --, with a helmet, glasses and, hers, a
@@ -13,12 +14,16 @@ has it at phase 0.
 
 With a seat, how a rider sits by the kind of bike (the maintainer, 2026-12-13; SEATS): "drops" as above, "drops-high"
 in the drops with the back less low, as on the hoods (2026-12-15), "flat" upright with the hands on a flat bar's
-grips, "aero" laid out on a time trial's bars -- the forearms on their pads, the hands on the tips. Given the bike of
-that kind (build_bike.py's bike_<kind>.glb), whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
+grips -- "flat-mtb" and "flat-fs" the same on a mountain bike's own bars --, "aero" laid out on a time trial's bars --
+the forearms on their pads, the hands on the tips. Given the bike of that kind (build_bike.py's bike_<kind>.glb),
+whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
 """
 
+import json
 import math
+import subprocess
 import sys
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -34,12 +39,24 @@ SEAT = ARGS[4] if len(ARGS) > 4 else "drops"
 # length the arms reach, how wide the hands are set (None: the figure's), and whether the elbows rest on pads.
 # "drops-high", a road or gravel bike's: the torso as a rider on the hoods holds it, the arms turned down at the
 # shoulders to the drops -- the riders held the hoods while the eyes held the drops (the maintainer, 2026-12-15)
+# "grip": how the hand closes round that bar (desktop/page/hands.js GRIPS).
 SEATS = {
-    "drops": {"hold": "drops", "lean": 0, "reach": 0.93, "hands": None, "pads": False},
-    "drops-high": {"hold": "drops", "torso": "hoods", "lean": -9, "reach": 0.95, "hands": None, "pads": False},
-    "flat": {"hold": "grip", "lean": -24, "reach": 0.93, "hands": "grip", "pads": False},
-    "aero": {"hold": "tip", "lean": 14, "reach": 1.0, "hands": "tip", "pads": True},
+    "drops": {"hold": "drops", "lean": 0, "reach": 0.93, "hands": None, "pads": False, "grip": "drops"},
+    "drops-high": {
+        "hold": "drops",
+        "torso": "hoods",
+        "lean": -9,
+        "reach": 0.95,
+        "hands": None,
+        "pads": False,
+        "grip": "drops",
+    },
+    "flat": {"hold": "grip", "lean": -24, "reach": 0.93, "hands": "grip", "pads": False, "grip": "flat"},
+    "aero": {"hold": "tip", "lean": 14, "reach": 1.0, "hands": "tip", "pads": True, "grip": "aero"},
 }
+# a flat bar's seat on each flat-barred bike: their bars stand up to 3 cm apart in height and width, and a figure seated
+# on one held the air over another's grips (the maintainer, 2026-12-15) -- a figure for each, sat as "flat"
+SEATS["flat-mtb"] = SEATS["flat-fs"] = SEATS["flat"]
 FRAMES = 24
 # how far the leg is stretched at the pedal's lowest, 1 a straight knee: a rider's knee is all but straight there
 # (about 155 degrees). The bike's saddle stood for a rider far shorter: these rode as if squatting, their thighs level
@@ -59,6 +76,20 @@ X = Vector((1, 0, 0))
 
 def name_of(bone):
     return bone.name.rsplit("_", 1)[0]
+
+
+def surface(obj, step=0.003):
+    """points over a mesh's faces about `step` apart, the same each build: a straight tube's corners are at its ends"""
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    tris = np.empty(len(mesh.loop_triangles) * 3, dtype=np.int64)
+    mesh.loop_triangles.foreach_get("vertices", tris)
+    a, b, c = (world_points(obj)[tris.reshape(-1, 3)[:, k]] for k in range(3))
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    rng = np.random.default_rng(618)
+    pick = rng.choice(len(area), size=int(area.sum() / step**2), p=area / area.sum())
+    r1, r2 = np.sqrt(rng.random((len(pick), 1))), rng.random((len(pick), 1))
+    return (1 - r1) * a[pick] + r1 * (1 - r2) * b[pick] + r1 * r2 * c[pick]
 
 
 def world_points(obj):
@@ -550,7 +581,7 @@ def seat(rig, who, bike):
     sit()
     # leant further, a little, while the arms, a little bent, do not reach where the torso leans to; the head held up
     # by as much
-    hold, lean_to = bike[how["hold"]], bike[how.get("torso", how["hold"])]
+    lean_to = bike[how.get("torso", how["hold"])]
     wide = who["hands"] if how["hands"] is None else abs(bike[how["hands"]].x)
     pad = bike.get("pad")
     for _ in range(16):
@@ -569,8 +600,13 @@ def seat(rig, who, bike):
         sit()
     hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
     print("TORSO up", round(math.degrees(math.atan2(shoulder.z - hip.z, hip.y - shoulder.y)), 1), "degrees")
+    # each wrist where the glove closed round the bar has its cuff (fist_of, right_grip), the left the right's mirror
+    fist = fist_of(how["grip"])
+    place, right, middle = right_grip(bike, how["grip"], fist["frame"])
+    wrists = {".R": right, ".L": Vector((2 * middle - right.x, right.y, right.z))}
+    bike["fist"] = (fist, place, middle)
     for side, sign in ((".L", 1), (".R", -1)):
-        shoulder, wrist = rig.head("upperArm" + side), Vector((sign * wide, hold.y, hold.z))
+        shoulder, wrist = rig.head("upperArm" + side), wrists[side]
         upper = (rig.head("foreArm" + side) - shoulder).length
         fore = (rig.head("hand" + side) - rig.head("foreArm" + side)).length
         if how["pads"]:
@@ -584,7 +620,9 @@ def seat(rig, who, bike):
         rig.point("upperArm_rotate" + side, elbow)
         rig.point("foreArm" + side, wrist)
         rig.point("foreArm_rotate" + side, wrist)
-        rig.point("hand" + side, wrist + Vector((0, -0.08, -0.05)))
+        rig.point("hand" + side, wrist + (wrist - elbow).normalized() * 0.08)  # on along the forearm, the glove on it
+        # on pads the forearm, its elbow on the pad, ends inside the glove: the man's by 3 cm, the woman's by 1.5
+        print("WRIST from its cuff", side, f"{100 * (rig.head('hand' + side) - wrists[side]).length:.1f} cm")
 
 
 def pedal(rig, who, bike):
@@ -605,6 +643,154 @@ def pedal(rig, who, bike):
                 Matrix.Translation(ankle) @ Matrix.Rotation(toe, 4, X) @ Matrix.Translation(-at) @ m,
             )
         rig.key(legs, frame)
+
+
+# The hands (the maintainer, 2026-12-15: the figure's own were open, the fingers spread, beside the bar, not round it):
+# the first person's glove closed round the bar where the seat holds it (desktop/page/hands.js: its pieces and its
+# frame at the bar, one hand's geometry for both views), put on the bar here, the figure's wrist brought to its cuff,
+# the figure's own hand taken away and the glove riding on the hand's bone, as the helmet rides on the head's
+HANDS_JS = Path(__file__).resolve().parents[2] / "desktop" / "page" / "hands.js"
+FIST_PARTS = {"glove": 0, "pad": 0, "strap": 0, "skin": 1}  # hands.js's parts in the figure's materials: glove, skin
+
+
+def fist_of(grip):
+    """hands.js's right hand for a grip: its pieces in its frame (x along the bar, y the back of the hand, z the
+    fingers' way, the bar's axis through 0) and that frame before the eyes, with the grip's measures"""
+    code = (
+        "import(process.argv[1]).then(m => console.log(JSON.stringify({ pieces: m.handPieces(process.argv[2]),"
+        " frame: m.handFrame(process.argv[2]) })))"
+    )
+    argv = ["node", "-e", code, HANDS_JS.as_uri(), grip]
+    out = subprocess.run(argv, capture_output=True, text=True, check=True)  # noqa: S603 -- fixed argv, no shell
+    return json.loads(out.stdout)
+
+
+def to_bike(v):
+    """a way before the eyes (x right, y up, z back to the eyes) in the bike's frame here (x left, y back, z up)"""
+    return Vector((-v[0], v[2], v[1]))
+
+
+def right_grip(bike, grip, frame):
+    """the right hand's place on the bar: (where a point of the hand's frame is, the wrist, the bar's middle) -- a
+    seat's mark is on the bike's +x side, its left: the right hand's is its mirror through the bar's own middle"""
+    bars = bike["bar_pts"]
+    middle = float(bars[:, 0].min() + bars[:, 0].max()) / 2
+    if grip == "drops":  # the bars' lowest stretch on the right, at its outside, a little behind its hooks
+        right = bars[bars[:, 0] < middle]
+        low = right[right[:, 2] < right[:, 2].min() + 0.02]
+        hold = Vector((float(low[:, 0].min()), float(low[:, 1].min()) + 0.03, float(low[:, 2].mean()) + 0.035))
+    else:
+        mark = bike["grip" if grip == "flat" else "tip"]
+        hold = Vector((2 * middle - mark.x, mark.y, mark.z))
+    axes = [to_bike(frame[k]) for k in "xyz"]
+    centre = hold - axes[1] * frame["grip"]["under"]
+    # closed on the bar itself: its axis there runs from the middle of its surface a little behind the place to the
+    # middle a little before it -- a time trial's tip is marked on its extension's turned-up end, and the glove
+    # closed round the air beside it (the maintainer, 2026-12-15)
+    rel = bike["bar_surface"] - np.array(centre)
+    on = rel @ np.array(axes[0])
+    by = (np.linalg.norm(rel - np.outer(on, np.array(axes[0])), axis=1) < 0.03) & (np.abs(on) < 0.03)
+    before, behind = rel[by & (on > 0)], rel[by & (on <= 0)]
+    if min(len(before), len(behind)) > 20:
+        ahead, back = Vector(before.mean(axis=0)), Vector(behind.mean(axis=0))
+        x = (ahead - back).normalized()
+        y = (axes[1] - x * axes[1].dot(x)).normalized()
+        print(
+            "GRIP onto its bar",
+            f"{100 * ((ahead + back) / 2).length:.1f} cm",
+            f"{math.degrees(x.angle(axes[0])):.0f} deg",
+        )
+        axes, centre = [x, y, x.cross(y)], centre + (ahead + back) / 2
+    # the bar runs through the fist: its surface round the fist's middle on all sides but a gap, within the fingers
+    rel = bike["bar_surface"] - np.array(centre)
+    ring = rel[(np.abs(rel @ np.array(axes[0])) < 0.01) & (np.linalg.norm(rel, axis=1) < frame["grip"]["r"] + 0.006)]
+    sides = {
+        int((math.atan2(p @ np.array(axes[2]), p @ np.array(axes[1])) + math.pi) / (math.pi / 4)) % 8 for p in ring
+    }
+    if len(sides) < 6:
+        raise RuntimeError(f"{grip}: the bar round the fist's middle on {len(sides)} sides of 8")
+
+    def place(p):
+        return centre + axes[0] * p[0] + axes[1] * p[1] + axes[2] * p[2]
+
+    return place, place(frame["grip"]["wrist"]), middle
+
+
+def fist_mesh(name, pieces, place, materials):
+    """the glove's pieces as one mesh in the bike's frame: its limbs cones with a ball at each end, its lumps balls
+    stretched along their half-axes; the forearm left to the figure's own. Cut coarser than before the eyes, one ball
+    at each joint: seen from a metre or more, and twelve figures carry them"""
+    bm = bmesh.new()
+    joints = set()
+    for piece in pieces:
+        if piece["part"] == "arm":
+            continue
+        before = set(bm.faces)
+        if "axes" in piece:
+            ax = [place(a) - place((0, 0, 0)) for a in piece["axes"]]
+            m = Matrix.Translation(place(piece["at"])) @ Matrix((ax[0], ax[1], ax[2])).transposed().to_4x4()
+            bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, radius=1.0, matrix=m)
+        else:
+            a, b = place(piece["a"]), place(piece["b"])
+            way = b - a
+            turn = way.to_track_quat("Z", "Y").to_matrix().to_4x4()
+            m = Matrix.Translation((a + b) / 2) @ turn
+            bmesh.ops.create_cone(
+                bm, cap_ends=False, segments=10, radius1=piece["r"], radius2=piece["r2"], depth=way.length, matrix=m
+            )
+            for at, r in ((a, piece["r"]), (b, piece["r2"])):
+                if (joint_at := tuple(round(v, 4) for v in at)) not in joints:
+                    joints.add(joint_at)
+                    bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=7, radius=r, matrix=Matrix.Translation(at))
+        for f in set(bm.faces) - before:
+            f.material_index = FIST_PARTS[piece["part"]]
+            f.smooth = True
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for mat in materials:
+        mesh.materials.append(mat)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def mirrored(obj, middle, name):
+    """the left hand: the right's mirror through the bar's middle, its faces turned to face out again"""
+    copy = bpy.data.objects.new(name, obj.data.copy())
+    bpy.context.scene.collection.objects.link(copy)
+    bm = bmesh.new()
+    bm.from_mesh(copy.data)
+    for v in bm.verts:
+        v.co.x = 2 * middle - v.co.x
+    bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(copy.data)
+    bm.free()
+    return copy
+
+
+def hands_on(rig, body, fists):
+    """the gloves ride on the hands' bones, the figure's own hands taken away (its faces mostly the hands' bones')"""
+    for side, obj in fists.items():
+        bone = rig.bones["hand" + side]
+        held = rig.arm.matrix_world @ bone.matrix @ Matrix.Translation((0, bone.bone.length, 0))
+        world = obj.matrix_world.copy()
+        obj.parent = rig.arm
+        obj.parent_type = "BONE"
+        obj.parent_bone = bone.name
+        obj.matrix_parent_inverse = held.inverted() @ world
+    groups = {g.index: g.name.rsplit("_", 1)[0] for g in body.vertex_groups}
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    deform = bm.verts.layers.deform.active
+    gone = [
+        v
+        for v in bm.verts
+        if v[deform] and groups.get(max(v[deform].items(), key=lambda g: g[1])[0], "") in ("hand.L", "hand.R")
+    ]
+    bmesh.ops.delete(bm, geom=gone, context="VERTS")
+    bm.to_mesh(body.data)
+    bm.free()
 
 
 def marks(scene):
@@ -671,6 +857,8 @@ def build(key, who):
     )
     bpy.context.view_layer.update()
     bike["body"] = body
+    bike["bar_pts"] = bar_pts
+    bike["bar_surface"] = surface(named["bars"])
     rig = Rig(arm)
     # the figure's faces each had corners of their own, for its faceted look: joined, then smoothed, then dressed
     bm = bmesh.new()
@@ -706,6 +894,12 @@ def build(key, who):
     pedal(rig, who, bike)
     print("SEAT strays", *(f"{100 * v:.1f} cm" for v in seat_sway(scene, body, seat_pts)), "(the most, the mean)")
     scene.frame_set(0)
+    fist, place, middle = bike["fist"]
+    worn = [next(m for m in body.data.materials if m.name == name) for name in ("glove", "skin")]
+    right = fist_mesh("gloveR", fist["pieces"], place, worn)
+    left = mirrored(right, middle, "gloveL")
+    hands_on(rig, body, {".R": right, ".L": left})
+    extras = [*extras, right, left]
     print(
         "RIDER",
         key,
