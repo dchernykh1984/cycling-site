@@ -81,21 +81,33 @@ export function makeMount(THREE, material, under) {
 export const PAGE_BARS = ['bar', 'hand', 'computer', 'tyre'];
 // the clamp among a bar's points [[x, y, z], ...] in the bike's frame: over the stem, a little under its top, at its
 // front -- found as build_bike.py finds it
+// -- and across, the bar's middle: a bar's model stands a centimetre to one side of x = 0 with its stem, and the
+// computer before the eyes stood beside the stem (the maintainer, 2026-12-15)
 export function clampOf(points) {
-  const stem = points.filter(p => Math.abs(p[0]) < 0.03), y = Math.max(...stem.map(p => p[1])) - 0.02;
-  return [0, y, Math.max(...stem.filter(p => Math.abs(p[1] - y) < 0.03).map(p => p[2])) - 0.015];
+  const xs = points.map(p => p[0]), stem = points.filter(p => Math.abs(p[0]) < 0.03), y = Math.max(...stem.map(p => p[1])) - 0.02;
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, y, Math.max(...stem.filter(p => Math.abs(p[1] - y) < 0.03).map(p => p[2])) - 0.015];
 }
 // a place on the bike as the page's bars hold it before the eyes: the bike's front away from them, its clamp at the bars'
 // middle
-export const beforeEyes = (p, clamp) => [-p[0], p[1] - clamp[1], clamp[2] - p[2]];
-// Where the right hand holds a bar in first person's seat (OWN_SEAT), in the bike's frame; the left is its mirror: a
+export const beforeEyes = (p, clamp) => [clamp[0] - p[0], p[1] - clamp[1], clamp[2] - p[2]];
+// Where a hand holds a bar in first person's seat (OWN_SEAT), in the bike's frame; the other is its mirror through the
+// bar's middle (bothHands): a
 // flat bar's grip and a time trial's tip as the bike marks them, a drop bar's drop -- the bar's lowest stretch, a
 // wrist a little over its front (build_rider.py holds them so)
 export function handOn(seat, points, marks = {}) {
   if (seat === 'flat' && marks.grip) return marks.grip;
   if (seat === 'aero' && marks.tip) return marks.tip;
   const low = Math.min(...points.map(p => p[1])), drop = points.filter(p => p[1] < low + 0.02);
-  return [Math.max(...drop.map(p => Math.abs(p[0]))), drop.reduce((sum, p) => sum + p[1], 0) / drop.length + 0.035, Math.max(...drop.map(p => p[2])) - 0.03];
+  const far = drop.reduce((a, p) => (Math.abs(p[0]) > Math.abs(a[0]) ? p : a));
+  return [far[0], drop.reduce((sum, p) => sum + p[1], 0) / drop.length + 0.035, Math.max(...drop.map(p => p[2])) - 0.03];
+}
+// both hands before the eyes, [right, left], from one of them (handOn, before the eyes) and the bar's points: the other
+// its mirror through this bar's middle -- the bars differ by millimetres, and a hand mirrored through another middle
+// held the air beside its drop (the maintainer, 2026-12-15)
+export function bothHands(hand, points, clamp) {
+  const xs = points.map(p => p[0]), middle = clamp[0] - (Math.min(...xs) + Math.max(...xs)) / 2; // turned before the eyes
+  const other = [2 * middle - hand[0], hand[1], hand[2]];
+  return hand[0] > other[0] ? [hand, other] : [other, hand];
 }
 // a figure's file: the man's or the woman's, in a seat (the drops' are the first ones made, under their plain names)
 export const figureFile = (female, seat) => `rider_${female ? 'f' : 'm'}${seat === 'drops' ? '' : `_${seat}`}`;
@@ -270,11 +282,10 @@ export function startRiders() {
   // the matrix that puts a place on the bike before the eyes (beforeEyes): the bike's front away from them, its clamp
   // at the bars' middle
   const eyes = () => new THREE.Matrix4().makeRotationY(Math.PI).multiply(new THREE.Matrix4().makeTranslation(-clamp[0], -clamp[1], -clamp[2]));
-  // the rider's hands on this bar, in the kit's colours (hands.js): the right one where the bike is held, the left
-  // its mirror
-  const ownHands = (ch, seat, hand) => {
+  // the rider's hands on this bar, in the kit's colours (hands.js): [right, left] where the bike is held (bothHands)
+  const ownHands = (ch, seat, [right, left]) => {
     const kit = paints(ch);
-    return makeHands(THREE, seat, [-hand[0], hand[1], hand[2]], { glove: kit.glove, skin: kit.skin, strap: ch.mark || ch.a || kit.glove, arm: kit.forearm });
+    return makeHands(THREE, seat, right, { glove: kit.glove, skin: kit.skin, strap: ch.mark || ch.a || kit.glove, arm: kit.forearm }, left);
   };
   const dropCockpit = () => {
     bars.children.filter(o => o.name === 'own deck').forEach(o => bars.remove(o));
@@ -291,7 +302,7 @@ export function startRiders() {
     own.matrixAutoUpdate = false; own.matrix.copy(eyes()).multiply(bar.matrixWorld);
     own.name = 'own bar'; own.renderOrder = 5;
     dropCockpit();
-    const hand = beforeEyes(handOn(seat, out, marks), clamp), hands = ownHands(ch, seat, hand), deck = new THREE.Group();
+    const hands = ownHands(ch, seat, bothHands(beforeEyes(handOn(seat, out, marks), clamp), out, clamp)), deck = new THREE.Group();
     // the page's computer with them, on its mount; the page's own drop bar, round gloves and computer out of sight
     const computer = bars.children.filter(o => o.name === 'computer').map(o => Object.assign(o.clone(), { visible: true })), under = new THREE.Box3();
     computer.forEach(o => { o.updateMatrix(); o.geometry.computeBoundingBox(); under.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)); });

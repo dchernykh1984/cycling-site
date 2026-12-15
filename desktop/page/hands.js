@@ -121,9 +121,10 @@ function joined(THREE, list) {
   return out;
 }
 
-// Both hands before the eyes: the right one at `right` (the place it holds, before the eyes), the left its mirror,
+// Both hands before the eyes: the right one at `right` (the place it holds, before the eyes), the left its mirror at
+// `left` -- a bar's model stands a centimetre off its stem, so the left is no mirror of the right through the stem --,
 // in the kit's colours -- glove, skin, strap (the kit's own), arm (skin or a long sleeve) -- as three.js shapes
-export function makeHands(THREE, seat, right, colours) {
+export function makeHands(THREE, seat, right, colours, left = [-right[0], right[1], right[2]]) {
   const frame = handFrame(seat), { x, y, z, grip } = frame, out = armWay(frame);
   // the arm's way in the hand's own frame: the frame's axes are square to each other, so its rows turn it back
   const pieces = fist(grip.r, grip.wrist, [x, y, z].map(axis => dot(axis, out)));
@@ -154,9 +155,10 @@ export function makeHands(THREE, seat, right, colours) {
     mesh.renderOrder = 5; mesh.name = part; hand.add(mesh);
   }
   hand.matrixAutoUpdate = false; hand.matrix.makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)).setPosition(...at);
-  const left = new THREE.Group(), both = new THREE.Group();
-  left.add(hand.clone()); left.scale.set(-1, 1, 1); // the mirror: the left hand
-  both.add(hand, left); both.name = 'own hands';
+  const mirror = new THREE.Group(), both = new THREE.Group();
+  mirror.add(hand.clone()); mirror.scale.set(-1, 1, 1); // the mirror: the left hand, moved to its own place
+  mirror.position.set(left[0] + right[0], left[1] - right[1], left[2] - right[2]);
+  both.add(hand, mirror); both.name = 'own hands';
   both.userData.made = Object.values(made);
   return both;
 }
