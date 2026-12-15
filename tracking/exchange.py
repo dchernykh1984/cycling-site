@@ -17,7 +17,7 @@ from django.utils.translation import gettext
 from calendar_app.models import Competition
 from cycling_site.storage import has_room
 
-from . import pieces, store
+from . import crossings, pieces, store
 from .models import EventTracking, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 #: How many of the newest positions a track keeps ahead of its pieces.
@@ -230,6 +230,7 @@ def _take_locked(key: TrackerKey, tracking: EventTracking, track: Track, piece: 
     row.offset = store.append(track, data)
     row.state, row.code = PieceState.HELD, ""
     row.save()
+    crossings.on_held(track, source, row, found)
     first, last = found[0].t, found[-1].t
     track.ahead = [p for p in track.ahead if not first <= p.get("t", 0) <= last]
     track.bytes += len(data)
