@@ -7219,3 +7219,9 @@ msgstr "Қосымша қай өтінім үшін трек жібереді?"
 
 msgid "You have no entries in events with timing by tracks. Register for such an event, then sign in from the app again."
 msgstr "Сізде трек бойынша хронометражы бар іс-шараларға өтінім жоқ. Осындай іс-шараға тіркеліп, қосымшадан қайта кіріңіз."
+
+msgid "Tracker phones"
+msgstr "Трекері бар телефондар"
+
+msgid "That phone no longer sends your tracks."
+msgstr "Бұл телефон енді сіздің тректеріңізді жібермейді."

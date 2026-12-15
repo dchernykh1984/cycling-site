@@ -20,6 +20,8 @@ from tests.language_urls import in_language
 from tests.test_event_photos import EventPhotosTestCase, _index, _photo
 
 # Each section by a mark only it carries, in the order the page shows them.
+from tracking.models import TrackerKey
+
 ORDER = [
     "<strong>Email:</strong>",  # the member's details
     'class="skin-name"',  # the theme, the details' last line
@@ -30,6 +32,7 @@ ORDER = [
     'id="registrations"',
     'id="ratings"',  # the member's places in the participants' rating, after their registrations
     'id="virtual-rides"',
+    'id="tracker-phones"',  # the phones sending the member's tracks (issue #447), after their rides
     'id="managing"',  # the people whose registrations and photos the member handles, of both kinds in one card
     'id="virtual-members"',  # inside it: the form to add a person without an account
     'id="services"',
@@ -49,6 +52,8 @@ class CabinetOrderTests(EventPhotosTestCase):
         ridden.save(update_fields=["user"])
         self._bib(ridden, "12")
         self._publish(_index([_photo(1, [("12", "accepted", "ocr")])]))
+        # a phone that sends the member's track for that race: the tracker phones (issue #447)
+        TrackerKey.objects.create(user=owner, registration=ridden, digest="d" * 64, installation="a" * 32)
         # a result the participants' rating reads (issue #436): the race rated, its final protocol naming the bib
         xco = Discipline.objects.create(name="XCO", category=DisciplineCategory.objects.create(name="Cycling"))
         self.race.disciplines.set([xco])
