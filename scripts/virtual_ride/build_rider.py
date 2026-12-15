@@ -947,8 +947,9 @@ def build(key, who):
     bpy.ops.object.select_all(action="DESELECT")
     for o in (arm, body, *extras):
         o.select_set(True)
+    name = f"rider_{key}{'' if SEAT == 'drops' else '_' + SEAT}"
     bpy.ops.export_scene.gltf(
-        filepath=f"{OUT}/rider_{key}{'' if SEAT == 'drops' else '_' + SEAT}.glb",
+        filepath=f"{OUT}/{name}.glb",
         export_format="GLB",
         use_selection=True,
         export_yup=True,
@@ -958,6 +959,21 @@ def build(key, who):
         export_apply=False,
         export_skins=True,
         export_materials="EXPORT",
+    )
+    seated(name, bar_pts)
+
+
+def seated(name, bar_pts):
+    """notes the bike a figure was seated on and its bars' box then, in glTF's frame (y up, the front +z), to the
+    millimetre: a figure left as it was when its bike's bars change, or seated on another bike, holds the air -- the
+    test holds the notes against the bikes (desktop/test/riders.test.js)"""
+    path = Path(OUT) / "figures.json"
+    notes = json.loads(path.read_text()) if path.exists() else {}
+    lo, hi = bar_pts.min(axis=0), bar_pts.max(axis=0)
+    box = [[lo[0], lo[2], -hi[1]], [hi[0], hi[2], -lo[1]]]
+    notes[name] = {"bike": Path(BIKE).stem, "bars": [[round(float(v), 3) for v in corner] for corner in box]}
+    path.write_text(
+        "{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(notes.items())) + "\n}\n"
     )
 
 

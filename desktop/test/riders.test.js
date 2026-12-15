@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
@@ -143,6 +144,60 @@ test('a figure is seated on its own bars: two kinds of bike share one only where
     for (const side of ['R', 'L']) {
       const glove = nodes.findIndex(n => n.name === `glove${side}`), on = nodes.find(n => (n.children || []).includes(glove));
       assert.ok(glove >= 0 && on && on.name.startsWith(`hand.${side}`), `${file}: its glove ${side} on ${on && on.name}`);
+    }
+  }
+});
+
+test('each figure was seated on its bike\'s bars as they are now: a bar changed after it, or a figure seated on another bike, holds the air (review, 2026-12-15)', () => {
+  const seated = JSON.parse(readFileSync(new URL('../page/models/figures.json', import.meta.url), 'utf8'));
+  for (const [kind, [bikeFile, seat]] of Object.entries(BIKES)) for (const female of [false, true]) {
+    const file = figureFile(female, seat), note = seated[file], { points } = barsOf(bikeFile, BARS);
+    assert.ok(note && Object.values(BIKES).some(([bike, its]) => bike === note.bike && its === seat), `${file}: the bike it was seated on`);
+    for (const k of [0, 1, 2]) {
+      const along = points.map(p => p[k]);
+      assert.ok(Math.abs(Math.min(...along) - note.bars[0][k]) < 0.002 && Math.abs(Math.max(...along) - note.bars[1][k]) < 0.002, `${file} on ${bikeFile} (${kind}): these are not the bars it was seated on -- rebuild it (build_rider.py)`);
+    }
+  }
+});
+
+test('either glove of every figure closes round its own bike\'s bar as the app loads them: the bar runs through the fist (the maintainer, 2026-12-15)', async () => {
+  // the app's addons import three.js from where app:// serves it; under node, from the vendored copy these tests use
+  const three = new URL('../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js', import.meta.url).href;
+  registerHooks({ resolve: (specifier, context, next) => next(specifier.endsWith('/vendor/three/0.187.0/three.module.min.js') ? three : specifier, context) });
+  const { GLTFLoader } = await import('../page/vendor/three-addons/0.187.0/loaders/GLTFLoader.js');
+  const load = file => new Promise((done, fail) => { const b = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)); new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', done, fail); });
+  const mean = list => list.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(list.length);
+  let seed = 618;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const [bikeFile, seat] of Object.values(BIKES)) {
+    const bike = await load(bikeFile), bar = bike.scene.getObjectByName(BARS), at = bar.geometry.attributes.position, index = bar.geometry.index, surface = [];
+    bike.scene.updateMatrixWorld(true);
+    // the bar's surface, a point every 2 mm or so: a straight tube's corners are at its ends only
+    for (let i = 0; i < index.count; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(at, index.getX(i + k)).applyMatrix4(bar.matrixWorld)), ab = b.sub(a), ac = c.sub(a);
+      for (let k = Math.ceil(ab.clone().cross(ac).length() / 2 / 4e-6); k > 0; k--) { let u = random(), v = random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } surface.push(a.clone().addScaledVector(ab, u).addScaledVector(ac, v)); }
+    }
+    for (const female of [false, true]) {
+      const file = figureFile(female, seat), who = await load(file), mixer = new THREE.AnimationMixer(who.scene);
+      mixer.clipAction(who.animations[0]).play();
+      mixer.update(0); // the turn's start, as the app first draws it
+      who.scene.updateMatrixWorld(true);
+      for (const side of ['R', 'L']) {
+        const glove = [];
+        who.scene.getObjectByName(`glove${side}`).traverse(o => { if (o.isMesh) for (let i = 0; i < o.geometry.attributes.position.count; i++) glove.push(new THREE.Vector3().fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld)); });
+        // the bar by the glove: the middle of its surface there, and the way that surface runs (its widest spread)
+        const near = surface.filter(p => p.distanceTo(mean(glove)) < 0.06), middle = mean(near);
+        let way = new THREE.Vector3(1, 0.3, 0.2);
+        for (let k = 0; k < 40; k++) way = near.reduce((sum, p) => { const d = p.clone().sub(middle); return sum.addScaledVector(d, d.dot(way)); }, new THREE.Vector3()).normalize();
+        const across = new THREE.Vector3(...(Math.abs(way.y) < 0.9 ? [0, 1, 0] : [1, 0, 0])).cross(way).normalize(), round = way.clone().cross(across), sides = new Set();
+        // the glove all round the bar's axis there, within a finger's reach of the bar
+        for (const p of glove) {
+          const off = p.clone().sub(middle), along = off.dot(way);
+          off.addScaledVector(way, -along);
+          if (Math.abs(along) < 0.03 && off.length() < 0.045) sides.add(Math.floor((Math.atan2(off.dot(round), off.dot(across)) + Math.PI) / (Math.PI / 4)) % 8);
+        }
+        assert.equal(sides.size, 8, `${file} on ${bikeFile}: its glove ${side} round the bar on ${sides.size} sides of 8`);
+      }
     }
   }
 });
