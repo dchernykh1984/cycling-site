@@ -209,7 +209,8 @@ Issue #613; every rule in `calendar_app/repeat.py`, for the site and the API ali
    or delete it; the timing apps use it to send results (see [API](api.md)). From there they arrange
    the event's protocols in sections, each with the number the generators are set to
    ([protocols](protocols.md), issue #452), and switch timing by tracks on and set it ([tracking](tracking.md),
-   issue #447). An event with a token that takes its riders' entries here (registration
+   issue #447); an organizer or above switches it on and off on the event's form too, in a box below the
+   registration's. An event with a token that takes its riders' entries here (registration
    on, or on once) or has a virtual race (a race tied to it, not cancelled) offers beside the token, to an
    organizer or above among those who see it (`accounts.roles.TIMING_CONFIG`; a participant who wrote the event sees
    the token, not this), "Download the FinishProtocolGenerator config": the race-info file FinishProtocolGenerator loads

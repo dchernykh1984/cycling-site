@@ -58,6 +58,9 @@ change to one kind leaves the others as they were. One key, `ASSISTANT_LLM_API_K
    - It asks every event about its schedule while the form holds none, or only the gathering or the
      start: a race as strongly advisable, and once more before the end; any other once, as an offer
      dropped when declined.
+   - It sets the "Timing by tracks" box ([tracking](tracking.md), issue #447) and, for an event of several
+     days or of a discipline the list marks "offers timing by tracks" (`Discipline.suggests_tracking`),
+     asks once whether it is wanted while the box is not ticked.
    - While the form has no event type, direction or discipline, each turn tells the model so: the
      calendar's filters select by them, and the model asks for them rather than guessing them from
      "a ride".
