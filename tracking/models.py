@@ -168,6 +168,9 @@ class Track(models.Model):
     newest_at = models.DateTimeField(null=True, blank=True)
     # the file's size, for the disk's rule
     bytes = models.PositiveBigIntegerField(default=0)
+    # a recount of this track alone (its rider moved to another category, R14), cleared by the thread only if
+    # unchanged since it began
+    recount_asked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [

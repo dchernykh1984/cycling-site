@@ -1,0 +1,163 @@
+"""The background thread of timing by tracks (issue #447, research R14): it writes the timing points marked changed
+and counts tracks again where asked.
+
+One thread in the site's process -- started by gunicorn as its worker begins (gunicorn.conf.py), as the rides'
+sending is, so a migration, a shell or a test starts none -- wakes every TRACKING_ROUND_EVERY_S. Each round first
+writes every event's marked points (R6), then gives the recounts asked a few seconds, a track at a time, going on in
+the next round: a whole event's recount never holds the streams back for minutes. The queue is the database -- the
+marks and the moments a recount was asked --, so a restart loses nothing.
+"""
+
+import logging
+import threading
+import time
+
+from django.conf import settings
+from django.db import close_old_connections, connection, transaction
+from django.utils import timezone
+
+from trainer import alarms
+
+from . import crossings, store, streams
+from .crossings import Point
+from .models import Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
+from .pieces import positions
+
+logger = logging.getLogger(__name__)
+
+# the rounds' lock in Postgres, one number the site uses for nothing else
+_LOCK = 0x54524B53  # "TRKS"
+#: How long a round's recounts may go on before the next round's streams.
+RECOUNT_BUDGET_S = 3.0
+
+_wake = threading.Event()
+_start = threading.Lock()
+_running = False
+
+
+def wake() -> None:
+    _wake.set()
+
+
+def start() -> bool:
+    """The background thread, once a process; False when it already runs."""
+    global _running
+    with _start:
+        if _running:
+            return False
+        _running = True
+    threading.Thread(target=_rounds, name="timing-by-tracks", daemon=True).start()
+    return True
+
+
+def _alone() -> bool:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [_LOCK])
+        return bool(cursor.fetchone()[0])
+
+
+def _let_go() -> None:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_unlock(%s)", [_LOCK])
+
+
+def _rounds() -> None:
+    while True:
+        _wake.clear()
+        try:
+            if _alone():
+                try:
+                    run_once()
+                finally:
+                    _let_go()
+        except Exception:
+            alarms.report(logger, "round", "a round of timing by tracks failed")
+        finally:
+            close_old_connections()
+        _wake.wait(settings.TRACKING_ROUND_EVERY_S)
+
+
+def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
+    """One round, each event on its own: one that fails stops none of the others."""
+    for tracking in EventTracking.objects.filter(stream_changes__isnull=False).distinct().select_related("competition"):
+        try:
+            streams.write_marked(tracking)
+        except Exception:
+            alarms.report(logger, "round", "writing the online judge's streams failed")
+    deadline = time.monotonic() + budget_s
+    for track in _tracks_asked():
+        if time.monotonic() > deadline:
+            return
+        try:
+            recount_track(track)
+        except Exception:
+            alarms.report(logger, "round", "counting a track again failed")
+
+
+def _tracks_asked() -> list[Track]:
+    """The tracks to count again: each one asked by itself, then those of events asked, those asked earliest first.
+    An event's ask is taken back once each of its tracks has been counted since."""
+    now = timezone.now()
+    events = EventTracking.objects.filter(recount_asked_at__isnull=False)
+    for tracking in events:
+        Track.objects.filter(tracking=tracking).filter(recount_asked_at__isnull=True).update(
+            recount_asked_at=tracking.recount_asked_at
+        )
+        EventTracking.objects.filter(pk=tracking.pk, recount_asked_at=tracking.recount_asked_at).update(
+            recount_asked_at=None
+        )
+    return list(
+        Track.objects.filter(recount_asked_at__isnull=False, recount_asked_at__lte=now)
+        .select_related("tracking__competition", "registration")
+        .order_by("recount_asked_at", "pk")
+    )
+
+
+def _all_crossings(track: Track) -> tuple[list[Crossing], set[int]]:
+    """Every crossing of the track counted from its held pieces, read outside its lock, and the pieces read."""
+    gates = crossings.serving(track)
+    window = track.tracking.window()
+    found: list[Crossing] = []
+    read: set[int] = set()
+    for source in TrackSource.objects.filter(track=track):
+        held = list(Piece.objects.filter(source=source, state=PieceState.HELD).order_by("seq"))
+        read |= {p.pk for p in held}
+        before: Point | None = None
+        before_seq = None
+        for piece in held:
+            if piece.offset is None:
+                continue
+            points = [Point.of(p) for p in positions(store.read(track, piece.offset))]
+            seam: Point | None = before if before_seq == piece.seq - 1 else None
+            pairs = crossings.steps(points, seam, None)
+            found += crossings.crossings_of(track, source, gates, pairs, window)
+            before, before_seq = points[-1], piece.seq
+    return found, read
+
+
+def recount_track(track: Track) -> None:
+    """The track's crossings counted again from what it holds: counted outside its lock, written under it, and counted
+    again at once if a piece came meanwhile."""
+    asked = track.recount_asked_at
+    while True:
+        found, read = _all_crossings(track)
+        with transaction.atomic():
+            locked = Track.objects.select_for_update(no_key=True).get(pk=track.pk)
+            now_held = set(Piece.objects.filter(track=locked, state=PieceState.HELD).values_list("pk", flat=True))
+            if now_held != read:
+                continue
+            before = {(c.gate_id, c.forward, c.at, c.counted) for c in Crossing.objects.filter(track=locked)}
+            Crossing.objects.filter(track=locked).delete()
+            Crossing.objects.bulk_create(found, ignore_conflicts=True)
+            for gate in crossings.serving(locked):
+                crossings.count_passings(locked, gate)
+            after = {(c.gate_id, c.forward, c.at, c.counted) for c in Crossing.objects.filter(track=locked)}
+            gates = {g.pk: g for g in Gate.objects.filter(tracking_id=locked.tracking_id)}
+            changed = {
+                point
+                for gate_id, forward, _at, _counted in before ^ after
+                if gate_id in gates and (point := crossings.point_of(gates[gate_id], forward)) is not None
+            }
+            crossings.mark_changed(locked.tracking, changed)
+            Track.objects.filter(pk=locked.pk, recount_asked_at=asked).update(recount_asked_at=None)
+            return

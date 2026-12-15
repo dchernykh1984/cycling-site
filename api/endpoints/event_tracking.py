@@ -18,15 +18,16 @@ from api.auth import member_auth
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
-from tracking import keys
+from tracking import crossings, keys
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, settings_of
-from tracking.models import EventTracking, Gate, TrackerKey
+from tracking.models import EventTracking, Gate, Track, TrackerKey
 
 router = Router(tags=["tracking"])
 member_router = Router(tags=["tracking"])
 
 
 class TrackingOut(Schema):
+    recount: str  # "idle" or "waiting": the tracks are to be counted again
     enabled: bool
     priority: int
     audience: str
@@ -66,7 +67,7 @@ def _tracking(competition: Competition) -> EventTracking:
     "/{competition_id}/tracking/", response=TrackingOut, auth=member_auth, summary="An event's tracking settings"
 )
 def get_tracking(request, competition_id: int):
-    return settings_of(_tracking(_edited_event(request.auth, competition_id)))
+    return _settings_out(_tracking(_edited_event(request.auth, competition_id)))
 
 
 @router.put("/{competition_id}/tracking/", response=TrackingOut, auth=member_auth, summary="Change tracking settings")
@@ -82,7 +83,29 @@ def put_tracking(request, competition_id: int, payload: TrackingIn):
                 HTTPStatus.UNPROCESSABLE_ENTITY,
                 "; ".join(f"{field}: {' '.join(str(e) for e in errors)}" for field, errors in form.errors.items()),
             )
-        return settings_of(form.save())
+        return _settings_out(form.save())
+
+
+def _settings_out(tracking: EventTracking) -> dict:
+    asked = tracking.pk is not None and (
+        tracking.recount_asked_at is not None
+        or Track.objects.filter(tracking=tracking, recount_asked_at__isnull=False).exists()
+    )
+    return settings_of(tracking) | {"recount": "waiting" if asked else "idle"}
+
+
+@router.post(
+    "/{competition_id}/tracking/recount",
+    response={HTTPStatus.ACCEPTED: TrackingOut},
+    auth=member_auth,
+    summary="Count the event's tracks again",
+)
+def ask_recount(request, competition_id: int):
+    competition = _edited_event(request.auth, competition_id)
+    tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+    _ask_recount(tracking)
+    tracking.refresh_from_db()
+    return HTTPStatus.ACCEPTED, _settings_out(tracking)
 
 
 # -- The member's own phones (the cabinet, and the event page's button) ------------------------------------------------
@@ -318,6 +341,8 @@ def change_gate(request, competition_id: int, gate_id: int, payload: GateIn):
 def remove_gate(request, competition_id: int, gate_id: int):
     _competition, gate = _event_gate(request, competition_id, gate_id)
     tracking = gate.tracking
-    gate.delete()
+    with transaction.atomic():
+        crossings.mark_changed(tracking, gate.points())  # its crossings go with it: its points lose their lines
+        gate.delete()
     _ask_recount(tracking)
     return HTTPStatus.NO_CONTENT, None
