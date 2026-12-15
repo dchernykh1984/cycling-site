@@ -420,7 +420,6 @@ const TEXT_EN = {
     "res.menu": "To the menu",
     "res.file": "Save to a file",
     "route.meta": "{d} km, {g} m of climbing",
-    "route.osm": "buildings from OSM",
     "route.record": "record {t}",
     "route.sights": " On the way: {list}.",
     "photo.title": "Photo mode",

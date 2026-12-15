@@ -420,7 +420,6 @@ const TEXT_RU = {
     "res.menu": "В меню",
     "res.file": "Сохранить в файл",
     "route.meta": "{d} км, набор {g} м",
-    "route.osm": "дома из OSM",
     "route.record": "рекорд {t}",
     "route.sights": " По пути: {list}.",
     "photo.title": "Фоторежим",
