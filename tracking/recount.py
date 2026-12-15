@@ -20,6 +20,7 @@ from django.utils import timezone
 from trainer import alarms
 
 from . import analysis, crossings, line, shown, store, streams
+from . import help as help_calls
 from .crossings import Point
 from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
 from .pieces import positions
@@ -97,6 +98,7 @@ def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
     changed = EventTracking.objects.filter(stream_changes__isnull=False).distinct().select_related("competition")
     _within(math.inf, changed, streams.write_marked, "writing the online judge's streams failed")
     _within(math.inf, shown.events_to_build(), shown.build, "building what readers are shown failed")
+    _within(math.inf, [None], lambda _none: help_calls.mail_calls(), "mailing a call for help failed")
     deadline = time.monotonic() + budget_s
     steps = (
         (lambda: Track.objects.filter(line_dirty=True).select_related("tracking"), line.rebuild, "a line failed"),

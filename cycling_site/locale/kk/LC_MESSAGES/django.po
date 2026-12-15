@@ -7458,3 +7458,21 @@ msgstr "Жауап берілді деп белгілеу"
 
 msgid "the place shown is late, not where the rider is now: tell the organizers"
 msgstr "көрсетілген орын кешігіп тұр, қатысушы қазір онда емес: ұйымдастырушыларға хабарлаңыз"
+
+msgid "%(name)s called for help at %(when)s during %(event)s."
+msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында көмекке шақырды."
+
+msgid "Bib: %(bib)s"
+msgstr "Нөмір: %(bib)s"
+
+msgid "Their place then: %(lat)s, %(lon)s"
+msgstr "Шақыру кезіндегі орны: %(lat)s, %(lon)s"
+
+msgid "The phone told no place with the call."
+msgstr "Телефон шақырумен бірге орнын бермеді."
+
+msgid "The calls of the event, to mark one answered: %(settings_url)s"
+msgstr "Іс-шараның шақырулары, жауапты белгілеу үшін: %(settings_url)s"
+
+msgid "A call for help: %(name)s, %(event)s"
+msgstr "Көмекке шақыру: %(name)s, %(event)s"

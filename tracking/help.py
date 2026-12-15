@@ -3,14 +3,22 @@ a call -- until a week after its last day and margin -- has a banner on every pa
 switched off before the call came."""
 
 import datetime
+import logging
 
-from django.utils import timezone
+from django.conf import settings
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone, translation
 
 from calendar_app.visibility import can_manage_or_own
 from event_photos.models import IssuedBib
+from locations.maps import point_links
 
 from .keys import ends_at
 from .models import EventTracking, HelpCall
+
+logger = logging.getLogger(__name__)
 
 #: The events looked at for the banner: those whose last day is this recent, the keys' own span and more.
 _RECENT = datetime.timedelta(days=10)
@@ -85,3 +93,51 @@ def answer(call: HelpCall, user) -> None:
     if call.answered_at is None:
         call.answered_at, call.answered_by = timezone.now(), user
         call.save(update_fields=["answered_at", "answered_by"])
+
+
+def mail_calls() -> int:
+    """Each call not mailed yet sent to its event's author, in their language, once (FR-046); tried again next round
+    if the mail does not go. An event with no author has no one to mail: the call stays on the administrators' banner.
+    Returns how many went."""
+    sent = 0
+    for call in HelpCall.objects.filter(mailed_at__isnull=True).select_related(
+        "track__registration", "track__tracking__competition__submitted_by", "track__user"
+    ):
+        author = call.track.tracking.competition.submitted_by
+        if author is None or not author.email:
+            HelpCall.objects.filter(pk=call.pk).update(mailed_at=timezone.now())
+            continue
+        try:
+            send_mail(*_mail(call, author), settings.DEFAULT_FROM_EMAIL, [author.email], fail_silently=False)
+        except Exception:
+            logger.warning("the call for help %s could not be mailed; tried again next round", call.pk, exc_info=True)
+            continue
+        HelpCall.objects.filter(pk=call.pk).update(mailed_at=timezone.now())
+        sent += 1
+    return sent
+
+
+def _mail(call: HelpCall, author) -> tuple[str, str]:
+    event = call.track.tracking.competition
+    entry = call.track.registration
+    with translation.override(author.preferred_language or settings.LANGUAGE_CODE):
+        bibs = dict(
+            IssuedBib.objects.filter(registration=entry, state=IssuedBib.State.ACTIVE).values_list(
+                "registration_id", "bib"
+            )
+        )
+        row = call_dict(call, bibs)
+        base = settings.SITE_BASE_URL.rstrip("/")
+        context = {
+            "name": row["name"],
+            "bib": row["bib"],
+            "event": event.title,
+            "when": timezone.localtime(call.at, event.timezone).strftime("%Y-%m-%d %H:%M"),
+            "lat": call.lat,
+            "lon": call.lon,
+            "links": point_links(call.lat, call.lon, row["name"]) if call.lat is not None else [],
+            "settings_url": f"{base}{reverse('tracking_settings', args=[event.pk])}#tracking-help",
+        }
+        subject = " ".join(render_to_string("tracking/mail/help_subject.txt", context).split())
+        body = render_to_string("tracking/mail/help_body.txt", context)
+    return subject, body
