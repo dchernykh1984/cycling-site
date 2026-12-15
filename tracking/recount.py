@@ -9,6 +9,7 @@ marks and the moments a recount was asked --, so a restart loses nothing.
 """
 
 import logging
+import math
 import threading
 import time
 
@@ -18,7 +19,7 @@ from django.utils import timezone
 
 from trainer import alarms
 
-from . import crossings, line, store, streams
+from . import analysis, crossings, line, store, streams
 from .crossings import Point
 from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
 from .pieces import positions
@@ -77,28 +78,33 @@ def _rounds() -> None:
         _wake.wait(settings.TRACKING_ROUND_EVERY_S)
 
 
+def _within(deadline: float, items, work, failure: str) -> bool:
+    """Each item worked while the round's time lasts, one that fails stopping none of the others; False once the
+    time is up."""
+    for item in items:
+        if time.monotonic() > deadline:
+            return False
+        try:
+            work(item)
+        except Exception:
+            alarms.report(logger, "round", failure)
+    return True
+
+
 def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
-    """One round, each event on its own: one that fails stops none of the others."""
-    for tracking in EventTracking.objects.filter(stream_changes__isnull=False).distinct().select_related("competition"):
-        try:
-            streams.write_marked(tracking)
-        except Exception:
-            alarms.report(logger, "round", "writing the online judge's streams failed")
+    """One round: every event's marked points written first, then the long work -- lines, recounts, the analysis --
+    for the time a round gives it, going on in the next round."""
+    changed = EventTracking.objects.filter(stream_changes__isnull=False).distinct().select_related("competition")
+    _within(math.inf, changed, streams.write_marked, "writing the online judge's streams failed")
     deadline = time.monotonic() + budget_s
-    for track in Track.objects.filter(line_dirty=True).select_related("tracking"):
-        if time.monotonic() > deadline:
+    steps = (
+        (lambda: Track.objects.filter(line_dirty=True).select_related("tracking"), line.rebuild, "a line failed"),
+        (_tracks_asked, recount_track, "counting a track again failed"),
+        (analysis.to_analyse, analysis.analyse, "working out a track's window failed"),
+    )
+    for items, work, failure in steps:
+        if not _within(deadline, items(), work, failure):
             return
-        try:
-            line.rebuild(track)
-        except Exception:
-            alarms.report(logger, "round", "building a track's line again failed")
-    for track in _tracks_asked():
-        if time.monotonic() > deadline:
-            return
-        try:
-            recount_track(track)
-        except Exception:
-            alarms.report(logger, "round", "counting a track again failed")
 
 
 def _tracks_asked() -> list[Track]:
@@ -168,4 +174,5 @@ def recount_track(track: Track) -> None:
                 changed.add(GROUP_STARTS_POINT)
             crossings.mark_changed(locked.tracking, changed)
             Track.objects.filter(pk=locked.pk, recount_asked_at=asked).update(recount_asked_at=None)
+            analysis.set_back(Track.objects.filter(pk=locked.pk))  # what was counted moves its window too (R14)
             return

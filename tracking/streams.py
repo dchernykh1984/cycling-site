@@ -13,8 +13,8 @@ from event_photos.models import IssuedBib
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesUpload, RemotePointUpload
 from protocols.streams import clock, group_name, replace, stream, writes
 
-from . import starts
-from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange
+from . import analysis, starts
+from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange, Track
 
 
 def _model(point: int):
@@ -64,7 +64,11 @@ def write_starts(tracking: EventTracking) -> None:
     zone = tracking.competition.timezone
     with transaction.atomic():
         row = _online_judge(GroupTimesUpload, tracking)
+        before = row.items
         replace(row, [f"{group_name(start.category)}#{clock(start.at, zone)}#" for start in starts.keep(tracking)])
+        if row.items != before:
+            # the riders' starts moved with their group's: their finishes and windows are worked out again (R14)
+            analysis.set_back(Track.objects.filter(tracking=tracking))
 
 
 def write_marked(tracking: EventTracking) -> int:

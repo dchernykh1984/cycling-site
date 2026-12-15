@@ -93,21 +93,29 @@ def _overlap(a: Piece, b: Piece) -> bool:
     return a.t_first <= b.t_last and a.t_last >= b.t_first
 
 
-def rebuild(track: Track) -> None:
-    """The whole line built again from the file, outside any request: the best phone's positions where it has
-    them, the others' where it has none."""
+def best_runs(track: Track, since: datetime.datetime | None = None) -> list[tuple[Piece, list[Point]]]:
+    """The track's held pieces read from its file, in time order, each phone's only where no better phone has
+    positions (R5) -- from ``since`` on when given."""
     held = list(
         Piece.objects.filter(track=track, state=PieceState.HELD).select_related("source").order_by("t_first", "seq")
     )
     runs = []
     for piece in held:
+        if since is not None and piece.t_last is not None and piece.t_last < since:
+            continue
         better = [p for p in held if p.source.rank < piece.source.rank and _overlap(p, piece)]
         if better or piece.offset is None:
             continue
         runs.append((piece, [Point.of(p) for p in positions(store.read(track, piece.offset))]))
+    return runs
+
+
+def rebuild(track: Track) -> None:
+    """The whole line built again from the file, outside any request: the best phone's positions where it has
+    them, the others' where it has none."""
     kept: list[LinePoint] = []
     previous: tuple[TrackSource, int] | None = None
-    for piece, points in runs:
+    for piece, points in best_runs(track):
         follows = previous is not None and previous == (piece.source, piece.seq - 1)
         last = kept[-1] if kept else None
         kept += thinned(points, last, gap=last is not None and not follows)

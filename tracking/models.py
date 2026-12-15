@@ -179,6 +179,18 @@ class Track(models.Model):
     recount_asked_at = models.DateTimeField(null=True, blank=True)
     # its thinned line is to be built again by the thread: a piece came behind it, or a better phone's over a worse's
     line_dirty = models.BooleanField(default=False)
+    # the analysis (R10, R14): up to where the stays and the window are worked out; every set-back raises the version,
+    # and the thread writes what it worked out only if the version is still the one it read
+    analysed_to = models.DateTimeField(null=True, blank=True)
+    analysis_version = models.PositiveIntegerField(default=0)
+    # stretches without movement, [from, to, lat, lon] in milliseconds and millionths of a degree
+    stays = models.JSONField(default=list)
+    # the stretch being looked at for a stay: its first position and the last within 100 m of it
+    stay_candidate = models.JSONField(null=True, blank=True)
+    # the window a reader sees the rider in, and the rider's finish
+    shown_from = models.DateTimeField(null=True, blank=True)
+    shown_to = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [

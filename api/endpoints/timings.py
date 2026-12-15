@@ -30,6 +30,7 @@ from protocols.models import (
     GroupTimesUpload,
     RemotePointUpload,
 )
+from tracking.signals import group_times_changed
 
 group_times_router = Router(tags=["group-times"])
 finish_times_router = Router(tags=["finish-times"])
@@ -193,7 +194,9 @@ def upload_group_times(request, payload: _TimingIn):
     device_id = (payload.device_id or "").strip()
     items = payload.items or []
     _validate_payload(request, device_id, items)
-    return _upsert(GroupTimesUpload, competition, device_id, payload, items)
+    answer = _upsert(GroupTimesUpload, competition, device_id, payload, items)
+    group_times_changed(competition.pk)  # a group's start that moves moves its riders' windows (issue #447, R14)
+    return answer
 
 
 @group_times_router.get("/", response=TimingStreamOut, auth=None, summary="Get all devices' group-start times")

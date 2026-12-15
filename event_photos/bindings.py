@@ -26,6 +26,29 @@ class Line:
     bibs: tuple[str, ...]
     refs: tuple[int, ...]
     refs_present: bool
+    # the group (field 2), laps (field 3) and start delay (field 9) as the protocol generator reads them (issue #447)
+    group: str = ""
+    laps: int = 1
+    shift_s: float = 0.0
+
+
+#: A start delay as the generator's parse_time_string reads it: an optional day, then H:M with optional seconds and
+#: fraction; anything else, a bare 0 among them, is none.
+_SHIFT = re.compile(r"(?:(\d+)\s+)?(\d+):(\d+)(?::(\d+(?:\.\d+)?))?")
+
+
+def shift_seconds(text: str) -> float:
+    found = _SHIFT.fullmatch(text.strip())
+    if found is None:
+        return 0.0
+    days, hours, minutes, seconds = found.groups()
+    return int(days or 0) * 86400 + int(hours) * 3600 + int(minutes) * 60 + float(seconds or 0)
+
+
+def _laps(text: str) -> int:
+    """A start-list line's laps as the generator reads them: a whole number, else 1."""
+    text = text.strip()
+    return int(text) if text.isdecimal() and int(text) > 0 else 1
 
 
 def parse_line(line: str, *, max_stages: int) -> tuple[Line, str]:
@@ -39,8 +62,11 @@ def parse_line(line: str, *, max_stages: int) -> tuple[Line, str]:
             if m:  # an unknown kind of token is skipped, so a later kind cannot break this reader
                 refs.append(int(m.group(1)))
     number = fields[0].strip()
+    group = fields[2].strip() if len(fields) > 2 else ""
+    laps = _laps(fields[3]) if len(fields) > 3 else 1
+    shift = shift_seconds(fields[9]) if len(fields) > 9 else 0.0
     if not number or number == _NOT_PAID or len(number) > BIB_MAX_LENGTH:
-        return Line((), tuple(dict.fromkeys(refs)), refs_present), ""
+        return Line((), tuple(dict.fromkeys(refs)), refs_present, group, laps, shift), ""
     bibs = [number]
     warning = ""
     stage = fields[4].strip() if len(fields) > 4 else ""
@@ -56,7 +82,7 @@ def parse_line(line: str, *, max_stages: int) -> tuple[Line, str]:
             warning = f"bib {number}: stage bibs too long"
         else:
             bibs = [str(int(number) + i) if i else number for i in range(n)]
-    return Line(tuple(bibs), tuple(dict.fromkeys(refs)), refs_present), warning
+    return Line(tuple(bibs), tuple(dict.fromkeys(refs)), refs_present, group, laps, shift), warning
 
 
 class AssignmentOverflowError(Exception):
@@ -205,9 +231,9 @@ def recompute(competition) -> list[str]:
         IssuedBibEvent.objects.bulk_create(events)
         _keep_diagnostics(StartListDiagnostics, competition, result.warnings)
         # the online judge writes its riders by their bibs (issue #447, R6): one mark for the change, not one a bib
-        from tracking.signals import mark_event
+        from tracking.signals import start_list_changed
 
-        mark_event(competition.pk)
+        start_list_changed(competition.pk)
     return result.warnings
 
 
