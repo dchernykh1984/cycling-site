@@ -21,6 +21,7 @@ from registrations.models import CompetitionRegistration
 from tracking import crossings, keys
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
 from tracking.models import GROUP_STARTS_POINT, EventTracking, Gate, Track, TrackerKey
+from tracking.views import link_of
 
 router = Router(tags=["tracking"])
 member_router = Router(tags=["tracking"])
@@ -28,6 +29,7 @@ member_router = Router(tags=["tracking"])
 
 class TrackingOut(Schema):
     recount: str  # "idle" or "waiting": the tracks are to be counted again
+    link: str  # the secret link, to the event's editors alone; empty until a setting is saved
     enabled: bool
     priority: int
     audience: str
@@ -67,7 +69,7 @@ def _tracking(competition: Competition) -> EventTracking:
     "/{competition_id}/tracking/", response=TrackingOut, auth=member_auth, summary="An event's tracking settings"
 )
 def get_tracking(request, competition_id: int):
-    return _settings_out(_tracking(_edited_event(request.auth, competition_id)))
+    return _settings_out(request, _tracking(_edited_event(request.auth, competition_id)))
 
 
 @router.put("/{competition_id}/tracking/", response=TrackingOut, auth=member_auth, summary="Change tracking settings")
@@ -83,15 +85,16 @@ def put_tracking(request, competition_id: int, payload: TrackingIn):
                 HTTPStatus.UNPROCESSABLE_ENTITY,
                 "; ".join(f"{field}: {' '.join(str(e) for e in errors)}" for field, errors in form.errors.items()),
             )
-        return _settings_out(form.save())
+        return _settings_out(request, form.save())
 
 
-def _settings_out(tracking: EventTracking) -> dict:
+def _settings_out(request, tracking: EventTracking) -> dict:
     asked = tracking.pk is not None and (
         tracking.recount_asked_at is not None
         or Track.objects.filter(tracking=tracking, recount_asked_at__isnull=False).exists()
     )
-    return settings_of(tracking) | {"recount": "waiting" if asked else "idle"}
+    link = link_of(request, tracking) if tracking.pk else ""
+    return settings_of(tracking) | {"recount": "waiting" if asked else "idle", "link": link}
 
 
 @router.post(
@@ -105,7 +108,16 @@ def ask_recount(request, competition_id: int):
     tracking, _ = EventTracking.objects.get_or_create(competition=competition)
     _ask_recount(tracking)
     tracking.refresh_from_db()
-    return HTTPStatus.ACCEPTED, _settings_out(tracking)
+    return HTTPStatus.ACCEPTED, _settings_out(request, tracking)
+
+
+@router.post("/{competition_id}/tracking/link", response=TrackingOut, auth=member_auth, summary="A new secret link")
+def replace_link(request, competition_id: int):
+    """The old link opens nothing, and those who came by it see the riders no more (FR-034)."""
+    competition = _edited_event(request.auth, competition_id)
+    tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+    tracking.replace_key()
+    return _settings_out(request, tracking)
 
 
 # -- The member's own phones (the cabinet, and the event page's button) ------------------------------------------------

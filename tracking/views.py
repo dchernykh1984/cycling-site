@@ -21,7 +21,7 @@ from locations.maps import start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
 
-from . import keys
+from . import access, keys
 from .forms import TrackingSettingsForm, gate_dict
 from .models import EventTracking, Gate, GateKind, TrackerKey
 
@@ -55,6 +55,7 @@ def settings_page(request, pk: int):
             },
             "categories": categories,
             "gate_kinds": GateKind.choices,
+            "link": link_of(request, tracking) if tracking.pk else "",
         },
     )
 
@@ -162,3 +163,31 @@ def revoke_key(request, key_id: int):
         keys.revoke(key)
         messages.success(request, gettext("That phone no longer sends your tracks."))
     return redirect(f"{reverse('account_profile')}#{Section.TRACKER_PHONES}")
+
+
+@never_cache
+def invite(request, pk: int, key):
+    """The event's secret link (FR-034): a signed-in reader let in from now on and sent to the event's page, the key
+    gone from the address; one not signed in sent to sign in and back. Asks not to be indexed, sends no referrer."""
+    tracking = get_object_or_404(EventTracking, competition_id=pk, key=key, competition__is_deleted=False)
+    if not request.user.is_authenticated:
+        return _private(redirect(f"{reverse('account_login')}?{urlencode({'next': request.path})}"))
+    if not access.let_in(request.user, tracking):
+        raise Http404
+    return _private(redirect("competition_detail", pk))
+
+
+@login_required
+@require_POST
+def new_link(request, pk: int):
+    """A new secret link: the old one opens nothing, and those who came by it see the riders no more."""
+    competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
+    if not can_manage_or_own(request.user, competition):
+        raise PermissionDenied
+    tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+    tracking.replace_key()
+    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-link")
+
+
+def link_of(request, tracking: EventTracking) -> str:
+    return request.build_absolute_uri(reverse("tracking_invite", args=[tracking.competition_id, tracking.key]))

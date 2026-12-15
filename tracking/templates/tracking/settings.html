@@ -32,6 +32,19 @@
     <button type="submit" class="btn btn-primary">{% trans "Save settings" %}</button>
   </form>
 
+  {% if link %}
+  <section class="mb-4" id="tracking-link" aria-labelledby="tracking-link-title">
+    <h2 class="h5" id="tracking-link-title">{% trans "Secret link" %}</h2>
+    <p class="small mb-2" id="tracking-link-hint">{% trans "Those who open it signed in see the riders when the event lets those who came by its secret link see them." %}{% if competition.invite_only %} {% trans "The event is by invitation: the link lets in only those it already lets in." %}{% endif %}</p>
+    <input class="form-control mb-2" type="text" readonly value="{{ link }}" aria-labelledby="tracking-link-title" aria-describedby="tracking-link-hint">
+    <form method="post" action="{% url 'tracking_new_link' competition.pk %}"
+          onsubmit="return confirm('{% trans "Replace the link? The old one will open nothing, and those who came by it will see the riders no more." %}')">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-primary">{% trans "Replace the link" %}</button>
+    </form>
+  </section>
+  {% endif %}
+
   <section class="tracking-gates mt-5" aria-labelledby="gates-title">
     <h2 class="h5" id="gates-title">{% trans "Gates" %}</h2>
     <p class="small">{% trans "Where the tracks are timed: 0 is the finish line, 1 and on the control points. The start list must name its groups as the event categories are named." %}</p>
