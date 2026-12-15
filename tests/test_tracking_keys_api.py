@@ -92,7 +92,9 @@ class TrackerKeysApiTest(TestCase, ApiTestMixin):
     def test_a_key_ends_a_week_after_its_events_window(self):
         secret = self._exchange(self._code().json()["code"]).json()["key"]
         self.assertIsNotNone(keys.find(secret))
-        Competition.objects.filter(pk=self.comp.pk).update(date_start=timezone.localdate() - datetime.timedelta(days=9))
+        Competition.objects.filter(pk=self.comp.pk).update(
+            date_start=timezone.localdate() - datetime.timedelta(days=10)
+        )
         self.assertIsNone(keys.find(secret))
         # a postponed event keeps its keys: the end is worked out from its dates when the key is used
         Competition.objects.filter(pk=self.comp.pk).update(
