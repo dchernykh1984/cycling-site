@@ -5,8 +5,8 @@ import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
-import { handFrame, handPieces } from '../page/hands.js';
-import { BACK_BONES, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, handOn, looksOf, makeMount, paints, turnOf } from '../page/riders.js';
+import { GRIPS, handFrame, handPieces } from '../page/hands.js';
+import { BACK_BONES, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, gripOn, looksOf, makeMount, paints, surfaceOf, turnOf, turned } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -120,15 +120,19 @@ const barsOf = (file, name = BARS_NEAR) => {
   // one mesh of one part, as riders.js takes it (bar.geometry): a bar of two materials loads as a group, and a bike
   // rebuilt so fails here, not in a ride
   assert.ok(node.mesh != null && !(node.children || []).length && gltf.meshes[node.mesh].primitives.length === 1, `${file}: its bars are one part`);
-  const shift = node.translation || [0, 0, 0];
+  const shift = node.translation || [0, 0, 0], index = [];
   for (const p of gltf.meshes[node.mesh].primitives) {
     const a = gltf.accessors[p.attributes.POSITION], view = gltf.bufferViews[a.bufferView], step = view.byteStride || 12, from = (view.byteOffset || 0) + (a.byteOffset || 0);
+    const corners = gltf.accessors[p.indices], its = gltf.bufferViews[corners.bufferView], at = (its.byteOffset || 0) + (corners.byteOffset || 0), wide = corners.componentType === 5125;
+    for (let i = 0; i < corners.count; i++) index.push(points.length + (wide ? bin.readUInt32LE(at + i * 4) : bin.readUInt16LE(at + i * 2)));
     for (let i = 0; i < a.count; i++) points.push([0, 1, 2].map(k => bin.readFloatLE(from + i * step + k * 4) + shift[k]));
   }
   const marks = Object.fromEntries(gltf.nodes.filter(n => ['grip', 'tip'].includes(n.name)).map(n => [n.name, n.translation]));
   const triangles = gltf.meshes[node.mesh].primitives.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0);
-  return { points, marks, triangles };
+  return { points, index, marks, triangles };
 };
+// where first person's right hand holds a bike's bar, as the app sets it (riders.js gripOn): its middle and way there
+const heldOn = (file, seat) => { const { points, index, marks } = barsOf(file); return gripOn(seat, surfaceOf(points, index), marks); };
 
 test('a figure is seated on its own bars: two kinds of bike share one only where their bars are the same, its hands gloves closed round them on its hands\' bones (the maintainer, 2026-12-15)', () => {
   const bySeat = {};
@@ -217,9 +221,9 @@ test('in first person an arm ends behind the camera\'s near plane, so at any len
   const clamp = clampOf(barsOf(looksOf('road')[0]).points), cos = Math.cos(BARS_TILT), sin = Math.sin(BARS_TILT);
   for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
     const seat = OWN_SEAT[bikeSeat] || bikeSeat;
-    const { points, marks } = barsOf(file), right = beforeEyes(handOn(seat, points, marks), clamp).map((v, k) => (k ? v : -v));
-    const frame = handFrame(seat), arm = handPieces(seat).filter(p => p.part === 'arm').at(-1); // the arm's last limb
-    const end = [0, 1, 2].map(k => right[k] - frame.y[k] * frame.grip.under + frame.x[k] * arm.b[0] + frame.y[k] * arm.b[1] + frame.z[k] * arm.b[2]);
+    const held = heldOn(file, seat), right = beforeEyes(held.at, clamp), frame = handFrame(seat, turned(held.along));
+    const arm = handPieces(seat, frame).filter(p => p.part === 'arm').at(-1); // the arm's last limb
+    const end = [0, 1, 2].map(k => right[k] + frame.x[k] * arm.b[0] + frame.y[k] * arm.b[1] + frame.z[k] * arm.b[2]);
     const camZ = -0.5 + end[1] * sin + end[2] * cos; // the deck's tip turns y into z (its raise moves y alone)
     assert.ok(camZ > -0.15, `${kind}: the forearm ends ${(-camZ).toFixed(2)} m before the eyes`);
   }
@@ -232,9 +236,9 @@ test('in first person the bars are the chosen bike\'s, clamped where the page ha
   for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
     const { points, marks } = barsOf(file), seat = OWN_SEAT[bikeSeat] || bikeSeat;
     clampOf(points).forEach((v, k) => assert.ok(Math.abs(v - clamp[k]) < (k ? 0.001 : 0.005), `${kind}: its clamp ${clampOf(points)}`));
-    held[kind] = beforeEyes(handOn(seat, points, marks), clamp);
+    const hand = heldOn(file, seat).at;
+    held[kind] = beforeEyes(hand, clamp);
     // a hand on the bar: within a hand's breadth of one of its points (a tube's points are at its ends alone)
-    const hand = handOn(seat, points, marks);
     assert.ok(points.some(p => Math.hypot(p[0] - hand[0], p[1] - hand[1], p[2] - hand[2]) < 0.1), `${kind}: the hand ${hand} is on the bar`);
   }
   // the clamp at the bars' middle, the bike's front away from the eyes (-z), its left to the left (-x)
@@ -266,10 +270,25 @@ test('in first person each hand holds its own side of the bar as far in from its
   // (the maintainer, 2026-12-15) the right hand, mirrored through the stem, held the air beside its drop
   const clamp = clampOf(barsOf(looksOf('road')[0]).points);
   for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
-    const { points, marks } = barsOf(file), seat = OWN_SEAT[bikeSeat] || bikeSeat, xs = points.map(p => beforeEyes(p, clamp)[0]);
-    const [right, left] = bothHands(beforeEyes(handOn(seat, points, marks), clamp), points, clamp);
+    const { points } = barsOf(file), seat = OWN_SEAT[bikeSeat] || bikeSeat, xs = points.map(p => beforeEyes(p, clamp)[0]);
+    const [right, left] = bothHands(beforeEyes(heldOn(file, seat).at, clamp), points, clamp);
     assert.ok(right[0] > 0 && left[0] < 0, `${kind}: ${right} ${left}`);
     assert.ok(Math.abs((Math.max(...xs) - right[0]) - (left[0] - Math.min(...xs))) < 1e-9, `${kind}: ${right} ${left}`);
+  }
+});
+
+test('in the drops a hand holds the tube toward its hook, along it, the bar\'s end out behind its fingers -- not the bar\'s very end (the maintainer, 2026-12-15)', () => {
+  const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
+  for (const kind of ['road', 'gravel', 'aero']) {
+    const [file, bikeSeat] = looksOf(kind), seat = OWN_SEAT[bikeSeat] || bikeSeat, { points, index } = barsOf(file), surface = surfaceOf(points, index);
+    const { at, along } = gripOn(seat, surface), frame = handFrame(seat, turned(along)), [y, z] = [turned(frame.y), turned(frame.z)];
+    const offs = surface.map(p => { const d = p.map((v, k) => v - at[k]), on = dot(d, along); return { on, off: d.map((v, k) => v - on * along[k]) }; });
+    // the tube goes on behind the hand past its little finger (3.7 cm from its middle) by 2.5 cm and more
+    const behind = Math.min(...offs.filter(o => Math.hypot(...o.off) < 0.035).map(o => o.on));
+    assert.ok(behind < -0.062, `${kind}: the bar ends ${(-100 * behind).toFixed(1)} cm behind the hand's middle`);
+    // and runs through the fist: round its middle on every side but a gap, within its fingers
+    const sides = new Set(offs.filter(o => Math.abs(o.on) < 0.01 && Math.hypot(...o.off) < GRIPS[seat].r + 0.006).map(o => Math.floor((Math.atan2(dot(o.off, z), dot(o.off, y)) + Math.PI) / (Math.PI / 4)) % 8));
+    assert.ok(sides.size >= 6, `${kind}: the bar round the fist on ${sides.size} sides of 8`);
   }
 });
 
@@ -279,9 +298,8 @@ test('on a time trial bike the forearms lie on its pads, not under them (the mai
   const pad = points.filter(p => Math.sign(p[0]) === Math.sign(tip[0]) && Math.abs(p[0]) > Math.abs(tip[0]) + 0.015 && p[2] < tip[2] - 0.2 && p[2] > clamp[2] && p[1] > tip[1] - 0.05);
   const top = Math.max(...pad.map(p => p[1])), z = beforeEyes(pad.find(p => p[1] === top), clamp)[2], height = top - clamp[1];
   // that hand as built, mirrored as makeHands mirrors it, and its forearm where it passes over the pad
-  const hand = beforeEyes(handOn('aero', points, marks), clamp), mirror = Math.sign(hand[0]) > 0 ? 1 : -1;
-  const frame = handFrame('aero'), at = [hand[0] * mirror, hand[1], hand[2]].map((v, k) => v - frame.y[k] * frame.grip.under);
-  const arm = handPieces('aero').find(p => p.part === 'arm'); // the forearm
+  const held = heldOn(looksOf('tt')[0], 'aero'), at = beforeEyes(held.at, clamp), frame = handFrame('aero', turned(held.along));
+  const arm = handPieces('aero', frame).find(p => p.part === 'arm'); // the forearm
   const put = p => [0, 1, 2].map(k => at[k] + frame.x[k] * p[0] + frame.y[k] * p[1] + frame.z[k] * p[2]), a = put(arm.a), b = put(arm.b);
   const t = (z - a[2]) / (b[2] - a[2]), under = a[1] + (b[1] - a[1]) * t - (arm.r + (arm.r2 - arm.r) * t);
   assert.ok(Math.abs(under - height) < 0.012, `the forearm's underside ${under.toFixed(3)} against the pad's top ${height.toFixed(3)}`);

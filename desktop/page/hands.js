@@ -85,14 +85,17 @@ export function fist(r, wrist, arm, upper = null) {
 }
 
 // How a right hand holds each kind of bar, in the frame before the eyes (riders.js beforeEyes: x right, y up, z toward
-// the eyes): along the bar toward the index finger's end, the back of the hand, how far under the place it is held
-// (riders.js handOn) the bar's middle is, the bar's radius there (scripts/virtual_ride/build_bike.py), where the wrist
-// is in the hand's own frame -- a flat bar's grip runs across the arm, a drop along it. No hood: hands on the hoods
-// looked poor before the eyes, and a drop bar is held in its drops there (riders.js OWN_SEAT; the maintainer, 2026-12-15)
+// the eyes): along the bar toward the index finger's end -- where the hand then follows the bar's own way there
+// (riders.js onBar) --, the back of the hand, how far under the bike's mark of the place (riders.js holdOn) the bar's
+// middle is, the bar's radius there (scripts/virtual_ride/build_bike.py), where the wrist is in the hand's own frame
+// -- a flat bar's grip runs across the arm, a drop along it. No hood: hands on the hoods looked poor before the eyes,
+// and a drop bar is held in its drops there (riders.js OWN_SEAT; the maintainer, 2026-12-15). `fixed`: first person
+// holds the bar in this frame, not the bar's own way -- a time trial's forearm lies on its pad by it, and turned up its
+// extension's bend the forearm went under the pad (the figures follow the bend: their forearms are their own)
 export const GRIPS = {
   flat: { along: [-1, 0, 0], back: [0, 1, 0], under: 0.02, r: 0.017, wrist: [0.004, 0.047, -0.086] },
-  drops: { along: [0, 0.12, -1], back: [0.65, 1, 0], under: 0.03, r: 0.013, wrist: [-0.084, 0.04, -0.01] },
-  aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01], turn: [0.06, 0.44, 0], elbow: 0.32, upper: [0.2, -0.23, 0.95] },
+  drops: { along: [0, 0.12, -1], back: [0.65, 1, 0], r: 0.013, wrist: [-0.084, 0.04, -0.01] },
+  aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01], turn: [0.06, 0.44, 0], elbow: 0.32, upper: [0.2, -0.23, 0.95], fixed: true },
 };
 // The forearm goes on from the hand as a wrist lets it (the maintainer, 2026-12-14: a wrist bent square to the arm,
 // as none bends): along the back of the hand, from the knuckles through the wrist, turned out by the elbows' spread
@@ -109,18 +112,18 @@ export function armWay({ x, y, z, grip }) {
   const before = [0, 1, 2].map(k => x[k] * line[0] + y[k] * line[1] + z[k] * line[2]);
   return unit(before.map((v, k) => v + (grip.turn || ARM_TURN)[k]));
 }
-// the right hand's frame for a seat: x along the bar, y the back of the hand, z the fingers' way, each a unit vector,
-// y made square to x
-export function handFrame(seat) {
-  const grip = GRIPS[seat] || GRIPS.drops, x = unit(grip.along);
+// the right hand's frame for a seat: x along the bar -- the grip's own way, or `along`, the bar's where the hand holds it
+// (riders.js onBar) --, y the back of the hand, z the fingers' way, each a unit vector, y made square to x
+export function handFrame(seat, along) {
+  const grip = GRIPS[seat] || GRIPS.drops, x = unit(along || grip.along);
   const y = unit(grip.back.map((v, k) => v - dot(grip.back, x) * x[k]));
   return { x, y, z: cross(x, y), grip };
 }
 
 // a seat's right hand as fist() builds it: the arm's ways turned into the hand's own frame -- its axes are square to
 // each other, so its rows turn them back
-export function handPieces(seat) {
-  const frame = handFrame(seat), { x, y, z, grip } = frame, own = v => [x, y, z].map(axis => dot(axis, v));
+export function handPieces(seat, frame = handFrame(seat)) {
+  const { x, y, z, grip } = frame, own = v => [x, y, z].map(axis => dot(axis, v));
   return fist(grip.r, grip.wrist, own(armWay(frame)), grip.upper ? { at: grip.elbow, way: own(unit(grip.upper)) } : null);
 }
 
@@ -140,12 +143,12 @@ function joined(THREE, list) {
 // Both hands before the eyes: the right one at `right` (the place it holds, before the eyes), the left its mirror at
 // `left` -- a bar's model stands a centimetre off its stem, so the left is no mirror of the right through the stem --,
 // in the kit's colours -- glove, skin, strap (the kit's own), arm (skin or a long sleeve) -- as three.js shapes
-export function makeHands(THREE, seat, right, colours, left = [-right[0], right[1], right[2]]) {
-  const { x, y, z, grip } = handFrame(seat), pieces = handPieces(seat);
+// the rider's hands, the right one in `frame` round the bar's middle at `right`, the left its mirror round `left`
+export function makeHands(THREE, seat, right, colours, left = [-right[0], right[1], right[2]], frame = handFrame(seat)) {
+  const { x, y, z } = frame, pieces = handPieces(seat, frame);
   // a glove's fabric with a sheen that shows its shape, even a black one; its padding a shade lighter
   const colour = { ...colours, pad: new THREE.Color(colours.glove).lerp(new THREE.Color(0x9aa0a6), 0.28) };
   const made = Object.fromEntries(['glove', 'pad', 'skin', 'strap', 'arm'].map(part => [part, new THREE.MeshStandardMaterial({ color: colour[part], roughness: part === 'skin' || part === 'arm' ? 0.62 : 0.5, metalness: 0 })]));
-  const at = right.map((v, k) => v - y[k] * grip.under);
   // each part's pieces as one shape: a hand is five meshes, not sixty
   const shapes = {}, up = new THREE.Vector3(0, 1, 0), from = new THREE.Vector3(), to = new THREE.Vector3(), m = new THREE.Matrix4(), q = new THREE.Quaternion();
   const put = (part, geometry) => (shapes[part] ||= []).push(geometry.toNonIndexed().applyMatrix4(m));
@@ -168,7 +171,7 @@ export function makeHands(THREE, seat, right, colours, left = [-right[0], right[
     const mesh = new THREE.Mesh(joined(THREE, list), made[part]);
     mesh.renderOrder = 5; mesh.name = part; hand.add(mesh);
   }
-  hand.matrixAutoUpdate = false; hand.matrix.makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)).setPosition(...at);
+  hand.matrixAutoUpdate = false; hand.matrix.makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)).setPosition(...right);
   const mirror = new THREE.Group(), both = new THREE.Group();
   mirror.add(hand.clone()); mirror.scale.set(-1, 1, 1); // the mirror: the left hand, moved to its own place
   mirror.position.set(left[0] + right[0], left[1] - right[1], left[2] - right[2]);

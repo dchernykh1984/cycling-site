@@ -2,7 +2,7 @@
 
 blender -b -P build_rider.py -- <figures gltf> <bike.glb> <out dir> [preview] [seat]
 
-with node on the PATH: the hands are desktop/page/hands.js's.
+with node on the PATH: the hands and where they hold are the app's own (desktop/page/hands.js, riders.js).
 
 A man and a woman -- "PLANAR HUMAN BASE RIGS" by dacancino (CC BY 4.0), changed: smoothed, sat on the app's road bike
 (build_bike.py), their hands gloves closed round its drops (desktop/page/hands.js's, as before the eyes: node runs it),
@@ -603,11 +603,10 @@ def seat(rig, who, bike):
         sit()
     hip, shoulder = rig.head("thigh.L"), rig.head("upperArm.L")
     print("TORSO up", round(math.degrees(math.atan2(shoulder.z - hip.z, hip.y - shoulder.y)), 1), "degrees")
-    # each wrist where the glove closed round the bar has its cuff (fist_of, right_grip), the left the right's mirror
-    fist = fist_of(how["grip"])
-    place, right, middle = right_grip(bike, how["grip"], fist["frame"])
+    # each wrist where the glove closed round the bar has its cuff (right_grip), the left the right's mirror
+    pieces, place, right, middle = right_grip(bike, how["grip"])
     wrists = {".R": right, ".L": Vector((2 * middle - right.x, right.y, right.z))}
-    bike["fist"] = (fist, place, middle)
+    bike["fist"] = (pieces, place, middle)
     for side, sign in ((".L", 1), (".R", -1)):
         shoulder, wrist = rig.head("upperArm" + side), wrists[side]
         upper = (rig.head("foreArm" + side) - shoulder).length
@@ -649,28 +648,24 @@ def pedal(rig, who, bike):
 
 
 # The hands (the maintainer, 2026-12-15: the figure's own were open, the fingers spread, beside the bar, not round it):
-# the first person's glove closed round the bar where the seat holds it (desktop/page/hands.js: its pieces and its
-# frame at the bar, one hand's geometry for both views), put on the bar here, the figure's wrist brought to its cuff,
-# the figure's own hand taken away and the glove riding on the hand's bone, as the helmet rides on the head's
-HANDS_JS = Path(__file__).resolve().parents[2] / "desktop" / "page" / "hands.js"
+# the first person's glove closed round the bar where first person's rule holds it, set on the bar's own way there
+# (desktop/page/riders.js holdOn and onBar, hands.js its pieces and its frame: one rule and one hand for both views),
+# the figure's wrist brought to its cuff, the figure's own hand taken away and the glove riding on the hand's bone, as
+# the helmet rides on the head's
+PAGE = Path(__file__).resolve().parents[2] / "desktop" / "page"
 FIST_PARTS = {"glove": 0, "pad": 0, "strap": 0, "skin": 1}  # hands.js's parts in the figure's materials: glove, skin
 
 
-def fist_of(grip):
-    """hands.js's right hand for a grip: its pieces in its frame (x along the bar, y the back of the hand, z the
-    fingers' way, the bar's axis through 0) and that frame before the eyes, with the grip's measures"""
-    code = (
-        "import(process.argv[1]).then(m => console.log(JSON.stringify({ pieces: m.handPieces(process.argv[2]),"
-        " frame: m.handFrame(process.argv[2]) })))"
-    )
+def node_run(code, *args, sent=None):
+    """runs a piece of the app's own code in node, what it prints read as JSON"""
     node = shutil.which("node")
     if node is None:
-        raise RuntimeError("node is not on the PATH: the gloves are desktop/page/hands.js's")
+        raise RuntimeError("node is not on the PATH: the gloves and their places are the app's (desktop/page)")
     out = subprocess.run(  # noqa: S603 -- fixed argv, no shell
-        [node, "-e", code, HANDS_JS.as_uri(), grip], capture_output=True, text=True, check=False
+        [node, "-e", code, *args], input=sent, capture_output=True, text=True, check=False
     )
     if out.returncode:
-        raise RuntimeError(f"hands.js: {out.stderr.strip()}")
+        raise RuntimeError(f"desktop/page: {out.stderr.strip()}")
     return json.loads(out.stdout)
 
 
@@ -679,49 +674,39 @@ def to_bike(v):
     return Vector((-v[0], v[2], v[1]))
 
 
-def right_grip(bike, grip, frame):
-    """the right hand's place on the bar: (where a point of the hand's frame is, the wrist, the bar's middle) -- a
-    seat's mark is on the bike's +x side, its left: the right hand's is its mirror through the bar's own middle"""
+def right_grip(bike, grip):
+    """the right hand on its bar: its pieces in its own frame (hands.js), and (where a point of that frame is, the
+    wrist, the bar's middle) -- placed by first person's rule and then on the bar's own way there, as first person
+    holds every grip but a time trial's (riders.js holdOn, onBar): the figures' forearms are their own"""
     bars = bike["bar_pts"]
     middle = float(bars[:, 0].min() + bars[:, 0].max()) / 2
-    if grip == "drops":  # the bars' lowest stretch on the right, at its outside, a little behind its hooks
-        right = bars[bars[:, 0] < middle]
-        low = right[right[:, 2] < right[:, 2].min() + 0.02]
-        hold = Vector((float(low[:, 0].min()), float(low[:, 1].min()) + 0.03, float(low[:, 2].mean()) + 0.035))
-    else:
-        mark = bike["grip" if grip == "flat" else "tip"]
-        hold = Vector((2 * middle - mark.x, mark.y, mark.z))
-    axes = [to_bike(frame[k]) for k in "xyz"]
-    centre = hold - axes[1] * frame["grip"]["under"]
-    # closed on the bar itself: its axis there runs from the middle of its surface a little behind the place to the
-    # middle a little before it -- a time trial's tip is marked on its extension's turned-up end, and the glove
-    # closed round the air beside it (the maintainer, 2026-12-15)
-    rel = bike["bar_surface"] - np.array(centre)
-    on = rel @ np.array(axes[0])
-    by = (np.linalg.norm(rel - np.outer(on, np.array(axes[0])), axis=1) < 0.03) & (np.abs(on) < 0.03)
-    before, behind = rel[by & (on > 0)], rel[by & (on <= 0)]
-    if min(len(before), len(behind)) > 20:
-        ahead, back = Vector(before.mean(axis=0)), Vector(behind.mean(axis=0))
-        x = (ahead - back).normalized()
-        y = (axes[1] - x * axes[1].dot(x)).normalized()
-        print(
-            "GRIP onto its bar",
-            f"{100 * ((ahead + back) / 2).length:.1f} cm",
-            f"{math.degrees(x.angle(axes[0])):.0f} deg",
-        )
-        axes, centre = [x, y, x.cross(y)], centre + (ahead + back) / 2
+    code = (
+        "let s = ''; process.stdin.on('data', d => { s += d; }).on('end', () => Promise.all([import(process.argv[1]),"
+        " import(process.argv[2])]).then(([r, h]) => { const { grip, surface, marks } = JSON.parse(s);"
+        " const held = r.onBar(surface, r.holdOn(grip, surface, marks));"
+        " const frame = h.handFrame(grip, r.turned(held.along));"
+        " console.log(JSON.stringify({ at: held.at, frame, pieces: h.handPieces(grip, frame) })); }))"
+    )
+
+    def gltf(points):  # the bike's frame here as glTF has it: y up, the front +z
+        return np.round(np.asarray(points, dtype=float).reshape(-1, 3)[:, [0, 2, 1]] * [1, 1, -1], 5).tolist()
+
+    marks = {k: gltf(bike[k])[0] for k in ("grip", "tip") if k in bike}
+    sent = json.dumps({"grip": grip, "surface": gltf(bike["bar_surface"]), "marks": marks})
+    got = node_run(code, (PAGE / "riders.js").as_uri(), (PAGE / "hands.js").as_uri(), sent=sent)
+    centre, axes = Vector((got["at"][0], -got["at"][2], got["at"][1])), [to_bike(got["frame"][k]) for k in "xyz"]
     # the bar runs through either fist -- the left the right's mirror through the bar's middle, which a bar not even
     # about its middle would put beside it --: its surface round the fist's middle on all sides but a gap
     flip = Vector((-1, 1, 1))
     left = Vector((2 * middle - centre.x, centre.y, centre.z)), [a * flip for a in axes]
     for side, (at, way) in (("right", (centre, axes)), ("left", left)):
-        if (sides := round_bar(bike["bar_surface"], at, way, frame["grip"]["r"])) < 6:
+        if (sides := round_bar(bike["bar_surface"], at, way, got["frame"]["grip"]["r"])) < 6:
             raise RuntimeError(f"{grip}: the bar round the {side} fist's middle on {sides} sides of 8")
 
     def place(p):
         return centre + axes[0] * p[0] + axes[1] * p[1] + axes[2] * p[2]
 
-    return place, place(frame["grip"]["wrist"]), middle
+    return got["pieces"], place, place(got["frame"]["grip"]["wrist"]), middle
 
 
 def round_bar(surface, at, axes, r):
@@ -912,9 +897,9 @@ def build(key, who):
     pedal(rig, who, bike)
     print("SEAT strays", *(f"{100 * v:.1f} cm" for v in seat_sway(scene, body, seat_pts)), "(the most, the mean)")
     scene.frame_set(0)
-    fist, place, middle = bike["fist"]
+    pieces, place, middle = bike["fist"]
     worn = [next(m for m in body.data.materials if m.name == name) for name in ("glove", "skin")]
-    right = fist_mesh("gloveR", fist["pieces"], place, worn)
+    right = fist_mesh("gloveR", pieces, place, worn)
     left = mirrored(right, middle, "gloveL")
     hands_on(rig, body, {".R": right, ".L": left})
     extras = [*extras, right, left]
