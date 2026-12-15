@@ -63,19 +63,19 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 6 -- the riders' map (US4, US7; FR-033-040, FR-043-045; R9, R10, R11, R17)
 
-- [ ] T017 `tracking/access.py`: who sees the riders of an event -- editor, reader or none -- and a reader's delay and
+- [x] T017 `tracking/access.py`: who sees the riders of an event -- editor, reader or none -- and a reader's delay and
   whether by movement (R9); `TrackingInvite`; the secret link's page `/<lang>/calendar/<id>/tracking/open/<key>/` and
   `POST .../tracking/link`; tests.
-- [ ] T018 `LinePoint`: a track thinned as its pieces are held -- a point every 250 m or five minutes and at each break
+- [x] T018 `LinePoint`: a track thinned as its pieces are held -- a point every 250 m or five minutes and at each break
   or hole (R10); tests.
-- [ ] T019 the analysis (R10, R14): a track's stays, its window -- opened near a start gate of its group, closed at its
+- [x] T019 the analysis (R10, R14): a track's stays, its window -- opened near a start gate of its group, closed at its
   finish (its start from its group's start and its own start delay, its laps), the word of its phones or the event's
   end --, `analysed_to` with `analysis_version` and its set-backs; tests.
-- [ ] T020 `ShownMarks`, `tracking/shown.py`: what each level of reader is given, built by the thread; `GET
+- [x] T020 `ShownMarks`, `tracking/shown.py`: what each level of reader is given, built by the thread; `GET
   .../tracking/positions` and `GET .../tracking/tracks/{registration}`; tests.
-- [ ] T021 the riders' layer on the event's map (`static/tracking/tracking-map.js`): marks polled every 15 s, a
+- [x] T021 the riders' layer on the event's map (`static/tracking/tracking-map.js`): marks polled every 15 s, a
   rider's track on a tap, full screen; Playwright at 360 px.
-- [ ] T022 the watch (US7): `GET .../tracking/riders` (the silent first, holes, battery, phones, mocked), hiding a
+- [x] T022 the watch (US7): `GET .../tracking/riders` (the silent first, holes, battery, phones, mocked), hiding a
   rider from readers, an editor taking a phone's key back; its section on the settings page; tests.
 
 ## Slice 7 -- calls for help (US5; FR-041-042, FR-046; R12)

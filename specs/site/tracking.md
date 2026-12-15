@@ -1,12 +1,13 @@
 # Site Specification: Timing by tracks
 
-**Status**: Being built -- slices 1-5 of `specs/447-online-judge/plan.md` work today; the rest is listed under
+**Status**: Being built -- slices 1-6 of `specs/447-online-judge/plan.md` work today; the rest is listed under
 "Not built yet"
 **Verified against**: branch `447-online-judge` on 2026-12-15
 **Code**: `tracking/` (`models.py`, `forms.py`, `keys.py`, `access.py`, `views.py`, `urls.py`, `tracker_urls.py`,
 `pieces.py`, `store.py`, `exchange.py`, `geometry.py`, `crossings.py`, `streams.py`, `starts.py`, `recount.py`,
-`signals.py`,
-`translation.py`, templates), `tracking/static/tracking/gates-editor.js`, `tracking/templatetags/tracking_tags.py`,
+`signals.py`, `line.py`, `analysis.py`, `shown.py`, `watch.py`,
+`translation.py`, templates), `tracking/static/tracking/gates-editor.js`, `tracking/static/tracking/tracking-map.js`,
+`calendar_app/templates/calendar_app/detail.html` (the riders on the event's map), `tracking/templatetags/tracking_tags.py`,
 `protocols/streams.py`, `event_photos/bindings.py` (a change of bibs marks the points), `gunicorn.conf.py`,
 `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
 `api/auth.py` (`TrackerKeyAuth`), `protocols/models.py` (each timing stream's `priority`)
@@ -15,7 +16,9 @@
 `tests/test_profile_sections.py` ("Tracker phones"), `api/tests.py` (`TimingsPriorityApiTest`),
 `tests/test_tracking_pieces.py`, `tests/test_tracking_exchange.py`, `tests/test_tracking_gates_api.py`,
 `tests/test_tracking_geometry.py`, `tests/test_tracking_crossings.py`, `tests/test_tracking_streams.py`,
-`tests/test_tracking_recount.py`, `tests/test_tracking_starts.py`,
+`tests/test_tracking_recount.py`, `tests/test_tracking_starts.py`, `tests/test_tracking_access.py`,
+`tests/test_tracking_line.py`, `tests/test_tracking_analysis.py`, `tests/test_tracking_shown.py`,
+`tests/test_tracking_watch.py`, `tests/e2e/test_tracking_map.py`,
 `tests/e2e/test_tracking_settings.py`, `tests/e2e/test_tracking_ride.py`
 **Related**: [events](events.md), [protocols](protocols.md), [api](api.md), [accounts](accounts.md);
 `specs/447-online-judge/` (the decisions)
@@ -118,6 +121,35 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    again when the gate's crossings, its burst, its categories or whether it gives starts change, it is removed, or a
    category is renamed.
 
+### Story 5 -- Where everyone rides, on the event's map (P2)
+
+1. **Given** who may see the riders (`tracking/access.py`, the one rule), **Then** the event's editors see every rider
+   at once; anyone else must be let open the event's page and is given the riders only as the event says --
+   everyone, its riders and their mentors, those who came by its secret link (`/<lang>/calendar/<id>/tracking/open/
+   <key>/`, signed in, the key gone from the address; on an invite-only event only those it already lets in), or no
+   one. An editor replaces the link (`POST .../tracking/link`): those who came by the old one see the riders no more.
+2. **Given** a track, **Then** the thread keeps it thinned for the maps (a point every 250 m or five minutes, and at each
+   break or hole, the best phone's where it has positions), works out its stays (five minutes within 100 m) and the
+   window a reader sees it in -- opened at the rider's first position within 500 m of a start gate of their group, a
+   rider whose group has none never shown to readers; closed at their finish (as many counted crossings of the finish
+   line after their start as their laps: the start-list line's, else their category's; their start their group's line
+   in the most trusted group-times stream and their own start delay, else their first crossing of a start gate), every
+   phone's word that the recording ended, or the event's end -- and works it again where a gate, a category, the start
+   list, a group's start, the days or a piece behind it change.
+3. **Given** a reader, **Then** the thread builds what each level is given every few seconds (`ShownMarks`), read by
+   `GET .../tracking/positions` and `GET .../tracking/tracks/{registration}`: editors every rider now, with how long
+   silent; any other reader only riders whose window has opened by their shown moment -- now less the event's delay,
+   or by movement the moment their moving time was the delay less than now --, each where they were then, never a
+   rider an editor hid; with a delay no silence, by movement no moment; finished once the delay has passed the finish,
+   the track to the finish. A rider's track is cut to the reader's window and shown moment.
+4. **Given** the event's page, **Then** its map shows the riders the asker may see -- the words the organizer chose by
+   each mark, polled every 15 s while the page is seen, a rider's track on a tap, no line across a break -- says how
+   late it is, and goes full screen with its way back on the screen.
+5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
+   or a track and every track whose entry is gone, the silent first, with holes, battery, phones and mocked positions;
+   a rider is hidden from readers and shown again (`POST`/`DELETE .../tracking/tracks/{registration}/hide`) and a
+   rider's phone key taken back (`DELETE .../tracking/keys/{key}`).
+
 ## Functional Requirements
 
 - **FR-TRK-001**: Timing by tracks is off for every event until one who may edit it switches it on.
@@ -143,12 +175,14 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - **Crossing**: track, phone, gate, direction, moment, whether it counts, whether a mocked position made it.
 - **StreamChange**: a timing point of an event to be written (-1 its groups' starts), and when that was asked.
 - **GroupStart**: start gate, category (none for an event without categories), moment.
+- **TrackingInvite**: event's tracking, member, the key's version they came by.
+- **LinePoint**: track, moment, place, after a break or hole.
+- **ShownMarks**: event's tracking, level (editor or reader), when built, the riders given, each rider's shown moment.
 
 ## Not built yet
 
-- The riders' map and who sees it (the secret link and its `POST /link`), the organizer's watch list, calls for help
-  (the exchange's `help` part), a rider's track file, the event form's box and the assistant's question: slices 6-8
-  of `specs/447-online-judge/plan.md`.
+- Calls for help (the exchange's `help` part), a rider's track file, the event form's box and the assistant's
+  question: slices 7-8 of `specs/447-online-judge/plan.md`.
 - A code to scan for another phone: the page shows the link as text.
 
 ## Local assumptions
@@ -160,6 +194,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - None for what is built: the settings, the member's code, keys and taking them back have their operations.
 
 ## Open Questions
+
+- A start-list or group-times upload sets back the analysis of every track of the event, where R14 asks only those of
+  the riders whose start it changed: more work for the thread, the same result.
 
 - The burst's W and P have no default in the feature's spec: 60 s and 50 per cent were chosen while building.
 - `recount` says `waiting` or `idle`; `running`, begun but not done, needs the moment a recount began kept.
