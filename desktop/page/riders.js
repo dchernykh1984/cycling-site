@@ -57,6 +57,10 @@ export const BARS_LIFT_M = 0.09, BARS_TILT = 0.3;
 // before the eyes; not raised, the hands in the drops stood under the route's profile, a bare bar on screen
 // (2026-12-15)
 export const SEAT_RAISE_M = { drops: 0.07 };
+// the seat first person holds the bar in, for the seat a bike asks (BIKES) where it is another: a drop bar in its
+// drops -- hands on the hoods looked poor before the eyes (the maintainer, 2026-12-15); the figure seen from outside
+// keeps its hoods
+export const OWN_SEAT = { hoods: 'drops' };
 // the page's bars' parts the first person's own stand in for (js/render.js makeBars)
 export const PAGE_BARS = ['bar', 'hand', 'computer', 'tyre'];
 // the clamp among a bar's points [[x, y, z], ...] in the bike's frame: over the stem, a little under its top, at its
@@ -68,19 +72,14 @@ export function clampOf(points) {
 // a place on the bike as the page's bars hold it before the eyes: the bike's front away from them, its clamp at the bars'
 // middle
 export const beforeEyes = (p, clamp) => [-p[0], p[1] - clamp[1], clamp[2] - p[2]];
-// Where the right hand holds a bar by the seat its bike asks (BIKES), in the bike's frame; the left is its mirror: a
-// flat bar's grip and a time trial's tip as the bike marks them, a drop bar's hood -- at its top, a little behind its
-// front -- or its drop -- the bar's lowest stretch, a wrist a little over its front (build_rider.py holds them so)
+// Where the right hand holds a bar in first person's seat (OWN_SEAT), in the bike's frame; the left is its mirror: a
+// flat bar's grip and a time trial's tip as the bike marks them, a drop bar's drop -- the bar's lowest stretch, a
+// wrist a little over its front (build_rider.py holds them so)
 export function handOn(seat, points, marks = {}) {
   if (seat === 'flat' && marks.grip) return marks.grip;
   if (seat === 'aero' && marks.tip) return marks.tip;
-  const ys = points.map(p => p[1]);
-  if (seat === 'drops') {
-    const low = Math.min(...ys), drop = points.filter(p => p[1] < low + 0.02);
-    return [Math.max(...drop.map(p => Math.abs(p[0]))), drop.reduce((sum, p) => sum + p[1], 0) / drop.length + 0.035, Math.max(...drop.map(p => p[2])) - 0.03];
-  }
-  const high = Math.max(...ys), front = Math.max(...points.map(p => p[2])), hood = points.filter(p => p[1] > high - 0.05 && p[2] > front - 0.08);
-  return [Math.max(...hood.map(p => Math.abs(p[0]))) - 0.01, high + 0.01, front - 0.045];
+  const low = Math.min(...points.map(p => p[1])), drop = points.filter(p => p[1] < low + 0.02);
+  return [Math.max(...drop.map(p => Math.abs(p[0]))), drop.reduce((sum, p) => sum + p[1], 0) / drop.length + 0.035, Math.max(...drop.map(p => p[2])) - 0.03];
 }
 // a figure's file: the man's or the woman's, in a seat (the drops' are the first ones made, under their plain names)
 export const figureFile = (female, seat) => `rider_${female ? 'f' : 'm'}${seat === 'drops' ? '' : `_${seat}`}`;
@@ -239,11 +238,11 @@ export function startRiders() {
     if (m && model.bibPlate) hang(model);
   };
   // the bars before the eyes, as the rider's own bike is (BARS): its file's bar in the page's bars in place of the
-  // page's drop bar, held by the rider's own hands (hands.js) in place of the page's round gloves, with a copy of the
-  // page's computer, the whole lifted BARS_LIFT_M (and SEAT_RAISE_M) and tipped BARS_TILT; the page's drop bar, round
-  // gloves, computer and tyre out of sight. Until the first bike's file has come, the page's bars; after a change of
-  // bike, the last one's until the new one's has come. Bars that cannot be put there -- a file built anew
-  // otherwise -- leave the page's, said once.
+  // page's drop bar, held by the rider's own hands (hands.js) in place of the page's round gloves, with a copy of
+  // the page's computer, the whole lifted BARS_LIFT_M (and SEAT_RAISE_M) and tipped
+  // BARS_TILT; the page's drop bar, round gloves, computer and tyre out of sight. Until the first bike's file has
+  // come, the page's bars; after a change of bike, the last one's until the new one's has come. Bars that cannot be
+  // put there -- a file built anew otherwise -- leave the page's, said once.
   let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null;
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
@@ -267,7 +266,7 @@ export function startRiders() {
     cockpit = null;
   };
   const ownBars = () => {
-    const ch = playerAvatar.ch, [file, seat] = looksOf(ch.bikeKind);
+    const ch = playerAvatar.ch, [file, bikeSeat] = looksOf(ch.bikeKind), seat = OWN_SEAT[bikeSeat] || bikeSeat;
     if (!models[file] || !models[looksOf()[0]]) return;
     clamp ||= clampOf(barPoints(looksOf()[0]).out); // the road bike's: every bike keeps its stem
     const { bar, out } = barPoints(file), marks = {};

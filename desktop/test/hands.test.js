@@ -3,14 +3,14 @@ import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 import { GRIPS, armWay, fist, handFrame, makeHands, unit } from '../page/hands.js';
-import { BIKES } from '../page/riders.js';
+import { BIKES, OWN_SEAT } from '../page/riders.js';
 
 const dot = (a, b) => a.reduce((sum, v, k) => sum + v * b[k], 0);
 // how far a point is from the bar's axis (x, through 0, in the hand's own frame)
 const fromAxis = p => Math.hypot(p[1], p[2]);
 
-test('every seat a bike asks has a way its hands hold the bar', () => {
-  for (const [kind, [, seat]] of Object.entries(BIKES)) assert.ok(GRIPS[seat], `${kind}: ${seat}`);
+test('every seat a bike asks has a way its hands hold the bar in first person -- a hood\'s in the drops', () => {
+  for (const [kind, [, seat]] of Object.entries(BIKES)) assert.ok(GRIPS[OWN_SEAT[seat] || seat], `${kind}: ${seat}`);
 });
 
 // a seat's hand as fist() builds it, the arm's way turned into the hand's frame as makeHands turns it
@@ -20,7 +20,7 @@ const along = (p, t) => p.a.map((v, k) => v + (p.b[k] - v) * t);
 test('a hand closes round its bar: its fingers lie on it, none through it anywhere along them, and go round under it', () => {
   for (const [seat, grip] of Object.entries(GRIPS)) {
     const limbs = built(seat).filter(p => p.a);
-    // where the hand holds -- within its own breadth along the bar, which runs on as it will beyond it (a hood's
+    // where the hand holds -- within its own breadth along the bar, which runs on as it will beyond it (a drop's
     // turns in behind the wrist) -- a limb's surface stays out of the bar, all along it (a straight joint's middle
     // sags toward the bar), a hair's breadth allowed where it lies on it
     for (const p of limbs.filter(l => l.part !== 'arm')) {
