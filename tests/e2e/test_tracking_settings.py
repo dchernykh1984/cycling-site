@@ -114,7 +114,8 @@ def test_the_watch_reads_and_takes_a_tap_in_this_skin(page: Page, live_server, o
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
     page.add_style_tag(content=NO_FADES)
     small, shortfalls = [], []
-    for control in page.locator("#tracking-watch .btn:visible, #tracking-watch .small:visible").all():
+    measured = ", ".join(f"#tracking-{part} .{kind}:visible" for part in ("watch", "file") for kind in ("btn", "small"))
+    for control in page.locator(measured).all():
         box = control.bounding_box()
         if "btn" in (control.get_attribute("class") or "") and box and min(box["height"], box["width"]) < 43.9:
             small.append((control.inner_text(), box))

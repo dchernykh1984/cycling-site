@@ -7476,3 +7476,32 @@ msgstr "Іс-шараның шақырулары, жауапты белгіле�
 
 msgid "A call for help: %(name)s, %(event)s"
 msgstr "Көмекке шақыру: %(name)s, %(event)s"
+
+msgid "A rider's track file"
+msgstr "Қатысушының трек файлы"
+
+msgid "GPX, TCX, FIT or the tracker app's own file, up to 50 MB. It adds to the rider's track; one far from it waits for your yes."
+msgstr "GPX, TCX, FIT немесе трекер қосымшасының өз файлы, 50 МБ-қа дейін. Ол қатысушының трегін толықтырады; тректен алыс файл сіздің келісіміңізді күтеді."
+
+msgid "Add the file"
+msgstr "Файлды қосу"
+
+msgctxt "a file"
+msgid "added"
+msgstr "қосылды"
+
+msgid "being read"
+msgstr "оқылуда"
+
+msgid "%(metres)s m from the track held"
+msgstr "тректен %(metres)s м"
+
+msgctxt "a file"
+msgid "refused"
+msgstr "қабылданбады"
+
+msgid "Replace the track for its time"
+msgstr "Оның уақытына тректі ауыстыру"
+
+msgid "Drop the file"
+msgstr "Файлды жою"

@@ -68,6 +68,22 @@
   </section>
   {% endif %}
 
+  {% if link %}
+  <section class="mb-4" id="tracking-file" aria-labelledby="tracking-file-title">
+    <h2 class="h5" id="tracking-file-title">{% trans "A rider's track file" %}</h2>
+    <p class="small mb-2" id="tracking-file-hint">{% trans "GPX, TCX, FIT or the tracker app's own file, up to 50 MB. It adds to the rider's track; one far from it waits for your yes." %}</p>
+    <form method="post" enctype="multipart/form-data" action="{% url 'tracking_file_upload' competition.pk %}">
+      {% csrf_token %}
+      <label class="form-label" for="tracking-file-entry">{% trans "Entry" context "a rider's registration" %}</label>
+      <select class="form-select mb-2" id="tracking-file-entry" name="entry" required>
+        {% for entry in entries %}<option value="{{ entry.pk }}">{{ entry.display_name }}</option>{% endfor %}
+      </select>
+      <input class="form-control mb-2" type="file" name="file" required aria-describedby="tracking-file-hint" aria-labelledby="tracking-file-title">
+      <button type="submit" class="btn btn-outline-primary">{% trans "Add the file" %}</button>
+    </form>
+  </section>
+  {% endif %}
+
   {% if watch %}
   <section class="mb-4" id="tracking-watch" aria-labelledby="tracking-watch-title">
     <h2 class="h5" id="tracking-watch-title">{% trans "Riders" %} <span class="badge bg-secondary">{{ watch|length }}</span></h2>
@@ -94,6 +110,19 @@
             <button type="submit" class="btn btn-sm btn-outline-primary">{% if rider.hidden %}{% trans "Show to readers" %}{% else %}{% trans "Hide from readers" %}{% endif %}</button>
           </form>
           {% endif %}
+          {% for file in rider.files %}
+          <span class="d-inline-flex align-items-center gap-1">{{ file.name }}: {% if file.state == "added" %}{% trans "added" context "a file" %}{% elif file.state == "reading" %}{% trans "being read" %}{% elif file.state == "differs" %}{% blocktrans with metres=file.median_m %}{{ metres }} m from the track held{% endblocktrans %}{% else %}{% trans "refused" context "a file" %}{% endif %}</span>
+          {% if file.state == "differs" %}
+          <form method="post" action="{% url 'tracking_file_act' competition.pk file.file %}" class="m-0">
+            {% csrf_token %}<input type="hidden" name="action" value="replace">
+            <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "Replace the track for its time" %}</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{% url 'tracking_file_act' competition.pk file.file %}" class="m-0">
+            {% csrf_token %}<input type="hidden" name="action" value="drop">
+            <button type="submit" class="btn btn-sm btn-outline-primary">{% trans "Drop the file" %}</button>
+          </form>
+          {% endfor %}
           {% for phone in rider.phones %}
           <form method="post" action="{% url 'tracking_watch_revoke' competition.pk phone.key %}" class="m-0">
             {% csrf_token %}

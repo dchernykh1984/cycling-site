@@ -1,0 +1,132 @@
+"""A rider's track file uploaded by the event's editor (issue #447, US6, research R13, FR-014 - FR-016): read by the
+thread, added where it fills or runs beside the track held, left for the organizer's yes where it is far from it."""
+
+import datetime
+import uuid
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import override
+
+from api.tests import ApiTestMixin, _user
+from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
+from tracking import recount
+from tracking.models import Crossing, FileState, Piece, SourceKind, Track, TrackSource
+
+
+def _gpx(points) -> bytes:
+    """(seconds from now, millionths of latitude) positions on the road, as a GPX file with their times."""
+    now = timezone.now()
+    rows = "".join(
+        f'<trkpt lat="{lat / 1e6}" lon="{LON / 1e6}">'
+        f"<time>{(now + datetime.timedelta(seconds=s)).isoformat()}</time></trkpt>"
+        for s, lat in points
+    )
+    return f'<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>{rows}</trkseg></trk></gpx>'.encode()
+
+
+CROSSING = [(0, LINE_LAT - 200), (1, LINE_LAT - 100), (2, LINE_LAT + 100), (3, LINE_LAT + 200)]
+
+
+class FilesTest(TrackedRiderCase, ApiTestMixin):
+    def setUp(self):
+        super().setUp()
+        self.author = self.comp.submitted_by
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        self.url = f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}/file"
+
+    def _upload(self, name, data, user=None):
+        return self.client.post(
+            self.url,
+            {"file": SimpleUploadedFile(name, data)},
+            HTTP_AUTHORIZATION=f"Bearer {(user or self.author).api_token}",
+        )
+
+    def _rounds(self, count=3):
+        for _ in range(count):
+            recount.run_once()
+
+    def _file(self):
+        return TrackSource.objects.get(kind=SourceKind.FILE)
+
+    def test_a_file_with_no_track_held_is_added_and_its_crossings_count(self):
+        resp = self._upload("ride.gpx", _gpx(CROSSING))
+        self.assertEqual(resp.json()["result"], "reading")
+        self._rounds()
+        source = self._file()
+        self.assertEqual(source.file_state, FileState.ADDED)
+        self.assertGreater(source.rank, 0)
+        self.assertEqual(Piece.objects.filter(source=source).count(), 1)
+        self.assertTrue(Crossing.objects.filter(source=source, counted=True).exists())
+
+    def test_a_file_without_times_or_of_another_kind_is_refused_at_once(self):
+        self.assertEqual(
+            self._upload("route.kml", b"<kml/>").json(),
+            {"file": self._file().pk, "result": "refused", "reason": "no_times"},
+        )
+        TrackSource.objects.filter(kind=SourceKind.FILE).delete()
+        self.assertEqual(self._upload("photo.jpg", b"\xff\xd8").json()["reason"], "format")
+
+    def test_the_apps_file_of_another_ride_is_refused(self):
+        header = f"# ride-track v1 event={self.comp.pk + 1} entry={self.entry.pk}\n"
+        data = header + "1797236400000#43238900#76945600#5#80#70#0#\n"
+        self._upload("ride.track", data.encode())
+        self._rounds()
+        self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "another_ride"))
+
+    def test_a_file_far_from_the_track_held_waits_for_the_organizers_yes_and_then_replaces(self):
+        self._send(_piece(1, [(s, lat, 0) for s, lat in CROSSING]))  # the phone crosses
+        far = [(s, lat + 30_000) for s, lat in CROSSING]  # 3 km north, never at the line
+        self._upload("other.gpx", _gpx(far))
+        self._rounds()
+        source = self._file()
+        self.assertEqual(source.file_state, FileState.DIFFERS)
+        self.assertGreater(source.median_m, 200)
+        resp = self.client.post(f"{self.url}/{source.pk}/replace", HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}")
+        self.assertEqual(resp.status_code, 200)
+        self._rounds()
+        source.refresh_from_db()
+        self.assertEqual((source.file_state, source.replaces), (FileState.ADDED, True))
+        self.assertLess(source.rank, 0)
+        self.assertFalse(Crossing.objects.filter(counted=True).exists())  # the phone's crossing is inside its time
+
+    def test_a_filling_files_crossing_does_not_count_where_a_phone_covered_the_moment(self):
+        self._send(_piece(1, [(0, LINE_LAT - 400, 0), (3, LINE_LAT - 350, 0)]))  # the phone was south all along
+        beside = [(s, lat) for s, lat in CROSSING]  # the file, within 200 m, says the line was crossed
+        self._upload("ride.gpx", _gpx(beside))
+        self._rounds(4)
+        self.assertEqual(self._file().file_state, FileState.ADDED)
+        self.assertFalse(Crossing.objects.filter(counted=True).exists())
+
+    def test_a_file_is_dropped_and_shows_in_the_watch(self):
+        self._upload("ride.gpx", _gpx(CROSSING))
+        self._rounds()
+        watched = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/riders", user=self.author).json()
+        self.assertEqual(watched[0]["files"][0]["state"], "added")
+        source = self._file()
+        resp = self.client.delete(f"{self.url}/{source.pk}", HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}")
+        self.assertEqual(resp.status_code, 204)
+        self.assertFalse(TrackSource.objects.filter(kind=SourceKind.FILE).exists())
+        self.assertIsNotNone(Track.objects.get().recount_asked_at)
+
+    def test_only_its_editor_uploads(self):
+        stranger = _user("stranger")
+        stranger.api_token = uuid.uuid4()
+        stranger.save(update_fields=["api_token"])
+        self.assertEqual(self._upload("ride.gpx", _gpx(CROSSING), user=stranger).status_code, 404)
+
+    def test_the_settings_page_takes_a_file_for_a_registered_rider_and_drops_it(self):
+        with override("en"):
+            upload = reverse("tracking_file_upload", args=[self.comp.pk])
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(page), 'id="tracking-file-entry"')
+        self.client.post(upload, {"entry": self.entry.pk, "file": SimpleUploadedFile("ride.gpx", _gpx(CROSSING))})
+        source = self._file()
+        self.assertEqual(source.file_state, FileState.READING)
+        with override("en"):
+            act = reverse("tracking_file_act", args=[self.comp.pk, source.pk])
+        self.client.post(act, {"action": "drop"})
+        self.assertFalse(TrackSource.objects.filter(kind=SourceKind.FILE).exists())

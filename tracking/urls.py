@@ -10,4 +10,6 @@ urlpatterns = [
     path("<int:pk>/tracking/watch/<int:registration>/hide/", views.watch_hide, name="tracking_watch_hide"),
     path("<int:pk>/tracking/watch/keys/<int:key_id>/revoke/", views.watch_revoke, name="tracking_watch_revoke"),
     path("<int:pk>/tracking/help/<int:call_id>/answer/", views.help_answer, name="tracking_help_answer"),
+    path("<int:pk>/tracking/files/", views.file_upload, name="tracking_file_upload"),
+    path("<int:pk>/tracking/files/<int:file_id>/", views.file_act, name="tracking_file_act"),
 ]

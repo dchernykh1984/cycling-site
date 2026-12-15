@@ -11,27 +11,32 @@ from django.db import transaction
 from django.forms.models import model_to_dict
 from django.http import HttpResponse
 from django.utils import timezone
-from ninja import Router, Schema
+from ninja import File, Router, Schema
 from ninja.errors import HttpError
+from ninja.files import UploadedFile
 from pydantic import Field
 
 from api.auth import OptionalApiTokenAuth, member_auth
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
+from cycling_site.storage import has_room
 from registrations.models import CompetitionRegistration
-from tracking import crossings, keys, line, watch
+from tracking import crossings, files, keys, line, watch
 from tracking import help as help_calls
 from tracking.access import NOTHING, Level, View, view
 from tracking.forms import GATE_FIELDS, GATE_WORDS, GateForm, TrackingSettingsForm, gate_dict, settings_of
 from tracking.models import (
     GROUP_STARTS_POINT,
     EventTracking,
+    FileState,
     Gate,
     HelpCall,
     ShownLevel,
     ShownMarks,
+    SourceKind,
     Track,
     TrackerKey,
+    TrackSource,
 )
 from tracking.views import link_of
 
@@ -519,3 +524,62 @@ def answer_call(request, competition_id: int, call_id: int):
 def open_calls(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     return help_calls.open_for(request.auth)
+
+
+# -- A rider's track file (R13) ----------------------------------------------------------------------------------------
+
+
+@router.post(
+    "/{competition_id}/tracking/tracks/{registration}/file",
+    auth=member_auth,
+    summary="Upload a rider's track file; it is read in the background",
+)
+def upload_file(request, competition_id: int, registration: int, file: UploadedFile = File(...)):  # noqa: B008
+    competition = _edited_event(request.auth, competition_id)
+    entry = CompetitionRegistration.objects.filter(pk=registration, competition=competition).first()
+    if entry is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    if entry.user_id is None:
+        raise HttpError(HTTPStatus.CONFLICT, "A rider without an account is outside timing by tracks")
+    if (file.size or 0) > files.MAX_BYTES:
+        raise HttpError(HTTPStatus.BAD_REQUEST, f"The file is too large (max {files.MAX_BYTES} bytes)")
+    if not has_room(file.size or 0):
+        raise HttpError(HTTPStatus.INSUFFICIENT_STORAGE, "The site's disk is nearly full")
+    tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+    found, _ = Track.objects.get_or_create(tracking=tracking, registration=entry, defaults={"user_id": entry.user_id})
+    source = files.take(found, file, file.name or "")
+    return {"file": source.pk, "result": source.file_state, "reason": source.file_reason}
+
+
+def _file_of(request, competition_id: int, registration: int, file_id: int) -> TrackSource:
+    competition = _edited_event(request.auth, competition_id)
+    source = TrackSource.objects.filter(
+        pk=file_id, kind=SourceKind.FILE, track__tracking__competition=competition, track__registration_id=registration
+    ).first()
+    if source is None:
+        raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    return source
+
+
+@router.post(
+    "/{competition_id}/tracking/tracks/{registration}/file/{file_id}/replace",
+    auth=member_auth,
+    summary="The organizer's yes for a file that differs: it replaces the track for the time it covers",
+)
+def replace_file(request, competition_id: int, registration: int, file_id: int):
+    source = _file_of(request, competition_id, registration, file_id)
+    if source.file_state != FileState.DIFFERS:
+        raise HttpError(HTTPStatus.CONFLICT, "Only a file that differs waits for a yes")
+    files.replace(source)
+    return {"file": source.pk, "result": source.file_state, "reason": ""}
+
+
+@router.delete(
+    "/{competition_id}/tracking/tracks/{registration}/file/{file_id}",
+    response={HTTPStatus.NO_CONTENT: None},
+    auth=member_auth,
+    summary="Drop a rider's track file",
+)
+def drop_file(request, competition_id: int, registration: int, file_id: int):
+    files.drop(_file_of(request, competition_id, registration, file_id))
+    return HTTPStatus.NO_CONTENT, None

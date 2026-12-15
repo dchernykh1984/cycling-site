@@ -7497,3 +7497,32 @@ msgstr "Вызовы мероприятия, чтобы отметить отв�
 
 msgid "A call for help: %(name)s, %(event)s"
 msgstr "Вызов помощи: %(name)s, %(event)s"
+
+msgid "A rider's track file"
+msgstr "Файл трека участника"
+
+msgid "GPX, TCX, FIT or the tracker app's own file, up to 50 MB. It adds to the rider's track; one far from it waits for your yes."
+msgstr "GPX, TCX, FIT или собственный файл приложения-трекера, до 50 МБ. Он дополняет трек участника; файл, далёкий от трека, ждёт вашего согласия."
+
+msgid "Add the file"
+msgstr "Добавить файл"
+
+msgctxt "a file"
+msgid "added"
+msgstr "добавлен"
+
+msgid "being read"
+msgstr "читается"
+
+msgid "%(metres)s m from the track held"
+msgstr "%(metres)s м от трека"
+
+msgctxt "a file"
+msgid "refused"
+msgstr "отклонён"
+
+msgid "Replace the track for its time"
+msgstr "Заменить трек на его время"
+
+msgid "Drop the file"
+msgstr "Удалить файл"

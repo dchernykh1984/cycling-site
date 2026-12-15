@@ -7,8 +7,9 @@ break). At most 600 positions.
 """
 
 import hashlib
+import itertools
 import json
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from typing import TypeIs
 
 MAX_POSITIONS = 600
@@ -105,3 +106,16 @@ def ranges(numbers) -> list[list[int]]:
         else:
             out.append([n, n])
     return out
+
+
+def encode(source: str, seq: int, points: list[Position]) -> dict:
+    """Positions as a piece on the wire: the inverse of ``positions``, for a file's positions kept as pieces."""
+
+    def column(values: list[int]) -> list[int]:
+        return [values[0]] + [b - a for a, b in itertools.pairwise(values)]
+
+    piece: dict = {"seq": seq, "source": source, "count": len(points)}
+    # a Position's fields are the columns, in their order
+    for name, values in zip(COLUMNS, zip(*(astuple(p) for p in points), strict=True), strict=True):
+        piece[name] = column(list(values))
+    return piece
