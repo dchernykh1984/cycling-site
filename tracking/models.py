@@ -177,6 +177,8 @@ class Track(models.Model):
     # a recount of this track alone (its rider moved to another category, R14), cleared by the thread only if
     # unchanged since it began
     recount_asked_at = models.DateTimeField(null=True, blank=True)
+    # its thinned line is to be built again by the thread: a piece came behind it, or a better phone's over a worse's
+    line_dirty = models.BooleanField(default=False)
 
     class Meta:
         constraints: ClassVar[list] = [
@@ -406,3 +408,22 @@ class TrackingInvite(models.Model):
 
     def __str__(self) -> str:
         return f"{self.tracking_id}: {self.user_id}"
+
+
+class LinePoint(models.Model):
+    """A track thinned for the maps (R10): a point every 250 m or five minutes, and at each break or hole, where no
+    line is drawn across; appended as the positions come."""
+
+    objects: ClassVar[models.Manager[LinePoint]]
+
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="line")
+    moment = models.DateTimeField()
+    lat = models.FloatField()
+    lon = models.FloatField()
+    after_gap = models.BooleanField(default=False)
+
+    class Meta:
+        indexes: ClassVar[list] = [models.Index(fields=["track", "moment"], name="tracking_line_moment")]
+
+    def __str__(self) -> str:
+        return f"{self.track_id} {self.moment}"

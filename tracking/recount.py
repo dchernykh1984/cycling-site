@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from trainer import alarms
 
-from . import crossings, store, streams
+from . import crossings, line, store, streams
 from .crossings import Point
 from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
 from .pieces import positions
@@ -85,6 +85,13 @@ def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
         except Exception:
             alarms.report(logger, "round", "writing the online judge's streams failed")
     deadline = time.monotonic() + budget_s
+    for track in Track.objects.filter(line_dirty=True).select_related("tracking"):
+        if time.monotonic() > deadline:
+            return
+        try:
+            line.rebuild(track)
+        except Exception:
+            alarms.report(logger, "round", "building a track's line again failed")
     for track in _tracks_asked():
         if time.monotonic() > deadline:
             return
