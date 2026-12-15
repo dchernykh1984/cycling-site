@@ -30,7 +30,7 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 3 -- tracks: pieces in, ranges out (US1; FR-005-010, FR-012-013; R3, R4, R15, R16)
 
-- [x] T008 `Track`, `TrackSource`, `Piece` (`LinePoint` comes with the maps, T017); `tracking/store.py` (append-only files on the private
+- [x] T008 `Track`, `TrackSource`, `Piece` (`LinePoint` comes with the maps, T018); `tracking/store.py` (append-only files on the private
   disk, `TRACKS_DIR`, the disk reserve), `tracking/pieces.py` (decode, check, ranges held).
 - [x] T009 `api/endpoints/tracker.py`: a piece in, the ranges held out, the newest position; limits (R15);
   `no-store`; tests with pieces out of order, repeated, too large, outside the event's window.
@@ -63,19 +63,30 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 6 -- the riders' map (US4, US7; FR-033-040, FR-043-045; R9, R10, R11, R17)
 
-- [ ] T017 `tracking/access.py` (who sees, how late, the secret link, `TrackingInvite`), `tracking/shown.py` and
-  `ShownMarks`; the readers' API; the map layer `static/tracking/tracking-map.js`, full screen, the silent and
-  the holes for the organizer; Playwright at 360 px.
+- [ ] T017 `tracking/access.py`: who sees the riders of an event -- editor, reader or none -- and a reader's delay and
+  whether by movement (R9); `TrackingInvite`; the secret link's page `/<lang>/calendar/<id>/tracking/open/<key>/` and
+  `POST .../tracking/link`; tests.
+- [ ] T018 `LinePoint`: a track thinned as its pieces are held -- a point every 250 m or five minutes and at each break
+  or hole (R10); tests.
+- [ ] T019 the analysis (R10, R14): a track's stays, its window -- opened near a start gate of its group, closed at its
+  finish (its start from its group's start and its own start delay, its laps), the word of its phones or the event's
+  end --, `analysed_to` with `analysis_version` and its set-backs; tests.
+- [ ] T020 `ShownMarks`, `tracking/shown.py`: what each level of reader is given, built by the thread; `GET
+  .../tracking/positions` and `GET .../tracking/tracks/{registration}`; tests.
+- [ ] T021 the riders' layer on the event's map (`static/tracking/tracking-map.js`): marks polled every 15 s, a
+  rider's track on a tap, full screen; Playwright at 360 px.
+- [ ] T022 the watch (US7): `GET .../tracking/riders` (the silent first, holes, battery, phones, mocked), hiding a
+  rider from readers, an editor taking a phone's key back; its section on the settings page; tests.
 
 ## Slice 7 -- calls for help (US5; FR-041-042, FR-046; R12)
 
-- [ ] T018 `HelpCall`, `tracking/help.py`: take, the banner, the map's mark, the e-mail, the answer; API; tests.
+- [ ] T023 `HelpCall`, `tracking/help.py`: take, the banner, the map's mark, the e-mail, the answer; API; tests.
 
 ## Slice 8 -- a rider's track file; the assistant's question (US6, US8; FR-004, FR-014-016; R13, R18)
 
-- [ ] T019 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
+- [ ] T024 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
   asking; API; tests.
-- [ ] T020 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
+- [ ] T025 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
   the assistant's question (`assistant/skills/event/`, prompt, fields).
 
 ## Done when
