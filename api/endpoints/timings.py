@@ -21,7 +21,15 @@ from pydantic import Field
 
 from api.auth import competition_by_token
 from calendar_app.models import Competition
-from protocols.models import FinishTimesUpload, GroupTimesUpload, RemotePointUpload
+from protocols.models import (
+    ONLINE_JUDGE_DEVICE,
+    PRIORITY_DEFAULT,
+    PRIORITY_LEAST_TRUSTED,
+    PRIORITY_MOST_TRUSTED,
+    FinishTimesUpload,
+    GroupTimesUpload,
+    RemotePointUpload,
+)
 
 group_times_router = Router(tags=["group-times"])
 finish_times_router = Router(tags=["finish-times"])
@@ -51,6 +59,15 @@ class _TimingIn(Schema):
             "no-op. A client that lost its counter reads the current revision from GET."
         ),
     )
+    priority: int = Field(
+        default=PRIORITY_DEFAULT,
+        ge=PRIORITY_MOST_TRUSTED,
+        le=PRIORITY_LEAST_TRUSTED,
+        description=(
+            "How far this device's marks are trusted where several sources time one crossing: the smaller, the "
+            "more. Kept with the stream by a strictly-newer revision; none given is 50."
+        ),
+    )
 
 
 class RemoteTimingIn(_TimingIn):
@@ -68,6 +85,7 @@ class TimingDeviceOut(Schema):
     items: list[str]
     client_revision: int
     updated_at: datetime
+    priority: int
 
 
 class TimingStreamOut(Schema):
@@ -93,6 +111,8 @@ def _validate_payload(request, device_id: str, items: list[str]) -> None:
         raise HttpError(HTTPStatus.BAD_REQUEST, "device_id is required")
     if len(device_id) > _MAX_DEVICE_ID_LEN:
         raise HttpError(HTTPStatus.BAD_REQUEST, f"device_id too long (max {_MAX_DEVICE_ID_LEN})")
+    if device_id == ONLINE_JUDGE_DEVICE:
+        raise HttpError(HTTPStatus.BAD_REQUEST, f"device_id {ONLINE_JUDGE_DEVICE} is the site's own")
     if len(request.body) > _MAX_BODY_BYTES:
         raise HttpError(HTTPStatus.BAD_REQUEST, f"Payload is too large (max {_MAX_BODY_BYTES} bytes)")
     if len(items) > _MAX_ITEMS:
@@ -101,14 +121,16 @@ def _validate_payload(request, device_id: str, items: list[str]) -> None:
         raise HttpError(HTTPStatus.BAD_REQUEST, f"An item is too long (max {_MAX_ITEM_LEN} characters)")
 
 
-def _upsert(model, competition: Competition, device_id: str, revision: int, items: list[str], **key_extra) -> dict:
+def _upsert(model, competition: Competition, device_id: str, payload: _TimingIn, items: list[str], **key_extra) -> dict:
     """Compare-and-set upsert of one device's stream (optionally scoped by ``key_extra``).
 
-    The stored snapshot is replaced only by a strictly-newer revision. An older revision, or a
-    *different* snapshot at the same revision, is rejected with 409 (an identical re-send at the same
-    revision is a no-op). Locking matches ``start_list.upload_start_list``: lock the competition row
-    first so two concurrent first uploads for the same key can't both create and collide.
+    The stored snapshot is replaced only by a strictly-newer revision, its priority with it. An older
+    revision, or a *different* snapshot at the same revision, is rejected with 409 (an identical
+    re-send at the same revision is a no-op, its priority unchanged). Locking matches
+    ``start_list.upload_start_list``: lock the competition row first so two concurrent first uploads
+    for the same key can't both create and collide.
     """
+    revision = payload.client_revision
     with transaction.atomic():
         Competition.objects.select_for_update().get(pk=competition.pk)
         existing = (
@@ -132,20 +154,33 @@ def _upsert(model, competition: Competition, device_id: str, revision: int, item
                 }
             existing.items = items
             existing.client_revision = revision
-            existing.save(update_fields=["items", "client_revision", "updated_at"])
+            existing.priority = payload.priority
+            existing.save(update_fields=["items", "client_revision", "priority", "updated_at"])
         else:
             model.objects.create(
-                competition=competition, device_id=device_id, items=items, client_revision=revision, **key_extra
+                competition=competition,
+                device_id=device_id,
+                items=items,
+                client_revision=revision,
+                priority=payload.priority,
+                **key_extra,
             )
     return {"device_id": device_id, "count": len(items), "client_revision": revision}
 
 
+def _device(upload) -> dict:
+    return {
+        "device_id": upload.device_id,
+        "items": upload.items,
+        "client_revision": upload.client_revision,
+        "updated_at": upload.updated_at,
+        "priority": upload.priority,
+    }
+
+
 def _stream_response(model, competition: Competition, **key_extra) -> dict:
     uploads = list(model.objects.filter(competition=competition, **key_extra).order_by("device_id"))
-    devices = [
-        {"device_id": u.device_id, "items": u.items, "client_revision": u.client_revision, "updated_at": u.updated_at}
-        for u in uploads
-    ]
+    devices = [_device(u) for u in uploads]
     return {"devices": devices, "items": [line for u in uploads for line in u.items]}
 
 
@@ -158,7 +193,7 @@ def upload_group_times(request, payload: _TimingIn):
     device_id = (payload.device_id or "").strip()
     items = payload.items or []
     _validate_payload(request, device_id, items)
-    return _upsert(GroupTimesUpload, competition, device_id, payload.client_revision, items)
+    return _upsert(GroupTimesUpload, competition, device_id, payload, items)
 
 
 @group_times_router.get("/", response=TimingStreamOut, auth=None, summary="Get all devices' group-start times")
@@ -176,7 +211,7 @@ def upload_finish_times(request, payload: _TimingIn):
     device_id = (payload.device_id or "").strip()
     items = payload.items or []
     _validate_payload(request, device_id, items)
-    return _upsert(FinishTimesUpload, competition, device_id, payload.client_revision, items)
+    return _upsert(FinishTimesUpload, competition, device_id, payload, items)
 
 
 @finish_times_router.get("/", response=TimingStreamOut, auth=None, summary="Get all devices' finish times")
@@ -194,9 +229,7 @@ def upload_remote_points(request, payload: RemoteTimingIn):
     device_id = (payload.device_id or "").strip()
     items = payload.items or []
     _validate_payload(request, device_id, items)
-    return _upsert(
-        RemotePointUpload, competition, device_id, payload.client_revision, items, point_number=payload.point_number
-    )
+    return _upsert(RemotePointUpload, competition, device_id, payload, items, point_number=payload.point_number)
 
 
 @remote_points_router.get(
@@ -213,13 +246,6 @@ def get_remote_points(request, competition_token: str):
     points: dict[int, dict] = {}
     for u in uploads:
         point = points.setdefault(u.point_number, {"point_number": u.point_number, "devices": [], "items": []})
-        point["devices"].append(
-            {
-                "device_id": u.device_id,
-                "items": u.items,
-                "client_revision": u.client_revision,
-                "updated_at": u.updated_at,
-            }
-        )
+        point["devices"].append(_device(u))
         point["items"].extend(u.items)
     return {"points": [points[k] for k in sorted(points)]}
