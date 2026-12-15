@@ -216,6 +216,9 @@ once; confirming the address unlocks everything that writes.
    lists each computer's app -- its name, when it was allowed and last used -- with "Revoke", a POST that stops it at
    once, and links to the app's downloads (`DESKTOP_RELEASES_URL`); the API lists and revokes them as well
    ([api](api.md) Story 1, 7a, `tests/test_virtual_ride_app_tokens.py`).
+5b. **Given** a member whose phones send their tracks for their entries (issue #447), **Then** a "Tracker phones"
+   card after the virtual rides lists each -- the event, when it was allowed and last used -- with "Revoke", a POST
+   that stops it at once; the API lists and revokes them as well ([tracking](tracking.md) Story 2).
 6. **Given** Strava or intervals.icu connected on the "Connected services" card (issue #471), **Then**
    every ride the member saves goes there: no box turns it off (the maintainer, 2026-12-05) -- the member
    connects a service when and as they need it; Strava's boxes, which members of before had all left on,
