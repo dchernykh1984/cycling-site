@@ -15,7 +15,7 @@ from accounts.models import User
 from api.tests import _competition, _registration, _user
 from calendar_app.models import Competition
 from tracking import exchange, keys, store
-from tracking.models import EventTracking, Piece, Track
+from tracking.models import EventTracking, HelpCall, Piece, Track
 
 PHONE = "0123456789abcdef0123456789abcdef"
 SOURCE = PHONE[:12]
@@ -163,6 +163,21 @@ class ExchangeTest(TestCase):
         # two thousand million pieces told: the answer counts what is held, never builds every number up to it
         data = self._send({"finished": {"pieces": 2_000_000_000}}).json()
         self.assertEqual((data["finished"], data["whole"]), (True, False))
+
+    def test_a_moment_past_the_year_9999_is_refused_or_ignored_never_a_failure(self):
+        beyond = 253_402_300_800_000  # 10000-01-01: no moment can be read from it
+        data = self._send({"piece": _piece(1, [beyond])})
+        self.assertEqual(data.status_code, 200)
+        self.assertEqual(data.json()["piece"]["code"], "malformed")
+        data = self._send(
+            {"now": {"t": beyond, "lat": 43_238_900, "lon": 76_945_600}, "help": {"id": "x", "t": beyond}}
+        )
+        self.assertEqual((data.status_code, data.json().get("help")), (200, None))
+        self.assertFalse(HelpCall.objects.exists())
+        far = 10**400  # a place no float holds
+        data = self._send({"now": {"t": self.now, "lat": far, "lon": 0}, "help": {"id": "y", "t": self.now}})
+        self.assertEqual(data.status_code, 200)
+        self.assertIsNone(HelpCall.objects.get().lat)
 
     def test_the_newest_position_is_kept_inside_the_days_until_a_piece_covers_it(self):
         now = {"t": self.now + 1000, "clock": self.now, "lat": 43_238_900, "lon": 76_945_600, "acc": 6, "battery": 70}
