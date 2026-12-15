@@ -112,6 +112,23 @@ test('a rider rides the bike of the kind chosen, seated for it; one whose kind i
 });
 
 // a bike's bars as its file has them, in the bike's frame: their points, and the places it marks for the hands
+const barsOf = (file, name = BARS_NEAR) => {
+  const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
+  const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === name), points = [];
+  assert.ok(node && !node.rotation && !node.scale, `${file}: its bars stand in the bike's frame`);
+  // one mesh of one part, as riders.js takes it (bar.geometry): a bar of two materials loads as a group, and a bike
+  // rebuilt so fails here, not in a ride
+  assert.ok(node.mesh != null && !(node.children || []).length && gltf.meshes[node.mesh].primitives.length === 1, `${file}: its bars are one part`);
+  const shift = node.translation || [0, 0, 0];
+  for (const p of gltf.meshes[node.mesh].primitives) {
+    const a = gltf.accessors[p.attributes.POSITION], view = gltf.bufferViews[a.bufferView], step = view.byteStride || 12, from = (view.byteOffset || 0) + (a.byteOffset || 0);
+    for (let i = 0; i < a.count; i++) points.push([0, 1, 2].map(k => bin.readFloatLE(from + i * step + k * 4) + shift[k]));
+  }
+  const marks = Object.fromEntries(gltf.nodes.filter(n => ['grip', 'tip'].includes(n.name)).map(n => [n.name, n.translation]));
+  const triangles = gltf.meshes[node.mesh].primitives.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0);
+  return { points, marks, triangles };
+};
+
 test('a figure is seated on its own bars: two kinds of bike share one only where their bars are the same, its hands gloves closed round them on its hands\' bones (the maintainer, 2026-12-15)', () => {
   const bySeat = {};
   for (const [file, seat] of Object.values(BIKES)) (bySeat[seat] ||= new Set()).add(file);
@@ -129,23 +146,6 @@ test('a figure is seated on its own bars: two kinds of bike share one only where
     }
   }
 });
-
-const barsOf = (file, name = BARS_NEAR) => {
-  const data = readFileSync(new URL(`../page/models/${file}.glb`, import.meta.url)), long = data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, 20 + long).toString('utf8'));
-  const bin = data.subarray(20 + long + 8), node = gltf.nodes.find(n => n.name === name), points = [];
-  assert.ok(node && !node.rotation && !node.scale, `${file}: its bars stand in the bike's frame`);
-  // one mesh of one part, as riders.js takes it (bar.geometry): a bar of two materials loads as a group, and a bike
-  // rebuilt so fails here, not in a ride
-  assert.ok(node.mesh != null && !(node.children || []).length && gltf.meshes[node.mesh].primitives.length === 1, `${file}: its bars are one part`);
-  const shift = node.translation || [0, 0, 0];
-  for (const p of gltf.meshes[node.mesh].primitives) {
-    const a = gltf.accessors[p.attributes.POSITION], view = gltf.bufferViews[a.bufferView], step = view.byteStride || 12, from = (view.byteOffset || 0) + (a.byteOffset || 0);
-    for (let i = 0; i < a.count; i++) points.push([0, 1, 2].map(k => bin.readFloatLE(from + i * step + k * 4) + shift[k]));
-  }
-  const marks = Object.fromEntries(gltf.nodes.filter(n => ['grip', 'tip'].includes(n.name)).map(n => [n.name, n.translation]));
-  const triangles = gltf.meshes[node.mesh].primitives.reduce((n, p) => n + gltf.accessors[p.indices].count / 3, 0);
-  return { points, marks, triangles };
-};
 
 test('a bike carries its bars twice: light for every rider near, whole for the eyes -- a drop bar thinned to 4% was all holes up close', () => {
   for (const [kind, [file]] of Object.entries(BIKES)) {
