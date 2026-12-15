@@ -27,3 +27,4 @@ def _ride_tracks_apart(settings, tmp_path):
     """Every test keeps the ride tracks it saves in a folder of its own (trainer.tracks): never the repository's media,
     nor another worker's files under the same ride ids."""
     settings.RIDE_TRACKS_DIR = str(tmp_path / "ride_tracks")
+    settings.TRACKS_DIR = str(tmp_path / "tracks")

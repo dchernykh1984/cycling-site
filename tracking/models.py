@@ -146,3 +146,97 @@ class TrackerCode(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user_id}: {self.registration_id}"
+
+
+class Track(models.Model):
+    """One rider's track in one event (R3): the positions are in an append-only file, ``tracking.store``; this row is
+    its index's head and the lock (``FOR NO KEY UPDATE``) of everything that changes it. Kept when its entry is
+    deleted; goes with its rider's account (FR-012)."""
+
+    objects: ClassVar[models.Manager[Track]]
+
+    tracking = models.ForeignKey(EventTracking, on_delete=models.CASCADE, related_name="tracks")
+    registration = models.ForeignKey(
+        "registrations.CompetitionRegistration", null=True, on_delete=models.SET_NULL, related_name="tracks"
+    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tracks")
+    # the newest positions told that no piece covers yet, the newest last (FR-009)
+    ahead = models.JSONField(default=list)
+    newest_at = models.DateTimeField(null=True, blank=True)
+    # the file's size, for the disk's rule
+    bytes = models.PositiveBigIntegerField(default=0)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["tracking", "registration"], name="tracking_track_one_per_entry")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tracking_id}: {self.registration_id}"
+
+
+class SourceKind(models.TextChoices):
+    PHONE = "phone"
+    FILE = "file"
+
+
+class TrackSource(models.Model):
+    """Where a track's pieces come from: a phone (its installation id shortened) or, later, a file."""
+
+    objects: ClassVar[models.Manager[TrackSource]]
+
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="sources")
+    source = models.CharField(max_length=32)
+    kind = models.CharField(max_length=8, choices=SourceKind.choices, default=SourceKind.PHONE)
+    key = models.ForeignKey(TrackerKey, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # which source a crossing timed by several is taken from (R5): the smaller, the first; fixed when first seen
+    rank = models.IntegerField(default=0)
+    # the phone's word that its recording is over and how many pieces it has; None while it records
+    finished_pieces = models.PositiveIntegerField(null=True, blank=True)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["track", "source"], name="tracking_source_unique_in_track")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.track_id}: {self.source}"
+
+
+class PieceState(models.TextChoices):
+    HELD = "held"
+    REFUSED = "refused"  # for good: no record in the file
+    WAITING = "waiting"  # every position outside the event's days and margin, which may still move
+
+
+class Piece(models.Model):
+    """The index of a track's file (R3): a piece a row, where its record lies and what it covers."""
+
+    objects: ClassVar[models.Manager[Piece]]
+
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="pieces")
+    source = models.ForeignKey(TrackSource, on_delete=models.CASCADE, related_name="pieces")
+    seq = models.PositiveIntegerField()
+    state = models.CharField(max_length=8, choices=PieceState.choices)
+    code = models.CharField(max_length=16, blank=True)
+    offset = models.PositiveBigIntegerField(null=True, blank=True)
+    length = models.PositiveIntegerField(default=0)
+    # of the piece as sent, so a repeat after a lost answer is known for the same piece
+    checksum = models.CharField(max_length=64, blank=True)
+    count = models.PositiveIntegerField(default=0)
+    t_first = models.DateTimeField(null=True, blank=True)
+    t_last = models.DateTimeField(null=True, blank=True)
+    mocked = models.PositiveIntegerField(default=0)
+    first = models.JSONField(null=True, blank=True)
+    last = models.JSONField(null=True, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+    after_break = models.BooleanField(default=False)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["source", "seq"], name="tracking_piece_unique_in_source")
+        ]
+        indexes: ClassVar[list] = [models.Index(fields=["track", "t_first"], name="tracking_piece_moment")]
+
+    def __str__(self) -> str:
+        return f"{self.source_id}#{self.seq} {self.state}"
