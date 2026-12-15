@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Now
 
@@ -12,6 +13,14 @@ from calendar_app.models import Competition
 PROTOCOL_DIR = "protocols/"
 VERSION_DIR = "protocol_versions/"
 SANDBOXED_ONLY = (PROTOCOL_DIR, VERSION_DIR)
+
+# A timing stream's priority: how far its marks are trusted where the sources timing a point disagree --
+# the smaller, the more. A program that names none has the timing programs' default (#447, FR-030).
+PRIORITY_MOST_TRUSTED = 1
+PRIORITY_LEAST_TRUSTED = 99
+PRIORITY_DEFAULT = 50
+# The device the site's own online judge writes its crossings as; no program may upload under it.
+ONLINE_JUDGE_DEVICE = "online-judge"
 
 
 class Protocol(models.Model):
@@ -154,6 +163,12 @@ class _TimingUploadBase(models.Model):
     # device's data back. The API requires a positive value.
     client_revision = models.BigIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
+    # The program's priority for this stream; FinishProtocolGenerator keeps the most trusted source's
+    # mark of a crossing timed by several.
+    priority = models.PositiveSmallIntegerField(
+        default=PRIORITY_DEFAULT,
+        validators=[MinValueValidator(PRIORITY_MOST_TRUSTED), MaxValueValidator(PRIORITY_LEAST_TRUSTED)],
+    )
 
     class Meta:
         abstract = True
