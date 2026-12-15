@@ -46,7 +46,7 @@ const KITS = {
 const KIT_UBT = 'ubt';
 const RIDER_KITS = [...Object.keys(KITS), ...CHARS.map(c => c.id)];
 const FIGURE = { FEMALE: 'female', MALE: 'male' };
-// Популярные типы велосипедов: типичный вес, сопротивление качению (шины), посадка (аэродинамика), типичное колесо
+// Популярные типы велосипедов: типичный вес, сопротивление качению (шины), посадка (аэродинамика), ширина шины на рисунке
 const BIKE_TYPES = {
   road: { name: L({ ru: "Шоссейный", kk: "Шоссейлік", en: "Road" }), kg: 8.5, crr: .0045, aero: 1.0, tire: .021 },
   aero: { name: L({ ru: "Аэро-шоссейный", kk: "Аэро шоссейлік", en: "Aero road" }), kg: 8.0, crr: .0042, aero: .94, tire: .021 },
