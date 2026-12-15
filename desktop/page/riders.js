@@ -67,17 +67,22 @@ export const liftFor = fov => BARS_LIFT_M - LENS_LOWER_M * (Math.tan(fov * Math.
 export const OWN_SEAT = { hoods: 'drops' };
 // a bar's radius at its clamp, metres (31.8 mm across)
 export const BAR_R = 0.0159;
-// The computer's mount before the eyes, out in front of the bar as a rider's is (the maintainer, 2026-12-15: the page's
-// computer, lifted with the deck's tip, stood in the air): a band round the bar on either side of the stem, a bridge
-// before the stem and a tongue under the computer. `under`: the computer's box in the deck, whose middle the bar's axis
-// runs through (clampOf), along x
+// the computer that much higher than the page has it, over the bar as the maintainer's own stands
+export const COMPUTER_UP_M = 0.015;
+// The computer's mount before the eyes, as the maintainer's own is (2026-12-15: the page's computer, lifted with the
+// deck's tip, stood in the air, and two bands either side of the stem were not theirs): one, on the stem's faceplate
+// in the middle, an arm up from it and forward to a cradle under the computer, the computer over the stem. `under`:
+// the computer's box in the deck, whose middle the bar's axis runs through (clampOf), along x
 export function makeMount(THREE, material, under) {
-  const g = new THREE.Group(), add = (geometry, x, y, z, turn = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.z = turn; m.renderOrder = 5; g.add(m); };
-  const thick = 0.006, y = under.min.y - thick / 2, band = BAR_R + 0.0025, front = -0.03;
-  for (const side of [-1, 1]) add(new THREE.CylinderGeometry(band, band, 0.012, 20), side * 0.028, 0, 0, Math.PI / 2);
-  add(new THREE.BoxGeometry(0.068, thick, -front - 0.014), 0, y, (front - 0.014) / 2);
-  const reach = (under.min.z + under.max.z) / 2 - 0.01; // a little past the computer's middle
-  add(new THREE.BoxGeometry(0.024, thick, front - reach), 0, y, (front + reach) / 2);
+  const g = new THREE.Group(), add = (w, h, d, y, z, tilt = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(0, y, z); m.rotation.x = tilt; m.renderOrder = 5; g.add(m);
+  };
+  const face = -(BAR_R + 0.011), middle = (under.min.z + under.max.z) / 2, top = under.min.y;
+  add(0.03, 0.026, 0.006, 0, face); // its foot on the faceplate
+  // the arm, from the foot's top up to the cradle
+  const from = [0.006, face - 0.003], to = [top - 0.005, middle + 0.012], long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  add(0.02, 0.006, long, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2, Math.atan2(to[0] - from[0], from[1] - to[1]));
+  add(0.034, 0.004, 0.036, top - 0.002, middle); // the cradle, its top against the computer
   g.name = 'mount';
   return g;
 }
@@ -309,6 +314,7 @@ export function startRiders() {
     const hands = ownHands(ch, seat, bothHands(beforeEyes(handOn(seat, out, marks), clamp), out, clamp)), deck = new THREE.Group();
     // the page's computer with them, on its mount; the page's own drop bar, round gloves and computer out of sight
     const computer = bars.children.filter(o => o.name === 'computer').map(o => Object.assign(o.clone(), { visible: true })), under = new THREE.Box3();
+    computer.forEach(o => { o.position.y += COMPUTER_UP_M; });
     computer.forEach(o => { o.updateMatrix(); o.geometry.computeBoundingBox(); under.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)); });
     deck.add(own, hands, ...computer, mount ||= makeMount(THREE, barMaterial, under));
     deck.rotation.x = BARS_TILT; deck.position.y = SEAT_RAISE_M[seat] || 0; deck.name = 'own deck';

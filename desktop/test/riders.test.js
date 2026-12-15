@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
 import { handFrame, handPieces } from '../page/hands.js';
-import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BAR_R, BIKES, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, handOn, looksOf, makeMount, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, handOn, looksOf, makeMount, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -175,17 +175,17 @@ test('in first person the bars are the chosen bike\'s, clamped where the page ha
   assert.deepEqual(held.gravel, held.road); // drawn over the road bike's bar
 });
 
-test('in first person the computer stands on a mount: round the bar beside the stem, under the computer to past its middle', () => {
-  // (the maintainer, 2026-12-15) the page's computer, lifted with the deck's tip, stood in the air
-  const under = new THREE.Box3(new THREE.Vector3(-0.0275, 0.014, -0.1025), new THREE.Vector3(0.0275, 0.026, -0.0175)); // js/render.js makeBars
+test('in first person the computer stands over the stem on one mount, as the maintainer\'s own: on the faceplate, up under the computer', () => {
+  // (the maintainer, 2026-12-15) the page's computer, lifted with the deck's tip, stood in the air beside the stem
+  const under = new THREE.Box3(new THREE.Vector3(-0.0275, 0.014 + COMPUTER_UP_M, -0.1025), new THREE.Vector3(0.0275, 0.026 + COMPUTER_UP_M, -0.0175)); // js/render.js makeBars
   const mount = makeMount(THREE, new THREE.MeshBasicMaterial(), under), box = new THREE.Box3().setFromObject(mount);
   const parts = mount.children.map(o => new THREE.Box3().setFromObject(o)), inside = under.clone().expandByScalar(-0.0015);
   assert.equal(mount.name, 'mount');
+  assert.ok(Math.abs(box.min.x + box.max.x) < 1e-9 && box.max.x < 0.02, JSON.stringify(box)); // one, in the middle
+  assert.ok(box.max.z < -BAR_R && box.max.z > -BAR_R - 0.01, JSON.stringify(box)); // its foot against the faceplate before the bar
   // up to the computer's underside past its middle, none of it into the computer
   assert.ok(parts.some(p => Math.abs(p.max.y - under.min.y) < 1e-9 && p.min.z < (under.min.z + under.max.z) / 2), JSON.stringify(parts));
   assert.ok(parts.every(p => !p.intersectsBox(inside)), JSON.stringify(parts));
-  assert.ok(box.max.z > BAR_R && box.min.y < -BAR_R, JSON.stringify(box)); // round the bar: behind and under its axis
-  assert.ok(box.max.x > 0.02 && box.min.x < -0.02, JSON.stringify(box)); // on either side of the stem
   mount.traverse(o => o.geometry?.dispose());
 });
 
