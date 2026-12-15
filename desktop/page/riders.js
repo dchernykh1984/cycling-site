@@ -281,7 +281,7 @@ export function startRiders() {
   // BARS_TILT; the page's drop bar, round gloves, computer and tyre out of sight. Until the first bike's file has
   // come, the page's bars; after a change of bike, the last one's until the new one's has come. Bars that cannot be
   // put there -- a file built anew otherwise -- leave the page's, said once.
-  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null, mount = null, screen = null;
+  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null, mount = null, screen = null, screenFailed = false;
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
     const scene = models[file].scene, bar = scene.getObjectByName(BARS_NEAR) || scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
@@ -343,9 +343,11 @@ export function startRiders() {
       try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
     }
     lift(!!shownBars && !barsFailed);
-    if (cockpit && screen && !photo) { // the computer's numbers, the HUD's own -- a photo keeps those of its moment, the ride frozen
+    if (cockpit && screen && !screenFailed && !photo) { // the computer's numbers, the HUD's own -- a photo keeps those of its moment, the ride frozen
       const text = id => document.querySelector(id).textContent;
-      screen.draw(text('#vSpeed'), secondLine({ mode: Sensors.mode(), power: text('#vPower'), hr: Sensors.reading('hr') != null ? text('#vHR') : null, cad: Sensors.crank() != null ? text('#vCad') : null, seconds: raceT }));
+      // a hook that throws stops the frame for good (js/loop.js): a screen that cannot be drawn stays as it is, said once
+      try { screen.draw(text('#vSpeed'), secondLine({ mode: Sensors.mode(), power: text('#vPower'), hr: Sensors.reading('hr') != null ? text('#vHR') : null, cad: Sensors.crank() != null ? text('#vCad') : null, seconds: raceT })); }
+      catch (e) { screenFailed = true; console.error('riders: the computer\'s screen could not be drawn, it stays as it is', e); }
     }
   });
   return { on: () => !!ready, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null) };
