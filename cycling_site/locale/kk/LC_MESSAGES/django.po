@@ -7399,3 +7399,41 @@ msgid "The map shows the riders %(minutes)s minute late."
 msgid_plural "The map shows the riders %(minutes)s minutes late."
 msgstr[0] "Карта қатысушыларды %(minutes)s минут кешігіп көрсетеді."
 msgstr[1] "Карта қатысушыларды %(minutes)s минут кешігіп көрсетеді."
+
+msgid "Riders"
+msgstr "Қатысушылар"
+
+msgid "entry deleted"
+msgstr "өтінім жойылды"
+
+msgid "last heard %(minutes)s min ago"
+msgstr "соңғы белгі %(minutes)s мин бұрын"
+
+msgid "nothing heard yet"
+msgstr "әзірге белгі жоқ"
+
+msgid "battery %(battery)s%%"
+msgstr "заряд %(battery)s%%"
+
+msgid "%(mocked)s positions called mocked"
+msgstr "жалған позициялар: %(mocked)s"
+
+msgid "recording whole"
+msgstr "жазба толық"
+
+msgid "hidden from readers"
+msgstr "көрермендерден жасырылған"
+
+msgid "Show to readers"
+msgstr "Көрермендерге көрсету"
+
+msgid "Hide from readers"
+msgstr "Көрермендерден жасыру"
+
+msgid "Revoke phone %(phone)s"
+msgstr "%(phone)s телефонын қайтарып алу"
+
+msgid "%(holes)s hole"
+msgid_plural "%(holes)s holes"
+msgstr[0] "%(holes)s саңылау"
+msgstr[1] "%(holes)s саңылау"

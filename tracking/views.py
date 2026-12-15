@@ -10,6 +10,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -21,9 +22,9 @@ from locations.maps import start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
 
-from . import access, keys
+from . import access, keys, watch
 from .forms import TrackingSettingsForm, gate_dict
-from .models import EventTracking, Gate, GateKind, TrackerKey
+from .models import EventTracking, Gate, GateKind, Track, TrackerKey
 
 
 def settings_page(request, pk: int):
@@ -56,6 +57,7 @@ def settings_page(request, pk: int):
             "categories": categories,
             "gate_kinds": GateKind.choices,
             "link": link_of(request, tracking) if tracking.pk else "",
+            "watch": _watch_rows(tracking),
         },
     )
 
@@ -207,3 +209,39 @@ def riders_map(request, competition) -> dict | None:
         "late_min": seen.delay_s // 60,
         "moving_only": seen.moving_only,
     }
+
+
+def _edited(request, pk: int) -> Competition:
+    competition = get_object_or_404(Competition, pk=pk, is_deleted=False)
+    if not can_manage_or_own(request.user, competition):
+        raise PermissionDenied
+    return competition
+
+
+@login_required
+@require_POST
+def watch_hide(request, pk: int, registration: int):
+    """The watch's "Hide from readers" and "Show to readers" (R10)."""
+    competition = _edited(request, pk)
+    hidden = timezone.now() if request.POST.get("action") == "hide" else None
+    Track.objects.filter(tracking__competition=competition, registration_id=registration).update(hidden_at=hidden)
+    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
+
+
+@login_required
+@require_POST
+def watch_revoke(request, pk: int, key_id: int):
+    """The watch's "Revoke" by a rider's phone: it sends for the rider no more."""
+    competition = _edited(request, pk)
+    key = TrackerKey.objects.filter(pk=key_id, registration__competition=competition, revoked_at__isnull=True).first()
+    if key is not None:
+        keys.revoke(key)
+    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
+
+
+def _watch_rows(tracking: EventTracking) -> list[dict]:
+    """The watch as the page shows it: the API's rows, with how long each rider has been silent in minutes."""
+    rows = watch.riders(tracking) if tracking.pk else []
+    for row in rows:
+        row["silent_min"] = row["silent_s"] // 60 if row["silent_s"] is not None else None
+    return rows

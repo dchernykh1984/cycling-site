@@ -1,0 +1,69 @@
+"""The organizer's watch of an event's riders (issue #447, US7, event-tracking-api.md "The watch"): the silent first,
+holes, phones and batteries; hiding a rider from readers; an editor taking a phone's key back."""
+
+import uuid
+
+from django.urls import reverse
+from django.utils.translation import override
+
+from api.tests import ApiTestMixin, _registration, _user
+from tests.test_tracking_crossings import LINE_LAT, PHONE, TrackedRiderCase, _piece
+from tracking import keys
+from tracking.models import Track, TrackerKey
+
+
+class WatchTest(TrackedRiderCase, ApiTestMixin):
+    def setUp(self):
+        super().setUp()
+        self.author = self.comp.submitted_by
+        self.author.api_token = uuid.uuid4()
+        self.author.save(update_fields=["api_token"])
+        self.base = f"/api/v1/competitions/{self.comp.pk}/tracking"
+        self._send(_piece(1, [(-600, LINE_LAT, 0), (-590, LINE_LAT + 10, 0)]))
+        self._send(_piece(3, [(-300, LINE_LAT + 20, 0), (-290, LINE_LAT + 30, 0)]))  # piece 2 missing: a hole
+
+    def test_its_editor_watches_holes_phones_and_batteries_the_silent_first(self):
+        keyed = _registration(self.comp, user=_user("keyed"), first_name="Keyed")
+        keys.exchange(keys.issue_code(keyed.user, keyed), "e" * 32)
+        rows = self.get(f"{self.base}/riders", user=self.author).json()
+        self.assertEqual(rows[0]["registration"], self.entry.pk)  # heard of; the keyed one has never been
+        rider = rows[0]
+        self.assertEqual(len(rider["missing"]), 1)
+        self.assertEqual(rider["battery"], 70)
+        self.assertEqual({p["source"] for p in rider["phones"]}, {PHONE[:12], "fedcba987654"})
+        self.assertEqual([r["registration"] for r in rows][1:], [keyed.pk])
+
+    def test_a_deleted_entrys_track_is_watched_read_only(self):
+        self.entry.delete()
+        rows = self.get(f"{self.base}/riders", user=self.author).json()
+        self.assertEqual([(r["registration"], r["track"] is not None) for r in rows], [(None, True)])
+
+    def test_its_editor_hides_a_rider_from_readers_and_shows_them_again(self):
+        url = f"{self.base}/tracks/{self.entry.pk}/hide"
+        self.assertEqual(self.post(url, {}, user=self.author).status_code, 204)
+        self.assertIsNotNone(Track.objects.get().hidden_at)
+        self.assertEqual(self.delete(url, user=self.author).status_code, 204)
+        self.assertIsNone(Track.objects.get().hidden_at)
+        self.assertEqual(self.post(url, {}, user=_user("stranger")).status_code, 404)
+
+    def test_its_editor_takes_a_riders_phone_back(self):
+        key = TrackerKey.objects.filter(revoked_at__isnull=True).first()
+        self.assertEqual(self.delete(f"{self.base}/keys/{key.pk}", user=self.author).status_code, 204)
+        key.refresh_from_db()
+        self.assertIsNotNone(key.revoked_at)
+        self.assertEqual(self.delete(f"{self.base}/keys/{key.pk}", user=self.author).status_code, 404)
+
+    def test_the_settings_page_shows_the_watch_and_acts_on_it(self):
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+            hide = reverse("tracking_watch_hide", args=[self.comp.pk, self.entry.pk])
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(page), "Petrov Ivan")
+        self.client.post(hide, {"action": "hide"})
+        self.assertIsNotNone(Track.objects.get().hidden_at)
+        key = TrackerKey.objects.filter(revoked_at__isnull=True).first()
+        with override("en"):
+            revoke = reverse("tracking_watch_revoke", args=[self.comp.pk, key.pk])
+        self.client.post(revoke)
+        key.refresh_from_db()
+        self.assertIsNotNone(key.revoked_at)

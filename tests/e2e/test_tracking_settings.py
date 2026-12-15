@@ -81,6 +81,48 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     assert gate.a_lat == pytest.approx(gate.b_lat, abs=1e-3)  # one row of the screen: one latitude
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
     page.on("dialog", lambda dialog: dialog.accept())
-    page.locator(".tracking-gate .btn-outline-danger").press("Enter")
+    page.locator(".tracking-gate .btn", has_text="Delete").press("Enter")
     expect(page.locator(".tracking-gate")).to_have_count(0)
     assert not Gate.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_watch_reads_and_takes_a_tap_in_this_skin(page: Page, live_server, organizer, approved_competition):
+    """A rider with a track and a phone: the watch's buttons take a tap, its words read 4.5:1 in every state."""
+    import datetime
+
+    from django.utils import timezone
+
+    from accounts.models import User
+    from registrations.models import CompetitionRegistration
+    from tracking.models import Track, TrackerKey
+
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True)
+    rider = User.objects.create_user(username="e2e_watched", email="e2e_watched@test.local", password="pw12345!")
+    entry = CompetitionRegistration.objects.create(
+        competition=approved_competition,
+        user=rider,
+        first_name="Ivan",
+        last_name="Petrov",
+        birth_date=datetime.date(1990, 6, 15),
+        gender="M",
+    )
+    Track.objects.create(tracking=tracking, registration=entry, user=rider, newest_at=timezone.now())
+    TrackerKey.objects.create(user=rider, registration=entry, digest="d" * 64, installation="a" * 32)
+    inject_session(page, live_server, organizer)
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    page.add_style_tag(content=NO_FADES)
+    small, shortfalls = [], []
+    for control in page.locator("#tracking-watch .btn:visible, #tracking-watch .small:visible").all():
+        box = control.bounding_box()
+        if "btn" in (control.get_attribute("class") or "") and box and min(box["height"], box["width"]) < 43.9:
+            small.append((control.inner_text(), box))
+        for state in ("rest", "hover", "focus"):
+            _in_state(page, control, state)
+            value = legibility(control)
+            if value < (3 if is_large(control) else 4.5):
+                shortfalls.append(f"{control.inner_text()!r} ({state}): {value:.2f}")
+    assert not small, small
+    assert not shortfalls, shortfalls
+    assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
