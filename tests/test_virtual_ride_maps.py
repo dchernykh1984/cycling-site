@@ -359,6 +359,12 @@ class MapsTests(SimpleTestCase):
             self.assertEqual((road["onward"], road["w"], road["lanes"]), (True, route["width"], route["lanes"]))
             self.assertGreater(length, 300)  # on to where OpenStreetMap's way with its name ends
 
+    def test_nothing_stands_over_the_central_loop_s_descent(self):
+        # (the maintainer, 2026-12-15) a road bridge and its two footbridges over Seyfullin Avenue, in the cutting's
+        # walls, read from the saddle as a block across the road: a rebuilt loop leaves them out
+        route = next(r for r in _routes() if r["id"] == "center")
+        self.assertEqual(route.get("over", []), [])
+
     def test_granfondo_turns_by_its_two_lane_frontage_roads_at_its_near_turn(self):
         # its frontage roads and their crossing over Al-Farabi were drawn as wide as the avenue, three lanes a way: the
         # turn read as the avenue's own; the avenue goes on ahead into its tunnel
