@@ -91,9 +91,9 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 8 -- a rider's track file; the assistant's question (US6, US8; FR-004, FR-014-016; R13, R18)
 
-- [ ] T027 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
+- [x] T027 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
   asking; API; tests.
-- [ ] T028 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
+- [x] T028 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
   the assistant's question (`assistant/skills/event/`, prompt, fields).
 
 ## Done when

@@ -1,14 +1,16 @@
 # Site Specification: Timing by tracks
 
-**Status**: Being built -- slices 1-7 of `specs/447-online-judge/plan.md` work today; the rest is listed under
+**Status**: Built -- slices 1-8 of `specs/447-online-judge/plan.md` work today; what is left is listed under
 "Not built yet"
-**Verified against**: branch `447-online-judge` on 2026-12-15
+**Verified against**: branch `447-online-judge` on 2026-12-16
 **Code**: `tracking/` (`models.py`, `forms.py`, `keys.py`, `access.py`, `views.py`, `urls.py`, `tracker_urls.py`,
 `pieces.py`, `store.py`, `exchange.py`, `geometry.py`, `crossings.py`, `streams.py`, `starts.py`, `recount.py`,
-`signals.py`, `line.py`, `analysis.py`, `shown.py`, `watch.py`, `help.py`, `context_processors.py`,
+`signals.py`, `line.py`, `analysis.py`, `shown.py`, `watch.py`, `help.py`, `files.py`, `context_processors.py`,
 `translation.py`, templates), `tracking/static/tracking/gates-editor.js`, `tracking/static/tracking/tracking-map.js`,
 `tracking/static/tracking/tracking-help.js`, `cycling_site/templates/_moderation_banner.html` (the calls' banner),
-`locations/maps.py` (`point_links`),
+`locations/maps.py` (`point_links`), `calendar_app/tracks.py` (`timed_points`), the event form's box
+(`tracking/templates/tracking/_form_box.html`, `calendar_app/views.py` `_save_tracking`), `Discipline.suggests_tracking`,
+the assistant's question (`assistant/prompt.py`, `assistant/fields.py`),
 `calendar_app/templates/calendar_app/detail.html` (the riders on the event's map), `tracking/templatetags/tracking_tags.py`,
 `protocols/streams.py`, `event_photos/bindings.py` (a change of bibs marks the points), `gunicorn.conf.py`,
 `api/endpoints/event_tracking.py`, `api/endpoints/tracker.py`,
@@ -20,7 +22,8 @@
 `tests/test_tracking_geometry.py`, `tests/test_tracking_crossings.py`, `tests/test_tracking_streams.py`,
 `tests/test_tracking_recount.py`, `tests/test_tracking_starts.py`, `tests/test_tracking_access.py`,
 `tests/test_tracking_line.py`, `tests/test_tracking_analysis.py`, `tests/test_tracking_shown.py`,
-`tests/test_tracking_watch.py`, `tests/test_tracking_help.py`, `tests/e2e/test_tracking_map.py`,
+`tests/test_tracking_watch.py`, `tests/test_tracking_help.py`, `tests/test_tracking_files.py`,
+`tests/test_tracks_timed.py`, `tests/test_tracking_form.py`, `tests/e2e/test_tracking_map.py`,
 `tests/e2e/test_tracking_help.py`,
 `tests/e2e/test_tracking_settings.py`, `tests/e2e/test_tracking_ride.py`
 **Related**: [events](events.md), [protocols](protocols.md), [api](api.md), [accounts](accounts.md);
@@ -32,7 +35,9 @@ An event's riders record their ride with a tracker app on their phones; the site
 they cross the gates the organizer set and writes those crossings into the event's timing streams as one more
 timing device, `online-judge`, which FinishProtocolGenerator reads with the chronometers' streams, each device by
 its priority. Today the site keeps each stream's priority, lets an event's editor switch timing by tracks on and
-set it, and ties a rider's phone to their entry with a key of its own.
+set it from its page or the event's form, ties a rider's phone to their entry with a key of its own, takes the
+tracks in, writes the gates' crossings, shows the riders on the event's map, hears calls for help and takes a
+rider's track file.
 
 ## User Scenarios
 
@@ -48,6 +53,12 @@ set it, and ties a rider's phone to their entry with a key of its own.
 2. **Given** the same through the API, **Then** `GET` and `PUT /api/v1/competitions/{id}/tracking/` read and change
    any of the settings, one form checking both (`tracking/forms.py`); 404 to one who may not edit the event, 422
    with the reason for a value out of bounds.
+3. **Given** an organizer (or higher) on the event's form, new or edited, **Then** a "Timing by tracks" box below the
+   registration's switches it on and off as the settings page does, its other settings left as they are; a member
+   who is not an organizer has no box. An event never switched on gets no row from an unticked box.
+4. **Given** the event assistant, **Then** it reads and sets the box (`timing_by_tracks`, true or false and nothing
+   else) and, for an event of several days or of a discipline an administrator marked "offers timing by tracks"
+   (`Discipline.suggests_tracking`, in Wagtail's disciplines), asks once whether it is wanted unless it is ticked.
 
 ### Story 2 -- A rider ties their phone to their entry (P1)
 
@@ -170,6 +181,20 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    and the time, trying again until it goes; an event with no author has no one to mail, and the call stays on the
    administrators' banner.
 
+### Story 7 -- An editor adds a rider's track file (P2)
+
+1. **Given** the event's editor and a rider's entry with an account, **Then** the settings page and
+   `POST .../tracking/tracks/{registration}/file` take a GPX, TCX or FIT file or the tracker app's own, up to 50 MB,
+   and answer `reading`; KML, KMZ and GeoJSON, which keep no times, and any other kind are refused at once, an entry
+   without an account with 409, a full disk with 507.
+2. **Given** a file read by the thread, **Then** one with no positions or of another ride (the app's file of another
+   entry) is `refused` with its reason; one whose median distance from the track held, at the moments both cover, is
+   200 m or less is `added`: it fills only the time no phone covers, ranked below every phone; one farther `differs`
+   and waits.
+3. **Given** a file that differs, **Then** the editor's yes (`POST .../file/{file}/replace`) makes it rank above every
+   phone for the time it covers; the phones' pieces stay, and dropping the file (`DELETE .../file/{file}`) brings
+   them back. The watch lists each file with its state.
+
 ## Functional Requirements
 
 - **FR-TRK-001**: Timing by tracks is off for every event until one who may edit it switches it on.
@@ -198,13 +223,13 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - **TrackingInvite**: event's tracking, member, the key's version they came by.
 - **LinePoint**: track, moment, place, after a break or hole.
 - **ShownMarks**: event's tracking, level (editor or reader), when built, the riders given, each rider's shown moment.
+- **TrackSource** of kind file: also the file's name and kind, its state (reading, added, differs, refused) and why,
+  how long it overlaps the track held and the median distance there, whether the organizer said yes.
 - **HelpCall**: track, key, phone, the phone's id of the call, when pressed, place, received, called off, answered and
   by whom, mailed.
 
 ## Not built yet
 
-- A rider's track file, the event form's box and the assistant's question: slice 8 of
-  `specs/447-online-judge/plan.md`.
 - A code to scan for another phone: the page shows the link as text.
 
 ## Local assumptions
