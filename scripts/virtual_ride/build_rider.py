@@ -14,8 +14,7 @@ has it at phase 0.
 With a seat, how a rider sits by the kind of bike (the maintainer, 2026-12-13; SEATS): "drops" as above, "drops-high"
 in the drops with the back less low, as on the hoods (2026-12-15), "flat" upright with the hands on a flat bar's
 grips, "aero" laid out on a time trial's bars -- the forearms on their pads, the hands on the tips. Given the bike of
-that kind
-(build_bike.py's bike_<kind>.glb), whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
+that kind (build_bike.py's bike_<kind>.glb), whose bars and marks it reads; written as rider_<m|f>_<seat>.glb.
 """
 
 import math
