@@ -247,7 +247,7 @@ def _take_locked(key: TrackerKey, tracking: EventTracking, track: Track, piece: 
 def take_finished(key: TrackerKey, tracking: EventTracking, finished) -> None:
     """The rider ended the recording: the source has that many pieces."""
     count = finished.get("pieces") if isinstance(finished, dict) else None
-    if not pieces.is_whole(count) or count < 0:
+    if not pieces.is_whole(count) or not 0 <= count <= pieces.MAX_SEQ:
         return
     try:
         with transaction.atomic():
@@ -271,7 +271,7 @@ def holding(key: TrackerKey, tracking: EventTracking) -> dict:
     settled |= {r["seq"] for r in rows if r["state"] == PieceState.WAITING and not _overlaps(r, start, end)}
     told = source.finished_pieces if source is not None else None
     finished = told is not None
-    whole = told is not None and settled >= set(range(1, told + 1))
+    whole = told is not None and pieces.all_settled(settled, told)
     return {
         "held": pieces.ranges(by_state[PieceState.HELD]),
         "refused": pieces.ranges(by_state[PieceState.REFUSED]),

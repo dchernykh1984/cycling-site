@@ -13,6 +13,8 @@ from dataclasses import astuple, dataclass
 from typing import TypeIs
 
 MAX_POSITIONS = 600
+#: A piece's number, and a recording's count of them, as far as the database's column holds.
+MAX_SEQ = 2_147_483_647
 COLUMNS = ("t", "clock", "lat", "lon", "acc", "speed", "battery", "flags")
 FLAG_MOCKED = 1
 FLAG_AFTER_BREAK = 2
@@ -70,9 +72,14 @@ def number(piece) -> tuple[str, int]:
     if not isinstance(piece, dict):
         raise MalformedError("not an object")
     source, seq = piece.get("source"), piece.get("seq")
-    if not isinstance(source, str) or not source or len(source) > 32 or not is_whole(seq) or seq < 1:
+    if not isinstance(source, str) or not source or len(source) > 32 or not is_whole(seq) or not 1 <= seq <= MAX_SEQ:
         raise MalformedError("source or seq")
     return source, seq
+
+
+def all_settled(settled: set[int], told: int) -> bool:
+    """Every number from 1 to ``told`` is in ``settled``, counted, never spelled out: a phone's word may be huge."""
+    return sum(1 for seq in settled if 1 <= seq <= told) == told
 
 
 def positions(piece: dict) -> list[Position]:

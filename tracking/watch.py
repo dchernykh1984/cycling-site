@@ -11,6 +11,7 @@ from django.utils import timezone
 from event_photos.models import IssuedBib
 from registrations.models import CompetitionRegistration
 
+from . import pieces
 from .models import EventTracking, HelpCall, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 
@@ -37,7 +38,7 @@ def _whole(source: TrackSource) -> bool:
     if source.finished_pieces is None:
         return False
     settled = set(Piece.objects.filter(source=source).exclude(state=PieceState.WAITING).values_list("seq", flat=True))
-    return settled >= set(range(1, source.finished_pieces + 1))
+    return pieces.all_settled(settled, source.finished_pieces)
 
 
 def _battery(track: Track) -> int | None:
