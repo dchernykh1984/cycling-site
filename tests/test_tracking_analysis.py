@@ -15,7 +15,7 @@ from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piec
 from tracking import analysis, recount
 from tracking.analysis import _line_moment, stays_step
 from tracking.crossings import Point
-from tracking.models import Gate, GateKind, Track
+from tracking.models import Gate, GateKind, Piece, SourceKind, Track, TrackSource
 
 
 def _still(seconds, lat=43.0):
@@ -87,6 +87,16 @@ class AnalysisTest(TrackedRiderCase):
         self.assertIsNotNone(track.finished_at)  # one lap: the first crossing after the start
         self.assertEqual(track.shown_to, track.finished_at)
         self.assertIsNotNone(track.analysed_to)
+
+    def test_the_window_closes_where_the_phone_ended_its_recording_a_riders_file_beside_it(self):
+        self._send(_piece(1, [(0, LINE_LAT - 3000, 0), (10, LINE_LAT - 2100, 0)]))  # into the start circle, no finish
+        track = Track.objects.get()
+        TrackSource.objects.filter(track=track).update(finished_pieces=1)
+        TrackSource.objects.create(track=track, source="file-1", kind=SourceKind.FILE, rank=1000)
+        recount.run_once()
+        track.refresh_from_db()
+        self.assertIsNotNone(track.shown_from)
+        self.assertEqual(track.shown_to, Piece.objects.get().t_last)
 
     def test_a_categorys_laps_count_the_crossings_to_the_finish(self):
         two = RegistrationCategory.objects.create(competition=self.comp, name="Long", laps=2)
