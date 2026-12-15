@@ -136,12 +136,14 @@ describe('the app with no site', () => {
         deck: [named('own bar'), named('own hands'), named('mount')],
         page: bars.children.filter(o => ['bar', 'hand', 'computer', 'tyre'].includes(o.name)).every(o => !o.visible),
         computer: deck.children.filter(o => o.name === 'computer' && o.visible).length, skin,
+        screen: deck.children.filter(o => o.name === 'computer' && o.material.map?.isCanvasTexture).length,
         barTop: reachOnScreen('own bar'), profileTop: profileTop(), height: innerHeight,
       };
     });
     assert.deepEqual(seen.deck, [1, 1, 1]); // the bar, the hands, the computer's mount
     assert.equal(seen.page, true); // the page's drop bar, round gloves, computer and tyre out of sight
     assert.ok(seen.computer >= 1 && seen.skin >= 2, JSON.stringify(seen)); // its computer on the bike's stem, both hands' bare fingers
+    assert.equal(seen.screen, 1, JSON.stringify(seen)); // its screen showing the ride (computer.js)
     assert.ok(seen.barTop < seen.profileTop, JSON.stringify(seen)); // the bar itself above the route's profile, in sight
     // lifted on top of the page's place, which the page sets at each resize, as far as the lens of the moment asks
     const before = await page.evaluate(async () => {
