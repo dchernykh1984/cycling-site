@@ -1,0 +1,69 @@
+# Tasks: Online judge -- timing by the riders' phone tracks
+
+**Input**: [plan.md](plan.md) (the order of work: eight slices), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/](contracts/).
+
+Made on the maintainer's word of 2026-12-15 ("start implementing here too"). Every slice is built in this pull
+request, one commit a task, each with its tests and its API operations; a slice's tasks are split finer when
+the slice begins, here, before its first commit. `specs/site/` files change with the slice that changes their
+area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwright for what a person sees.
+
+## Slice 1 -- priority on the timing streams (FR-030, FR-031; R8; contracts/timing-streams.md)
+
+- [ ] T001 `protocols/models.py` + migration: `priority` (small int, 1..99, 50 by default) on the three timing
+  streams; tests.
+- [ ] T002 `api/endpoints/timings.py`: `priority` optional in the three uploads (1..99, else 422), 50 when an upload
+  names none; a newer revision carries it, a same-revision re-send changes nothing; every answer's device carries
+  it; the device id `online-judge` refused with 400; tests in `api/tests.py`.
+- [ ] T003 `specs/site/protocols.md` (and `api.md` where it lists the exchange), the protocols skill's part on the
+  timing exchange in `.claude/skills` and `.agents/skills`: the field, its default, the reserved id.
+
+## Slice 2 -- the switch, its settings page and API, the phone's key (US2 part; FR-001-003, FR-011; R1, R2)
+
+- [ ] T004 `tracking/` app: `EventTracking`, `TrackerKey`, `TrackerCode` (data-model), admin, migrations.
+- [ ] T005 the switch on the event's page and form ("Timing by tracks"), the settings page and its API
+  (contracts/event-tracking-api.md), who may change it (`accounts/roles.py`).
+- [ ] T006 the phone's key (R2): the code, its exchange, sign-in for the tracker, revoking, the cabinet's list;
+  `TrackerKeyAuth`; `/.well-known/assetlinks.json` from settings.
+- [ ] T007 translations (ru/kk/en), `specs/site/` (tracking.md new, events.md, accounts.md, api.md).
+
+## Slice 3 -- tracks: pieces in, ranges out (US1; FR-005-010, FR-012-013; R3, R4, R15, R16)
+
+- [ ] T008 `Track`, `TrackSource`, `Piece`, `LinePoint`; `tracking/store.py` (append-only files on the private
+  disk, `TRACKS_DIR`, the disk reserve), `tracking/pieces.py` (decode, check, ranges held).
+- [ ] T009 `api/endpoints/tracker.py`: a piece in, the ranges held out, the newest position; limits (R15);
+  `no-store`; tests with pieces out of order, repeated, too large, outside the event's window.
+
+## Slice 4 -- gates, crossings, the online judge's streams, recount (US2, US3; FR-017-020, FR-022-029; R5, R6, R14)
+
+- [ ] T010 `Gate`, `Crossing`, `StreamChange`; `tracking/geometry.py`, `tracking/crossings.py` (the gate's least
+  pause), gates by API and on the event's map (`static/tracking/gates-editor.js`).
+- [ ] T011 `protocols/streams.py` (`clock`, `_replace`, the writing rule moved from `trainer/race.py`);
+  `tracking/streams.py` (the device `online-judge`, priority from the event's setting); `tracking/recount.py`
+  (the background thread beside `trainer/sending.py`'s, `gunicorn.conf.py`); the set-backs of R10/R14 from the
+  start list, group times, registrations and the event's place.
+
+## Slice 5 -- groups' starts from gates (FR-020, FR-021; R7)
+
+- [ ] T012 `GroupStart`, `tracking/starts.py` (the burst), its lines in the group-times stream; tests.
+
+## Slice 6 -- the riders' map (US4, US7; FR-033-040, FR-043-045; R9, R10, R11, R17)
+
+- [ ] T013 `tracking/access.py` (who sees, how late, the secret link, `TrackingInvite`), `tracking/shown.py` and
+  `ShownMarks`; the readers' API; the map layer `static/tracking/tracking-map.js`, full screen, the silent and
+  the holes for the organizer; Playwright at 360 px.
+
+## Slice 7 -- calls for help (US5; FR-041-042, FR-046; R12)
+
+- [ ] T014 `HelpCall`, `tracking/help.py`: take, the banner, the map's mark, the e-mail, the answer; API; tests.
+
+## Slice 8 -- a rider's track file; the assistant's question (US6, US8; FR-004, FR-014-016; R13, R18)
+
+- [ ] T015 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
+  asking; API; tests.
+- [ ] T016 `Discipline.suggests_tracking`, the assistant's question (`assistant/skills/event/`, prompt, fields).
+
+## Done when
+
+pre-commit and the unit suite pass (coverage 90% or more), the e2e tests of the pages touched pass,
+`makemigrations --check` is clean, quickstart.md's checks hold, and `specs/site/` says what the site does.

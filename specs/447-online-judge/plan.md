@@ -4,7 +4,8 @@
 
 **Input**: Feature specification from `/specs/447-online-judge/spec.md`
 
-**Status**: A plan only, made at the maintainer's word of 2026-12-14. No code is written until they say so.
+**Status**: Made at the maintainer's word of 2026-12-14; built in this pull request on their word of 2026-12-15,
+slice by slice ([tasks.md](tasks.md)).
 
 ## Summary
 
@@ -89,7 +90,7 @@ specs/447-online-judge/
     event-tracking-api.md   the organizer's and the reader's operations
     timing-streams.md       what changes in the timing programs' exchange
   checklists/requirements.md
-  tasks.md              made later, by /speckit-tasks, on the maintainer's word
+  tasks.md              the slices' tasks, made on the maintainer's word of 2026-12-15
 ```
 
 ### Source Code (repository root)
