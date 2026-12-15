@@ -89,22 +89,27 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `handOn`):
   its file's `barsNear` node (else `bars`), put where the page's drop bar has its middle by the stem's clamp -- every
   bike keeps the road bike's stem --, in an `own deck` with the page's computer on a mount out in front of the bar
-  (`makeMount`: lifted with the deck's tip, the computer stood in the air), lifted `BARS_LIFT_M` over the page's place
-  and tipped `BARS_TILT` toward the eyes; the page's drop bar, round gloves, computer and tyre hidden (`PAGE_BARS`).
-  The eyes before the bars stand far lower over them than a rider's do (the frame is a camera's, not a person's):
-  untipped, they saw along the forearms and the bar fell under the route's profile, the round gloves all that showed
-  -- read as a drop bar's horns. `SEAT_RAISE_M` raises them further for the drops, as a rider's head is lower there:
-  not raised, the hands in the drops stood under the profile, a bare bar seen (2026-12-15); the smoke test finds every
-  seat's hands in sight.
+  (`makeMount`, one on the stem's faceplate as the maintainer's own; lifted with the deck's tip, the computer stood in
+  the air) showing the speed and the first of power, pulse, cadence, minutes (`computer.js`), lifted `BARS_LIFT_M`
+  over the page's place and tipped `BARS_TILT` toward the eyes; the page's drop bar, round gloves, computer and tyre
+  hidden (`PAGE_BARS`). The eyes before the bars stand far lower over them than a rider's do (the frame is a camera's,
+  not a person's): untipped, they saw along the forearms and the bar fell under the route's profile, the round gloves
+  all that showed -- read as a drop bar's horns. The bar and a short piece of its stem in sight, no more (the
+  maintainer, 2026-12-15): `SEAT_RAISE_M` a little higher for the drops -- their hands stood under the profile
+  otherwise --, lower for a time trial, and `liftFor` lower still as the photo mode's lens widens. The smoke test
+  finds every seat's hands in sight. A bar's model stands a centimetre off its stem: `clampOf` centres it, `bothHands`
+  mirrors a hand through the bar's own middle -- through the stem, one hand held the air beside its drop and the
+  computer stood beside the stem.
 - The hands are `hands.js`, a cycling glove's, built round each bar (`GRIPS`: grip, drop, tip). A drop bar is held in
   its drops there (`OWN_SEAT`; the maintainer, 2026-12-15: hands on the hoods looked poor), the figure seen from
-  outside keeping its hoods. Look at real photos of a rider's own hands before changing them, and keep them as hands
-  go: the forearm on from the back of the hand, the wrist bent no more than a wrist bends (`armWay`, a test holds it
-  under 35 degrees) -- a forearm sent straight down broke the wrist square, one sent along a hood's line rose to the
-  eyes. The figure's own hands, made for a few metres off, are mittens up close: not for first person. A stretched
-  ball's axes are square and right-handed: a left-handed set turned the back of a flat bar's glove inside out, dark,
-  and axes taken from the knuckles' row fell flat where the wrist lies along the bar (a hood's), a rod for a hand's
-  back (2026-12-15; a test checks every triangle faces out).
+  outside keeping its hoods. A time trial's forearms lie on its pads (`GRIPS.aero` `turn`, `elbow`, `upper`): the pads
+  stand as high as the tips; turned down, the arms went under them. Look at real photos of a rider's own hands before
+  changing them, and keep them as hands go: the forearm on from the back of the hand, the wrist bent no more than a
+  wrist bends (`armWay`, a test holds it under 35 degrees) -- a forearm sent straight down broke the wrist square, one
+  sent along a hood's line rose to the eyes. The figure's own hands, made for a few metres off, are mittens up close:
+  not for first person. A stretched ball's axes are square and right-handed: a left-handed set turned the back of a
+  flat bar's glove inside out, dark, and axes taken from the knuckles' row fell flat where the wrist lies along the
+  bar (a hood's), a rod for a hand's back (2026-12-15; a test checks every triangle faces out).
 - A model seen up close is built with its mesh kept for it: the drop bar was thinned to 4 % (`build_bike.py` `KEEP`)
   and was all holes before the eyes; 30 % is whole. So a bike carries its bars twice: `bars` at 4 % for every
   rider near, `barsNear` at 30 % for the eyes alone (`real()` drops it from the riders' copies). A bike rebuilt

@@ -442,16 +442,20 @@ opens on a list of the three and Guest, and each picks their own.
   bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind of bike the page
   does not say, ride the road bike. In first person the bars before the eyes are that bike's own -- a drop bar, a time
   trial's base bar and extensions, a flat bar --, standing higher than the page's drop bar and tipped toward the eyes,
-  so that the bar itself shows above the route's profile at the screen's foot -- in the drops higher still, as a
-  rider's head is lower there, or the hands in them stood under the profile (2026-12-15) --, and held by the rider's
+  so that the bar and a short piece of its stem show above the route's profile at the screen's foot, centred on the
+  stem -- in the drops a little higher, their hands under the profile otherwise, a time trial's lower; lower still as
+  a wider lens of the photo mode would show the whole stem (the maintainer, 2026-12-15) --, and held by the rider's
   hands in cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's
   horns -- where that bike is held: a drop bar in its drops -- on the hoods they looked poor (the maintainer,
   2026-12-15); the figure seen from outside keeps its hoods --, a flat bar on its grips, a time trial's at the
-  extensions' tips; each wrist straight as a hand's goes, the forearm coming in from the frame's lower corner. The
-  computer stands on a mount out in front of the bar, not in the air (2026-12-15). A drop bar is drawn from 30 % of
-  its model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure
-  pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working
-  in one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
+  extensions' tips with the forearms lying on its pads, not under them; each wrist straight as a hand's goes, the
+  forearm coming in from the frame's lower corner. The computer stands over the stem on one mount, as the maintainer's
+  own: on the stem's faceplate, up under the computer, not in the air (2026-12-15). Its screen shows the speed, and
+  under it the power from a meter or the demo, else the pulse from a strap, else the cadence from a sensor, else the
+  ride's minutes -- the HUD's own numbers. A drop bar is drawn from 30 % of its model's mesh: at 4 % it was full of
+  holes, the road seen through it (the maintainer, 2026-12-14). A figure pedals as a rider does: its seat still on the
+  saddle -- the hips do not sway with the legs -- and each leg working in one plane, the knee over the line from hip
+  to pedal or a touch inside it, never thrown out to the side.
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and
   patches everywhere, cracks and ash on burnt land, the wind's ripples on sand -- matte: the land takes none of the
   sheen the creatures have.
