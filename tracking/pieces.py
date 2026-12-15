@@ -39,8 +39,16 @@ class Position:
         return bool(self.flags & FLAG_MOCKED)
 
     def brief(self) -> dict:
-        """The position as a track's row keeps one: its first, last or newest."""
-        return {"t": self.t, "lat": self.lat, "lon": self.lon, "acc": self.acc, "battery": self.battery}
+        """The position as a track's row keeps one: its first, last or newest -- with its flags, which a seam with
+        the next piece reads."""
+        return {
+            "t": self.t,
+            "lat": self.lat,
+            "lon": self.lon,
+            "acc": self.acc,
+            "battery": self.battery,
+            "flags": self.flags,
+        }
 
 
 def is_whole(value: object) -> TypeIs[int]:

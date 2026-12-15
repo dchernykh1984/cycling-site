@@ -307,3 +307,51 @@ class Gate(models.Model):
 
     def points(self) -> set[int]:
         return {p for p in (self.point, self.point_back) if p is not None}
+
+
+#: The timing point of the groups' starts in a StreamChange (R6, R7).
+GROUP_STARTS_POINT = -1
+
+
+class Crossing(models.Model):
+    """A gate crossed between two positions that follow each other in one source (R5); one of a passing counts."""
+
+    objects: ClassVar[models.Manager[Crossing]]
+
+    track = models.ForeignKey(Track, on_delete=models.CASCADE, related_name="crossings")
+    source = models.ForeignKey(TrackSource, on_delete=models.CASCADE, related_name="crossings")
+    gate = models.ForeignKey(Gate, on_delete=models.CASCADE, related_name="crossings")
+    # a line's from the left of a->b to its right; a circle's always
+    forward = models.BooleanField(default=True)
+    at = models.DateTimeField()
+    counted = models.BooleanField(default=False)
+    # either position it was found between was called mocked by the phone
+    mocked = models.BooleanField(default=False)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["source", "gate", "forward", "at"], name="tracking_crossing_unique")
+        ]
+        indexes: ClassVar[list] = [models.Index(fields=["track", "gate", "at"], name="tracking_crossing_passing")]
+
+    def __str__(self) -> str:
+        return f"{self.track_id} {self.gate_id} {self.at}"
+
+
+class StreamChange(models.Model):
+    """A timing point whose lines are to be written anew (R6): a request moves ``asked_at`` on, the thread writes the
+    point and removes the row only if ``asked_at`` is what it read."""
+
+    objects: ClassVar[models.Manager[StreamChange]]
+
+    tracking = models.ForeignKey(EventTracking, on_delete=models.CASCADE, related_name="stream_changes")
+    point = models.IntegerField()
+    asked_at = models.DateTimeField()
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["tracking", "point"], name="tracking_stream_change_unique")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tracking_id}: {self.point}"
