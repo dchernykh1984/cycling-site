@@ -4,6 +4,7 @@
 // desktop/page/models/ (scripts/virtual_ride/build_bike.py and build_rider.py; their makers in CREDITS.txt). Further
 // off, and below high, a rider is the page's own figure: a pack of many is drawn as light as before. So is a ghost
 // or a rider away made before the models came, and a kit's thumbnail.
+import { makeScreen, secondLine } from './computer.js';
 import { makeHands } from './hands.js';
 
 export const NEAR_M = 90, GEAR = 2.7;
@@ -280,7 +281,7 @@ export function startRiders() {
   // BARS_TILT; the page's drop bar, round gloves, computer and tyre out of sight. Until the first bike's file has
   // come, the page's bars; after a change of bike, the last one's until the new one's has come. Bars that cannot be
   // put there -- a file built anew otherwise -- leave the page's, said once.
-  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null, mount = null;
+  let shownBars = null, shownFor = null, clamp = null, barsFailed = false, cockpit = null, pageY = null, liftedY = null, mount = null, screen = null;
   const barMaterial = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: 0.55, metalness: 0.3 }); // as the page's bars
   const barPoints = file => {
     const scene = models[file].scene, bar = scene.getObjectByName(BARS_NEAR) || scene.getObjectByName(BARS), at = bar.geometry.attributes.position, v = new THREE.Vector3(), out = [];
@@ -315,6 +316,9 @@ export function startRiders() {
     // the page's computer with them, on its mount; the page's own drop bar, round gloves and computer out of sight
     const computer = bars.children.filter(o => o.name === 'computer').map(o => Object.assign(o.clone(), { visible: true })), under = new THREE.Box3();
     computer.forEach(o => { o.position.y += COMPUTER_UP_M; });
+    // its screen showing the ride (computer.js), in the HUD's own font
+    screen ||= makeScreen(THREE, getComputedStyle(document.querySelector('#vSpeed')).fontFamily);
+    computer.filter(o => o.geometry.type === 'PlaneGeometry').forEach(o => { o.material = screen.material; });
     computer.forEach(o => { o.updateMatrix(); o.geometry.computeBoundingBox(); under.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)); });
     deck.add(own, hands, ...computer, mount ||= makeMount(THREE, barMaterial, under));
     deck.rotation.x = BARS_TILT; deck.position.y = SEAT_RAISE_M[seat] || 0; deck.name = 'own deck';
@@ -339,6 +343,10 @@ export function startRiders() {
       try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
     }
     lift(!!shownBars && !barsFailed);
+    if (cockpit && screen) { // the computer's numbers, the HUD's own
+      const text = id => document.querySelector(id).textContent;
+      screen.draw(text('#vSpeed'), secondLine({ mode: Sensors.mode(), power: text('#vPower'), hr: Sensors.reading('hr') != null ? text('#vHR') : null, cad: Sensors.crank() != null ? text('#vCad') : null, seconds: raceT }));
+    }
   });
   return { on: () => !!ready, bars: () => shownBars, deck: () => (cockpit ? cockpit.deck : null) };
 }
