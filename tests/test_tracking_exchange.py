@@ -1,0 +1,207 @@
+"""A phone's exchange with the site (issue #447, contracts/tracker-api.md, research R3, R4, R15): pieces kept whole
+or not at all, the ranges held, the newest position, the end of the recording, and the request's limits."""
+
+import datetime
+import gzip
+import itertools
+import json
+from unittest import mock
+
+from django.db import OperationalError
+from django.test import TestCase
+from django.utils import timezone
+
+from accounts.models import User
+from api.tests import _competition, _registration, _user
+from calendar_app.models import Competition
+from tracking import exchange, keys, store
+from tracking.models import EventTracking, Piece, Track
+
+PHONE = "0123456789abcdef0123456789abcdef"
+SOURCE = PHONE[:12]
+
+
+def _piece(seq: int, moments: list[int], source: str = SOURCE, flags: int = 0) -> dict:
+    """A piece of positions a second apart along a meridian, as the app packs it: differences after the first."""
+
+    def column(values):
+        return [values[0]] + [b - a for a, b in itertools.pairwise(values)]
+
+    n = len(moments)
+    return {
+        "seq": seq,
+        "source": source,
+        "count": n,
+        "t": column(moments),
+        "clock": column([m + 120 for m in moments]),
+        "lat": column([43_238_900 + 10 * i for i in range(n)]),
+        "lon": column([76_945_600] * n),
+        "acc": column([6] * n),
+        "speed": column([83] * n),
+        "battery": column([71] * n),
+        "flags": column([flags] * n),
+    }
+
+
+def _ms(moment: datetime.datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+class ExchangeTest(TestCase):
+    def setUp(self):
+        fresh = mock.patch.object(exchange, "allowance", exchange.Allowance())
+        fresh.start()
+        self.addCleanup(fresh.stop)
+        self.comp = _competition(submitted_by=_user("org", role=User.Role.ORGANIZER), date_start=timezone.localdate())
+        self.tracking = EventTracking.objects.create(competition=self.comp, enabled=True)
+        self.rider = _user("rider")
+        self.entry = _registration(self.comp, user=self.rider)
+        code = keys.issue_code(self.rider, self.entry)
+        self.secret, self.key = keys.exchange(code, PHONE)
+        self.now = _ms(timezone.now())
+
+    def _send(self, body: dict, gzipped: bool = False, **headers):
+        data = json.dumps({"v": 1, **body}).encode()
+        if gzipped:
+            data = gzip.compress(data)
+            headers["HTTP_CONTENT_ENCODING"] = "gzip"
+        return self.client.post(
+            "/api/v1/tracker/exchange",
+            data,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.secret}",
+            **headers,
+        )
+
+    def _moments(self, count=3, start=None):
+        start = self.now if start is None else start
+        return [start + 1000 * i for i in range(count)]
+
+    def test_a_piece_is_kept_whole_on_the_disk_before_held_names_it(self):
+        piece = _piece(1, self._moments())
+        resp = self._send({"piece": piece}, gzipped=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Cache-Control"], "no-store")
+        data = resp.json()
+        self.assertEqual(data["piece"]["result"], "kept")
+        self.assertEqual(data["held"], [[1, 1]])
+        row = Piece.objects.get()
+        self.assertEqual(store.read(row.track, row.offset), piece)
+        self.assertEqual((row.count, row.first["lat"], row.last["lat"]), (3, 43_238_900, 43_238_920))
+        self.assertGreater(Track.objects.get().bytes, 0)
+
+    def test_a_piece_sent_again_changes_nothing_and_another_of_its_number_is_refused(self):
+        piece = _piece(1, self._moments())
+        self._send({"piece": piece})
+        size = store.path_of(Track.objects.get()).stat().st_size
+        self.assertEqual(self._send({"piece": piece}).json()["piece"]["result"], "kept")
+        self.assertEqual(store.path_of(Track.objects.get()).stat().st_size, size)
+        other = self._send({"piece": _piece(1, self._moments(4))}).json()
+        self.assertEqual((other["piece"]["result"], other["piece"]["code"]), ("refused", "conflict"))
+        self.assertEqual(other["held"], [[1, 1]])
+
+    def test_a_piece_the_site_cannot_read_is_refused_for_good(self):
+        broken = _piece(2, self._moments()) | {"count": 4}
+        data = self._send({"piece": broken}).json()
+        self.assertEqual((data["piece"]["result"], data["piece"]["code"]), ("refused", "malformed"))
+        self.assertEqual(data["refused"], [[2, 2]])
+        self.assertEqual(self._send({"piece": broken}).json()["piece"]["code"], "malformed")
+        not_its = self._send({"piece": _piece(3, self._moments(), source="ffffffffffff")}).json()
+        self.assertEqual(not_its["piece"]["code"], "malformed")
+
+    def test_positions_outside_the_events_days_wait_and_are_taken_once_the_days_move(self):
+        later = _ms(timezone.now() + datetime.timedelta(days=5))
+        data = self._send({"piece": _piece(1, self._moments(start=later))}).json()
+        self.assertEqual((data["piece"]["result"], data["piece"]["code"]), ("later", "outside_days"))
+        self.assertEqual(data["waiting"], [[1, 1]])
+        Competition.objects.filter(pk=self.comp.pk).update(date_end=timezone.localdate() + datetime.timedelta(days=5))
+        data = self._send({"piece": _piece(1, self._moments(start=later))}).json()
+        self.assertEqual((data["piece"]["result"], data["held"], data["waiting"]), ("kept", [[1, 1]], []))
+
+    def test_positions_partly_outside_are_kept_and_counted_as_dropped(self):
+        early = _ms(timezone.now() - datetime.timedelta(days=3))
+        moments = [early, *self._moments(2)]
+        data = self._send({"piece": _piece(1, moments)}).json()
+        self.assertEqual((data["piece"]["result"], data["piece"]["dropped"]), ("kept", 1))
+
+    def test_a_piece_waits_while_the_event_is_closed_or_timing_by_tracks_off(self):
+        self.comp.is_hidden = True
+        self.comp.save(update_fields=["is_hidden"])
+        self.assertEqual(self._send({"piece": _piece(1, self._moments())}).json()["piece"]["code"], "event_closed")
+        self.comp.is_hidden = False
+        self.comp.save(update_fields=["is_hidden"])
+        self.tracking.enabled = False
+        self.tracking.save(update_fields=["enabled"])
+        self.assertEqual(self._send({"piece": _piece(1, self._moments())}).json()["piece"]["code"], "tracking_off")
+        self.assertFalse(Piece.objects.exists())
+
+    def test_a_full_disk_and_a_busy_track_make_a_piece_wait(self):
+        with mock.patch("tracking.exchange.has_room", return_value=False):
+            self.assertEqual(self._send({"piece": _piece(1, self._moments())}).json()["piece"]["code"], "disk_full")
+        with mock.patch("tracking.exchange._locked", side_effect=OperationalError):
+            resp = self._send({"now": {"t": self.now, "lat": 0, "lon": 0}, "piece": _piece(1, self._moments())})
+            self.assertEqual(resp.json()["piece"]["code"], "busy")
+            self.assertFalse(self._send({"finished": {"pieces": 1}}).json()["finished"])
+        self.assertFalse(Piece.objects.exists())
+
+    def test_the_recording_is_whole_once_every_piece_up_to_its_word_is_settled(self):
+        self._send({"piece": _piece(1, self._moments())})
+        data = self._send({"piece": _piece(2, self._moments(start=self.now + 10_000)), "finished": {"pieces": 3}})
+        self.assertEqual((data.json()["finished"], data.json()["whole"]), (True, False))
+        data = self._send({"piece": _piece(3, self._moments(start=self.now + 20_000))}).json()
+        self.assertEqual((data["finished"], data["whole"]), (True, True))
+        data = self._send({"piece": _piece(4, self._moments(start=self.now + 30_000))}).json()
+        self.assertEqual((data["finished"], data["whole"]), (False, False))  # the recording goes on
+
+    def test_the_newest_position_is_kept_inside_the_days_until_a_piece_covers_it(self):
+        now = {"t": self.now + 1000, "clock": self.now, "lat": 43_238_900, "lon": 76_945_600, "acc": 6, "battery": 70}
+        self._send({"now": now})
+        track = Track.objects.get()
+        self.assertEqual([p["t"] for p in track.ahead], [self.now + 1000])
+        self.assertIsNotNone(track.newest_at)
+        self._send({"piece": _piece(1, self._moments())})
+        self.assertEqual(Track.objects.get().ahead, [])
+        far = now | {"t": _ms(timezone.now() + datetime.timedelta(days=4))}
+        self._send({"now": far})
+        self.assertEqual(Track.objects.get().ahead, [])
+
+    def test_a_request_too_large_unreadable_or_of_another_version_is_400(self):
+        self.assertEqual(self._send({"pad": "x" * 17_000}).status_code, 400)
+        self.assertEqual(self._send({"v": 2}).status_code, 400)
+        bad = self.client.post(
+            "/api/v1/tracker/exchange",
+            b"\x1f\x8bnot gzip",
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.secret}",
+            HTTP_CONTENT_ENCODING="gzip",
+        )
+        self.assertEqual(bad.status_code, 400)
+        big = gzip.compress(json.dumps({"v": 1, "pad": "x" * 70_000}).encode())
+        self.assertLess(len(big), 16 * 1024)
+        resp = self.client.post(
+            "/api/v1/tracker/exchange",
+            big,
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.secret}",
+            HTTP_CONTENT_ENCODING="gzip",
+        )
+        self.assertEqual(resp.status_code, 400)
+
+    def test_a_rejected_entry_is_403_and_a_key_taken_back_401(self):
+        self.entry.is_rejected = True
+        self.entry.save(update_fields=["is_rejected"])
+        self.assertEqual(self._send({}).status_code, 403)
+        keys.revoke(self.key)
+        self.assertEqual(self._send({}).status_code, 401)
+
+    def test_a_keys_allowance_refuses_past_it_but_never_a_call_for_help(self):
+        exchange.allowance.BURST = 2  # this test's own allowance (setUp): two requests at once
+        exchange.allowance._buckets.clear()
+        self.assertEqual([self._send({}).status_code for _ in range(3)], [200, 200, 429])
+        self.assertEqual(self._send({"help": {"id": "c0ffee01", "t": self.now}}).status_code, 200)
+
+    def test_the_state_says_the_event_and_what_is_held(self):
+        self._send({"piece": _piece(1, self._moments())})
+        resp = self.client.get("/api/v1/tracker/state", HTTP_AUTHORIZATION=f"Bearer {self.secret}")
+        data = resp.json()
+        self.assertEqual((data["event"]["id"], data["held"], data["whole"]), (self.comp.pk, [[1, 1]], False))

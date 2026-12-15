@@ -7244,3 +7244,24 @@ msgstr "Телефоны с трекером"
 
 msgid "That phone no longer sends your tracks."
 msgstr "Этот телефон больше не отправляет ваши треки."
+
+msgid "The site cannot read this part of the track."
+msgstr "Сайт не может прочитать эту часть трека."
+
+msgid "The site holds another part of the track under this number."
+msgstr "Под этим номером на сайте уже есть другая часть трека."
+
+msgid "Timing by tracks is off for this event."
+msgstr "Хронометраж по трекам для этого мероприятия выключен."
+
+msgid "The event is not open now."
+msgstr "Мероприятие сейчас закрыто."
+
+msgid "The site's disk is nearly full: the track will be sent later."
+msgstr "Диск сайта почти заполнен: трек отправится позже."
+
+msgid "The site is busy with this track: it will be sent again."
+msgstr "Сайт занят этим треком: он будет отправлен ещё раз."
+
+msgid "This part of the track is outside the event's days."
+msgstr "Эта часть трека — вне дней мероприятия."
