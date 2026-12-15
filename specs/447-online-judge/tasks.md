@@ -30,39 +30,52 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 3 -- tracks: pieces in, ranges out (US1; FR-005-010, FR-012-013; R3, R4, R15, R16)
 
-- [x] T008 `Track`, `TrackSource`, `Piece`, `LinePoint`; `tracking/store.py` (append-only files on the private
+- [x] T008 `Track`, `TrackSource`, `Piece` (`LinePoint` comes with the maps, T017); `tracking/store.py` (append-only files on the private
   disk, `TRACKS_DIR`, the disk reserve), `tracking/pieces.py` (decode, check, ranges held).
 - [x] T009 `api/endpoints/tracker.py`: a piece in, the ranges held out, the newest position; limits (R15);
   `no-store`; tests with pieces out of order, repeated, too large, outside the event's window.
 
 ## Slice 4 -- gates, crossings, the online judge's streams, recount (US2, US3; FR-017-020, FR-022-029; R5, R6, R14)
 
-- [ ] T010 `Gate`, `Crossing`, `StreamChange`; `tracking/geometry.py`, `tracking/crossings.py` (the gate's least
-  pause), gates by API and on the event's map (`static/tracking/gates-editor.js`).
-- [ ] T011 `protocols/streams.py` (`clock`, `_replace`, the writing rule moved from `trainer/race.py`);
-  `tracking/streams.py` (the device `online-judge`, priority from the event's setting); `tracking/recount.py`
-  (the background thread beside `trainer/sending.py`'s, `gunicorn.conf.py`); the set-backs of R10/R14 from the
-  start list, group times, registrations and the event's place.
+- [ ] T010 `Gate` and its checks (a line's ends, a circle's radius, `point_back` only for a line passed either way,
+  no timing point shared by two gates for one group, no category given starts by two gates), `GET`/`POST`/`PATCH`/
+  `DELETE .../tracking/gates` (event-tracking-api.md); a gate's change asks a recount; tests.
+- [ ] T011 `tracking/geometry.py`: a step between two positions crossing a line (its direction) or entering a circle,
+  at the moment between them; tests.
+- [ ] T012 `Crossing`, `StreamChange`; `tracking/crossings.py`: a held piece's crossings inside it and across its
+  seams with the same source's neighbours once both are held, never across a break or a hole (R5); passings by the
+  gate's pause and the one that counts by the sources' ranks; the points marked changed in the piece's transaction
+  (R6); tests.
+- [ ] T013 `protocols/streams.py`: `clock`, the stream's replace and the writing rule, moved from `trainer/race.py`
+  for both; `tracking/streams.py`: a marked point's lines from its counted crossings and the riders' bibs, the
+  device `online-judge` at the event's tracks' priority, a change of the priority written with a raised revision;
+  tests.
+- [ ] T014 `tracking/recount.py`: the background thread beside `trainer/sending.py`'s (`gunicorn.conf.py`) writing
+  the marked points every few seconds and counting tracks again where asked (`POST .../tracking/recount`, a gate's
+  change, the event's days, margin or place); the marks a bib change, a deleted entry or account and a category
+  change leave; tests.
+- [ ] T015 the gates on the settings page's map (`static/tracking/gates-editor.js`, Leaflet as `route_track.js`);
+  Playwright at 360 px.
 
 ## Slice 5 -- groups' starts from gates (FR-020, FR-021; R7)
 
-- [ ] T012 `GroupStart`, `tracking/starts.py` (the burst), its lines in the group-times stream; tests.
+- [ ] T016 `GroupStart`, `tracking/starts.py` (the burst), its lines in the group-times stream; tests.
 
 ## Slice 6 -- the riders' map (US4, US7; FR-033-040, FR-043-045; R9, R10, R11, R17)
 
-- [ ] T013 `tracking/access.py` (who sees, how late, the secret link, `TrackingInvite`), `tracking/shown.py` and
+- [ ] T017 `tracking/access.py` (who sees, how late, the secret link, `TrackingInvite`), `tracking/shown.py` and
   `ShownMarks`; the readers' API; the map layer `static/tracking/tracking-map.js`, full screen, the silent and
   the holes for the organizer; Playwright at 360 px.
 
 ## Slice 7 -- calls for help (US5; FR-041-042, FR-046; R12)
 
-- [ ] T014 `HelpCall`, `tracking/help.py`: take, the banner, the map's mark, the e-mail, the answer; API; tests.
+- [ ] T018 `HelpCall`, `tracking/help.py`: take, the banner, the map's mark, the e-mail, the answer; API; tests.
 
 ## Slice 8 -- a rider's track file; the assistant's question (US6, US8; FR-004, FR-014-016; R13, R18)
 
-- [ ] T015 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
+- [ ] T019 `tracking/files.py` and `calendar_app/tracks.py` readers keeping times: add or replace a track after
   asking; API; tests.
-- [ ] T016 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
+- [ ] T020 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
   the assistant's question (`assistant/skills/event/`, prompt, fields).
 
 ## Done when
