@@ -30,9 +30,9 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 
 ## Slice 3 -- tracks: pieces in, ranges out (US1; FR-005-010, FR-012-013; R3, R4, R15, R16)
 
-- [ ] T008 `Track`, `TrackSource`, `Piece`, `LinePoint`; `tracking/store.py` (append-only files on the private
+- [x] T008 `Track`, `TrackSource`, `Piece`, `LinePoint`; `tracking/store.py` (append-only files on the private
   disk, `TRACKS_DIR`, the disk reserve), `tracking/pieces.py` (decode, check, ranges held).
-- [ ] T009 `api/endpoints/tracker.py`: a piece in, the ranges held out, the newest position; limits (R15);
+- [x] T009 `api/endpoints/tracker.py`: a piece in, the ranges held out, the newest position; limits (R15);
   `no-store`; tests with pieces out of order, repeated, too large, outside the event's window.
 
 ## Slice 4 -- gates, crossings, the online judge's streams, recount (US2, US3; FR-017-020, FR-022-029; R5, R6, R14)
