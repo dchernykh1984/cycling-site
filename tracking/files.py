@@ -8,6 +8,7 @@ which makes it a source ranked above them for the time it covers. Nothing held i
 """
 
 import datetime
+import logging
 import statistics
 import uuid
 from pathlib import Path
@@ -19,6 +20,8 @@ from cycling_site.storage import has_room
 
 from . import analysis, line, pieces, store
 from .models import FileState, Piece, PieceState, SourceKind, Track, TrackSource
+
+logger = logging.getLogger(__name__)
 
 MAX_BYTES = 50 * 1024 * 1024
 #: A file this far from the track held, as a median over the moments both cover, differs.
@@ -143,6 +146,10 @@ def read(source: TrackSource) -> None:
         found = sorted(positions_of(source), key=lambda p: p.t)
     except ValueError as exc:
         _refuse(source, str(exc) if str(exc) == Reason.ANOTHER_RIDE else Reason.FORMAT)
+        return
+    except Exception:  # a cut or broken file -- an XML parser's error is a SyntaxError -- is never read again
+        logger.info("a rider's file %s could not be read", source.pk, exc_info=True)
+        _refuse(source, Reason.FORMAT)
         return
     if not found:
         _refuse(source, Reason.EMPTY)

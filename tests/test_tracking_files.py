@@ -69,6 +69,11 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         TrackSource.objects.filter(kind=SourceKind.FILE).delete()
         self.assertEqual(self._upload("photo.jpg", b"\xff\xd8").json()["reason"], "format")
 
+    def test_a_cut_file_is_refused_once_and_never_read_again(self):
+        self._upload("ride.gpx", _gpx(CROSSING)[:-40])  # cut short in the middle of its last position
+        self._rounds(1)
+        self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "format"))
+
     def test_the_apps_file_of_another_ride_is_refused(self):
         header = f"# ride-track v1 event={self.comp.pk + 1} entry={self.entry.pk}\n"
         data = header + "1797236400000#43238900#76945600#5#80#70#0#\n"
