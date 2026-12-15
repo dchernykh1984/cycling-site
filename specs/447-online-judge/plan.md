@@ -126,7 +126,7 @@ cycling_site/settings/base.py   + TRACKS_DIR; the app's package and signing cert
 cycling_site/urls.py            + /.well-known/assetlinks.json; the tracker's open and sign-in pages; the secret link
 event_photos/bindings.py        + a change of the event's bibs marks its points as changed (R6); the parser reads a
                                 line's time shift too (R10)
-api/endpoints/start_list.py     + an upload sets the analysis of the event's tracks back (R14)
+api/endpoints/start_list.py     + an upload sets back the tracks of the riders whose start it changed (R10, R14)
 registrations/, calendar_app/   + a rider's category, a category's laps and name, the event's days, its place:
                                 the analysis set back, a recount asked where R14 says; an entry or an account
                                 deleted, or the event's place (its zone) changed: the event's points marked changed

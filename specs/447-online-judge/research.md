@@ -215,9 +215,12 @@ yet reached, and any stretch the site holds no positions for, is unknown.
     laps (one where it names none). **Their start** is their group's start plus their own start delay from the
     event's start list (a time trial's), as the generator takes it (`calculator.py`: the group's start and
     `start_delay`): the start list's lines as the generator merges them, devices in id order, a rider's first line
-    found by their `r<registration>` reference, else by their bib, its time shift (the ninth field, `H:MM:SS`, as
-    `trainer/race.py` writes it) read by the start list's parser in `event_photos/bindings.py`, which reads the bibs
-    and references today; a start-list upload sets the event's tracks back (R14) -- the group's start where the site
+    found by their `r<registration>` reference, else by their bib, its time shift (field 9 counted from 0, as the generator and
+    `event_photos/bindings.py` count; `D HH:MM:SS.mmm` as StartProtocolMaker writes it, `H:MM:SS` as `trainer/race.py`
+    does -- read as the generator's `parse_time_string` reads it: an optional day, then `H:M` with optional seconds
+    and fraction, a bare `0` for none) read by the start list's parser in `event_photos/bindings.py`, which reads the
+    bibs and references today; a start-list upload sets back only the tracks of the riders whose start it changed --
+    their line's time shift, group or bib, or the line added or removed --, compared with the lists held before (R14) -- the group's start where the site
     knows one -- the group's line in the event's group-times streams, the online judge's `GroupStart` among them at
     the tracks' priority, of the device of the smallest priority number -- two devices of that number: the first
     line in the streams' order, devices by id, as the generator takes it --, as the protocol generator chooses it (a
@@ -276,7 +279,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
   - **The e-mail**: to the event's organizer -- its author, the one the site knows the event by --, in their
     language, once a call. The background thread (R14) sends it, not the phone's request, and tries again
     until it is sent (`mailed_at`). The site has no other named organizers of an event; administrators see the
-    banner.
+    banner. An event with no author -- the account deleted, `submitted_by` set null -- has no one to mail: the call's
+    `mailed_at` is set with nothing sent, so the thread stops trying, and the call stays on the banner of the
+    administrators, who may edit every event.
   - **The map's mark** through R10 like any mark.
 - **Why**: the maintainer's answers (second and third rounds).
 
@@ -284,7 +289,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 
 - **Decision**: `calendar_app/tracks.py` gains readers that keep each position's time for the formats that have it
   -- GPX, TCX, FIT -- and the app's own file (the tracker app's `contracts/ride-file.md`): UTF-8, a first line `#
-  ride-track v1 event=<id> entry=<id> source=<id>` -- `key=value` words, a key the site does not know ignored --,
+  ride-track v1 event=<id> entry=<id> source=<id>` -- `key=value` words, a key the site does not know ignored; `event` and `entry`, where given, must be the
+  upload's event and registration, else the file is refused with the reason `another_ride`, and a file without them
+  is taken --,
   then a line a position -- the satellites' time in milliseconds since 1970 (UTC), latitude and longitude in
   millionths of a degree, accuracy in metres, speed in tenths of a metre a second, battery in per cent, flags (bit 0
   mocked, bit 1 after a break), each followed by `#` --, a line not whole or beginning with `#` skipped, a field
@@ -306,11 +313,13 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 ## R14. The background thread: analysis, streams, recounts
 
 - **Decision**: one thread started by gunicorn as `trainer/sending.py`'s is, with its own lock in Postgres. Every
-  few seconds, for each event with timing by tracks on and something new -- and for any event with a call not
-  yet mailed, timing on or off, for the e-mails alone --: it brings each changed track's stays
+  few seconds, for each event with timing by tracks on and something new -- for what readers are shown, also with
+  nothing new until the event's days, margin and delay are past, since a delay and the silent mark move with the
+  clock alone (R10) -- and for any event with a call not yet mailed, timing on or off, for the e-mails alone --: it brings each changed track's stays
   and window up to date (R10), works out the groups' starts (R7), writes the timing points marked as changed
   (R6), builds what each level of reader is shown (R10), sends the calls' e-mails (R12), and, where a recount is
-  asked (`recount_asked_at`), reads the event's tracks one by one and counts their crossings again.
+  asked -- the event's (`EventTracking.recount_asked_at`) or one track's (`Track.recount_asked_at`) --, reads those
+  tracks one by one and counts their crossings again.
 - **Long work between rounds**: each round first writes the marked streams, the groups' starts, what readers are
   shown and the calls' e-mails; a recount, a file's reading and an analysis set back to its beginning then get a few
   seconds, a track (or a slice of a file) at a time, and go on in the next round -- so a whole event's recount or
@@ -332,11 +341,12 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 - **What is worked out again**: a change of the event's gates, of a rider's category, of the event's days or
   margin, and a recount set the analysis back -- of every track of the event, or of the one track --
   to its beginning (`analysed_to` cleared); so do a group's start that moves (a `GroupStart`, or the group's line
-  in another device's group-times stream) and a change of a category's laps, for that category's tracks; a
-  category renamed marks the groups' starts as changed (point -1), its name being in their lines. A change of the
-  event's days, its margin (the tracking settings) or its place (whose zone moves the days' bounds in UTC) also asks
-  a recount of the event (`recount_asked_at`), positions now in or out of the days being counted again; a rider
-  moved to another category asks a recount of their track and marks the points of the gates serving either
+  in another device's group-times stream) and a change of a category's laps, for that category's tracks; a start-list upload, for the tracks of the riders
+  whose start it changed (R10); a
+  category renamed marks the groups' starts as changed (point -1), its name being in their lines. A change of a
+  gate (but its names and its order on the page), of the event's days, its margin (the tracking settings) or its
+  place (whose zone moves the days' bounds in UTC) also asks a recount of the event (`recount_asked_at`), positions now in or out of the days being counted again; a rider
+  moved to another category asks a recount of their track (`Track.recount_asked_at`) and marks the points of the gates serving either
   category and the groups' starts (-1) as changed. A change of the delay alone builds only what readers are
   shown again. A piece that
   fills a hole behind `analysed_to` sets it back to the piece's first moment. The thread then works the stays,
