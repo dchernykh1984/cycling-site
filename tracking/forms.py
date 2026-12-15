@@ -64,8 +64,11 @@ class TrackingSettingsForm(forms.ModelForm):
     def save(self, commit=True):
         """The settings saved, with what a change of them sets going: a new priority rewrites every stream of the
         online judge with a raised revision (R6); a new margin counts the tracks again, positions now in or out of
-        the days (R14)."""
-        tracking = super().save(commit=commit)
+        the days (R14). Only the settings are written: the secret link's key and the thread's queues, changed by
+        others meanwhile, are left as they are."""
+        tracking = super().save(commit=False)
+        if commit:
+            tracking.save(update_fields=SETTINGS_FIELDS if tracking.pk else None)
         if commit and "priority" in self.changed_data:
             crossings.mark_changed(tracking, streams.all_points(tracking))
         if commit and "margin_h" in self.changed_data:

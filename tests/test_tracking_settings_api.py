@@ -1,10 +1,26 @@
 """An event's timing-by-tracks settings through the API (issue #447, FR-001, FR-002; event-tracking-api.md)."""
 
 from django.test import TestCase
+from django.utils import timezone
 
 from accounts.models import User
 from api.tests import ApiTestMixin, _competition, _user
+from tracking.forms import TrackingSettingsForm, settings_of
 from tracking.models import EventTracking
+
+
+class SettingsKeepOthersChangesTest(TestCase):
+    def test_saving_the_settings_leaves_a_secret_link_replaced_meanwhile_and_the_threads_queues(self):
+        tracking = EventTracking.objects.create(competition=_competition(title_ru="Race"))
+        stale = EventTracking.objects.get(pk=tracking.pk)  # another editor's form, opened before
+        tracking.replace_key()
+        EventTracking.objects.filter(pk=tracking.pk).update(shown_asked_at=timezone.now())
+        form = TrackingSettingsForm(settings_of(stale) | {"priority": 80}, instance=stale)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        saved = EventTracking.objects.get()
+        self.assertEqual((saved.priority, saved.key, saved.key_version), (80, tracking.key, 2))
+        self.assertIsNotNone(saved.shown_asked_at)
 
 
 class TrackingSettingsApiTest(TestCase, ApiTestMixin):
