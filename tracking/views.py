@@ -18,14 +18,15 @@ from django.views.decorators.http import require_POST
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
+from cycling_site.storage import has_room
 from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
 
-from . import access, keys, watch
+from . import access, files, keys, watch
 from . import help as calls
 from .forms import TrackingSettingsForm, gate_dict
-from .models import EventTracking, Gate, GateKind, HelpCall, Track, TrackerKey
+from .models import EventTracking, FileState, Gate, GateKind, HelpCall, SourceKind, Track, TrackerKey, TrackSource
 
 
 def settings_page(request, pk: int):
@@ -60,6 +61,9 @@ def settings_page(request, pk: int):
             "link": link_of(request, tracking) if tracking.pk else "",
             "watch": _watch_rows(tracking),
             "calls": _calls_with_links(tracking),
+            "entries": CompetitionRegistration.objects.filter(
+                competition=competition, is_rejected=False, user__isnull=False
+            ).order_by("last_name", "first_name"),
         },
     )
 
@@ -266,3 +270,38 @@ def _calls_with_links(tracking: EventTracking) -> list[dict]:
     for row in rows:
         row["links"] = point_links(row["lat"], row["lon"], row["name"]) if row["lat"] is not None else []
     return rows
+
+
+@login_required
+@require_POST
+def file_upload(request, pk: int):
+    """The settings page's "Add a rider's track file" (FR-014): read in the background, as through the API."""
+    competition = _edited(request, pk)
+    entry = CompetitionRegistration.objects.filter(
+        pk=request.POST.get("entry") or 0, competition=competition, user__isnull=False
+    ).first()
+    upload = request.FILES.get("file")
+    fits = upload is not None and upload.size is not None and upload.size <= files.MAX_BYTES and has_room(upload.size)
+    if entry is not None and entry.user_id is not None and upload is not None and fits:
+        tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+        found, _ = Track.objects.get_or_create(
+            tracking=tracking, registration=entry, defaults={"user_id": entry.user_id}
+        )
+        files.take(found, upload, upload.name or "")
+    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
+
+
+@login_required
+@require_POST
+def file_act(request, pk: int, file_id: int):
+    """The watch's "Replace the track" (the organizer's yes for a file that differs) and "Drop the file"."""
+    competition = _edited(request, pk)
+    source = TrackSource.objects.filter(
+        pk=file_id, kind=SourceKind.FILE, track__tracking__competition=competition
+    ).first()
+    if source is not None:
+        if request.POST.get("action") == "replace" and source.file_state == FileState.DIFFERS:
+            files.replace(source)
+        elif request.POST.get("action") == "drop":
+            files.drop(source)
+    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")

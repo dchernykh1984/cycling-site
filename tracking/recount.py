@@ -19,10 +19,21 @@ from django.utils import timezone
 
 from trainer import alarms
 
-from . import analysis, crossings, line, shown, store, streams
+from . import analysis, crossings, files, line, shown, store, streams
 from . import help as help_calls
 from .crossings import Point
-from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, Piece, PieceState, Track, TrackSource
+from .models import (
+    GROUP_STARTS_POINT,
+    Crossing,
+    EventTracking,
+    FileState,
+    Gate,
+    Piece,
+    PieceState,
+    SourceKind,
+    Track,
+    TrackSource,
+)
 from .pieces import positions
 
 logger = logging.getLogger(__name__)
@@ -103,11 +114,18 @@ def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
     steps = (
         (lambda: Track.objects.filter(line_dirty=True).select_related("tracking"), line.rebuild, "a line failed"),
         (_tracks_asked, recount_track, "counting a track again failed"),
+        (_files_to_read, files.read, "reading a rider's file failed"),
         (analysis.to_analyse, analysis.analyse, "working out a track's window failed"),
     )
     for items, work, failure in steps:
         if not _within(deadline, items(), work, failure):
             return
+
+
+def _files_to_read():
+    return TrackSource.objects.filter(kind=SourceKind.FILE, file_state=FileState.READING).select_related(
+        "track__tracking", "track__registration"
+    )
 
 
 def _tracks_asked() -> list[Track]:
@@ -148,7 +166,31 @@ def _all_crossings(track: Track) -> tuple[list[Crossing], set[int]]:
             pairs = crossings.steps(points, seam, None)
             found += crossings.crossings_of(track, source, gates, pairs, window)
             before, before_seq = points[-1], piece.seq
-    return found, read
+    return _files_rule(track, found), read
+
+
+def _files_rule(track: Track, found: list[Crossing]) -> list[Crossing]:
+    """A rider's files among the sources (R5, R13): a filling file's crossings count only at moments no phone's
+    positions cover -- where a phone covered the moment and found none, the phone's word stands --; inside the time a
+    replacing file covers, that file's crossings alone count."""
+    files = list(TrackSource.objects.filter(track=track, kind=SourceKind.FILE, file_state=FileState.ADDED))
+    if not files:
+        return found
+    phones = list(
+        Piece.objects.filter(track=track, state=PieceState.HELD, source__kind=SourceKind.PHONE).values_list(
+            "t_first", "t_last"
+        )
+    )
+    replacing = [(f.pk, f.covers_from, f.covers_to) for f in files if f.replaces and f.covers_from and f.covers_to]
+    filling = {f.pk for f in files if not f.replaces}
+    kept = []
+    for crossing in found:
+        if crossing.source_id in filling and any(a and b and a <= crossing.at <= b for a, b in phones):
+            continue
+        if any(pk != crossing.source_id and a <= crossing.at <= b for pk, a, b in replacing):
+            continue
+        kept.append(crossing)
+    return kept
 
 
 def recount_track(track: Track) -> None:

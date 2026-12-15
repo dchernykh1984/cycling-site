@@ -11,7 +11,7 @@ from django.utils import timezone
 from event_photos.models import IssuedBib
 from registrations.models import CompetitionRegistration
 
-from .models import EventTracking, HelpCall, Piece, PieceState, Track, TrackerKey, TrackSource
+from .models import EventTracking, HelpCall, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 
 def _ms(moment: datetime.datetime | None) -> int | None:
@@ -78,7 +78,18 @@ def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now) -
         and HelpCall.objects.filter(track=track, called_off_at__isnull=True, answered_at__isnull=True).exists(),
         "hidden": track is not None and track.hidden_at is not None,
         "mocked": pieces.aggregate(n=Sum("mocked"))["n"] or 0,
-        "files": [],
+        "files": [
+            {
+                "file": s.pk,
+                "name": s.file_name,
+                "state": s.file_state,
+                "reason": s.file_reason,
+                "overlap_s": s.overlap_s,
+                "median_m": s.median_m,
+            }
+            for s in sources
+            if s.kind == SourceKind.FILE
+        ],
     }
 
 

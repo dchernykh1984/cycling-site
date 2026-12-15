@@ -234,6 +234,9 @@ def _take_locked(key: TrackerKey, tracking: EventTracking, track: Track, piece: 
     line.on_held(track, source, row, found)
     if track.analysed_to is not None and row.t_first <= track.analysed_to:
         analysis.set_back(Track.objects.filter(pk=track.pk))  # a hole filled behind the analysis (R14)
+    if TrackSource.objects.filter(track=track, kind=SourceKind.FILE).exists():
+        # a rider's file among the sources: which crossings count is the recount's rule (R5, R13)
+        Track.objects.filter(pk=track.pk).update(recount_asked_at=timezone.now())
     first, last = found[0].t, found[-1].t
     track.ahead = [p for p in track.ahead if not first <= p.get("t", 0) <= last]
     track.bytes += len(data)

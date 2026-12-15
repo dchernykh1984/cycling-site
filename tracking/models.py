@@ -208,6 +208,13 @@ class SourceKind(models.TextChoices):
     FILE = "file"
 
 
+class FileState(models.TextChoices):
+    READING = "reading"
+    ADDED = "added"
+    DIFFERS = "differs"
+    REFUSED = "refused"
+
+
 class TrackSource(models.Model):
     """Where a track's pieces come from: a phone (its installation id shortened) or, later, a file."""
 
@@ -221,6 +228,17 @@ class TrackSource(models.Model):
     rank = models.IntegerField(default=0)
     # the phone's word that its recording is over and how many pieces it has; None while it records
     finished_pieces = models.PositiveIntegerField(null=True, blank=True)
+    # a rider's file the organizer uploaded (R13): its name and kind, what became of it, and against the track held
+    file_name = models.CharField(max_length=200, blank=True)
+    file_kind = models.CharField(max_length=8, blank=True)
+    file_state = models.CharField(max_length=8, choices=FileState.choices, blank=True)
+    file_reason = models.CharField(max_length=32, blank=True)
+    overlap_s = models.PositiveIntegerField(null=True, blank=True)
+    median_m = models.PositiveIntegerField(null=True, blank=True)
+    # the organizer's yes for a file that differs: it replaces the track for the time it covers (FR-016)
+    replaces = models.BooleanField(default=False)
+    covers_from = models.DateTimeField(null=True, blank=True)
+    covers_to = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [
