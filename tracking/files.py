@@ -65,18 +65,24 @@ def take(track: Track, upload, name: str) -> TrackSource:
         rank=_FILLING_RANK,
         file_name=name[:200],
         file_kind=kind[:8],
-        file_state=FileState.READING,
-    )
+    )  # no state until its file is whole on the disk: the thread reads only what is
     if kind in _NO_TIMES or (kind not in TIMED_KINDS and kind != "app"):
         source.file_state = FileState.REFUSED
         source.file_reason = Reason.NO_TIMES if kind in _NO_TIMES else Reason.FORMAT
         source.save(update_fields=["file_state", "file_reason"])
         return source
     target = path_of(source)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with target.open("wb") as out:
-        for chunk in upload.chunks():
-            out.write(chunk)
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("wb") as out:
+            for chunk in upload.chunks():
+                out.write(chunk)
+    except BaseException:
+        target.unlink(missing_ok=True)
+        source.delete()
+        raise
+    source.file_state = FileState.READING
+    source.save(update_fields=["file_state"])
     return source
 
 

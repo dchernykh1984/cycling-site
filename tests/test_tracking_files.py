@@ -11,7 +11,7 @@ from django.utils.translation import override
 
 from api.tests import ApiTestMixin, _user
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
-from tracking import recount
+from tracking import files, recount
 from tracking.models import Crossing, FileState, Piece, SourceKind, Track, TrackSource
 
 
@@ -73,6 +73,18 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         self._upload("ride.gpx", _gpx(CROSSING)[:-40])  # cut short in the middle of its last position
         self._rounds(1)
         self.assertEqual((self._file().file_state, self._file().file_reason), (FileState.REFUSED, "format"))
+
+    def test_a_file_is_left_to_the_thread_only_once_it_is_whole_on_the_disk(self):
+        seen = []
+
+        class Watched(SimpleUploadedFile):
+            def chunks(self, chunk_size=None):
+                seen.append(TrackSource.objects.filter(file_state=FileState.READING).exists())
+                yield from super().chunks(chunk_size)
+
+        track, _ = Track.objects.get_or_create(tracking=self.tracking, registration=self.entry, user=self.rider)
+        source = files.take(track, Watched("ride.gpx", _gpx(CROSSING)), "ride.gpx")
+        self.assertEqual((seen, source.file_state), ([False], FileState.READING))
 
     def test_the_apps_file_of_another_ride_is_refused(self):
         header = f"# ride-track v1 event={self.comp.pk + 1} entry={self.entry.pk}\n"
