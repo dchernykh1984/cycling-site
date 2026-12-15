@@ -3,6 +3,7 @@
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -13,6 +14,7 @@ from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
 from registrations.models import CompetitionRegistration
@@ -20,7 +22,7 @@ from trainer.app_tokens import CHALLENGE
 
 from . import keys
 from .forms import TrackingSettingsForm
-from .models import EventTracking
+from .models import EventTracking, TrackerKey
 
 
 def settings_page(request, pk: int):
@@ -126,3 +128,14 @@ def tracker_open(request):
     code = request.GET.get("code", "")
     context = {"meta_title": gettext("The tracker app")} | (_links(request, code) if code else {})
     return _private(render(request, "tracking/open.html", context))
+
+
+@login_required
+@require_POST
+def revoke_key(request, key_id: int):
+    """The cabinet's "Revoke" by a tracker phone: it sends for the member no more."""
+    key = TrackerKey.objects.filter(user=request.user, pk=key_id, revoked_at__isnull=True).first()
+    if key is not None:
+        keys.revoke(key)
+        messages.success(request, gettext("That phone no longer sends your tracks."))
+    return redirect(f"{reverse('account_profile')}#{Section.TRACKER_PHONES}")

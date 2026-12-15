@@ -89,6 +89,27 @@ class RiderPagesTest(TestCase):
         self.assertContains(resp, "/tracker/open/?code=abc")
 
 
+class CabinetPhonesTest(TestCase):
+    def test_the_member_takes_a_phone_back_in_the_cabinet(self):
+        rider = _user("rider")
+        comp = _competition(date_start=timezone.localdate())
+        key = TrackerKey.objects.create(
+            user=rider, registration=_registration(comp, user=rider), digest="d" * 64, installation="a" * 32
+        )
+        with override("en"):
+            profile, revoke = reverse("account_profile"), reverse("tracker_key_revoke", args=[key.pk])
+        self.client.force_login(_user("thief"))
+        self.client.post(revoke)
+        key.refresh_from_db()
+        self.assertIsNone(key.revoked_at)
+        self.client.force_login(rider)
+        self.assertContains(self.client.get(profile), revoke)
+        self.assertRedirects(self.client.post(revoke), profile + "#tracker-phones", fetch_redirect_response=False)
+        key.refresh_from_db()
+        self.assertIsNotNone(key.revoked_at)
+        self.assertNotContains(self.client.get(profile), 'id="tracker-phones"')
+
+
 class AssetLinksTest(TestCase):
     def test_nothing_is_claimed_without_the_apps_settings(self):
         self.assertEqual(self.client.get("/.well-known/assetlinks.json").status_code, 404)

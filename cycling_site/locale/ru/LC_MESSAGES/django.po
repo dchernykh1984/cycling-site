@@ -7238,3 +7238,9 @@ msgstr "Для какой заявки приложение будет отпр�
 
 msgid "You have no entries in events with timing by tracks. Register for such an event, then sign in from the app again."
 msgstr "У вас нет заявок на мероприятия с хронометражем по трекам. Зарегистрируйтесь на такое мероприятие и снова войдите из приложения."
+
+msgid "Tracker phones"
+msgstr "Телефоны с трекером"
+
+msgid "That phone no longer sends your tracks."
+msgstr "Этот телефон больше не отправляет ваши треки."
