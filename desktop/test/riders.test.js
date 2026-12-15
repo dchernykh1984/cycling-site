@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
 import { handFrame, handPieces } from '../page/hands.js';
-import { BACK_BONES, BARS, BARS_LIFT_M, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, handOn, looksOf, makeMount, paints, turnOf } from '../page/riders.js';
+import { BACK_BONES, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, handOn, looksOf, makeMount, paints, turnOf } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
 const holds = file => {
@@ -138,9 +138,9 @@ test('a bike carries its bars twice: light for every rider near, whole for the e
   assert.ok(barsOf(looksOf('road')[0]).triangles > 12000); // the drop bar whole: the hoods, the levers, the tape
 });
 
-test('in first person a forearm leaves the frame past the eyes, at the widest lens: no stump of an arm in sight', () => {
+test('in first person an arm ends behind the camera\'s near plane, so at any lens no stump of an arm is in sight', () => {
   // the eyes before the bars: the page's place for them (js/render.js onResize, (0, -0.36, -0.5) from the camera),
-  // lifted BARS_LIFT_M, the deck tipped BARS_TILT about the bars' middle; the camera's near plane 0.15 m before it
+  // the deck tipped BARS_TILT about the bars' middle (its lift moves y alone); the camera's near plane 0.15 m before it
   const clamp = clampOf(barsOf(looksOf('road')[0]).points), cos = Math.cos(BARS_TILT), sin = Math.sin(BARS_TILT);
   for (const [kind, [file, bikeSeat]] of Object.entries(BIKES)) {
     const seat = OWN_SEAT[bikeSeat] || bikeSeat;
