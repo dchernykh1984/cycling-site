@@ -1,0 +1,79 @@
+"""The online judge's timing streams (issue #447, research R6): its counted crossings written as one more device.
+
+A request only marks a timing point as changed (``crossings.mark_changed``); the background thread writes each marked
+point's lines anew from the rows, in time order -- ``bib#time#nextLap#`` in the event's zone, never a ``finish``: the
+protocol generator counts the laps --, while the event has its upload token, is approved and not deleted and has timing
+by tracks on. A rider without a bib has no line yet; their crossings wait as rows.
+"""
+
+from django.db import transaction
+from django.db.models import Q
+
+from event_photos.models import IssuedBib
+from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
+from protocols.streams import clock, replace, stream, writes
+
+from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange
+
+
+def _model(point: int):
+    return (FinishTimesUpload, {}) if point == 0 else (RemotePointUpload, {"point_number": point})
+
+
+def lines(tracking: EventTracking, point: int) -> list[str]:
+    """The point's lines from its counted crossings: of the gates timing it, forward, or back where the gate times
+    its way back as this point."""
+    timing = Q(gate__point=point) & (Q(forward=True) | Q(gate__point_back__isnull=True)) | Q(
+        gate__point_back=point, forward=False
+    )
+    rows = list(
+        Crossing.objects.filter(timing, gate__tracking=tracking, counted=True, track__registration__isnull=False)
+        .order_by("at", "pk")
+        .values_list("track__registration_id", "at")
+    )
+    bibs = dict(
+        IssuedBib.objects.filter(registration_id__in={r for r, _at in rows}, state=IssuedBib.State.ACTIVE).values_list(
+            "registration_id", "bib"
+        )
+    )
+    zone = tracking.competition.timezone
+    return [f"{bibs[entry]}#{clock(at, zone)}#nextLap#" for entry, at in rows if entry in bibs]
+
+
+def write_point(tracking: EventTracking, point: int) -> None:
+    """One point's stream of the online judge, at the event's tracks' priority; a changed priority alone is written
+    with a raised revision, so the protocol generator reads it."""
+    model, key = _model(point)
+    with transaction.atomic():
+        row = stream(model, tracking.competition, ONLINE_JUDGE_DEVICE, **key)
+        if row.priority != tracking.priority:
+            row.priority = tracking.priority
+            row.client_revision += 1
+            row.save(update_fields=["priority", "client_revision", "updated_at"])
+        replace(row, lines(tracking, point))
+
+
+def write_marked(tracking: EventTracking) -> int:
+    """Every marked point written, and its mark taken off only if no request moved it meanwhile; returns how many.
+    The marks are kept while the site may not write the event's timing, and written once it may."""
+    if not (tracking.enabled and writes(tracking.competition)):
+        return 0
+    written = 0
+    for change in StreamChange.objects.filter(tracking=tracking).exclude(point=GROUP_STARTS_POINT):
+        write_point(tracking, change.point)
+        StreamChange.objects.filter(pk=change.pk, asked_at=change.asked_at).delete()
+        written += 1
+    return written
+
+
+def all_points(tracking: EventTracking) -> set[int]:
+    """Every point the online judge times or has written: its gates' and its streams'."""
+    points = {p for gate in Gate.objects.filter(tracking=tracking) for p in gate.points()}
+    if FinishTimesUpload.objects.filter(competition_id=tracking.competition_id, device_id=ONLINE_JUDGE_DEVICE).exists():
+        points.add(0)
+    points |= set(
+        RemotePointUpload.objects.filter(
+            competition_id=tracking.competition_id, device_id=ONLINE_JUDGE_DEVICE
+        ).values_list("point_number", flat=True)
+    )
+    return points

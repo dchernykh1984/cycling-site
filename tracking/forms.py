@@ -4,10 +4,12 @@ from typing import cast
 
 from django import forms
 from django.forms.models import model_to_dict
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from registrations.models import RegistrationCategory
 
+from . import crossings, streams
 from .models import RADIUS_MAX_M, RADIUS_MIN_M, STAY_LEAST_S, EventTracking, Gate, GateKind, MarkField
 
 SETTINGS_FIELDS = [
@@ -58,6 +60,17 @@ class TrackingSettingsForm(forms.ModelForm):
         # in the choices' order, each once: what the mark shows does not depend on the order ticked
         chosen = set(self.cleaned_data["mark_fields"])
         return [value for value in MarkField.values if value in chosen]
+
+    def save(self, commit=True):
+        """The settings saved, with what a change of them sets going: a new priority rewrites every stream of the
+        online judge with a raised revision (R6); a new margin counts the tracks again, positions now in or out of
+        the days (R14)."""
+        tracking = super().save(commit=commit)
+        if commit and "priority" in self.changed_data:
+            crossings.mark_changed(tracking, streams.all_points(tracking))
+        if commit and "margin_h" in self.changed_data:
+            EventTracking.objects.filter(pk=tracking.pk).update(recount_asked_at=timezone.now())
+        return tracking
 
     def clean(self):
         data = super().clean()
