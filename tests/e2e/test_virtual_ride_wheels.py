@@ -98,7 +98,7 @@ def test_one_s_own_circumference_starts_from_the_wheel_s(page: Page, live_server
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize(("circ", "shown"), [(2146, "700\u00d730C"), (2190, "mm")])
 def test_settings_kept_before_are_read_from_their_circumference(page: Page, live_server, circ, shown):
-    page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps({'circ': circ}))})")
+    page.add_init_script(f"localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps({'circ': circ}))})")
     _trainer_in_its_menu(page, live_server)
     expect(page.locator("#circ")).to_have_value(shown)
     assert page.evaluate("settings.circ") == circ

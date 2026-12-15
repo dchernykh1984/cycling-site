@@ -131,7 +131,7 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
     _riding(page, "race", "center")
     page.evaluate(_CARD, {"left": False, "abandons": True})  # the lobby's list, its card in it
     page.evaluate(_CATCH_POSTS)
-    page.evaluate("localStorage.setItem('alatau:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000 }))")
+    page.evaluate("localStorage.setItem('virtual-ride:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000 }))")
     said = page.locator("#pauseLeave")
     page.click("#btnPause")
     page.click("#btnFinish")  # Save pressed once, then the other button: that one is asked for
@@ -144,7 +144,7 @@ def test_a_group_race_left_unsaved_past_one_s_start_asks_first_and_is_left_for_g
     assert got == ["menu", 0, ["/groups/9/leave"]], got
     assert dialogs.said == []
     # nothing of it kept to come back to, and its card says so at once
-    assert page.evaluate("localStorage.getItem('alatau:resume')") is None
+    assert page.evaluate("localStorage.getItem('virtual-ride:resume')") is None
     expect(page.locator('#mpGroups .mp-group[data-gid="9"] .go')).to_have_text(page.evaluate("t('mp.left')"))
 
 
@@ -188,11 +188,11 @@ def test_a_ride_together_left_unsaved_asks_nothing_and_keeps_it_to_carry_on(page
     dialogs = _Dialogs(page)
     _riding(page, "ride", "center")
     page.evaluate(_CATCH_POSTS)
-    page.evaluate("localStorage.setItem('alatau:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000 }))")
+    page.evaluate("localStorage.setItem('virtual-ride:resume', JSON.stringify({ gid: 9, uid: 1, s: 3000 }))")
     page.click("#btnPause")
     page.click("#btnQuit")
     assert dialogs.said == []
-    assert page.evaluate("[phase, posts.length, JSON.parse(localStorage.getItem('alatau:resume')).gid]") == [
+    assert page.evaluate("[phase, posts.length, JSON.parse(localStorage.getItem('virtual-ride:resume')).gid]") == [
         "menu",
         0,
         9,

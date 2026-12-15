@@ -274,7 +274,7 @@ def test_a_link_to_a_ride_switches_a_workout_to_its_mode_once_and_leaves_a_mode_
 ):
     """A ride's link switches a workout to a free ride the first time it is listed; a member who then picked a workout
     again was flipped back by the next poll."""
-    page.add_init_script("localStorage.setItem('alatau:settings', JSON.stringify({ mode: 'plan' }))")
+    page.add_init_script("localStorage.setItem('virtual-ride:settings', JSON.stringify({ mode: 'plan' }))")
     page.goto(f"{live_server.url}/static/trainer/virtual-ride.html?lang=en&group=7")
     page.wait_for_function("typeof mpFollowLink === 'function' && typeof LINKED !== 'undefined'")
     modes = page.evaluate(
@@ -778,7 +778,7 @@ def test_an_organizer_s_discord_box_is_kept_sent_with_the_race_shown_on_its_card
     expect(page.locator("#mpDiscordHint")).to_be_visible()
     page.check("#mpDiscord")
     assert page.evaluate(
-        "settings.discordRoom === true && JSON.parse(localStorage.getItem('alatau:settings')).discordRoom"
+        "settings.discordRoom === true && JSON.parse(localStorage.getItem('virtual-ride:settings')).discordRoom"
     )
     # gathering asks for it, and a refusal of Discord's is said
     sent = page.evaluate(

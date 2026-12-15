@@ -60,7 +60,7 @@ def test_a_profile_naming_no_gender_picks_among_both_figures_and_the_figure_come
     assert worn == ["madina", "female", True, True, True], worn
     expect(page.locator("#hRider [data-t^='sec.rider']")).to_have_text(page.evaluate("t('sec.riderF')"))
     expect(page.locator("#kitNow")).to_have_text(page.evaluate("t('kit.now', { name: t('kit.hoops') })"))
-    assert '"kit":"madina"' in page.evaluate("localStorage.getItem('alatau:settings')")
+    assert '"kit":"madina"' in page.evaluate("localStorage.getItem('virtual-ride:settings')")
     # the preview's words name the kit too
     expect(page.locator("#charPrev")).to_have_attribute(
         "aria-label", page.evaluate("t('a11y.riderPreviewF', { kit: t('kit.hoops') })")

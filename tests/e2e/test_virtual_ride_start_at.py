@@ -84,7 +84,7 @@ def test_each_route_keeps_its_own_kilometre(page: Page, live_server):
 def test_a_kilometre_kept_past_the_route_s_limit_starts_where_the_field_says(page: Page, live_server, route):
     # (the maintainer, 2026-11-30) 56 kept from before on a 6.9 km loop said 6.8 km and started at 0.8, round the loop
     kept = {"route": route, "start": {"from": "km"}, "startKm": {route: 56}}
-    page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))})")
+    page.add_init_script(f"localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(kept))})")
     _trainer_in_its_menu(page, live_server)
     limit = page.evaluate(f"startLimitKm(ROUTES.find(r => r.id === '{route}'))")
     expect(page.locator("#startKm")).to_have_value(str(limit))
@@ -95,7 +95,7 @@ def test_a_kilometre_kept_past_the_route_s_limit_starts_where_the_field_says(pag
 @pytest.mark.django_db(transaction=True)
 def test_the_kilometre_every_route_once_shared_goes_to_the_route_chosen(page: Page, live_server):
     kept = {"route": "medeu", "start": {"from": "km", "km": 56}}
-    page.add_init_script(f"localStorage.setItem('alatau:settings', {json.dumps(json.dumps(kept))})")
+    page.add_init_script(f"localStorage.setItem('virtual-ride:settings', {json.dumps(json.dumps(kept))})")
     _trainer_in_its_menu(page, live_server)
     assert page.evaluate("[settings.startKm, settings.start]") == [{"medeu": 56}, {"from": "km"}]
     # shown at the route's limit, which is where the ride starts
@@ -228,7 +228,7 @@ def test_a_page_closed_in_the_middle_of_a_ride_keeps_where_it_was(page: Page, li
     page.evaluate(
         "() => { phase = 'race'; me.stats.dist = 1000; me.s = world.S00 + 1111; dispatchEvent(new Event('pagehide')); }"
     )
-    assert page.evaluate("JSON.parse(localStorage.getItem('alatau:settings')).resume.center") == 1111
+    assert page.evaluate("JSON.parse(localStorage.getItem('virtual-ride:settings')).resume.center") == 1111
 
 
 @pytest.mark.django_db(transaction=True)

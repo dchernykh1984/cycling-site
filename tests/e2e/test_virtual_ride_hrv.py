@@ -14,7 +14,7 @@ def test_the_hrv_box_is_kept_and_the_strap_s_rr_intervals_go_with_the_ride(page:
     expect(page.locator("label:has(#hrvOn)")).to_have_text(page.evaluate("t('bt.hrv')"))
     expect(page.locator("#hrvHint")).to_have_text(page.evaluate("t('bt.hrvHint')"))
     page.check("#hrvOn")
-    assert json.loads(page.evaluate("localStorage.getItem('alatau:settings')"))["hrv"] is True
+    assert json.loads(page.evaluate("localStorage.getItem('virtual-ride:settings')"))["hrv"] is True
     # a heart rate measurement's RR intervals, in 1/1024 s: after a one-byte pulse; after a two-byte pulse and the
     # energy spent; and none when its flags say there are none
     parsed = page.evaluate(
