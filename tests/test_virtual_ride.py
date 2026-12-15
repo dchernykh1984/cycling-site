@@ -1,6 +1,7 @@
 """The "Virtual ride" tab: the trainer page in the site's frame, linked from the navbar in every skin."""
 
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -176,11 +177,13 @@ class VirtualRideNameTests(TestCase):
     """(the maintainer, 2026-12-15) The ride was named after one range of mountains, alatau: it rides every map."""
 
     def test_no_file_of_the_ride_or_its_app_is_named_after_a_place(self):
+        # the sources only: the app's packages and a build of it (dist/, a copy of an older page) are not walked
         desktop = Path(settings.BASE_DIR) / "desktop"
         for base in (trainer_page.PAGE.parent, desktop):
-            for path in base.rglob("*"):
-                if "node_modules" not in path.parts:
-                    self.assertNotIn("alatau", path.name.lower(), path)
+            for folder, folders, files in os.walk(base):
+                folders[:] = [name for name in folders if name not in ("node_modules", "dist")]
+                for name in folders + files:
+                    self.assertNotIn("alatau", name.lower(), Path(folder) / name)
 
     def test_the_old_name_stays_only_where_what_was_kept_under_it_moves_or_goes(self):
         # the browser's keys move to the new name (js/helpers.js), the city file's old database is dropped (js/start.js)
