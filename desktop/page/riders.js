@@ -74,16 +74,19 @@ export const COMPUTER_UP_M = 0.015;
 // deck's tip, stood in the air, and two bands either side of the stem were not theirs): one, on the stem's faceplate
 // in the middle, an arm up from it and forward to a cradle under the computer, the computer over the stem. `under`:
 // the computer's box in the deck, whose middle the bar's axis runs through (clampOf), along x
+// its pieces, metres: the foot [wide, high, deep] and how far before the bar's axis it stands, the arm [wide, thick]
+// and how far before the computer's middle it reaches, the cradle [wide, thick, deep]
+const MOUNT = { foot: [0.03, 0.026, 0.006], footBefore: 0.011, arm: [0.02, 0.006], armShort: 0.012, cradle: [0.034, 0.004, 0.036] };
 export function makeMount(THREE, material, under) {
   const g = new THREE.Group(), add = (w, h, d, y, z, tilt = 0) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material); m.position.set(0, y, z); m.rotation.x = tilt; m.renderOrder = 5; g.add(m);
   };
-  const face = -(BAR_R + 0.011), middle = (under.min.z + under.max.z) / 2, top = under.min.y;
-  add(0.03, 0.026, 0.006, 0, face); // its foot on the faceplate
-  // the arm, from the foot's top up to the cradle
-  const from = [0.006, face - 0.003], to = [top - 0.005, middle + 0.012], long = Math.hypot(to[0] - from[0], to[1] - from[1]);
-  add(0.02, 0.006, long, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2, Math.atan2(to[0] - from[0], from[1] - to[1]));
-  add(0.034, 0.004, 0.036, top - 0.002, middle); // the cradle, its top against the computer
+  const { foot, arm, cradle } = MOUNT, face = -(BAR_R + MOUNT.footBefore), middle = (under.min.z + under.max.z) / 2, top = under.min.y;
+  add(...foot, 0, face); // its foot on the faceplate
+  // the arm, from the foot's upper half up to under the cradle
+  const from = [foot[1] / 4, face - foot[2] / 2], to = [top - cradle[1] - arm[1] / 2, middle + MOUNT.armShort], long = Math.hypot(to[0] - from[0], to[1] - from[1]);
+  add(arm[0], arm[1], long, (from[0] + to[0]) / 2, (from[1] + to[1]) / 2, Math.atan2(to[0] - from[0], from[1] - to[1]));
+  add(cradle[0], cradle[1], cradle[2], top - cradle[1] / 2, middle); // the cradle, its top against the computer
   g.name = 'mount';
   return g;
 }
