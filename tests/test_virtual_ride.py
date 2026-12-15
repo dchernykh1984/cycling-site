@@ -29,6 +29,18 @@ class VirtualRideTests(TestCase):
             self.assertContains(response, "trainer/virtual-ride.html")
             self.assertContains(response, title)
 
+    def test_the_page_is_described_by_what_it_is_not_by_a_city(self):
+        # (the maintainer, 2026-12-15) "Ride Almaty's routes" was said of a page whose maps go beyond one city
+        english = "Ride virtual routes on an indoor trainer."
+        for lang in ("ru", "kk", "en"):
+            with translation_override(lang):
+                url = reverse("virtual_ride")
+                said = gettext(english)
+            self.assertEqual(self.client.get(url).context["meta_description"], said, lang)
+            self.assertEqual(said == english, lang == "en", said)  # translated
+            for city in ("Almaty", "\u0410\u043b\u043c\u0430\u0442"):  # the Cyrillic spelling's stem
+                self.assertNotIn(city, said, lang)
+
     def test_the_trainer_is_told_the_language_of_the_page(self):
         for lang in ("ru", "kk", "en"):
             with translation_override(lang):
