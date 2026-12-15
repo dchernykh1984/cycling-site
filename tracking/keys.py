@@ -1,0 +1,102 @@
+"""A phone's key (issue #447, research R2, contracts/tracker-api.md): a one-time code, its exchange, the key's life.
+
+The code comes from the event page's button or its scanned code (no challenge), or from the app's own sign-in (a PKCE
+challenge, S256), and lives five minutes, as the desktop app's (``trainer.app_tokens``). Only hashes are kept.
+"""
+
+import datetime
+import hmac
+import re
+import secrets
+
+from django.db import transaction
+from django.utils import timezone
+
+from trainer.app_tokens import APP_CODE_LIFETIME, VERIFIER, digest, s256
+
+from .models import EventTracking, TrackerCode, TrackerKey
+
+#: A key ends this long after its event's window, the window worked out when it is used: a call for help is heard
+#: until then.
+KEY_AFTER_EVENT = datetime.timedelta(days=7)
+#: Its last use is written at most this often: a phone sends every minute.
+KEY_USE_EVERY = datetime.timedelta(minutes=15)
+#: The phone's own id: 32 lowercase hex digits.
+INSTALLATION = re.compile(r"[0-9a-f]{32}")
+
+
+def issue_code(user, registration, challenge: str = "") -> str:
+    """A one-time code for the member's own entry; the caller has checked the entry and the challenge. Codes never
+    exchanged leave as each new one comes, their lifetime past."""
+    TrackerCode.objects.filter(created_at__lt=timezone.now() - APP_CODE_LIFETIME).delete()
+    code = secrets.token_urlsafe(32)
+    TrackerCode.objects.create(user=user, registration=registration, digest=digest(code), challenge=challenge)
+    return code
+
+
+def exchange(code: str, installation: str, verifier: str = "") -> tuple[str, TrackerKey] | None:
+    """The key for a code, once: within its lifetime, with the verifier its challenge was made from (none for a code
+    the page gave), for an event with timing by tracks on. The phone's earlier key for that entry is replaced."""
+    if not INSTALLATION.fullmatch(installation or ""):
+        return None
+    with transaction.atomic():
+        found = (
+            TrackerCode.objects.select_for_update()
+            .select_related("registration__competition")
+            .filter(digest=digest(code or ""))
+            .first()
+        )
+        if found is None:
+            return None
+        found.delete()  # one exchange, right or wrong: a guessed verifier gets no second try
+        if timezone.now() - found.created_at > APP_CODE_LIFETIME or not _verified(found.challenge, verifier):
+            return None
+        if not EventTracking.objects.filter(competition_id=found.registration.competition_id, enabled=True).exists():
+            return None
+        TrackerKey.objects.filter(registration=found.registration, installation=installation).delete()
+        secret = secrets.token_urlsafe(32)
+        key = TrackerKey.objects.create(
+            user=found.user, registration=found.registration, digest=digest(secret), installation=installation
+        )
+    return secret, key
+
+
+def _verified(challenge: str, verifier: str) -> bool:
+    if not challenge:
+        return not verifier
+    return bool(VERIFIER.fullmatch(verifier or "")) and hmac.compare_digest(s256(verifier), challenge)
+
+
+def ends_at(tracking: EventTracking) -> datetime.datetime:
+    """When the event's keys stop sending."""
+    return tracking.window()[1] + KEY_AFTER_EVENT
+
+
+def find(secret: str) -> TrackerKey | None:
+    """A key still good: not taken back, its member active, its event not deleted and not over a week ago."""
+    key = (
+        TrackerKey.objects.select_related("user", "registration__competition__tracking")
+        .filter(digest=digest(secret or ""), revoked_at__isnull=True)
+        .first()
+    )
+    if key is None or not key.user.is_active:
+        return None
+    event = key.registration.competition
+    try:
+        tracking = event.tracking
+    except EventTracking.DoesNotExist:
+        return None
+    if event.is_deleted or timezone.now() > ends_at(tracking):
+        return None
+    return key
+
+
+def touch(key: TrackerKey) -> None:
+    now = timezone.now()
+    if key.used_at is None or now - key.used_at >= KEY_USE_EVERY:
+        TrackerKey.objects.filter(pk=key.pk).update(used_at=now)
+        key.used_at = now
+
+
+def revoke(key: TrackerKey) -> None:
+    TrackerKey.objects.filter(pk=key.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
