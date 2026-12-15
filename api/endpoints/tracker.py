@@ -115,8 +115,8 @@ def exchange_(request, response: HttpResponse):
     response["Cache-Control"] = "no-store"
     body = _body(request)
     key = _sending_key(request)
-    # a request carrying a call for help is counted, never refused
-    if not exchange.allowance.take(key.pk) and "help" not in body:
+    # a request carrying a call for help is counted, never refused; an empty or broken one is no call
+    if not exchange.allowance.take(key.pk) and not exchange.is_call(body.get("help")):
         raise HttpError(HTTPStatus.TOO_MANY_REQUESTS, "Too many requests")
     tracking = key.registration.competition.tracking
     with translation.override(_language(request)):
