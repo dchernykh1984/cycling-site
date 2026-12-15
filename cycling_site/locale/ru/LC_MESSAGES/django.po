@@ -7393,3 +7393,29 @@ msgstr "Заменить ссылку? Старая перестанет отк�
 
 msgid "Replace the link"
 msgstr "Заменить ссылку"
+
+msgid "Full screen"
+msgstr "Во весь экран"
+
+msgid "Leave full screen"
+msgstr "Выйти из полноэкранного режима"
+
+msgctxt "a rider"
+msgid "finished"
+msgstr "финишировал"
+
+msgctxt "a rider"
+msgid "stopped"
+msgstr "остановился"
+
+msgid "silent, minutes"
+msgstr "молчит, минут"
+
+msgid "The map shows the riders as they ride."
+msgstr "Карта показывает участников в пути без задержки."
+
+msgid "The map shows the riders %(minutes)s minute late."
+msgid_plural "The map shows the riders %(minutes)s minutes late."
+msgstr[0] "Карта показывает участников с опозданием на %(minutes)s минуту."
+msgstr[1] "Карта показывает участников с опозданием на %(minutes)s минуты."
+msgstr[2] "Карта показывает участников с опозданием на %(minutes)s минут."

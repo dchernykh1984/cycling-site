@@ -1,0 +1,91 @@
+/* The riders of timing by tracks on the event's map (issue #447, research R11): their marks polled every 15 s while
+   the page is seen, a rider's track drawn when their mark is tapped -- no line across a break --, and full screen,
+   by the browser's own where it has it, else the map fixed over the page. What a reader is given is the site's to
+   say: nothing here asks for more. */
+(function () {
+  'use strict';
+
+  var data = JSON.parse(document.getElementById('tracking-riders-data').textContent);
+  var map = window.competitionMap;
+  var note = document.getElementById('tracking-riders-note');
+  var button = document.getElementById('tracking-full-screen');
+  var frame = document.getElementById('competition-map-frame');
+  var colour = getComputedStyle(document.body).getPropertyValue('--bs-primary').trim() || undefined;
+  var marks = L.layerGroup().addTo(map);
+  var trackLayer = L.layerGroup().addTo(map);
+  var opened = null;
+  var fitted = false;
+  var EVERY_MS = 15000;
+
+  function label(rider) {
+    var words = Object.keys(rider.fields).map(function (k) { return rider.fields[k]; }).filter(Boolean).join(' ');
+    if (rider.finished) { words += ' — ' + note.dataset.finished; }
+    else if (rider.stopped) { words += ' — ' + note.dataset.stopped; }
+    if (typeof rider.silent_s === 'number' && rider.silent_s >= 300) {
+      words += ' — ' + note.dataset.silent + ' ' + Math.floor(rider.silent_s / 60);
+    }
+    return words;
+  }
+
+  function drawTrack(answer) {
+    trackLayer.clearLayers();
+    var run = [];
+    answer.line.forEach(function (p, i) {
+      if (answer.breaks.indexOf(i) !== -1 && run.length) { L.polyline(run, { color: colour }).addTo(trackLayer); run = []; }
+      run.push([p[0], p[1]]);
+    });
+    if (run.length) { L.polyline(run, { color: colour }).addTo(trackLayer); }
+    answer.points.forEach(function (p) { L.circleMarker([p[0], p[1]], { radius: 3, color: colour }).addTo(trackLayer); });
+  }
+
+  function open(registration) {
+    opened = registration;
+    fetch(data.tracks + registration, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (answer) { if (answer && opened === registration) { drawTrack(answer); } });
+  }
+
+  function draw(answer) {
+    marks.clearLayers();
+    var bounds = [];
+    answer.riders.forEach(function (rider) {
+      var mark = L.circleMarker([rider.lat, rider.lon], { radius: 9, color: colour, weight: 3, fillOpacity: 0.6 });
+      mark.bindTooltip(label(rider), { permanent: true, direction: 'right' });
+      mark.on('click', function () { open(rider.registration); });
+      mark.addTo(marks);
+      bounds.push([rider.lat, rider.lon]);
+    });
+    if (!fitted && bounds.length) { map.fitBounds(bounds, { maxZoom: 15, padding: [30, 30] }); fitted = true; }
+    if (opened !== null) { open(opened); }
+  }
+
+  function poll() {
+    if (document.hidden) { return; }
+    fetch(data.positions, { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (answer) { if (answer) { draw(answer); } });
+  }
+
+  function fullScreen(on) {
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.textContent = on ? button.dataset.leave : button.dataset.enter;
+    frame.classList.toggle('competition-map-fixed', on && !document.fullscreenElement);
+    setTimeout(function () { map.invalidateSize(); }, 50);
+  }
+
+  button.addEventListener('click', function () {
+    var on = button.getAttribute('aria-pressed') !== 'true';
+    if (on && frame.requestFullscreen) {
+      frame.requestFullscreen().then(function () { fullScreen(true); }, function () { fullScreen(true); });
+    } else if (!on && document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      fullScreen(on);
+    }
+  });
+  document.addEventListener('fullscreenchange', function () { fullScreen(!!document.fullscreenElement); });
+  document.addEventListener('visibilitychange', poll);
+
+  poll();
+  setInterval(poll, EVERY_MS);
+})();

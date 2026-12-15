@@ -7374,3 +7374,28 @@ msgstr "Сілтемені ауыстыру керек пе? Ескісі ашы
 
 msgid "Replace the link"
 msgstr "Сілтемені ауыстыру"
+
+msgid "Full screen"
+msgstr "Толық экран"
+
+msgid "Leave full screen"
+msgstr "Толық экраннан шығу"
+
+msgctxt "a rider"
+msgid "finished"
+msgstr "мәреге жетті"
+
+msgctxt "a rider"
+msgid "stopped"
+msgstr "тоқтады"
+
+msgid "silent, minutes"
+msgstr "үнсіз, минут"
+
+msgid "The map shows the riders as they ride."
+msgstr "Карта қатысушыларды кідіріссіз көрсетеді."
+
+msgid "The map shows the riders %(minutes)s minute late."
+msgid_plural "The map shows the riders %(minutes)s minutes late."
+msgstr[0] "Карта қатысушыларды %(minutes)s минут кешігіп көрсетеді."
+msgstr[1] "Карта қатысушыларды %(minutes)s минут кешігіп көрсетеді."

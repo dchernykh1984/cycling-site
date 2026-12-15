@@ -1127,6 +1127,9 @@ class CompetitionDetailView(View):
         # The route file's track, drawn on the map with the start; a city's point is no start, so the
         # map then opens on the track alone.
         ctx["route_track"] = route_track(competition)
+        from tracking.views import riders_map  # the riders' layer of timing by tracks (issue #447)
+
+        ctx["tracking_riders"] = riders_map(request, competition)
         ctx["route_start_is_exact"] = start_point(loc) is not None
         if display is not None:
             lat = float(display.lat)

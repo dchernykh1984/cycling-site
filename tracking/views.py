@@ -191,3 +191,19 @@ def new_link(request, pk: int):
 
 def link_of(request, tracking: EventTracking) -> str:
     return request.build_absolute_uri(reverse("tracking_invite", args=[tracking.competition_id, tracking.key]))
+
+
+def riders_map(request, competition) -> dict | None:
+    """What the event page's map needs for its riders' layer, or None where the asker sees no rider (R9, R11)."""
+    if not EventTracking.objects.filter(competition=competition, enabled=True).exists():
+        return None  # every event's page asks: the one query first
+    seen = access.view(request.user, competition)
+    if seen.level == access.Level.NONE:
+        return None
+    base = f"/api/v1/competitions/{competition.pk}/tracking"
+    return {
+        "positions": f"{base}/positions",
+        "tracks": f"{base}/tracks/",
+        "late_min": seen.delay_s // 60,
+        "moving_only": seen.moving_only,
+    }
