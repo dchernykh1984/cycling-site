@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import * as THREE from '../../trainer/static/trainer/vendor/three/0.187.0/three.module.min.js';
 
-import { GRIPS, handFrame, handPieces } from '../page/hands.js';
+import { GRIPS, armWay, handFrame, handPieces, unit } from '../page/hands.js';
 import { BACK_BONES, BARS, BARS_NEAR, BARS_TILT, BAR_R, BIKES, COMPUTER_UP_M, BIKE_PARTS, LIMB_TURN, OWN_SEAT, SADDLE, beforeEyes, bothHands, clampOf, crankAt, figureFile, gripOn, looksOf, makeMount, paints, surfaceOf, turnOf, turned } from '../page/riders.js';
 
 // a model's own list of what it holds: the JSON at the head of its file
@@ -237,6 +237,14 @@ test('in first person an arm ends behind the camera\'s near plane, so at any len
     const end = [0, 1, 2].map(k => right[k] + frame.x[k] * arm.b[0] + frame.y[k] * arm.b[1] + frame.z[k] * arm.b[2]);
     const camZ = -0.5 + end[1] * sin + end[2] * cos; // the deck's tip turns y into z (its raise moves y alone)
     assert.ok(camZ > -0.15, `${kind}: the forearm ends ${(-camZ).toFixed(2)} m before the eyes`);
+    // in the frame the hand is turned to on this bar (review, 2026-12-15): the wrist bent as a wrist goes, the forearm
+    // toward the eyes, the right arm to the right and down out of the frame (hands.test.js holds the grips' own frames)
+    const pieces = handPieces(seat, frame), pads = pieces.filter(p => p.part === 'pad'), cuff = pieces.find(p => p.cuff);
+    const knuckles = [0, 1, 2].map(k => pads.reduce((sum, p) => sum + p.at[k], 0) / pads.length), forearm = pieces.find(p => p.part === 'arm');
+    const hand = unit(cuff.a.map((v, k) => v - knuckles[k])), along = unit(forearm.b.map((v, k) => v - forearm.a[k]));
+    const bend = Math.acos(hand.reduce((sum, v, k) => sum + v * along[k], 0)) * 180 / Math.PI, way = armWay(frame);
+    assert.ok(bend < 35, `${kind}: the wrist bent ${bend.toFixed(0)} degrees`);
+    assert.ok(way[2] > 0.5 && way[1] * cos - way[2] * sin < 0 && way[0] > 0, `${kind}: the forearm's way ${way}`);
   }
 });
 
