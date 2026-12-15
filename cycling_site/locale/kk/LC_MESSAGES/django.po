@@ -7211,7 +7211,7 @@ msgstr "Бұл мекенжайды жарысқа алып шығатын те�
 msgid "This link is for the tracker app on an Android phone. If you see this page, the phone did not hand the link to the app, or the app is not installed on it."
 msgstr "Бұл сілтеме Android телефонындағы трекер қосымшасына арналған. Бұл бетті көріп тұрсаңыз, телефон сілтемені қосымшаға бермеді немесе қосымша онда орнатылмаған."
 
-msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event's page again."
+msgid "If nothing opens, install the tracker app on this phone and tap \"Ride with the tracker\" on the event page again."
 msgstr "Ештеңе ашылмаса, осы телефонға трекер қосымшасын орнатып, іс-шара бетінде «Трекермен жүру» түймесін қайта басыңыз."
 
 msgid "Which entry will the app send for?"
@@ -7279,3 +7279,83 @@ msgstr "Бұл нүктені сол топ үшін басқа қақпа бе�
 
 msgid "Another gate gives the same group its start."
 msgstr "Сол топқа старт уақытын басқа қақпа береді."
+
+msgid "Gates"
+msgstr "Қақпалар"
+
+msgid "Where the tracks are timed: 0 is the finish line, 1 and on the control points. The start list must name its groups as the event categories are named."
+msgstr "Тректер белгіленетін жерлер: 0 — мәре сызығы, 1-ден бастап — бақылау пункттері. Старт хаттамасы топтарды іс-шара санаттары сияқты атауы керек."
+
+msgctxt "a gate"
+msgid "Change"
+msgstr "Өзгерту"
+
+msgctxt "a timing point"
+msgid "point"
+msgstr "нүкте"
+
+msgid "Delete this gate? The tracks will be counted again."
+msgstr "Бұл қақпаны жою керек пе? Тректер қайта есептеледі."
+
+msgid "No gates yet."
+msgstr "Әзірге қақпа жоқ."
+
+msgid "New gate"
+msgstr "Жаңа қақпа"
+
+msgid "Change the gate"
+msgstr "Қақпаны өзгерту"
+
+msgctxt "a gate"
+msgid "Kind"
+msgstr "Түрі"
+
+msgid "Tap the map at the first end of the line."
+msgstr "Картада сызықтың бірінші ұшын түртіңіз."
+
+msgid "Tap the map at the other end of the line: it is passed from its left to its right."
+msgstr "Картада сызықтың екінші ұшын түртіңіз: одан сол жақтан оң жаққа өтеді."
+
+msgid "Tap the map at the centre of the circle."
+msgstr "Картада шеңбердің центрін түртіңіз."
+
+msgid "Its place is set; tap the map to set it again."
+msgstr "Орны белгіленді; қайта белгілеу үшін картаны түртіңіз."
+
+msgid "Timing point"
+msgstr "Хронометраж нүктесі"
+
+msgid "Point of the way back"
+msgstr "Кері бағыттың нүктесі"
+
+msgid "Radius, metres"
+msgstr "Радиусы, метр"
+
+msgid "Least pause, seconds"
+msgstr "Ең аз үзіліс, секунд"
+
+msgctxt "a gate"
+msgid "Name"
+msgstr "Атауы"
+
+msgid "Groups it serves (none: every group)"
+msgstr "Қызмет ететін топтар (ешқайсысы — барлық топтар)"
+
+msgid "Its groups start here"
+msgstr "Оның топтары осы жерден стартқа шығады"
+
+msgid "It gives its groups their starts"
+msgstr "Топтарына старт уақытын береді"
+
+msgid "Burst, seconds"
+msgstr "Топтасу, секунд"
+
+msgid "Of the group, per cent"
+msgstr "Топтың үлесі, пайыз"
+
+msgid "Save the gate"
+msgstr "Қақпаны сақтау"
+
+msgctxt "a form"
+msgid "Clear"
+msgstr "Тазалау"

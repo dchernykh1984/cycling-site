@@ -17,12 +17,13 @@ from django.views.decorators.http import require_POST
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
-from registrations.models import CompetitionRegistration
+from locations.maps import start_point
+from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
 
 from . import keys
-from .forms import TrackingSettingsForm
-from .models import EventTracking, TrackerKey
+from .forms import TrackingSettingsForm, gate_dict
+from .models import EventTracking, Gate, GateKind, TrackerKey
 
 
 def settings_page(request, pk: int):
@@ -38,11 +39,33 @@ def settings_page(request, pk: int):
             return redirect("tracking_settings", competition.pk)
     else:
         form = TrackingSettingsForm(instance=tracking)
+    gates = Gate.objects.filter(tracking__competition=competition).prefetch_related("categories")
+    categories = RegistrationCategory.objects.filter(competition=competition).order_by("pk")
     return render(
         request,
         "tracking/settings.html",
-        {"competition": competition, "form": form, "meta_title": gettext("Timing by tracks")},
+        {
+            "competition": competition,
+            "form": form,
+            "meta_title": gettext("Timing by tracks"),
+            "gates_data": {
+                "api": f"/api/v1/competitions/{competition.pk}/tracking/gates",
+                "centre": _centre(competition),
+                "gates": [gate_dict(gate) for gate in gates],
+            },
+            "categories": categories,
+            "gate_kinds": GateKind.choices,
+        },
     )
+
+
+def _centre(competition) -> list[float] | None:
+    """Where the gates' map opens: the event's start, else its place; nothing else is assumed (principle VI)."""
+    place = competition.location
+    point = start_point(place)
+    if point is None and place is not None and place.lat is not None and place.lng is not None:
+        point = (place.lat, place.lng)
+    return [float(point[0]), float(point[1])] if point is not None else None
 
 
 def assetlinks(request):

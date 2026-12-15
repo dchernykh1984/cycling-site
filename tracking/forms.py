@@ -165,3 +165,30 @@ class GateForm(forms.ModelForm):
                 self.add_error("point", _("Another gate times this point for the same group."))
             if data.get("starts_groups") and other.starts_groups:
                 self.add_error("starts_groups", _("Another gate gives the same group its start."))
+
+
+def _pair(lat, lon) -> list[float] | None:
+    return None if lat is None or lon is None else [lat, lon]
+
+
+def gate_dict(gate: Gate) -> dict:
+    """A gate as the API and the gates' map give it (contracts/event-tracking-api.md)."""
+    names = model_to_dict(gate, fields=["name_ru", "name_kk", "name_en"])
+    return {
+        "id": gate.pk,
+        "kind": gate.kind,
+        "a": _pair(gate.a_lat, gate.a_lon),
+        "b": _pair(gate.b_lat, gate.b_lon),
+        "centre": _pair(gate.lat, gate.lon),
+        "radius_m": gate.radius_m,
+        "name": {code: names[f"name_{code}"] or "" for code in ("ru", "kk", "en")},
+        "point": gate.point,
+        "point_back": gate.point_back,
+        "categories": sorted(c.pk for c in gate.categories.all()),
+        "pause_s": gate.pause_s,
+        "is_start": gate.is_start,
+        "starts_groups": gate.starts_groups,
+        "burst_s": gate.burst_s,
+        "burst_percent": gate.burst_percent,
+        "order": gate.order,
+    }
