@@ -9,7 +9,14 @@ from django.test import Client, TestCase, override_settings
 from django.utils.translation import override
 
 from calendar_app.models import Competition
-from protocols.models import Protocol, ProtocolVersion
+from protocols.models import (
+    PRIORITY_DEFAULT,
+    FinishTimesUpload,
+    GroupTimesUpload,
+    Protocol,
+    ProtocolVersion,
+    RemotePointUpload,
+)
 
 HTML = b"<html><body><p>Test protocol</p></body></html>"
 
@@ -596,3 +603,18 @@ class ProtocolModelTest(TestCase):
         )
         self.assertIn("Test Race", str(protocol))
         self.assertIn("absolute", str(protocol))
+
+
+class TimingStreamPriorityTest(TestCase):
+    """A stream stored before priorities, or by a program naming none, has the default (#447, FR-030)."""
+
+    def test_a_stream_without_a_priority_has_the_default(self):
+        comp = Competition.objects.create(title_ru="Race", date_start="2026-07-01")
+        streams = [
+            GroupTimesUpload.objects.create(competition=comp, device_id="a"),
+            FinishTimesUpload.objects.create(competition=comp, device_id="a"),
+            RemotePointUpload.objects.create(competition=comp, device_id="a", point_number=1),
+        ]
+        for stream in streams:
+            stream.refresh_from_db()
+            self.assertEqual(stream.priority, PRIORITY_DEFAULT)
