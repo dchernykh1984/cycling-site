@@ -445,11 +445,13 @@ opens on a list of the three and Guest, and each picks their own.
   so that the bar itself shows above the route's profile at the screen's foot -- in the drops higher still, as a
   rider's head is lower there, or the hands in them stood under the profile (2026-12-15) --, and held by the rider's
   hands in cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's
-  horns -- where that bike is held: on the hoods, in the drops, on the grips, at the extensions' tips; each wrist
-  straight as a hand's goes, the forearm coming in from the frame's lower corner. A drop bar is drawn from 30 % of its
-  model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure pedals as
-  a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working in one
-  plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
+  horns -- where that bike is held: a drop bar in its drops -- on the hoods they looked poor (the maintainer,
+  2026-12-15); the figure seen from outside keeps its hoods --, a flat bar on its grips, a time trial's at the
+  extensions' tips; each wrist straight as a hand's goes, the forearm coming in from the frame's lower corner. The
+  computer stands on a mount out in front of the bar, not in the air (2026-12-15). A drop bar is drawn from 30 % of
+  its model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure
+  pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working
+  in one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side.
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and
   patches everywhere, cracks and ash on burnt land, the wind's ripples on sand -- matte: the land takes none of the
   sheen the creatures have.
