@@ -92,7 +92,7 @@ export function fist(r, wrist, arm, upper = null) {
 export const GRIPS = {
   flat: { along: [-1, 0, 0], back: [0, 1, 0], under: 0.02, r: 0.017, wrist: [0.004, 0.047, -0.086] },
   drops: { along: [0, 0.12, -1], back: [0.65, 1, 0], under: 0.03, r: 0.013, wrist: [-0.084, 0.04, -0.01] },
-  aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01], turn: [0.06, 0.44, 0], elbow: 0.27, upper: [0.2, -0.23, 0.95] },
+  aero: { along: [0, 0.3, -0.95], back: [0.6, 0.8, 0], under: 0.012, r: 0.011, wrist: [-0.08, 0.035, -0.01], turn: [0.06, 0.44, 0], elbow: 0.32, upper: [0.2, -0.23, 0.95] },
 };
 // The forearm goes on from the hand as a wrist lets it (the maintainer, 2026-12-14: a wrist bent square to the arm,
 // as none bends): along the back of the hand, from the knuckles through the wrist, turned out by the elbows' spread
