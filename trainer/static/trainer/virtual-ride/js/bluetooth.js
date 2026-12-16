@@ -846,9 +846,12 @@ const Calib = {
     if (!this.inRide() || $('#hud').classList.contains('counting')) { this.sayT = setTimeout(() => this.sayNext(), 500); return; }
     toast(this.unsaid.map(([words]) => words).join(' '), this.unsaid.some(([, warn]) => warn) ? 8 : 6, true); this.unsaid = [];
   },
-  wanted(d) { return !!d.dev.name && (settings.zeroOnConnect || []).some(n => sameName(n, d.dev.name)); },
+  // the names ticked, as a list of names whatever the account's copy holds: the settings come back as any JSON, and
+  // anything else broke the devices' list (review, 2026-12-16)
+  names() { return Array.isArray(settings.zeroOnConnect) ? settings.zeroOnConnect.filter(n => typeof n === 'string') : []; },
+  wanted(d) { return !!d.dev.name && this.names().some(n => sameName(n, d.dev.name)); },
   want(d, on) {
-    const others = (settings.zeroOnConnect || []).filter(n => !sameName(n, d.dev.name));
+    const others = this.names().filter(n => !sameName(n, d.dev.name));
     settings.zeroOnConnect = on ? [...others, d.dev.name] : others; saveSettings();
     if (on) d.zeroAsked = true; // ticked by the member here: this connection is not offered as well
   },
