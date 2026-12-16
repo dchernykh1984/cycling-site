@@ -30,6 +30,16 @@ def test_a_position_on_the_line_makes_one_crossing_of_two_steps():
     assert (first is None) != (second is None)
 
 
+def test_a_position_exactly_on_the_line_counts_as_on_its_right():
+    on = (43.0, 76.0005)
+    # touched from its right (the south) and back: no crossing
+    assert geometry.line(A, B, SOUTH, on) is None and geometry.line(A, B, on, SOUTH) is None
+    # touched from its left and back: a crossing and its way back at the same moment, one passing for the pause
+    there, back = geometry.line(A, B, NORTH, on), geometry.line(A, B, on, NORTH)
+    assert there is not None and back is not None
+    assert (there.fraction, there.forward, back.fraction, back.forward) == (1.0, True, 0.0, False)
+
+
 def test_a_circle_is_crossed_where_the_step_enters_it():
     centre = (43.0, 76.0)
     entered = geometry.circle(centre, 50, (42.999, 76.0), (43.0, 76.0))
