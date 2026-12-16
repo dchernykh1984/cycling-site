@@ -111,7 +111,7 @@
           </form>
           {% endif %}
           {% for file in rider.files %}
-          <span class="d-inline-flex align-items-center gap-1">{{ file.name }}: {% if file.state == "added" %}{% trans "added" context "a file" %}{% elif file.state == "reading" %}{% trans "being read" %}{% elif file.state == "differs" %}{% blocktrans with metres=file.median_m %}{{ metres }} m from the track held{% endblocktrans %}{% else %}{% trans "refused" context "a file" %}{% endif %}</span>
+          <span class="d-inline-flex align-items-center gap-1">{{ file.name }}: {% if file.state == "added" %}{% trans "added" context "a file" %}{% elif file.state == "reading" %}{% trans "being read" %}{% elif file.state == "differs" %}{% blocktrans with metres=file.median_m %}{{ metres }} m from the track held{% endblocktrans %}{% else %}{% trans "refused" context "a file" %}{% if file.reason_words %} &mdash; {{ file.reason_words }}{% endif %}{% endif %}</span>
           {% if file.state == "differs" %}
           <form method="post" action="{% url 'tracking_file_act' competition.pk file.file %}" class="m-0">
             {% csrf_token %}<input type="hidden" name="action" value="replace">

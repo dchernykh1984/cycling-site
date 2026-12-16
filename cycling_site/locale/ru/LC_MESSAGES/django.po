@@ -7568,3 +7568,19 @@ msgstr "%(name)s отменил(а) вызов помощи, сделанный 
 msgctxt "a call for help"
 msgid "called at %(time)s"
 msgstr "вызов в %(time)s"
+
+#: tracking/files.py:47
+msgid "its kind of file keeps no times"
+msgstr "в файлах такого вида нет времени точек"
+
+#: tracking/files.py:47
+msgid "it could not be read"
+msgstr "его не удалось прочитать"
+
+#: tracking/files.py:47
+msgid "it is another rider's or another event's"
+msgstr "это файл другого участника или другого мероприятия"
+
+#: tracking/files.py:47
+msgid "it holds no positions"
+msgstr "в нём нет ни одной точки"

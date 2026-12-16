@@ -259,6 +259,8 @@ def _watch_rows(tracking: EventTracking) -> list[dict]:
     rows = watch.riders(tracking) if tracking.pk else []
     for row in rows:
         row["silent_min"] = row["silent_s"] // 60 if row["silent_s"] is not None else None
+        for file in row["files"]:
+            file["reason_words"] = files.REASON_WORDS.get(file["reason"], "")
     return rows
 
 

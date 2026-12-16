@@ -7547,3 +7547,19 @@ msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында �
 msgctxt "a call for help"
 msgid "called at %(time)s"
 msgstr "%(time)s шақырды"
+
+#: tracking/files.py:47
+msgid "its kind of file keeps no times"
+msgstr "мұндай файлда нүктелердің уақыты жоқ"
+
+#: tracking/files.py:47
+msgid "it could not be read"
+msgstr "оны оқу мүмкін болмады"
+
+#: tracking/files.py:47
+msgid "it is another rider's or another event's"
+msgstr "бұл басқа қатысушының немесе басқа іс-шараның файлы"
+
+#: tracking/files.py:47
+msgid "it holds no positions"
+msgstr "онда бірде-бір нүкте жоқ"
