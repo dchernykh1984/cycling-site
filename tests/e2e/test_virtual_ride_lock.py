@@ -323,3 +323,12 @@ def test_a_press_while_the_trainer_is_away_says_so(page: Page, live_server):
     page.locator("#btnLock").click()
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('dev.lost', { name: theTrainer.name })"))
     assert page.evaluate("PowerLock.on") is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_double_click_on_the_plate_presses_its_lock_once(page: Page, live_server):
+    """In the app a double click on the plate locked and let go at once (review, 2026-12-17)."""
+    _riding(page, live_server, 180)
+    page.locator("#btnLock").dblclick()
+    _ride(page, 2)
+    assert page.evaluate("PowerLock.on") is True  # pressed twice, it would have let go
