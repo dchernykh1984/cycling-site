@@ -18,6 +18,9 @@
   }
 
   function show(calls) {
+    var ids = calls.map(function (call) { return call.id; }).join(',');
+    if (ids === banner.dataset.ids) { return; }  // as the page drew them: nothing to move
+    banner.dataset.ids = ids;
     banner.textContent = '';
     calls.forEach(function (call) {
       var line = document.createElement('div');
