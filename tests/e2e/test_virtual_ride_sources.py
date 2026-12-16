@@ -695,7 +695,8 @@ def test_a_ride_s_power_plate_shows_the_mean_chosen_not_the_figure_of_the_moment
 
 
 # A power meter as a browser gives one: its power service with the measurement and the control point, which answers a
-# zero asked for (0x0C) as `answer` says -- the bytes after 0x20, 0x0C -- or not at all (None), after meterWait ms (30)
+# zero asked for (0x0C) as `answer` says -- the bytes after 0x20, 0x0C -- or not at all (None), after meterWait ms (30);
+# named meterName (Stages 30183)
 _METER = """async (answer) => {
   const written = [], heard = [];
   const point = {
@@ -713,7 +714,8 @@ _METER = """async (answer) => {
   const power = { async getCharacteristic(uuid) { return uuid === 0x2A66 ? point : measure; } };
   const server = { async getPrimaryService(uuid) { if (uuid === 0x1818) return power; throw new Error('none'); } };
   const gatt = { async connect() { return server; } };
-  const meter = new BLEDev({ name: 'Stages 30183', id: 'm1', addEventListener() {}, gatt });
+  const name = globalThis.meterName || 'Stages 30183';
+  const meter = new BLEDev({ name, id: name, addEventListener() {}, gatt });
   Sensors.devs.push(meter);
   await meter.connect();
   globalThis.meter = meter; globalThis.meterWritten = written; globalThis.meterHeard = heard;
@@ -871,6 +873,23 @@ def test_a_meter_ticked_so_offers_its_calibration_each_time_it_connects_but_not_
     expect(
         page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask"))
     ).to_be_checked()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
+    """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
+    _trainer_in_its_menu(page, live_server)
+    other = "Assioma Duo 123"
+    page.evaluate(f"settings.zeroOnConnect = ['{_NAME}', '{other}']")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    page.evaluate(f"globalThis.meterName = '{other}'")
+    page.evaluate(_METER, [1, 0x10, 0x00])
+    expect(page.locator("#zeroTitle")).to_have_text(_said(page, "zero.title", name=_NAME))
+    page.locator("#btnZeroClose").click()
+    expect(page.locator("#zeroM")).to_be_visible()
+    expect(page.locator("#zeroTitle")).to_have_text(_said(page, "zero.title", name=other))
+    page.locator("#btnZeroClose").click()
+    expect(page.locator("#zeroM")).to_be_hidden()
 
 
 @pytest.mark.django_db(transaction=True)

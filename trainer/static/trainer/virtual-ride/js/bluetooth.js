@@ -856,7 +856,7 @@ const Calib = {
   },
   // from: the button that opened it, where the focus goes back as it closes
   open(d, from) {
-    this.d = d; this.got = null; this.back = from ? { key: devKey(d), list: from.closest('#devList, #pauseZero') } : null;
+    this.d = d; this.got = null; this.back = from ? { key: devKey(d), list: from.closest('#devList, #pauseZero') } : null; d.zeroShown = true;
     $('#zeroM').classList.remove('hidden'); this.render(); $('#btnZeroGo').focus();
   },
   // the window as its meter stands: ready, measuring, how this window's calibration went, or the meter not connected
@@ -885,6 +885,10 @@ const Calib = {
     // the focus back on the button that opened it, drawn anew meanwhile
     const again = back && back.list && [...back.list.querySelectorAll('[data-zero]')].find(b => b.dataset.zero === key);
     if (again) again.focus();
+    // another meter ticked so that connected while this window was open: its own window next -- it was offered on the
+    // pause alone (review, 2026-12-16)
+    const next = this.atMenu() && Sensors.devs.find(x => x.zeroAsk && !x.zeroShown && x.zero && x.status === 'online');
+    if (next) this.open(next);
   },
 };
 // how a calibration went, in words and whether they warn
