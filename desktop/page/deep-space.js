@@ -102,7 +102,8 @@ export function startDeepSpace(sky, face = 1024) {
   const THREE = window.THREE;
   const cube = new THREE.WebGLCubeRenderTarget(face, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // its making tests no depth: six 1024 px depth buffers, 24 MB, kept for nothing (review)
   let made = false;
-  // made once, the first time a kids' map's world is built: its build hides the moment it takes
+  // made once, the first time deep space shows -- that frame takes longer, once (review: the countdown's first, not the
+  // build's, as it said); a kids' map ridden by day makes none
   const make = () => {
     const stage = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthTest: false, depthWrite: false,
@@ -148,8 +149,8 @@ void main(){ vec2 p = gl_PointCoord - .5; float r = length(p) * 2.; vec2 c = abs
 
   appHooks.frame.push(() => {
     const seen = sky.seen(), kids = !!(world && world.fair);
-    if (kids && !made) make();
     show.value = kids && seen ? deepShown(seen) : 0;
+    if (show.value > 0.001 && !made) make();
     space.visible = stars.visible = show.value > 0.001;
     if (seen && space.visible) { const m = directionOf(seen.moon.alt, seen.moon.az); moonDir.value.set(m.x, m.y, m.z); }
   });
