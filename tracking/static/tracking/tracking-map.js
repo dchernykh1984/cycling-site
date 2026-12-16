@@ -30,6 +30,13 @@
     return words;
   }
 
+  // Leaflet sets a string as HTML: the words are what riders typed, given as text
+  function asText(words) {
+    var span = document.createElement('span');
+    span.textContent = words;
+    return span;
+  }
+
   function drawTrack(answer) {
     trackLayer.clearLayers();
     var run = [];
@@ -55,7 +62,7 @@
       var mark = L.circleMarker([rider.lat, rider.lon], {
         radius: rider.help ? 14 : 9, color: colour, weight: rider.help ? 5 : 3, fillOpacity: 0.6,
       });
-      mark.bindTooltip(label(rider), { permanent: true, direction: 'right' });
+      mark.bindTooltip(asText(label(rider)), { permanent: true, direction: 'right' });
       mark.on('click', function () { open(rider.registration); });
       mark.addTo(marks);
       bounds.push([rider.lat, rider.lon]);
