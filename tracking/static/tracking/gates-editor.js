@@ -142,8 +142,31 @@
       body: body ? JSON.stringify(body) : undefined,
     }).then(function (resp) {
       if (resp.ok) { window.location.reload(); return; }
-      return resp.json().then(function (answer) { error.textContent = answer.detail || resp.statusText; });
+      return resp.json().catch(function () { return null; }).then(function (answer) { error.textContent = refusal(answer); });
     });
+  }
+
+  // a field the site names in its answer, by the words the page gives it; none for a field the page does not show
+  function labelOf(name) {
+    var field = form.elements[name];
+    if (!field || !field.getAttribute) { return ''; }  // none, or a list of boxes
+    var label = field.id ? form.querySelector('label[for="' + field.id + '"]') : null;
+    return label ? label.textContent.trim() : (field.getAttribute('aria-label') || '');
+  }
+
+  // the site's refusal in the page's words: "field: words; ..." with each field's label, a type check of a number
+  // as the page's own words, anything else as the gate not saved
+  function refusal(answer) {
+    var detail = answer && answer.detail;
+    if (typeof detail === 'string' && detail) {
+      return detail.split('; ').map(function (part) {
+        var at = part.indexOf(': ');
+        if (at < 0) { return part; }
+        var label = labelOf(part.slice(0, at));
+        return label ? label + ': ' + part.slice(at + 2) : part.slice(at + 2);
+      }).join('; ');
+    }
+    return Array.isArray(detail) ? error.dataset.numbers : error.dataset.failed;
   }
 
   function remove(gate) {
