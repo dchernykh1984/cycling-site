@@ -12,12 +12,22 @@ from accounts.models import User
 from registrations.models import CompetitionRegistration
 from tests.e2e.contrast import is_large, legibility
 from tests.e2e.test_skin_contrast import NO_FADES, _in_state
-from tracking.models import Audience, EventTracking, LinePoint, ShownLevel, ShownMarks, Track
+from tracking.models import Audience, EventTracking, Gate, GateKind, LinePoint, ShownLevel, ShownMarks, Track
 
 
 @pytest.fixture
 def ridden(approved_competition):
     tracking = EventTracking.objects.create(competition=approved_competition, enabled=True, audience=Audience.EVERYONE)
+    Gate.objects.create(  # the finish, across the riders' way: readers see it on the map
+        tracking=tracking,
+        kind=GateKind.LINE_EITHER,
+        a_lat=43.204,
+        a_lon=76.899,
+        b_lat=43.204,
+        b_lon=76.901,
+        point=0,
+        name_en="Finish",
+    )
     rider = User.objects.create_user(username="e2e_map_rider", email="e2e_map_rider@test.local", password="pw12345!")
     entry = CompetitionRegistration.objects.create(
         competition=approved_competition,
@@ -51,7 +61,8 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
     page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
     tooltip = page.locator(".leaflet-tooltip", has_text="77")
     expect(tooltip).to_be_visible()
-    paths = page.locator("#competition-map path.leaflet-interactive")
+    expect(page.locator("#competition-map path.tracking-gate-shape")).to_have_count(1)  # who sees riders sees gates
+    paths = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
     lines_before = paths.count()
     # a finger's tap beside the small mark, inside its 44 px, opens the track
     boxes = [box for box in (p.bounding_box() for p in paths.all()) if box]

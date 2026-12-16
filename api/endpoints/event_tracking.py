@@ -317,10 +317,15 @@ def _event_gate(request, competition_id: int, gate_id: int) -> tuple[Competition
     return competition, gate
 
 
-@router.get("/{competition_id}/tracking/gates", response=list[GateOut], auth=member_auth, summary="An event's gates")
+#: A reader's poll: the member's token or session, else a visitor not signed in where the event lets everyone see.
+reader_auth = [*member_auth, OptionalApiTokenAuth()]
+
+
+@router.get("/{competition_id}/tracking/gates", response=list[GateOut], auth=reader_auth, summary="An event's gates")
 def list_gates(request, competition_id: int, response: HttpResponse):
+    """The event's gates: its editors', and every reader's the event lets see the riders (FR-033)."""
     response["Cache-Control"] = "no-store"
-    competition = _edited_event(request.auth, competition_id)
+    competition, _seen = _seen_event(request.auth, competition_id)
     gates = Gate.objects.filter(tracking__competition=competition).prefetch_related("categories")
     return [gate_dict(gate) for gate in gates]
 
@@ -361,8 +366,6 @@ def remove_gate(request, competition_id: int, gate_id: int):
 
 # -- The riders, for those the event lets see them (R9, R10) -----------------------------------------------------------
 
-#: A reader's poll: the member's token or session, else a visitor not signed in where the event lets everyone see.
-reader_auth = [*member_auth, OptionalApiTokenAuth()]
 #: How long a process keeps the marks it read: any number of readers poll, one row is read a few times a minute.
 SHOWN_KEPT_S = 5.0
 _kept: dict[tuple[int, str], tuple[float, ShownMarks | None]] = {}
