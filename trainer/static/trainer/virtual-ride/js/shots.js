@@ -13,7 +13,7 @@ const FLASH_MS = 350;
 // a web page's picture that never comes -- its copy's fonts or pictures never loaded -- is given up: the next press
 // tries again (review, 2026-12-16)
 const PICTURE_MS = 20000;
-const Shots = { list: [], busy: false, first: 0 };
+const Shots = { list: [], busy: false, saving: false, first: 0 };
 const PAINTER_SRC = 'vendor/html2canvas-pro/2.6.6/html2canvas-pro.min.js';
 // what a picture of the page leaves out: the flash, and what a ride hides -- the menu, the loading screen and the
 // windows, whose copies took most of a picture's time
@@ -47,7 +47,7 @@ async function snapshot() {
     const blob = window.desktop ? new Blob([await window.desktop.capture()], { type: 'image/jpeg' }) : await pagePicture();
     if (!blob || !blob.size) throw new Error('no picture');
     if (!Shots.list.length) Shots.first = Date.now();
-    Shots.list.push({ blob, url: URL.createObjectURL(blob), saved: false });
+    Shots.list.push({ blob, url: URL.createObjectURL(blob) });
     const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); // after the picture: not in it
     renderShots();
     await new Promise(done => setTimeout(done, FLASH_MS));
@@ -62,7 +62,6 @@ function shotsClear() {
   Shots.list = []; Shots.first = 0; $('#shotsSaid').textContent = '';
   renderShots();
 }
-const shotsUnsaved = () => Shots.list.filter(s => !s.saved).length;
 // a snapshot's file: the ride's own name, as its TCX's (strava.js rideFileName), and its number
 function shotName(i) {
   const start = rideFile ? rideFile.end - rideFile.points[rideFile.points.length - 1][0] * 1000 : Shots.first;
@@ -83,42 +82,46 @@ function renderShots() {
   Shots.list.forEach((s, i) => {
     const li = document.createElement('li'), img = document.createElement('img'), b = document.createElement('button');
     img.src = s.url; img.alt = t('shots.alt', { n: i + 1 });
-    b.className = 'btn'; b.type = 'button'; b.textContent = t('shots.save'); b.onclick = () => shotDownload(i);
+    b.className = 'btn'; b.type = 'button'; b.textContent = t('shots.save'); b.onclick = () => shotDownload(s.blob, shotName(i));
     li.append(img, b); list.append(li);
   });
 }
-// one of them as a download: the browser's, or in the app the system's own "save as" window
-function shotDownload(i) {
+// one of them as a download: the browser's, or in the app the system's own "save as" window; a link of its own, let go
+// once the browser has it, as a ride's TCX's (strava.js rideFileSave)
+function shotDownload(blob, name) {
   const a = document.createElement('a');
-  a.href = Shots.list[i].url; a.download = shotName(i);
+  a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove();
-  Shots.list[i].saved = true;
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 // all of them into a folder: in the app one it asks for; in a browser that has a folder's choice (Chrome, Edge) the
 // one chosen; else one by one into the browser's downloads (the maintainer, 2026-12-16)
+// One save at a time, of the snapshots and names of its press: a second press saved them all twice, and Again pressed
+// in the middle had it go on with the next ride's (review, 2026-12-16)
 async function shotsSaveAll() {
-  const n = Shots.list.length, said = $('#shotsSaid');
-  if (!n) return;
+  if (Shots.saving || !Shots.list.length) return;
+  const shots = Shots.list.map((s, i) => ({ blob: s.blob, name: shotName(i) })), n = shots.length, said = $('#shotsSaid'), btn = $('#btnShotsAll');
+  Shots.saving = true; btn.disabled = true;
   try {
     if (window.desktop) {
-      const files = await Promise.all(Shots.list.map(async (s, i) => ({ name: shotName(i), bytes: new Uint8Array(await s.blob.arrayBuffer()) })));
-      const r = await window.desktop.saveShots(files);
+      const r = await window.desktop.saveShots(await Promise.all(shots.map(async s => ({ name: s.name, bytes: new Uint8Array(await s.blob.arrayBuffer()) }))));
       if (!r || r.cancelled) return;
       if (r.saved !== n) throw new Error(r.error || 'not saved');
     } else if (window.showDirectoryPicker) {
       let dir;
       try { dir = await window.showDirectoryPicker({ id: 'virtual-ride-shots', mode: 'readwrite', startIn: 'pictures' }); } catch (e) { return; } // closed
-      for (let i = 0; i < n; i++) {
-        const file = await dir.getFileHandle(await freeShotName(dir, shotName(i)), { create: true }), out = await file.createWritable();
-        await out.write(Shots.list[i].blob); await out.close();
+      for (const s of shots) {
+        const file = await dir.getFileHandle(await freeShotName(dir, s.name), { create: true }), out = await file.createWritable();
+        await out.write(s.blob); await out.close();
       }
     } else {
-      for (let i = 0; i < n; i++) { shotDownload(i); await new Promise(done => setTimeout(done, 400)); } // a burst is refused
+      for (const s of shots) { shotDownload(s.blob, s.name); await new Promise(done => setTimeout(done, 400)); } // a burst is refused
     }
-    Shots.list.forEach(s => { s.saved = true; });
     said.textContent = t('shots.saved', { n });
   } catch (e) {
     said.textContent = t('shots.failedSave');
+  } finally {
+    Shots.saving = false; btn.disabled = false;
   }
 }
 // a name the folder has not got yet: a snapshot saved there before keeps its file
