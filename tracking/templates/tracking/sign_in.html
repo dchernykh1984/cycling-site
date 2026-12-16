@@ -12,7 +12,7 @@
     <fieldset class="mb-3">
       <legend class="form-label fs-6 mb-1">{% trans "Which entry will the app send for?" %}</legend>
       {% for entry in entries %}
-      <label class="tracking-check" for="entry-{{ entry.pk }}"><input class="form-check-input" type="radio" name="entry" id="entry-{{ entry.pk }}" value="{{ entry.pk }}" required{% if forloop.first %} checked{% endif %}><span>{{ entry.competition.title }} &mdash; {{ entry.display_name }}</span></label>
+      <label class="tracking-check" for="entry-{{ entry.pk }}"><input class="form-check-input" type="radio" name="entry" id="entry-{{ entry.pk }}" value="{{ entry.pk }}" required{% if forloop.first %} checked{% endif %}><span>{{ entry.competition.title }} &mdash; {{ entry.display_name }}{% if entry.category %} &middot; {{ entry.category.name }}{% endif %}</span></label>
       {% endfor %}
     </fieldset>
     <button type="submit" class="btn btn-primary">{% trans "Continue" %}</button>

@@ -62,7 +62,7 @@ def sending_entries(user, competition=None) -> list[CompetitionRegistration]:
         return []
     entries = CompetitionRegistration.objects.filter(
         user=user, is_rejected=False, competition__tracking__enabled=True, competition__is_deleted=False
-    ).select_related("competition")
+    ).select_related("competition", "category")
     if competition is not None:
         entries = entries.filter(competition=competition)
     return [entry for entry in entries.order_by("competition__date_start", "pk") if refusal(user, entry) is None]

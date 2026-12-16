@@ -12,6 +12,7 @@ from django.utils.translation import override
 
 from accounts.models import User
 from api.tests import _competition, _registration, _user
+from registrations.models import RegistrationCategory
 from tracking.models import EventTracking, TrackerCode, TrackerKey
 from trainer.app_tokens import s256
 
@@ -39,6 +40,17 @@ class RiderPagesTest(TestCase):
         self.tracking.enabled = False
         self.tracking.save(update_fields=["enabled"])
         self.assertNotContains(self.client.get(self.detail), self.ride)
+
+    def test_two_entries_of_one_rider_are_told_apart_by_their_groups(self):
+        long_group = RegistrationCategory.objects.create(competition=self.comp, name="Long")
+        short_group = RegistrationCategory.objects.create(competition=self.comp, name="Short")
+        self.entry.category = long_group
+        self.entry.save(update_fields=["category"])
+        _registration(self.comp, user=self.rider, category=short_group)
+        self.client.force_login(self.rider)
+        page = self.client.get(self.detail).content.decode()
+        self.assertIn("&middot; Long</option>", page)
+        self.assertIn("&middot; Short</option>", page)
 
     def test_nobody_else_sees_the_button(self):
         self.client.force_login(_user("reader"))

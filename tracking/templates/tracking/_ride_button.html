@@ -10,7 +10,7 @@
     {% else %}
     <label class="form-label" for="ride-entry">{% trans "Entry" context "a rider's registration" %}</label>
     <select class="form-select mb-2" id="ride-entry" name="entry">
-      {% for entry in entries %}<option value="{{ entry.pk }}">{{ entry.display_name }}</option>{% endfor %}
+      {% for entry in entries %}<option value="{{ entry.pk }}">{{ entry.display_name }}{% if entry.category %} &middot; {{ entry.category.name }}{% endif %}</option>{% endfor %}
     </select>
     {% endif %}
     <button type="submit" class="btn btn-primary">{% trans "Ride with the tracker" %}</button>
