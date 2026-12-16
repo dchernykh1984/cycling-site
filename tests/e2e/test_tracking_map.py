@@ -51,9 +51,13 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
     page.goto(f"{live_server.url}/{lang}/calendar/{ridden.pk}/")
     tooltip = page.locator(".leaflet-tooltip", has_text="77")
     expect(tooltip).to_be_visible()
-    lines_before = page.locator("#competition-map path.leaflet-interactive").count()
-    page.locator("#competition-map path.leaflet-interactive").first.dispatch_event("click")
-    expect(page.locator("#competition-map path.leaflet-interactive")).not_to_have_count(lines_before)
+    paths = page.locator("#competition-map path.leaflet-interactive")
+    lines_before = paths.count()
+    # a finger's tap beside the small mark, inside its 44 px, opens the track
+    boxes = [box for box in (p.bounding_box() for p in paths.all()) if box]
+    mark = min(boxes, key=lambda box: box["width"])
+    page.mouse.click(mark["x"] + mark["width"] / 2, mark["y"] + mark["height"] / 2 + 17)
+    expect(paths).not_to_have_count(lines_before)
     button = page.locator("#tracking-full-screen")
     box = button.bounding_box()
     assert box and min(round(box["height"], 1), round(box["width"], 1)) >= 44, box
