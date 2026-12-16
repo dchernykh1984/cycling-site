@@ -9,7 +9,7 @@ from django.utils import timezone
 from api.tests import ApiTestMixin
 from event_photos.bindings import recompute as recompute_bibs
 from event_photos.models import IssuedBib
-from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload
+from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, RemotePointUpload
 from registrations.models import RegistrationCategory
 from tests.test_tracking_crossings import LINE_LAT, LON, NORTH, SOUTH, TrackedRiderCase, _piece
 from tracking import recount
@@ -64,6 +64,18 @@ class RecountTest(TrackedRiderCase, ApiTestMixin):
         recount.run_once()
         self.assertEqual(self._lines(), [])
         self.assertEqual(self._recount(), "idle")
+
+    def test_a_gates_timing_point_changed_alone_moves_its_lines_to_the_new_point(self):
+        self._send(_piece(1, SOUTH + NORTH))
+        recount.run_once()
+        self.assertEqual(len(self._lines()), 1)
+        url = f"/api/v1/competitions/{self.comp.pk}/tracking/gates/{self.gate.pk}"
+        self.assertEqual(self.patch(url, {"point": 3}, user=self.author).status_code, 200)
+        recount.run_once()
+        recount.run_once()
+        self.assertEqual(self._lines(), [])
+        point = RemotePointUpload.objects.get(competition=self.comp, point_number=3)
+        self.assertEqual([line.split("#")[0] for line in point.items], ["7"])
 
     def test_a_rider_moved_to_a_category_the_gate_does_not_serve_leaves_its_lines(self):
         men, women = (RegistrationCategory.objects.create(competition=self.comp, name=n) for n in ("Men", "Women"))

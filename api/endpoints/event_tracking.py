@@ -294,6 +294,10 @@ def _save_gate(competition: Competition, gate: Gate, payload: GateIn) -> Gate:
         after = _gate_data(gate, {})
         if before is None or any(before.get(k) != after.get(k) for k in (set(before) | set(after)) - GATE_WORDS):
             _ask_recount(tracking)
+            # the points it timed and times: a point changed alone moves no crossing, so the recount marks neither,
+            # and one moved with its place leaves the old point's lines (R6)
+            was = {before.get("point"), before.get("point_back")} if before else set()
+            crossings.mark_changed(tracking, gate.points() | (was - {None}))
         if gate.starts_groups or (before or {}).get("starts_groups"):
             # its burst, its categories or whether it gives starts: the groups' starts worked out again (R7)
             crossings.mark_changed(tracking, {GROUP_STARTS_POINT})
