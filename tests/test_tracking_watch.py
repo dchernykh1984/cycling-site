@@ -52,6 +52,19 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         rows = self.get(f"{self.base}/riders", user=self.author).json()
         self.assertTrue(rows[0]["whole"])
 
+    def test_a_rider_silent_past_the_events_limit_is_marked_in_the_watch_and_the_map_is_given_the_limit(self):
+        Track.objects.update(newest_at=timezone.now() - datetime.timedelta(seconds=1000))
+        self.tracking.silent_after_s = 900
+        self.tracking.save(update_fields=["silent_after_s"])
+        self.assertTrue(self.get(f"{self.base}/riders", user=self.author).json()[0]["silent"])
+        self.tracking.silent_after_s = 1800
+        self.tracking.save(update_fields=["silent_after_s"])
+        self.assertFalse(self.get(f"{self.base}/riders", user=self.author).json()[0]["silent"])
+        with override("en"):
+            event = reverse("competition_detail", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        self.assertContains(self.client.get(event), '"silent_after_s": 1800')
+
     def test_a_deleted_entrys_track_is_watched_read_only(self):
         self.entry.delete()
         rows = self.get(f"{self.base}/riders", user=self.author).json()
