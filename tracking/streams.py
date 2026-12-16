@@ -63,8 +63,8 @@ def write_starts(tracking: EventTracking) -> None:
         before = row.items
         replace(row, [f"{group_name(start.category)}#{clock(start.at, zone)}#" for start in starts.keep(tracking)])
         if row.items != before:
-            # the riders' starts moved with their group's: their finishes and windows are worked out again (R14)
-            analysis.set_back(Track.objects.filter(tracking=tracking))
+            # the riders' starts moved with their group's: their finishes and windows' ends are worked out again (R14)
+            analysis.ask_finish(Track.objects.filter(tracking=tracking))
 
 
 def write_marked(tracking: EventTracking) -> int:

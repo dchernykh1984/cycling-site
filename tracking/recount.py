@@ -115,6 +115,7 @@ def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
         (lambda: Track.objects.filter(line_dirty=True).select_related("tracking"), line.rebuild, "a line failed"),
         (_tracks_asked, recount_track, "counting a track again failed"),
         (_files_to_read, files.read, "reading a rider's file failed"),
+        (analysis.finishes_asked, analysis.refinish, "working out a rider's finish failed"),
         (analysis.to_analyse, analysis.analyse, "working out a track's window failed"),
     )
     for items, work, failure in steps:
