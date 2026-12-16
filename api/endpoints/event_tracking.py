@@ -415,11 +415,14 @@ def track(request, competition_id: int, registration: int, response: HttpRespons
         return _line_out(found, None, None, ahead_until=None, moments=True)
     marks = _marks(competition, seen)
     until_ms = (marks.shown_at if marks else {}).get(str(registration))
-    if until_ms is None:
+    since_ms = (marks.opened_at if marks else {}).get(str(registration))
+    if until_ms is None or since_ms is None:
         raise HttpError(HTTPStatus.NOT_FOUND, "Not found")
+    # both from the marks as built: the track's own opening is cleared while its analysis is set back (R10)
     until = datetime.fromtimestamp(until_ms / 1000, tz=UTC)
+    since = datetime.fromtimestamp(since_ms / 1000, tz=UTC)
     ahead = None if seen.moving_only else until_ms
-    return _line_out(found, found.shown_from, until, ahead_until=ahead, moments=not seen.moving_only)
+    return _line_out(found, since, until, ahead_until=ahead, moments=not seen.moving_only)
 
 
 def _line_out(found: Track, since, until, *, ahead_until: int | None, moments: bool) -> dict:

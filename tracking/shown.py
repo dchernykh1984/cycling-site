@@ -154,7 +154,7 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
             "track_id", flat=True
         )
     )
-    editors, readers, shown_at = [], [], {}
+    editors, readers, shown_at, opened_at = [], [], {}, {}
     for track in tracks:
         fields = _fields(track, tracking, bibs)
         here = _where(track, None, ahead_too=True)
@@ -172,14 +172,21 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
                     "help": track.pk in calling,
                 }
             )
+        key = str(track.registration_id)
         rider = _for_reader(track, tracking, now, fields)
         if rider is not None:
             rider["help"] = track.pk in calling  # to everyone who sees the rider (FR-042)
             readers.append(rider)
-            shown_at[str(track.registration_id)] = rider.pop("_moment")
-    for level, riders, moments in ((ShownLevel.EDITOR, editors, {}), (ShownLevel.READER, readers, shown_at)):
+            shown_at[key] = rider.pop("_moment")
+            opened_at[key] = rider.pop("_from")
+    for level, riders, moments, openings in (
+        (ShownLevel.EDITOR, editors, {}, {}),
+        (ShownLevel.READER, readers, shown_at, opened_at),
+    ):
         ShownMarks.objects.update_or_create(
-            tracking=tracking, level=level, defaults={"built_at": now, "riders": riders, "shown_at": moments}
+            tracking=tracking,
+            level=level,
+            defaults={"built_at": now, "riders": riders, "shown_at": moments, "opened_at": openings},
         )
     # an ask that came while this was built is built again next round
     EventTracking.objects.filter(pk=tracking.pk, shown_asked_at__lte=began).update(shown_asked_at=None)
@@ -209,6 +216,7 @@ def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, f
         "finished": finished,
         "stopped": track.shown_to is not None and moment >= track.shown_to and not finished,
         "_moment": _ms(until),
+        "_from": _ms(track.shown_from) if track.shown_from is not None else None,
     }
     if not tracking.delay_moving_only:
         rider["at"] = here["t"]
