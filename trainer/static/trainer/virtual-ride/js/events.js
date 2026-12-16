@@ -90,8 +90,6 @@ $('#plAdd').onclick = () => { const st = settings.plan.steps, l = st[st.length -
 $('#plTpl').onclick = () => { const d = defaultPlan(); settings.plan.steps = d.steps; savePlan(); renderPlanEditor(); };
 // what ERG holds: the trainer's own power, or the ride's leading one (ErgMatch), kept with the settings
 $('#ergBy').addEventListener('change', () => { settings.ergBy = $('#ergBy').value; saveSettings(); Trainer.last = -10; });
-// ERG on or off for the rest of the workout: the trainer holds the power, or follows the grade while the rider holds it
-$('#btnErg').onclick = () => { settings.erg = settings.erg === false; saveSettings(); Trainer.last = -10; updateModeUI(); toast(settings.erg ? t('erg.on') : t('erg.off'), 3); };
 // What the pause offers, the same three whatever the ride and its moment (the maintainer, 2026-12-07): back to the
 // ride, save it, leave it unsaved. Saving waits for the start -- on its line nothing is ridden yet, and the window says
 // so. A group race left by hand past one's own start is left for good, as telling its judges "I'm done": did not finish

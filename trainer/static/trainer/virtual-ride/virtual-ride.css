@@ -242,8 +242,6 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .ctrls{display:flex;gap:8px;pointer-events:auto}
 .ib{width:48px;height:48px;border-radius:14px;border:0;background:var(--hud);color:var(--hud-ink);display:grid;place-items:center;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .ib svg{width:22px;height:22px}
-.ib.erg{font:700 13px/1 var(--display);letter-spacing:.02em}
-.ib.erg[aria-pressed="true"]{background:#2E7D4F;color:#fff} /* on: the trainer holds the power */
 /* the headlight (the desktop app): lit amber when on, an A while it lights by itself at dusk, dimmed when off */
 .ib.light{position:relative}
 .ib.light[data-mode="on"]{background:#C98A12;color:#fff}

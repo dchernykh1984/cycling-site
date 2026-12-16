@@ -69,12 +69,12 @@ function rideStep(now) {
   if (phase === 'race') keepRR(me, read.rr);
   // a ride or race together's time is the real time from its start, whatever its page went through: everyone's
   if (groupRide && phase === 'race') raceT = (Date.now() - groupRide.startAt) / 1000;
-  // the grade, or the power of a workout's step while ERG is on, or the power locked (Trainer holds it on a trainer
-  // that can); a rider who
+  // the grade, or the power the lock holds -- a workout's step's, or the power locked in a ride free or together
+  // (js/lock.js; Trainer holds it on a trainer that can); a rider who
   // stopped, or is not yet off, a flat road instead of that power (ErgRest)
   const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
   if (riding) PowerLock.feed(clockT, inp.P, dt); // the power ridden, for the lock to hold (js/lock.js)
-  const w = riding && rideMode === 'plan' && settings.erg !== false ? Work.target() : riding && PowerLock.on ? PowerLock.w : null, rest = w != null && Trainer.canErg() && ErgRest.off;
+  const w = riding ? PowerLock.held() : null, rest = w != null && Trainer.canErg() && ErgRest.off;
   if (riding) ErgMatch.update(clockT); // how the trainer's power stands to the ride's, for ERG by the ride's power
   Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest || w == null ? null : ErgMatch.told(w));
   MP.lastInp = inp;
