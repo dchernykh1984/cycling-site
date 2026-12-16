@@ -134,22 +134,28 @@ def event_window_after(sender, instance, created, **kwargs):
 @receiver(pre_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_before")
 def category_name_before(sender, instance, **kwargs):
     if instance.pk:
-        instance._tracking_name_was = (
-            RegistrationCategory.objects.filter(pk=instance.pk).values_list("name", flat=True).first()
+        instance._tracking_category_was = (
+            RegistrationCategory.objects.filter(pk=instance.pk).values_list("name", "laps").first()
         )
 
 
 @receiver(post_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_after")
 def category_name_after(sender, instance, created, **kwargs):
-    """A category renamed: its name is in its group's start line (R7)."""
-    was = instance.__dict__.pop("_tracking_name_was", instance.name)
-    if created or was == instance.name:
+    """A category renamed: its name is in its group's start line (R7). Its laps changed: its riders' finishes and
+    windows' ends worked out again -- where no start-list line names their laps, the category's count (R14)."""
+    was = instance.__dict__.pop("_tracking_category_was", None)
+    if created or was is None:
         return
-    competition_id = instance.competition_id
+    renamed, laps_moved = was[0] != instance.name, was[1] != instance.laps
+    competition_id, category_id = instance.competition_id, instance.pk
 
     def mark():
         tracking = EventTracking.objects.filter(competition_id=competition_id).first()
-        if tracking is not None:
+        if tracking is None:
+            return
+        if renamed:
             crossings.mark_changed(tracking, {GROUP_STARTS_POINT})
+        if laps_moved:
+            analysis.ask_finish(Track.objects.filter(tracking=tracking, registration__category_id=category_id))
 
     transaction.on_commit(mark)
