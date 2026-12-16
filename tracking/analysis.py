@@ -15,7 +15,7 @@ from event_photos.models import IssuedBib
 from protocols.models import ONLINE_JUDGE_DEVICE, GroupTimesUpload, StartListUpload
 from protocols.streams import group_name, one_line
 
-from . import crossings, geometry, line
+from . import crossings, geometry, line, pieces
 from .crossings import Point
 from .models import (
     FINISH_POINT,
@@ -211,11 +211,16 @@ def analyse(track: Track) -> bool:
     version = track.analysis_version
     # as far as the held pieces reach, whatever the runs keep: a worse phone's piece past a better one's end is read
     # by no run, and left behind it would be asked for again every round
-    newest = Piece.objects.filter(track=track, state=PieceState.HELD).aggregate(last=Max("t_last"))["last"]
+    # nothing from a phone's clock ahead of the site's: it would carry where the analysis was left into the future,
+    # and every true piece after it would set the track back
+    lead = timezone.now() + pieces.CLOCK_LEAD
+    held = Piece.objects.filter(track=track, state=PieceState.HELD, t_last__lte=lead)
+    newest = held.aggregate(last=Max("t_last"))["last"]
     runs = line.best_runs(track, since=track.analysed_to)
     # inside the event's days as they are now: a piece held whole keeps positions of days since moved, which open no
     # window and close none
-    start, end = (_ms(m) for m in track.tracking.window())
+    days_from, days_to = track.tracking.window()
+    start, end = _ms(days_from), _ms(min(days_to, lead))
     points = [
         p
         for _piece, pts in runs
@@ -293,7 +298,7 @@ def set_back(tracks) -> int:
 def to_analyse(tracking_ids=None):
     """The tracks with something new: never analysed, or held positions past where the analysis was left -- a piece
     waiting outside the days is not held."""
-    held = Q(pieces__state=PieceState.HELD)
+    held = Q(pieces__state=PieceState.HELD, pieces__t_last__lte=timezone.now() + pieces.CLOCK_LEAD)
     tracks = Track.objects.annotate(newest=Max("pieces__t_last", filter=held)).filter(tracking__enabled=True)
     if tracking_ids is not None:
         tracks = tracks.filter(tracking_id__in=tracking_ids)
