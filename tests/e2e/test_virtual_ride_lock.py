@@ -1,19 +1,18 @@
-"""The power held (the maintainer, 2026-12-16): a lock beside the ride's power, as Zwift's Watt Lock -- in a ride free
+"""The power held (the maintainer, 2026-12-16): a lock under the ride's power, as Zwift's Watt Lock -- in a ride free
 or together, on a trainer that holds a power, pressed it has the trainer hold the power ridden, its last 3 s' average
-in 5 W; - and + move it 5 W, and pressed again the trainer rides the road again. Races, time trials and workouts have
-none."""
+in 5 W within what the trainer holds; - and + move it 5 W, and pressed again the trainer rides the road again. Races,
+time trials, workouts and a ride's countdown have none; it waits through a trainer's dropout."""
 
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.e2e.test_virtual_ride import _trainer_in_its_menu
+from tests.e2e.test_virtual_ride import _PHONE_FRAME, _trainer_in_its_menu
 
-# a trainer that holds a power, all it is told kept; `ergo` false for one that holds none
+# a trainer that holds a power, all it is told kept; `ergo` its range of watts, or none for one that holds no power
 _TRAINER = """([mode, ergo]) => {
     window.told = [];
-    const trainer = { ctrl: true, ergRange: ergo ? [0, 2000] : null, status: 'online',
-                      roles: new Set(['trainer', 'power']), powerV: 0, at: { p: 0 },
-                      setPower: async w => { told.push(['power', w]); return true; },
+    const trainer = { ctrl: true, ergRange: ergo, status: 'online', roles: new Set(['trainer', 'power']),
+                      powerV: 0, at: { p: 0 }, setPower: async w => { told.push(['power', w]); return true; },
                       setGrade: async g => { told.push(['grade', Math.round(g * 10) / 10]); return true; } };
     window.theTrainer = trainer; Sensors.trainer = () => trainer;
     settings.mode = mode; settings.bots = mode === 'race' ? 3 : 0; $('#bots').value = String(settings.bots);
@@ -21,11 +20,13 @@ _TRAINER = """([mode, ergo]) => {
 }"""
 
 
-def _riding(page: Page, live_server, watts: int, mode: str = "free", ergo: bool = True) -> None:
+def _riding(page: Page, live_server, watts: int, mode: str = "free", ergo=(0, 2000)) -> None:
     """A ride on the Central loop at the demo's power, under way for 5 s: the trainer's ERG taken (3 s of pedalling)."""
     _trainer_in_its_menu(page, live_server)
-    page.evaluate(_TRAINER, [mode, ergo])
+    page.evaluate(_TRAINER, [mode, list(ergo) if ergo else None])
     page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("updateModeUI()")
+    expect(page.locator("#lockRow")).to_be_hidden()  # a countdown keeps no power to hold yet
     page.evaluate(f"() => {{ phase = 'race'; cdT = -1; demoP = {watts}; updateModeUI(); }}")
     _ride(page, 5)
 
@@ -44,23 +45,25 @@ def test_the_lock_holds_the_power_ridden_moves_it_5_w_a_step_and_lets_go(page: P
     lock = page.locator("#btnLock")
     expect(lock).to_have_attribute("aria-pressed", "false")
     expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.on')"))
+    box = lock.bounding_box()
+    assert box is not None
     lock.click()
     _ride(page, 2)
     assert _told(page) == ["power", 205]  # 203 W over its last 3 s, in 5 W
     expect(lock).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#lockW")).to_have_text(page.evaluate("'205 ' + t('u.w')"))
-    expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.held', { w: 205 })"))
-    box = lock.bounding_box()
-    assert box is not None
+    # the words on it first, then what it does; aria-pressed says it holds
+    expect(lock).to_have_attribute("aria-label", page.evaluate("'205 ' + t('u.w') + ', ' + t('lock.on')"))
     page.locator("#lockUp").click()
     page.locator("#lockUp").click()
     page.locator("#lockDown").click()
     _ride(page, 2)
     assert _told(page) == ["power", 210]
     page.keyboard.press("-")
+    page.keyboard.press("ControlOrMeta+=")  # the browser's zoom, not the lock's step
     _ride(page, 2)
     assert _told(page) == ["power", 205]
-    # the lock stays under the finger: its steps appear either side of it (its middle where it was)
+    # the lock stays under the finger: its steps appear either side of it, its middle where it was
     held = lock.bounding_box()
     assert held is not None
     assert abs((held["x"] + held["width"] / 2) - (box["x"] + box["width"] / 2)) < 1, (box, held)
@@ -72,37 +75,78 @@ def test_the_lock_holds_the_power_ridden_moves_it_5_w_a_step_and_lets_go(page: P
 
 
 @pytest.mark.django_db(transaction=True)
-def test_below_50_w_the_lock_asks_for_pedalling_and_holds_nothing(page: Page, live_server):
+def test_below_50_w_the_lock_asks_for_pedalling_and_above_its_trainer_it_holds_the_trainer_s_most(
+    page: Page, live_server
+):
     _riding(page, live_server, 30)
     page.locator("#btnLock").click()
     expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.low', { w: 50 })"))
     _ride(page, 2)
     assert page.evaluate("PowerLock.on") is False
     assert _told(page)[0] == "grade"
+    # a trainer that holds 1200 W at most, ridden at 1300 W: it holds 1200, and + goes no higher
+    page.evaluate("() => { theTrainer.ergRange = [0, 1200]; demoP = 1300; updateModeUI(); }")
+    _ride(page, 4)
+    page.locator("#btnLock").click()
+    page.locator("#lockUp").click()
+    _ride(page, 2)
+    assert _told(page) == ["power", 1200]
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.parametrize(("mode", "ergo"), [("race", True), ("free", False)])
+@pytest.mark.parametrize(("mode", "ergo"), [("race", (0, 2000)), ("free", None)])
 def test_no_lock_in_a_race_nor_on_a_trainer_that_holds_no_power(page: Page, live_server, mode, ergo):
     _riding(page, live_server, 200, mode, ergo)
     expect(page.locator("#lockRow")).to_be_hidden()
-    page.keyboard.press("l")
+    page.keyboard.press("e")
     _ride(page, 2)
     assert page.evaluate("PowerLock.on") is False
 
 
 @pytest.mark.django_db(transaction=True)
-def test_l_locks_and_the_lock_goes_with_its_trainer_and_with_its_ride(page: Page, live_server):
+def test_e_locks_the_lock_waits_through_a_dropout_and_goes_with_a_trainer_that_holds_no_power(page: Page, live_server):
     _riding(page, live_server, 180)
-    page.keyboard.press("l")
+    page.keyboard.press("e")  # L is the app's headlight
     _ride(page, 2)
     assert _told(page) == ["power", 180]
-    # the trainer gone from ERG -- another app took it -- lets the lock go
+    # a dropout (bluetooth.js onDisc): the lock waits, shown, and the trainer back is told the power again
+    page.evaluate("() => { theTrainer.status = 'reconnecting'; theTrainer.ctrl = false; updateModeUI(); }")
+    assert page.evaluate("PowerLock.on") is True
+    expect(page.locator("#lockRow")).to_be_visible()
+    page.evaluate(
+        "() => { theTrainer.status = 'online'; theTrainer.ctrl = true; Trainer.sent = Trainer.held = null;"
+        " told.length = 0; updateModeUI(); }"
+    )
+    _ride(page, 2)
+    assert _told(page) == ["power", 180]
+    # back holding no power -- another app took it: the lock lets go and says so
     page.evaluate("() => { theTrainer.ergRange = null; updateModeUI(); }")
     assert page.evaluate("PowerLock.on") is False
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.lost')"))
     expect(page.locator("#lockRow")).to_be_hidden()
     page.evaluate("() => { theTrainer.ergRange = [0, 2000]; updateModeUI(); }")
-    page.keyboard.press("l")
+    page.keyboard.press("e")
     assert page.evaluate("PowerLock.on") is True
     page.evaluate("startMenu()")  # a ride left takes its lock with it
     assert page.evaluate("[PowerLock.on, PowerLock.seen.length]") == [False, 0]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_on_a_320_px_phone_the_lock_and_its_steps_fit_under_the_plates_in_kazakh(page: Page, live_server):
+    """In the power's plate the steps ran 17 px off a 320 px phone, its words under the + (review, 2026-12-16)."""
+    page.set_viewport_size(_PHONE_FRAME)
+    _trainer_in_its_menu(page, live_server, lang="kk")
+    page.evaluate(_TRAINER, ["free", [0, 2000]])
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(
+        "() => { phase = 'race'; cdT = -1; demoP = 1205; $('#hrBox').classList.remove('hidden'); updateModeUI(); }"
+    )
+    _ride(page, 4)
+    page.locator("#btnLock").click()
+    width = _PHONE_FRAME["width"]
+    down, lock, up = (page.locator(sel).bounding_box() for sel in ("#lockDown", "#btnLock", "#lockUp"))
+    assert down is not None and lock is not None and up is not None
+    assert down["x"] >= 0 and up["x"] + up["width"] <= width, (down, lock, up)
+    assert down["x"] + down["width"] <= lock["x"] and lock["x"] + lock["width"] <= up["x"], (down, lock, up)
+    # the power held whole on its button: no word under its neighbour
+    assert page.evaluate("(() => { const b = $('#btnLock'); return b.scrollWidth <= b.clientWidth; })()")
