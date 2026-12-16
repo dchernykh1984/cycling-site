@@ -250,6 +250,12 @@ ipcMain.on('desktop:packs', event => { event.returnValue = packList(); });
 const QUALITIES = ['low', 'medium', 'high'];
 const quality = () => (QUALITIES.includes(prefs.get('computer', 'quality')) ? prefs.get('computer', 'quality') : 'high');
 ipcMain.on('desktop:quality', event => { event.returnValue = quality(); });
+// a double click where the page has no control turns the window full screen or back, as a video player's does (the
+// maintainer, 2026-12-16): the window's own full screen, the View menu's item's
+ipcMain.on('desktop:toggle-full-screen', event => {
+  const win = isOwn(event.senderFrame && event.senderFrame.url) && BrowserWindow.fromWebContents(event.sender);
+  if (win) win.setFullScreen(!win.isFullScreen());
+});
 ipcMain.handle('desktop:set-quality', (event, value) => {
   if (!isOwn(event.senderFrame && event.senderFrame.url) || !QUALITIES.includes(value)) return;
   prefs.set('computer', 'quality', value);

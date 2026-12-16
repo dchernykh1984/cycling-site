@@ -50,6 +50,13 @@ and `filled` -- the setup page's fields filled anew, as when an account's copy o
 kept rides, the protocol check). `quality()` is `low` on the web. A change that would alter the web's look is checked
 with the route screenshots (`baseline2.py` in the issue's notes: the page's and three.js's `Math.random` as two streams).
 
+## The window
+
+- A double click where the page has no control -- the scene, the loading screen, the menu outside its sections -- turns
+  the window full screen or back, as a video player's (the maintainer, 2026-12-16): `desktop/page/app.js` asks the main
+  process (`desktop:toggle-full-screen`), whose full screen is the View menu's item's. A control, a section, a window
+  over the page and the ride's own controls keep their double clicks (FR-DSK-067).
+
 ## Run, test, build
 
 - Run from the working tree: `cd desktop && npm ci && node node_modules/electron/install.js && npm start`
