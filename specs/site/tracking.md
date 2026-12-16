@@ -117,11 +117,12 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 2. **Given** a piece held, **Then** in its own transaction the crossings of the gates serving the rider are found
    between positions that follow each other in one phone -- inside the piece and across its seams with that phone's
    held pieces of the numbers before and after, never across a break or a hole --, at moments inside the event's days
-   and margin, whatever order the pieces came in. A rider's crossings of one gate within its pause are one passing,
-   of which the first phone's earliest counts; the timing points whose counted crossings changed are marked.
+   and margin, whatever order the pieces came in. A rider's crossings of one gate's timing point within its pause are
+   one passing, of which the first phone's earliest counts -- a line passed either way as two points has each point's
+   passings apart --; the timing points whose counted crossings changed are marked.
 3. **Given** a marked point, **Then** a background thread (`tracking.recount`, every `TRACKING_ROUND_EVERY_S`) writes
    its lines anew -- `bib#time#nextLap#`, in time order, in the event's zone, from the counted crossings and the riders'
-   active bibs, a rider without one waiting -- as the device `online-judge` of the finish-times or remote-points stream,
+   active bibs (of a line's stage bibs, the line's own number), a rider without one waiting -- as the device `online-judge` of the finish-times or remote-points stream,
    at the event's tracks' priority, while the event has its upload token, is approved, not deleted, and has timing by
    tracks on; a mark moved meanwhile outlives the writing. A new priority rewrites every stream with a raised revision.
 4. **Given** a gate added, moved or removed, the margin changed, or `POST .../tracking/recount`, **Then** every track of
