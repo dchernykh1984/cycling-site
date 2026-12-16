@@ -876,6 +876,23 @@ def test_a_meter_ticked_so_offers_its_calibration_each_time_it_connects_but_not_
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_sleeping_meter_s_card_keeps_its_calibration_line_and_box(page: Page, live_server):
+    """A meter sleeps when its cranks stop a while: its card lost the line and the box, and all under them moved up
+    (review, 2026-12-16). Calibrate alone goes, the meter not answering."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    page.locator("#btnZeroClose").click()
+    row = page.locator("#devList li", has_text=_NAME)
+    expect(row.locator(".zero-said")).to_have_text(_card_line(page, "zero.cardDoneAt", v=867))
+    page.evaluate("meter.zero = null, meter.status = 'reconnecting', Sensors.changed()")  # asleep, as onDisc leaves it
+    expect(row.locator(".zero-said")).to_have_text(_card_line(page, "zero.cardDoneAt", v=867))
+    expect(row.get_by_role("checkbox", name=_said(page, "zero.ask"))).to_be_visible()
+    expect(_calibrate_button(page)).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)
