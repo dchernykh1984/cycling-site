@@ -828,12 +828,11 @@ function pauseFind() {
 // open closes it; a calibration under way goes on, and how it went is said on the screen.
 const Calib = {
   d: null, got: null, back: null, unsaid: [], sayT: 0,
-  // the member in the menu, not a ride being built -- the menu stays the phase until its countdown -- nor in a ride
-  atMenu() { return phase === 'menu' && $('#loading').classList.contains('hidden'); },
-  building() { return phase === 'menu' && !this.atMenu(); },
-  // where the window may open by itself: the menu, and a ride's results, its rider stopped -- a meter that connected
-  // there was offered nowhere (review, 2026-12-16)
-  stopped() { return this.atMenu() || phase === 'done'; },
+  // the member in the menu or on a ride's results, the window free to open there by itself -- a meter that connected
+  // on the results was offered nowhere --, or a ride being built from either, the phase kept until its countdown:
+  // Again builds the next ride from the results (review, 2026-12-16)
+  stopped() { return (phase === 'menu' || phase === 'done') && $('#loading').classList.contains('hidden'); },
+  building() { return (phase === 'menu' || phase === 'done') && !$('#loading').classList.contains('hidden'); },
   inRide() { return phase === 'race' || phase === 'countdown'; },
   // said on the screen in a ride, once the countdown's digits are gone, kept to be read whole (js/hud.js toast): said as
   // the countdown began, a race's own words (its bib) took their place a moment after, and on a phone held upright
@@ -889,7 +888,9 @@ const Calib = {
     // the window closed meanwhile -- a ride started --: how it went said on the screen
     if (got.why !== 'gone') this.say(...zeroWords(d, got));
   },
-  close() {
+  // next: another meter waiting opens its window as this one closes -- not as a ride starts, when it opened over the
+  // ride (review, 2026-12-16)
+  close(next = true) {
     const back = this.back, key = this.d && devKey(this.d), was = this.was;
     $('#zeroM').classList.add('hidden'); this.d = null; this.got = null; this.back = null; this.was = null;
     // the focus back on the button that opened it, drawn anew meanwhile; else where it was before a window that opened
@@ -901,8 +902,8 @@ const Calib = {
     else if (!$('#pauseM').classList.contains('hidden')) $('#btnResume').focus();
     // another meter ticked so that connected while this window was open: its own window next -- it was offered on the
     // pause alone (review, 2026-12-16)
-    const next = this.stopped() && Sensors.devs.find(x => x.zeroAsk && !x.zeroShown && x.zero && x.status === 'online');
-    if (next) this.open(next);
+    const waiting = next && this.stopped() && Sensors.devs.find(x => x.zeroAsk && !x.zeroShown && x.zero && x.status === 'online');
+    if (waiting) this.open(waiting);
   },
 };
 // how a calibration went, in words and whether they warn

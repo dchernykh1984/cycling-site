@@ -954,6 +954,31 @@ def test_a_window_that_opened_by_itself_gives_the_focus_back_where_it_was(page: 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_no_window_opens_over_a_ride_as_it_starts(page: Page, live_server):
+    """Closed as a ride started, the window opened the next waiting meter's, over the ride (review, 2026-12-16): a meter
+    ticked so that connected in one ride and was not calibrated, the next ride started from the menu; and two meters
+    that connected together, a group race starting at its time with the first one's window open."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"settings.zeroOnConnect = ['{_NAME}', 'Assioma Duo 123']")
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate(_METER, [1, 0x63, 0x03])  # connects in the ride, offered on its pause
+    page.evaluate("startMenu()")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#zeroM")).to_be_hidden()
+    page.evaluate("startMenu()")
+    page.evaluate("globalThis.meterName = 'Assioma Duo 123'")
+    page.evaluate(_METER, [1, 0x10, 0x00])  # in the menu: its window opens, the first meter's waiting behind it
+    expect(page.locator("#zeroM")).to_be_visible()
+    page.evaluate("startRace()")  # as a group race starts at its time
+    expect(page.locator("#zeroM")).to_be_hidden()
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    expect(page.locator("#zeroM")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)

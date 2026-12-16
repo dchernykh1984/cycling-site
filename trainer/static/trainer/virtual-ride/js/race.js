@@ -127,7 +127,7 @@ function startRace() {
   $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
   ErgMatch.reset(); // each ride measures its trainer against its power anew
   readSettings();
-  Calib.close(); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
+  Calib.close(false); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
   rideMode = groupRide ? 'race' : settings.mode;
   rideWind = groupRide ? groupRide.wind : ownWind(); // in a group race, its host's: everyone in it rides in one air
   const route = ROUTES.find(r => r.id === routeSel);
