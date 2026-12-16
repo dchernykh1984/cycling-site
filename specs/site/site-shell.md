@@ -253,13 +253,16 @@ the trainer's own power leads.
 A rider not yet off, paused, or stopped for 2 s rides a flat road instead of that power, and ERG takes it back
 after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as hard as it can, and getting going
 against it is a fight (the maintainer, 2026-12-02).
-The power held (the maintainer, 2026-12-16), as Zwift's Watt Lock: in a ride free or together, on such a trainer, a lock
-under the HUD's power has the trainer hold the power ridden -- its last 3 s' average, in 5 W, from 50 W; below that it
-asks for pedalling and holds nothing -- whatever the road, its - and + either side of it moving it 5 W (L, + and - too),
-the plate ringed in ERG's green; pressed again the trainer rides the road again. Stopped, the trainer lets go and takes
-the power back as a workout's ERG does, and what it holds is chosen the same way (`settings.ergBy`). A race, a time
-trial and a workout have no lock: a race is ridden on the road, a workout holds its own steps. The lock goes with its
-ride, and with a trainer that can hold a power no more (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
+The power held (the maintainer, 2026-12-16), as Zwift's Watt Lock: in a ride free or together under way -- not its
+countdown --, on such a trainer, a lock in a line of its own under the HUD's plates has the trainer hold the power
+ridden -- its last 3 s' average by time, in 5 W, from 50 W and within what the trainer holds; below 50 W it asks for
+pedalling and holds nothing -- whatever the road, its - and + either side of it moving it 5 W (E, + and - too; a key
+held moves it once, Ctrl or Cmd with them is the browser's), the power's plate ringed in ERG's green; pressed again the
+trainer rides the road again. Its name says the power held first, then what it does; aria-pressed whether it holds.
+Stopped, the trainer lets go and takes the power back as a workout's ERG does, and what it holds is chosen the same way
+(`settings.ergBy`). A race, a time trial and a workout have no lock: a race is ridden on the road, a workout holds its
+own steps. The lock waits through a trainer's dropout and is told it again; it goes with its ride, and with a trainer
+back that holds no power, which is said (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
 Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen
 offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
 workouts planned there for today and the next seven days (issue #471). A picked workout is read in
