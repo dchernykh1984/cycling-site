@@ -87,6 +87,31 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, organizer, approved_competition):
+    """A field the site refuses is named by its label, never its API name; a number not whole, in the page's words."""
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    page.wait_for_load_state("load")
+    page.select_option("#gate-kind", "circle")
+    the_map = page.locator("#gates-map")
+    the_map.scroll_into_view_if_needed()
+    box = the_map.bounding_box()
+    assert box
+    page.mouse.click(box["x"] + 150, box["y"] + 150)
+    page.fill("#gate-point", "0")
+    page.fill("#gate-radius", "1")
+    page.locator("#gate-form button[type='submit']").press("Enter")
+    error = page.locator("#gate-error")
+    expect(error).to_contain_text("Radius, metres: ")
+    expect(error).not_to_contain_text("radius_m")
+    page.fill("#gate-radius", "50")
+    page.fill("#gate-pause", "60.5")
+    page.locator("#gate-form button[type='submit']").press("Enter")
+    expect(error).to_have_text("Whole numbers only in the gate's fields.")
+    assert not Gate.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_a_gates_name_on_the_map_is_shown_as_text(page: Page, live_server, organizer, approved_competition):
     """A name an editor typed is text on the gate's map, never markup run in another editor's page."""
     name = '<img src=x onerror="window.__xss=1">'

@@ -7536,3 +7536,9 @@ msgstr "Выберите участника с учётной записью и 
 #, python-format
 msgid "The file is over %(mb)d MB: it was not added."
 msgstr "Файл больше %(mb)d МБ: он не добавлен."
+
+msgid "Whole numbers only in the gate's fields."
+msgstr "В полях ворот — только целые числа."
+
+msgid "The gate was not saved."
+msgstr "Ворота не сохранены."

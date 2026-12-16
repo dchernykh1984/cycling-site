@@ -7515,3 +7515,9 @@ msgstr "Тіркелгісі бар қатысушыны және оның фа�
 #, python-format
 msgid "The file is over %(mb)d MB: it was not added."
 msgstr "Файл %(mb)d МБ-тан үлкен: ол қосылмады."
+
+msgid "Whole numbers only in the gate's fields."
+msgstr "Қақпа өрістерінде тек бүтін сандар."
+
+msgid "The gate was not saved."
+msgstr "Қақпа сақталмады."
