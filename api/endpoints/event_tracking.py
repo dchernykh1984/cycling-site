@@ -7,10 +7,11 @@ import time
 from datetime import UTC, datetime
 from http import HTTPStatus
 
+from django.conf import settings
 from django.db import transaction
 from django.forms.models import model_to_dict
 from django.http import HttpResponse
-from django.utils import timezone
+from django.utils import timezone, translation
 from ninja import File, Router, Schema
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -341,13 +342,22 @@ def list_gates(request, competition_id: int, response: HttpResponse):
 )
 def add_gate(request, competition_id: int, payload: GateIn):
     competition = _edited_event(request.auth, competition_id)
-    return HTTPStatus.CREATED, gate_dict(_save_gate(competition, Gate(), payload))
+    with translation.override(_asked_language(request)):
+        return HTTPStatus.CREATED, gate_dict(_save_gate(competition, Gate(), payload))
 
 
 @router.patch("/{competition_id}/tracking/gates/{gate_id}", response=GateOut, auth=member_auth, summary="Change a gate")
 def change_gate(request, competition_id: int, gate_id: int, payload: GateIn):
     competition, gate = _event_gate(request, competition_id, gate_id)
-    return gate_dict(_save_gate(competition, gate, payload))
+    with translation.override(_asked_language(request)):
+        return gate_dict(_save_gate(competition, gate, payload))
+
+
+def _asked_language(request) -> str:
+    """The language the asking page speaks, by its first Accept-Language, else the member's own: a gate refused on
+    the settings page is told in the page's words, its fields' labels with them."""
+    asked = request.headers.get("Accept-Language", "").split(",")[0].split("-")[0].strip().lower()
+    return asked if asked in dict(settings.LANGUAGES) else translation.get_language()
 
 
 @router.delete(
