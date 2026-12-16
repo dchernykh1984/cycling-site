@@ -50,7 +50,10 @@ def test_its_editor_finds_the_call_at_the_top_of_a_page_and_opens_it(page: Page,
     banner = page.locator("#tracking-help-banner")
     expect(banner).to_be_visible()
     expect(banner).to_contain_text("Petrov Ivan")
-    banner.locator("a").first.press("Enter")
+    answer = banner.locator("a.btn").first  # a row of its words and a button, as the site's other banners
+    box = answer.bounding_box()
+    assert box and min(box["height"], box["width"]) >= 44, box
+    answer.press("Enter")
     expect(page.locator("#tracking-help")).to_be_visible()
     assert page.evaluate("document.scrollingElement.scrollWidth <= document.scrollingElement.clientWidth")
 
