@@ -275,6 +275,25 @@ class HelpMailTest(_Calls, TrackedRiderCase):
         self.assertEqual(help_calls.mail_calls(), 0)
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_a_call_called_off_before_its_mail_raises_no_alarm(self):
+        """Pressed and called off while the phone had no signal: its first request carries the calling off."""
+        self._exchange(self._call(called_off=True))
+        self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertEqual(help_calls.mail_calls(), 0)
+        self.assertEqual(mail.outbox, [])
+        self.assertIsNotNone(HelpCall.objects.get().mailed_at)
+
+    def test_a_call_called_off_after_its_mail_sends_that_once(self):
+        self._exchange(self._call())
+        help_calls.mail_calls()
+        self._exchange(self._call(called_off=True))
+        self.assertEqual(help_calls.mail_calls(), 1)
+        self.assertEqual(help_calls.mail_calls(), 0)
+        off = mail.outbox[1]
+        with override(self.comp.submitted_by.preferred_language or "ru"):
+            self.assertIn(gettext("Called off: %(name)s, %(event)s").split(":")[0], off.subject)
+        self.assertNotIn(f"{LINE_LAT / 1e6}", off.body)  # no place to go to
+
     def test_with_no_author_nothing_is_sent_and_nothing_tried_again(self):
         type(self.comp).objects.filter(pk=self.comp.pk).update(submitted_by=None)
         self._exchange(self._call())

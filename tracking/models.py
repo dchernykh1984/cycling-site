@@ -526,6 +526,9 @@ class HelpCall(models.Model):
     mailed_place_at = models.DateTimeField(null=True, blank=True)
     # the one more mail a newer place sends, when the first told none or an old one, went (or was given up)
     remailed_at = models.DateTimeField(null=True, blank=True)
+    # the mail that its rider called it off went -- or none was due: a call called off before its first mail raises
+    # no alarm to stand down
+    off_mailed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints: ClassVar[list] = [

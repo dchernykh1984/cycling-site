@@ -3,6 +3,7 @@ a call -- until a week after its last day and margin -- has a banner on every pa
 switched off before the call came."""
 
 import datetime
+import enum
 import logging
 
 from django.conf import settings
@@ -26,6 +27,16 @@ _RECENT = datetime.timedelta(days=10)
 
 #: A place older than this at the press is an old one: a newer place, once the mail has told it, sends one more.
 FRESH_PLACE = datetime.timedelta(minutes=1)
+
+
+class Mail(enum.Enum):
+    """The mails a call sends its event's author (FR-046), each once, by the field that marks it sent: the call; a
+    newer place, when the call's mail told none or an old one; its calling off, when the call's mail went."""
+
+    CALL = "mailed_at"
+    NEWER = "remailed_at"
+    OFF = "off_mailed_at"
+
 
 #: How a moment is written on the event's clock: in the mail, and on the settings page as the cabinet writes dates.
 MAIL_MOMENT = "%Y-%m-%d %H:%M"
@@ -111,12 +122,17 @@ def answer(call: HelpCall, user) -> None:
 def mail_calls() -> int:
     """Each call not mailed yet sent to its event's author, in their language, once (FR-046), with the place it has
     and that place's time; tried again next round if the mail does not go. An event with no author has no one to mail:
-    the call stays on the administrators' banner. A call whose mail told no place, or one older than a minute at the
-    press, sends one more mail when a newer place comes, while it is open. Returns how many went."""
+    the call stays on the administrators' banner. A call its rider called off before its mail raises no alarm; one
+    called off after it sends that it was called off. A call whose mail told no place, or one older than a minute at
+    the press, sends one more mail when a newer place comes, while it is open. Returns how many went."""
     sent = 0
     related = ("track__registration", "track__tracking__competition__submitted_by", "track__user")
     for call in HelpCall.objects.filter(mailed_at__isnull=True).select_related(*related):
-        if _send(call, newer=False):
+        if call.called_off_at is not None:
+            # pressed and called off before a mail could go: the page lists it, called off; no alarm, nor its end
+            HelpCall.objects.filter(pk=call.pk).update(mailed_at=timezone.now(), off_mailed_at=timezone.now())
+            continue
+        if _send(call, Mail.CALL):
             HelpCall.objects.filter(pk=call.pk).update(mailed_at=timezone.now(), mailed_place_at=call.place_at)
             sent += 1
     newer = HelpCall.objects.filter(
@@ -130,29 +146,33 @@ def mail_calls() -> int:
         | Q(mailed_place_at__lt=F("at") - FRESH_PLACE, place_at__gt=F("mailed_place_at"))
     )
     for call in newer.select_related(*related):
-        if _send(call, newer=True):
+        if _send(call, Mail.NEWER):
             HelpCall.objects.filter(pk=call.pk).update(remailed_at=timezone.now())
+            sent += 1
+    off = HelpCall.objects.filter(mailed_at__isnull=False, off_mailed_at__isnull=True, called_off_at__isnull=False)
+    for call in off.select_related(*related):
+        if _send(call, Mail.OFF):
+            HelpCall.objects.filter(pk=call.pk).update(off_mailed_at=timezone.now())
             sent += 1
     return sent
 
 
-def _send(call: HelpCall, *, newer: bool) -> bool:
+def _send(call: HelpCall, kind: Mail) -> bool:
     """Mails ``call`` to its event's author: True when it went; False when it did not -- tried again next round -- or
     when there is no one to send it to, which is marked done so that it is not tried again."""
     author = call.track.tracking.competition.submitted_by
     if author is None or not author.email:
-        stamp = {"remailed_at": timezone.now()} if newer else {"mailed_at": timezone.now()}
-        HelpCall.objects.filter(pk=call.pk).update(**stamp)
+        HelpCall.objects.filter(pk=call.pk).update(**{kind.value: timezone.now()})
         return False
     try:
-        send_mail(*_mail(call, author, newer=newer), settings.DEFAULT_FROM_EMAIL, [author.email], fail_silently=False)
+        send_mail(*_mail(call, author, kind), settings.DEFAULT_FROM_EMAIL, [author.email], fail_silently=False)
     except Exception:
         logger.warning("the call for help %s could not be mailed; tried again next round", call.pk, exc_info=True)
         return False
     return True
 
 
-def _mail(call: HelpCall, author, *, newer: bool = False) -> tuple[str, str]:
+def _mail(call: HelpCall, author, kind: Mail = Mail.CALL) -> tuple[str, str]:
     event = call.track.tracking.competition
     entry = call.track.registration
     with translation.override(author.preferred_language or settings.LANGUAGE_CODE):
@@ -165,7 +185,8 @@ def _mail(call: HelpCall, author, *, newer: bool = False) -> tuple[str, str]:
             "event": event.title,
             "when": timezone.localtime(call.at, event.timezone).strftime(MAIL_MOMENT),
             "place_when": clock(row["place_at"], event.timezone, MAIL_MOMENT),
-            "newer": newer,
+            "newer": kind is Mail.NEWER,
+            "called_off": kind is Mail.OFF,
             "lat": call.lat,
             "lon": call.lon,
             "links": point_links(call.lat, call.lon, row["name"]) if call.lat is not None else [],

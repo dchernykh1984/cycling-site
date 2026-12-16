@@ -7534,3 +7534,11 @@ msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында �
 msgctxt "a call's place"
 msgid "as of %(time)s"
 msgstr "%(time)s уақыты бойынша"
+
+#: tracking/templates/tracking/mail/help_subject.txt:1
+msgid "Called off: %(name)s, %(event)s"
+msgstr "Шақыру тоқтатылды: %(name)s, %(event)s"
+
+#: tracking/templates/tracking/mail/help_body.txt:1
+msgid "%(name)s called off the call for help made at %(when)s during %(event)s."
+msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында жасаған көмекке шақыруын тоқтатты."
