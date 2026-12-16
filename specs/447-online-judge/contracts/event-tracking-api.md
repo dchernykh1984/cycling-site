@@ -9,7 +9,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 ## Settings (editor)
 
 - `GET /` -> `{ enabled, priority, audience, link, mark_fields, delay_s, delay_moving_only, silent_after_s,
-  margin_h, recount: "idle" | "waiting" | "running" }`; `link` is the secret link, given to editors only.
+  margin_h, recount: "idle" | "waiting" }`; `link` is the secret link, given to editors only. `recount` is
+  `waiting` from the ask until every track is counted again; a `running` apart from it would need the moment a
+  recount began kept, which the site does not keep (specs/site/tracking.md, API gaps).
 - `PUT /` -- any of those but `link` and `recount`. Switching `enabled` on needs nothing else; with it off no
   piece is taken (FR-001, FR-003). `delay_moving_only` is refused with a `delay_s` under 300 s, a stay's least
   length.
