@@ -77,12 +77,14 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     the_map.scroll_into_view_if_needed()
     box = the_map.bounding_box()
     assert box
+    page.fill("#id_delay_s", "600")  # typed in the settings above, not saved yet
     page.mouse.click(box["x"] + 60, box["y"] + 160)
     page.mouse.click(box["x"] + 280, box["y"] + 160)
     page.fill("#gate-point", "0")
     page.fill("input[name='name_en']", "Finish")
     page.locator("#gate-form button[type='submit']").press("Enter")
     expect(page.locator(".tracking-gate")).to_have_count(1)
+    expect(page.locator("#id_delay_s")).to_have_value("600")  # the gate saved, the page not left
     gate = Gate.objects.get()
     assert (gate.kind, gate.point, Gate.objects.filter(name_en="Finish").count()) == ("line_either", 0, 1)
     assert gate.a_lat == pytest.approx(gate.b_lat, abs=1e-3)  # one row of the screen: one latitude
