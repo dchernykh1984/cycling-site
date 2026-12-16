@@ -170,6 +170,15 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
             self.assertContains(page, gettext("Choose a rider with an account and their file."))
         self.assertFalse(TrackSource.objects.filter(kind=SourceKind.FILE).exists())
 
+    def test_the_settings_page_says_why_a_file_was_refused(self):
+        """Refused in the background or at once, the page names the reason beside "refused" (spec story 7.2)."""
+        self._upload("route.kml", b"<kml/>")
+        with override("en"):
+            page = reverse("tracking_settings", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        with override("en"):
+            self.assertContains(self.client.get(page), gettext("its kind of file keeps no times"))
+
     def test_the_settings_page_takes_a_file_for_a_registered_rider_and_drops_it(self):
         with override("en"):
             upload = reverse("tracking_file_upload", args=[self.comp.pk])

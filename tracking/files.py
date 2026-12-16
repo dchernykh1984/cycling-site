@@ -14,6 +14,7 @@ import uuid
 from pathlib import Path
 
 from django.db import transaction
+from django.utils.translation import gettext_lazy
 
 from calendar_app.tracks import TIMED_KINDS, timed_points
 from cycling_site.storage import has_room
@@ -40,6 +41,15 @@ class Reason:
     FORMAT = "format"
     ANOTHER_RIDE = "another_ride"
     EMPTY = "empty"
+
+
+#: Why a file was refused, in the organizer's words (spec story 7.2): the page says it beside "refused".
+REASON_WORDS = {
+    Reason.NO_TIMES: gettext_lazy("its kind of file keeps no times"),
+    Reason.FORMAT: gettext_lazy("it could not be read"),
+    Reason.ANOTHER_RIDE: gettext_lazy("it is another rider's or another event's"),
+    Reason.EMPTY: gettext_lazy("it holds no positions"),
+}
 
 
 def kind_of(name: str, head: bytes) -> str:
