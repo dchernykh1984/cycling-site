@@ -159,10 +159,12 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    rider an editor hid; with a delay no silence, by movement no moment; finished once the delay has passed the finish,
    the track to the finish. A rider's track is cut to the reader's window and shown moment.
 4. **Given** the event's page, **Then** its map shows the riders the asker may see -- the words the organizer chose by
-   each mark, polled every 15 s while the page is seen, a rider's track on a tap, no line across a break -- says how
+   each mark as text, polled every 15 s while the page is seen, a rider's track on a tap, no line across a break, a
+   worse phone's positions only where no better phone has any -- says how
    late it is, and goes full screen with its way back on the screen.
 5. **Given** the event's editor, **Then** the settings page and `GET .../tracking/riders` watch every entry with a key
-   or a track and every track whose entry is gone, the silent first, with holes, battery, phones and mocked positions;
+   or a track and every track whose entry is gone, the silent first -- one silent past the event's limit marked `!`
+   with how long, on the page, in `silent` and on the map --, with holes, battery, phones and mocked positions;
    a rider is hidden from readers and shown again (`POST`/`DELETE .../tracking/tracks/{registration}/hide`) and a
    rider's phone key taken back (`DELETE .../tracking/keys/{key}`).
 
