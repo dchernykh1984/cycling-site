@@ -16,7 +16,16 @@ from api.tests import ApiTestMixin
 from calendar_app.models import Competition
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
 from tracking import analysis, recount, shown
-from tracking.models import Audience, EventTracking, Gate, GateKind, HelpCall, Track
+from tracking.models import (
+    GROUP_STARTS_POINT,
+    Audience,
+    EventTracking,
+    Gate,
+    GateKind,
+    HelpCall,
+    StreamChange,
+    Track,
+)
 
 DELAY_S = 600
 
@@ -98,6 +107,7 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         with self.captureOnCommitCallbacks(execute=True):
             self.entry.save()
         self.assertIsNotNone(EventTracking.objects.get(pk=self.tracking.pk).shown_asked_at)  # after the days too
+        self.assertTrue(StreamChange.objects.filter(point=GROUP_STARTS_POINT).exists())  # starts count riders alone
         self._build()
         self.assertEqual(self._positions().json()["riders"], [])
         self.assertEqual(len(self._positions(self.author).json()["riders"]), 1)

@@ -78,13 +78,20 @@ def rejected_before(sender, instance, **kwargs):
 
 @receiver(post_save, sender=CompetitionRegistration, dispatch_uid="tracking_rejected_after")
 def rejected_after(sender, instance, created, **kwargs):
-    """An entry rejected or let in again: readers' marks built again, also after the event's days -- riders are the
-    entries not rejected (R9)."""
+    """An entry rejected or let in again: readers' marks built again, also after the event's days, and the groups'
+    starts worked out again -- riders are the entries not rejected (R7, R9)."""
     was = instance.__dict__.pop("_tracking_rejected_was", instance.is_rejected)
     if created or was == instance.is_rejected:
         return
     competition_id = instance.competition_id
-    transaction.on_commit(lambda: shown.ask(competition_id))
+
+    def after():
+        shown.ask(competition_id)
+        tracking = EventTracking.objects.filter(competition_id=competition_id).first()
+        if tracking is not None:
+            crossings.mark_changed(tracking, {GROUP_STARTS_POINT})
+
+    transaction.on_commit(after)
 
 
 @receiver(pre_save, sender=Competition, dispatch_uid="tracking_event_window_before")
