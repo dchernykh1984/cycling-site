@@ -63,12 +63,13 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
     expect(tooltip).to_be_visible()
     expect(page.locator("#competition-map path.tracking-gate-shape")).to_have_count(1)  # who sees riders sees gates
     paths = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
-    lines_before = paths.count()
+    drawn = page.locator("#competition-map path:not(.leaflet-interactive)")  # a track takes no tap
+    lines_before = drawn.count()
     # a finger's tap beside the small mark, inside its 44 px, opens the track
     boxes = [box for box in (p.bounding_box() for p in paths.all()) if box]
     mark = min(boxes, key=lambda box: box["width"])
     page.mouse.click(mark["x"] + mark["width"] / 2, mark["y"] + mark["height"] / 2 + 17)
-    expect(paths).not_to_have_count(lines_before)
+    expect(drawn).not_to_have_count(lines_before)
     button = page.locator("#tracking-full-screen")
     box = button.bounding_box()
     assert box and min(round(box["height"], 1), round(box["width"], 1)) >= 44, box
