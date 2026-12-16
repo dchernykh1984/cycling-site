@@ -42,6 +42,8 @@ logger = logging.getLogger(__name__)
 _LOCK = 0x54524B53  # "TRKS"
 #: How long a round's recounts may go on before the next round's streams.
 RECOUNT_BUDGET_S = 3.0
+#: How many times a track is counted again at once when a piece came meanwhile; then it waits for the next round.
+RECOUNT_TRIES = 3
 
 _wake = threading.Event()
 _start = threading.Lock()
@@ -196,9 +198,10 @@ def _files_rule(track: Track, found: list[Crossing]) -> list[Crossing]:
 
 def recount_track(track: Track) -> None:
     """The track's crossings counted again from what it holds: counted outside its lock, written under it, and counted
-    again at once if a piece came meanwhile."""
+    again at once if a piece came meanwhile -- a few times, then left asked for the next round, so a phone sending
+    while a long track is read holds no round."""
     asked = track.recount_asked_at
-    while True:
+    for _try in range(RECOUNT_TRIES):
         found, read = _all_crossings(track)
         with transaction.atomic():
             locked = Track.objects.select_for_update(no_key=True).get(pk=track.pk)

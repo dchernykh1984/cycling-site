@@ -2,6 +2,9 @@
 where a gate, a rider's category or the event's bibs changed, and what an entry deleted leaves out."""
 
 import uuid
+from unittest import mock
+
+from django.utils import timezone
 
 from api.tests import ApiTestMixin
 from event_photos.bindings import recompute as recompute_bibs
@@ -29,6 +32,25 @@ class RecountTest(TrackedRiderCase, ApiTestMixin):
         self._send(_piece(1, SOUTH + NORTH))
         recount.run_once()
         self.assertEqual([line.split("#")[0] for line in self._lines()], ["7"])
+
+    def test_a_recount_racing_a_phone_that_keeps_sending_is_left_asked_for_the_next_round(self):
+        self._send(_piece(1, SOUTH + NORTH))
+        track = Track.objects.get()
+        Track.objects.filter(pk=track.pk).update(recount_asked_at=timezone.now())
+        track.refresh_from_db()
+        reads = []
+
+        def a_piece_came_meanwhile(_track):
+            reads.append(1)
+            if len(reads) > 10:
+                raise AssertionError("counted again for ever")
+            return [], {-1}  # never what is held by the time the lock is taken
+
+        with mock.patch("tracking.recount._all_crossings", side_effect=a_piece_came_meanwhile):
+            recount.recount_track(track)
+        self.assertEqual(len(reads), recount.RECOUNT_TRIES)
+        self.assertIsNotNone(Track.objects.get().recount_asked_at)
+        self.assertTrue(Crossing.objects.filter(track=track).exists())  # nothing written from a stale read
 
     def test_a_gate_moved_counts_the_tracks_again(self):
         self._send(_piece(1, SOUTH + NORTH))
