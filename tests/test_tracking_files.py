@@ -3,13 +3,16 @@ thread, added where it fills or runs beside the track held, left for the organiz
 
 import datetime
 import uuid
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.translation import override
+from django.utils.html import escape
+from django.utils.translation import gettext, override
 
 from api.tests import ApiTestMixin, _user
+from cycling_site.storage import NO_ROOM
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
 from tracking import files, recount
 from tracking.models import Crossing, FileState, Piece, SourceKind, Track, TrackSource
@@ -147,6 +150,25 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         stranger.api_token = uuid.uuid4()
         stranger.save(update_fields=["api_token"])
         self.assertEqual(self._upload("ride.gpx", _gpx(CROSSING), user=stranger).status_code, 404)
+
+    def test_the_settings_page_says_why_it_refuses_a_file(self):
+        with override("en"):
+            upload = reverse("tracking_file_upload", args=[self.comp.pk])
+        self.client.force_login(self.author)
+        ride = {"entry": self.entry.pk, "file": SimpleUploadedFile("ride.gpx", _gpx(CROSSING))}
+        with mock.patch("tracking.files.MAX_BYTES", 10):
+            page = self.client.post(upload, ride, follow=True)
+        with override("en"):
+            self.assertContains(page, gettext("The file is over %(mb)d MB: it was not added.") % {"mb": 0})
+        ride["file"].seek(0)
+        with mock.patch("tracking.views.has_room", return_value=False):
+            page = self.client.post(upload, ride, follow=True)
+        with override("en"):
+            self.assertContains(page, escape(gettext(NO_ROOM)))  # its apostrophe as the page writes it
+        page = self.client.post(upload, {"entry": self.entry.pk}, follow=True)
+        with override("en"):
+            self.assertContains(page, gettext("Choose a rider with an account and their file."))
+        self.assertFalse(TrackSource.objects.filter(kind=SourceKind.FILE).exists())
 
     def test_the_settings_page_takes_a_file_for_a_registered_rider_and_drops_it(self):
         with override("en"):

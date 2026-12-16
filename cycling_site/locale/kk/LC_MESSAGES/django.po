@@ -7508,3 +7508,10 @@ msgstr "Файлды жою"
 
 msgid "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved."
 msgstr "Қатысушылардың телефондары уақытты олардың тректері бойынша белгілейді. Қақпалар мен қатысушыларды кім көретіні сақталғаннан кейін іс-шара бетінде бапталады."
+
+msgid "Choose a rider with an account and their file."
+msgstr "Тіркелгісі бар қатысушыны және оның файлын таңдаңыз."
+
+#, python-format
+msgid "The file is over %(mb)d MB: it was not added."
+msgstr "Файл %(mb)d МБ-тан үлкен: ол қосылмады."
