@@ -73,3 +73,23 @@ def _shortfalls(page: Page, selectors: str) -> list[str]:
             if value < (3 if is_large(control) else 4.5):
                 found.append(f"{control.inner_text()!r} ({state}): {value:.2f}")
     return found
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("lang", ["ru", "kk", "en"])
+def test_on_a_phone_the_cabinets_tracker_phone_is_taken_back_with_a_tap(
+    page: Page, live_server, rider, approved_competition, lang
+):
+    """The cabinet's "Revoke" by a tracker phone takes a finger in every skin: 44 px, whatever height a skin gives
+    a small button."""
+    from tracking.models import TrackerKey
+
+    entry = CompetitionRegistration.objects.get(user=rider)
+    TrackerKey.objects.create(user=rider, registration=entry, digest="d" * 64, installation="a" * 32)
+    inject_session(page, live_server, rider)
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/{lang}/accounts/profile/#tracker-phones")
+    button = page.locator(".tracker-phone .btn").first
+    expect(button).to_be_visible()
+    box = button.bounding_box()
+    assert box and box["height"] >= 44, box
