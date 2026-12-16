@@ -111,6 +111,9 @@ class BLEDev {
     if (!this._d) { this._d = () => this.onDisc(); this.dev.addEventListener('gattserverdisconnected', this._d); }
     // in, and so searched for again should it go -- unless the member disconnected it while this try was under way
     this.status = 'online'; this.retries = 0; this.err = ''; this.offSince = null; if (!this.manual) { Sensors.left.delete(this.dev.id); if (this.dev.name) Sensors.left.delete(nameKey(this.dev.name)); } Sensors.changed();
+    // its first link on this visit, the member's or the page's -- not its waking from sleep: a meter ticked so is
+    // offered its calibration (Calib)
+    if (!this.linkedOnce) { this.linkedOnce = true; Calib.linked(this); }
   }
   // Whether the trainer holds a power itself (ERG): the second field of its Fitness Machine Feature (0x2ACC)
   // has bit 3, Power Target Setting, and then it reports the watts it can hold (Supported Power Range, 0x2AD8)
@@ -600,7 +603,7 @@ const Sensors = {
     return !!d && d.hrFrom != null && now - d.hrFrom >= NO_RR_MS && !(d.rrAt != null && now - d.rrAt < NO_RR_MS);
   },
   mode() { if (this.power() != null) return 'power'; if (this.wheel() != null) return 'speed'; if (this.crank() != null) return 'cadence'; return 'demo'; },
-  changed() { renderDevs(); renderFind(); updateModeUI(); }
+  changed() { renderDevs(); renderFind(); updateModeUI(); renderPauseZero(); Calib.render(); }
 };
 // Управление сопротивлением: шлём уклон маршрута не чаще раза в секунду и только при изменении (и раз в 5 с без него);
 // сопротивление самого гонщика уходит вместе с каждым уклоном. Power to hold (watts, a workout's step with ERG
@@ -815,25 +818,95 @@ function pauseFind() {
   showFind('#pauseFind', '#pauseFindWhat', Sensors.missing(Infinity, true));
   if (!box.classList.contains('hidden')) box.style.height = box.offsetHeight + 'px';
 }
-// Calibrate, pressed on a power meter: what to do while it measures, then how it went -- in the devices' hint
-async function zeroMeter(d) {
-  if (d.zeroing) return;
-  // pressed from the keyboard, the button keeps the focus: the list is drawn anew as the calibration starts and ends,
-  // and the button with it -- the focus fell to the page, a press of Tab starting from its top
-  const held = document.activeElement && document.activeElement.dataset.zero === devKey(d);
-  d.zeroing = true; renderDevs();
-  btSay(t('zero.doing', { name: d.name }));
-  const got = await d.setZero();
-  d.zeroing = false; renderDevs();
-  const again = held && document.activeElement === document.body && [...$('#devList').querySelectorAll('[data-zero]')].find(b => b.dataset.zero === devKey(d));
-  if (again) again.focus();
-  // its link dropped: no word of a calibration that is no longer under way -- the hint as it reads by itself
-  if (got.why === 'gone') { btHint(t('bt.default')); return; }
-  if (got.why === 'unknown') btSay(t('zero.unknown', { name: d.name }), true);
-  else if (got.why === 'failed') btSay(t('zero.failed', { name: d.name }), true);
-  else if (got.why === 'silent') btSay(t('zero.silent', { name: d.name }), true);
-  else if (got.why) btSay(t('zero.refused', { name: d.name }) + ' ' + whyWords(got.msg), true);
-  else btSay(got.offset == null ? t('zero.done', { name: d.name }) : t('zero.doneAt', { name: d.name, v: got.offset }));
+// A power meter's calibration from a window of its own (the maintainer, 2026-12-16: pressed, it said how it went in the
+// devices' hint, out of sight under the list, and nothing seemed to happen): what to do, Start, how it goes, how it
+// went -- the result kept on the meter's card too. The window opens from the card's Calibrate, and by itself for a meter
+// ticked so (settings.zeroOnConnect, its name, kept with the account) each time it connects: a connection the member
+// or the page made, not its waking from sleep -- a meter sleeps when its cranks stop. In a ride it does not open, the
+// rider pedalling and a zero set then wrong: said on the screen, it waits on the pause. A ride started with the window
+// open closes it; a calibration under way goes on, and how it went is said on the screen.
+const Calib = {
+  d: null, got: null, back: null, unsaid: [],
+  // the member in the menu, not a ride being built -- the menu stays the phase until its countdown -- nor in a ride
+  atMenu() { return phase === 'menu' && $('#loading').classList.contains('hidden'); },
+  inRide() { return phase === 'race' || phase === 'countdown'; },
+  // said on the screen in a ride; while one is being built, kept for its countdown (sayLeft)
+  say(words, warn) {
+    if (this.inRide()) toast(words, warn ? 8 : 6);
+    else if (phase === 'menu' && !this.atMenu()) this.unsaid.push([words, warn]);
+  },
+  sayLeft() {
+    if (!this.unsaid.length) return;
+    toast(this.unsaid.map(([words]) => words).join(' '), this.unsaid.some(([, warn]) => warn) ? 8 : 6); this.unsaid = [];
+  },
+  wanted(d) { return !!d.dev.name && (settings.zeroOnConnect || []).some(n => sameName(n, d.dev.name)); },
+  want(d, on) {
+    const others = (settings.zeroOnConnect || []).filter(n => !sameName(n, d.dev.name));
+    settings.zeroOnConnect = on ? [...others, d.dev.name] : others; saveSettings();
+  },
+  // a meter's first connection on this visit
+  linked(d) {
+    if (!d.zero || !this.wanted(d)) return;
+    d.zeroAsk = true; renderPauseZero();
+    if (this.atMenu()) { if (!this.d) this.open(d); } else this.say(t('zero.later', { name: d.name }), false);
+  },
+  // from: the button that opened it, where the focus goes back as it closes
+  open(d, from) {
+    this.d = d; this.got = null; this.back = from ? { key: devKey(d), list: from.closest('#devList, #pauseZero') } : null;
+    $('#zeroM').classList.remove('hidden'); this.render(); $('#btnZeroGo').focus();
+  },
+  // the window as its meter stands: ready, measuring, how this window's calibration went, or the meter not connected
+  render() {
+    const d = this.d; if (!d) return;
+    const online = !!d.zero && d.status === 'online';
+    const [words, warn] = d.zeroing ? [t('zero.doing', { name: d.name }), false] : this.got ? zeroWords(d, this.got) : online ? [t('zero.ready'), false] : [t('zero.offline', { name: d.name }), true];
+    $('#zeroTitle').textContent = t('zero.title', { name: d.name });
+    const said = $('#zeroWhat'); if (said.textContent !== words) said.textContent = words; said.classList.toggle('warn', warn);
+    const go = $('#btnZeroGo'); go.textContent = this.got ? t('zero.again') : t('zero.start'); go.disabled = !!d.zeroing || !online;
+  },
+  async run() {
+    const d = this.d; if (!d || d.zeroing || !d.zero) return;
+    this.got = null; d.zeroing = true; renderDevs(); this.render();
+    const got = await d.setZero();
+    d.zeroing = false;
+    if (got.why !== 'gone') { d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false; }
+    renderDevs(); renderPauseZero();
+    if (this.d === d) { this.got = got; this.render(); return; }
+    // the window closed meanwhile -- a ride started --: how it went said on the screen
+    if (got.why !== 'gone') this.say(...zeroWords(d, got));
+  },
+  close() {
+    const back = this.back, key = this.d && devKey(this.d);
+    $('#zeroM').classList.add('hidden'); this.d = null; this.got = null; this.back = null;
+    // the focus back on the button that opened it, drawn anew meanwhile
+    const again = back && back.list && [...back.list.querySelectorAll('[data-zero]')].find(b => b.dataset.zero === key);
+    if (again) again.focus();
+  },
+};
+// how a calibration went, in words and whether they warn
+const zeroWords = (d, got) => got.why === 'gone' ? [t('zero.gone', { name: d.name }), true]
+  : got.why === 'unknown' ? [t('zero.unknown', { name: d.name }), true]
+  : got.why === 'failed' ? [t('zero.failed', { name: d.name }), true]
+  : got.why === 'silent' ? [t('zero.silent', { name: d.name }), true]
+  : got.why ? [t('zero.refused', { name: d.name }) + ' ' + whyWords(got.msg), true]
+  : [got.offset == null ? t('zero.done', { name: d.name }) : t('zero.doneAt', { name: d.name, v: got.offset }), false];
+// a meter's last calibration on this visit, on its card: when, and its offset or that it failed -- the 24-hour clock
+const zeroAt = at => new Date(at).toLocaleTimeString(LANG, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function zeroCard(d) {
+  if (d.zeroing) return [t('zero.cardDoing'), false];
+  const z = d.zeroed; if (!z) return null;
+  if (z.why) return [t('zero.cardFailed', { time: zeroAt(z.at) }), true];
+  return [z.offset == null ? t('zero.cardDone', { time: zeroAt(z.at) }) : t('zero.cardDoneAt', { time: zeroAt(z.at), v: z.offset }), false];
+}
+// the pause's offer: each meter ticked to be calibrated as it connects that is not calibrated since it did
+function renderPauseZero() {
+  const box = $('#pauseZero'); if (!box) return;
+  const due = Sensors.devs.filter(d => d.zeroAsk && d.zero && d.status === 'online');
+  box.replaceChildren(...due.map(d => {
+    const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = t('zero.pause', { name: d.name });
+    b.dataset.zero = devKey(d); b.onclick = () => Calib.open(d, b); return b;
+  }));
+  box.classList.toggle('hidden', !due.length);
 }
 function renderDevs() {
   const ul = $('#devList'); ul.innerHTML = '';
@@ -848,9 +921,18 @@ function renderDevs() {
     // a power meter that sets its zero when asked: Calibrate beside Disconnect, as a remembered device's two buttons are
     if (d.zero && d.status === 'online') {
       const both = document.createElement('div'), zero = document.createElement('button'); both.className = 'devBtns stack';
-      zero.className = 'btn'; zero.type = 'button'; zero.textContent = t('dev.zero'); zero.disabled = !!d.zeroing; zero.onclick = () => zeroMeter(d);
+      zero.className = 'btn'; zero.type = 'button'; zero.textContent = t('dev.zero'); zero.disabled = !!d.zeroing; zero.onclick = () => Calib.open(d, zero);
       zero.setAttribute('aria-label', t('dev.zero') + ': ' + d.label()); zero.dataset.zero = devKey(d);
       both.append(zero, btn); li.appendChild(both);
+      // its last calibration under its tags, and across the card the box that offers one each time it connects
+      const said = zeroCard(d);
+      if (said) { const line = document.createElement('small'); line.className = 'zero-said' + (said[1] ? ' warn' : ''); line.textContent = said[0]; li.firstElementChild.appendChild(line); }
+      if (d.dev.name) {
+        const ask = document.createElement('label'), box = document.createElement('input'), words = document.createElement('span');
+        ask.className = 'chk zero-ask'; box.type = 'checkbox'; box.checked = Calib.wanted(d); box.onchange = () => Calib.want(d, box.checked);
+        box.setAttribute('aria-label', t('zero.ask') + ': ' + d.label()); words.textContent = t('zero.ask');
+        ask.append(box, words); li.appendChild(ask);
+      }
     } else li.appendChild(btn);
     ul.appendChild(li);
   });
