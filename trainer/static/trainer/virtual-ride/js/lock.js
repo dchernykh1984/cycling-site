@@ -1,6 +1,7 @@
 'use strict';
 /* ---------------- The power held (the maintainer, 2026-12-16) ---------------- */
-// One lock, the power's whole plate, for every power a trainer holds (ERG):
+// One lock, the power's whole plate, for every power a trainer holds (ERG), coloured while it holds by how the trainer
+// keeps the power -- green, yellow or red as a workout's figures against their target, grey while it is open:
 // - in a ride free or together, pressed it has the trainer hold the power ridden -- its last 3 s' average, in 5 W, from
 //   20 W (a child rides at some 40 W; the maintainer, 2026-12-16), within what the trainer holds -- whatever the road;
 //   under the plate then the power held, and - and + either side move it 5 W; pressed again the trainer rides the road
@@ -11,8 +12,9 @@
 // none: a race is ridden on the road. The lock waits through a trainer's dropout; it goes with its ride, and with a
 // trainer back that holds no power, which is said.
 const LOCK_AVG_S = 3, LOCK_STEP_W = 5, LOCK_MIN_W = 20, LOCK_MAX_W = 2000;
+const HOLD_RANK = ['act-ok', 'act-near', 'act-off']; // how the power held is kept, best first (js/workout.js onTarget)
 const PowerLock = {
-  on: false, w: 0, seen: [], plan: true, holding: false, could: false,
+  on: false, w: 0, seen: [], plan: true, holding: false, hold: '', could: false,
   // the ride's power step by step, each its seconds, its last seconds kept for the average: a frame's or a hidden
   // page's tick each count for their time, not one apiece (review, 2026-12-16)
   feed(t, P, dt) {
@@ -57,11 +59,23 @@ const PowerLock = {
   },
   // let go; the power ridden kept, for a lock pressed again at once -- old seconds fall out of the average by their time
   off() { this.on = false; Trainer.last = -10; renderLock(); },
-  // whether the trainer holds a power this frame (js/loop.js): the plate's ring says so -- not on a workout's step of no
-  // power, where it rides the grade, nor while the trainer is away (review, 2026-12-16)
-  holds(on) { if (on !== this.holding) { this.holding = on; renderLock(); } },
+  // whether the trainer holds a power this frame (js/loop.js) -- not on a workout's step of no power, where it rides the
+  // grade, nor while the trainer is away (review, 2026-12-16)
+  holds(on) { this.holding = on; },
+  // how it keeps it, as the HUD shows the power and the cadence (js/hud.js): nothing while it holds none, else as a
+  // workout's figures against their target -- the power within 5 % and 10 %, and a workout's step's cadence within 5 and
+  // 10 rpm, the worse of the two (the maintainer, 2026-12-17)
+  keeps(P, cad) {
+    let state = '';
+    if (this.holding) {
+      const w = this.held(), s = rideMode === 'plan' ? Work.steps[Math.max(Work.idx, 0)] : null;
+      state = onTarget(P || 0, w, w * .05, w * .1);
+      if (s && s.cad) { const c = onTarget(Math.round(cad || 0), s.cad, 5, 10); if (HOLD_RANK.indexOf(c) > HOLD_RANK.indexOf(state)) state = c; }
+    }
+    if (state !== this.hold) { this.hold = state; $('#vPower').closest('.pbox').dataset.hold = state; }
+  },
   // a ride's start and its end: nothing of the last ride's power kept, and a workout's lock shut again
-  reset() { this.seen = []; this.plan = true; this.off(); },
+  reset() { this.seen = []; this.plan = true; this.holding = false; this.keeps(0, 0); this.off(); },
 };
 // the rider's trainer away for a moment, on its way back (bluetooth.js onDisc): the lock waits for it, as a workout's ERG
 // does -- dropped then, the trainer came back riding the grade with nothing said (review, 2026-12-16)
@@ -92,7 +106,6 @@ function renderLock() {
   $('#lockW').textContent = on ? PowerLock.w + ' ' + t('u.w') : '';
   $('#lockRow').classList.toggle('hidden', !on);
   placeSteps();
-  plate.classList.toggle('held', PowerLock.holding);
 }
 // the power held and its steps right under the power's plate, their middle under its middle as far as their line allows
 // (on a phone they are wider than the plate)
