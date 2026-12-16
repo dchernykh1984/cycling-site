@@ -159,7 +159,10 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    in the most trusted group-times stream and their own start delay, else their first crossing of a start gate), every
    phone's word that the recording ended, or the event's end -- and works it again where a gate, a category, the days
    or a piece behind it change; a start list or a group's start moved works out only the finish and the window's end
-   again, of every rider of the event, from rows, reading no track's file.
+   again, of every rider of the event, from rows, reading no track's file. It reads only positions inside the
+   event's days as they are now and none stamped ahead of the site's clock; a worse phone's piece a better one covers,
+   crossing no gate, sets nothing back. The positions ahead of the pieces are looked through for the rider's finish as
+   they come: a reader is shown none past it -- nor any place from before the window opened.
 3. **Given** a reader, **Then** the thread builds what each level is given every few seconds (`ShownMarks`), read by
    `GET .../tracking/positions` and `GET .../tracking/tracks/{registration}`: editors every rider now, with how long
    silent; any other reader only riders whose window has opened by their shown moment -- now less the event's delay,
