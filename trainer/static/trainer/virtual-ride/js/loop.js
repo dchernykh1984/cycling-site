@@ -74,8 +74,10 @@ function rideStep(now) {
   // stopped, or is not yet off, a flat road instead of that power (ErgRest)
   const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
   if (riding) PowerLock.feed(clockT, inp.P, dt); // the power ridden, for the lock to hold (js/lock.js)
-  const w = riding ? PowerLock.held() : null; PowerLock.holds(w != null && Trainer.canErg());
-  const rest = w != null && Trainer.canErg() && ErgRest.off;
+  const w = riding ? PowerLock.held() : null, rest = w != null && Trainer.canErg() && ErgRest.off;
+  // the lock's colour only while the trainer holds: grey while it has let a stopped rider go -- red said it held badly
+  // what it held not at all (review, 2026-12-17)
+  PowerLock.holds(w != null && Trainer.canErg() && !rest);
   if (riding) ErgMatch.update(clockT); // how the trainer's power stands to the ride's, for ERG by the ride's power
   Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest || w == null ? null : ErgMatch.told(w));
   MP.lastInp = inp;

@@ -99,6 +99,14 @@ def test_the_power_s_plate_is_its_lock_holds_the_power_ridden_moves_it_5_w_a_ste
         page.evaluate(f"() => {{ demoP = {watts}; updateModeUI(); }}")
         _ride(page, 1)
         expect(plate).to_have_attribute("data-hold", kept)
+    # stopped, the trainer lets go: grey, not red -- it holds nothing; pedalling again, green once it takes the power
+    # back (review, 2026-12-17)
+    page.evaluate("() => { demoP = 0; updateModeUI(); }")
+    _ride(page, 3)
+    expect(plate).to_have_attribute("data-hold", "")
+    page.evaluate("() => { demoP = 205; updateModeUI(); }")
+    _ride(page, 4)
+    expect(plate).to_have_attribute("data-hold", "act-ok")
     # the lock stays under the finger: the power held appears under it, the plate where it was
     held = lock.bounding_box()
     assert held is not None
