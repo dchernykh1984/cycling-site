@@ -893,6 +893,28 @@ def test_a_sleeping_meter_s_card_keeps_its_calibration_line_and_box(page: Page, 
 
 
 @pytest.mark.django_db(transaction=True)
+def test_the_account_s_copy_ticks_the_box_and_offers_a_meter_that_connected_before_it(page: Page, live_server):
+    """Ticked in the desktop app, a meter that connected on the web before the account's copy came was not offered, and
+    its box read unticked (review, 2026-12-16). A box ticked by the member here offers nothing this connection."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    ask = page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask"))
+    expect(ask).not_to_be_checked()
+    page.evaluate(f"replaceSettings({{ ...settings, zeroOnConnect: ['{_NAME}'] }}, {{}})")  # the account's copy
+    expect(ask).to_be_checked()
+    expect(page.locator("#zeroM")).to_be_visible()
+    page.locator("#btnZeroClose").click()
+    page.evaluate("replaceSettings({ ...settings }, {})")  # once is enough
+    expect(page.locator("#zeroM")).to_be_hidden()
+    # a meter ticked by hand: no window as it is ticked, nor when the account's copy comes back with it
+    page.evaluate("Sensors.remove(meter), settings.zeroOnConnect = []")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    ask.check()
+    page.evaluate("replaceSettings({ ...settings }, {})")
+    expect(page.locator("#zeroM")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)

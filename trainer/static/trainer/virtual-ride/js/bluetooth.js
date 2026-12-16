@@ -848,13 +848,17 @@ const Calib = {
   want(d, on) {
     const others = (settings.zeroOnConnect || []).filter(n => !sameName(n, d.dev.name));
     settings.zeroOnConnect = on ? [...others, d.dev.name] : others; saveSettings();
+    if (on) d.zeroAsked = true; // ticked by the member here: this connection is not offered as well
   },
-  // a meter's first connection on this visit
+  // a meter's first connection on this visit, offered once (zeroAsked)
   linked(d) {
-    if (!d.zero || !this.wanted(d)) return;
-    d.zeroAsk = true; renderPauseZero();
+    if (d.zeroAsked || !d.zero || !this.wanted(d)) return;
+    d.zeroAsked = true; d.zeroAsk = true; renderPauseZero();
     if (this.atMenu()) { if (!this.d) this.open(d); } else this.say(t('zero.later', { name: d.name }), false);
   },
+  // the account's copy of the settings come: a meter that connected before it, ticked there, offered now (review,
+  // 2026-12-16: ticked in the app, it was not offered on the web, whose own copy was older)
+  recheck() { Sensors.devs.forEach(d => { if (d.linkedOnce && d.status === 'online') this.linked(d); }); },
   // from: the button that opened it, where the focus goes back as it closes
   open(d, from) {
     this.d = d; this.got = null; this.back = from ? { key: devKey(d), list: from.closest('#devList, #pauseZero') } : null; d.zeroShown = true;
