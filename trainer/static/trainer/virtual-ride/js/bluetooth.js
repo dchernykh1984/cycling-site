@@ -856,6 +856,7 @@ const Calib = {
     const others = this.names().filter(n => !sameName(n, d.dev.name));
     settings.zeroOnConnect = on ? [...others, d.dev.name] : others; saveSettings();
     if (on) d.zeroAsked = true; // ticked by the member here: this connection is not offered as well
+    else { d.zeroAsk = false; renderPauseZero(); } // unticked: offered no more, on the pause neither (review, 2026-12-16)
   },
   // a meter's first connection on this visit, offered once (zeroAsked)
   linked(d) {

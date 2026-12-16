@@ -1039,6 +1039,23 @@ def test_a_meter_connected_anew_keeps_its_last_calibration_on_its_card(page: Pag
 
 
 @pytest.mark.django_db(transaction=True)
+def test_an_unticked_meter_is_offered_no_more_on_the_pause(page: Page, live_server):
+    """Unticked after its window was closed, it was still offered on the pause for that connection (review,
+    2026-12-16)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"settings.zeroOnConnect = ['{_NAME}']")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    page.locator("#btnZeroClose").click()
+    page.locator("#devList li", has_text=_NAME).get_by_role("checkbox", name=_said(page, "zero.ask")).uncheck()
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.click("#btnPause")
+    expect(page.locator("#pauseM")).to_be_visible()
+    expect(page.locator("#pauseZero")).to_be_hidden()
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)
