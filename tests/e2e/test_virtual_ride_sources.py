@@ -1031,7 +1031,12 @@ def test_a_ticked_meter_that_connects_in_a_ride_is_offered_on_the_pause_not_in_t
     page.wait_for_function("phase === 'countdown'", polling=100)
     page.evaluate(_METER, [1, 0x63, 0x03])
     expect(page.locator("#zeroM")).to_be_hidden()
-    expect(page.locator("#toast")).to_have_text(_said(page, "zero.later", name=_NAME))
+    # said once the countdown's digits are gone, the ride's frames drawn as a browser draws them (review, 2026-12-16:
+    # the test's held clock had it said over the digits)
+    later = _said(page, "zero.later", name=_NAME)
+    _ride_until(page, f"$('#toast').textContent === {later!r} && $('#toast').classList.contains('show')")
+    assert not page.evaluate("$('#hud').classList.contains('counting')")
+    expect(page.locator("#zeroM")).to_be_hidden()
     page.click("#btnPause")
     offer = page.locator("#pauseZero").get_by_role("button", name=_said(page, "zero.pause", name=_NAME))
     expect(offer).to_be_visible()
