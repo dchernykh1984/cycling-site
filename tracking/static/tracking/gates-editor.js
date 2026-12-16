@@ -61,9 +61,10 @@
       list.appendChild(empty);
     }
     data.gates.forEach(function (gate) {
+      // a tap on a gate shows its name and stays there: it is no tap on the map, which would set a place
       var shape = gate.kind === 'circle'
-        ? L.circle(gate.centre, { radius: gate.radius_m, color: colour })
-        : L.polyline([gate.a, gate.b], { color: colour, weight: 4 });
+        ? L.circle(gate.centre, { radius: gate.radius_m, color: colour, bubblingMouseEvents: false })
+        : L.polyline([gate.a, gate.b], { color: colour, weight: 4, bubblingMouseEvents: false });
       var words = document.createElement('span');
       words.textContent = label(gate);
       // Leaflet sets a string as HTML: the gate's name is an editor's words, given as text
