@@ -48,6 +48,7 @@ function updateModeUI() {
   // ERG on or off, while a workout with power steps rides on a trainer that holds a power
   const erg = $('#btnErg'); erg.classList.toggle('hidden', !(inRace && rideMode === 'plan' && Work.active && Work.steps.some(s => s.w != null) && Trainer.canErg()));
   erg.setAttribute('aria-pressed', settings.erg !== false ? 'true' : 'false');
+  renderLock(); // the lock beside the power, where it may hold
   if (phase === 'menu') renderStartSum();
 }
 const ZONE_BG = ['', 'rgba(110,125,140,.82)', 'rgba(61,123,182,.85)', 'rgba(76,124,85,.86)', 'rgba(214,140,40,.9)', 'rgba(195,50,59,.92)'];
