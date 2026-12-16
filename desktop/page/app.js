@@ -54,9 +54,11 @@ window.appVolcano = startVolcano(window.appSky); // a kids' map's volcano as a m
 window.appGrass = startGrass(); // tufts of grass round the rider on a real map's green land
 // a double click where the page has no control -- the scene, the loading screen, the menu outside its sections --
 // turns the window full screen or back, as a video player's (the maintainer, 2026-12-16); a control, a section, a
-// window over the page and the ride's own controls keep their double clicks
-const scene = ['gl', 'loading'].map(id => document.getElementById(id)), menu = document.getElementById('menu');
-document.addEventListener('dblclick', e => {
-  if (scene.includes(e.target) || (menu.contains(e.target) && !e.target.closest('button, a, input, select, textarea, label, summary, .box'))) window.desktop.toggleFullScreen();
-});
+// window over the page and the ride's own controls keep their double clicks. Both clicks count: a control's first may
+// uncover the scene -- Start shows the loading screen -- and the second land there (review, 2026-12-16)
+const backdrop = ['gl', 'loading'].map(id => document.getElementById(id)), menu = document.getElementById('menu');
+const bare = t => !!t && (backdrop.includes(t) || (menu.contains(t) && !t.closest('button, a, input, select, textarea, label, summary, .box')));
+let pressed = null; // what a double click's first press fell on
+document.addEventListener('mousedown', e => { if (e.detail === 1) pressed = e.target; }, true);
+document.addEventListener('dblclick', e => { if (bare(pressed) && bare(e.target)) window.desktop.toggleFullScreen(); });
 window.appReady = true; // every part of the app's page has started: what waits for them waits for this
