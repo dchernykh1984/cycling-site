@@ -18,7 +18,7 @@ from django.utils.translation import gettext
 from calendar_app.models import Competition
 from cycling_site.storage import has_room
 
-from . import analysis, crossings, line, pieces, store
+from . import analysis, crossings, line, pieces, shown, store
 from .models import EventTracking, HelpCall, Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
 #: How many of the newest positions a track keeps ahead of its pieces.
@@ -346,14 +346,18 @@ def take_help(key: TrackerKey, tracking: EventTracking, call, now) -> dict | Non
 
 
 def _newest_place(track: Track, now) -> tuple[float, float, datetime.datetime] | None:
-    """The newest place a call can be given, with its own time: the request's position or the newest the site holds."""
-    known = list(track.ahead[-1:])
+    """The newest place a call can be given, with its own time: the request's position or the newest the site holds
+    -- of the line, the held pieces and the positions ahead of them, whichever phone sent it."""
+    known: list[tuple[int, float, float]] = []
+    held = shown.newest_place(track)
+    if held is not None:
+        known.append((held["t"], held["lat"], held["lon"]))
     if isinstance(now, dict) and pieces.is_moment(now.get("t")) and pieces.is_place(now.get("lat"), now.get("lon")):
-        known.append(now)
+        known.append((now["t"], now["lat"] / 1e6, now["lon"] / 1e6))
     if not known:
         return None
-    newest = max(known, key=lambda p: p["t"])
-    return newest["lat"] / 1e6, newest["lon"] / 1e6, _moment(newest["t"])
+    t, lat, lon = max(known)
+    return lat, lon, _moment(t)
 
 
 def _call(found: HelpCall) -> dict:
