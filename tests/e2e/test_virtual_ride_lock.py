@@ -1,8 +1,8 @@
 """The power held (the maintainer, 2026-12-16): a lock under the ride's power -- in a ride free or together, on a
-trainer that holds a power, pressed it has the trainer hold the power ridden, its last 3 s' average in 5 W within what
-the trainer holds; - and + move it 5 W, and pressed again the trainer rides the road again. In a workout it is the
-workout's ERG, shut at every start. Races, time trials and a ride's countdown have none; it waits through a trainer's
-dropout."""
+trainer that holds a power, pressed it has the trainer hold the power ridden, its last 3 s' average in 5 W from 20 W
+within what the trainer holds; - and + move it 5 W, and pressed again the trainer rides the road again. In a workout it
+is the workout's ERG, shut at every start. Races, time trials and a ride's countdown have none; it waits through a
+trainer's dropout."""
 
 import pytest
 from playwright.sync_api import Page, expect
@@ -78,15 +78,26 @@ def test_the_lock_holds_the_power_ridden_moves_it_5_w_a_step_and_lets_go(page: P
 
 
 @pytest.mark.django_db(transaction=True)
-def test_below_50_w_the_lock_asks_for_pedalling_and_above_its_trainer_it_holds_the_trainer_s_most(
+def test_below_20_w_the_lock_asks_for_pedalling_a_child_s_40_w_it_holds_and_above_its_trainer_the_trainer_s_most(
     page: Page, live_server
 ):
-    _riding(page, live_server, 30)
+    """From 20 W, not 50: a child rides at some 40 W, and the lock is a child's too (the maintainer, 2026-12-16)."""
+    _riding(page, live_server, 15)
     page.locator("#btnLock").click()
-    expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.low', { w: 50 })"))
+    expect(page.locator("#toast")).to_have_text(page.evaluate("t('lock.low', { w: 20 })"))
     _ride(page, 2)
     assert page.evaluate("PowerLock.on") is False
     assert _told(page)[0] == "grade"
+    page.evaluate("() => { demoP = 42; updateModeUI(); }")
+    _ride(page, 4)
+    page.locator("#btnLock").click()
+    _ride(page, 2)
+    assert _told(page) == ["power", 40]
+    for _ in range(5):
+        page.keyboard.press("-")
+    _ride(page, 2)
+    assert _told(page) == ["power", 20]  # and no lower
+    page.locator("#btnLock").click()
     # a trainer that holds 1200 W at most, ridden at 1300 W: it holds 1200, and + goes no higher
     page.evaluate("() => { theTrainer.ergRange = [0, 1200]; demoP = 1300; updateModeUI(); }")
     _ride(page, 4)

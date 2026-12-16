@@ -1,15 +1,15 @@
 'use strict';
 /* ---------------- The power held (the maintainer, 2026-12-16) ---------------- */
 // One lock under the ride's power for every power a trainer holds (ERG):
-// - in a ride free or together, pressed it has the trainer hold the power ridden -- its last 3 s' average, in 5 W,
-//   within what the trainer holds -- whatever the road; - and + move it 5 W, and pressed again the trainer rides the
-//   road again;
+// - in a ride free or together, pressed it has the trainer hold the power ridden -- its last 3 s' average, in 5 W, from
+//   20 W (a child rides at some 40 W; the maintainer, 2026-12-16), within what the trainer holds -- whatever the road;
+//   - and + move it 5 W, and pressed again the trainer rides the road again;
 // - in a workout of power steps it is the workout's ERG: shut at every workout's start, whatever the last one ended
 //   with -- the trainer holds each step's power --, open the rider holds it, the trainer on the road's grade.
 // Stopped, the trainer lets go and takes the power back once the rider pedals (ErgRest). Races and time trials have
 // none: a race is ridden on the road. The lock waits through a trainer's dropout; it goes with its ride, and with a
 // trainer back that holds no power, which is said.
-const LOCK_AVG_S = 3, LOCK_STEP_W = 5, LOCK_MIN_W = 50, LOCK_MAX_W = 2000;
+const LOCK_AVG_S = 3, LOCK_STEP_W = 5, LOCK_MIN_W = 20, LOCK_MAX_W = 2000;
 const PowerLock = {
   on: false, w: 0, seen: [], plan: true, holding: false,
   // the ride's power step by step, each its seconds, its last seconds kept for the average: a frame's or a hidden
