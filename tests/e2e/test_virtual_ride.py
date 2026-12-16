@@ -1075,6 +1075,7 @@ def test_a_ride_strava_keeps_processing_is_asked_about_three_times_then_said_to_
             window.asked = 0; window.waits = [];
             const Site = {get: async () => { asked++; return {status: 'processing'}; }};
             const setTimeout = (later, ms) => { waits.push(ms); Promise.resolve().then(later); }; // at once
+            const shotsStravaHint = () => {}; // the snapshots' words beside the line (js/shots.js), not on this page
             eval(words + show + '; window.stravaShow = stravaShow; window.t = t;');
             stravaShow(5, {status: 'processing'});
         }""",
@@ -1094,6 +1095,7 @@ def test_a_queued_ride_says_when_it_goes_to_strava_and_to_intervals_icu(page: Pa
         """({words, show, icu}) => {
             const $ = s => document.querySelector(s);
             const LOCALE = 'ru-RU';
+            const shotsStravaHint = () => {}; // the snapshots' words beside the line (js/shots.js), not on this page
             eval(words + show + icu + '; Object.assign(window, {stravaShow, intervalsShow, t, clockOf});');
             stravaShow(5, {status: 'queued', resume_at: '2026-12-06T05:00:00Z'});
             intervalsShow(5, {status: 'queued', resume_at: null});
