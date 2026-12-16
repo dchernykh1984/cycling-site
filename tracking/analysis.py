@@ -125,19 +125,15 @@ def _line_moment(text: str, zone, wall: bool) -> datetime.datetime | None:
 
 def group_start(track: Track) -> datetime.datetime | None:
     """The rider's group's start where the site knows one: its line in the event's group-times streams, of the
-    device of the smallest priority number, the first in the streams' order where two share it."""
+    smallest priority number among the streams that give that group -- chosen a group at a time, as the generator
+    chooses --, the first in the streams' order where two share it."""
     entry = track.registration
     if entry is None:
         return None
     group = group_name(entry.category)
-    rows = list(GroupTimesUpload.objects.filter(competition_id=entry.competition_id).order_by("device_id"))
-    if not rows:
-        return None
-    best = min(row.priority for row in rows)
+    rows = GroupTimesUpload.objects.filter(competition_id=entry.competition_id).order_by("priority", "device_id")
     zone = entry.competition.timezone or zoneinfo.ZoneInfo("UTC")
     for row in rows:
-        if row.priority != best:
-            continue
         wall = row.device_id.startswith(_WALL_DEVICES)
         for item in row.items:
             fields = item.split("#")
