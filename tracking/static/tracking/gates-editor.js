@@ -141,9 +141,21 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
       body: body ? JSON.stringify(body) : undefined,
     }).then(function (resp) {
-      if (resp.ok) { window.location.reload(); return; }
+      if (resp.ok) { return refresh(); }
       return resp.json().catch(function () { return null; }).then(function (answer) { error.textContent = refusal(answer); });
     });
+  }
+
+  // the gates as the site now holds them, drawn again without leaving the page: what the organizer typed in the
+  // settings above and has not saved yet stays where it is
+  function refresh() {
+    return fetch(data.api, { credentials: 'same-origin' })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (gates) {
+        if (gates) { data.gates = gates; }
+        form.reset();
+        drawGates();
+      });
   }
 
   // a field the site names in its answer, by the words the page gives it; none for a field the page does not show
