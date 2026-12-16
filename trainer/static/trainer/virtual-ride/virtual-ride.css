@@ -386,8 +386,7 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    unit was too small to hit while riding --, its sign at the right as tall as the figures and their unit, a list of the
    plate's devices under them keeping the whole width; the figures in the room beside it drawn smaller where it is
    short (fitFigure). The plate keeps the sign's room from a ride's countdown on (.lockable), so that nothing moves when
-   it shows, and grows for it unless a neighbour lists its devices: their names keep their room (review, 2026-12-17);
-   pressed, in ERG's green, the plate ringed in it while the trainer holds the power */
+   it shows, and grows for it unless a neighbour lists its devices: their names keep their room (review, 2026-12-17) */
 .pbox{position:relative}
 .reads .pbox .rv{flex-direction:row;align-items:stretch;justify-content:center;gap:6px}
 .pbox .fig{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
@@ -401,8 +400,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .reads:not(:has(.rbox:not(.hidden) .srcs:not(.hidden))) > .pbox.lockable{flex-grow:2}
 .pbox #btnLock{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;padding:0;background:transparent;cursor:pointer;pointer-events:auto}
 @media (hover:hover){ .pbox #btnLock:hover{background:rgba(255,255,255,.05)} .pbox.lockshown:hover .lki{background:rgba(255,255,255,.26)} }
-.pbox.shut .lki{background:#2E7D4F;color:#fff}
-.pbox.held{box-shadow:inset 0 0 0 2px #2E7D4F}
+/* its colour while the trainer holds a power: how it keeps it, as a workout's figures against their target, the plate
+   ringed in it -- grey while the lock is open (the maintainer, 2026-12-17) */
+.pbox[data-hold="act-ok"]{box-shadow:inset 0 0 0 2px #8FD19E} .pbox[data-hold="act-ok"] .lki{background:#8FD19E;color:#0B1118}
+.pbox[data-hold="act-near"]{box-shadow:inset 0 0 0 2px #F2C14E} .pbox[data-hold="act-near"] .lki{background:#F2C14E;color:#0B1118}
+.pbox[data-hold="act-off"]{box-shadow:inset 0 0 0 2px #FF9A90} .pbox[data-hold="act-off"] .lki{background:#FF9A90;color:#0B1118}
 /* while it holds, the power held and its steps either side: a line of their own under the power's plate (lock.js
    placeSteps), the plate having no room for them on a phone; the steps on the HUD's own dark ground, as .ib -- a white
    tint over the sky read at 2:1 --, the power held words, as the average under the plates: drawn as a button, it was

@@ -90,6 +90,13 @@ def test_the_power_s_plate_is_its_lock_holds_the_power_ridden_moves_it_5_w_a_ste
     page.keyboard.press("ControlOrMeta+=")  # the browser's zoom, not the lock's step
     _ride(page, 2)
     assert _told(page) == ["power", 205]
+    # its colour how the trainer keeps 205 W, as a workout's figures against their target (the maintainer, 2026-12-17):
+    # within 5 %, 10 %, past them
+    plate = page.locator(".pbox")
+    for watts, kept in ((203, "act-ok"), (222, "act-near"), (260, "act-off"), (205, "act-ok")):
+        page.evaluate(f"() => {{ demoP = {watts}; updateModeUI(); }}")
+        _ride(page, 1)
+        expect(plate).to_have_attribute("data-hold", kept)
     # the lock stays under the finger: the power held appears under it, the plate where it was
     held = lock.bounding_box()
     assert held is not None
@@ -99,6 +106,7 @@ def test_the_power_s_plate_is_its_lock_holds_the_power_ridden_moves_it_5_w_a_ste
     assert _told(page)[0] == "grade", page.evaluate("told.slice(-3)")
     expect(page.locator("#lockRow")).to_be_hidden()
     expect(lock).to_have_attribute("aria-pressed", "false")
+    expect(plate).to_have_attribute("data-hold", "")  # grey, as the plates beside it
 
 
 @pytest.mark.django_db(transaction=True)
@@ -332,3 +340,20 @@ def test_a_double_click_on_the_plate_presses_its_lock_once(page: Page, live_serv
     page.locator("#btnLock").dblclick()
     _ride(page, 2)
     assert page.evaluate("PowerLock.on") is True  # pressed twice, it would have let go
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_workout_s_lock_is_coloured_by_the_worse_of_its_step_s_power_and_cadence(page: Page, live_server):
+    """(the maintainer, 2026-12-17) green, yellow or red as the figures against the step's power and its cadence."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_WORKOUT)
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("() => { phase = 'race'; cdT = -1; updateModeUI(); }")
+    _ride(page, 2)
+    kept = page.evaluate(
+        """() => { Work.steps[0].cad = 90; const seen = [];
+            for (const [P, cad] of [[200, 90], [200, 82], [200, 70], [230, 90]]) {
+                PowerLock.keeps(P, cad); seen.push($('.pbox').dataset.hold); }
+            return seen; }"""
+    )
+    assert kept == ["act-ok", "act-near", "act-off", "act-off"], kept

@@ -144,6 +144,7 @@ function updateHUD(inp, grade) {
   // each reading on a plate of its own: the power large, the cadence and the heart rate beside it -- now, or their mean
   // over the seconds the member chose to see (Shown, js/bluetooth.js)
   const P = Shown.of('power', 'power', inp.P), cad = Shown.of('cadence', 'cadence', inp.cad);
+  PowerLock.keeps(P, cad); // the lock's colour: how the trainer keeps the power held (js/lock.js)
   $('#vPower').textContent = Math.round(P);
   // a dash for a ride by a wheel's speed with no cadence sensor; one whose cranks stand reads 0, as its rows do
   $('#vCad').textContent = cad != null && cad > 0 ? Math.round(cad) : (inp.mode === 'speed' && cad == null ? '—' : '0');
