@@ -7,6 +7,9 @@
 // itself into a picture (html2canvas-pro, loaded with the first snapshot of a visit). Strava takes no pictures from
 // apps but its partners': the results say to add them there by hand.
 const SHOTS_MAX = 30; // each 0.5 to 2 MB, kept in memory until the results
+// the flash's length (virtual-ride.css shot-flash): the next snapshot waits it out -- the app's picture is the window as
+// it is drawn, and a second one taken at once was washed white by the first one's flash (review, 2026-12-16)
+const FLASH_MS = 350;
 const Shots = { list: [], busy: false, first: 0 };
 const PAINTER_SRC = 'vendor/html2canvas-pro/2.6.6/html2canvas-pro.min.js';
 // what a picture of the page leaves out: the flash, and what a ride hides -- the menu, the loading screen and the
@@ -43,6 +46,7 @@ async function snapshot() {
     Shots.list.push({ blob, url: URL.createObjectURL(blob), saved: false });
     const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); // after the picture: not in it
     renderShots();
+    await new Promise(done => setTimeout(done, FLASH_MS));
   } catch (e) {
     toast(t('shots.failed'));
   } finally {
