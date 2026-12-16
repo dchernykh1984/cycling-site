@@ -129,7 +129,9 @@ class TrackerKeysApiTest(TestCase, ApiTestMixin):
     def test_the_member_lists_their_keys_and_takes_one_back(self):
         self._exchange(self._code().json()["code"])
         listed = self.get("/api/v1/tracking/keys", user=self.rider).json()
-        self.assertEqual([k["event"] for k in listed], [self.comp.pk])
+        self.assertEqual(
+            [(k["event"], k["phone"]) for k in listed], [(self.comp.pk, TrackerKey.objects.get().installation[:4])]
+        )
         self.assertEqual(self.get("/api/v1/tracking/keys", user=_user("someone")).json(), [])
         self.assertEqual(self.delete(f"/api/v1/tracking/keys/{listed[0]['id']}", user=_user("thief")).status_code, 404)
         self.assertEqual(self.delete(f"/api/v1/tracking/keys/{listed[0]['id']}", user=self.rider).status_code, 204)

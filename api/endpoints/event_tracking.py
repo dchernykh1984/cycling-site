@@ -152,6 +152,8 @@ class KeyOut(Schema):
     id: int
     event: int
     event_title: str
+    # the phone's name, the first letters of its own id, as the cabinet tells two phones of one entry apart
+    phone: str
     created_at: datetime
     used_at: datetime | None
 
@@ -195,6 +197,7 @@ def list_keys(request):
             "id": key.pk,
             "event": key.registration.competition_id,
             "event_title": key.registration.competition.title,
+            "phone": key.phone_name,
             "created_at": key.created_at,
             "used_at": key.used_at,
         }
