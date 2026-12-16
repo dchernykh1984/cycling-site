@@ -1,5 +1,6 @@
 """Timing by tracks (issue #447): the event's settings page, and the rider's way into the tracker app."""
 
+import math
 from urllib.parse import quote, urlencode
 
 from django.conf import settings
@@ -219,7 +220,7 @@ def riders_map(request, competition) -> dict | None:
     return {
         "positions": f"{base}/positions",
         "tracks": f"{base}/tracks/",
-        "late_min": seen.delay_s // 60,
+        "late_min": math.ceil(seen.delay_s / 60),  # half a minute late is late: never told as "as they ride"
         "moving_only": seen.moving_only,
         "silent_after_s": tracking.silent_after_s,
     }

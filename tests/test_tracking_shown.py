@@ -6,7 +6,9 @@ import datetime
 import time
 import uuid
 
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
 from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
@@ -72,6 +74,13 @@ class ShownTest(TrackedRiderCase, ApiTestMixin):
         self.assertLessEqual(rider["at"], int(time.time() * 1000) - DELAY_S * 1000)
         self.assertNotIn("silent_s", rider)
         self.assertEqual(rider["fields"], {"bib": ""})
+
+    def test_a_delay_under_a_minute_is_told_as_a_minute_late_never_as_they_ride(self):
+        self._delay(30)
+        with override("en"):
+            page = self.client.get(reverse("competition_detail", args=[self.comp.pk]))
+        self.assertContains(page, "The map shows the riders 1 minute late.")
+        self.assertNotContains(page, "as they ride")
 
     def test_by_movement_a_reader_is_told_no_moment(self):
         self._delay(DELAY_S, moving_only=True)
