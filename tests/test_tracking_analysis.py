@@ -140,6 +140,23 @@ class AnalysisTest(TrackedRiderCase):
         first = track.crossings.filter(gate=self.gate, counted=True).order_by("at")
         self.assertEqual(track.finished_at, list(first)[1].at)
 
+    def test_a_categorys_laps_changed_after_the_ride_work_out_the_finish_again(self):
+        """The organizer corrects the category's laps: where no start list names them, the finish moves (R14)."""
+        two = RegistrationCategory.objects.create(competition=self.comp, name="Long", laps=2)
+        self.entry.category = two
+        self.entry.save()
+        self._ride()
+        for _ in range(3):
+            recount.run_once()
+        passes = list(Track.objects.get().crossings.filter(gate=self.gate, counted=True).order_by("at"))
+        self.assertEqual(Track.objects.get().finished_at, passes[1].at)
+        with self.captureOnCommitCallbacks(execute=True):
+            two.laps = 1
+            two.save(update_fields=["laps"])
+        for _ in range(3):
+            recount.run_once()
+        self.assertEqual(Track.objects.get().finished_at, passes[0].at)
+
     def test_a_new_start_list_works_out_the_finish_again_and_reads_no_file(self):
         self._ride()
         recount.run_once()
