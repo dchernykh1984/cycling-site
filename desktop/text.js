@@ -1,7 +1,7 @@
 // The app's own words -- its menu, its questions -- in the page's three languages (the page's words are its own
 // catalogues, trainer/static/trainer/virtual-ride/text/)
 export const TEXT = {
-  ru: { language: 'Язык', view: 'Вид', reload: 'Обновить', fullscreen: 'Во весь экран', quit: 'Выход',
+  ru: { language: 'Язык', view: 'Вид', reload: 'Обновить', fullscreen: 'Во весь экран', quit: 'Выход', shotsFolder: 'Папка для снимков заезда',
     account: 'Аккаунт', guest: 'Гость', signIn: 'Войти через сайт…', signOut: 'Выйти на этом компьютере',
     back: 'Готово: вернитесь в приложение.', refused: 'Вход не выполнен. Вернитесь в приложение и попробуйте ещё раз.',
     failed: 'Войти не удалось: {why}. Попробуйте ещё раз.', weak: 'На этом компьютере нет хранилища ключей: вход будет храниться со слабой защитой. Сохранить?',
@@ -17,7 +17,7 @@ export const TEXT = {
     guestSetup: 'Аккаунт {name} на сайте ещё пуст. Перенести в него настройки гостя и запомненные устройства?', carry: 'Перенести', notCarry: 'Начать с чистого листа',
     credits: 'Авторы и лицензии', update: 'Есть новая версия {v}…', updateAsk: 'Вышла новая версия приложения, {v}. Открыть страницу загрузки?', download: 'Открыть', later: 'Позже',
     chooser: { title: 'Выберите устройство', searching: 'Ищем устройства рядом…', cancel: 'Отмена', unnamed: 'Устройство без имени' } },
-  kk: { language: 'Тіл', view: 'Көрініс', reload: 'Жаңарту', fullscreen: 'Толық экран', quit: 'Шығу',
+  kk: { language: 'Тіл', view: 'Көрініс', reload: 'Жаңарту', fullscreen: 'Толық экран', quit: 'Шығу', shotsFolder: 'Заезд суреттеріне арналған қалта',
     account: 'Тіркелгі', guest: 'Қонақ', signIn: 'Сайт арқылы кіру…', signOut: 'Осы компьютерде шығу',
     back: 'Дайын: қосымшаға оралыңыз.', refused: 'Кіру орындалмады. Қосымшаға оралып, қайта көріңіз.',
     failed: 'Кіру сәтсіз аяқталды: {why}. Қайта көріңіз.', weak: 'Бұл компьютерде кілттер қоймасы жоқ: кіру әлсіз қорғаумен сақталады. Сақтау керек пе?',
@@ -33,7 +33,7 @@ export const TEXT = {
     guestSetup: '{name} тіркелгісі сайтта әлі бос. Оған қонақтың баптаулары мен есте сақталған құрылғыларын көшіру керек пе?', carry: 'Көшіру', notCarry: 'Таза бастау',
     credits: 'Авторлар мен лицензиялар', update: 'Жаңа нұсқа бар: {v}…', updateAsk: 'Қосымшаның жаңа нұсқасы шықты: {v}. Жүктеу бетін ашу керек пе?', download: 'Ашу', later: 'Кейінірек',
     chooser: { title: 'Құрылғыны таңдаңыз', searching: 'Жақын маңдағы құрылғыларды іздеп жатырмыз…', cancel: 'Болдырмау', unnamed: 'Атауы жоқ құрылғы' } },
-  en: { language: 'Language', view: 'View', reload: 'Reload', fullscreen: 'Full screen', quit: 'Quit',
+  en: { language: 'Language', view: 'View', reload: 'Reload', fullscreen: 'Full screen', quit: 'Quit', shotsFolder: 'A folder for the ride\'s snapshots',
     account: 'Account', guest: 'Guest', signIn: 'Sign in through the site…', signOut: 'Sign out on this computer',
     back: 'Done: go back to the app.', refused: 'Not signed in. Go back to the app and try again.',
     failed: 'Could not sign in: {why}. Try again.', weak: 'This computer has no keychain: the sign-in would be kept with weak protection. Keep it?',

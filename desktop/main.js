@@ -1,6 +1,6 @@
 // The virtual ride as a desktop app (issue #618): the web trainer's own files, served over app://, in a window.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,6 +11,7 @@ import { ADD, Accounts, GUEST, partitionOf, startRows } from './lib/accounts.js'
 import { Copies } from './lib/copies.js';
 import { QuietSearch, chosenAtOnce, searchNames, stickAtOnce } from './lib/devices.js';
 import { Rides } from './lib/rides.js';
+import { numbered, shotsToSave } from './lib/shots.js';
 import { newest } from './lib/updates.js';
 import { refresh as refreshPacks } from './lib/packs.js';
 import { signIn } from './lib/signin.js';
@@ -255,6 +256,23 @@ ipcMain.on('desktop:quality', event => { event.returnValue = quality(); });
 ipcMain.on('desktop:toggle-full-screen', event => {
   const win = isOwn(event.senderFrame && event.senderFrame.url) && BrowserWindow.fromWebContents(event.sender);
   if (win) win.setFullScreen(!win.isFullScreen());
+});
+// a snapshot (the maintainer, 2026-12-16): the window as it is -- the scene and everything over it in the ride -- a JPEG
+ipcMain.handle('desktop:capture', async event => (isOwn(event.senderFrame && event.senderFrame.url) ? (await event.sender.capturePage()).toJPEG(92) : null));
+// a ride's snapshots into a folder the member chooses in the system's window: JPEGs under the page's own names alone
+// (lib/shots.js), none written over a file the folder has
+ipcMain.handle('desktop:save-shots', async (event, files) => {
+  const win = isOwn(event.senderFrame && event.senderFrame.url) && BrowserWindow.fromWebContents(event.sender), shots = win && shotsToSave(files);
+  if (!shots) return { saved: 0, error: 'refused' };
+  const chosen = await dialog.showOpenDialog(win, { title: TEXT[language()].shotsFolder, properties: ['openDirectory', 'createDirectory'] });
+  if (chosen.canceled || !chosen.filePaths[0]) return { cancelled: true };
+  let saved = 0;
+  for (const { name, bytes } of shots) {
+    for (let k = 1; ; k++) {
+      try { await writeFile(path.join(chosen.filePaths[0], numbered(name, k)), bytes, { flag: 'wx' }); saved++; break; } catch (e) { if (e.code !== 'EEXIST' || k > 999) return { saved, error: e.code || String(e) }; }
+    }
+  }
+  return { saved };
 });
 ipcMain.handle('desktop:set-quality', (event, value) => {
   if (!isOwn(event.senderFrame && event.senderFrame.url) || !QUALITIES.includes(value)) return;
