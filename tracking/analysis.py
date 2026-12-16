@@ -9,6 +9,7 @@ import math
 import zoneinfo
 
 from django.db.models import F, Max, Q
+from django.utils import timezone
 
 from event_photos.bindings import parse_line
 from event_photos.models import IssuedBib
@@ -220,7 +221,6 @@ def analyse(track: Track) -> bool:
         opening = next((p for p in points if starts and _near_start(starts, p)), None)
         shown_from = _moment(opening.t) if opening is not None else None
     finished = finish_of(track)
-    ends = [m for m in (finished, _recording_end(track), track.tracking.window()[1]) if m is not None]
     reached = [m for m in (_moment(points[-1].t) if points else None, newest, track.analysed_to) if m is not None]
     analysed_to = max(reached) if reached else None
     return bool(
@@ -228,9 +228,42 @@ def analyse(track: Track) -> bool:
             stays=stays,
             stay_candidate=candidate,
             shown_from=shown_from,
-            shown_to=min(ends) if shown_from is not None else None,
+            shown_to=_window_end(track, finished) if shown_from is not None else None,
             finished_at=finished,
             analysed_to=analysed_to,
+        )
+    )
+
+
+def _window_end(track: Track, finished: datetime.datetime | None) -> datetime.datetime:
+    """The window closes at the rider's finish, every phone's word that the recording ended, or the event's end."""
+    return min(m for m in (finished, _recording_end(track), track.tracking.window()[1]) if m is not None)
+
+
+def ask_finish(tracks) -> int:
+    """The tracks' finishes and windows' ends worked out again by the thread (R14) -- their start list or a group's
+    start moved, which changes nothing a track's file says: no file is read again."""
+    return tracks.update(finish_asked_at=timezone.now())
+
+
+def finishes_asked():
+    return (
+        Track.objects.filter(finish_asked_at__isnull=False, tracking__enabled=True)
+        .select_related("tracking__competition", "registration__category")
+        .order_by("finish_asked_at")
+    )
+
+
+def refinish(track: Track) -> bool:
+    """The rider's finish and the window's end from the rows as they are now; written only if neither a set-back nor
+    another ask came meanwhile -- a set-back works them out with the rest."""
+    asked, version = track.finish_asked_at, track.analysis_version
+    finished = finish_of(track)
+    return bool(
+        Track.objects.filter(pk=track.pk, analysis_version=version, finish_asked_at=asked).update(
+            finished_at=finished,
+            shown_to=_window_end(track, finished) if track.shown_from is not None else None,
+            finish_asked_at=None,
         )
     )
 

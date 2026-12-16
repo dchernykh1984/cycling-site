@@ -25,15 +25,15 @@ def mark_event(competition_id: int) -> None:
 
 
 def start_list_changed(competition_id: int) -> None:
-    """The event's start list or bibs changed: its points written again, its tracks' starts and finishes worked
-    out again (R6, R14), once the change has committed."""
+    """The event's start list or bibs changed: its points written again, its tracks' finishes and windows' ends
+    worked out again (R6, R14), once the change has committed."""
     mark_event(competition_id)
-    transaction.on_commit(lambda: analysis.set_back(Track.objects.filter(tracking__competition_id=competition_id)))
+    transaction.on_commit(lambda: analysis.ask_finish(Track.objects.filter(tracking__competition_id=competition_id)))
 
 
 def group_times_changed(competition_id: int) -> None:
     """A group's start moved in a timing program's stream: the event's tracks' starts worked out again (R14)."""
-    transaction.on_commit(lambda: analysis.set_back(Track.objects.filter(tracking__competition_id=competition_id)))
+    transaction.on_commit(lambda: analysis.ask_finish(Track.objects.filter(tracking__competition_id=competition_id)))
 
 
 @receiver(post_delete, sender=CompetitionRegistration, dispatch_uid="tracking_entry_deleted")

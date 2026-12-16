@@ -148,8 +148,9 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    rider whose group has none never shown to readers; closed at their finish (as many counted crossings of the finish
    line after their start as their laps: the start-list line's, else their category's; their start their group's line
    in the most trusted group-times stream and their own start delay, else their first crossing of a start gate), every
-   phone's word that the recording ended, or the event's end -- and works it again where a gate, a category, the start
-   list, a group's start, the days or a piece behind it change.
+   phone's word that the recording ended, or the event's end -- and works it again where a gate, a category, the days
+   or a piece behind it change; a start list or a group's start moved works out only the finish and the window's end
+   again, of every rider of the event, from rows, reading no track's file.
 3. **Given** a reader, **Then** the thread builds what each level is given every few seconds (`ShownMarks`), read by
    `GET .../tracking/positions` and `GET .../tracking/tracks/{registration}`: editors every rider now, with how long
    silent; any other reader only riders whose window has opened by their shown moment -- now less the event's delay,
@@ -241,9 +242,6 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 - None for what is built: the settings, the member's code, keys and taking them back have their operations.
 
 ## Open Questions
-
-- A start-list or group-times upload sets back the analysis of every track of the event, where R14 asks only those of
-  the riders whose start it changed: more work for the thread, the same result.
 
 - The burst's W and P have no default in the feature's spec: 60 s and 50 per cent were chosen while building.
 - `recount` says `waiting` or `idle`; `running`, begun but not done, needs the moment a recount began kept.

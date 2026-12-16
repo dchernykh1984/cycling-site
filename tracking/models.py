@@ -184,6 +184,9 @@ class Track(models.Model):
     # and the thread writes what it worked out only if the version is still the one it read
     analysed_to = models.DateTimeField(null=True, blank=True)
     analysis_version = models.PositiveIntegerField(default=0)
+    # the rider's finish and the window's end to be worked out again, from rows alone: their start list, a group's
+    # start moved (R14); cleared by the thread only if unchanged since it began
+    finish_asked_at = models.DateTimeField(null=True, blank=True)
     # stretches without movement, [from, to, lat, lon] in milliseconds and millionths of a degree
     stays = models.JSONField(default=list)
     # the stretch being looked at for a stay: its first position and the last within 100 m of it

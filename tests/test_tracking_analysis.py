@@ -3,6 +3,7 @@ start and finish, and the set-backs."""
 
 import datetime
 import zoneinfo
+from unittest import mock
 
 import pytest
 from django.utils import timezone
@@ -12,7 +13,7 @@ from event_photos.models import IssuedBib
 from protocols.models import GroupTimesUpload, StartListUpload
 from registrations.models import RegistrationCategory
 from tests.test_tracking_crossings import LINE_LAT, LON, OTHER_PHONE, PHONE, TrackedRiderCase, _piece
-from tracking import analysis, recount
+from tracking import analysis, recount, signals
 from tracking.analysis import _line_moment, stays_step
 from tracking.crossings import Point
 from tracking.models import Gate, GateKind, Piece, PieceState, SourceKind, Track, TrackSource
@@ -126,6 +127,25 @@ class AnalysisTest(TrackedRiderCase):
         track = Track.objects.get()
         first = track.crossings.filter(gate=self.gate, counted=True).order_by("at")
         self.assertEqual(track.finished_at, list(first)[1].at)
+
+    def test_a_new_start_list_works_out_the_finish_again_and_reads_no_file(self):
+        self._ride()
+        recount.run_once()
+        recount.run_once()
+        track = Track.objects.get()
+        first = list(track.crossings.filter(gate=self.gate, counted=True).order_by("at"))
+        self.assertEqual(track.finished_at, first[0].at)
+        StartListUpload.objects.create(  # two laps for the rider now
+            competition=self.comp, device_id="spm", items=[f"7#Petrov#1#2#1#1990####0:00:00#r{self.entry.pk}#"]
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            signals.start_list_changed(self.comp.pk)
+        with mock.patch("tracking.line.best_runs", side_effect=AssertionError("a file read")):
+            recount.run_once()
+        again = Track.objects.get()
+        self.assertEqual((again.finished_at, again.shown_to), (first[1].at, first[1].at))
+        self.assertEqual((again.analysed_to, again.analysis_version), (track.analysed_to, track.analysis_version))
+        self.assertIsNone(again.finish_asked_at)
 
     def test_the_group_start_comes_from_the_most_trusted_stream_with_the_riders_delay(self):
         IssuedBib.objects.create(registration=self.entry, competition=self.comp, bib="7", state=IssuedBib.State.ACTIVE)
