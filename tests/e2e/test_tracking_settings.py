@@ -119,7 +119,8 @@ def test_a_gates_name_on_the_map_is_shown_as_text(page: Page, live_server, organ
     Gate.objects.create(tracking=tracking, kind=GateKind.CIRCLE, lat=43.2, lon=76.9, radius_m=30, point=0, name_en=name)
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
-    page.locator("#gates-map path.leaflet-interactive").first.hover()
+    # a phone has no hover, and a click on the map would place a gate
+    page.locator("#gates-map path.leaflet-interactive").first.dispatch_event("mouseover")
     expect(page.locator(".leaflet-tooltip")).to_contain_text("onerror")
     assert page.locator(".leaflet-tooltip img").count() == 0
     assert page.evaluate("window.__xss") is None
