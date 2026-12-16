@@ -154,6 +154,8 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
             "track_id", flat=True
         )
     )
+    built = ShownMarks.objects.filter(tracking=tracking, level=ShownLevel.READER).first()
+    last = {str(r["registration"]): r for r in built.riders} if built is not None else {}
     editors, readers, shown_at, opened_at = [], [], {}, {}
     for track in tracks:
         fields = _fields(track, tracking, bibs)
@@ -174,6 +176,10 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
             )
         key = str(track.registration_id)
         rider = _for_reader(track, tracking, now, fields)
+        if rider is None and built is not None and _set_back(track) and key in last and key in built.opened_at:
+            # while its analysis is set back, readers keep what was last built: nothing new until it catches up,
+            # and the rider does not vanish from the map for the minutes it takes (R10)
+            rider = dict(last[key]) | {"fields": fields, "_moment": built.shown_at[key], "_from": built.opened_at[key]}
         if rider is not None:
             rider["help"] = track.pk in calling  # to everyone who sees the rider (FR-042)
             readers.append(rider)
@@ -190,6 +196,12 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
         )
     # an ask that came while this was built is built again next round
     EventTracking.objects.filter(pk=tracking.pk, shown_asked_at__lte=began).update(shown_asked_at=None)
+
+
+def _set_back(track: Track) -> bool:
+    """The track's analysis was set back and has not caught up again: its window and shown moment are unknown, not
+    gone -- a hidden rider is never kept."""
+    return track.analysed_to is None and track.hidden_at is None
 
 
 def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict) -> dict | None:
