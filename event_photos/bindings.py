@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.db import transaction
 
-from event_photos.models import BIB_MAX_LENGTH
+from event_photos.models import BIB_MAX_LENGTH, IssuedBib
 
 _TOKEN = re.compile(r"^r([0-9]{1,18})\Z")
 _NOT_PAID = "NOT_PAID"
@@ -83,6 +83,18 @@ def parse_line(line: str, *, max_stages: int) -> tuple[Line, str]:
         else:
             bibs = [str(int(number) + i) if i else number for i in range(n)]
     return Line(tuple(bibs), tuple(dict.fromkeys(refs)), refs_present, group, laps, shift), warning
+
+
+def line_bibs(**where) -> dict[int, str]:
+    """Each registration's own active bib: of a line's stage bibs (number, number + 1, ...) the first, the line's own
+    number -- never whichever the database gives last."""
+    found: dict[int, str] = {}
+    issued = IssuedBib.objects.filter(state=IssuedBib.State.ACTIVE, **where).values_list("registration_id", "bib")
+    for registration, bib in issued:
+        known = found.get(registration)
+        if known is None or (len(bib), bib) < (len(known), known):  # stage bibs are numbers: the shortest, then least
+            found[registration] = bib
+    return found
 
 
 class AssignmentOverflowError(Exception):

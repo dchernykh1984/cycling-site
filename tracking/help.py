@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils import timezone, translation
 
 from calendar_app.visibility import can_manage_or_own
-from event_photos.models import IssuedBib
+from event_photos.bindings import line_bibs
 from locations.maps import point_links
 
 from .keys import ends_at
@@ -65,11 +65,7 @@ def _dicts(found) -> list[dict]:
         found.select_related("track__registration", "track__tracking__competition", "track__user", "answered_by")
     )
     entries = [c.track.registration_id for c in found if c.track.registration_id]
-    bibs = dict(
-        IssuedBib.objects.filter(registration_id__in=entries, state=IssuedBib.State.ACTIVE).values_list(
-            "registration_id", "bib"
-        )
-    )
+    bibs = line_bibs(registration_id__in=entries)
     return [call_dict(c, bibs) for c in found]
 
 
@@ -121,11 +117,7 @@ def _mail(call: HelpCall, author) -> tuple[str, str]:
     event = call.track.tracking.competition
     entry = call.track.registration
     with translation.override(author.preferred_language or settings.LANGUAGE_CODE):
-        bibs = dict(
-            IssuedBib.objects.filter(registration=entry, state=IssuedBib.State.ACTIVE).values_list(
-                "registration_id", "bib"
-            )
-        )
+        bibs = line_bibs(registration=entry)
         row = call_dict(call, bibs)
         base = settings.SITE_BASE_URL.rstrip("/")
         context = {
