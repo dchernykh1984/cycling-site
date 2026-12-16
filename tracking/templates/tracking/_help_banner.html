@@ -1,8 +1,11 @@
 {% load i18n static %}
-{% comment %}Issue #447, R12: the open calls for help of the events this member may edit, asked when the page loads
-and every 30 seconds while it is seen, so a call reaches a page already open.{% endcomment %}
-<div class="alert alert-danger tracking-help-banner" id="tracking-help-banner" role="alert" hidden
+{% comment %}Issue #447, R12: the open calls for help of the events this member may edit, drawn with the page -- so
+nothing below moves once it is -- and asked again every 30 seconds while the page is seen, so a call reaches a page
+already open.{% endcomment %}
+<div class="alert alert-danger tracking-help-banner" id="tracking-help-banner" role="alert"{% if not tracking_help_calls %} hidden{% endif %}
      data-api="/api/v1/tracking/help/open" data-title="{% trans 'A call for help' %}"
-     data-settings="{% url 'tracking_settings' 0 %}">
+     data-settings="{% url 'tracking_settings' 0 %}"
+     data-ids="{% for call in tracking_help_calls %}{{ call.id }}{% if not forloop.last %},{% endif %}{% endfor %}">
+{% for call in tracking_help_calls %}<div><a class="alert-link" href="{% url 'tracking_settings' call.event %}#tracking-help">{% trans 'A call for help' %}: {{ call.name }}{% if call.bib %} {{ call.bib }}{% endif %} &mdash; {{ call.event_title }}, {{ call.when }}</a></div>{% endfor %}
 </div>
 <script src="{% static 'tracking/tracking-help.js' %}" defer></script>

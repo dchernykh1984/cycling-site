@@ -11,7 +11,7 @@ from django.core.mail import send_mail
 from django.db.models import F, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
-from django.utils import timezone, translation
+from django.utils import formats, timezone, translation
 
 from calendar_app.visibility import can_manage_or_own
 from event_photos.bindings import line_bibs
@@ -57,8 +57,19 @@ def _events_listening(user) -> list[EventTracking]:
     return [t for t in candidates if can_manage_or_own(user, t.competition) and now <= ends_at(t)]
 
 
-def listens(user) -> bool:
-    return bool(_events_listening(user))
+def banner(user) -> list[dict] | None:
+    """What a page's calls banner starts with, drawn with the page so that nothing moves once it is (principle 5):
+    None for a member no event's call can reach -- the page carries no banner --, else the open calls of the events
+    they may edit, each with its moment on the reader's clock."""
+    events = _events_listening(user)
+    if not events:
+        return None
+    rows = _open(events)
+    today = timezone.localdate()
+    for row in rows:
+        moment = timezone.localtime(datetime.datetime.fromtimestamp(row["at"] / 1000, tz=datetime.UTC))
+        row["when"] = formats.date_format(moment, "H:i" if moment.date() == today else "j E H:i")
+    return rows
 
 
 def call_dict(call: HelpCall, bibs: dict[int, str]) -> dict:
@@ -107,7 +118,10 @@ def of_event(tracking: EventTracking) -> list[dict]:
 
 def open_for(user) -> list[dict]:
     """The open calls of the events ``user`` may edit: what the banner shows."""
-    events = _events_listening(user)
+    return _open(_events_listening(user))
+
+
+def _open(events: list[EventTracking]) -> list[dict]:
     found = HelpCall.objects.filter(
         track__tracking__in=events, called_off_at__isnull=True, answered_at__isnull=True
     ).order_by("at")

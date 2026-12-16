@@ -159,6 +159,20 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         HelpCall.objects.update(answered_at=timezone.now())
         self.assertEqual(self._get("/api/v1/tracking/help/open", self.author).json(), [])
 
+    def test_the_banner_is_drawn_with_the_page_so_nothing_below_moves(self):
+        with override("en"):
+            page = reverse("calendar")
+        self.client.force_login(self.author)
+        html = self.client.get(page).content.decode()
+        banner = html[html.index('id="tracking-help-banner"') - 80 :]
+        banner = banner[: banner.index("</div>\n<script")]
+        self.assertNotIn(" hidden", banner.split(">")[0])
+        self.assertIn("Petrov Ivan", banner)
+        self.assertIn(f'data-ids="{HelpCall.objects.get().pk}"', banner)
+        HelpCall.objects.update(answered_at=timezone.now())
+        html = self.client.get(page).content.decode()
+        self.assertIn('role="alert" hidden', html)
+
     def test_the_settings_page_shows_the_call_and_marks_it_answered(self):
         with override("en"):
             page = reverse("tracking_settings", args=[self.comp.pk])
