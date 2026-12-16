@@ -283,6 +283,13 @@
       <div class="reads">
         <div class="panel pbox">
           <div class="rv"><b id="vPower">0</b><span id="uPower" data-t="u.w"></span></div>
+          <!-- the power held (js/lock.js; the maintainer, 2026-12-16): the lock, and while it holds the power held and its
+               steps either side, the lock staying where it was pressed -->
+          <div class="lockrow hidden" id="lockRow">
+            <button class="lk hidden" id="lockDown" type="button" data-t-label="lock.down">&minus;</button>
+            <button class="lk" id="btnLock" type="button" aria-pressed="false" data-t-label="lock.on"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="lockW"></span></button>
+            <button class="lk hidden" id="lockUp" type="button" data-t-label="lock.up">+</button>
+          </div>
           <ul class="srcs hidden" id="srcPower"></ul>
         </div>
         <div class="panel rbox" id="cadBox">
@@ -514,6 +521,7 @@
 <script defer src="virtual-ride/js/race.js"></script>
 <script defer src="virtual-ride/js/kits.js"></script>
 <script defer src="virtual-ride/js/wheels.js"></script>
+<script defer src="virtual-ride/js/lock.js"></script>
 <script defer src="virtual-ride/js/input.js"></script>
 <script defer src="virtual-ride/js/camera.js"></script>
 <script defer src="virtual-ride/js/hud.js"></script>

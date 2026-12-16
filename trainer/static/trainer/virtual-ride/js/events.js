@@ -177,6 +177,10 @@ window.addEventListener('keydown', e => {
   if (e.key === ']') $('#gUp').click(); if (e.key === '[') $('#gDown').click();
   if (e.key === 'v' || e.key === 'м') $('#btnView').click();
   if ((e.key === 'p' || e.key === 'з') && !e.repeat) snapshot(); // P held takes one, not a burst (review)
+  // the power held: L locks and lets go, + and - move it (js/lock.js)
+  if ((e.key === 'l' || e.key === 'д') && !e.repeat) PowerLock.toggle();
+  if (e.key === '+' || e.key === '=') PowerLock.step(1);
+  if (e.key === '-' || e.key === '_') PowerLock.step(-1);
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 // A hidden page rides on, every ride (js/loop.js hiddenTicks; the maintainer, 2026-12-05): it pauses for no one
