@@ -1039,10 +1039,10 @@ main .article-body h3 {
     align-items: center;
     justify-content: center;
 }
-/* The calls' banner's Answer in the dark mode: Bootstrap's dark outline drew near-black words on the
+/* The calls' banner's Answer in the dark skin: Bootstrap's dark outline drew near-black words on the
    banner's dark red, 1.5:1; there it takes the banner's own words' colour, filled with it under the
-   pointer. The light mode keeps its look. */
-[data-bs-theme="dark"] .tracking-help-banner .btn-outline-dark {
+   pointer. The light skin keeps its look, and a designer's skin on the dark mode its own (review). */
+:root[data-skin="dark"] .tracking-help-banner .btn-outline-dark {
     --bs-btn-color: var(--bs-alert-color);
     --bs-btn-border-color: var(--bs-alert-color);
     --bs-btn-hover-color: var(--bs-alert-bg);
