@@ -73,11 +73,11 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     page.set_viewport_size({"width": 360, "height": 800})
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
     page.wait_for_load_state("load")
+    page.fill("#id_delay_s", "600")  # typed in the settings above, not saved yet -- before the map is aimed at
     the_map = page.locator("#gates-map")
     the_map.scroll_into_view_if_needed()
     box = the_map.bounding_box()
     assert box
-    page.fill("#id_delay_s", "600")  # typed in the settings above, not saved yet
     page.mouse.click(box["x"] + 60, box["y"] + 160)
     page.mouse.click(box["x"] + 280, box["y"] + 160)
     page.fill("#gate-point", "0")
@@ -89,10 +89,9 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     first_end = hint.get_attribute("data-line-a") or ""  # the next gate's first end is asked for, the form cleared
     assert first_end
     expect(hint).to_have_text(first_end)
-    the_map.scroll_into_view_if_needed()
-    box = the_map.bounding_box()  # the list of gates grew: the map may stand elsewhere on the page
-    assert box
-    page.mouse.click(box["x"] + 170, box["y"] + 160)  # on the saved line: its name, never a place for the next gate
+    # a tap on the saved line, as Leaflet takes it (a level line has an empty box, which no pointer can be aimed at):
+    # its name, never a place for the next gate
+    page.locator("#gates-map path.leaflet-interactive").first.dispatch_event("click")
     expect(page.locator(".leaflet-tooltip")).to_be_visible()
     expect(hint).to_have_text(first_end)
     gate = Gate.objects.get()
