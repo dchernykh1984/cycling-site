@@ -9,7 +9,7 @@ from playwright.sync_api import Page, expect
 from tests.e2e.conftest import inject_session
 from tests.e2e.contrast import is_large, legibility
 from tests.e2e.test_skin_contrast import NO_FADES, _in_state
-from tracking.models import EventTracking, Gate
+from tracking.models import EventTracking, Gate, GateKind
 
 
 @pytest.mark.django_db(transaction=True)
@@ -84,6 +84,20 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     page.locator(".tracking-gate .btn", has_text="Delete").press("Enter")
     expect(page.locator(".tracking-gate")).to_have_count(0)
     assert not Gate.objects.exists()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_gates_name_on_the_map_is_shown_as_text(page: Page, live_server, organizer, approved_competition):
+    """A name an editor typed is text on the gate's map, never markup run in another editor's page."""
+    name = '<img src=x onerror="window.__xss=1">'
+    tracking = EventTracking.objects.create(competition=approved_competition, enabled=True)
+    Gate.objects.create(tracking=tracking, kind=GateKind.CIRCLE, lat=43.2, lon=76.9, radius_m=30, point=0, name_en=name)
+    inject_session(page, live_server, organizer)
+    page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
+    page.locator("#gates-map path.leaflet-interactive").first.hover()
+    expect(page.locator(".leaflet-tooltip")).to_contain_text("onerror")
+    assert page.locator(".leaflet-tooltip img").count() == 0
+    assert page.evaluate("window.__xss") is None
 
 
 @pytest.mark.django_db(transaction=True)
