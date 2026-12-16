@@ -6,16 +6,18 @@ import uuid
 from unittest import mock
 
 from django.core import mail
-from django.test import override_settings
+from django.db import connection
+from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext, override
 
-from api.tests import _user
+from api.tests import _competition, _location, _user
 from locations.maps import point_links
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import help as help_calls
-from tracking.models import HelpCall
+from tracking.models import EventTracking, HelpCall
 
 
 class _Calls:
@@ -198,6 +200,24 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         self.rider.api_token = uuid.uuid4()
         self.rider.save(update_fields=["api_token"])
         return self.rider
+
+
+class BannerCostTest(TestCase):
+    """The banner's check runs on every page of every signed-in member: a member who may edit none of the events
+    costs the same whatever their number (no event's place is read for them)."""
+
+    def _queries(self, events):
+        for _ in range(events):
+            author = _user(f"a{uuid.uuid4().hex[:6]}")
+            comp = _competition(location=_location(), date_start=timezone.localdate(), submitted_by=author)
+            EventTracking.objects.create(competition=comp, enabled=True)
+        member = _user(f"m{uuid.uuid4().hex[:6]}")
+        with CaptureQueriesContext(connection) as ctx:
+            self.assertEqual(help_calls.open_for(member), [])
+        return len(ctx.captured_queries)
+
+    def test_the_banners_check_costs_the_same_whatever_the_number_of_events(self):
+        self.assertEqual(self._queries(1), self._queries(5))
 
 
 class HelpMailTest(_Calls, TrackedRiderCase):

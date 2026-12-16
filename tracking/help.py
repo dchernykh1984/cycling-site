@@ -53,7 +53,8 @@ def _events_listening(user) -> list[EventTracking]:
         competition__date_end__gte=since
     )
     now = timezone.now()
-    return [t for t in candidates if now <= ends_at(t) and can_manage_or_own(user, t.competition)]
+    # whether they may edit it first: it needs no query, while an event's end reads its place's zone
+    return [t for t in candidates if can_manage_or_own(user, t.competition) and now <= ends_at(t)]
 
 
 def listens(user) -> bool:
