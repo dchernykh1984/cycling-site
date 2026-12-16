@@ -145,7 +145,7 @@ const TEXT_EN = {
     "zero.title": "Calibrating {name}",
     "zero.ready": "Set the cranks upright, take your feet off the pedals and leave the bike alone. Then press Start calibration.",
     "zero.start": "Start calibration",
-    "zero.again": "Again",
+    "zero.again": "Calibrate again",
     "zero.gone": "{name}: the link dropped, the calibration stopped.",
     "zero.offline": "{name} is not connected — wait until it connects again.",
     "zero.later": "{name} connected — calibrate it from the pause.",
