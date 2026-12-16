@@ -10,6 +10,9 @@ const SHOTS_MAX = 30; // each 0.5 to 2 MB, kept in memory until the results
 // the flash's length (virtual-ride.css shot-flash): the next snapshot waits it out -- the app's picture is the window as
 // it is drawn, and a second one taken at once was washed white by the first one's flash (review, 2026-12-16)
 const FLASH_MS = 350;
+// a web page's picture that never comes -- its copy's fonts or pictures never loaded -- is given up: the next press
+// tries again (review, 2026-12-16)
+const PICTURE_MS = 20000;
 const Shots = { list: [], busy: false, first: 0 };
 const PAINTER_SRC = 'vendor/html2canvas-pro/2.6.6/html2canvas-pro.min.js';
 // what a picture of the page leaves out: the flash, and what a ride hides -- the menu, the loading screen and the
@@ -32,7 +35,8 @@ function loadPainter() {
 // the web page as it is, in one JPEG: the scene's canvas keeps its frame (preserveDrawingBuffer), the rest is drawn
 async function pagePicture() {
   const draw = await loadPainter();
-  const canvas = await draw(document.body, { backgroundColor: '#0b1118', logging: false, useCORS: true, scale: Math.min(window.devicePixelRatio || 1, 2), ignoreElements: el => UNDRAWN.has(el.id) });
+  const drawn = draw(document.body, { backgroundColor: '#0b1118', logging: false, useCORS: true, scale: Math.min(window.devicePixelRatio || 1, 2), ignoreElements: el => UNDRAWN.has(el.id) });
+  const canvas = await Promise.race([drawn, new Promise((_, fail) => setTimeout(() => fail(new Error('no picture in time')), PICTURE_MS))]);
   return new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.92));
 }
 async function snapshot() {
