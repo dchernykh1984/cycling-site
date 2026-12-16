@@ -198,8 +198,13 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
 
 def _set_back(track: Track) -> bool:
     """The track's analysis was set back and has not caught up again: its window and shown moment are unknown, not
-    gone -- a hidden rider is never kept."""
-    return track.analysed_to is None and track.hidden_at is None
+    gone -- a hidden rider, or one whose entry was rejected, is never kept."""
+    return track.analysed_to is None and track.hidden_at is None and not _rejected(track)
+
+
+def _rejected(track: Track) -> bool:
+    """Its entry was rejected: riders are the entries not rejected (R9)."""
+    return track.registration is not None and track.registration.is_rejected
 
 
 def _kept(
@@ -223,7 +228,7 @@ def _kept(
 
 
 def _for_reader(track: Track, tracking: EventTracking, now: datetime.datetime, fields: dict) -> dict | None:
-    if track.hidden_at is not None:
+    if track.hidden_at is not None or _rejected(track):
         return None
     moment = shown_moment(track, tracking, now)
     if moment is None:
