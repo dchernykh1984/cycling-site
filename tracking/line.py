@@ -10,6 +10,7 @@ one's, leaves the line to the background thread to build again from the file.
 import datetime
 import math
 
+from django.db import transaction
 from django.db.models import Q
 
 from . import store
@@ -146,9 +147,12 @@ def best_runs(track: Track, since: datetime.datetime | None = None) -> list[tupl
     return runs
 
 
-def rebuild(track: Track) -> None:
-    """The whole line built again from the file, outside any request: the best phone's positions where it has
-    them, the others' where it has none."""
+def rebuild(track: Track) -> bool:
+    """The whole line built again from the file, outside any request and any lock: the best phone's positions where
+    they have them, the others' where it has none. Written under the track's lock only when no piece was held
+    meanwhile -- a request appends to the line, or marks it to be built again, under that lock --; else left to be
+    built again next round, so neither a request's points nor its word is lost. Whether it was written."""
+    read = _held(track)
     kept: list[LinePoint] = []
     previous: tuple[TrackSource, int] | None = None
     for piece, points in best_runs(track):
@@ -156,9 +160,18 @@ def rebuild(track: Track) -> None:
         last = kept[-1] if kept else None
         kept += thinned(points, last, gap=last is not None and not follows)
         previous = (piece.source, piece.seq)
-    LinePoint.objects.filter(track=track).delete()
-    LinePoint.objects.bulk_create([_on(track, p) for p in kept])
-    Track.objects.filter(pk=track.pk).update(line_dirty=False)
+    with transaction.atomic():
+        locked = Track.objects.select_for_update(no_key=True).get(pk=track.pk)
+        if _held(locked) != read:
+            return False
+        LinePoint.objects.filter(track=locked).delete()
+        LinePoint.objects.bulk_create([_on(locked, p) for p in kept])
+        Track.objects.filter(pk=locked.pk).update(line_dirty=False)
+    return True
+
+
+def _held(track: Track) -> set[int]:
+    return set(Piece.objects.filter(track=track, state=PieceState.HELD).values_list("pk", flat=True))
 
 
 def visible(track: Track, until: datetime.datetime | None = None, since: datetime.datetime | None = None):
