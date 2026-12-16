@@ -19,6 +19,8 @@
   var EVERY_MS = 15000;
   // half a finger's 44 px: a rider's mark is drawn smaller, and opens their track across the whole of it
   var REACH_PX = 22;
+  // a track drawn takes no tap: the marks under it are still the riders'
+  var LINE = { color: colour, interactive: false };
 
   function label(rider) {
     var words = Object.keys(rider.fields).map(function (k) { return rider.fields[k]; }).filter(Boolean).join(' ');
@@ -44,11 +46,11 @@
     trackLayer.clearLayers();
     var run = [];
     answer.line.forEach(function (p, i) {
-      if (answer.breaks.indexOf(i) !== -1 && run.length) { L.polyline(run, { color: colour }).addTo(trackLayer); run = []; }
+      if (answer.breaks.indexOf(i) !== -1 && run.length) { L.polyline(run, LINE).addTo(trackLayer); run = []; }
       run.push([p[0], p[1]]);
     });
-    if (run.length) { L.polyline(run, { color: colour }).addTo(trackLayer); }
-    answer.points.forEach(function (p) { L.circleMarker([p[0], p[1]], { radius: 3, color: colour }).addTo(trackLayer); });
+    if (run.length) { L.polyline(run, LINE).addTo(trackLayer); }
+    answer.points.forEach(function (p) { L.circleMarker([p[0], p[1]], { radius: 3, color: colour, interactive: false }).addTo(trackLayer); });
   }
 
   // the event's gates, as those who see the riders see them (FR-033): each named on a tap, as on the settings page
@@ -75,10 +77,13 @@
   function draw(answer) {
     marks.clearLayers();
     var bounds = [];
+    // every reach first, every mark over them: a tap on a rider's own mark is that rider's, whoever is near
     answer.riders.forEach(function (rider) {
       var reach = L.circleMarker([rider.lat, rider.lon], { radius: REACH_PX, stroke: false, fillOpacity: 0 });
       reach.on('click', function () { open(rider.registration); });
       reach.addTo(marks);
+    });
+    answer.riders.forEach(function (rider) {
       var mark = L.circleMarker([rider.lat, rider.lon], {
         radius: rider.help ? 14 : 9, color: colour, weight: rider.help ? 5 : 3, fillOpacity: 0.6,
       });

@@ -119,3 +119,46 @@ def test_a_rider_calling_for_help_says_so_and_that_a_late_map_is_late(page: Page
     tooltip = page.locator(".leaflet-tooltip", has_text="77")
     expect(tooltip).to_contain_text("A call for help")
     expect(tooltip).to_contain_text("tell the organizers")
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_tap_on_a_riders_own_mark_opens_their_track_whoever_rides_beside_them(page: Page, live_server, ridden):
+    """Every reach is drawn under every mark: a neighbour's reach never takes a tap on a rider's own mark."""
+    tracking = EventTracking.objects.get(competition=ridden)
+    marks = ShownMarks.objects.get(tracking=tracking)
+    first = marks.riders[0]
+    other_user = User.objects.create_user(username="e2e_map_other", email="e2e_map_other@test.local", password="pw1!")
+    other = CompetitionRegistration.objects.create(
+        competition=ridden,
+        user=other_user,
+        first_name="Anna",
+        last_name="Ivanova",
+        birth_date=datetime.date(1991, 1, 1),
+        gender="F",
+    )
+    Track.objects.create(tracking=tracking, registration=other, user=other_user)
+    # some 25 px east at the map's closest zoom: the marks apart, the neighbour's reach over the first mark's edge
+    beside = {"registration": other.pk, "fields": {"bib": "78"}, "lat": first["lat"], "lon": first["lon"] + 0.00107}
+    marks.riders = [*marks.riders, beside | {"finished": False}]
+    marks.shown_at = marks.shown_at | {str(other.pk): marks.shown_at[str(first["registration"])]}
+    marks.opened_at = marks.opened_at | {str(other.pk): marks.opened_at[str(first["registration"])]}
+    marks.save()
+    page.set_viewport_size({"width": 360, "height": 800})
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    expect(page.locator(".leaflet-tooltip", has_text="78")).to_be_visible()
+    shown = page.locator("#competition-map path.leaflet-interactive[stroke-width='3']")
+    expect(shown).to_have_count(2)
+    a, b = (m.bounding_box() for m in shown.all())
+    assert a and b
+    ax, ay, bx, by = (
+        a["x"] + a["width"] / 2,
+        a["y"] + a["height"] / 2,
+        b["x"] + b["width"] / 2,
+        b["y"] + b["height"] / 2,
+    )
+    apart = ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5
+    assert 21 < apart < 28, apart
+    edge = 6 / apart  # on the first mark, six pixels from its middle towards the neighbour
+    with page.expect_request(lambda request: "/tracking/tracks/" in request.url) as asked:
+        page.mouse.click(ax + (bx - ax) * edge, ay + (by - ay) * edge)
+    assert asked.value.url.endswith(f"/tracks/{first['registration']}"), asked.value.url
