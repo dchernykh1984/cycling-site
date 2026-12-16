@@ -135,8 +135,15 @@ class TrackerKey(models.Model):
     class Meta:
         ordering = ("-created_at",)
 
+    #: How many of the phone's id letters name it to its member: the cabinet and the API tell two phones apart so.
+    NAME_LETTERS = 4
+
     def __str__(self) -> str:
         return f"{self.user_id}: {self.registration_id} ({self.installation})"
+
+    @property
+    def phone_name(self) -> str:
+        return self.installation[: self.NAME_LETTERS]
 
 
 class TrackerCode(models.Model):
