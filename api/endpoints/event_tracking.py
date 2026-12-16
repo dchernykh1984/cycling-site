@@ -456,8 +456,9 @@ def _line_out(found: Track, since, until, *, ahead_until: int | None, moments: b
         ahead = found.ahead  # an editor: every position told, now
     elif ahead_until is None:
         ahead = []  # by movement: nothing ahead of the track, which would say where the rider is now
-    else:
-        ahead = [p for p in found.ahead if p["t"] <= ahead_until]
+    else:  # a reader: inside their window, never the way from home before it opened
+        since_ms = int(since.timestamp() * 1000)
+        ahead = [p for p in found.ahead if since_ms <= p["t"] <= ahead_until]
     return {
         "line": [point(r.lat, r.lon, int(r.moment.timestamp() * 1000)) for r in rows],
         "points": [point(p["lat"] / 1e6, p["lon"] / 1e6, p["t"]) for p in ahead],
