@@ -117,6 +117,17 @@ class AnalysisTest(TrackedRiderCase):
         self.assertTrue(analysis.analyse(analysis.to_analyse().get()))
         self.assertEqual(list(analysis.to_analyse()), [])
 
+    def test_a_lines_way_back_that_is_the_finish_closes_the_window(self):
+        """A line passed either way as two points, its way back the finish (``point_back`` 0): the finish is found
+        on the way back, so nothing after it is shown."""
+        Gate.objects.filter(pk=self.gate.pk).update(point=1, point_back=0)
+        self._ride()
+        recount.run_once()
+        recount.run_once()
+        track = Track.objects.get()
+        back = track.crossings.filter(gate=self.gate, counted=True, forward=False).get()
+        self.assertEqual((track.finished_at, track.shown_to), (back.at, back.at))
+
     def test_a_categorys_laps_count_the_crossings_to_the_finish(self):
         two = RegistrationCategory.objects.create(competition=self.comp, name="Long", laps=2)
         self.entry.category = two

@@ -14,11 +14,11 @@ from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesU
 from protocols.streams import clock, group_name, replace, stream, writes
 
 from . import analysis, starts
-from .models import GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange, Track
+from .models import FINISH_POINT, GROUP_STARTS_POINT, Crossing, EventTracking, Gate, StreamChange, Track
 
 
 def _model(point: int):
-    return (FinishTimesUpload, {}) if point == 0 else (RemotePointUpload, {"point_number": point})
+    return (FinishTimesUpload, {}) if point == FINISH_POINT else (RemotePointUpload, {"point_number": point})
 
 
 def lines(tracking: EventTracking, point: int) -> list[str]:
