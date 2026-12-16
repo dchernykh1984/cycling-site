@@ -113,13 +113,13 @@ const leavesRace = () => !!groupRide && groupRide.kind === 'race' && phase === '
 // repeats, answered at once a question never read (review, 2026-12-07).
 const LEAVE_SURE_MS = 800;
 let leaveArmed = null, leaveArmedAt = 0;
-function sureToLeave(btn) {
+function sureToLeave(btn, words) {
   const now = Date.now(), last = leaveArmedAt;
   leaveArmedAt = now;
   if (leaveArmed === btn) return now - last >= LEAVE_SURE_MS;
   leaveArmed = btn;
   const said = $('#pauseLeave');
-  said.classList.remove('hidden'); said.textContent = t('pause.leaveRace', { button: btn.textContent });
+  said.classList.remove('hidden'); said.textContent = words;
   said.scrollIntoView({ block: 'nearest' }); // a phone held sideways scrolls the card: its last line was out of view
   return false;
 }
@@ -132,7 +132,7 @@ $('#btnResume').onclick = () => { paused = false; $('#pauseM').classList.add('hi
 $('#btnFinish').onclick = e => {
   if (phase !== 'race') return;
   const leaving = leavesRace();
-  if (leaving && !sureToLeave(e.currentTarget)) return;
+  if (leaving && !sureToLeave(e.currentTarget, t('pause.leaveRace', { button: e.currentTarget.textContent }))) return;
   notLeaving();
   $('#pauseM').classList.add('hidden'); paused = false;
   if (me.cooling) saveRace(); // a race over: its result and its cool-down
@@ -144,8 +144,10 @@ $('#btnFinish').onclick = e => {
   if (leaving) mpLeave(groupRide.gid);
 };
 $('#btnQuit').onclick = e => {
-  const leaving = leavesRace();
-  if (leaving && !sureToLeave(e.currentTarget)) return;
+  // a race left, or snapshots that would go with the ride unsaved (the maintainer, 2026-12-16), ask a second press
+  const leaving = leavesRace(), unsaved = shotsUnsaved(), button = e.currentTarget.textContent;
+  const words = [leaving && t('pause.leaveRace', { button }), unsaved && t('shots.unsaved', { n: unsaved, button, finish: $('#btnFinish').textContent })];
+  if ((leaving || unsaved) && !sureToLeave(e.currentTarget, words.filter(Boolean).join(' '))) return;
   notLeaving();
   // a ride together left unsaved keeps what the browser kept of it: its card's "Continue" carries it on, track and all
   if (leaving) mpLeave(groupRide.gid);
@@ -153,17 +155,8 @@ $('#btnQuit').onclick = e => {
 };
 $('#btnAgain').onclick = () => { $('#resM').classList.add('hidden'); groupRide = null; startRace(); }; // a group race is ridden once: again is alone
 $('#btnMenu').onclick = () => { startMenu(); renderMenu(); };
-$('#btnPhoto').onclick = enterPhoto;
-$('#btnPhotoExit').onclick = exitPhoto;
-$('#btnSnap').onclick = snap;
-$('#btnShotClose').onclick = () => $('#shot').classList.add('hidden');
-document.querySelectorAll('#camSeg button').forEach(b => b.onclick = () => setPhotoCam(b.dataset.cam));
+$('#btnPhoto').onclick = snapshot; // a snapshot at once, the ride going on (js/shots.js)
 $('#btnView').onclick = () => setView(nextView(viewMode)); // first person, steady, near, far, first person again
-document.querySelectorAll('#lookSeg button').forEach(b => b.onclick = () => applyLook(b.dataset.look));
-const bindSl = (id, key, isFov) => $(id).addEventListener('input', e => { look[key] = +e.target.value; if (isFov) { camera.fov = look.fov; camera.updateProjectionMatrix(); } look.name = 'custom'; syncPhotoUI(); });
-bindSl('#pFov', 'fov', true); bindSl('#pDist', 'dist'); bindSl('#pCA', 'ca'); bindSl('#pGrain', 'grain'); bindSl('#pVig', 'vig'); bindSl('#pExp', 'exp');
-$('#pStamp').addEventListener('change', e => $('#stamp').classList.toggle('hidden', !e.target.checked));
-$('#pHud').addEventListener('change', e => $('#hud').classList.toggle('hidden', !e.target.checked));
 window.addEventListener('keydown', e => {
   if (!$('#zeroM').classList.contains('hidden')) {
     if (e.key === 'Escape') Calib.close();
@@ -180,8 +173,8 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp' || e.key === 'w') setDemo(+$('#demoP').value + 10);
   if (e.key === 'ArrowDown' || e.key === 's') setDemo(+$('#demoP').value - 10);
   if (e.key === ']') $('#gUp').click(); if (e.key === '[') $('#gDown').click();
-  if ((e.key === 'v' || e.key === 'м') && !photo) $('#btnView').click();
-  if (e.key === 'p' || e.key === 'з') photo ? exitPhoto() : enterPhoto();
+  if (e.key === 'v' || e.key === 'м') $('#btnView').click();
+  if (e.key === 'p' || e.key === 'з') snapshot();
   if (e.key === ' ' && (phase === 'race' || phase === 'countdown')) { e.preventDefault(); paused ? $('#btnResume').click() : $('#btnPause').click(); }
 });
 // A hidden page rides on, every ride (js/loop.js hiddenTicks; the maintainer, 2026-12-05): it pauses for no one

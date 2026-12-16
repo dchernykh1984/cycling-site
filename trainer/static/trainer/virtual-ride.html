@@ -334,7 +334,7 @@
     <div class="ctrls">
       <button class="ib" id="btnView" type="button" data-t-label="view.toNear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="2.6"/><path d="M6 20c.6-4.2 2.8-7 6-7s5.4 2.8 6 7"/><path d="M3 12l2.5-2.5M21 12l-2.5-2.5"/></svg></button>
       <button class="ib light hidden" id="btnLight" type="button" data-mode="auto" data-t-label="headlight.now"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a6 6 0 0 0 0 12h1V6z"/><path d="M15.5 8.5l4-1.5M16 12h4.5M15.5 15.5l4 1.5"/></svg><span class="light-auto" aria-hidden="true">A</span></button>
-      <button class="ib" id="btnPhoto" type="button" data-t-label="photo.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <button class="ib cam" id="btnPhoto" type="button" data-t-label="shots.take"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="shots-n" id="shotsN" aria-hidden="true"></span></button>
       <button class="ib erg hidden" id="btnErg" type="button" aria-pressed="true" data-t-label="erg.label">ERG</button>
       <button class="ib" id="btnPause" type="button" data-t-label="pause.title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg></button>
     </div>
@@ -351,7 +351,8 @@
   <div class="hud panel" id="toast"></div>
 </div>
 <div class="hud hidden" id="count"></div>
-<div id="stamp" class="hidden"></div>
+<!-- a snapshot taken (js/shots.js): a flash, after the picture -->
+<div id="flash" aria-hidden="true"></div>
 
 <!-- ======== PAUSE ======== -->
 <div class="modal hidden" id="pauseM">
@@ -426,6 +427,14 @@
     <!-- above what the site answers with a moment later -- the records, the services' words --, so those arrive
          under the button and do not push it down from under a finger -->
     <p class="hint hidden" id="resFile"><button class="btn" id="btnRideFile" type="button" data-t="res.file"></button></p>
+    <!-- the ride's snapshots (js/shots.js): each saved as a file, all of them into a folder (the maintainer, 2026-12-16) -->
+    <div class="hidden" id="resShots">
+      <p class="shots-h" data-t="shots.title"></p>
+      <ul class="shots" id="shotList"></ul>
+      <p class="hint hidden" id="shotsStrava" data-t="shots.strava"></p>
+      <button class="btn" id="btnShotsAll" type="button" data-t="shots.all"></button>
+      <p class="hint" id="shotsSaid" role="status"></p>
+    </div>
     <div class="newrec hidden" id="resRec"></div>
     <p class="hint hidden" id="resStrava" role="status"></p>
     <p class="hint hidden" id="resIntervals" role="status"></p>
@@ -436,30 +445,6 @@
   </div>
 </div>
 
-<!-- ======== PHOTO MODE ======== -->
-<div id="photoUI" class="hidden">
-  <h3 data-t="photo.title"></h3>
-  <p data-t="photo.hint"></p>
-  <div class="seg" id="camSeg"><button type="button" data-cam="fpv" aria-pressed="true" data-t="view.first"></button><button type="button" data-cam="orbit" aria-pressed="false" data-t="photo.side"></button></div>
-  <div class="seg" id="lookSeg"><button type="button" data-look="bodycam" data-t="look.bodycam"></button><button type="button" data-look="clean" data-t="look.clean"></button><button type="button" data-look="film" data-t="look.film"></button><button type="button" data-look="noir" data-t="look.noir"></button></div>
-  <div class="sl"><span data-t="photo.fov"></span><b id="oFov"></b><input type="range" id="pFov" min="40" max="120" step="1"></div>
-  <div class="sl"><span data-t="photo.dist"></span><b id="oDist"></b><input type="range" id="pDist" min="0" max="1.2" step="0.05"></div>
-  <div class="sl"><span data-t="photo.ca"></span><b id="oCA"></b><input type="range" id="pCA" min="0" max="0.03" step="0.001"></div>
-  <div class="sl"><span data-t="photo.grain"></span><b id="oGrain"></b><input type="range" id="pGrain" min="0" max="0.25" step="0.01"></div>
-  <div class="sl"><span data-t="photo.vig"></span><b id="oVig"></b><input type="range" id="pVig" min="0" max="1" step="0.05"></div>
-  <div class="sl"><span data-t="photo.exp"></span><b id="oExp"></b><input type="range" id="pExp" min="0.5" max="1.6" step="0.02"></div>
-  <label class="chk"><input type="checkbox" id="pStamp" checked> <span data-t="photo.stamp"></span></label>
-  <label class="chk"><input type="checkbox" id="pHud"> <span data-t="photo.hud"></span></label>
-  <button class="btn primary" id="btnSnap" type="button" data-t="photo.snap"></button>
-  <button class="btn" id="btnPhotoExit" type="button" data-t="photo.exit"></button>
-</div>
-<div id="shot" class="hidden">
-  <div>
-    <img id="shotImg" alt="" data-t-alt="photo.shotAlt">
-    <p data-t="photo.save"></p>
-    <div class="row2"><button class="btn" id="btnShotClose" type="button" data-t="close"></button></div>
-  </div>
-</div>
 
 <!-- three.js, served by the site: js/boot.js makes it the global THREE. The scripts below are deferred, so they run
      after it, in this order: while it loads, each file uses only what the files above it declared. -->
@@ -546,7 +531,7 @@
 <script defer src="virtual-ride/js/workouts.js"></script>
 <script defer src="virtual-ride/js/site-records.js"></script>
 <script defer src="virtual-ride/js/group-ride.js"></script>
-<script defer src="virtual-ride/js/photo.js"></script>
+<script defer src="virtual-ride/js/shots.js"></script>
 <script defer src="virtual-ride/js/start-at.js"></script>
 <script defer src="virtual-ride/js/menu.js"></script>
 <script defer src="virtual-ride/js/events.js"></script>

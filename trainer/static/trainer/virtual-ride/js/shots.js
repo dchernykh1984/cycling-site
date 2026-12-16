@@ -1,0 +1,123 @@
+'use strict';
+/* ---------------- Snapshots (the maintainer, 2026-12-16) ---------------- */
+// The camera button and P take a snapshot at once, the ride going on: the screen as it is -- the scene and everything
+// over it in the ride, the profile, the map, the plates, the Strava plate, the plan. A flash says so and the button
+// counts them; they wait for the ride's results, where each is saved as a file and all of them into a folder. The
+// desktop app photographs its own window (desktop.capture); a browser lets no page do that, so the web page draws
+// itself into a picture (html2canvas-pro, loaded with the first snapshot of a visit). Strava takes no pictures from
+// apps but its partners': the results say to add them there by hand.
+const SHOTS_MAX = 30; // each 0.5 to 2 MB, kept in memory until the results
+const Shots = { list: [], busy: false, first: 0 };
+const PAINTER_SRC = 'vendor/html2canvas-pro/2.6.6/html2canvas-pro.min.js';
+// what a picture of the page leaves out: the flash, and what a ride hides -- the menu, the loading screen and the
+// windows, whose copies took most of a picture's time
+const UNDRAWN = new Set(['flash', 'menu', 'loading', 'pauseM', 'antM', 'zeroM', 'recM', 'resM']);
+let painter = null;
+
+// a snapshot is taken in a ride, its windows closed: the pause's and the results' are not the ride
+function canSnap() {
+  return (phase === 'race' || phase === 'countdown') && !!world && $('#pauseM').classList.contains('hidden') && $('#resM').classList.contains('hidden');
+}
+function loadPainter() {
+  if (!painter) painter = new Promise((done, fail) => {
+    const s = document.createElement('script');
+    s.src = PAINTER_SRC; s.onload = () => (window.html2canvas ? done(window.html2canvas) : fail(new Error('html2canvas'))); s.onerror = fail;
+    document.head.append(s);
+  }).catch(e => { painter = null; throw e; }); // a load that failed is tried again with the next snapshot
+  return painter;
+}
+// the web page as it is, in one JPEG: the scene's canvas keeps its frame (preserveDrawingBuffer), the rest is drawn
+async function pagePicture() {
+  const draw = await loadPainter();
+  const canvas = await draw(document.body, { backgroundColor: '#0b1118', logging: false, useCORS: true, scale: Math.min(window.devicePixelRatio || 1, 2), ignoreElements: el => UNDRAWN.has(el.id) });
+  return new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.92));
+}
+async function snapshot() {
+  if (!canSnap() || Shots.busy) return;
+  if (Shots.list.length >= SHOTS_MAX) { toast(t('shots.full', { n: SHOTS_MAX })); return; }
+  Shots.busy = true;
+  try {
+    const blob = window.desktop ? new Blob([await window.desktop.capture()], { type: 'image/jpeg' }) : await pagePicture();
+    if (!blob || !blob.size) throw new Error('no picture');
+    if (!Shots.list.length) Shots.first = Date.now();
+    Shots.list.push({ blob, url: URL.createObjectURL(blob), saved: false });
+    const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); // after the picture: not in it
+    renderShots();
+  } catch (e) {
+    toast(t('shots.failed'));
+  } finally {
+    Shots.busy = false;
+  }
+}
+function shotsClear() {
+  Shots.list.forEach(s => URL.revokeObjectURL(s.url));
+  Shots.list = []; Shots.first = 0; $('#shotsSaid').textContent = '';
+  renderShots();
+}
+const shotsUnsaved = () => Shots.list.filter(s => !s.saved).length;
+// a snapshot's file: the ride's own name, as its TCX's (strava.js rideFileName), and its number
+function shotName(i) {
+  const start = rideFile ? rideFile.end - rideFile.points[rideFile.points.length - 1][0] * 1000 : Shots.first;
+  const route = rideFile ? rideFile.route : world ? world.route.id : 'ride';
+  return rideFileName(route, start).replace(/\.tcx$/, '-' + String(i + 1).padStart(2, '0') + '.jpg');
+}
+// the words that Strava takes none of them: with them, where the results say the ride goes to Strava
+function shotsStravaHint() { $('#shotsStrava').classList.toggle('hidden', !Shots.list.length || $('#resStrava').classList.contains('hidden')); }
+// the camera button's count, and the results' row of them
+function renderShots() {
+  const n = Shots.list.length;
+  $('#shotsN').textContent = n ? String(n) : '';
+  $('#btnPhoto').setAttribute('aria-label', n ? t('shots.taken', { n }) : t('shots.take'));
+  $('#resShots').classList.toggle('hidden', !n);
+  shotsStravaHint();
+  const list = $('#shotList');
+  list.textContent = '';
+  Shots.list.forEach((s, i) => {
+    const li = document.createElement('li'), img = document.createElement('img'), b = document.createElement('button');
+    img.src = s.url; img.alt = t('shots.alt', { n: i + 1 });
+    b.className = 'btn'; b.type = 'button'; b.textContent = t('shots.save'); b.onclick = () => shotDownload(i);
+    li.append(img, b); list.append(li);
+  });
+}
+// one of them as a download: the browser's, or in the app the system's own "save as" window
+function shotDownload(i) {
+  const a = document.createElement('a');
+  a.href = Shots.list[i].url; a.download = shotName(i);
+  document.body.append(a); a.click(); a.remove();
+  Shots.list[i].saved = true;
+}
+// all of them into a folder: in the app one it asks for; in a browser that has a folder's choice (Chrome, Edge) the
+// one chosen; else one by one into the browser's downloads (the maintainer, 2026-12-16)
+async function shotsSaveAll() {
+  const n = Shots.list.length, said = $('#shotsSaid');
+  if (!n) return;
+  try {
+    if (window.desktop) {
+      const files = await Promise.all(Shots.list.map(async (s, i) => ({ name: shotName(i), bytes: new Uint8Array(await s.blob.arrayBuffer()) })));
+      const r = await window.desktop.saveShots(files);
+      if (!r || r.cancelled) return;
+      if (r.saved !== n) throw new Error(r.error || 'not saved');
+    } else if (window.showDirectoryPicker) {
+      let dir;
+      try { dir = await window.showDirectoryPicker({ id: 'virtual-ride-shots', mode: 'readwrite', startIn: 'pictures' }); } catch (e) { return; } // closed
+      for (let i = 0; i < n; i++) {
+        const file = await dir.getFileHandle(await freeShotName(dir, shotName(i)), { create: true }), out = await file.createWritable();
+        await out.write(Shots.list[i].blob); await out.close();
+      }
+    } else {
+      for (let i = 0; i < n; i++) { shotDownload(i); await new Promise(done => setTimeout(done, 400)); } // a burst is refused
+    }
+    Shots.list.forEach(s => { s.saved = true; });
+    said.textContent = t('shots.saved', { n });
+  } catch (e) {
+    said.textContent = t('shots.failedSave');
+  }
+}
+// a name the folder has not got yet: a snapshot saved there before keeps its file
+async function freeShotName(dir, name) {
+  for (let k = 1; ; k++) {
+    const free = k === 1 ? name : name.replace(/\.jpg$/, '-' + k + '.jpg');
+    try { await dir.getFileHandle(free); } catch (e) { if (e && e.name === 'NotFoundError') return free; throw e; }
+  }
+}
+$('#btnShotsAll').onclick = shotsSaveAll;

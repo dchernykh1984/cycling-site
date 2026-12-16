@@ -62,7 +62,8 @@ export const BARS_LIFT_M = 0.09, BARS_TILT = 0.3;
 // time trial's lower, its base bar and pads by the profile -- standing high, its arms filled half the frame
 export const SEAT_RAISE_M = { drops: 0.02, aero: -0.13 };
 // and lowered as the lens widens past the ride's own (js/render.js LOOKS.clean, 72 degrees): a wider one, the photo
-// mode's, showed the whole stem under the bar (the maintainer, 2026-12-15); by the tangent of half its angle
+// mode's of before 2026-12-16, showed the whole stem under the bar (the maintainer, 2026-12-15); by the tangent of half
+// its angle
 export const REST_FOV = 72, LENS_LOWER_M = 0.118;
 export const liftFor = fov => BARS_LIFT_M - LENS_LOWER_M * (Math.tan(fov * Math.PI / 360) - Math.tan(REST_FOV * Math.PI / 360));
 // the seat first person holds the bar in, for the seat a bike asks (BIKES) where it is another: a road or gravel bike's
@@ -400,7 +401,7 @@ export function startRiders() {
       try { ownBars(); } catch (e) { barsFailed = true; pageBars(); console.error('riders: the bike\'s bars could not be put before the eyes, the page\'s stay', e); }
     }
     lift(!!shownBars && !barsFailed);
-    if (cockpit && screen && !screenFailed && !photo) { // the computer's numbers, the HUD's own -- a photo keeps those of its moment, the ride frozen
+    if (cockpit && screen && !screenFailed) { // the computer's numbers, the HUD's own
       const text = id => document.querySelector(id).textContent;
       // a hook that throws stops the frame for good (js/loop.js): a screen that cannot be drawn stays as it is, said once
       try { screen.draw(text('#vSpeed'), secondLine({ mode: Sensors.mode(), power: text('#vPower'), hr: Sensors.reading('hr') != null ? text('#vHR') : null, cad: Sensors.crank() != null ? text('#vCad') : null, seconds: raceT })); }

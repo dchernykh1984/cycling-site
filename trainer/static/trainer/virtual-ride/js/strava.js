@@ -32,7 +32,7 @@ const clockOf = iso => {
 function stravaShow(rideId, s, tries = 0) {
   if (tries === 0) stravaFor = rideId; else if (stravaFor !== rideId) return;
   const el = $('#resStrava');
-  el.classList.toggle('hidden', !s); if (!s) return;
+  el.classList.toggle('hidden', !s); shotsStravaHint(); if (!s) return;
   el.textContent = '';
   if (s.status === 'queued') { el.textContent = s.resume_at ? t('strava.queuedAt', { t: clockOf(s.resume_at) }) : t('strava.queued'); return; }
   if (s.status === 'done') {
