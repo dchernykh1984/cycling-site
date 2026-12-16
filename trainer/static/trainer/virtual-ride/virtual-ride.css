@@ -382,11 +382,11 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
    change and a workout's target stands over the row (the maintainer, 2026-12-05: one layout for all, without the
    props a computer's plates as wide as they showed needed); under each, where two or more devices give it, each
    device's own -- white, read at a glance: a small dim line beside the power went unseen in a ride */
-.prow,.reads{width:100%} .reads{display:flex;gap:8px;align-items:stretch}
+.prow,.reads{width:100%} .reads{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .pbox,.rbox{display:flex;flex-direction:column;justify-content:center;border-radius:14px;min-width:0;padding:6px 10px}
-/* the power held (js/lock.js): a lock under the power, the power held and its steps either side while it holds, the
-   plate ringed in ERG's green then */
-.lockrow{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px;pointer-events:auto}
+/* the power held (js/lock.js): a line of its own under the plates, the lock in its middle and the power held and its
+   steps either side while it holds, the power's plate ringed in ERG's green then */
+.reads .lockrow{flex:1 0 100%;display:flex;align-items:center;justify-content:center;gap:4px;pointer-events:auto}
 .lockrow .lk{min-width:44px;height:44px;border:0;border-radius:12px;background:rgba(243,246,249,.14);color:var(--hud-ink);display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 8px;font:700 16px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
 .lockrow .lk svg{width:20px;height:20px;flex:none}
 .lockrow #btnLock .shut,.lockrow #btnLock[aria-pressed="true"] .open{display:none}
