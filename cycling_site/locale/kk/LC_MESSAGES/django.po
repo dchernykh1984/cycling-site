@@ -7568,3 +7568,7 @@ msgstr "онда бірде-бір нүкте жоқ"
 msgctxt "a tracker phone"
 msgid "phone %(phone)s"
 msgstr "%(phone)s телефоны"
+
+#: tracking/forms.py:149
+msgid "A place is a latitude from -90 to 90 and a longitude from -180 to 180."
+msgstr "Орынның ендігі -90-нан 90-ға дейін, бойлығы -180-нен 180-ге дейін болады."

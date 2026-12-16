@@ -144,6 +144,12 @@ class GateForm(forms.ModelForm):
             self.add_error("kind", _("A line needs both its ends."))
         if kind == GateKind.CIRCLE and (None in (data.get("lat"), data.get("lon")) or not data.get("radius_m")):
             self.add_error("kind", _("A circle needs its centre and its radius."))
+        latitudes = [data.get(name) for name in ("a_lat", "b_lat", "lat")]
+        longitudes = [data.get(name) for name in ("a_lon", "b_lon", "lon")]
+        if any(v is not None and not -90 <= v <= 90 for v in latitudes) or any(
+            v is not None and not -180 <= v <= 180 for v in longitudes
+        ):
+            self.add_error("kind", _("A place is a latitude from -90 to 90 and a longitude from -180 to 180."))
         radius = data.get("radius_m")
         if kind == GateKind.CIRCLE and radius and not RADIUS_MIN_M <= radius <= RADIUS_MAX_M:
             self.add_error("radius_m", _("A circle's radius is 5 to 5000 metres."))
