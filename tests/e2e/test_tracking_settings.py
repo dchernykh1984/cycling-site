@@ -33,6 +33,7 @@ def test_on_a_phone_the_organizer_switches_timing_by_tracks_on(
     # each box and its words one row a finger takes: who sees the riders is not chosen by a mis-tap
     rows = page.locator(".tracking-settings .tracking-check:visible").all()
     assert rows
+    rows += page.locator(".tracking-settings .form-control:visible, .tracking-settings .form-select:visible").all()
     for row in rows:
         box = row.bounding_box()
         if box and round(box["height"], 1) < 44:
