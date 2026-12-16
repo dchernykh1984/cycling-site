@@ -345,9 +345,13 @@ def take_help(key: TrackerKey, tracking: EventTracking, call, now) -> dict | Non
             HelpCall.objects.filter(pk=found.pk).filter(Q(place_at__isnull=True) | Q(place_at__lt=place_at)).update(
                 lat=lat, lon=lon, place_at=place_at
             )
+        changed = made
         if call.get("called_off") is True and found.called_off_at is None:
             found.called_off_at = timezone.now()
             found.save(update_fields=["called_off_at"])
+            changed = True
+        if changed:  # a new call's mark, or its calling off, reaches readers after the event's days too
+            EventTracking.objects.filter(pk=tracking.pk).update(shown_asked_at=timezone.now())
     return _call(found)
 
 
