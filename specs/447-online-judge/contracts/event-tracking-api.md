@@ -78,8 +78,9 @@ is `Cache-Control: no-store`. Every operation is 404 for an event the asker may 
 
 ## Calls for help
 
-- `GET /help` (editor) -> the event's calls, open first: `{ id, registration, name, bib, at, lat, lon,
-  received_at, called_off_at, answered_at, answered_by }`. A call is open until an editor answers it or its
+- `GET /help` (editor) -> the event's calls, open first: `{ id, registration, name, bib, at, lat, lon, place_at,
+  received_at, called_off_at, answered_at, answered_by }` -- `place_at` the place's own time, in milliseconds,
+  null with no place. A call is open until an editor answers it or its
   rider calls it off; either way it stays in this list.
 - `POST /help/{call}/answer` (editor) -- mark it answered.
 - Across events, for the banner: `GET /api/v1/tracking/help/open` -> the open calls of the events the asker may

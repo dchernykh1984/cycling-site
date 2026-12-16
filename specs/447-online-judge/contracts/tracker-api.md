@@ -29,8 +29,12 @@ part of an exchange is in the answer of a 200 (below). What the phone does with 
 - The code reaches the phone in a link, `https://<site>/<lang>/tracker/open/?code=...`, which the app opens:
   from the button "Ride with the tracker" on the event's page (the rider's own phone), from the code that page
   shows to scan (another phone), or as the return of the app's own sign-in, which begins at
-  `https://<site>/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>` and, once the member is signed in
-  and has chosen among their events with timing by tracks on, comes back by the same link.
+  `https://<site>/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>&state=<word>` and, once the member is
+  signed in and has chosen among their events with timing by tracks on, comes back by the same link with the
+  app's `state` added: `.../tracker/open/?code=...&state=<word>`. The `state` is the app's own random word for that
+  sign-in, 16 to 128 of `A-Z a-z 0-9 _ -`; a sign-in without one is refused (400). A code that comes with the
+  app's `state` wants its verifier, one without wants none: sent with the wrong one, or with one it does not need,
+  the code is refused and spent.
 - `DELETE /tracker/keys/current` -- the phone gives its key back.
 - A code is made for one registration: a member with two entries in one event chooses which on the page, and
   the key sends for that one.
@@ -116,8 +120,9 @@ Answer:
   which asks `/tracker/state` once a day while it keeps such pieces and the key lives, sends it. Another phone of
   the same rider has its own numbers and its own answers.
 - **Each part is taken by itself.** A key that is good opens the exchange -- status 200 -- whatever becomes of
-  the piece. A call for help is taken as long as the key lives, with the place the same request tells kept
-  with the call: outside the event's days too, with timing by tracks switched off, and when the piece is
+  the piece. A call for help is taken as long as the key lives, keeping the newest place its requests tell --
+  the request's `now`, else the newest position the site holds, by the place's own `t` --, so a later request of
+  the same call with a newer place puts it right: outside the event's days too, with timing by tracks switched off, and when the piece is
   refused; a rider still out after the event's last hour is heard. The newest position, like a piece's
   positions, is kept only inside the event's days and margin and while timing by tracks is on: a phone
   forgotten in a pocket tells the site nothing of the days after.

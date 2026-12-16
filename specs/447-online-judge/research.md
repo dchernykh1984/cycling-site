@@ -21,7 +21,10 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
   - the event's page button and its scanned code carry the code in a link the app opens (an Android App Link
     of the site's own address, so no other app takes it);
   - the app's own "Sign in" opens the site's sign-in in the browser with a challenge and comes back with a
-    code, exchanged with the verifier (PKCE), as the desktop app does.
+    code, exchanged with the verifier (PKCE), as the desktop app does; the app's random `state` goes with the
+    challenge and comes back in the link, so the app knows which code wants its verifier (the tracker's plan
+    review, 2026-12-16: the button's link and the sign-in's are otherwise the same, and a wrong guess spends the
+    code).
 - **Why**: a key that can only send one rider's positions for one event is the least a lost or borrowed phone
   can leak; the desktop app's `AppToken` opens the virtual ride's API for the whole account and is the wrong
   size.
@@ -273,7 +276,10 @@ yet reached, and any stretch the site holds no positions for, is unknown.
 ## R12. Calls for help
 
 - **Decision**: a `HelpCall` row made once for the phone's own id of the call, taken whenever the key is good
-  (the contract), with the place the same exchange tells.
+  (the contract), keeping the newest place its requests tell, with that place's own time (`place_at`): a call
+  pressed with an old place or none -- before Start, the satellites not found yet -- is put right by the fresh fix
+  the phone sends next (the tracker's plan review, 2026-12-16). The settings page and the API give the place's
+  time with the place.
   - **Open** is a call neither answered by an editor nor called off by its rider. A call called off stays in
     the event's list, marked so; the banner and the map's mark go when it is called off or answered.
   - **The banner**: every page of one who may edit an event that has timing by tracks on, or had it and whose
@@ -286,7 +292,9 @@ yet reached, and any stretch the site holds no positions for, is unknown.
     until it is sent (`mailed_at`). The site has no other named organizers of an event; administrators see the
     banner. An event with no author -- the account deleted, `submitted_by` set null -- has no one to mail: the call's
     `mailed_at` is set with nothing sent, so the thread stops trying, and the call stays on the banner of the
-    administrators, who may edit every event.
+    administrators, who may edit every event. The mail gives the place's time; when it told no place, or one older
+    than a minute at the press, the first newer place sends one more mail with it, while the call is open
+    (`mailed_place_at`, `remailed_at`).
   - **The map's mark** through R10 like any mark.
 - **Why**: the maintainer's answers (second and third rounds).
 

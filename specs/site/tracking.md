@@ -67,9 +67,10 @@ rider's track file.
    several); it gives a one-time code good for five minutes and a page that hands it to the app by an explicit tap:
    an Android intent address naming the app (`TRACKER_APP_PACKAGE`) with the tracker's link,
    `/<lang>/tracker/open/?code=...`, where the app is not installed; for another phone the page shows that link.
-2. **Given** the app's own "Sign in", **Then** `/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>`, once
-   the member is signed in, lists their entries that may send and hands the chosen one's code back the same way,
-   the code then needing the app's PKCE verifier.
+2. **Given** the app's own "Sign in", **Then** `/<lang>/tracker/sign-in/?challenge=<S256>&installation=<id>&state=<word>`,
+   once the member is signed in, lists their entries that may send and hands the chosen one's code back the same way
+   with the app's `state` in the link, the code then needing the app's PKCE verifier; a sign-in without a `state` is
+   refused.
 3. **Given** the app with a code, **Then** `POST /api/v1/tracker/keys` gives, once, a key that sends for that entry
    alone, with the event (its titles, days, when its tracks stop being taken, who will see the rider in words for the
    agreement) and the rider (name, bib, entry); a newer key of the same phone and entry replaces the older. Only
@@ -172,18 +173,19 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
 
 1. **Given** a phone with a good key, **Then** the exchange's `help` part is taken first, once for the call's own id,
    whatever becomes of the rest -- timing by tracks off, outside the days, the event deleted, hidden or sent back to
-   review, past the key's allowance --, with the place the same exchange tells, else the newest known; its rider may
-   call it off; `GET /tracker/state` gives the phone's calls. A rejected entry is heard nothing of (403).
+   review, past the key's allowance --, keeping the newest place its requests tell, by the place's own time (the
+   request's position, else the newest the site holds); its rider may call it off; `GET /tracker/state` gives the phone's calls. A rejected entry is heard nothing of (403).
 2. **Given** one who may edit an event whose keys can still bring a call (until a week after its last day and
    margin), **Then** every page carries a banner (`_moderation_banner.html`, so every skin) that asks `GET
    /api/v1/tracking/help/open` when it loads and every 30 seconds while it is seen, each open call opening its
-   event's settings page, where the calls are listed open first with the place in the site's map services
+   event's settings page, where the calls are listed open first with the place, its time, in the site's map services
    (`MAP_LINK_SERVICES`) and marked answered (`GET .../tracking/help`, `POST .../tracking/help/{call}/answer`).
 3. **Given** an open call, **Then** the rider's mark says so in words to everyone who sees the rider, a late map saying
    the place shown is not where the rider is now and to tell the organizers; the watch marks it.
 4. **Given** a call, **Then** the thread mails the event's author once, in their language, with the rider, the place
-   and the time, trying again until it goes; an event with no author has no one to mail, and the call stays on the
-   administrators' banner.
+   and its time and the time of the call, trying again until it goes; an event with no author has no one to mail,
+   and the call stays on the administrators' banner. When that mail told no place, or one older than a minute at the
+   press, the first newer place sends one more mail, while the call is open.
 
 ### Story 7 -- An editor adds a rider's track file (P2)
 
