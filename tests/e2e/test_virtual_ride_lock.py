@@ -44,13 +44,13 @@ def _told(page: Page):
 
 
 # where the power's figures stand in its plate: their room, whatever the figures
-_FIGURES = "(() => { const r = $('.pbox .rv').getBoundingClientRect(); return r.left + ' ' + r.width; })()"
+_FIGURES = "(() => { const r = $('.pbox .fig').getBoundingClientRect(); return r.left + ' ' + r.width; })()"
 
 
 # the lock over the whole of the power's plate, its sign at the right clear of the figures and as tall as they are
 _ON_THE_PLATE = """(() => {
     const b = $('#btnLock').getBoundingClientRect(), p = $('.pbox').getBoundingClientRect(),
-          sign = $('#btnLock .lki').getBoundingClientRect(), v = $('#vPower').getBoundingClientRect();
+          sign = $('.pbox .lki').getBoundingClientRect(), v = $('#vPower').getBoundingClientRect();
     return Math.abs(b.left - p.left) < 1 && Math.abs(b.right - p.right) < 1 && Math.abs(b.top - p.top) < 1
         && Math.abs(b.bottom - p.bottom) < 1 && sign.left >= v.right && sign.height >= v.height;
 })()"""
@@ -195,7 +195,7 @@ def test_on_a_phone_in_kazakh_the_plate_holds_its_lock_beside_its_figures_and_th
             plate.classList.add('lockable');
             const within = [...document.querySelectorAll('.reads > .panel:not(.hidden)')].every(p => {
                 const r = p.getBoundingClientRect();
-                return [...p.querySelectorAll('.rv > *')].every(e => { const q = e.getBoundingClientRect();
+                return [...p.querySelectorAll('.rv b, .rv span')].every(e => { const q = e.getBoundingClientRect();
                     return q.left >= r.left && q.right <= r.right; }); });
             return { lock: ON_THE_PLATE, still: tall === bare, within };
         }""".replace("ON_THE_PLATE", _ON_THE_PLATE)

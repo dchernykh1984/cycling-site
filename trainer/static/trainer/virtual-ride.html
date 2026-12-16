@@ -282,11 +282,12 @@
            order never changes under the eye (the maintainer, 2026-12-05) -->
       <div class="reads">
         <!-- the power held (js/lock.js; the maintainer, 2026-12-16): the whole power's plate is the lock -- a small lock by
-             its unit was too small to hit while riding --, its sign at the plate's right as tall as the figures -->
+             its unit was too small to hit while riding --, its sign at the right as tall as the figures and their unit,
+             coloured while it holds by how the trainer keeps the power -->
         <div class="panel pbox">
-          <div class="rv"><b id="vPower">0</b><span id="uPower" data-t="u.w"></span></div>
+          <div class="rv"><div class="fig"><b id="vPower">0</b><span id="uPower" data-t="u.w"></span></div><i class="lki" aria-hidden="true"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></i></div>
           <ul class="srcs hidden" id="srcPower"></ul>
-          <button class="lk hidden" id="btnLock" type="button" aria-pressed="false" data-t-label="lock.on"><span class="lki"><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.7-1.5"/></svg><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></button>
+          <button class="lk hidden" id="btnLock" type="button" aria-pressed="false" data-t-label="lock.on"></button>
         </div>
         <div class="panel rbox" id="cadBox">
           <div class="rv"><b id="vCad">—</b><span data-t="u.rpm"></span></div>
