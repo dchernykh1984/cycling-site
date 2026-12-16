@@ -7563,3 +7563,8 @@ msgstr "Вызов отменён: %(name)s, %(event)s"
 #: tracking/templates/tracking/mail/help_body.txt:1
 msgid "%(name)s called off the call for help made at %(when)s during %(event)s."
 msgstr "%(name)s отменил(а) вызов помощи, сделанный в %(when)s на мероприятии «%(event)s»."
+
+#: tracking/templates/tracking/settings.html:55
+msgctxt "a call for help"
+msgid "called at %(time)s"
+msgstr "вызов в %(time)s"

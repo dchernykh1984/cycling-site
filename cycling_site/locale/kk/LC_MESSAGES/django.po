@@ -7542,3 +7542,8 @@ msgstr "Шақыру тоқтатылды: %(name)s, %(event)s"
 #: tracking/templates/tracking/mail/help_body.txt:1
 msgid "%(name)s called off the call for help made at %(when)s during %(event)s."
 msgstr "%(name)s %(when)s уақытта «%(event)s» іс-шарасында жасаған көмекке шақыруын тоқтатты."
+
+#: tracking/templates/tracking/settings.html:55
+msgctxt "a call for help"
+msgid "called at %(time)s"
+msgstr "%(time)s шақырды"
