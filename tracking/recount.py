@@ -113,16 +113,33 @@ def run_once(budget_s: float = RECOUNT_BUDGET_S) -> None:
     _within(math.inf, shown.events_to_build(), shown.build, "building what readers are shown failed")
     _within(math.inf, [None], lambda _none: help_calls.mail_calls(), "mailing a call for help failed")
     deadline = time.monotonic() + budget_s
+    of_track, of_file = (lambda track: track.tracking_id), (lambda source: source.track.tracking_id)
     steps = (
-        (lambda: Track.objects.filter(line_dirty=True).select_related("tracking"), line.rebuild, "a line failed"),
-        (_tracks_asked, recount_track, "counting a track again failed"),
-        (_files_to_read, files.read, "reading a rider's file failed"),
-        (analysis.finishes_asked, analysis.refinish, "working out a rider's finish failed"),
-        (analysis.to_analyse, analysis.analyse, "working out a track's window failed"),
+        (
+            lambda: Track.objects.filter(line_dirty=True).select_related("tracking"),
+            _then_shown(line.rebuild, of_track),
+            "a line failed",
+        ),
+        (_tracks_asked, _then_shown(recount_track, of_track), "counting a track again failed"),
+        (_files_to_read, _then_shown(files.read, of_file), "reading a rider's file failed"),
+        (analysis.finishes_asked, _then_shown(analysis.refinish, of_track), "working out a rider's finish failed"),
+        (analysis.to_analyse, _then_shown(analysis.analyse, of_track), "working out a track's window failed"),
     )
     for items, work, failure in steps:
         if not _within(deadline, items(), work, failure):
             return
+
+
+def _then_shown(work, tracking_of):
+    """``work`` on a track or a file, then its event's readers' marks asked to be built again from what it landed --
+    also after the event's days, when no round builds them by itself (R10). Asked once the work is done: a round
+    builds the marks before it does the long work, and an ask made when the change came would be spent on the old."""
+
+    def run(item):
+        work(item)
+        EventTracking.objects.filter(pk=tracking_of(item)).update(shown_asked_at=timezone.now())
+
+    return run
 
 
 def _files_to_read():

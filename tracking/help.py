@@ -130,9 +130,11 @@ def _open(events: list[EventTracking]) -> list[dict]:
 
 
 def answer(call: HelpCall, user) -> None:
+    """An editor's answer: the call's mark goes from what readers are given, after the event's days too."""
     if call.answered_at is None:
         call.answered_at, call.answered_by = timezone.now(), user
         call.save(update_fields=["answered_at", "answered_by"])
+        EventTracking.objects.filter(pk=call.track.tracking_id).update(shown_asked_at=timezone.now())
 
 
 def mail_calls() -> int:

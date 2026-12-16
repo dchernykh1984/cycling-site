@@ -6,6 +6,7 @@ import datetime
 import json
 import time
 import uuid
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
@@ -17,6 +18,7 @@ from api.tests import ApiTestMixin
 from calendar_app.models import Competition
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import analysis, recount, shown
+from tracking import help as help_calls
 from tracking.models import (
     GROUP_STARTS_POINT,
     Audience,
@@ -340,3 +342,55 @@ class AheadFinishTest(TrackedRiderCase, ApiTestMixin):
         shown.build(self.tracking, now=timezone.now() + datetime.timedelta(days=7))
         event_tracking._kept.clear()
         self.assertEqual(self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/positions").json()["riders"], [])
+
+
+class AfterTheDaysTest(TrackedRiderCase, ApiTestMixin):
+    """After the event's days no round builds readers' marks by itself: what the thread lands asks for them, and so
+    do a call's answer and its calling off (R10)."""
+
+    def setUp(self):
+        super().setUp()
+        Gate.objects.filter(pk=self.gate.pk).update(point=1)  # the line set up as an intermediate point by mistake
+        Gate.objects.create(
+            tracking=self.tracking,
+            kind=GateKind.CIRCLE,
+            lat=(LINE_LAT - 2000) / 1e6,
+            lon=LON / 1e6,
+            radius_m=50,
+            is_start=True,
+        )
+        self.tracking.audience = Audience.EVERYONE
+        self.tracking.save(update_fields=["audience"])
+        self._send(_piece(1, [(-1800 + 60 * i, LINE_LAT - 2500 + 300 * i, 0) for i in range(31)]))
+        self.positions = f"/api/v1/competitions/{self.comp.pk}/tracking/positions"
+
+    def _rounds(self):
+        for _ in range(3):
+            recount.run_once()
+        event_tracking._kept.clear()
+
+    def test_a_finish_fixed_after_the_days_reaches_readers(self):
+        self._rounds()
+        later = timezone.now() + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            url = f"/api/v1/competitions/{self.comp.pk}/tracking/gates/{self.gate.pk}"
+            self.assertEqual(self.patch(url, {"point": 0}, user=self.comp.submitted_by).status_code, 200)
+            self._rounds()
+            rider = self.get(self.positions).json()["riders"][0]
+        self.assertLessEqual(rider["lat"], LINE_LAT / 1e6)  # at the finish line, not past it
+
+    def test_a_call_answered_after_the_days_leaves_the_riders_mark(self):
+        now_ms = int(timezone.now().timestamp() * 1000)
+        self.client.post(
+            "/api/v1/tracker/exchange",
+            json.dumps({"v": 1, "help": {"id": "c1", "t": now_ms}}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.secrets[PHONE]}",
+        )
+        self._rounds()
+        self.assertTrue(self.get(self.positions).json()["riders"][0]["help"])
+        later = timezone.now() + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            help_calls.answer(HelpCall.objects.get(), self.comp.submitted_by)
+            self._rounds()
+            self.assertFalse(self.get(self.positions).json()["riders"][0]["help"])
