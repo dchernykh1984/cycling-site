@@ -96,7 +96,8 @@ def _row(tracking: EventTracking, track: Track | None, entry, bibs: dict, now) -
 def riders(tracking: EventTracking) -> list[dict]:
     """Every entry of the event with a key or a track, and the tracks whose entry is gone; the silent first."""
     now = timezone.now()
-    tracks = {t.registration_id: t for t in Track.objects.filter(tracking=tracking).select_related("user")}
+    held = list(Track.objects.filter(tracking=tracking).select_related("user"))
+    tracks = {t.registration_id: t for t in held if t.registration_id is not None}
     entries = CompetitionRegistration.objects.filter(competition_id=tracking.competition_id).select_related("category")
     keyed = set(
         TrackerKey.objects.filter(registration__in=entries, revoked_at__isnull=True).values_list(
@@ -106,5 +107,5 @@ def riders(tracking: EventTracking) -> list[dict]:
     shown = [e for e in entries if e.pk in tracks or e.pk in keyed]
     bibs = line_bibs(registration__in=shown)
     rows = [_row(tracking, tracks.get(e.pk), e, bibs, now) for e in shown]
-    rows += [_row(tracking, t, None, bibs, now) for key, t in tracks.items() if key is None]
+    rows += [_row(tracking, t, None, bibs, now) for t in held if t.registration_id is None]  # each, entry gone
     return sorted(rows, key=lambda r: (-(r["silent_s"] if r["silent_s"] is not None else -1), r["name"]))

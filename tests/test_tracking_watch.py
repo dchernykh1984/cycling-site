@@ -90,6 +90,14 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         rows = self.get(f"{self.base}/riders", user=self.author).json()
         self.assertEqual([(r["registration"], r["track"] is not None) for r in rows], [(None, True)])
 
+    def test_every_track_whose_entry_is_gone_is_watched_not_one_of_them(self):
+        other = _registration(self.comp, user=_user("other"), first_name="Other")
+        Track.objects.create(tracking=self.tracking, registration=other, user=other.user)
+        self.entry.delete()
+        other.delete()
+        rows = self.get(f"{self.base}/riders", user=self.author).json()
+        self.assertEqual([(r["registration"], r["track"] is not None) for r in rows], [(None, True), (None, True)])
+
     def test_its_editor_hides_a_rider_from_readers_and_shows_them_again(self):
         url = f"{self.base}/tracks/{self.entry.pk}/hide"
         self.assertEqual(self.post(url, {}, user=self.author).status_code, 204)
