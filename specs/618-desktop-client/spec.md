@@ -437,32 +437,31 @@ opens on a list of the three and Guest, and each picks their own.
   centre line where a road is wide enough, a gravel verge, and a bank from each edge down to the land wherever the
   road stands over it -- none hangs in the air. Out of town a road up to a bridge climbs on such a bank; a town's
   keeps its walls.
-- **FR-DSK-044**: On high the rider's own figure MUST ride the kind of bike chosen in the settings and sit as that
-  bike asks: a road or gravel bike in its drops with the back as high as on the hoods -- the figures held the hoods
-  while the eyes held the drops (the maintainer, 2026-12-15) --, an aero road bike in its drops with the back lower, a
-  time trial bike laid out on its bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride,
-  whose kind of bike the page does not say, ride the road bike. In first person the bars before the eyes are that
-  bike's own -- a drop bar, a time trial's base bar and extensions, a flat bar --, standing higher than the page's
-  drop bar and tipped toward the eyes, so that the bar and a short piece of its stem show above the route's profile at
-  the screen's foot, centred on the stem -- in the drops a little higher, their hands under the profile otherwise, a
-  time trial's lower, its base bar and pads by the profile, the computer half behind it; lower still as a wider lens
-  of the photo mode would show the whole stem (the maintainer, 2026-12-15) --, and held by the rider's hands in
+- **FR-DSK-044**: On high the rider's own figure MUST ride the kind of bike chosen in the settings and sit as that bike
+  asks: a road or gravel bike in its drops with the back as high as on the hoods -- the figures held the hoods while the
+  eyes held the drops (the maintainer, 2026-12-15) --, an aero road bike in its drops with the back lower, a time trial
+  bike laid out on its bars, a hybrid or a mountain bike upright on a flat bar. The other riders of a ride, whose kind
+  of bike the page does not say, ride the road bike. In first person the bars before the eyes are that bike's own -- a
+  drop bar, a time trial's base bar and extensions, a flat bar --, standing higher than the page's drop bar and tipped
+  toward the eyes, so that the bar and a short piece of its stem show above the route's profile at the screen's foot,
+  centred on the stem -- in the drops a little higher, their hands under the profile otherwise, a time trial's lower,
+  its base bar and pads by the profile, the computer half behind it; lower still as a wider lens would show the whole
+  stem (the maintainer, 2026-12-15; the photo mode's, gone since 2026-12-16) --, and held by the rider's hands in
   cycling gloves, their fingers' last joints bare -- not the page's round gloves, which read as a drop bar's horns --
   where that bike is held: a drop bar in its drops -- on the hoods they looked poor (the maintainer, 2026-12-15) --,
-  toward their hooks along the tube, the bar's ends out behind the fingers -- nearer the ends the hands held the bar
-  by its very ends (2026-12-15) --, a flat bar on its grips, a time trial's at the extensions' tips with the forearms
-  lying on its pads, not under them,
-  the elbows on the pads' backs and the arms bent only past them -- bent on the pads, they looked broken; each wrist
-  straight as a hand's goes, the forearm coming in from the frame's lower corner. The computer stands over the stem on
-  one mount, as the maintainer's own: on the stem's faceplate, up under the computer, not in the air (2026-12-15). Its
-  screen shows the speed, and under it the power from a meter or the demo, else the pulse from a strap, else the
-  cadence from a sensor, else the ride's minutes -- the HUD's own numbers. A drop bar is drawn from 30 % of its
-  model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure pedals as
-  a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working in one
-  plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side. Its hands hold
+  toward their hooks along the tube, the bar's ends out behind the fingers -- nearer the ends the hands held the bar by
+  its very ends (2026-12-15) --, a flat bar on its grips, a time trial's at the extensions' tips with the forearms lying
+  on its pads, not under them, the elbows on the pads' backs and the arms bent only past them -- bent on the pads, they
+  looked broken; each wrist straight as a hand's goes, the forearm coming in from the frame's lower corner. The computer
+  stands over the stem on one mount, as the maintainer's own: on the stem's faceplate, up under the computer, not in the
+  air (2026-12-15). Its screen shows the speed, and under it the power from a meter or the demo, else the pulse from a
+  strap, else the cadence from a sensor, else the ride's minutes -- the HUD's own numbers. A drop bar is drawn from 30 %
+  of its model's mesh: at 4 % it was full of holes, the road seen through it (the maintainer, 2026-12-14). A figure
+  pedals as a rider does: its seat still on the saddle -- the hips do not sway with the legs -- and each leg working in
+  one plane, the knee over the line from hip to pedal or a touch inside it, never thrown out to the side. Its hands hold
   its bars as the eyes' do: gloves closed round the bar where that bike is held, the fingers round it -- not the
-  figure's own open hands, their fingers spread beside the bar --, each figure seated on its own bars: a mountain
-  bike's apart from a hybrid's, their bars standing up to 3 cm apart (the maintainer, 2026-12-15).
+  figure's own open hands, their fingers spread beside the bar --, each figure seated on its own bars: a mountain bike's
+  apart from a hybrid's, their bars standing up to 3 cm apart (the maintainer, 2026-12-15).
 - **FR-DSK-045**: On medium and high the land of a children's map MUST have a surface, not one smooth tone: grain and
   patches everywhere, cracks and ash on burnt land, the wind's ripples on sand -- matte: the land takes none of the
   sheen the creatures have.
@@ -519,8 +518,11 @@ opens on a list of the three and Guest, and each picks their own.
   "Run anyway", and how to turn it off.
 - **FR-DSK-067**: A double click where the page has no control -- the scene, the loading screen, the menu outside its
   sections -- MUST turn the window full screen or back, as a video player's does and as the View menu's own item (the
-  maintainer, 2026-12-16); a control, a section, a window over the page, the ride's own controls and the photo mode's
-  scene, which turns its camera, keep their double clicks.
+  maintainer, 2026-12-16); a control, a section, a window over the page and the ride's own controls keep their double
+  clicks.
+- **FR-DSK-070**: A snapshot in the app MUST be its window as it is -- the scene and everything over it in the ride --,
+  photographed by the app, not drawn anew; "Save all" MUST ask for a folder in the system's window and write there only
+  the ride's JPEGs under their own names, never over a file the folder has (the maintainer, 2026-12-16).
 - **FR-DSK-068**: On a kids' map the night sky MUST be deep space -- clouds of glowing gas, the galaxy's band with its
   dust and its bright heart, far galaxies, stars of many colours -- coming out as night falls, as the stars do, on every
   preset; a real map keeps its real sky (the maintainer, 2026-12-16).

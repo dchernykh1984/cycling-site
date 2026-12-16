@@ -144,5 +144,3 @@ def test_the_steady_first_person_holds_the_camera_still_at_the_eyes_as_the_swayi
     # swaying: some millimetres off the eyes and a third of a degree of roll at the pedals' beat; steady: none
     assert worst[0] > 0.003 and worst[1] > 0.003 and worst[2] > 0.003, worst
     assert worst[3] < 1e-4 and worst[4] < 1e-3 and worst[5] == 0, worst
-    # a photo from it starts at the eyes, as from the swaying one
-    assert page.evaluate("() => { enterPhoto(); const mode = cam.mode; exitPhoto(); return mode; }") == "fpv"

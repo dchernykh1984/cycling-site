@@ -560,14 +560,24 @@ the far one; the HUD's button and V go round them in that order, and the setup p
 the setup page, is kept, and the next ride starts in it (the maintainer, 2026-12-04). The near camera is half as far
 from the rider's middle (1.1 m up) as the far one -- 3.25 m back and 1.7 m up against 6.5 m and 2.3 m -- and
 looks as far ahead. The camera is at the rider's own height too: the figure's eyes in first person, looking as far down the road; from
-behind, and round the rider in a photo, at distances scaled as the figure is, so a child is framed as a grown-up is
+behind, at distances scaled as the figure is, so a child is framed as a grown-up is
 (`tests/e2e/test_virtual_ride.py`). A press of the button flies the camera from where it is to the new view's place over
 0.6 s, eased, the pose it left riding on with the rider so the world flows past as before; a camera behind trails its
 place as one following the rider would, 1.25 m at 27 km/h (the speed in m/s over 6), and a new view starts so trailed -- put at its place
 untrailed, it fell back after the cut, read as a jerk toward the rider and away (the maintainer, 2026-12-06). Within a
 metre of the figure's eyes, scaled as the figure is, in first person and on the way into or out of it, the bars show in place of the figure; a
-ride's start and the setup page put the camera at once; a photo taken from either first person starts at the eyes
-(`tests/e2e/test_virtual_ride_views.py`).
+ride's start and the setup page put the camera at once (`tests/e2e/test_virtual_ride_views.py`).
+Snapshots (the maintainer, 2026-12-16): the HUD's camera button and P take one at once, the ride going on, in every kind
+of ride -- the screen as it is, the scene and everything over it in the ride: the profile, the map, the plates, the
+Strava plate, the plan; no date stamp and no settings. A flash says one was taken, after it, and the button counts them,
+thirty at most a ride. The ride's results show them, each with "Save as" and all of them with "Save all": the desktop
+app asks for a folder in the system's window, Chrome and Edge let the member choose one, Safari and Firefox save them
+one by one into the downloads. A file is named as the ride's TCX is, with its number. Leaving a ride from the pause
+without saving it, with snapshots unsaved, asks a second press, as leaving a race does. Strava takes no pictures from
+apps but its partners': where the results say the ride goes to Strava, they say to add them there by hand. The desktop
+app photographs its own window; a browser lets no page do that, so the web page draws itself into a picture with
+html2canvas-pro (`vendor/`), loaded with a visit's first snapshot. They took the place of the photo mode, its camera
+round the rider, its looks and its sliders (`tests/e2e/test_virtual_ride_shots.py`).
 A member whose profile says a woman rides as one: her section is "Gonshchitsa" in Russian (Kazakh and English
 have one word for both), and her figure -- in the menu's preview and on the road, and on the other members' pages as she
 rides beside them -- is a woman's, narrower in the shoulders, wider in the hips, slimmer in the arms and legs, with a

@@ -55,8 +55,11 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - A double click where the page has no control -- the scene, the loading screen, the menu outside its sections -- turns
   the window full screen or back, as a video player's (the maintainer, 2026-12-16): `desktop/page/app.js` asks the main
   process (`desktop:toggle-full-screen`), whose full screen is the View menu's item's. A control, a section, a window
-  over the page, the ride's own controls and the photo mode's scene, which turns its camera, keep their double clicks
-  (FR-DSK-067). Both clicks must fall where no control is: Start's first click shows the loading screen, and the second
+  over the page and the ride's own controls keep their double clicks (FR-DSK-067).
+- A snapshot (the camera button, P; the page's `js/shots.js`) is the window as it is: `desktop:capture` photographs it,
+  and "Save all" sends the ride's JPEGs to `desktop:save-shots`, which takes only names as the page makes them and JPEG
+  bytes (`lib/shots.js`), asks for the folder in the system's window and writes over no file there (FR-DSK-070). A
+  single "Save as" is the page's own download, the system's "save as" window, as a ride's TCX is. Both clicks must fall where no control is: Start's first click shows the loading screen, and the second
   landed on it.
 
 ## Run, test, build
@@ -113,7 +116,8 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   not a person's): untipped, they saw along the forearms and the bar fell under the route's profile, the round gloves
   all that showed -- read as a drop bar's horns. The bar and a short piece of its stem in sight, no more (the
   maintainer, 2026-12-15): `SEAT_RAISE_M` a little higher for the drops -- their hands stood under the profile
-  otherwise --, lower for a time trial, and `liftFor` lower still as the photo mode's lens widens. The smoke test
+  otherwise --, lower for a time trial, and `liftFor` lower still as a lens widens (none does since the photo mode
+  went, 2026-12-16). The smoke test
   finds every seat's hands in sight. A bar's model stands a centimetre off its stem: `clampOf` centres it, `bothHands`
   mirrors a hand through the bar's own middle -- through the stem, one hand held the air beside its drop and the
   computer stood beside the stem.

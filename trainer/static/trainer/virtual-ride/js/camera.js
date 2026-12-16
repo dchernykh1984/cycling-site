@@ -1,6 +1,6 @@
 'use strict';
 /* ---------------- Камера ---------------- */
-const cam = { q: new THREE.Quaternion(), init: false, yaw: 0, pitch: 0, dist: 7, oyaw: .6, opitch: .25 };
+const cam = { q: new THREE.Quaternion(), init: false };
 const _p0 = {}, _p1 = {}, _m4 = new THREE.Matrix4(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _qd = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 let viewMode = 'fpv';
 // The views a ride cycles through (the maintainer, 2026-12-03): first person, a camera close behind, the far one --
@@ -30,18 +30,13 @@ function setFov(f) { if (Math.abs(camera.fov - f) > .01) { camera.fov = f; camer
 function updateCamera(dt, cad, speed) {
   const T = world.T, vm = me.vis || me, o = riderPos(vm, _p0), a = sampleAt(T, vm.s + 9, _p1); // where the rider is drawn (js/pack.js)
   const head = riderHeading(vm);
-  if (photo) cam.from = null; // a photo's camera is where its mode puts it
   me.phase += (cad / 60) * Math.PI * 2 * dt;
   // the steady first person sways not at all: no bob, no lean to either side, no roll, the bars still
-  const sw = !photo && viewMode === 'steady' ? 0 : look.sway, ph = me.phase, rough = Math.min(1, speed / 12);
+  const sw = viewMode === 'steady' ? 0 : look.sway, ph = me.phase, rough = Math.min(1, speed / 12);
   // (the maintainer, 2026-11-29) The camera at the rider's own height: the figure's eyes in first person, the same framing
   // of it from behind and round it -- each of its distances scaled as the figure is (figureSize, race.js)
   const k = (playerAvatar.ch && playerAvatar.ch.size) || 1;
-  if (photo && cam.mode === 'orbit') {
-    const c = _v1.set(o.px, o.py + k, o.pz), d = cam.dist * k;
-    camera.position.set(c.x + Math.sin(cam.oyaw) * Math.cos(cam.opitch) * d, c.y + Math.sin(cam.opitch) * d, c.z + Math.cos(cam.oyaw) * Math.cos(cam.opitch) * d);
-    camera.lookAt(c); playerAvatar.g.visible = true; bars.visible = false; setFov(look.fov);
-  } else if (!photo && BEHIND[viewMode]) {
+  if (BEHIND[viewMode]) {
     // вид сзади, ближний или дальний: камера едет за гонщиком по той же полосе
     const c = BEHIND[viewMode];
     const b = sampleAt(T, vm.s - c.back * k, _p2), f = sampleAt(T, vm.s + c.ahead * k, _p1);
@@ -59,7 +54,7 @@ function updateCamera(dt, cad, speed) {
     _v2.set(a.x + a.rx * al, a.y + look.h * k - .25, a.z + a.rz * al); // as far down the road at any height
     _m4.lookAt(_lp, _v2, camera.up); _qd.setFromRotationMatrix(_m4);
     if (!cam.init) { cam.q.copy(_qd); cam.init = true; } else cam.q.slerp(_qd, 1 - Math.exp(-dt * 5));
-    _e.set(cam.pitch + Math.sin(ph * 2 + 1) * .006 * sw, cam.yaw, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0));
+    _e.set(Math.sin(ph * 2 + 1) * .006 * sw, 0, Math.sin(ph) * .018 * sw * (cad > 0 ? 1 : 0));
     _lq.copy(cam.q).multiply(_qd.setFromEuler(_e));
     flyTo(dt, look.fov, o, head, k);
     bars.rotation.z = -Math.sin(ph) * .02 * sw;
@@ -100,12 +95,7 @@ function setView(v, quiet) {
   if (settings.view !== viewMode) { settings.view = viewMode; $('#view').value = viewMode; saveSettings(); }
   if (!quiet) toast(VIEW_WORDS[viewMode]());
 }
-function setPhotoCam(mode) {
-  cam.mode = mode;
-  if (mode === 'orbit') { const o = sampleAt(world.T, me.s, {}); cam.oyaw = Math.atan2(-o.tx, -o.tz) + .55; cam.opitch = .22; cam.dist = 6; }
-  document.querySelectorAll('#camSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.cam === mode ? 'true' : 'false'));
-}
 function applyLook(name) {
   const L = LOOKS[name] || LOOKS.bodycam; Object.assign(look, L); look.name = name;
-  camera.fov = look.fov; camera.updateProjectionMatrix(); syncPhotoUI();
+  camera.fov = look.fov; camera.updateProjectionMatrix();
 }

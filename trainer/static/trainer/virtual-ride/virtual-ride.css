@@ -333,29 +333,21 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .strava-btn svg{width:20px;height:20px}
 .strava-link{color:#FC5200;font-weight:600}
 
-/* photo mode */
-#photoUI{position:fixed;z-index:25;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 12px);
-  width:min(300px,calc(100% - 24px));max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;
-  background:rgba(11,17,24,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#F3F6F9;border-radius:18px;padding:14px}
-#photoUI h3{font-family:var(--display);font-weight:500;font-size:16px;margin:0 0 4px}
-#photoUI p{margin:0 0 10px;font-size:12.5px;color:#A9B6C4;line-height:1.45}
-.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
-.seg button{border:1px solid rgba(255,255,255,.18);background:transparent;color:#F3F6F9;border-radius:10px;padding:7px 6px;font-size:13px}
-.seg button[aria-pressed="true"]{background:#F3F6F9;color:#0B1118}
-.sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12.5px;margin:8px 0;color:#C9D3DD}
-.sl input{grid-column:1/-1;width:100%;accent-color:var(--apple)}
 /* the box and its words take the tap, 44 px high as every control a finger reaches, and no more: a row across the
    page turned the wind on from a click far from its words */
 .chk{display:flex;width:fit-content;max-width:100%;gap:8px;align-items:center;font-size:13px;margin:0;min-height:44px;cursor:pointer}
-#photoUI .btn{width:100%;margin-top:8px;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#F3F6F9}
-#photoUI .btn.primary{background:var(--apple);border-color:var(--apple);font-size:15px;padding:12px}
-#stamp{position:fixed;z-index:9;left:calc(env(safe-area-inset-left,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);
-  color:#F4F4F0;font:600 15px/1.35 'Golos Text',monospace;text-shadow:0 1px 2px #000;pointer-events:none;letter-spacing:.03em}
-#stamp .rec{color:#ff3b3b}
-#shot{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.86);display:grid;place-items:center;padding:16px;
-  padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
-#shot img{max-width:100%;max-height:78vh;border-radius:10px;display:block}
-#shot p{color:#C9D3DD;font-size:13px;text-align:center;margin:10px 0}
+/* snapshots (js/shots.js; the maintainer, 2026-12-16): the camera button counts them, a flash says one was taken, the
+   results show them with their saving */
+.ib.cam{position:relative}
+.ib.cam .shots-n{position:absolute;right:5px;bottom:4px;font:700 11px/1 var(--display)}
+#flash{position:fixed;inset:0;z-index:45;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:shot-flash .35s ease-out}
+@keyframes shot-flash{from{opacity:.55}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#flash.on{animation:none}}
+.shots-h{font-weight:600;margin:14px 0 6px}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:0 0 8px;padding:0;list-style:none}
+.shots li{display:grid;gap:4px;min-width:0}
+.shots img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block}
 #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#0B1118;color:#E7ECF1;font-family:var(--display);font-size:18px}
 @media (max-width:760px), (max-height:520px){
   #board{font-size:12px;min-width:160px;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 86px);transform:none}

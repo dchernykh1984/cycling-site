@@ -45,7 +45,7 @@ function rideStep(now) {
   const wall = Date.now(), slept = (wall - lastWall - (now - last)) / 1000;
   const gap = Math.max(0, (now - last) / 1000 + (slept > asleepS ? slept : 0)); last = now; lastWall = wall; clockT += gap;
   // frozen on a ride's line too: a start passed meanwhile finds its rider there, not ridden off on the gap's seconds
-  const frozen = paused || photo, stood = (phase === 'race' || phase === 'countdown') && !!world && !frozen && gap > FROZEN_S;
+  const frozen = paused, stood = (phase === 'race' || phase === 'countdown') && !!world && !frozen && gap > FROZEN_S;
   const dt = stood ? 0 : Math.min(gap, FROZEN_S);
   Sensors.tick(now);
   // the strap's RR intervals belong to the ride while it is under way: those of the menu and the countdown go
@@ -133,7 +133,7 @@ function frame(now) {
   // пост-обработка
   const u = postMat.uniforms;
   u.uTime.value = clockT; u.uDist.value = look.dist; u.uCA.value = look.ca; u.uGrain.value = look.grain; u.uVig.value = look.vig; u.uExp.value = look.exp; u.uSat.value = look.sat; u.uCon.value = look.con; u.uMono.value = look.mono; u.uTint.value.set(look.tint[0], look.tint[1], look.tint[2]);
-  u.uBlur.value = photo ? 0 : look.blur * clamp((me.v - 5) / 14, 0, 1) * .045;
+  u.uBlur.value = look.blur * clamp((me.v - 5) / 14, 0, 1) * .045;
   // the frame: the desktop app's own way on high (its bloom, desktop/page/post.js), else the page's
   if (appHooks.render) appHooks.render(u);
   else { renderer.setRenderTarget(rt); renderer.render(scene, camera); u.tD.value = rt.texture; renderer.setRenderTarget(null); renderer.render(postScene, postCam); }
@@ -141,5 +141,4 @@ function frame(now) {
   hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(step.shown, grade); }
   placeTags();
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').classList.remove('show'); } else if (toastKept.length) toast(...toastKept.shift(), true);
-  if (photo && $('#pStamp').checked) updateStamp();
 }

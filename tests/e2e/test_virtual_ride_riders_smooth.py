@@ -211,7 +211,7 @@ def test_a_rider_whose_states_are_exact_is_drawn_where_they_are_not_behind(page:
 
 @pytest.mark.django_db(transaction=True)
 def test_on_a_paused_screen_the_others_stand_where_they_were_drawn(page: Page, live_server):
-    """A paused ride, or one taking a photo, takes no steps: the others stood still on it, but measured from where they
+    """A paused ride takes no steps: the others stood still on it, but measured from where they
     stood, each state's difference grew with their ride until they were put 60 m on, every 6 s (review, 2026-12-06)."""
     _trainer_in_its_menu(page, live_server)
     _riding(page)

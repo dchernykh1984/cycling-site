@@ -454,20 +454,6 @@ def test_a_figure_as_wide_as_its_room_is_drawn_whole(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_a_sprint_drawn_smaller_stays_so_through_a_photo(page: Page, live_server):
-    """A photo hides the HUD: its plates measured 0 px, a sprint's scale was let go, and its four figures ran past the
-    power's plate for a tenth of a second after the photo (review, 2026-12-05)."""
-    page.set_viewport_size({"width": 320, "height": 640})
-    _riding(page, live_server, SPRINT + HR_STRAPS)
-    page.wait_for_function("(fresh(), drawFrame(1000), phase === 'race')", polling=100)  # a photo is taken on the way
-    scale = page.evaluate("document.querySelector('#vPower').style.transform")
-    assert scale.startswith("scale("), scale
-    page.evaluate("enterPhoto(), fresh(), drawFrame(120)")  # the HUD hidden, as a photo has it at first
-    page.evaluate("exitPhoto()")
-    assert page.evaluate("document.querySelector('#vPower').style.transform") == scale
-
-
-@pytest.mark.django_db(transaction=True)
 def test_a_name_cut_short_stays_as_it_is_as_its_value_changes(page: Page, live_server):
     """Where the plates share the column, a name too long for its row was cut anew each time its value changed its
     figures: "Wahoo KICKR" at 99 W, "Wahoo KI..." at 999 W (review, 2026-12-05)."""

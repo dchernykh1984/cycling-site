@@ -38,7 +38,7 @@ function renderBodyHint() {
   const el = $('#bodyHint'); if (!el) return; const h = settings.height || 178, m = settings.mass || 75, a = riderAero(h, m), bt = bikeType(), bk = settings.bikeKg || bt.kg, cda = a.CdA * bt.aero, bmi = m / Math.pow(h / 100, 2);
   el.textContent = t('body.hint', { a: numF(a.A, 2), cda: numF(cda, 3), total: fmt1(m + bk), bike: lc(bt.name), kg: fmt1(bk) }) + (bmi < 15 || bmi > 45 ? t('body.check') : '');
 } // игрок всегда в форме UBT
-let paused = false, photo = false, demoP = 150;
+let paused = false, demoP = 150;
 let routeSel = store.get('route', null);
 if (!ROUTES.some(r => r.id === routeSel)) routeSel = ROUTES[0].id; // the first visit, or a route no map has any more
 // what a member who has never ridden starts from, and a guest after a member signed out (the maintainer, 2026-11-29)
@@ -95,16 +95,16 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
   if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
-  phase = 'menu'; paused = false; photo = false; Segs.stop();
+  phase = 'menu'; paused = false; Segs.stop(); shotsClear(); // a ride's snapshots go with it: the results were their place
   // a ride's words end with it, those kept to be read whole and the one on screen: one kept came back in the next ride
   // (review, 2026-12-16)
   toastKept = []; toastNow = null; toastT = 0; $('#toast').classList.remove('show');
   $('#menu').classList.remove('hidden'); $('#gl').classList.add('hidden'); $('#hud').classList.add('hidden'); $('#count').classList.add('hidden');
-  $('#resM').classList.add('hidden'); $('#pauseM').classList.add('hidden'); $('#photoUI').classList.add('hidden'); $('#stamp').classList.add('hidden');
+  $('#resM').classList.add('hidden'); $('#pauseM').classList.add('hidden');
   bots.forEach(removeRiderModel); bots = [];
   me = newRider(t('you'), ownColour(), settings.mass, 0, 2.6);
   applyLook('clean'); setView(settings.view, true); renderStartSum();
-  groupRide = null; rideMode = settings.mode; MP.resultsFor = null; $('#btnPhoto').classList.remove('hidden'); if (MP.status === 'on') mpSchedule(300); renderMP();
+  groupRide = null; rideMode = settings.mode; MP.resultsFor = null; if (MP.status === 'on') mpSchedule(300); renderMP();
   playMusic();
 }
 function renderStartSum() {
@@ -129,6 +129,7 @@ const HEAVY_SCENERY = 800, heavyRoute = r => (r.buildings || []).length + (r.roa
 function startRace() {
   $('#music').pause(); // the menu's music is the menu's: the ride's begins with its countdown
   ErgMatch.reset(); // each ride measures its trainer against its power anew
+  shotsClear(); // and takes its own snapshots
   readSettings();
   Calib.close(false); // a meter's calibration window, open as the ride starts: a calibration under way goes on, said on the screen
   rideMode = groupRide ? 'race' : settings.mode;
@@ -207,7 +208,6 @@ function startRace() {
       setTimeout(() => toast(me.bib ? t('toast.race', { bib: me.bib }) : ride ? t('toast.groupRide') : itt ? t('toast.groupItt') : t('toast.group'), 4), 300);
       if (me.finishT != null) coolDownOn(); // back in a race over, its cool-down going on (mpResume)
     }
-    $('#btnPhoto').classList.toggle('hidden', !!groupRide);
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
     playMusic(); // the ride's music, at its own volume, from the countdown
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
