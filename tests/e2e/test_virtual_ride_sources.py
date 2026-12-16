@@ -979,6 +979,26 @@ def test_no_window_opens_over_a_ride_as_it_starts(page: Page, live_server):
 
 
 @pytest.mark.django_db(transaction=True)
+def test_words_kept_to_be_read_come_back_after_others_and_end_with_their_ride(page: Page, live_server):
+    """A word kept to be read whole (js/hud.js toast's keep) comes back after words that took its place before it was
+    read; and it ends with its ride -- one came back in the next ride (review, 2026-12-16)."""
+    _trainer_in_its_menu(page, live_server)
+    page.click("#modeSeg [data-mode='free']")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("toast('kept news', 3, true), toast('other words', 1)")
+    assert page.evaluate("$('#toast').textContent") == "other words"
+    _ride_until(page, "$('#toast').textContent === 'kept news' && $('#toast').classList.contains('show')")
+    page.evaluate("startMenu()")
+    page.click("#btnStart")
+    page.wait_for_function("phase === 'countdown'", polling=100)
+    page.evaluate("toast('the next ride says', 1)")
+    for _ in range(30):  # three seconds of the next ride: the first one's word never back
+        page.evaluate("drawFrame(100)")
+        assert page.evaluate("$('#toast').textContent") != "kept news"
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)

@@ -95,7 +95,10 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
   if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
-  phase = 'menu'; paused = false; photo = false; Segs.stop(); toastKept = []; // a ride's words kept for it end with it
+  phase = 'menu'; paused = false; photo = false; Segs.stop();
+  // a ride's words end with it, those kept to be read whole and the one on screen: one kept came back in the next ride
+  // (review, 2026-12-16)
+  toastKept = []; toastNow = null; toastT = 0; $('#toast').classList.remove('show');
   $('#menu').classList.remove('hidden'); $('#gl').classList.add('hidden'); $('#hud').classList.add('hidden'); $('#count').classList.add('hidden');
   $('#resM').classList.add('hidden'); $('#pauseM').classList.add('hidden'); $('#photoUI').classList.add('hidden'); $('#stamp').classList.add('hidden');
   bots.forEach(removeRiderModel); bots = [];
