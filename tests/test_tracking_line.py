@@ -55,3 +55,11 @@ class LineTest(TrackedRiderCase):
         lats = list(LinePoint.objects.order_by("moment").values_list("lat", flat=True))
         expected = [(LINE_LAT + 3000 * i + 100) / 1e6 for i in range(4)]
         self.assertEqual(lats, [pytest.approx(lat) for lat in expected])
+
+    def test_a_worse_phone_draws_where_the_better_one_stopped_inside_its_piece(self):
+        self._send(_far(1, 0, 4), phone=OTHER_PHONE)  # the better phone: seconds 0-3, then it dies
+        rows = [(s, LINE_LAT + 3000 * s, 0) for s in (0, 1, 2, 3, 20, 21, 22)]
+        self._send(_piece(1, rows))  # the worse phone's one piece runs on after it
+        self.assertTrue(Track.objects.get().line_dirty)
+        recount.run_once()
+        self.assertEqual(self._line(), [False] * 4 + [True, False, False])

@@ -19,6 +19,8 @@ from .pieces import positions
 
 EVERY_M = 250.0
 EVERY = datetime.timedelta(minutes=5)
+#: A better phone's pieces cover the time between them and this far round them: its next piece follows a second on.
+COVERED_WITHIN_MS = 10_000
 _EARTH_M = 6_371_000.0
 
 
@@ -51,19 +53,37 @@ def thinned(points: list[Point], last: LinePoint | None, gap: bool) -> list[Line
     return kept
 
 
-def _better_covers(track: Track, source: TrackSource, first, last) -> bool:
-    return Piece.objects.filter(
-        track=track,
-        state=PieceState.HELD,
-        source__rank__lt=source.rank,
-        t_first__lte=last,
-        t_last__gte=first,
-    ).exists()
+def _ms(moment: datetime.datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+def _covered(spans: list[tuple[int, int]], first: int, last: int) -> bool:
+    """The better phones' spans, widened by ``COVERED_WITHIN_MS``, cover every moment from ``first`` to ``last``."""
+    reach = first
+    for start, end in sorted(spans):
+        if start - COVERED_WITHIN_MS > reach:
+            return False
+        reach = max(reach, end + COVERED_WITHIN_MS)
+        if reach >= last:
+            return True
+    return reach >= last
+
+
+def _better_spans(track: Track, source: TrackSource, first, last) -> list[tuple[int, int]]:
+    rows = Piece.objects.filter(
+        track=track, state=PieceState.HELD, source__rank__lt=source.rank, t_first__lte=last, t_last__gte=first
+    ).values_list("t_first", "t_last")
+    return [(_ms(a), _ms(b)) for a, b in rows if a is not None and b is not None]
 
 
 def on_held(track: Track, source: TrackSource, row: Piece, found) -> None:
     """A piece just held, under its track's lock: its line appended, or left to the thread to build again."""
-    if row.t_first is None or row.t_last is None or _better_covers(track, source, row.t_first, row.t_last):
+    if row.t_first is None or row.t_last is None:
+        return
+    better = _better_spans(track, source, row.t_first, row.t_last)
+    if better:
+        if not _covered(better, _ms(row.t_first), _ms(row.t_last)):  # its positions where no better phone has any
+            Track.objects.filter(pk=track.pk).update(line_dirty=True)
         return
     last = LinePoint.objects.filter(track=track).order_by("-moment").first()
     worse = Piece.objects.filter(
@@ -94,19 +114,35 @@ def _overlap(a: Piece, b: Piece) -> bool:
 
 
 def best_runs(track: Track, since: datetime.datetime | None = None) -> list[tuple[Piece, list[Point]]]:
-    """The track's held pieces read from its file, in time order, each phone's only where no better phone has
-    positions (R5) -- from ``since`` on when given."""
+    """The track's held pieces read from its file, in time order, each phone's positions only where no better phone
+    has positions (R5) -- a worse phone's piece split round a better one's -- from ``since`` on when given."""
     held = list(
         Piece.objects.filter(track=track, state=PieceState.HELD).select_related("source").order_by("t_first", "seq")
     )
-    runs = []
+    runs: list[tuple[Piece, list[Point]]] = []
     for piece in held:
         if since is not None and piece.t_last is not None and piece.t_last < since:
             continue
-        better = [p for p in held if p.source.rank < piece.source.rank and _overlap(p, piece)]
-        if better or piece.offset is None:
+        if piece.offset is None or piece.t_first is None or piece.t_last is None:
             continue
-        runs.append((piece, [Point.of(p) for p in positions(store.read(track, piece.offset))]))
+        better = [
+            (_ms(p.t_first), _ms(p.t_last))
+            for p in held
+            if p.source.rank < piece.source.rank and _overlap(p, piece) and p.t_first and p.t_last
+        ]
+        if better and _covered(better, _ms(piece.t_first), _ms(piece.t_last)):
+            continue  # read nothing a better phone covers whole
+        run: list[Point] = []
+        for point in (Point.of(p) for p in positions(store.read(track, piece.offset))):
+            if any(a - COVERED_WITHIN_MS <= point.t <= b + COVERED_WITHIN_MS for a, b in better):
+                if run:
+                    runs.append((piece, run))
+                run = []
+                continue
+            run.append(point)
+        if run:
+            runs.append((piece, run))
+    runs.sort(key=lambda r: r[1][0].t)
     return runs
 
 
