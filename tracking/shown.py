@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from event_photos.bindings import line_bibs
 
+from . import pieces
 from .models import (
     EventTracking,
     HelpCall,
@@ -54,10 +55,10 @@ def _movement(track: Track, since: datetime.datetime, until: datetime.datetime) 
             covered.append([a, b])
     out = []
     for a, b in covered:
-        pieces = [(a, b)]
+        parts = [(a, b)]
         for stay_from, stay_to, _lat, _lon in track.stays:
-            pieces = [part for x, y in pieces for part in _without(x, y, stay_from, stay_to)]
-        out += pieces
+            parts = [part for x, y in parts for part in _without(x, y, stay_from, stay_to)]
+        out += parts
     return out
 
 
@@ -96,23 +97,22 @@ def newest_place(track: Track) -> dict | None:
 
 def _where(track: Track, until: datetime.datetime | None, ahead_too: bool) -> dict | None:
     """The rider's last position at or before ``until`` (now when None): of the line, the pieces' ends and, where
-    allowed, the positions ahead of the track."""
+    allowed, the positions ahead of the track -- never one stamped ahead of the site's clock, a phone's wrong clock,
+    held in a piece or not."""
+    latest = timezone.now() + pieces.CLOCK_LEAD
+    until = latest if until is None else min(until, latest)
     found: list[tuple[int, float, float]] = []
-    points = LinePoint.objects.filter(track=track)
-    if until is not None:
-        points = points.filter(moment__lte=until)
+    points = LinePoint.objects.filter(track=track, moment__lte=until)
     last = points.order_by("-moment").first()
     if last is not None:
         found.append((_ms(last.moment), last.lat, last.lon))
-    pieces = Piece.objects.filter(track=track, state=PieceState.HELD, last__isnull=False)
-    if until is not None:
-        pieces = pieces.filter(t_last__lte=until)
-    newest = pieces.order_by("-t_last").first()
+    held = Piece.objects.filter(track=track, state=PieceState.HELD, last__isnull=False, t_last__lte=until)
+    newest = held.order_by("-t_last").first()
     if newest is not None and newest.last:
         found.append((newest.last["t"], newest.last["lat"] / 1e6, newest.last["lon"] / 1e6))
     if ahead_too:
-        limit = _ms(until) if until is not None else None
-        found += [(p["t"], p["lat"] / 1e6, p["lon"] / 1e6) for p in track.ahead if limit is None or p["t"] <= limit]
+        limit = _ms(until)
+        found += [(p["t"], p["lat"] / 1e6, p["lon"] / 1e6) for p in track.ahead if p["t"] <= limit]
     if not found:
         return None
     t, lat, lon = max(found)

@@ -6,6 +6,7 @@ tenths of a metre a second, battery in per cent (-1 where the phone has none), f
 break). At most 600 positions.
 """
 
+import datetime
 import hashlib
 import itertools
 import json
@@ -22,6 +23,10 @@ LAT_MAX = 90_000_000
 LON_MAX = 180_000_000
 #: The last millisecond a moment can be read as (9999-12-31 23:59:59.999 UTC); a later one is not a moment.
 MAX_MS = 253_402_300_799_999
+#: A position stamped further ahead of the site's clock than this is a phone's wrong clock, never the rider's newest
+#: place: a satellite fix is not ahead, but the contract lets a fix without the satellites' time carry the phone's own
+#: clock, and a place from the future would stand against every true one after it.
+CLOCK_LEAD = datetime.timedelta(minutes=1)
 
 
 class MalformedError(ValueError):

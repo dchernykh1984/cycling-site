@@ -90,6 +90,13 @@ class HelpTest(_Calls, TrackedRiderCase):
         self._exchange(self._call_placed(None))
         self.assertEqual(round(HelpCall.objects.get().lat * 1e6), LINE_LAT)
 
+    def test_a_held_piece_from_a_phones_clock_ahead_is_not_the_calls_place(self):
+        """Positions half an hour ahead of the site's clock, held in a piece: no newest place of the rider's, so the
+        call's true position stands."""
+        self._exchange({"piece": _piece(1, [(1800, LINE_LAT + 50_000, 0), (1810, LINE_LAT + 50_100, 0)])})
+        self._exchange(self._call_placed(1))
+        self.assertEqual(round(HelpCall.objects.get().lat * 1e6), LINE_LAT)
+
     def test_its_rider_calls_it_off_and_it_stays(self):
         self._exchange(self._call())
         answer = self._exchange(self._call(called_off=True)).json()
