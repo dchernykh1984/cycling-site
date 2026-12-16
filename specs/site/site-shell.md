@@ -257,15 +257,17 @@ after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as har
 against it is a fight (the maintainer, 2026-12-02).
 The power held (the maintainer, 2026-12-16): the lock is the power's whole plate -- a lock in a line of its own under
 the plates did not say what it held, and a small one by the power's unit was too small to hit while riding --, its sign
-at the plate's right as tall as the figures, and a double click on it a single press. In a ride free or together under
+at the plate's right as tall as the figures and their unit (a list of the plate's devices under them keeps the whole
+width), and a double click on it a single press. In a ride free or together under
 way -- not its countdown --, on such a
 trainer, pressed anywhere it has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W
 (a child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
 whatever the road. While it holds, the power held and its - and + either side, moving it 5 W, stand in a line under
 the plate, their middle under the plate's (E, + and - too, taken by their place on the keyboard; a key held moves it
-once, Ctrl or Cmd with them is the browser's); pressed again the trainer rides the road again. The plate is wider where
-the lock may stand, its neighbours a little narrower, and its figures keep the sign's room from a ride's countdown on,
-so that nothing moves when the lock shows at the start. Its name says what it does; aria-pressed whether it holds. In a
+once, Ctrl or Cmd with them is the browser's); pressed again the trainer rides the road again. The plate grows for the
+sign where the lock may stand unless a plate beside it lists its devices -- their names keep their room, and the
+power's figures are drawn smaller beside the sign where they are short of it --, and its figures keep the sign's room
+from a ride's countdown on, so that nothing moves when the lock shows at the start. Its name says what it does; aria-pressed whether it holds. In a
 workout the lock shows from the countdown, with no line under it: the steps set the power, and its name says the
 trainer holds the workout's power. The power's plate is
 ringed in ERG's green while the trainer holds a power -- not on a workout's step of no power, where it rides the grade.

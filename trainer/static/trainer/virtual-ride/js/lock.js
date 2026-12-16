@@ -82,11 +82,11 @@ function renderLock() {
     PowerLock.on = false; Trainer.last = -10;
     if (where) toast(t('lock.lost')); // the trainer back holds no power: said, not dropped unseen
   }
-  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox');
-  const room = plan || ((phase === 'race' || phase === 'countdown') && PowerLock.freeRide());
-  plate.classList.toggle('lockable', room && may);
-  btn.classList.toggle('hidden', !((plan || where) && may));
-  btn.setAttribute('aria-pressed', (plan ? PowerLock.plan : on) ? 'true' : 'false');
+  const on = PowerLock.on, btn = $('#btnLock'), plate = $('#vPower').closest('.pbox'), shut = plan ? PowerLock.plan : on;
+  const room = plan || ((phase === 'race' || phase === 'countdown') && PowerLock.freeRide()), shown = (plan || where) && may;
+  plate.classList.toggle('lockable', room && may); plate.classList.toggle('lockshown', shown); plate.classList.toggle('shut', shut);
+  btn.classList.toggle('hidden', !shown);
+  btn.setAttribute('aria-pressed', shut ? 'true' : 'false');
   // what it does; whether it holds, aria-pressed says, and the power held is the line's under the plate
   btn.setAttribute('aria-label', plan ? t('lock.plan') : t('lock.on'));
   $('#lockW').textContent = on ? PowerLock.w + ' ' + t('u.w') : '';

@@ -383,21 +383,25 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 .prow,.reads{width:100%} .reads{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .pbox,.rbox{display:flex;flex-direction:column;justify-content:center;border-radius:14px;min-width:0;padding:6px 10px}
 /* the power held (js/lock.js; the maintainer, 2026-12-16): the whole power's plate is the lock -- a small lock by its
-   unit was too small to hit while riding --, its sign at the plate's right as tall as the figures, which keep its room
-   from the countdown on (.lockable), so that nothing moves when it shows -- the plate wider for it, its neighbours a
-   little narrower (the maintainer: "the plate may grow a little"); pressed, in ERG's green, the plate ringed in it
-   while the trainer holds the power */
+   unit was too small to hit while riding --, its sign at the right as tall as the figures and their unit, a list of the
+   plate's devices under them keeping the whole width; the figures in the room beside it drawn smaller where it is
+   short (fitFigure). The plate keeps the sign's room from a ride's countdown on (.lockable), so that nothing moves when
+   it shows, and grows for it unless a neighbour lists its devices: their names keep their room (review, 2026-12-17);
+   pressed, in ERG's green, the plate ringed in it while the trainer holds the power */
 .pbox{position:relative}
-.pbox.lockable{flex-grow:2}
-.pbox.lockable .rv,.pbox.lockable .srcs{margin-right:38px}
-.pbox #btnLock{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;padding:6px;background:transparent;color:var(--hud-ink);display:flex;align-items:stretch;justify-content:flex-end;cursor:pointer;pointer-events:auto}
-.pbox #btnLock .lki{width:36px;border-radius:10px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center}
-.pbox #btnLock svg{width:22px;height:22px}
-@media (max-width:1199px),(max-height:520px){ .pbox.lockable .rv,.pbox.lockable .srcs{margin-right:33px} .pbox #btnLock{padding:4px} .pbox #btnLock .lki{width:28px;border-radius:8px} .pbox #btnLock svg{width:18px;height:18px} }
-@media (hover:hover){ .pbox #btnLock:hover{background:rgba(255,255,255,.05)} .pbox #btnLock:hover .lki{background:rgba(255,255,255,.26)} }
-.pbox #btnLock .shut,.pbox #btnLock[aria-pressed="true"] .open{display:none}
-.pbox #btnLock[aria-pressed="true"] .shut{display:block}
-.pbox #btnLock[aria-pressed="true"] .lki{background:#2E7D4F;color:#fff}
+.reads .pbox .rv{flex-direction:row;align-items:stretch;justify-content:center;gap:6px}
+.pbox .fig{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.pbox .lki{display:none;flex:none;width:36px;border-radius:10px;background:rgba(255,255,255,.14);color:var(--hud-ink);align-items:center;justify-content:center}
+.pbox.lockable .lki{display:flex;visibility:hidden}
+.pbox.lockshown .lki{visibility:visible}
+.pbox .lki svg{width:22px;height:22px}
+.pbox .lki .shut,.pbox.shut .lki .open{display:none}
+.pbox.shut .lki .shut{display:block}
+@media (max-width:1199px),(max-height:520px){ .pbox .lki{width:28px;border-radius:8px} .pbox .lki svg{width:18px;height:18px} }
+.reads:not(:has(.rbox:not(.hidden) .srcs:not(.hidden))) > .pbox.lockable{flex-grow:2}
+.pbox #btnLock{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;padding:0;background:transparent;cursor:pointer;pointer-events:auto}
+@media (hover:hover){ .pbox #btnLock:hover{background:rgba(255,255,255,.05)} .pbox.lockshown:hover .lki{background:rgba(255,255,255,.26)} }
+.pbox.shut .lki{background:#2E7D4F;color:#fff}
 .pbox.held{box-shadow:inset 0 0 0 2px #2E7D4F}
 /* while it holds, the power held, in the lock's green, and its steps either side: a line of their own under the power's
    plate (lock.js placeSteps), the plate having no room for them on a phone, and clear of the 44 px round the lock; on

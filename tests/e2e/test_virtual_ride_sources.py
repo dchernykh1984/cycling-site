@@ -559,6 +559,36 @@ def test_the_reading_plates_fit_beside_the_plan_and_the_map(page: Page, live_ser
     assert page.evaluate(_PLATES_FIT) == {"plates": 3, "out": []}
 
 
+# the sprint on a trainer that holds a power: the power's plate is its lock, the sign beside the figures (js/lock.js)
+SPRINT_HELD = [
+    [
+        "KICKR CORE",
+        ["trainer", "power", "cadence"],
+        {"powerV": 1999, "crankRpm": 118, "ctrl": True, "ergRange": [0, 2000]},
+    ],
+    SPRINT[1],
+]
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("mode", ["free", "plan"])
+@pytest.mark.parametrize(("width", "height"), [(1280, 720), (820, 1180), (393, 852), (296, 700), (667, 375)])
+def test_the_reading_plates_fit_beside_the_lock_too(page: Page, live_server, mode, width, height):
+    """With a trainer that holds a power the power's plate grew for the lock's sign and cut the pulse's devices' names
+    by up to 14 px, a fit no test saw: their trainer held none (review, 2026-12-17). The figures beside the sign."""
+    page.set_viewport_size({"width": width, "height": height})
+    _riding(page, live_server, SPRINT_HELD + HR_STRAPS, mode, "kk")
+    page.evaluate("drawFrame(120)")  # the figures fitted beside the sign
+    assert page.evaluate(_PLATES_FIT) == {"plates": 3, "out": []}
+    beside = page.evaluate(
+        """() => { const p = $('.pbox'), sign = $('.pbox .lki').getBoundingClientRect();
+            const digits = document.createRange(); digits.selectNodeContents($('#vPower'));
+            const lockable = p.classList.contains('lockable');
+            return [lockable, !lockable || digits.getBoundingClientRect().right <= sign.left + 0.5]; }"""
+    )
+    assert beside[1] and (beside[0] or mode == "plan"), beside  # the plan here is ridden by its gears: no power held
+
+
 # a route's best time in My records and the average power under it: [time, average] as drawn, each its box
 _BEST_TIME = """() => {
   const rv = document.querySelector('#recRoutes .rv'), range = document.createRange();
