@@ -11,9 +11,9 @@
   <p class="small mb-2">{% trans "On the phone you will ride with: the tracker app opens, tied to this entry. The button works once, for five minutes." %}</p>
   <a class="btn btn-primary mb-4" href="{{ app_link }}">{% trans "Open the tracker app" %}</a>
   {% if another_phone %}
-  <h2 class="h5">{% trans "Another phone" %}</h2>
+  <h2 class="h5" id="tracker-link-title">{% trans "Another phone" %}</h2>
   <p class="small mb-2" id="tracker-link-hint">{% trans "Open this address on the phone that will ride, within five minutes." %}</p>
-  <input class="form-control mb-4" type="text" readonly value="{{ link }}" aria-describedby="tracker-link-hint">
+  <input class="form-control mb-4" type="text" readonly value="{{ link }}" aria-labelledby="tracker-link-title" aria-describedby="tracker-link-hint">
   {% endif %}
 </section>
 {% endblock %}
