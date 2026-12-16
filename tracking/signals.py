@@ -10,8 +10,8 @@ from django.utils import timezone
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration, RegistrationCategory
 
-from . import analysis, crossings, shown, streams
-from .models import GROUP_STARTS_POINT, EventTracking, Track
+from . import analysis, crossings, files, shown, store, streams
+from .models import GROUP_STARTS_POINT, EventTracking, SourceKind, Track, TrackSource
 
 
 def mark_event(competition_id: int) -> None:
@@ -46,10 +46,22 @@ def entry_deleted(sender, instance, **kwargs):
 
 @receiver(post_delete, sender=Track, dispatch_uid="tracking_track_deleted")
 def track_deleted(sender, instance, **kwargs):
-    """A track gone with its rider's account: its crossings went with it, and readers are given the rider no more --
-    after the event's days too, as when an entry is deleted."""
+    """A track gone with its rider's account or its event: its crossings went with it, its file goes from the disk
+    once the deletion holds (FR-012), and readers are given the rider no more -- after the event's days too, as when an
+    entry is deleted."""
     mark_event(instance.tracking.competition_id)
     shown.ask(instance.tracking.competition_id)
+    path = store.path_of(instance)
+    transaction.on_commit(lambda: path.unlink(missing_ok=True))
+
+
+@receiver(post_delete, sender=TrackSource, dispatch_uid="tracking_file_deleted")
+def file_deleted(sender, instance, **kwargs):
+    """A rider's uploaded track file goes from the disk with its row -- its account's, its event's or the organizer's
+    deletion --, once the deletion holds (FR-012)."""
+    if instance.kind == SourceKind.FILE:
+        path = files.path_of(instance)
+        transaction.on_commit(lambda: path.unlink(missing_ok=True))
 
 
 @receiver(pre_save, sender=CompetitionRegistration, dispatch_uid="tracking_category_before")
