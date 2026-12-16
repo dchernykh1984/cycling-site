@@ -88,6 +88,12 @@ def shown_moment(track: Track, tracking: EventTracking, now: datetime.datetime) 
     return moment if moment >= track.shown_from else None
 
 
+def newest_place(track: Track) -> dict | None:
+    """The rider's newest position the site holds, of any of their phones, by its own time: what a call is given
+    when its request tells none newer (research R12)."""
+    return _where(track, None, ahead_too=True)
+
+
 def _where(track: Track, until: datetime.datetime | None, ahead_too: bool) -> dict | None:
     """The rider's last position at or before ``until`` (now when None): of the line, the pieces' ends and, where
     allowed, the positions ahead of the track."""

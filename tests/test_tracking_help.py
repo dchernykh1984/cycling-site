@@ -70,6 +70,24 @@ class HelpTest(_Calls, TrackedRiderCase):
         self._exchange(self._call_placed(1200, lat=LINE_LAT - 2000))  # an older one from the other sender
         self.assertEqual(round(HelpCall.objects.get().lat * 1e6), LINE_LAT)
 
+    def test_a_call_with_no_place_of_its_own_gets_the_newest_the_site_holds(self):
+        """A held piece takes the positions it covers from those ahead of the track; the place is still the rider's
+        newest, by its own time, whichever request brought it."""
+        piece = _piece(1, [(-60 + s, LINE_LAT - 500 + s, 0) for s in range(61)])
+        last_t = piece["t"][0] + sum(piece["t"][1:])
+        self._exchange({"now": {"t": last_t, "lat": LINE_LAT - 440, "lon": LON}, "piece": piece})
+        self._exchange(self._call_placed(None))
+        call = HelpCall.objects.get()
+        self.assertEqual(round(call.lat * 1e6), LINE_LAT - 440)
+        self.assertEqual(int(call.place_at.timestamp() * 1000), last_t)
+
+    def test_a_call_with_no_place_of_its_own_skips_an_older_position_that_came_last(self):
+        now_ms = int(timezone.now().timestamp() * 1000)
+        self._exchange({"now": {"t": now_ms - 5000, "lat": LINE_LAT, "lon": LON}})
+        self._exchange({"now": {"t": now_ms - 125_000, "lat": LINE_LAT - 9000, "lon": LON}})  # a late, older one
+        self._exchange(self._call_placed(None))
+        self.assertEqual(round(HelpCall.objects.get().lat * 1e6), LINE_LAT)
+
     def test_its_rider_calls_it_off_and_it_stays(self):
         self._exchange(self._call())
         answer = self._exchange(self._call(called_off=True)).json()
