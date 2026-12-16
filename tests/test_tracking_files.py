@@ -13,6 +13,8 @@ from django.utils.translation import gettext, override
 
 from api.tests import ApiTestMixin, _user
 from cycling_site.storage import NO_ROOM
+from event_photos.models import IssuedBib
+from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload
 from tests.test_tracking_crossings import LINE_LAT, LON, TrackedRiderCase, _piece
 from tracking import files, recount
 from tracking.models import Crossing, FileState, Piece, SourceKind, Track, TrackSource
@@ -144,6 +146,18 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         self.assertEqual(resp.status_code, 204)
         self.assertFalse(TrackSource.objects.filter(kind=SourceKind.FILE).exists())
         self.assertIsNotNone(Track.objects.get().recount_asked_at)
+
+    def test_a_dropped_files_crossing_leaves_the_online_judges_lines(self):
+        IssuedBib.objects.create(registration=self.entry, competition=self.comp, bib="7", state=IssuedBib.State.ACTIVE)
+        self._upload("ride.gpx", _gpx(CROSSING))
+        self._rounds()
+        self.assertEqual([line.split("#")[0] for line in self._finish()], ["7"])
+        self.client.delete(f"{self.url}/{self._file().pk}", HTTP_AUTHORIZATION=f"Bearer {self.author.api_token}")
+        self._rounds()
+        self.assertEqual(self._finish(), [])
+
+    def _finish(self):
+        return FinishTimesUpload.objects.get(competition=self.comp, device_id=ONLINE_JUDGE_DEVICE).items
 
     def test_only_its_editor_uploads(self):
         stranger = _user("stranger")

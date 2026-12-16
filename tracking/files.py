@@ -19,7 +19,7 @@ from django.utils.translation import gettext_lazy
 from calendar_app.tracks import TIMED_KINDS, timed_points
 from cycling_site.storage import has_room
 
-from . import analysis, geometry, line, pieces, store
+from . import analysis, crossings, geometry, line, pieces, store, streams
 from .models import FileState, Piece, PieceState, SourceKind, Track, TrackSource
 
 logger = logging.getLogger(__name__)
@@ -240,9 +240,11 @@ def _add(source: TrackSource, found: list[pieces.Position], replaces: bool) -> N
 
 
 def drop(source: TrackSource) -> None:
-    """A file dropped: its pieces and crossings go with it, the file from the disk, the track counted again."""
+    """A file dropped: its pieces and crossings go with it, the file from the disk, the track counted again -- and
+    the event's points written anew, since a recount never sees crossings gone before it reads them (R6)."""
     track = source.track
     path_of(source).unlink(missing_ok=True)
     source.delete()
+    crossings.mark_changed(track.tracking, streams.all_points(track.tracking))
     Track.objects.filter(pk=track.pk).update(line_dirty=True, recount_asked_at=datetime.datetime.now(datetime.UTC))
     analysis.set_back(Track.objects.filter(pk=track.pk))
