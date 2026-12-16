@@ -193,9 +193,13 @@ class FilesTest(TrackedRiderCase, ApiTestMixin):
         page = self.client.post(upload, {"entry": self.entry.pk}, follow=True)
         with override("en"):
             self.assertContains(page, gettext("Choose a rider with an account and their file."))
-        page = self.client.post(upload, {"entry": "x1", "file": SimpleUploadedFile("ride.gpx", b"")}, follow=True)
-        with override("en"):  # a crafted entry is no rider, never a 500
-            self.assertContains(page, gettext("Choose a rider with an account and their file."))
+        # a crafted entry is no rider, never a 500: letters, a digit int() refuses, one past any id
+        for crafted in ("x1", "\u00b2", "9" * 30):
+            page = self.client.post(
+                upload, {"entry": crafted, "file": SimpleUploadedFile("ride.gpx", b"")}, follow=True
+            )
+            with override("en"):
+                self.assertContains(page, gettext("Choose a rider with an account and their file."))
         self.assertFalse(TrackSource.objects.filter(kind=SourceKind.FILE).exists())
 
     def test_the_settings_page_says_why_a_file_was_refused(self):

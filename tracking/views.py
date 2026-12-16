@@ -295,7 +295,10 @@ def file_upload(request, pk: int):
     competition = _edited(request, pk)
     chosen = request.POST.get("entry", "")
     entry = CompetitionRegistration.objects.filter(
-        pk=int(chosen) if chosen.isdigit() else 0, competition=competition, user__isnull=False, is_rejected=False
+        pk=int(chosen) if chosen.isascii() and chosen.isdigit() else 0,  # "\u00b2" is a digit int() refuses
+        competition=competition,
+        user__isnull=False,
+        is_rejected=False,
     ).first()
     upload = request.FILES.get("file")
     back = redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
