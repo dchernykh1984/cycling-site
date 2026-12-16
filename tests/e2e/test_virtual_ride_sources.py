@@ -815,8 +815,13 @@ def test_the_calibration_window_is_worked_from_the_keyboard_and_its_news_is_read
     page.keyboard.press("Shift+Tab")
     expect(page.locator("#btnZeroClose")).to_be_focused()
     page.keyboard.press("Shift+Tab")
+    page.evaluate("globalThis.meterWait = 600")
     page.keyboard.press("Enter")
+    # Start dead while the meter measures: the focus on Close, not dropped to the page (review, 2026-12-16)
+    expect(page.locator("#btnZeroClose")).to_be_focused()
     expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
+    expect(page.locator("#btnZeroGo")).to_be_focused()  # Calibrate again, under the finger
+    expect(page.locator("#btnZeroGo")).to_have_text(_said(page, "zero.again"))
     page.keyboard.press("Escape")
     expect(page.locator("#zeroM")).to_be_hidden()
     expect(_calibrate_button(page)).to_be_focused()

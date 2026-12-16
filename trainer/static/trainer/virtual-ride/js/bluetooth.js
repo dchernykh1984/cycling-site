@@ -879,12 +879,20 @@ const Calib = {
   },
   async run() {
     const d = this.d; if (!d || d.zeroing || !d.zero) return;
+    // the focus on Close while Start is dead, and back on it -- Calibrate again -- with the result: Start took it to the
+    // page as it went dead, out of the window (review, 2026-12-16)
+    const held = document.activeElement === $('#btnZeroGo');
+    if (held) $('#btnZeroClose').focus();
     this.got = null; d.zeroing = true; renderDevs(); this.render();
     const got = await d.setZero();
     d.zeroing = false;
     if (got.why !== 'gone') { d.zeroed = { ...got, at: Date.now() }; if (!got.why) d.zeroAsk = false; }
     renderDevs(); renderPauseZero();
-    if (this.d === d) { this.got = got; this.render(); return; }
+    if (this.d === d) {
+      this.got = got; this.render();
+      if (held && [$('#btnZeroClose'), document.body].includes(document.activeElement) && !$('#btnZeroGo').disabled) $('#btnZeroGo').focus();
+      return;
+    }
     // the window closed meanwhile -- a ride started --: how it went said on the screen
     if (got.why !== 'gone') this.say(...zeroWords(d, got));
   },
