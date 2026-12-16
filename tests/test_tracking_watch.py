@@ -2,6 +2,7 @@
 holes, phones and batteries; hiding a rider from readers; an editor taking a phone's key back."""
 
 import datetime
+import json
 import uuid
 
 from django.urls import reverse
@@ -9,7 +10,7 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from api.tests import ApiTestMixin, _registration, _user
-from tests.test_tracking_crossings import LINE_LAT, PHONE, TrackedRiderCase, _piece
+from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import exchange, keys
 from tracking.models import Piece, PieceState, SourceKind, Track, TrackerKey, TrackSource
 
@@ -34,6 +35,25 @@ class WatchTest(TrackedRiderCase, ApiTestMixin):
         self.assertEqual(rider["battery"], 70)
         self.assertEqual({p["source"] for p in rider["phones"]}, {PHONE[:12], "fedcba987654"})
         self.assertEqual([r["registration"] for r in rows][1:], [keyed.pk])
+
+    def test_the_battery_is_the_newest_reading_never_a_phone_without_one(self):
+        now_ms = int(timezone.now().timestamp() * 1000)
+
+        def tell(age_s, battery):
+            self.client.post(
+                "/api/v1/tracker/exchange",
+                json.dumps(
+                    {"v": 1, "now": {"t": now_ms - age_s * 1000, "lat": LINE_LAT, "lon": LON, "battery": battery}}
+                ),
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.secrets[PHONE]}",
+            )
+
+        tell(10, -1)  # no reading: the last piece's stays
+        self.assertEqual(self.get(f"{self.base}/riders", user=self.author).json()[0]["battery"], 70)
+        tell(5, 40)
+        tell(60, 90)  # older, though it came last
+        self.assertEqual(self.get(f"{self.base}/riders", user=self.author).json()[0]["battery"], 40)
 
     def test_the_watch_calls_a_recording_whole_as_the_phone_is_told_and_a_riders_file_does_not_undo_it(self):
         source = TrackSource.objects.get()
