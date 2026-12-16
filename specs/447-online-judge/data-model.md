@@ -167,11 +167,14 @@ refused --, the reason of a refusal, and, for one that differs, the overlap and 
 | source | FK TrackSource | the phone it came from: `/tracker/state` answers the source's calls, whichever of its keys |
 | call_id | text | the phone's own id of the call; unique with track (FR-041) |
 | at | datetime | when the rider pressed |
-| lat, lon | decimals, null | the newest position then |
+| lat, lon | decimals, null | the newest place the call's requests told (R12) |
+| place_at | datetime, null | that place's own time: a request with a newer place replaces it |
 | received_at | datetime | |
 | called_off_at | datetime, null | the rider called it off |
 | answered_at, answered_by | datetime, FK User, null | |
 | mailed_at | datetime, null | the e-mail went (FR-046) |
+| mailed_place_at | datetime, null | the time of the place that e-mail told; none when it told none |
+| remailed_at | datetime, null | the one more e-mail a newer place sends, when the first told none or one older than a minute at the press, went |
 
 ## TrackerKey -- a phone's key
 

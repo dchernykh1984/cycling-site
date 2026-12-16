@@ -96,6 +96,12 @@ area. Tests: `.venv/bin/python -m pytest -n 10 -q --ignore=tests/e2e`; Playwrigh
 - [x] T028 the event form's "Timing by tracks" box, the same switch as the settings page; `Discipline.suggests_tracking`,
   the assistant's question (`assistant/skills/event/`, prompt, fields).
 
+## After the tracker's plan review (2026-12-16)
+
+- [x] T029 a call keeps the newest place its requests tell, with its time on the settings page, in the API and in
+  the mail; one more mail when the first told no place or an old one; tests.
+- [x] T030 the app's own sign-in takes its `state` and gives it back in the return link; tests.
+
 ## Done when
 
 pre-commit and the unit suite pass (coverage 90% or more), the e2e tests of the pages touched pass,
