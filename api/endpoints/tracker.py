@@ -14,7 +14,7 @@ from ninja.errors import HttpError
 from pydantic import Field
 
 from api.auth import TrackerKeyAuth
-from event_photos.actions import registration_bibs
+from event_photos.bindings import line_bibs
 from tracking import exchange, keys
 from tracking.access import who_sees_words
 
@@ -52,8 +52,10 @@ def _event(registration) -> dict:
 
 
 def _rider(registration) -> dict:
-    bibs = registration_bibs(registration)
-    return {"name": registration.display_name, "bib": bibs[0] if bibs else "", "entry": registration.pk}
+    """Who the key sends for: their name, their line's own bib -- never a stage's or one under review -- and the
+    entry."""
+    bib = line_bibs(registration=registration).get(registration.pk, "")
+    return {"name": registration.display_name, "bib": bib, "entry": registration.pk}
 
 
 @router.post("/keys", auth=None, summary="Exchange a one-time code for a phone's key")
