@@ -96,9 +96,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   the figures with models lost the glow once (2026-12-13): a model that stands in for a figure keeps what the figure
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
 - A kids' map's night is deep space (the maintainer, 2026-12-16; `desktop/page/deep-space.js`, FR-DSK-068): gas clouds,
-  the galaxy's band, far galaxies and stars of many colours, made once on the graphics card into a cube's six faces as
-  the first kids' world is built -- worked out every frame its noise would cost a slow card the frame -- and turned with
-  the stars; the night's dome a violet black there (`sky.js`). A real map keeps its real stars.
+  the galaxy's band, far galaxies and stars of many colours, made once on the graphics card into a cube's six faces the
+  first time it shows -- that frame takes longer, once; a kids' map ridden by day makes none; worked out every frame its
+  noise would cost a slow card the frame -- and turned with the stars; the night's dome a violet black there
+  (`sky.js`). A real map keeps its real stars.
 - A kids' map's start and finish, the old portal, glows round the clock as a crystal does (the maintainer, 2026-12-16;
   `desktop/page/portal.js`, FR-DSK-069): its runes in the colour carved down them, its stones faintly with them, slowly
   breathing; a trace by day, plain at night, spread round it by the bloom on high.
