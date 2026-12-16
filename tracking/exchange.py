@@ -260,7 +260,9 @@ def take_finished(key: TrackerKey, tracking: EventTracking, finished) -> None:
             source.finished_pieces = count
             source.save(update_fields=["finished_pieces"])
     except OperationalError:
-        return  # the answer says not finished, and the phone says it again
+        # the phone says it again; meanwhile the answer may still carry an earlier word -- a recording started again
+        # after its End --, which the phone holds against its own last number (the tracker's research R4)
+        return
 
 
 def holding(key: TrackerKey, tracking: EventTracking) -> dict:
