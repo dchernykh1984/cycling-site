@@ -1023,6 +1023,22 @@ def test_a_ticked_list_of_any_shape_from_the_account_leaves_the_devices_list_who
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_meter_connected_anew_keeps_its_last_calibration_on_its_card(page: Page, live_server):
+    """Disconnected and connected again, a meter is a new device: its card lost the visit's last result (review,
+    2026-12-16)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    _calibrate_button(page).click()
+    page.locator("#btnZeroGo").click()
+    page.locator("#btnZeroClose").click()
+    page.evaluate("Sensors.remove(meter)")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    expect(page.locator("#devList li", has_text=_NAME).locator(".zero-said")).to_have_text(
+        _card_line(page, "zero.cardDoneAt", v=867)
+    )
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)
