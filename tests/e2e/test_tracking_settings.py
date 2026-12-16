@@ -85,6 +85,16 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
     page.locator("#gate-form button[type='submit']").press("Enter")
     expect(page.locator(".tracking-gate")).to_have_count(1)
     expect(page.locator("#id_delay_s")).to_have_value("600")  # the gate saved, the page not left
+    hint = page.locator("#gate-pick-hint")
+    first_end = hint.get_attribute("data-line-a") or ""  # the next gate's first end is asked for, the form cleared
+    assert first_end
+    expect(hint).to_have_text(first_end)
+    the_map.scroll_into_view_if_needed()
+    box = the_map.bounding_box()  # the list of gates grew: the map may stand elsewhere on the page
+    assert box
+    page.mouse.click(box["x"] + 170, box["y"] + 160)  # on the saved line: its name, never a place for the next gate
+    expect(page.locator(".leaflet-tooltip")).to_be_visible()
+    expect(hint).to_have_text(first_end)
     gate = Gate.objects.get()
     assert (gate.kind, gate.point, Gate.objects.filter(name_en="Finish").count()) == ("line_either", 0, 1)
     assert gate.a_lat == pytest.approx(gate.b_lat, abs=1e-3)  # one row of the screen: one latitude
