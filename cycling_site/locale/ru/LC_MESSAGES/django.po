@@ -7555,3 +7555,11 @@ msgstr "%(name)s вызвал(а) помощь в %(when)s на мероприя
 msgctxt "a call's place"
 msgid "as of %(time)s"
 msgstr "на %(time)s"
+
+#: tracking/templates/tracking/mail/help_subject.txt:1
+msgid "Called off: %(name)s, %(event)s"
+msgstr "Вызов отменён: %(name)s, %(event)s"
+
+#: tracking/templates/tracking/mail/help_body.txt:1
+msgid "%(name)s called off the call for help made at %(when)s during %(event)s."
+msgstr "%(name)s отменил(а) вызов помощи, сделанный в %(when)s на мероприятии «%(event)s»."

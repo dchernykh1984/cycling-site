@@ -1,8 +1,9 @@
-{% load i18n l10n %}{% autoescape off %}{% if newer %}{% blocktrans with name=name event=event %}{{ name }} called for help at {{ when }} during {{ event }}; the phone has told a newer place.{% endblocktrans %}{% else %}{% blocktrans with name=name event=event %}{{ name }} called for help at {{ when }} during {{ event }}.{% endblocktrans %}{% endif %}
+{% load i18n l10n %}{% autoescape off %}{% if called_off %}{% blocktrans with name=name event=event %}{{ name }} called off the call for help made at {{ when }} during {{ event }}.{% endblocktrans %}
+{% else %}{% if newer %}{% blocktrans with name=name event=event %}{{ name }} called for help at {{ when }} during {{ event }}; the phone has told a newer place.{% endblocktrans %}{% else %}{% blocktrans with name=name event=event %}{{ name }} called for help at {{ when }} during {{ event }}.{% endblocktrans %}{% endif %}
 {% if bib %}{% blocktrans %}Bib: {{ bib }}{% endblocktrans %}
 {% endif %}{% if lat is not None %}{% blocktrans with lat=lat|unlocalize lon=lon|unlocalize %}Their place at {{ place_when }}: {{ lat }}, {{ lon }}{% endblocktrans %}
 {% for link in links %}{{ link.label }}: {{ link.url }}
 {% endfor %}{% else %}{% trans "The phone told no place with the call." %}
-{% endif %}
+{% endif %}{% endif %}
 {% blocktrans %}The calls of the event, to mark one answered: {{ settings_url }}{% endblocktrans %}
 {% endautoescape %}
