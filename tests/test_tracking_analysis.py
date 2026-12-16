@@ -212,3 +212,10 @@ class AnalysisTest(TrackedRiderCase):
 @pytest.mark.parametrize("text", ["", "x 10:00", "10:00:00", "1 ten:00:00"])
 def test_a_group_line_that_cannot_be_placed_in_time_is_not_used(text):
     assert _line_moment(text, zoneinfo.ZoneInfo("UTC"), wall=True) is None
+
+
+def test_a_start_line_across_the_antimeridian_opens_the_window_beside_it():
+    """Its middle is where it is, not at longitude 0: a rider 100 m from it is near the start."""
+    line = Gate(kind=GateKind.LINE_EITHER, a_lat=65.0, a_lon=179.999, b_lat=65.0, b_lon=-179.999, is_start=True)
+    beside = Point(0, 65.0009, 180.0, 0)
+    assert analysis._near_start([line], beside)

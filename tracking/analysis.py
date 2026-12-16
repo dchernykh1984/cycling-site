@@ -187,8 +187,9 @@ def _near_start(gates: list[Gate], point: Point) -> bool:
     for gate in gates:
         if gate.kind == GateKind.CIRCLE and gate.lat is not None and gate.lon is not None:
             centre = (gate.lat, gate.lon)
-        elif None not in (gate.a_lat, gate.a_lon, gate.b_lat, gate.b_lon):
-            centre = ((gate.a_lat + gate.b_lat) / 2, (gate.a_lon + gate.b_lon) / 2)  # type: ignore[operator]
+        elif gate.a_lat is not None and gate.a_lon is not None and gate.b_lat is not None and gate.b_lon is not None:
+            # halfway the short way round: a line across the antimeridian has its middle there, not at longitude 0
+            centre = ((gate.a_lat + gate.b_lat) / 2, gate.a_lon + geometry.east_of(gate.b_lon, gate.a_lon) / 2)
         else:
             continue
         if geometry.metres(centre, point.place) <= START_NEAR_M:
