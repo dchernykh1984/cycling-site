@@ -826,18 +826,22 @@ function pauseFind() {
 // rider pedalling and a zero set then wrong: said on the screen, it waits on the pause. A ride started with the window
 // open closes it; a calibration under way goes on, and how it went is said on the screen.
 const Calib = {
-  d: null, got: null, back: null, unsaid: [],
+  d: null, got: null, back: null, unsaid: [], sayT: 0,
   // the member in the menu, not a ride being built -- the menu stays the phase until its countdown -- nor in a ride
   atMenu() { return phase === 'menu' && $('#loading').classList.contains('hidden'); },
+  building() { return phase === 'menu' && !this.atMenu(); },
   inRide() { return phase === 'race' || phase === 'countdown'; },
-  // said on the screen in a ride; while one is being built, kept for its countdown (sayLeft)
-  say(words, warn) {
-    if (this.inRide()) toast(words, warn ? 8 : 6);
-    else if (phase === 'menu' && !this.atMenu()) this.unsaid.push([words, warn]);
-  },
-  sayLeft() {
+  // said on the screen in a ride, once the countdown's digits are gone, kept to be read whole (js/hud.js toast): said as
+  // the countdown began, a race's own words (its bib) took their place a moment after, and on a phone held upright
+  // they ran over the digits (review, 2026-12-16). News that comes while a ride is built waits for it; back in the
+  // menu, the meter's card says it
+  say(words, warn) { if (this.inRide() || this.building()) { this.unsaid.push([words, warn]); this.sayNext(); } },
+  sayNext() {
+    clearTimeout(this.sayT);
     if (!this.unsaid.length) return;
-    toast(this.unsaid.map(([words]) => words).join(' '), this.unsaid.some(([, warn]) => warn) ? 8 : 6); this.unsaid = [];
+    if (!this.inRide() && !this.building()) { this.unsaid = []; return; }
+    if (!this.inRide() || $('#hud').classList.contains('counting')) { this.sayT = setTimeout(() => this.sayNext(), 500); return; }
+    toast(this.unsaid.map(([words]) => words).join(' '), this.unsaid.some(([, warn]) => warn) ? 8 : 6, true); this.unsaid = [];
   },
   wanted(d) { return !!d.dev.name && (settings.zeroOnConnect || []).some(n => sameName(n, d.dev.name)); },
   want(d, on) {

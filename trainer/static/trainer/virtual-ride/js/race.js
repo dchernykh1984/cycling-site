@@ -95,7 +95,7 @@ function startMenu() { // страница 1: настройки (3D-сцена 
   // back from a start line before its start: the ride waits for the member again, by itself or their button -- but not
   // in its last seconds, when it would take them straight back
   if (phase === 'countdown' && groupRide && typeof MP !== 'undefined' && groupRide.startAt - Date.now() > MP_ENTER_BEFORE_MS) MP.started.delete(groupRide.gid);
-  phase = 'menu'; paused = false; photo = false; Segs.stop();
+  phase = 'menu'; paused = false; photo = false; Segs.stop(); toastKept = []; // a ride's words kept for it end with it
   $('#menu').classList.remove('hidden'); $('#gl').classList.add('hidden'); $('#hud').classList.add('hidden'); $('#count').classList.add('hidden');
   $('#resM').classList.add('hidden'); $('#pauseM').classList.add('hidden'); $('#photoUI').classList.add('hidden'); $('#stamp').classList.add('hidden');
   bots.forEach(removeRiderModel); bots = [];
@@ -207,7 +207,6 @@ function startRace() {
     $('#btnPhoto').classList.toggle('hidden', !!groupRide);
     raceT = 0; pausedT = 0; cdT = groupRide ? Math.max(.5, (groupRide.startAt - Date.now()) / 1000) : 3.999; phase = 'countdown'; paused = false;
     playMusic(); // the ride's music, at its own volume, from the countdown
-    Calib.sayLeft(); // a meter's news that came while the ride was built: calibrated, or to be from the pause
     $('#menu').classList.add('hidden'); $('#hud').classList.remove('hidden'); $('#count').classList.remove('hidden');
     applyLook('clean'); setView(settings.view, true); Trainer.sent = Trainer.held = null; drawProfileBase(); updateModeUI(); showLoading(false);
     trainerSaid = null; // each ride says once why its trainer does not ride the route
