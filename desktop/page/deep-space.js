@@ -134,8 +134,9 @@ void main(){ vec3 w = normalize(vWorld); vec3 c = textureCube(space, w * turn).r
   points.setAttribute('position', new THREE.BufferAttribute(at, 3)); points.setAttribute('look', new THREE.BufferAttribute(look, 2));
   const stars = new THREE.Points(points, new THREE.ShaderMaterial({
     depthWrite: false, depthTest: false, fog: false, transparent: false, blending: THREE.AdditiveBlending,
-    uniforms: { show, turn, pixels },
-    vertexShader: 'attribute vec2 look; uniform mat3 turn; uniform float pixels; varying vec2 vLook; varying float vUp; void main(){ vec3 d = turn * position; vLook = look; vUp = d.y; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + d * 800.0, 1.0); gl_PointSize = look.x * pixels; }',
+    uniforms: { show, turn, pixels, moonDir },
+    // none on the moon's disc, which hides what lies behind it (review)
+    vertexShader: `attribute vec2 look; uniform mat3 turn; uniform float pixels; uniform vec3 moonDir; varying vec2 vLook; varying float vUp; void main(){ vec3 d = turn * position; vLook = look; vUp = d.y; gl_Position = projectionMatrix * viewMatrix * vec4(cameraPosition + d * 800.0, 1.0); gl_PointSize = dot(d, moonDir) > ${Math.cos(14 / 900 * 1.15).toFixed(7)} ? 0.0 : look.x * pixels; }`,
     fragmentShader: `${COLOURS} uniform float show; varying vec2 vLook; varying float vUp;
 void main(){ vec2 p = gl_PointCoord - .5; float r = length(p) * 2.; vec2 c = abs(p) * 2.;
   float big = smoothstep(3., 7., vLook.x);
