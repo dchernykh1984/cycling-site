@@ -1,6 +1,8 @@
 """A track thinned for the maps (issue #447, research R10): a point every 250 m or five minutes and at each break or
 hole, appended as pieces come, built again by the thread when a piece came behind the line or a better phone's."""
 
+from unittest import mock
+
 import pytest
 
 from tests.test_tracking_crossings import LINE_LAT, OTHER_PHONE, TrackedRiderCase, _piece
@@ -45,6 +47,26 @@ class LineTest(TrackedRiderCase):
         recount.run_once()
         self.assertFalse(Track.objects.get().line_dirty)
         self.assertEqual(self._line(), [False] * 9)
+
+    def test_a_piece_held_while_the_line_is_built_again_is_not_lost(self):
+        """The thread builds the line outside the track's lock: a piece a request holds meanwhile leaves the line to be
+        built again next round, its points and its word kept."""
+        self._send(_far(1, 0))
+        self._send(_far(3, 10))
+        self._send(_far(2, 5))
+        build = line.best_runs
+
+        def meanwhile(track, *args, **kwargs):
+            runs = build(track, *args, **kwargs)
+            self._send(_far(4, 15))  # a phone's request, between the reading and the writing
+            return runs
+
+        with mock.patch("tracking.line.best_runs", side_effect=meanwhile):
+            self.assertFalse(line.rebuild(Track.objects.get()))
+        self.assertTrue(Track.objects.get().line_dirty)
+        recount.run_once()
+        self.assertFalse(Track.objects.get().line_dirty)
+        self.assertEqual(self._line(), [False] * 12)
 
     def test_the_best_phone_draws_where_it_has_positions(self):
         first_seen = _far(1, 0, 4)
