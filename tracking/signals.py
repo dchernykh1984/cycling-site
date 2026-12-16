@@ -8,7 +8,7 @@ from django.dispatch import receiver
 from django.utils import timezone
 
 from calendar_app.models import Competition
-from registrations.models import CompetitionRegistration, RegistrationCategory
+from registrations.models import CompetitionRegistration, RegistrationCategory, Team
 
 from . import analysis, crossings, files, shown, store, streams
 from .models import GROUP_STARTS_POINT, EventTracking, SourceKind, Track, TrackSource
@@ -62,6 +62,25 @@ def file_deleted(sender, instance, **kwargs):
     if instance.kind == SourceKind.FILE:
         path = files.path_of(instance)
         transaction.on_commit(lambda: path.unlink(missing_ok=True))
+
+
+@receiver(post_save, sender=CompetitionRegistration, dispatch_uid="tracking_entry_saved")
+def entry_saved(sender, instance, **kwargs):
+    """What a rider's mark says -- the entry's name, city or team -- may have been put right: the marks built again,
+    after the event's days too, as the protocol shows it (FR-035)."""
+    competition_id = instance.competition_id
+    transaction.on_commit(lambda: shown.ask(competition_id))
+
+
+@receiver(post_save, sender=Team, dispatch_uid="tracking_team_saved")
+def team_saved(sender, instance, created, **kwargs):
+    """A team renamed is on the marks of every event its riders are in: those built again, after the days too."""
+    if created:
+        return
+    entries = CompetitionRegistration.objects.filter(team_id=instance.pk).values("competition_id")
+    transaction.on_commit(
+        lambda: EventTracking.objects.filter(competition_id__in=entries).update(shown_asked_at=timezone.now())
+    )
 
 
 @receiver(pre_save, sender=CompetitionRegistration, dispatch_uid="tracking_category_before")
@@ -141,8 +160,9 @@ def category_name_before(sender, instance, **kwargs):
 
 @receiver(post_save, sender=RegistrationCategory, dispatch_uid="tracking_category_name_after")
 def category_name_after(sender, instance, created, **kwargs):
-    """A category renamed: its name is in its group's start line (R7). Its laps changed: its riders' finishes and
-    windows' ends worked out again -- where no start-list line names their laps, the category's count (R14)."""
+    """A category renamed: its name is in its group's start line (R7) and on its riders' marks (FR-035). Its laps
+    changed: its riders' finishes and windows' ends worked out again -- where no start-list line names their laps,
+    the category's count (R14)."""
     was = instance.__dict__.pop("_tracking_category_was", None)
     if created or was is None:
         return
@@ -153,8 +173,9 @@ def category_name_after(sender, instance, created, **kwargs):
         tracking = EventTracking.objects.filter(competition_id=competition_id).first()
         if tracking is None:
             return
-        if renamed:
+        if renamed:  # the group's start line, and its riders' marks where they say the group
             crossings.mark_changed(tracking, {GROUP_STARTS_POINT})
+            shown.ask(competition_id)
         if laps_moved:
             analysis.ask_finish(Track.objects.filter(tracking=tracking, registration__category_id=category_id))
 
