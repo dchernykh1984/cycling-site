@@ -257,7 +257,8 @@ after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as har
 against it is a fight (the maintainer, 2026-12-02).
 The power held (the maintainer, 2026-12-16): the lock is the power's whole plate -- a lock in a line of its own under
 the plates did not say what it held, and a small one by the power's unit was too small to hit while riding --, its sign
-at the plate's right as tall as the figures. In a ride free or together under way -- not its countdown --, on such a
+at the plate's right as tall as the figures, and a double click on it a single press. In a ride free or together under
+way -- not its countdown --, on such a
 trainer, pressed anywhere it has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W
 (a child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
 whatever the road. While it holds, the power held and its - and + either side, moving it 5 W, stand in a line under

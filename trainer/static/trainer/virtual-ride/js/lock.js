@@ -104,6 +104,8 @@ function placeSteps() {
   row.style.paddingLeft = clamp(plate.left + (plate.width - wide) / 2 - line.left, 0, Math.max(0, line.width - wide)) + 'px';
 }
 new ResizeObserver(placeSteps).observe($('#vPower').closest('.pbox'));
-$('#btnLock').onclick = () => PowerLock.toggle();
+// a double click's second press is not a second press of the lock: in the app one on the plate let go at once what its
+// first had locked (review, 2026-12-17); a key's press (detail 0) is one
+$('#btnLock').onclick = e => { if (e.detail < 2) PowerLock.toggle(); };
 $('#lockDown').onclick = () => PowerLock.step(-1);
 $('#lockUp').onclick = () => PowerLock.step(1);
