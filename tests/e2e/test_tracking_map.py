@@ -64,6 +64,20 @@ def test_on_a_phone_a_reader_sees_the_riders_opens_a_track_and_goes_full_screen(
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_riders_words_on_the_map_are_shown_as_text(page: Page, live_server, ridden):
+    """A name a rider typed is text by their mark, never markup run in the reader's page."""
+    name = '<img src=x onerror="window.__xss=1">'
+    marks = ShownMarks.objects.get()
+    marks.riders[0]["fields"] = {"name": name}
+    marks.save(update_fields=["riders"])
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    tooltip = page.locator(".leaflet-tooltip", has_text="onerror")
+    expect(tooltip).to_have_text(name)
+    assert tooltip.locator("img").count() == 0
+    assert page.evaluate("window.__xss") is None
+
+
+@pytest.mark.django_db(transaction=True)
 def test_the_words_under_the_map_read_in_this_skin(page: Page, live_server, ridden):
     page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
     page.add_style_tag(content=NO_FADES)
