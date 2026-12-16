@@ -59,6 +59,9 @@ window.appGrass = startGrass(); // tufts of grass round the rider on a real map'
 const backdrop = ['gl', 'loading'].map(id => document.getElementById(id)), menu = document.getElementById('menu');
 const bare = t => !!t && (backdrop.includes(t) || (menu.contains(t) && !t.closest('button, a, input, select, textarea, label, summary, .box')));
 let pressed = null; // what a double click's first press fell on
-document.addEventListener('mousedown', e => { if (e.detail === 1) pressed = e.target; }, true);
+document.addEventListener('mousedown', e => {
+  if (e.detail === 1) pressed = e.target;
+  else if (bare(pressed) && bare(e.target)) e.preventDefault(); // nor does the second press pick out a word of the menu's
+}, true);
 document.addEventListener('dblclick', e => { if (bare(pressed) && bare(e.target)) window.desktop.toggleFullScreen(); });
 window.appReady = true; // every part of the app's page has started: what waits for them waits for this
