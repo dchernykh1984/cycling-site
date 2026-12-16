@@ -197,3 +197,32 @@ def test_riders_no_longer_to_be_seen_leave_the_map(page: Page, live_server, ridd
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the map asks again
     expect(page.locator(".leaflet-tooltip", has_text="77")).to_have_count(0)
     expect(drawn).to_have_count(0)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_passing_refusal_keeps_the_riders_and_the_open_track(page: Page, live_server, ridden):
+    """A limit or a fault on one poll is no word that the reader may see the riders no more: what is drawn stays."""
+    page.goto(f"{live_server.url}/en/calendar/{ridden.pk}/")
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    marks = page.locator("#competition-map path.leaflet-interactive:not(.tracking-gate-shape)")
+    boxes = [box for box in (m.bounding_box() for m in marks.all()) if box]
+    box = min(boxes, key=lambda b: b["width"])
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    drawn = page.locator("#competition-map path:not(.leaflet-interactive)")
+    expect(drawn).not_to_have_count(0)
+    refused = []
+
+    def refuse(route):
+        refused.append(route.request.url)
+        route.fulfill(status=429)
+
+    page.route("**/tracking/positions*", refuse)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the map asks again, and is refused
+    page.wait_for_timeout(1000)
+    expect(page.locator(".leaflet-tooltip", has_text="77")).to_be_visible()
+    page.unroute("**/tracking/positions*")
+    page.route("**/tracking/tracks/**", refuse)
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")  # the riders given, the open track refused
+    page.wait_for_timeout(1000)
+    assert any("/positions" in url for url in refused) and any("/tracks/" in url for url in refused)
+    expect(drawn).not_to_have_count(0)

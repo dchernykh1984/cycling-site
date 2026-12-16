@@ -75,13 +75,17 @@
   // what the site no longer gives is taken off the map, never left standing as if live
   function close() { opened = null; trackLayer.clearLayers(); }
 
+  // the site's word that this reader may see it no more (404, 403): false; a passing refusal -- a limit, a fault, no
+  // network -- keeps what is drawn till the next answer: null
+  function given(r) { return r.ok ? r.json() : (r.status === 404 || r.status === 403 ? false : null); }
+
   function open(registration) {
     opened = registration;
     fetch(data.tracks + registration, { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(given)
       .then(function (answer) {
         if (opened !== registration) { return; }
-        if (answer) { drawTrack(answer); } else { close(); }  // the rider hidden, or no longer to be seen
+        if (answer) { drawTrack(answer); } else if (answer === false) { close(); }  // the rider hidden, or not to be seen
       });
   }
 
@@ -111,7 +115,7 @@
   function poll() {
     if (document.hidden) { return; }
     fetch(data.positions, { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : (r.status >= 400 && r.status < 500 ? false : null); })
+      .then(given)
       .then(function (answer) {
         if (answer) { draw(answer); }
         else if (answer === false) { marks.clearLayers(); close(); }  // no longer to be seen: nothing left as live
