@@ -16,6 +16,7 @@ from pathlib import Path
 from django.db import transaction
 from django.utils.translation import gettext_lazy
 
+from calendar_app import tracks
 from calendar_app.tracks import TIMED_KINDS, timed_points
 from cycling_site.storage import has_room
 
@@ -169,7 +170,9 @@ def read(source: TrackSource) -> None:
         _refuse(source, Reason.FORMAT)
         return
     if not found:
-        _refuse(source, Reason.EMPTY)
+        # a route drawn with no moments -- a GPX or TCX of where to ride -- keeps no times; nothing at all, no positions
+        untimed = source.file_kind != "app" and tracks.read(path_of(source).read_bytes()) is not None
+        _refuse(source, Reason.NO_TIMES if untimed else Reason.EMPTY)
         return
     if source.replaces:  # the organizer said yes to a file that differed
         _add(source, found, replaces=True)
