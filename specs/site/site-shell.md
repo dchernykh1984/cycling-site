@@ -256,8 +256,9 @@ A rider not yet off, paused, or stopped for 2 s rides a flat road instead of tha
 after 3 s of pedalling: holding a power, a trainer brakes a slow flywheel as hard as it can, and getting going
 against it is a fight (the maintainer, 2026-12-02).
 The power held (the maintainer, 2026-12-16): in a ride free or together under way -- not its countdown --, on such a
-trainer, the same lock has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 50 W and
-within what the trainer holds; below 50 W it asks for pedalling and holds nothing -- whatever the road, its - and +
+trainer, the same lock has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W (a
+child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
+whatever the road, its - and +
 either side of it moving it 5 W (E, + and - too, taken by their place on the keyboard; a key held moves it once, Ctrl or
 Cmd with them is the browser's); pressed again the trainer rides the road again. Its name says the power held first,
 then what it does; aria-pressed whether it holds. In a workout the lock shows from the countdown, with no power on it
