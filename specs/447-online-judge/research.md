@@ -136,6 +136,9 @@ Each entry: the decision, why, and what else was weighed. Facts about the site a
 - **A deleted entry or account**: a deletion of an entry -- outright, its bibs going with it, which calls no
   bindings' recompute -- or of an account marks the event's points as changed after its commit, so the rider's
   lines leave the streams.
+- **A rejected entry**: riders are the entries not rejected (R9): its crossings are written into no stream, and
+  its rejection -- or its letting in again -- marks the event's points as changed after its commit, so its lines
+  leave the streams, or come back.
 - **The bib**: from `IssuedBib` (state active) of the rider's registration; crossings of a rider without one
   wait as rows. A change of the event's bibs marks its points as changed once its transaction commits -- one
   mark, not a signal a row.
