@@ -440,6 +440,54 @@ class AfterTheDaysTest(TrackedRiderCase, ApiTestMixin):
             fields = self.get(self.positions).json()["riders"][0]["fields"]
         self.assertEqual(list(fields), ["name"])
 
+    def _call(self, **fields):
+        now_ms = int(timezone.now().timestamp() * 1000)
+        self.client.post(
+            "/api/v1/tracker/exchange",
+            json.dumps({"v": 1, "help": {"id": "c1", "t": now_ms} | fields}),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {self.secrets[PHONE]}",
+        )
+
+    def test_a_call_made_and_called_off_after_the_days_reaches_readers(self):
+        """The phone's own word -- a call, then its calling off -- after the event's days, not only an editor's."""
+        self._rounds()
+        later = timezone.now() + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            self._call()
+            self._rounds()
+            self.assertTrue(self.get(self.positions).json()["riders"][0]["help"])
+            self._call(called_off=True)
+            self._rounds()
+            self.assertFalse(self.get(self.positions).json()["riders"][0]["help"])
+
+    def test_a_riders_file_read_after_the_days_reaches_readers(self):
+        """The organizer adds the rest of the ride from the rider's file after the days: readers see it too."""
+        self._rounds()
+        before = self.get(self.positions).json()["riders"][0]["lat"]
+        now = timezone.now()
+        rows = "".join(  # the next two minutes of the ride, inside the event's days, further up the road
+            f'<trkpt lat="{(LINE_LAT + 7000 + 300 * i) / 1e6}" lon="{LON / 1e6}">'
+            f"<time>{(now + datetime.timedelta(seconds=60 * i)).isoformat()}</time></trkpt>"
+            for i in range(1, 3)
+        )
+        gpx = f'<?xml version="1.0"?><gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>{rows}</trkseg></trk></gpx>'
+        later = now + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            author = self.comp.submitted_by
+            author.api_token = uuid.uuid4()
+            author.save(update_fields=["api_token"])
+            resp = self.client.post(
+                f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}/file",
+                {"file": SimpleUploadedFile("ride.gpx", gpx.encode())},
+                HTTP_AUTHORIZATION=f"Bearer {author.api_token}",
+            )
+            self.assertEqual(resp.status_code, 200)
+            self._rounds()
+            self._rounds()
+            after = self.get(self.positions).json()["riders"][0]["lat"]
+        self.assertGreater(after, before)
+
     def test_a_call_answered_after_the_days_leaves_the_riders_mark(self):
         now_ms = int(timezone.now().timestamp() * 1000)
         self.client.post(
