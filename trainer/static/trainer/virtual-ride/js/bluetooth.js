@@ -102,6 +102,7 @@ class BLEDev {
     // a power meter with a control point may be asked to set its zero (setZero); a trainer calibrates its own way
     this.zero = null;
     if (cp && !ftms) { try { this.zero = await cp.getCharacteristic(UUID.cpPoint); } catch (e) {} }
+    if (this.zero) this.zeroable = true; // its card's calibration line and box stay while it sleeps (renderDevs)
     if (csc) {
       try { const f = await csc.getCharacteristic(UUID.cscFeat); const b = (await f.readValue()).getUint16(0, true); if (b & 1) this.roles.add('speed'); if (b & 2) this.roles.add('cadence'); } catch (e) {}
       try { await this.sub(csc, UUID.cscMeas, dv => this.onCSC(dv)); } catch (e) {}
@@ -932,7 +933,10 @@ function renderDevs() {
       zero.className = 'btn'; zero.type = 'button'; zero.textContent = t('dev.zero'); zero.disabled = !!d.zeroing; zero.onclick = () => Calib.open(d, zero);
       zero.setAttribute('aria-label', t('dev.zero') + ': ' + d.label()); zero.dataset.zero = devKey(d);
       both.append(zero, btn); li.appendChild(both);
-      // its last calibration under its tags, and across the card the box that offers one each time it connects
+    } else li.appendChild(btn);
+    // a meter that sets its zero: its last calibration under its tags, and across the card the box that offers one
+    // each time it connects -- kept while it sleeps, its cranks still, so nothing under them moves (review, 2026-12-16)
+    if (d.zeroable) {
       const said = zeroCard(d);
       if (said) { const line = document.createElement('small'); line.className = 'zero-said' + (said[1] ? ' warn' : ''); line.textContent = said[0]; li.firstElementChild.appendChild(line); }
       if (d.dev.name) {
@@ -941,7 +945,7 @@ function renderDevs() {
         box.setAttribute('aria-label', t('zero.ask') + ': ' + d.label()); words.textContent = t('zero.ask');
         ask.append(box, words); li.appendChild(ask);
       }
-    } else li.appendChild(btn);
+    }
     ul.appendChild(li);
   });
   // remembered devices not connected now: one press connects one, Forget drops it -- an ANT+ sensor under the name it
