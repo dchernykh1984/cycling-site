@@ -261,7 +261,8 @@ at the plate's right as tall as the figures and their unit (a list of the plate'
 width), and a double click on it a single press. While the trainer holds a power the sign and a ring round the plate
 are coloured by how it keeps it, as a workout's figures against their target -- green within 5 % of the power, yellow
 within 10 %, red past it, and in a workout's step that asks a cadence the worse of that and the cadence within 5 and 10
-rpm --, grey as the other plates while the lock is open (the maintainer, 2026-12-17). In a ride free or together under
+rpm where a cadence is read --, grey as the other plates while the lock is open (the maintainer, 2026-12-17); under the
+pointer a coloured sign keeps its colour. In a ride free or together under
 way -- not its countdown --, on such a
 trainer, pressed anywhere it has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 20 W
 (a child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
@@ -275,7 +276,7 @@ short of it --, and its figures keep the sign's room from a ride's countdown on,
 shows at the start. Its name says what it does; aria-pressed whether it holds. In a
 workout the lock shows from the countdown, with no line under it: the steps set the power, and its name says the
 trainer holds the workout's power. The colour shows only while the trainer holds a power -- not on a workout's step
-of no power, where it rides the grade, on a pause, nor while the trainer is away.
+of no power, where it rides the grade, on a pause, while the trainer is away, nor while it has let a stopped rider go.
 Stopped, the trainer lets go and takes the power back as ERG does, and what it holds is chosen the same way
 (`settings.ergBy`). A race and a time trial have no lock: a race is ridden on the road. Either lock waits through the
 dropout of a trainer that held a power when last online, shown where it was -- a press then says the trainer is
