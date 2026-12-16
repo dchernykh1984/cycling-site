@@ -19,6 +19,19 @@ class Crossed:
     forward: bool  # a line's from the left of a->b to its right; always true for a circle
 
 
+def east_of(lon: float, lon0: float) -> float:
+    """Degrees from ``lon0`` east to ``lon``, the short way round: a gate or a step across the antimeridian is metres
+    across, not the whole earth."""
+    return (lon - lon0 + 180.0) % 360.0 - 180.0
+
+
+def metres(a: Place, b: Place) -> float:
+    """The distance between two places near each other, on a plane laid between them."""
+    (lat1, lon1), (lat2, lon2) = a, b
+    x = math.radians(east_of(lon2, lon1)) * math.cos(math.radians((lat1 + lat2) / 2))
+    return math.hypot(x, math.radians(lat2 - lat1)) * EARTH_RADIUS_M
+
+
 def _plane(origin: Place):
     """Metres east and north of ``origin``."""
     lat0, lon0 = origin
@@ -26,7 +39,7 @@ def _plane(origin: Place):
     north = math.pi / 180 * EARTH_RADIUS_M
 
     def at(place: Place) -> tuple[float, float]:
-        return (place[1] - lon0) * east, (place[0] - lat0) * north
+        return east_of(place[1], lon0) * east, (place[0] - lat0) * north
 
     return at
 

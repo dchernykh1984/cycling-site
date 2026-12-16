@@ -8,12 +8,11 @@ one's, leaves the line to the background thread to build again from the file.
 """
 
 import datetime
-import math
 
 from django.db import transaction
 from django.db.models import Q
 
-from . import store
+from . import geometry, store
 from .crossings import Point
 from .models import LinePoint, Piece, PieceState, Track, TrackSource
 from .pieces import positions
@@ -22,14 +21,6 @@ EVERY_M = 250.0
 EVERY = datetime.timedelta(minutes=5)
 #: A better phone's pieces cover the time between them and this far round them: its next piece follows a second on.
 COVERED_WITHIN_MS = 10_000
-_EARTH_M = 6_371_000.0
-
-
-def _metres(a: tuple[float, float], b: tuple[float, float]) -> float:
-    (lat1, lon1), (lat2, lon2) = a, b
-    x = math.radians(lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
-    y = math.radians(lat2 - lat1)
-    return math.hypot(x, y) * _EARTH_M
 
 
 def _moment(ms: int) -> datetime.datetime:
@@ -47,7 +38,7 @@ def thinned(points: list[Point], last: LinePoint | None, gap: bool) -> list[Line
             previous is None
             or after_gap
             or moment - previous[0] >= EVERY
-            or _metres(previous[1], point.place) >= EVERY_M
+            or geometry.metres(previous[1], point.place) >= EVERY_M
         ):
             kept.append(LinePoint(moment=moment, lat=point.lat, lon=point.lon, after_gap=after_gap))
             previous = (moment, point.place)

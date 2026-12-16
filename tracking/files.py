@@ -18,7 +18,7 @@ from django.db import transaction
 from calendar_app.tracks import TIMED_KINDS, timed_points
 from cycling_site.storage import has_room
 
-from . import analysis, line, pieces, store
+from . import analysis, geometry, line, pieces, store
 from .models import FileState, Piece, PieceState, SourceKind, Track, TrackSource
 
 logger = logging.getLogger(__name__)
@@ -139,7 +139,7 @@ def compare(found: list[pieces.Position], held: list[tuple[int, float, float]]) 
         (t1, a1, b1), (t2, a2, b2) = held[j], held[j + 1]
         share = (p.t - t1) / (t2 - t1) if t2 > t1 else 0
         at = (a1 + (a2 - a1) * share, b1 + (b2 - b1) * share)
-        distances.append(analysis.metres(at, (p.lat / 1e6, p.lon / 1e6)))
+        distances.append(geometry.metres(at, (p.lat / 1e6, p.lon / 1e6)))
     if not distances:
         return 0, None
     first = max(found[0].t, held[0][0])

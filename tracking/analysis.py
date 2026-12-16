@@ -5,7 +5,6 @@ still the one it read -- a set-back meanwhile wins, and the track is worked agai
 """
 
 import datetime
-import math
 import zoneinfo
 
 from django.db.models import F, Max, Q
@@ -16,7 +15,7 @@ from event_photos.models import IssuedBib
 from protocols.models import ONLINE_JUDGE_DEVICE, GroupTimesUpload, StartListUpload
 from protocols.streams import group_name, one_line
 
-from . import crossings, line
+from . import crossings, geometry, line
 from .crossings import Point
 from .models import (
     FINISH_POINT,
@@ -35,17 +34,10 @@ from .models import (
 STAY_RADIUS_M = 100.0
 #: The reader's window opens at the rider's first position this near a start gate of their group.
 START_NEAR_M = 500.0
-_EARTH_M = 6_371_000.0
 _EPOCH = datetime.date(1970, 1, 1)
 #: The devices whose group lines are the event's wall time, as ``clock`` writes them; another device's are read as
 #: its zone's standard time, as the protocol generator reads a chronometer's (R10).
 _WALL_DEVICES = (ONLINE_JUDGE_DEVICE, "virtual-race-")
-
-
-def metres(a: tuple[float, float], b: tuple[float, float]) -> float:
-    (lat1, lon1), (lat2, lon2) = a, b
-    x = math.radians(lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
-    return math.hypot(x, math.radians(lat2 - lat1)) * _EARTH_M
 
 
 def _ms(moment: datetime.datetime) -> int:
@@ -67,7 +59,7 @@ def stays_step(stays: list, candidate: dict | None, points: list[Point]) -> tupl
         if (
             candidate is None
             or point.after_break
-            or metres((candidate["lat"], candidate["lon"]), point.place) > STAY_RADIUS_M
+            or geometry.metres((candidate["lat"], candidate["lon"]), point.place) > STAY_RADIUS_M
         ):
             candidate = {"from": point.t, "lat": point.lat, "lon": point.lon, "last": point.t}
             continue
@@ -199,7 +191,7 @@ def _near_start(gates: list[Gate], point: Point) -> bool:
             centre = ((gate.a_lat + gate.b_lat) / 2, (gate.a_lon + gate.b_lon) / 2)  # type: ignore[operator]
         else:
             continue
-        if metres(centre, point.place) <= START_NEAR_M:
+        if geometry.metres(centre, point.place) <= START_NEAR_M:
             return True
     return False
 
