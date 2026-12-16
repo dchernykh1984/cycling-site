@@ -7598,3 +7598,10 @@ msgstr "Широта места — от -90 до 90, долгота — от -1
 msgctxt "a position"
 msgid "min ago"
 msgstr "мин назад"
+
+#: tracking/templates/tracking/_riders_controls.html:12
+msgid "The map shows the riders %(minutes)s minute behind, counting only the time they move."
+msgid_plural "The map shows the riders %(minutes)s minutes behind, counting only the time they move."
+msgstr[0] "Карта показывает участников с отставанием на %(minutes)s минуту — считается только время в движении."
+msgstr[1] "Карта показывает участников с отставанием на %(minutes)s минуты — считается только время в движении."
+msgstr[2] "Карта показывает участников с отставанием на %(minutes)s минут — считается только время в движении."

@@ -9,6 +9,6 @@ screen.{% endcomment %}
         data-help-late="{% trans 'the place shown is late, not where the rider is now: tell the organizers' %}"
         data-stopped="{% trans 'stopped' context 'a rider' %}" data-silent="{% trans 'silent, minutes' %}"
         data-ago="{% trans 'min ago' context 'a position' %}">
-    {% if riders.late_min %}{% blocktrans count minutes=riders.late_min %}The map shows the riders {{ minutes }} minute late.{% plural %}The map shows the riders {{ minutes }} minutes late.{% endblocktrans %}{% else %}{% trans "The map shows the riders as they ride." %}{% endif %}
+    {% if riders.late_min and riders.moving_only %}{% blocktrans count minutes=riders.late_min %}The map shows the riders {{ minutes }} minute behind, counting only the time they move.{% plural %}The map shows the riders {{ minutes }} minutes behind, counting only the time they move.{% endblocktrans %}{% elif riders.late_min %}{% blocktrans count minutes=riders.late_min %}The map shows the riders {{ minutes }} minute late.{% plural %}The map shows the riders {{ minutes }} minutes late.{% endblocktrans %}{% else %}{% trans "The map shows the riders as they ride." %}{% endif %}
   </span>
 </div>
