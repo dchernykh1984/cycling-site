@@ -100,7 +100,7 @@ void main() {
 
 export function startDeepSpace(sky, face = 1024) {
   const THREE = window.THREE;
-  const cube = new THREE.WebGLCubeRenderTarget(face, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  const cube = new THREE.WebGLCubeRenderTarget(face, { generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }); // its making tests no depth: six 1024 px depth buffers, 24 MB, kept for nothing (review)
   let made = false;
   // made once, the first time a kids' map's world is built: its build hides the moment it takes
   const make = () => {
