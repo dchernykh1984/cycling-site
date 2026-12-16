@@ -193,5 +193,6 @@ export function startSky(clock = { now: () => new Date() }) {
     moon.position.copy(camera.position).addScaledVector(moonDir, MOON_DISTANCE);
     moon.lookAt(camera.position);
   });
-  return { clock, apply: () => { at = Date.now(); apply(); }, light: () => light, seen: () => last, sunDirection: () => trueSun };
+  // turn: the stars' own, for what turns with them (deep-space.js)
+  return { clock, apply: () => { at = Date.now(); apply(); }, light: () => light, seen: () => last, sunDirection: () => trueSun, turn: stars.material.uniforms.turn };
 }
