@@ -163,8 +163,10 @@ second every two minutes in its track).
 A power meter connected over Bluetooth that has a control point (Cycling Power Control Point) is calibrated as a bike
 computer does it, in a window of its own -- on the web and in the desktop app alike: what to do -- cranks upright, feet
 off the pedals, the bike left alone --, Start, which asks the meter to set its zero (offset compensation), and how it
-went: done, with the zero offset the meter names, or failed, or that the meter takes no such command, or that it never
-answered (30 s), or that its link dropped, or the browser's own refusal; Again and Close. The meter's card keeps its
+went: done, with the zero offset the meter names -- a 0 names none: Stages sends 0 over Bluetooth after every
+calibration, its own value going over ANT+ alone (the maintainer, 2026-12-16) --, or failed, or that the meter takes no
+such command, or that it never answered (30 s), or that its link dropped, or the browser's own refusal; Again and
+Close. The meter's card keeps its
 last result on the visit -- when, and its offset or that it failed -- under its tags (the maintainer, 2026-12-16: said
 in the devices' hint under the list, it went unseen) -- kept, with the box below, while the meter sleeps. Calibrate
 beside its Disconnect opens the window; and a box on the card, "offer calibration when it connects", kept with the
