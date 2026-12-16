@@ -911,8 +911,24 @@ def test_a_ride_started_with_the_window_open_closes_it_and_says_how_the_calibrat
     page.evaluate("startRace()")  # as a group race starts at its time
     expect(page.locator("#zeroM")).to_be_hidden()
     page.wait_for_function("phase === 'countdown'", polling=100)
-    expect(page.locator("#toast")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867), timeout=10000)
+    # the ride's own words at its start -- a race's bib -- keep their place: said as the countdown began, the news was
+    # replaced a moment later, and on a phone it ran over the digits (review, 2026-12-16)
+    page.evaluate("toast('the race says its own', 2)")
+    news = _said(page, "zero.doneAt", name=_NAME, v=867)
+    _ride_until(page, f"$('#toast').textContent === {news!r} && $('#toast').classList.contains('show')")
+    assert not page.evaluate("$('#hud').classList.contains('counting')")
     assert page.evaluate("meterWritten") == [[0x0C]]
+
+
+def _ride_until(page: Page, said: str, frames: int = 400) -> None:
+    """The ride's frames drawn a tenth of a second each -- the test holds the page's clock -- until `said` holds, the
+    real clock let run a little between them for what it times (a meter's answer, the ride's own words)."""
+    for _ in range(frames):
+        if page.evaluate(said):
+            return
+        page.evaluate("drawFrame(100)")
+        page.wait_for_timeout(20)
+    raise AssertionError(f"never: {said}")
 
 
 @pytest.mark.django_db(transaction=True)

@@ -3,8 +3,14 @@
 let hudAcc = 0, toastT = 0, trainerSaid = null; // trainerSaid: the trainer's trouble the ride already said out loud
 // a line keeps the place it was said in to its end: said over the countdown, it keeps clear of the digits -- moved as
 // the countdown went, it jumped 42 px while read (review, 2026-12-06)
-function toast(t, dur) {
-  const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5;
+// keep: words to be read whole -- they wait their turn while other words are shown, and come back after words that
+// took their place before they were read: a meter's calibration said as a ride starts, the race's bib or the free
+// ride's word coming a moment later (review, 2026-12-16)
+let toastKept = [], toastNow = null;
+function toast(t, dur, keep) {
+  if (keep && toastT > 0) { toastKept.push([t, dur]); return; }
+  if (toastNow && toastNow.keep && toastT > 0 && toastNow.t !== t) toastKept.unshift([toastNow.t, toastNow.dur]);
+  const el = $('#toast'); el.textContent = t; el.classList.add('show'); toastT = dur || 2.5; toastNow = { t, dur, keep: !!keep };
   sayOverCard();
   el.classList.toggle('with-count', $('#hud').classList.contains('counting'));
 }

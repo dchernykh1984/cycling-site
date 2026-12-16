@@ -140,6 +140,6 @@ function frame(now) {
   // интерфейс
   hudAcc += dt; if (hudAcc > .1) { hudAcc = 0; updateHUD(step.shown, grade); }
   placeTags();
-  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').classList.remove('show'); }
+  if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('#toast').classList.remove('show'); } else if (toastKept.length) toast(...toastKept.shift(), true);
   if (photo && $('#pStamp').checked) updateStamp();
 }
