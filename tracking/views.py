@@ -18,7 +18,7 @@ from django.views.decorators.http import require_POST
 from accounts.cabinet import Section
 from calendar_app.models import Competition
 from calendar_app.visibility import can_manage_or_own
-from cycling_site.storage import has_room
+from cycling_site.storage import NO_ROOM, has_room
 from locations.maps import point_links, start_point
 from registrations.models import CompetitionRegistration, RegistrationCategory
 from trainer.app_tokens import CHALLENGE
@@ -284,14 +284,23 @@ def file_upload(request, pk: int):
         pk=request.POST.get("entry") or 0, competition=competition, user__isnull=False
     ).first()
     upload = request.FILES.get("file")
-    fits = upload is not None and upload.size is not None and upload.size <= files.MAX_BYTES and has_room(upload.size)
-    if entry is not None and entry.user_id is not None and upload is not None and fits:
-        tracking, _ = EventTracking.objects.get_or_create(competition=competition)
-        found, _ = Track.objects.get_or_create(
-            tracking=tracking, registration=entry, defaults={"user_id": entry.user_id}
+    back = redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
+    # every refusal says why: the page otherwise only comes back, with no row in the watch
+    if entry is None or entry.user_id is None or upload is None:
+        messages.warning(request, gettext("Choose a rider with an account and their file."))
+        return back
+    if upload.size is None or upload.size > files.MAX_BYTES:
+        messages.warning(
+            request, gettext("The file is over %(mb)d MB: it was not added.") % {"mb": files.MAX_BYTES // (1024 * 1024)}
         )
-        files.take(found, upload, upload.name or "")
-    return redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
+        return back
+    if not has_room(upload.size):
+        messages.warning(request, gettext(NO_ROOM))
+        return back
+    tracking, _ = EventTracking.objects.get_or_create(competition=competition)
+    found, _ = Track.objects.get_or_create(tracking=tracking, registration=entry, defaults={"user_id": entry.user_id})
+    files.take(found, upload, upload.name or "")
+    return back
 
 
 @login_required

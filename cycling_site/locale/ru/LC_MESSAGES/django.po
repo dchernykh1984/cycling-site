@@ -7529,3 +7529,10 @@ msgstr "Удалить файл"
 
 msgid "The riders' phones time the event by their tracks. Its gates and who sees the riders are set on the event's page once it is saved."
 msgstr "Телефоны участников засекают время по их трекам. Ворота и то, кто видит участников, настраиваются на странице мероприятия после сохранения."
+
+msgid "Choose a rider with an account and their file."
+msgstr "Выберите участника с учётной записью и его файл."
+
+#, python-format
+msgid "The file is over %(mb)d MB: it was not added."
+msgstr "Файл больше %(mb)d МБ: он не добавлен."
