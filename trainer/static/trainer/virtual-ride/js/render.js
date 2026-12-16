@@ -3,9 +3,7 @@
 let renderer, scene, camera, rt, postScene, postCam, postMat, sky, sun, hemi, bars, playerAvatar;
 const LOOKS = {
   bodycam: { fov: 98, dist: .62, ca: .012, grain: .085, vig: .75, exp: 1.06, sat: .74, con: 1.2, tint: [.95, 1.02, 1.0], mono: 0, blur: 1, sway: 1, h: 1.36 },
-  clean: { fov: 72, dist: 0, ca: 0, grain: 0, vig: .2, exp: 1.0, sat: 1.06, con: 1.03, tint: [1, 1, 1], mono: 0, blur: .25, sway: .35, h: 1.62 },
-  film: { fov: 68, dist: .12, ca: .003, grain: .06, vig: .55, exp: 1.04, sat: .86, con: 1.1, tint: [1.06, 1.0, .88], mono: 0, blur: .3, sway: .5, h: 1.55 },
-  noir: { fov: 80, dist: .3, ca: .002, grain: .13, vig: .85, exp: 1.08, sat: 1, con: 1.35, tint: [1, 1, 1], mono: 1, blur: .3, sway: .7, h: 1.45 }
+  clean: { fov: 72, dist: 0, ca: 0, grain: 0, vig: .2, exp: 1.0, sat: 1.06, con: 1.03, tint: [1, 1, 1], mono: 0, blur: .25, sway: .35, h: 1.62 }
 };
 const look = Object.assign({}, LOOKS.bodycam);
 
