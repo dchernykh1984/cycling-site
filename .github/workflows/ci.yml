@@ -113,7 +113,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        # Docker's official image from AWS's public mirror of them: Docker Hub refused the runners' anonymous pulls for
+        # an evening ("authentication required"), and no test ran (2026-12-16)
+        image: public.ecr.aws/docker/library/postgres:16
         env:
           POSTGRES_DB: cycling_site_test
           POSTGRES_USER: postgres
