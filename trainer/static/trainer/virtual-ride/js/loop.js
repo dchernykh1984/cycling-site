@@ -73,7 +73,7 @@ function rideStep(now) {
   // that can); a rider who
   // stopped, or is not yet off, a flat road instead of that power (ErgRest)
   const riding = phase === 'race' && !frozen; ErgRest.update(inp, dt, riding);
-  if (riding) PowerLock.feed(clockT, inp.P); // the power ridden, for the lock to hold (js/lock.js)
+  if (riding) PowerLock.feed(clockT, inp.P, dt); // the power ridden, for the lock to hold (js/lock.js)
   const w = riding && rideMode === 'plan' && settings.erg !== false ? Work.target() : riding && PowerLock.on ? PowerLock.w : null, rest = w != null && Trainer.canErg() && ErgRest.off;
   if (riding) ErgMatch.update(clockT); // how the trainer's power stands to the ride's, for ERG by the ride's power
   Trainer.update(clockT, riding && !rest ? grade * 100 : 0, me, rest || w == null ? null : ErgMatch.told(w));
