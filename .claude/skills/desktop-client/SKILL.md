@@ -55,7 +55,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - A double click where the page has no control -- the scene, the loading screen, the menu outside its sections -- turns
   the window full screen or back, as a video player's (the maintainer, 2026-12-16): `desktop/page/app.js` asks the main
   process (`desktop:toggle-full-screen`), whose full screen is the View menu's item's. A control, a section, a window
-  over the page and the ride's own controls keep their double clicks (FR-DSK-067).
+  over the page, the ride's own controls and the photo mode's scene, which turns its camera, keep their double clicks
+  (FR-DSK-067). Both clicks must fall where no control is: Start's first click shows the loading screen, and the second
+  landed on it.
 
 ## Run, test, build
 
