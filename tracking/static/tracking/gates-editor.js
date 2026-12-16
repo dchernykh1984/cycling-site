@@ -139,7 +139,8 @@
     return fetch(url, {
       method: method,
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      // the page's language: a refusal comes in the page's words, its fields' labels with them
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), 'Accept-Language': document.documentElement.lang },
       body: body ? JSON.stringify(body) : undefined,
     }).then(function (resp) {
       if (resp.ok) { return refresh(); }

@@ -107,7 +107,10 @@ def test_on_a_phone_the_organizer_sets_a_line_by_two_taps_and_removes_it(
 
 @pytest.mark.django_db(transaction=True)
 def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, organizer, approved_competition):
-    """A field the site refuses is named by its label, never its API name; a number not whole, in the page's words."""
+    """A field the site refuses is named by its label, never its API name; a number not whole, in the page's words --
+    the page's language, whatever the organizer's own."""
+    organizer.preferred_language = "ru"
+    organizer.save(update_fields=["preferred_language"])
     inject_session(page, live_server, organizer)
     page.goto(f"{live_server.url}/en/calendar/{approved_competition.pk}/tracking/")
     page.wait_for_load_state("load")
