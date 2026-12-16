@@ -519,8 +519,8 @@ opens on a list of the three and Guest, and each picks their own.
   "Run anyway", and how to turn it off.
 - **FR-DSK-067**: A double click where the page has no control -- the scene, the loading screen, the menu outside its
   sections -- MUST turn the window full screen or back, as a video player's does and as the View menu's own item (the
-  maintainer, 2026-12-16); a control, a section, a window over the page and the ride's own controls keep their double
-  clicks.
+  maintainer, 2026-12-16); a control, a section, a window over the page, the ride's own controls and the photo mode's
+  scene, which turns its camera, keep their double clicks.
 
 ### Key Entities
 
