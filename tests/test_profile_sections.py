@@ -20,7 +20,7 @@ from tests.language_urls import in_language
 from tests.test_event_photos import EventPhotosTestCase, _index, _photo
 
 # Each section by a mark only it carries, in the order the page shows them.
-from tracking.models import TrackerKey
+from tracking.models import EventTracking, TrackerKey
 
 ORDER = [
     "<strong>Email:</strong>",  # the member's details
@@ -52,8 +52,19 @@ class CabinetOrderTests(EventPhotosTestCase):
         ridden.save(update_fields=["user"])
         self._bib(ridden, "12")
         self._publish(_index([_photo(1, [("12", "accepted", "ocr")])]))
-        # a phone that sends the member's track for that race: the tracker phones (issue #447)
-        TrackerKey.objects.create(user=owner, registration=ridden, digest="d" * 64, installation="a" * 32)
+        # a phone that sends the member's track for a race of today: the tracker phones (issue #447), which list only
+        # the phones that still send
+        today = Competition.objects.create(title_ru="Today", date_start=timezone.localdate())
+        EventTracking.objects.create(competition=today, enabled=True)
+        riding = CompetitionRegistration.objects.create(
+            competition=today,
+            user=owner,
+            first_name="O",
+            last_name="O",
+            birth_date=datetime.date(1990, 1, 1),
+            gender="M",
+        )
+        TrackerKey.objects.create(user=owner, registration=riding, digest="d" * 64, installation="a" * 32)
         # a result the participants' rating reads (issue #436): the race rated, its final protocol naming the bib
         xco = Discipline.objects.create(name="XCO", category=DisciplineCategory.objects.create(name="Cycling"))
         self.race.disciplines.set([xco])
