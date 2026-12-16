@@ -1,7 +1,7 @@
-{% comment %}One checkbox of the settings form with its words and hint.{% endcomment %}
-<div class="form-check mb-3">
-  {{ field }}
-  <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
-  {% if field.help_text %}<div class="small" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+{% comment %}One checkbox of the settings form with its words and hint: the box and its words one label, a row a finger
+takes (44 px).{% endcomment %}
+<div class="mb-3">
+  <label class="tracking-check" for="{{ field.id_for_label }}">{{ field }}<span>{{ field.label }}</span></label>
+  {% if field.help_text %}<div class="small tracking-check-hint" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
   {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
 </div>

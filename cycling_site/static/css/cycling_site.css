@@ -903,7 +903,7 @@ main .event-photo-preview img { object-fit: contain; }
     border-color: var(--bs-secondary-color);
 }
 /* What saying no means stands under the words, in line with them. */
-.privacy-consent-hint {
+.privacy-consent-hint, .tracking-check-hint {
     margin-left: calc(1em + 0.5rem);
 }
 /* The same question on the sign-up form, which allauth writes as a paragraph with the words before
@@ -1046,7 +1046,8 @@ main .article-body h3 {
 }
 .tracking-riders-controls .btn { min-height: 2.75rem; display: inline-flex; align-items: center; }
 .service-account-pick,
-.virtual-rides-demo {
+.virtual-rides-demo,
+.tracking-check {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -1059,7 +1060,8 @@ main .article-body h3 {
     min-height: 2.75rem;
 }
 .service-account-pick .form-check-input,
-.virtual-rides-demo .form-check-input {
+.virtual-rides-demo .form-check-input,
+.tracking-check .form-check-input {
     flex: none;
     margin: 0;
     border-color: var(--bs-secondary-color);

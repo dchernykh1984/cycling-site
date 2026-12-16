@@ -1,11 +1,9 @@
-{% comment %}A group of radio buttons or checkboxes of the settings form, one per line.{% endcomment %}
+{% comment %}A group of radio buttons or checkboxes of the settings form, one per line: each box and its words one label, a
+row a finger takes (44 px), as the site's other boxes on a phone.{% endcomment %}
 <fieldset class="mb-3">
   <legend class="form-label fs-6 mb-1">{{ field.label }}</legend>
   {% for choice in field %}
-  <div class="form-check">
-    {{ choice.tag }}
-    <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
-  </div>
+  <label class="tracking-check" for="{{ choice.id_for_label }}">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>
   {% endfor %}
   {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
 </fieldset>
