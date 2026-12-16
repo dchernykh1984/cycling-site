@@ -326,6 +326,14 @@ class AheadFinishTest(TrackedRiderCase, ApiTestMixin):
         track = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}").json()
         self.assertTrue(all(point[0] <= LINE_LAT / 1e6 for point in track["line"] + track["points"]))
 
+    def test_a_position_told_before_the_window_opened_is_no_readers_point(self):
+        """The way from home, told as positions before the start, never reaches a reader's track."""
+        self._now(-1500, LINE_LAT - 20000)  # at home, 2 km south of the start, before the piece's moments
+        recount.run_once()
+        event_tracking._kept.clear()
+        track = self.get(f"/api/v1/competitions/{self.comp.pk}/tracking/tracks/{self.entry.pk}").json()
+        self.assertTrue(all(point[0] > (LINE_LAT - 10000) / 1e6 for point in track["line"] + track["points"]))
+
     def test_after_the_days_moved_the_old_days_positions_open_no_window(self):
         """Postponed by a week: what the rider rode on the old day -- past its finish, home -- is no rider of the new
         days."""
