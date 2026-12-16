@@ -915,6 +915,18 @@ def test_the_account_s_copy_ticks_the_box_and_offers_a_meter_that_connected_befo
 
 
 @pytest.mark.django_db(transaction=True)
+def test_a_ticked_meter_that_connects_on_a_ride_s_results_gets_its_window_over_them(page: Page, live_server):
+    """The rider stopped, the ride over: the window opens there, over the results -- it was offered nowhere (review,
+    2026-12-16)."""
+    _trainer_in_its_menu(page, live_server)
+    page.evaluate(f"settings.zeroOnConnect = ['{_NAME}'], phase = 'done', $('#resM').classList.remove('hidden')")
+    page.evaluate(_METER, [1, 0x63, 0x03])
+    expect(page.locator("#zeroM")).to_be_visible()
+    page.locator("#btnZeroGo").click()  # over the results, not under them
+    expect(page.locator("#zeroWhat")).to_have_text(_said(page, "zero.doneAt", name=_NAME, v=867))
+
+
+@pytest.mark.django_db(transaction=True)
 def test_two_meters_ticked_so_that_connect_together_each_get_the_window_in_turn(page: Page, live_server):
     """The second waited on the pause alone, nothing said in the menu (review, 2026-12-16)."""
     _trainer_in_its_menu(page, live_server)

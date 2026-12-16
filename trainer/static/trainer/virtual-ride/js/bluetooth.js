@@ -831,6 +831,9 @@ const Calib = {
   // the member in the menu, not a ride being built -- the menu stays the phase until its countdown -- nor in a ride
   atMenu() { return phase === 'menu' && $('#loading').classList.contains('hidden'); },
   building() { return phase === 'menu' && !this.atMenu(); },
+  // where the window may open by itself: the menu, and a ride's results, its rider stopped -- a meter that connected
+  // there was offered nowhere (review, 2026-12-16)
+  stopped() { return this.atMenu() || phase === 'done'; },
   inRide() { return phase === 'race' || phase === 'countdown'; },
   // said on the screen in a ride, once the countdown's digits are gone, kept to be read whole (js/hud.js toast): said as
   // the countdown began, a race's own words (its bib) took their place a moment after, and on a phone held upright
@@ -854,7 +857,7 @@ const Calib = {
   linked(d) {
     if (d.zeroAsked || !d.zero || !this.wanted(d)) return;
     d.zeroAsked = true; d.zeroAsk = true; renderPauseZero();
-    if (this.atMenu()) { if (!this.d) this.open(d); } else this.say(t('zero.later', { name: d.name }), false);
+    if (this.stopped()) { if (!this.d) this.open(d); } else this.say(t('zero.later', { name: d.name }), false);
   },
   // the account's copy of the settings come: a meter that connected before it, ticked there, offered now (review,
   // 2026-12-16: ticked in the app, it was not offered on the web, whose own copy was older)
@@ -892,7 +895,7 @@ const Calib = {
     if (again) again.focus();
     // another meter ticked so that connected while this window was open: its own window next -- it was offered on the
     // pause alone (review, 2026-12-16)
-    const next = this.atMenu() && Sensors.devs.find(x => x.zeroAsk && !x.zeroShown && x.zero && x.status === 'online');
+    const next = this.stopped() && Sensors.devs.find(x => x.zeroAsk && !x.zeroShown && x.zero && x.status === 'online');
     if (next) this.open(next);
   },
 };
