@@ -70,6 +70,7 @@ function replaceSettings(kept, marks) {
   fillSettings(); renderMenu(); renderPlanEditor(); setPreview(settings.char); setPlayerChar(settings.char); renderStartSum();
   renderSources(); // the Readings' choices -- the way each is taken, what it shows -- as the copy has them
   Sensors.fromAccount(); // and its devices: the ones the account names, remembered here too
+  renderDevs(); Calib.recheck(); // and the meters it ticks to be calibrated as they connect (js/bluetooth.js Calib)
   // and its view, on the setup page: V went on from the one before, its first press changing nothing (review,
   // 2026-12-04). A ride under way keeps its own
   if (typeof phase !== 'undefined' && phase === 'menu') setView(settings.view, true);
