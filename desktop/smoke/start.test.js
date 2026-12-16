@@ -1,7 +1,7 @@
 // The app starts and the trainer reaches its menu as a guest with no site, and keeps to its own page and the site's
 // API (issue #618). Run with a display: `npm run smoke` (CI: under xvfb, with software WebGL).
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
@@ -299,6 +299,24 @@ describe('the app with no site', () => {
     } finally {
       await page.evaluate(() => { $('#menu').classList.remove('hidden'); $('#gl').classList.add('hidden'); });
     }
+  });
+
+  test('a snapshot is the window as it is, and all of a ride\'s go into the folder chosen, none over a file there', async () => {
+    // (the maintainer, 2026-12-16) the app photographs its own window; the folder, the system's window's choice, is
+    // stood in for
+    assert.deepEqual(await page.evaluate(async () => [...new Uint8Array(await window.desktop.capture())].slice(0, 3)), [0xFF, 0xD8, 0xFF]);
+    const folder = mkdtempSync(path.join(tmpdir(), 'virtual-ride-shots-')), first = 'virtual-ride-sokol-20261216-1430-01.jpg';
+    writeFileSync(path.join(folder, first), 'kept');
+    await app.evaluate(({ dialog }, dir) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] }); }, folder);
+    const saved = await page.evaluate(async name => {
+      const jpeg = new Uint8Array(await window.desktop.capture());
+      return window.desktop.saveShots([{ name, bytes: jpeg }, { name: name.replace('-01.', '-02.'), bytes: jpeg }]);
+    }, first);
+    assert.deepEqual(saved, { saved: 2 });
+    assert.equal(readFileSync(path.join(folder, first), 'utf8'), 'kept');
+    assert.deepEqual(readdirSync(folder).sort(), [first.replace('.jpg', '-2.jpg'), first, first.replace('-01.', '-02.')].sort());
+    // a name of anyone else's making is refused, nothing asked
+    assert.deepEqual(await page.evaluate(() => window.desktop.saveShots([{ name: '../../x.jpg', bytes: new Uint8Array([0xFF, 0xD8, 0xFF, 0]) }])), { saved: 0, error: 'refused' });
   });
 
   test('the window stays on the app\'s page and opens no other', async () => {
