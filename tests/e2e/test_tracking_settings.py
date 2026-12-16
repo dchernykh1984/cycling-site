@@ -125,6 +125,7 @@ def test_a_refused_gate_is_told_in_the_pages_words(page: Page, live_server, orga
     page.locator("#gate-form button[type='submit']").press("Enter")
     error = page.locator("#gate-error")
     expect(error).to_contain_text("Radius, metres: ")
+    expect(error).to_contain_text("5 to 5000 metres")  # the site's own words in the page's language too
     expect(error).not_to_contain_text("radius_m")
     page.fill("#gate-radius", "50")
     page.fill("#gate-pause", "60.5")
