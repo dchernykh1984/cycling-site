@@ -1,6 +1,7 @@
 """The rider's way into the tracker app (issue #447, FR-011, research R2): the event page's button, the app's own
 sign-in, the link's landing and the app's assetlinks.json."""
 
+import datetime
 import json
 import re
 
@@ -111,6 +112,7 @@ class CabinetPhonesTest(TestCase):
     def test_the_member_takes_a_phone_back_in_the_cabinet(self):
         rider = _user("rider")
         comp = _competition(date_start=timezone.localdate())
+        EventTracking.objects.create(competition=comp, enabled=True)
         key = TrackerKey.objects.create(
             user=rider, registration=_registration(comp, user=rider), digest="d" * 64, installation="a" * 32
         )
@@ -126,6 +128,28 @@ class CabinetPhonesTest(TestCase):
         key.refresh_from_db()
         self.assertIsNotNone(key.revoked_at)
         self.assertNotContains(self.client.get(profile), 'id="tracker-phones"')
+
+    def test_the_cabinet_lists_phones_that_still_send_each_by_its_own_name(self):
+        rider = _user("rider")
+        today = _competition(date_start=timezone.localdate())
+        EventTracking.objects.create(competition=today, enabled=True)
+        entry = _registration(today, user=rider)
+        for installation in ("a" * 32, "b" * 32):
+            TrackerKey.objects.create(
+                user=rider, registration=entry, digest=installation * 2, installation=installation
+            )
+        long_ago = _competition(date_start=timezone.localdate() - datetime.timedelta(days=60))
+        EventTracking.objects.create(competition=long_ago, enabled=True)
+        TrackerKey.objects.create(
+            user=rider, registration=_registration(long_ago, user=rider), digest="c" * 64, installation="c" * 32
+        )
+        self.client.force_login(rider)
+        with override("en"):
+            page = self.client.get(reverse("account_profile")).content.decode()
+        self.assertEqual(page.count('class="d-flex flex-wrap align-items-center gap-2 mb-2 tracker-phone"'), 2)
+        self.assertIn("phone aaaa", page)
+        self.assertIn("phone bbbb", page)
+        self.assertNotIn("phone cccc", page)  # its event over two months ago: it sends nothing
 
 
 class AssetLinksTest(TestCase):

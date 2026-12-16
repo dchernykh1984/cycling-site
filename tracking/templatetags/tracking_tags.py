@@ -2,7 +2,6 @@ from django import template
 
 from accounts import cabinet
 from tracking import keys
-from tracking.models import TrackerKey
 
 register = template.Library()
 
@@ -17,6 +16,5 @@ def ride_with_tracker(context, competition):
 def tracker_phones(context):
     """The cabinet's section of the member's tracker phones, each taken back there (R2); none, no section."""
     user = context["request"].user
-    phones = TrackerKey.objects.filter(user=user, revoked_at__isnull=True).select_related("registration__competition")
     section = cabinet.Section.TRACKER_PHONES
-    return {"phones": list(phones), "section": section, "open": cabinet.is_open(user, section)}
+    return {"phones": keys.still_sending(user), "section": section, "open": cabinet.is_open(user, section)}

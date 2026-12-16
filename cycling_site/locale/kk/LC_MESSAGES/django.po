@@ -7563,3 +7563,8 @@ msgstr "бұл басқа қатысушының немесе басқа іс-ш
 #: tracking/files.py:47
 msgid "it holds no positions"
 msgstr "онда бірде-бір нүкте жоқ"
+
+#: tracking/templates/tracking/_cabinet_phones.html:10
+msgctxt "a tracker phone"
+msgid "phone %(phone)s"
+msgstr "%(phone)s телефоны"

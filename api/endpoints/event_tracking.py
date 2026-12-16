@@ -198,7 +198,7 @@ def list_keys(request):
             "created_at": key.created_at,
             "used_at": key.used_at,
         }
-        for key in _own_keys(request.auth)
+        for key in keys.still_sending(request.auth)
     ]
 
 

@@ -7,7 +7,7 @@
         <ul class="list-unstyled small mb-0">
             {% for phone in phones %}
             <li class="d-flex flex-wrap align-items-center gap-2 mb-2 tracker-phone">
-                <span>{{ phone.registration.competition.title }} &mdash; {% blocktrans with when=phone.created_at|date:"d.m.Y" %}allowed {{ when }}{% endblocktrans %}{% if phone.used_at %}, {% blocktrans with when=phone.used_at|date:"d.m.Y" %}last used {{ when }}{% endblocktrans %}{% endif %}</span>
+                <span>{{ phone.registration.competition.title }} &mdash; {% blocktrans context "a tracker phone" with phone=phone.installation|slice:":4" %}phone {{ phone }}{% endblocktrans %}, {% blocktrans with when=phone.created_at|date:"d.m.Y" %}allowed {{ when }}{% endblocktrans %}{% if phone.used_at %}, {% blocktrans with when=phone.used_at|date:"d.m.Y" %}last used {{ when }}{% endblocktrans %}{% endif %}</span>
                 <form method="post" action="{% url 'tracker_key_revoke' phone.pk %}" class="m-0">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">{% trans "Revoke" %}</button></form>
             </li>
             {% endfor %}
