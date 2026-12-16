@@ -99,6 +99,9 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   the galaxy's band, far galaxies and stars of many colours, made once on the graphics card into a cube's six faces as
   the first kids' world is built -- worked out every frame its noise would cost a slow card the frame -- and turned with
   the stars; the night's dome a violet black there (`sky.js`). A real map keeps its real stars.
+- A kids' map's start and finish, the old portal, glows round the clock as a crystal does (the maintainer, 2026-12-16;
+  `desktop/page/portal.js`, FR-DSK-069): its runes in the colour carved down them, its stones faintly with them, slowly
+  breathing; a trace by day, plain at night, spread round it by the bloom on high.
 - In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `gripOn`):
   its file's `barsNear` node (else `bars`), put where the page's drop bar has its middle by the stem's clamp -- every
   bike keeps the road bike's stem --, in an `own deck` with the page's computer on a mount out in front of the bar

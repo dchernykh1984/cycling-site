@@ -524,6 +524,9 @@ opens on a list of the three and Guest, and each picks their own.
 - **FR-DSK-068**: On a kids' map the night sky MUST be deep space -- clouds of glowing gas, the galaxy's band with its
   dust and its bright heart, far galaxies, stars of many colours -- coming out as night falls, as the stars do, on every
   preset; a real map keeps its real sky (the maintainer, 2026-12-16).
+- **FR-DSK-069**: On a kids' map the start and finish's portal MUST glow with a mysterious light round the clock -- its
+  runes in their own colour, its stones with them, breathing slowly --: a trace by day, as a crystal's, plain at night
+  (the maintainer, 2026-12-16).
 
 ### Key Entities
 

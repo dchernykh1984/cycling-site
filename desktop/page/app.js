@@ -8,6 +8,7 @@ import { startGrass } from './grass.js';
 import { startHeadlight } from './headlight.js';
 import { startKits } from './kits.js';
 import { startLamps } from './lamps.js';
+import { startPortal } from './portal.js';
 import { startPost } from './post.js';
 import { startProps } from './props.js';
 import { startPuffs } from './puffs.js';
@@ -38,6 +39,7 @@ window.appSky = startSky();
 startSkyTime(window.appSky);
 window.appDeepSpace = startDeepSpace(window.appSky); // a kids' map's night deep space, a real map's its real stars
 window.appCrystals = startCrystals(window.appSky); // the kids' crystals, lights of their own colours at night
+window.appPortal = startPortal(window.appSky); // and their start and finish's portal, aglow round the clock
 window.appHeadlight = startHeadlight(window.appSky);
 window.appLamps = startLamps(window.appSky);
 window.appSurfaces = startSurfaces();
