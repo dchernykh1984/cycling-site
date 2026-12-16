@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from api.tests import _user
+from locations.maps import point_links
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import help as help_calls
 from tracking.models import HelpCall
@@ -151,6 +152,22 @@ class HelpMailTest(_Calls, TrackedRiderCase):
         self.assertIn("Petrov Ivan", message.subject)
         self.assertIn(f"{LINE_LAT / 1e6}", message.body)
         self.assertEqual(help_calls.mail_calls(), 0)  # once
+
+    def test_the_mail_is_plain_text_its_map_links_whole(self):
+        self.entry.last_name = "O'Brien & Sons"
+        self.entry.save(update_fields=["last_name"])
+        self._exchange(self._call())
+        help_calls.mail_calls()
+        message = mail.outbox[0]
+        self.assertIn("O'Brien & Sons", message.subject)
+        self.assertIn("O'Brien & Sons", message.body)
+        call = HelpCall.objects.get()
+        with override(self.comp.submitted_by.preferred_language or "ru"):
+            links = point_links(call.lat, call.lon, self.entry.display_name)
+        self.assertTrue(links)
+        for link in links:
+            self.assertIn(link.url, message.body)
+        self.assertNotIn("&amp;", message.body)
 
     def test_with_no_author_nothing_is_sent_and_nothing_tried_again(self):
         type(self.comp).objects.filter(pk=self.comp.pk).update(submitted_by=None)
