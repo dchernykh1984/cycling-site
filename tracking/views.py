@@ -293,8 +293,9 @@ def _calls_with_links(tracking: EventTracking) -> list[dict]:
 def file_upload(request, pk: int):
     """The settings page's "Add a rider's track file" (FR-014): read in the background, as through the API."""
     competition = _edited(request, pk)
+    chosen = request.POST.get("entry", "")
     entry = CompetitionRegistration.objects.filter(
-        pk=request.POST.get("entry") or 0, competition=competition, user__isnull=False, is_rejected=False
+        pk=int(chosen) if chosen.isdigit() else 0, competition=competition, user__isnull=False, is_rejected=False
     ).first()
     upload = request.FILES.get("file")
     back = redirect(f"{reverse('tracking_settings', args=[pk])}#tracking-watch")
