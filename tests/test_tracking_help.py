@@ -200,6 +200,8 @@ class HelpForEditorsTest(_Calls, TrackedRiderCase):
         self.client.force_login(self.author)
         moment = timezone.localtime(call.place_at, self.comp.timezone).strftime(help_calls.PAGE_MOMENT)
         self.assertContains(self.client.get(page), f"as of {moment}")
+        called = timezone.localtime(call.at, self.comp.timezone).strftime(help_calls.PAGE_MOMENT)
+        self.assertContains(self.client.get(page), f"called at {called}")  # when, the first question
         listed = self._get(self.base, self.author).json()[0]
         self.assertEqual(listed["place_at"], int(call.place_at.timestamp() * 1000))
 

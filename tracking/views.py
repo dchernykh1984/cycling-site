@@ -280,6 +280,7 @@ def _calls_with_links(tracking: EventTracking) -> list[dict]:
     for row in rows:
         row["links"] = point_links(row["lat"], row["lon"], row["name"]) if row["lat"] is not None else []
         row["place_when"] = calls.clock(row["place_at"], tracking.competition.timezone, calls.PAGE_MOMENT)
+        row["called_when"] = calls.clock(row["at"], tracking.competition.timezone, calls.PAGE_MOMENT)
     return rows
 
 
