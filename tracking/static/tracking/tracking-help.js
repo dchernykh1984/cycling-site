@@ -22,13 +22,18 @@
     if (ids === banner.dataset.ids) { return; }  // as the page drew them: nothing to move
     banner.dataset.ids = ids;
     banner.textContent = '';
+    // a row of its words and a button, as the site's other banners of things to do
     calls.forEach(function (call) {
       var line = document.createElement('div');
+      line.className = 'd-flex justify-content-between align-items-center flex-wrap gap-2 tracking-help-call';
+      var words = document.createElement('span');
+      words.textContent = banner.dataset.title + ': ' + [call.name, call.bib].filter(Boolean).join(' ') +
+        ' — ' + call.event_title + ', ' + when(call.at);
       var link = document.createElement('a');
       link.href = banner.dataset.settings.replace('/0/', '/' + call.event + '/') + '#tracking-help';
-      link.className = 'alert-link';
-      link.textContent = banner.dataset.title + ': ' + [call.name, call.bib].filter(Boolean).join(' ') +
-        ' — ' + call.event_title + ', ' + when(call.at);
+      link.className = 'btn btn-sm btn-outline-dark';
+      link.textContent = banner.dataset.answer;
+      line.appendChild(words);
       line.appendChild(link);
       banner.appendChild(line);
     });
