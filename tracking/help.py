@@ -38,9 +38,10 @@ class Mail(enum.Enum):
     OFF = "off_mailed_at"
 
 
-#: How a moment is written on the event's clock: in the mail, and on the settings page as the cabinet writes dates.
-MAIL_MOMENT = "%Y-%m-%d %H:%M"
-PAGE_MOMENT = "%d.%m.%Y %H:%M"
+#: How a moment is written on the event's clock: in the mail, and on the settings page as the cabinet writes dates --
+#: with the clock named (its offset, or UTC for an event whose place has no zone), so no one reads it as their own.
+MAIL_MOMENT = "%Y-%m-%d %H:%M %Z"
+PAGE_MOMENT = "%d.%m.%Y %H:%M %Z"
 
 
 def _events_listening(user) -> list[EventTracking]:

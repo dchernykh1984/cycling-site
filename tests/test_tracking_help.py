@@ -272,6 +272,8 @@ class HelpMailTest(_Calls, TrackedRiderCase):
         call = HelpCall.objects.get()
         moment = timezone.localtime(call.place_at, self.comp.timezone).strftime(help_calls.MAIL_MOMENT)
         self.assertIn(moment, mail.outbox[0].body)
+        clock = timezone.localtime(call.at, self.comp.timezone).strftime("%Z")  # the clock named, not left to guess
+        self.assertTrue(clock and f"{call.at.astimezone(self.comp.timezone):%H:%M} {clock}" in mail.outbox[0].body)
 
     def test_a_mail_that_told_no_place_is_followed_by_one_with_the_newer_place_once(self):
         self._exchange(self._call_placed(None))
