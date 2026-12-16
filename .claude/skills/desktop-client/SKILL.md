@@ -55,12 +55,12 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
 - A double click where the page has no control -- the scene, the loading screen, the menu outside its sections -- turns
   the window full screen or back, as a video player's (the maintainer, 2026-12-16): `desktop/page/app.js` asks the main
   process (`desktop:toggle-full-screen`), whose full screen is the View menu's item's. A control, a section, a window
-  over the page and the ride's own controls keep their double clicks (FR-DSK-067).
+  over the page and the ride's own controls keep their double clicks (FR-DSK-067). Both clicks must fall where no
+  control is: Start's first click shows the loading screen, and the second landed on it.
 - A snapshot (the camera button, P; the page's `js/shots.js`) is the window as it is: `desktop:capture` photographs it,
   and "Save all" sends the ride's JPEGs to `desktop:save-shots`, which takes only names as the page makes them and JPEG
   bytes (`lib/shots.js`), asks for the folder in the system's window and writes over no file there (FR-DSK-070). A
-  single "Save as" is the page's own download, the system's "save as" window, as a ride's TCX is. Both clicks must fall where no control is: Start's first click shows the loading screen, and the second
-  landed on it.
+  single "Save as" is the page's own download, the system's "save as" window, as a ride's TCX is.
 
 ## Run, test, build
 
@@ -78,7 +78,7 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   from the next. Then in the page: the moment through `#skyMode` (`at`), `#skyDate`, `#skyTime` and a `change` event;
   `selectOption('#bikeType', ...)` for a bike (its handler makes the figure anew); `pickRoute(id)`, `startRace()`, and
   once `phase === 'countdown' && world`, `phase = 'race'; cdT = -1; me.s = ...` to stand anywhere; `setView(v, true)`;
-  `enterPhoto(); applyLook('bodycam')` for the wide lens that shows the whole bar; `#hud` hidden for a clean frame;
+  `applyLook('bodycam')` for the wide lens that shows the whole bar; `#hud` hidden for a clean frame;
   `BrowserWindow.setContentSize` for the window. Count what matters -- clipped pixels in a box, a part's size -- rather
   than judge by eye alone, and send the maintainer the pairs.
 
