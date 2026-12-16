@@ -25,7 +25,7 @@ _WORKOUT = """(by) => {
         return told[told.length - 1];
     };
     Records.me = { authenticated: true, intervals_connected: true };
-    settings.mode = 'plan'; settings.planIcu = 9; settings.erg = true; settings.ergBy = by;
+    settings.mode = 'plan'; settings.planIcu = 9; settings.ergBy = by;
     Icu.plan = { name: 'Steady', ftp: 250, cues: [], steps: [{ min: 30, w: 200, w2: 200, cad: null }] };
     startRace();
 }"""
