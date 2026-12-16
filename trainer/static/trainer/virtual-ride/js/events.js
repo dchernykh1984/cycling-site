@@ -145,7 +145,7 @@ $('#btnFinish').onclick = e => {
 };
 $('#btnQuit').onclick = e => {
   // a race left, or snapshots that would go with the ride unsaved (the maintainer, 2026-12-16), ask a second press
-  const leaving = leavesRace(), unsaved = shotsUnsaved(), button = e.currentTarget.textContent;
+  const leaving = leavesRace(), unsaved = Shots.list.length, button = e.currentTarget.textContent; // none is saved before the results
   const words = [leaving && t('pause.leaveRace', { button }), unsaved && t('shots.unsaved', { n: unsaved, button, finish: $('#btnFinish').textContent })];
   if ((leaving || unsaved) && !sureToLeave(e.currentTarget, words.filter(Boolean).join(' '))) return;
   notLeaving();
