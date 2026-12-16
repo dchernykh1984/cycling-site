@@ -201,16 +201,16 @@ seen, and where it lives or will live here.
 | Pattern | What it is | Seen at | Here |
 | --- | --- | --- | --- |
 | **Event card** | Date block on the left, sport icon, title, one line of place (and organiser), one action on the right; the whole card opens the event. | BikeReg, Orgeo, RussiaRunning | #331 |
-| **Day header** | A list grouped by day under a quiet header ("Sat, 24 October"); a multi-day race is one row with its range. | Zwift | the List tab on a phone |
+| **Day header** | A list grouped by day under a quiet header ("Sat, 24 October"); a multi-day race is one row with its range. | virtual-ride apps | the List tab on a phone |
 | **Quick periods** | One row of segments: today and tomorrow, weekend, week, month. | Meetup, Eventbrite | `_period_nav.html` |
 | **View switch** | Segments for the sibling views; the one on screen marked, all the same size. | BikeReg | `_view_switcher.html` |
-| **Filter button with a count** | One button on a phone, "Filters (2)", instead of a row of drop-downs. | BikeReg, Zwift, RussiaRunning, Miles Republic | `_filter_toggle.html` |
+| **Filter button with a count** | One button on a phone, "Filters (2)", instead of a row of drop-downs. | BikeReg, RussiaRunning, Miles Republic | `_filter_toggle.html` |
 | **Filter chips** | The filters in force as chips in one line, each removed with a tap. | Meetup | `_filter_chips.html` |
 | **"+N more"** | A month cell shows at most three events and a count of the rest. | the calendar library's own day limit | the month grid |
 | **Sport icon with its name** | A square icon from one icon set, always with the sport's name beside it or as its label. | Orgeo, Strava | #331 |
 | **Organiser** | "by ..." under the title, and a filter for one's own club. | Meetup, BikeReg, Strava | #336 |
 | **Status badge** | A small badge for what is time-limited or open: registration open, closing in N days. | Orgeo, Eventbrite | not planned yet |
-| **Time first for a ride** | The meeting time large, the pace or group as a badge. | Zwift, Strava | the event's schedule (#614): on its page under the dates, the start marked, on a phone's first screen; no card shows a time, since no listing does yet |
+| **Time first for a ride** | The meeting time large, the pace or group as a badge. | Strava | the event's schedule (#614): on its page under the dates, the start marked, on a phone's first screen; no card shows a time, since no listing does yet |
 | **Page action** | What acts on the whole page -- share it, subscribe to it -- sits at the right end of the heading's row, apart from the navigation, centred on the middle of the heading's capital letters. | Apple's and Google's design guides, Airbnb | `_page_heading.html` |
 | **Partners** | The partners' logos in one row of even height at the top of every footer, each on a light plate and opening its own site; no carousel, nothing that moves; nothing at all without partners. | Federations' and clubs' sites | `_partners.html` |
 | **Subscribe and add to calendar** | Subscription to the filtered calendar and "add to my calendar" near the top, not in the footer. | Orgeo | #333 |

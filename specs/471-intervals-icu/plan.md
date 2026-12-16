@@ -68,8 +68,8 @@ The intervals.icu API, read on 2026-11-19 from the forum guide
     `workout_doc`.
   - The steps of `workout_doc` are not documented, so the design does not rely on them.
 - **A workout's steps.**
-  - `GET /api/v1/athlete/{id}/events/{eventId}/download.zwo` returns the workout in Zwift's
-    published ZWO form. It has warm-ups, cool-downs, ramps, steady states, repeated intervals, free
+  - `GET /api/v1/athlete/{id}/events/{eventId}/download.zwo` returns the workout in the ZWO
+    form. It has warm-ups, cool-downs, ramps, steady states, repeated intervals, free
     rides, cadence and text cues, with power as a fraction of FTP.
   - FTP comes from the event's `icu_ftp`, else from the athlete's `sportSettings` for rides.
 - **Limits and transport.**

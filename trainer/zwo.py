@@ -1,8 +1,8 @@
-"""A planned workout in Zwift's ZWO form, read into the steps the trainer page rides (issue #471, phase 2).
+"""A planned workout in the ZWO form, read into the steps the trainer page rides (issue #471, phase 2).
 
-intervals.icu hands a planned workout out as a ZWO file (``download.zwo``). Zwift publishes no
-specification of the form; what is read here follows the workouts Zwift ships, as catalogued in
-https://github.com/h4l/zwift-workout-file-reference:
+intervals.icu hands a planned workout out as a ZWO file (``download.zwo``). The form has no published
+specification; what is read here follows the workouts written in it, as a public reference of its tags
+catalogues them:
 
 - power is a fraction of FTP (0.75 is 75 %), unless the file names its own FTP in ``ftpOverride``;
 - ``Warmup``, ``Cooldown`` and ``Ramp`` move from ``PowerLow`` at their start to ``PowerHigh`` at their
