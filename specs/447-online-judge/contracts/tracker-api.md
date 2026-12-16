@@ -6,7 +6,8 @@ Bodies are JSON; a request body may be gzipped (`Content-Encoding: gzip`), 16 KB
 after unpacking. The app gzips every body: a piece of 600 positions is about 16 KB unpacked. Every answer is
 `Cache-Control: no-store`. Times are milliseconds since 1970, UTC.
 
-Errors are `{"detail": "<reason in the phone's language>"}`. The status is the request's; what became of each
+Errors are `{"detail": "<reason>"}`, the reason in English, for a log: the phone acts on the status and tells the
+rider in its own words. The status is the request's; what became of each
 part of an exchange is in the answer of a 200 (below). What the phone does with each status:
 
 | Status | Meaning | The phone |
