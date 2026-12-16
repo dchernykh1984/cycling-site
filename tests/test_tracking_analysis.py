@@ -69,14 +69,15 @@ class AnalysisTest(TrackedRiderCase):
         )
 
     def _ride(self):
-        """From 333 m south of the line into the start circle, north over the finish line, back after its pause."""
+        """From 333 m south of the line into the start circle, north over the finish line, back after its pause --
+        all before now, as a phone's satellite fixes are."""
         rows = [
-            (0, LINE_LAT - 3000, 0),
-            (10, LINE_LAT - 2100, 0),
-            (20, LINE_LAT - 1000, 0),
-            (30, LINE_LAT + 500, 0),
-            (100, LINE_LAT + 500, 0),
-            (110, LINE_LAT - 500, 0),
+            (-200, LINE_LAT - 3000, 0),
+            (-190, LINE_LAT - 2100, 0),
+            (-180, LINE_LAT - 1000, 0),
+            (-170, LINE_LAT + 500, 0),
+            (-100, LINE_LAT + 500, 0),
+            (-90, LINE_LAT - 500, 0),
         ]
         self._send(_piece(1, rows))
 
@@ -201,8 +202,19 @@ class AnalysisTest(TrackedRiderCase):
         self.assertFalse(analysis.analyse(track))  # it read the version before the set-back
         self.assertTrue(analysis.analyse(Track.objects.get()))
 
+    def test_a_piece_from_a_phones_clock_ahead_sets_no_true_piece_after_it_back(self):
+        """Half an hour ahead of the site's clock, held: where the analysis was left stays on the true side, and the
+        true pieces that follow are read on from there, not from the beginning each time."""
+        self._send(_piece(1, [(-600, LINE_LAT - 3000, 0), (-300, LINE_LAT - 2900, 0)]))
+        recount.run_once()
+        self._send(_piece(2, [(1800, LINE_LAT + 9000, 0), (1810, LINE_LAT + 9100, 0)]))
+        recount.run_once()
+        self.assertLessEqual(Track.objects.get().analysed_to, timezone.now() + datetime.timedelta(minutes=1))
+        self._send(_piece(3, [(-200, LINE_LAT - 2800, 0), (-100, LINE_LAT - 2700, 0)]))
+        self.assertIsNotNone(Track.objects.get().analysed_to)  # not set back
+
     def test_a_piece_behind_the_analysis_sets_it_back(self):
-        self._send(_piece(2, [(200, LINE_LAT - 3000, 0), (210, LINE_LAT - 3100, 0)]))
+        self._send(_piece(2, [(-20, LINE_LAT - 3000, 0), (-10, LINE_LAT - 3100, 0)]))
         recount.run_once()
         self.assertIsNotNone(Track.objects.get().analysed_to)
         self._ride()  # piece 1, behind
