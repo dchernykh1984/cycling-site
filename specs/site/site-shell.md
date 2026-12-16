@@ -259,12 +259,16 @@ The power held (the maintainer, 2026-12-16): in a ride free or together under wa
 trainer, the same lock has the trainer hold the power ridden -- its last 3 s' average by time, in 5 W, from 50 W and
 within what the trainer holds; below 50 W it asks for pedalling and holds nothing -- whatever the road, its - and +
 either side of it moving it 5 W (E, + and - too, taken by their place on the keyboard; a key held moves it once, Ctrl or
-Cmd with them is the browser's), the power's plate ringed in ERG's green; pressed again the trainer rides the road
-again. In a workout it shows no - and +: the steps set the power. Its name says the power held first, then what it does;
-aria-pressed whether it holds. Stopped, the trainer lets go and takes the power back as ERG does, and what it holds is
-chosen the same way (`settings.ergBy`). A race and a time trial have no lock: a race is ridden on the road. The lock
-waits through a trainer's dropout and is told it again; it goes with its ride, and with a trainer back that holds no
-power, which is said (`js/lock.js`, `tests/e2e/test_virtual_ride_lock.py`).
+Cmd with them is the browser's); pressed again the trainer rides the road again. Its name says the power held first,
+then what it does; aria-pressed whether it holds. In a workout the lock shows from the countdown, with no power on it
+and no - and +: the steps set the power, and its name says the trainer holds the workout's power. The power's plate is
+ringed in ERG's green while the trainer holds a power -- not on a workout's step of no power, where it rides the grade.
+Stopped, the trainer lets go and takes the power back as ERG does, and what it holds is chosen the same way
+(`settings.ergBy`). A race and a time trial have no lock: a race is ridden on the road. Either lock waits through a
+trainer's dropout, shown where it was, and the trainer back is told the power again; it goes with its ride, and with a
+trainer back that holds no power, which is said. On a 320 x 568 phone held upright the words said in a workout lie over
+the step's box for their seconds: the screen has no room under the lock's line (`js/lock.js`,
+`tests/e2e/test_virtual_ride_lock.py`).
 Back on the setup page a trainer is set to a flat road, not left holding a power. The plan screen
 offers the member's own plan by gears and cadence and, once they connected intervals.icu, the cycling
 workouts planned there for today and the next seven days (issue #471). A picked workout is read in
