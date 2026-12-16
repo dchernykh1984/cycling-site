@@ -16,6 +16,7 @@ from django.utils.translation import override
 from api.endpoints import event_tracking
 from api.tests import ApiTestMixin
 from calendar_app.models import Competition
+from registrations.models import CompetitionRegistration, RegistrationCategory, Team
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
 from tracking import analysis, recount, shown
 from tracking import help as help_calls
@@ -400,6 +401,31 @@ class AfterTheDaysTest(TrackedRiderCase, ApiTestMixin):
             self._rounds()
             self.assertEqual(self.get(self.positions).json()["riders"], [])
         self.assertEqual(ShownMarks.objects.get(tracking=self.tracking, level=ShownLevel.EDITOR).riders, [])
+
+    def test_what_a_mark_says_put_right_after_the_days_reaches_readers(self):
+        """A name, a group or a team put right after the event's days is on the marks too, as in the protocol."""
+        group, team = (
+            RegistrationCategory.objects.create(competition=self.comp, name="Open"),
+            Team.objects.create(name="Old team"),
+        )
+        CompetitionRegistration.objects.filter(pk=self.entry.pk).update(category=group, team=team)
+        self.tracking.mark_fields = ["name", "group", "team"]
+        self.tracking.save(update_fields=["mark_fields"])
+        self._rounds()
+        entry = CompetitionRegistration.objects.get(pk=self.entry.pk)
+        later = timezone.now() + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            for row, field, value, shown_as in (
+                (entry, "last_name", "Fixed", "name"),
+                (group, "name", "Masters", "group"),
+                (team, "name", "New team", "team"),
+            ):
+                with self.captureOnCommitCallbacks(execute=True):
+                    setattr(row, field, value)
+                    row.save()
+                self._rounds()
+                fields = self.get(self.positions).json()["riders"][0]["fields"]
+                self.assertIn(value, fields[shown_as])
 
     def test_a_call_answered_after_the_days_leaves_the_riders_mark(self):
         now_ms = int(timezone.now().timestamp() * 1000)
