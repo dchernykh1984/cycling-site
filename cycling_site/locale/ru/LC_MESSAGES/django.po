@@ -7589,3 +7589,7 @@ msgstr "в нём нет ни одной точки"
 msgctxt "a tracker phone"
 msgid "phone %(phone)s"
 msgstr "телефон %(phone)s"
+
+#: tracking/forms.py:149
+msgid "A place is a latitude from -90 to 90 and a longitude from -180 to 180."
+msgstr "Широта места — от -90 до 90, долгота — от -180 до 180."

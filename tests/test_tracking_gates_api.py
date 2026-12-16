@@ -99,6 +99,13 @@ class GatesApiTest(TestCase, ApiTestMixin):
         self.assertNotEqual(self.post(self.url, FINISH, user=stranger).status_code, 200)
         self.assertEqual(self.delete(f"{self.url}/{gate['id']}", user=stranger).status_code, 404)
 
+    def test_a_place_off_the_earth_is_refused(self):
+        for place in ({"a": [100.0, 76.0]}, {"b": [43.0, 200.0]}):
+            refused = self._add(FINISH | place)
+            self.assertEqual(refused.status_code, 422, refused.content)
+            self.assertIn("-90", refused.json()["detail"])  # in the asker's language, its numbers the same
+        self.assertFalse(Gate.objects.exists())
+
     def test_a_category_of_another_event_is_refused(self):
         other = RegistrationCategory.objects.create(competition=_competition(), name="Other")
         self.assertEqual(self._add(FINISH | {"categories": [other.pk]}).status_code, 422)
