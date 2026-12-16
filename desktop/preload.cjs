@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
   // the graphics this computer draws with (low, medium, high); choosing another draws the page anew
   quality: ipcRenderer.sendSync('desktop:quality'),
   setQuality: value => ipcRenderer.invoke('desktop:set-quality', value),
+  // a double click where the page has no control: the window full screen or back, as the View menu's own item
+  toggleFullScreen: () => ipcRenderer.send('desktop:toggle-full-screen'),
   // an asset of the packs, by pack and file: its address in the app, or null -- then the page draws medium
   asset: (pack, file) => {
     const packs = ipcRenderer.sendSync('desktop:packs');

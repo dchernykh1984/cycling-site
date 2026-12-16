@@ -267,6 +267,32 @@ describe('the app with no site', () => {
     assert.deepEqual(said, [null, 'updateApp', 'siteBehind', null]);
   });
 
+  test('a double click where the page has no control turns the window full screen and back, as a video player\'s', async () => {
+    // (the maintainer, 2026-12-16) the window's own full screen, the View menu's item's -- stood in for here: a Mac's
+    // would take a space of its own
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      let full = false;
+      globalThis.fullScreens = [];
+      win.isFullScreen = () => full;
+      win.setFullScreen = on => { full = on; globalThis.fullScreens.push(on); };
+    });
+    // the app answers an asking after every word the page sent before it: what was sent has arrived
+    const asked = async () => { await page.evaluate(() => window.desktop.stopSearch()); return app.evaluate(() => globalThis.fullScreens); };
+    const section = page.locator('#menu section.box').first(), { height } = await section.boundingBox();
+    await section.dblclick({ position: { x: 8, y: Math.round(height / 2) } }); // a section's own margin
+    assert.deepEqual(await asked(), []);
+    await page.dblclick('#menu .lead'); // the menu's words outside its sections
+    assert.deepEqual(await asked(), [true]);
+    await page.evaluate(() => { $('#menu').classList.add('hidden'); $('#gl').classList.remove('hidden'); });
+    try {
+      await page.dblclick('#gl'); // the scene
+      assert.deepEqual(await asked(), [true, false]);
+    } finally {
+      await page.evaluate(() => { $('#menu').classList.remove('hidden'); $('#gl').classList.add('hidden'); });
+    }
+  });
+
   test('the window stays on the app\'s page and opens no other', async () => {
     const opened = await page.evaluate(() => window.open('https://evil.example/') === null);
     await page.evaluate(() => { location.href = 'https://evil.example/'; });
