@@ -13,7 +13,7 @@ import datetime
 from django.db.models import Q
 from django.utils import timezone
 
-from event_photos.models import IssuedBib
+from event_photos.bindings import line_bibs
 
 from .models import (
     EventTracking,
@@ -142,11 +142,7 @@ def build(tracking: EventTracking, now: datetime.datetime | None = None) -> None
             "registration__category", "registration__team"
         )
     )
-    bibs = dict(
-        IssuedBib.objects.filter(
-            registration_id__in=[t.registration_id for t in tracks], state=IssuedBib.State.ACTIVE
-        ).values_list("registration_id", "bib")
-    )
+    bibs = line_bibs(registration_id__in=[t.registration_id for t in tracks])
     calling = set(
         HelpCall.objects.filter(track__in=tracks, called_off_at__isnull=True, answered_at__isnull=True).values_list(
             "track_id", flat=True

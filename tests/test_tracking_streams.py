@@ -60,6 +60,15 @@ class OnlineJudgeStreamsTest(TestCase, ApiTestMixin):
         self.assertEqual(len(cp.items), 1)
         self.assertFalse(StreamChange.objects.exists())
 
+    def test_a_rider_with_stage_bibs_is_written_under_their_lines_own_number(self):
+        rider = self._rider("ann", "99")  # a line of two stages from 99: bibs 99 and 100
+        IssuedBib.objects.create(
+            registration=rider[0].registration, competition=self.comp, bib="100", state=IssuedBib.State.ACTIVE
+        )
+        self._crossed(rider, self.finish, 10)
+        streams.write_marked(self.tracking)
+        self.assertEqual([line.split("#")[0] for line in self._finish_items().items], ["99"])
+
     def test_a_rider_without_a_bib_has_no_line_yet(self):
         self._crossed(self._rider("ann", ""), self.finish, 10)
         streams.write_marked(self.tracking)

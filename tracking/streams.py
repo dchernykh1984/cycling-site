@@ -9,7 +9,7 @@ by tracks on. A rider without a bib has no line yet; their crossings wait as row
 from django.db import transaction
 from django.db.models import Q
 
-from event_photos.models import IssuedBib
+from event_photos.bindings import line_bibs
 from protocols.models import ONLINE_JUDGE_DEVICE, FinishTimesUpload, GroupTimesUpload, RemotePointUpload
 from protocols.streams import clock, group_name, replace, stream, writes
 
@@ -32,11 +32,7 @@ def lines(tracking: EventTracking, point: int) -> list[str]:
         .order_by("at", "pk")
         .values_list("track__registration_id", "at")
     )
-    bibs = dict(
-        IssuedBib.objects.filter(registration_id__in={r for r, _at in rows}, state=IssuedBib.State.ACTIVE).values_list(
-            "registration_id", "bib"
-        )
-    )
+    bibs = line_bibs(registration_id__in={r for r, _at in rows})
     zone = tracking.competition.timezone
     return [f"{bibs[entry]}#{clock(at, zone)}#nextLap#" for entry, at in rows if entry in bibs]
 

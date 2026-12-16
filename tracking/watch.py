@@ -8,7 +8,7 @@ import itertools
 from django.db.models import Max, Sum
 from django.utils import timezone
 
-from event_photos.models import IssuedBib
+from event_photos.bindings import line_bibs
 from registrations.models import CompetitionRegistration
 
 from . import exchange
@@ -99,11 +99,7 @@ def riders(tracking: EventTracking) -> list[dict]:
         )
     )
     shown = [e for e in entries if e.pk in tracks or e.pk in keyed]
-    bibs = dict(
-        IssuedBib.objects.filter(registration__in=shown, state=IssuedBib.State.ACTIVE).values_list(
-            "registration_id", "bib"
-        )
-    )
+    bibs = line_bibs(registration__in=shown)
     rows = [_row(tracking, tracks.get(e.pk), e, bibs, now) for e in shown]
     rows += [_row(tracking, t, None, bibs, now) for key, t in tracks.items() if key is None]
     return sorted(rows, key=lambda r: (-(r["silent_s"] if r["silent_s"] is not None else -1), r["name"]))
