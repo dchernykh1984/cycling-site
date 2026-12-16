@@ -102,7 +102,8 @@ Every page carrying a code is `no-store`, sends no referrer and asks not to be i
    waiting, whether the recording is over and whole -- every piece up to its word settled --, when the event's days
    and margin end and the site's time; `GET /api/v1/tracker/state` gives the same with the event as it is now.
 4. **Given** the newest position inside the event's days and margin while timing by tracks is on, **Then** it is
-   kept on the track, the newest 200 that no piece covers yet.
+   kept on the track, the newest 200 that no piece covers yet -- unless stamped over a minute ahead of the site's
+   clock, a phone's wrong clock, which is neither the rider's newest nor a call's place.
 
 ### Story 4 -- The site turns tracks into the marks a protocol is made from (P1)
 

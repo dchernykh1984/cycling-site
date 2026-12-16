@@ -126,7 +126,8 @@ Answer:
   the same call with a newer place puts it right: outside the event's days too, with timing by tracks switched off, and when the piece is
   refused; a rider still out after the event's last hour is heard. The newest position, like a piece's
   positions, is kept only inside the event's days and margin and while timing by tracks is on: a phone
-  forgotten in a pocket tells the site nothing of the days after.
+  forgotten in a pocket tells the site nothing of the days after. A newest position stamped more than a minute
+  ahead of the site's clock -- a phone's wrong clock -- is neither the rider's newest nor a call's place.
 - **A key ends with its event**: a week after the event's last day and margin it is no longer known (401) --
   worked out from the event's dates as they are when the key is used, so a postponed event keeps its keys.
   Only such a key, one taken back or whose entry is deleted (401), or a registration rejected (403), is heard
