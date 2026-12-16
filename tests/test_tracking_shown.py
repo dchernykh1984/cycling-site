@@ -26,6 +26,8 @@ from tracking.models import (
     Gate,
     GateKind,
     HelpCall,
+    ShownLevel,
+    ShownMarks,
     StreamChange,
     Track,
 )
@@ -386,6 +388,18 @@ class AfterTheDaysTest(TrackedRiderCase, ApiTestMixin):
             self._rounds()
             rider = self.get(self.positions).json()["riders"][0]
         self.assertLessEqual(rider["lat"], LINE_LAT / 1e6)  # at the finish line, not past it
+
+    def test_an_account_deleted_after_the_days_leaves_every_map(self):
+        """Its track goes with the account while its entry stays: no level keeps the rider's last place."""
+        self._rounds()
+        self.assertEqual(len(self.get(self.positions).json()["riders"]), 1)
+        later = timezone.now() + datetime.timedelta(days=3)
+        with mock.patch("django.utils.timezone.now", return_value=later):
+            with self.captureOnCommitCallbacks(execute=True):
+                self.rider.delete()
+            self._rounds()
+            self.assertEqual(self.get(self.positions).json()["riders"], [])
+        self.assertEqual(ShownMarks.objects.get(tracking=self.tracking, level=ShownLevel.EDITOR).riders, [])
 
     def test_a_call_answered_after_the_days_leaves_the_riders_mark(self):
         now_ms = int(timezone.now().timestamp() * 1000)

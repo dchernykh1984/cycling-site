@@ -46,8 +46,10 @@ def entry_deleted(sender, instance, **kwargs):
 
 @receiver(post_delete, sender=Track, dispatch_uid="tracking_track_deleted")
 def track_deleted(sender, instance, **kwargs):
-    """A track gone with its rider's account: its crossings went with it."""
+    """A track gone with its rider's account: its crossings went with it, and readers are given the rider no more --
+    after the event's days too, as when an entry is deleted."""
     mark_event(instance.tracking.competition_id)
+    shown.ask(instance.tracking.competition_id)
 
 
 @receiver(pre_save, sender=CompetitionRegistration, dispatch_uid="tracking_category_before")
