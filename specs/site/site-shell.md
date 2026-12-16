@@ -264,7 +264,8 @@ trainer, pressed anywhere it has the trainer hold the power ridden -- its last 3
 (a child rides at some 40 W) and within what the trainer holds; below 20 W it asks for pedalling and holds nothing --
 whatever the road. While it holds, the power held and its - and + either side, moving it 5 W, stand in a line under
 the plate, their middle under the plate's (E, + and - too, taken by their place on the keyboard; a key held moves it
-once, Ctrl or Cmd with them is the browser's); pressed again the trainer rides the road again. The plate grows for the
+once, Ctrl or Cmd with them is the browser's); the power held is words, as the average under the plates, not a button.
+Pressed again the trainer rides the road again. The plate grows for the
 sign where the lock may stand unless a plate beside it lists its devices -- their names keep their room, and the
 power's figures are drawn smaller beside the sign where they are short of it --, and its figures keep the sign's room
 from a ride's countdown on, so that nothing moves when the lock shows at the start. Its name says what it does; aria-pressed whether it holds. In a
