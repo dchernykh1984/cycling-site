@@ -14,7 +14,7 @@ from django.utils import timezone
 from django.utils.translation import override
 
 from api.endpoints import event_tracking
-from api.tests import ApiTestMixin
+from api.tests import ApiTestMixin, _registration, _user
 from calendar_app.models import Competition
 from registrations.models import CompetitionRegistration, RegistrationCategory, Team
 from tests.test_tracking_crossings import LINE_LAT, LON, PHONE, TrackedRiderCase, _piece
@@ -426,6 +426,17 @@ class AfterTheDaysTest(TrackedRiderCase, ApiTestMixin):
                 self._rounds()
                 fields = self.get(self.positions).json()["riders"][0]["fields"]
                 self.assertIn(value, fields[shown_as])
+
+    def test_a_new_entry_or_a_field_no_mark_shows_asks_no_build(self):
+        """Hundreds of entries added at once, or an entry approved, cost no build of the marks each."""
+        EventTracking.objects.filter(pk=self.tracking.pk).update(shown_asked_at=None)
+        with self.captureOnCommitCallbacks(execute=True):
+            _registration(self.comp, user=_user("another"))
+            CompetitionRegistration.objects.get(pk=self.entry.pk).save(update_fields=["is_approved"])
+        self.assertIsNone(EventTracking.objects.get(pk=self.tracking.pk).shown_asked_at)
+        with self.captureOnCommitCallbacks(execute=True):
+            CompetitionRegistration.objects.get(pk=self.entry.pk).save(update_fields=["last_name"])
+        self.assertIsNotNone(EventTracking.objects.get(pk=self.tracking.pk).shown_asked_at)
 
     def test_a_setting_changed_while_a_round_builds_is_built_again(self):
         """The round read the event's row before the change: the change's ask is not spent on the old settings."""

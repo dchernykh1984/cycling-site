@@ -64,10 +64,17 @@ def file_deleted(sender, instance, **kwargs):
         transaction.on_commit(lambda: path.unlink(missing_ok=True))
 
 
+# an entry's own fields a rider's mark shows (FR-035); its group is worked out by the category's signals
+_ON_A_MARK = frozenset({"last_name", "first_name", "participant_names", "city", "team", "team_id"})
+
+
 @receiver(post_save, sender=CompetitionRegistration, dispatch_uid="tracking_entry_saved")
-def entry_saved(sender, instance, **kwargs):
+def entry_saved(sender, instance, created, update_fields=None, **kwargs):
     """What a rider's mark says -- the entry's name, city or team -- may have been put right: the marks built again,
-    after the event's days too, as the protocol shows it (FR-035)."""
+    after the event's days too, as the protocol shows it (FR-035). A new entry has no track on the map yet, and a save
+    of fields no mark shows asks nothing: hundreds of entries added at once ask no build each."""
+    if created or (update_fields is not None and not _ON_A_MARK & set(update_fields)):
+        return
     competition_id = instance.competition_id
     transaction.on_commit(lambda: shown.ask(competition_id))
 
