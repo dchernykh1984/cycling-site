@@ -7584,3 +7584,8 @@ msgstr "это файл другого участника или другого 
 #: tracking/files.py:47
 msgid "it holds no positions"
 msgstr "в нём нет ни одной точки"
+
+#: tracking/templates/tracking/_cabinet_phones.html:10
+msgctxt "a tracker phone"
+msgid "phone %(phone)s"
+msgstr "телефон %(phone)s"

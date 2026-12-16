@@ -135,6 +135,24 @@ def find(secret: str) -> TrackerKey | None:
     return key
 
 
+def still_sending(user) -> list[TrackerKey]:
+    """The member's keys that still send, as ``find`` takes them: not taken back, their event's tracks still taken.
+    A key a week past its event's end sends nothing, and is listed no more."""
+    now = timezone.now()
+    found = TrackerKey.objects.filter(user=user, revoked_at__isnull=True).select_related(
+        "registration__competition__tracking"
+    )
+    live = []
+    for key in found:
+        try:
+            tracking = key.registration.competition.tracking
+        except EventTracking.DoesNotExist:
+            continue
+        if now <= ends_at(tracking):
+            live.append(key)
+    return live
+
+
 def touch(key: TrackerKey) -> None:
     now = timezone.now()
     if key.used_at is None or now - key.used_at >= KEY_USE_EVERY:
