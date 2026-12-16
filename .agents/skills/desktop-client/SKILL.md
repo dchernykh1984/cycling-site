@@ -95,6 +95,10 @@ with the route screenshots (`baseline2.py` in the issue's notes: the page's and 
   figures and the pack's models alike (`desktop/page/crystals.js`; a model's `glow: true` in `props.js`). Replacing
   the figures with models lost the glow once (2026-12-13): a model that stands in for a figure keeps what the figure
   did beyond its shape -- its glow, its colours, its movement -- so look at a replaced thing by night as well as by day.
+- A kids' map's night is deep space (the maintainer, 2026-12-16; `desktop/page/deep-space.js`, FR-DSK-068): gas clouds,
+  the galaxy's band, far galaxies and stars of many colours, made once on the graphics card into a cube's six faces as
+  the first kids' world is built -- worked out every frame its noise would cost a slow card the frame -- and turned with
+  the stars; the night's dome a violet black there (`sky.js`). A real map keeps its real stars.
 - In first person the bars are the chosen bike's own (the maintainer, 2026-12-14; `riders.js` `clampOf`, `gripOn`):
   its file's `barsNear` node (else `bars`), put where the page's drop bar has its middle by the stem's clamp -- every
   bike keeps the road bike's stem --, in an `own deck` with the page's computer on a mount out in front of the bar

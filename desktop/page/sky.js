@@ -85,6 +85,8 @@ const PALETTES = {
   dusk: { top: 0x34457a, hor: 0xe39a6a, bot: 0x4a3f45 },
   night: { top: 0x050913, hor: 0x111a2c, bot: 0x07090f },
   moonlit: { top: 0x0c1630, hor: 0x24324e, bot: 0x0b0f18 },
+  // a kids' map's night, deep space's (deep-space.js): a violet black the moon does not lighten
+  deep: { top: 0x040310, hor: 0x0d0a1e, bot: 0x05040a },
 };
 const SUN_LOW = 0xff9a55, MOON_LIGHT = 0xa8c0ff, MOON_DISTANCE = 900, MOON_RADIUS = 14, EVERY_MS = 2000;
 
@@ -155,6 +157,7 @@ export function startSky(clock = { now: () => new Date() }) {
     // the sky: night, lighter under a high bright moon, then dusk's glow, then the day's own
     const moonlit = Math.min(1, seen.moon.lit * smooth(-1, 20, seen.moon.alt));
     top.copy(pal.night.top).lerp(pal.moonlit.top, moonlit); hor.copy(pal.night.hor).lerp(pal.moonlit.hor, moonlit); bot.copy(pal.night.bot).lerp(pal.moonlit.bot, moonlit);
+    if (world && world.fair) { top.copy(pal.deep.top); hor.copy(pal.deep.hor); bot.copy(pal.deep.bot); }
     top.lerp(pal.dusk.top, light.dusk); hor.lerp(pal.dusk.hor, light.dusk); bot.lerp(pal.dusk.bot, light.dusk);
     top.lerp(day.top, light.day); hor.lerp(day.hor, light.day); bot.lerp(day.bot, light.day);
     const u = sky.material.uniforms;

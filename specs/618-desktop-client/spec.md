@@ -521,6 +521,9 @@ opens on a list of the three and Guest, and each picks their own.
   sections -- MUST turn the window full screen or back, as a video player's does and as the View menu's own item (the
   maintainer, 2026-12-16); a control, a section, a window over the page, the ride's own controls and the photo mode's
   scene, which turns its camera, keep their double clicks.
+- **FR-DSK-068**: On a kids' map the night sky MUST be deep space -- clouds of glowing gas, the galaxy's band with its
+  dust and its bright heart, far galaxies, stars of many colours -- coming out as night falls, as the stars do, on every
+  preset; a real map keeps its real sky (the maintainer, 2026-12-16).
 
 ### Key Entities
 

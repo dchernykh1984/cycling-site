@@ -395,6 +395,22 @@ describe('a ride with the headlight', () => {
     assert.ok(off < 0.02, `the lamp is ${off.toFixed(2)} m off the bar`);
   });
 
+  test('a real map\'s night keeps its real sky: no deep space, the night\'s own dome', async () => {
+    // (the maintainer, 2026-12-16) deep space is the kids' maps' alone
+    const seen = await page.evaluate(async () => {
+      const was = appSky.clock.now;
+      appSky.clock.now = () => new Date('2026-12-09T18:30:00Z'); appSky.apply(); // half past eleven at night in Almaty
+      await new Promise(done => setTimeout(done, 500)); // frames of it
+      const out = { fair: !!world.fair, sun: appSky.seen().sun.alt, shown: appDeepSpace.shown(), drawn: scene.getObjectByName('deep space').visible, top: sky.material.uniforms.top.value.getHex() };
+      appSky.clock.now = was; appSky.apply();
+      return out;
+    });
+    assert.equal(seen.fair, false);
+    assert.ok(seen.sun < -20, JSON.stringify(seen));
+    assert.deepEqual([seen.shown, seen.drawn], [0, false]);
+    assert.notEqual(seen.top, 0x040310); // the kids' night's violet black (sky.js PALETTES.deep)
+  });
+
   test('a chosen moment arriving with an account\'s settings in a ride leaves the ride\'s sky as it was, and is the menu\'s after it', async () => {
     // (review, 2026-12-14) a member's account refusing a save mid-ride sends its copy back: the sky jumped back to it
     const seen = await page.evaluate(async () => {
