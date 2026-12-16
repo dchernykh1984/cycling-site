@@ -166,6 +166,23 @@ class AnalysisTest(TrackedRiderCase):
         standard = (local.utcoffset() or datetime.timedelta()) - (local.dst() or datetime.timedelta())
         self.assertEqual((start + standard).time(), datetime.time(6, 1))
 
+    def test_a_group_start_comes_from_the_most_trusted_stream_that_gives_that_group(self):
+        """Chosen a group at a time, as the generator chooses: a stream that gives other groups only does not hide
+        the start a less trusted one gives this group."""
+        day = (timezone.localdate() - datetime.date(1970, 1, 1)).days
+        GroupTimesUpload.objects.create(
+            competition=self.comp, device_id="chrono", items=[f"2#{day} 6:00:00.000#"], priority=10
+        )
+        GroupTimesUpload.objects.create(
+            competition=self.comp, device_id="backup", items=[f"1#{day} 7:00:00.000#"], priority=20
+        )
+        track = Track.objects.create(tracking=self.tracking, registration=self.entry, user=self.rider)
+        start = analysis.group_start(track)
+        self.assertIsNotNone(start)
+        local = start.astimezone(self.comp.timezone)
+        standard = (local.utcoffset() or datetime.timedelta()) - (local.dst() or datetime.timedelta())
+        self.assertEqual((start + standard).time(), datetime.time(7, 0))
+
     def test_a_set_back_meanwhile_wins_over_the_analysis(self):
         self._ride()
         track = Track.objects.get()
