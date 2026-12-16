@@ -399,7 +399,9 @@ a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 @media (max-width:1199px),(max-height:520px){ .pbox .lki{width:28px;border-radius:8px} .pbox .lki svg{width:18px;height:18px} }
 .reads:not(:has(.rbox:not(.hidden) .srcs:not(.hidden))) > .pbox.lockable{flex-grow:2}
 .pbox #btnLock{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;padding:0;background:transparent;cursor:pointer;pointer-events:auto}
-@media (hover:hover){ .pbox #btnLock:hover{background:rgba(255,255,255,.05)} .pbox.lockshown:hover .lki{background:rgba(255,255,255,.26)} }
+/* under the pointer the grey sign lightens; a coloured one keeps its colour: the mouse resting on the plate after its
+   press hid the green (review, 2026-12-17) */
+@media (hover:hover){ .pbox #btnLock:hover{background:rgba(255,255,255,.05)} .pbox.lockshown:not([data-hold^="act"]):hover .lki{background:rgba(255,255,255,.26)} }
 /* its colour while the trainer holds a power: how it keeps it, as a workout's figures against their target, the plate
    ringed in it -- grey while the lock is open (the maintainer, 2026-12-17) */
 .pbox[data-hold="act-ok"]{box-shadow:inset 0 0 0 2px #8FD19E} .pbox[data-hold="act-ok"] .lki{background:#8FD19E;color:#0B1118}

@@ -71,6 +71,8 @@ def test_the_power_s_plate_is_its_lock_holds_the_power_ridden_moves_it_5_w_a_ste
     page.mouse.click(box["x"] + 12, box["y"] + box["height"] / 2)  # on the figures, far from the sign
     _ride(page, 2)
     assert _told(page) == ["power", 205]  # 203 W over its last 3 s, in 5 W
+    # the pointer resting on the plate after its press: the sign keeps its green (review, 2026-12-17)
+    assert page.evaluate("getComputedStyle($('.pbox .lki')).backgroundColor") == "rgb(143, 209, 158)"
     expect(lock).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#lockW")).to_have_text(page.evaluate("'205 ' + t('u.w')"))
     expect(lock).to_have_attribute("aria-label", page.evaluate("t('lock.on')"))  # aria-pressed says it holds
